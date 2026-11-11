@@ -29,6 +29,11 @@ Run each module from the command line:
 
 Run the project's tests with `./kotlin test`, or `./kotlin test -m <module>` for a single module.
 
+### Releases
+
+Versions and store releases go through [kit](https://github.com/jordond/kit): `bun install`, `kit init`,
+then `kit release android|ios --track internal`. See [docs/build.md](docs/build.md#releases-with-kit).
+
 ---
 
 Learn more

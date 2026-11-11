@@ -1,0 +1,9 @@
+{
+  "name": "bekindrewind",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@jordond/kit": "^0.3.0",
+    "zod": "^4.6.7"
+  }
+}

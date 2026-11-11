@@ -1,0 +1,10 @@
+// Base configuration of the app target (Debug and Release). A key the pbxproj also sets wins over
+// this file, so keep these out of the target's build settings in Xcode.
+
+DEVELOPMENT_TEAM = 7YZ4RG7YHP
+
+// Equal to app-ios-version in libs.versions.toml: `kit version bump` rewrites both, and
+// `kit release ios` / `kit doctor` fail if they differ. Release builds get their build number from
+// App Store Connect (`kit release ios`), so CURRENT_PROJECT_VERSION is for local builds only.
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1

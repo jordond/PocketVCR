@@ -15,3 +15,6 @@ settings:
     minSdk: 26
     namespace: app.bekindrewind
     applicationId: app.bekindrewind
+    # Equal to app-android-version in libs.versions.toml (`kit version bump` keeps them together).
+    # `kit release android` sets versionCode and signing for the release build only.
+    versionName: "0.1.0"

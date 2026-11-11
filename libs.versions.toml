@@ -1,4 +1,8 @@
 [versions]
+# App version names: `kit version bump` rewrites these (and their copies in
+# androidApp/module.yaml and iosApp/Configuration/Config.xcconfig). Build numbers come from the stores.
+app-android-version = "0.1.0"
+app-ios-version = "0.1.0"
 logback = "1.6.2"
 androidx-activity-compose = "1.13.0"
 androidx-lifecycle = "2.11.0"

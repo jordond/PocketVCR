@@ -19,6 +19,9 @@ toolchain. Treat each recipe as documented and unverified until phase 0 of the
 | `libs.versions.toml` | Version catalog, referenced as `$libs.name`. `[bundles]` and `[plugins]` are not supported. |
 | `iosApp/module.xcodeproj`, `iosApp/src/Info.plist` | All iOS configuration. There is no `settings.ios`. |
 | `androidApp/src/AndroidManifest.xml` | All Android manifest entries, including permissions. |
+| `iosApp/Configuration/Config.xcconfig` | Base build settings of the iOS app target: team and `MARKETING_VERSION`. |
+| `kit.config.ts`, `package.json` | [kit](#releases-with-kit): versions and store releases. |
+| `fastlane/Fastfile` | One line that imports kit's shared Fastfile. Run fastlane only through kit. |
 
 ## Commands
 
@@ -231,6 +234,39 @@ jobs:
 
 Not confirmed: what `./kotlin build` does with iOS targets on a Linux runner. Use `--platform`
 filters or separate jobs if it fails.
+
+## Releases with kit
+
+[kit](https://github.com/jordond/kit) (`@jordond/kit`, a dev dependency) owns versions and store
+releases. Run `bun install`, then `kit init` (copies `.env.example` to `.env` and downloads the
+toolchain), then `kit doctor`.
+
+| Task | Command |
+|---|---|
+| Test, build | `kit test`, `kit build` (`./kotlin test`, `./kotlin build`) |
+| Desktop with hot reload | `kit dev app` |
+| Signed release AAB | `kit build app --release` (signing as configured in the module) |
+| Show versions | `kit version show` |
+| Bump a version | `kit version bump patch --platform ios\|android\|all` |
+| Release | `kit release android --track internal`, `kit release ios --track internal` |
+| iOS signing (match) | `kit release certs`, `kit release certs --add` once for a new app |
+| Anything else | `kit kotlin <args>` runs `./kotlin` |
+
+Version names live in `libs.versions.toml` (`app-android-version`, `app-ios-version`). `kit version
+bump` also rewrites their copies, `versionName` in `androidApp/module.yaml` and `MARKETING_VERSION` in
+`iosApp/Configuration/Config.xcconfig`, in the same commit, and releases fail if they differ. Build
+numbers are never committed: each release takes the store's highest plus one.
+
+`kit release android` runs `./kotlin package -m androidApp` with `versionName`, `versionCode` and
+signing written into `androidApp/module.yaml` for that build only, then uploads to Play. `kit release
+ios` archives the `app` scheme with match's App Store profile (the Release configuration signs
+manually) and uploads to TestFlight or the App Store. Secrets come from `.env` locally, or from the
+repository secrets in the `distribute` workflow (Actions → distribute → platform, track). The names
+are in `.env.example`.
+
+The first upload to each store has no previous build number: pass `--code 1` or `--build 1`. Google
+Play also needs the first bundle uploaded by hand before its API accepts one, and while the Play app
+is a draft, releases need `--draft`.
 
 ## If the toolchain blocks the project
 
