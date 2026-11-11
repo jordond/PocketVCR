@@ -76,117 +76,120 @@ private val Desaturate = ColorFilter.colorMatrix(ColorMatrix().apply { setToSatu
  */
 @Composable
 fun TapeSleeve(
-    name: String,
-    secondLine: String,
-    duration: String,
-    sleeveColor: SleeveColor,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    available: Boolean = true,
-    sticker: String? = null,
-    onLongClick: (() -> Unit)? = null,
-    onMoreClick: (() -> Unit)? = null,
-    thumbnail: (@Composable () -> Unit)? = null,
+  name: String,
+  secondLine: String,
+  duration: String,
+  sleeveColor: SleeveColor,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+  available: Boolean = true,
+  sticker: String? = null,
+  onLongClick: (() -> Unit)? = null,
+  onMoreClick: (() -> Unit)? = null,
+  thumbnail: (@Composable () -> Unit)? = null,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val focused by interactionSource.collectIsFocusedAsState()
-    val press = rememberPressProgress(interactionSource)
+  val interactionSource = remember { MutableInteractionSource() }
+  val focused by interactionSource.collectIsFocusedAsState()
+  val press = rememberPressProgress(interactionSource)
 
-    val colors = Theme.colors
-    val shape = Theme.shapes.sm
-    val fill = if (available) sleeveColor.fill else sleeveColor.fadedFill
+  val colors = Theme.colors
+  val shape = Theme.shapes.sm
+  val fill = if (available) sleeveColor.fill else sleeveColor.fadedFill
 
-    CompositionLocalProvider(LocalContentColor provides sleeveColor.content) {
-        Box(
-            modifier =
-                modifier.pressIntoShadow(
-                    progress = press,
-                    elevation = Theme.elevation.md,
-                    shape = shape,
-                    shadowColor = colors.shadow,
-                    cast = ShadowCast.Diagonal,
-                ),
-        ) {
-            Column(
-                modifier =
-                    Modifier
-                        .clip(shape)
-                        .background(fill)
-                        .border(
-                            width = Theme.borders.regular,
-                            color = if (focused) colors.focusRing else colors.outline,
-                            shape = shape,
-                        ).combinedClickable(
-                            interactionSource = interactionSource,
-                            indication = null,
-                            role = Role.Button,
-                            onLongClickLabel = stringResource(Res.string.tape_actions),
-                            onLongClick = onLongClick,
-                            onClick = onClick,
-                        ).padding(Theme.borders.regular + Theme.spacing.xs),
-                verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
-            ) {
-                Thumbnail(available = available, content = thumbnail)
-                Titles(name = name, secondLine = secondLine)
-                if (available) {
-                    Tag(duration, color = colors.surface, style = Theme.typography.caption)
-                } else {
-                    Tag(Res.string.tape_missing, color = colors.danger)
-                }
-            }
-            if (onMoreClick != null) {
-                MoreButton(sleeveColor = sleeveColor, fill = fill, onClick = onMoreClick)
-            }
-            if (sticker != null) {
-                Sticker(
-                    text = sticker,
-                    modifier =
-                        Modifier
-                            .align(Alignment.TopEnd)
-                            .offset(x = Theme.spacing.sm, y = -Theme.spacing.sm),
-                    tiltDegrees = StickerTiltDegrees,
-                    size = StickerSize.Small,
-                )
-            }
+  CompositionLocalProvider(LocalContentColor provides sleeveColor.content) {
+    Box(
+      modifier =
+        modifier.pressIntoShadow(
+          progress = press,
+          elevation = Theme.elevation.md,
+          shape = shape,
+          shadowColor = colors.shadow,
+          cast = ShadowCast.Diagonal,
+        ),
+    ) {
+      Column(
+        modifier =
+          Modifier
+            .clip(shape)
+            .background(fill)
+            .border(
+              width = Theme.borders.regular,
+              color = if (focused) colors.focusRing else colors.outline,
+              shape = shape,
+            ).combinedClickable(
+              interactionSource = interactionSource,
+              indication = null,
+              role = Role.Button,
+              onLongClickLabel = stringResource(Res.string.tape_actions),
+              onLongClick = onLongClick,
+              onClick = onClick,
+            ).padding(Theme.borders.regular + Theme.spacing.xs),
+        verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
+      ) {
+        Thumbnail(available = available, content = thumbnail)
+        Titles(name = name, secondLine = secondLine)
+        if (available) {
+          Tag(duration, color = colors.surface, style = Theme.typography.caption)
+        } else {
+          Tag(Res.string.tape_missing, color = colors.danger)
         }
+      }
+      if (onMoreClick != null) {
+        MoreButton(sleeveColor = sleeveColor, fill = fill, onClick = onMoreClick)
+      }
+      if (sticker != null) {
+        Sticker(
+          text = sticker,
+          modifier =
+            Modifier
+              .align(Alignment.TopEnd)
+              .offset(x = Theme.spacing.sm, y = -Theme.spacing.sm),
+          tiltDegrees = StickerTiltDegrees,
+          size = StickerSize.Small,
+        )
+      }
     }
+  }
 }
 
 @Composable
-private fun Thumbnail(available: Boolean, content: (@Composable () -> Unit)?) {
-    val shape = Theme.shapes.xs
-    Box(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .aspectRatio(ThumbnailAspectRatio)
-                .then(
-                    if (available) Modifier else Modifier.graphicsLayer { colorFilter = Desaturate },
-                ).clip(shape),
-        propagateMinConstraints = true,
-    ) {
-        if (content != null) content() else BlankPicture()
-        OutlineOverlay(shape = shape, width = Theme.borders.thin)
-    }
+private fun Thumbnail(
+  available: Boolean,
+  content: (@Composable () -> Unit)?,
+) {
+  val shape = Theme.shapes.xs
+  Box(
+    modifier =
+      Modifier
+        .fillMaxWidth()
+        .aspectRatio(ThumbnailAspectRatio)
+        .then(
+          if (available) Modifier else Modifier.graphicsLayer { colorFilter = Desaturate },
+        ).clip(shape),
+    propagateMinConstraints = true,
+  ) {
+    if (content != null) content() else BlankPicture()
+    OutlineOverlay(shape = shape, width = Theme.borders.thin)
+  }
 }
 
 @Composable
 private fun BlankPicture() {
-    val ground = Theme.colors.contentMuted
-    val line = Theme.colors.shadow
-    val border = Theme.borders.thin
-    Box(
-        Modifier.drawBehind {
-            drawRect(ground)
-            val pitch = border.toPx() * ScanLinePitchInBorders
-            val width = border.toPx() * ScanLineWidthInBorders
-            var y = pitch / 2
-            while (y < size.height) {
-                drawLine(line, Offset(0f, y), Offset(size.width, y), strokeWidth = width)
-                y += pitch
-            }
-        },
-    )
+  val ground = Theme.colors.contentMuted
+  val line = Theme.colors.shadow
+  val border = Theme.borders.thin
+  Box(
+    Modifier.drawBehind {
+      drawRect(ground)
+      val pitch = border.toPx() * ScanLinePitchInBorders
+      val width = border.toPx() * ScanLineWidthInBorders
+      var y = pitch / 2
+      while (y < size.height) {
+        drawLine(line, Offset(0f, y), Offset(size.width, y), strokeWidth = width)
+        y += pitch
+      }
+    },
+  )
 }
 
 /**
@@ -196,69 +199,72 @@ private fun BlankPicture() {
  * than the style's line height.
  */
 @Composable
-private fun Titles(name: String, secondLine: String) {
-    val nameStyle = Theme.typography.cardTitle
-    val secondStyle = Theme.typography.label
+private fun Titles(
+  name: String,
+  secondLine: String,
+) {
+  val nameStyle = Theme.typography.cardTitle
+  val secondStyle = Theme.typography.label
 
-    Box {
-        Column(Modifier.clearAndSetSemantics {}) {
-            Text(text = "", style = nameStyle, minLines = NameMaxLines)
-            Text(text = "", style = secondStyle)
-        }
-        Column {
-            Text(
-                text = name,
-                style = nameStyle,
-                overflow = TextOverflow.Ellipsis,
-                maxLines = NameMaxLines,
-            )
-            Text(
-                text = secondLine,
-                style = secondStyle,
-                overflow = TextOverflow.Ellipsis,
-                maxLines = 1,
-            )
-        }
+  Box {
+    Column(Modifier.clearAndSetSemantics {}) {
+      Text(text = "", style = nameStyle, minLines = NameMaxLines)
+      Text(text = "", style = secondStyle)
     }
+    Column {
+      Text(
+        text = name,
+        style = nameStyle,
+        overflow = TextOverflow.Ellipsis,
+        maxLines = NameMaxLines,
+      )
+      Text(
+        text = secondLine,
+        style = secondStyle,
+        overflow = TextOverflow.Ellipsis,
+        maxLines = 1,
+      )
+    }
+  }
 }
 
 @Composable
 private fun BoxScope.MoreButton(
-    sleeveColor: SleeveColor,
-    fill: Color,
-    onClick: () -> Unit,
+  sleeveColor: SleeveColor,
+  fill: Color,
+  onClick: () -> Unit,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val shape = Theme.shapes.circle
+  val interactionSource = remember { MutableInteractionSource() }
+  val pressed by interactionSource.collectIsPressedAsState()
+  val shape = Theme.shapes.circle
 
+  Box(
+    modifier =
+      Modifier
+        .align(Alignment.BottomEnd)
+        .size(Theme.sizes.touchTarget)
+        .clip(shape)
+        .clickable(
+          interactionSource = interactionSource,
+          indication = null,
+          role = Role.Button,
+          onClick = onClick,
+        ),
+    contentAlignment = Alignment.Center,
+  ) {
     Box(
-        modifier =
-            Modifier
-                .align(Alignment.BottomEnd)
-                .size(Theme.sizes.touchTarget)
-                .clip(shape)
-                .clickable(
-                    interactionSource = interactionSource,
-                    indication = null,
-                    role = Role.Button,
-                    onClick = onClick,
-                ),
-        contentAlignment = Alignment.Center,
+      modifier =
+        Modifier
+          .size(Theme.sizes.iconSmall + Theme.spacing.xs)
+          .then(if (pressed) Modifier.background(sleeveColor.content, shape) else Modifier),
+      contentAlignment = Alignment.Center,
     ) {
-        Box(
-            modifier =
-                Modifier
-                    .size(Theme.sizes.iconSmall + Theme.spacing.xs)
-                    .then(if (pressed) Modifier.background(sleeveColor.content, shape) else Modifier),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                icon = Icons.More,
-                contentDescription = stringResource(Res.string.action_more),
-                tint = if (pressed) fill else sleeveColor.content,
-                size = Theme.sizes.iconSmall,
-            )
-        }
+      Icon(
+        icon = Icons.More,
+        contentDescription = stringResource(Res.string.action_more),
+        tint = if (pressed) fill else sleeveColor.content,
+        size = Theme.sizes.iconSmall,
+      )
     }
+  }
 }

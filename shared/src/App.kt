@@ -10,7 +10,7 @@ import org.jetbrains.compose.reload.DevelopmentEntryPoint
 @Preview
 @DevelopmentEntryPoint
 fun App() {
-    Theme {
-        KitGalleryScreen()
-    }
+  Theme {
+    KitGalleryScreen()
+  }
 }

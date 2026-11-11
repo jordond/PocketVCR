@@ -30,154 +30,154 @@ import com.composeunstyled.UnstyledButton
 import org.jetbrains.compose.resources.StringResource
 
 enum class ButtonVariant {
-    Primary,
-    Highlight,
-    Outline,
-    Danger,
+  Primary,
+  Highlight,
+  Outline,
+  Danger,
 }
 
 enum class ButtonSize {
-    Small,
-    Medium,
-    Large,
+  Small,
+  Medium,
+  Large,
 }
 
 @Composable
 fun Button(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    variant: ButtonVariant = ButtonVariant.Primary,
-    size: ButtonSize = ButtonSize.Medium,
-    enabled: Boolean = true,
-    loading: Boolean = false,
-    fullWidth: Boolean = false,
-    leadingIcon: ImageVector? = null,
-    content: @Composable () -> Unit,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+  variant: ButtonVariant = ButtonVariant.Primary,
+  size: ButtonSize = ButtonSize.Medium,
+  enabled: Boolean = true,
+  loading: Boolean = false,
+  fullWidth: Boolean = false,
+  leadingIcon: ImageVector? = null,
+  content: @Composable () -> Unit,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val focused by interactionSource.collectIsFocusedAsState()
-    val pressed by interactionSource.collectIsPressedAsState()
-    val press = rememberPressProgress(interactionSource)
+  val interactionSource = remember { MutableInteractionSource() }
+  val focused by interactionSource.collectIsFocusedAsState()
+  val pressed by interactionSource.collectIsPressedAsState()
+  val press = rememberPressProgress(interactionSource)
 
-    val colors = Theme.colors
-    val shape = Theme.shapes.pill
-    val raised = enabled && variant != ButtonVariant.Outline
-    val fill =
-        when {
-            !enabled -> colors.surface
-            variant == ButtonVariant.Primary -> colors.primary
-            variant == ButtonVariant.Highlight -> colors.highlight
-            variant == ButtonVariant.Danger -> colors.danger
-            pressed -> colors.surface
-            else -> Color.Transparent
-        }
-    val contentColor = if (enabled) colors.contentFor(fill) else colors.contentMuted
-    val outline =
-        when {
-            !enabled -> colors.contentMuted
-            focused -> colors.focusRing
-            else -> colors.outline
-        }
-
-    UnstyledButton(
-        onClick = onClick,
-        enabled = enabled && !loading,
-        contentPadding = PaddingValues(horizontal = ButtonDefaults.horizontalPadding(size)),
-        interactionSource = interactionSource,
-        indication = null,
-        modifier =
-            modifier
-                .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier)
-                .heightIn(min = ButtonDefaults.height(size))
-                .then(
-                    if (raised) {
-                        Modifier.pressIntoShadow(
-                            progress = press,
-                            elevation = Theme.elevation.sm,
-                            shape = shape,
-                            shadowColor = colors.shadow,
-                            cast = ShadowCast.Diagonal,
-                        )
-                    } else {
-                        Modifier
-                    },
-                ).clip(shape)
-                .background(fill, shape)
-                .border(Theme.borders.regular, outline, shape),
-    ) {
-        CompositionLocalProvider(
-            LocalContentColor provides contentColor,
-            LocalTextStyle provides ButtonDefaults.textStyle(size),
-        ) {
-            Row(
-                modifier = Modifier.graphicsLayer { alpha = if (loading) 0f else 1f },
-                horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (leadingIcon != null) {
-                    Icon(leadingIcon, size = ButtonDefaults.iconSize(size))
-                }
-                content()
-            }
-            if (loading) {
-                Spinner(size = ButtonDefaults.iconSize(size))
-            }
-        }
+  val colors = Theme.colors
+  val shape = Theme.shapes.pill
+  val raised = enabled && variant != ButtonVariant.Outline
+  val fill =
+    when {
+      !enabled -> colors.surface
+      variant == ButtonVariant.Primary -> colors.primary
+      variant == ButtonVariant.Highlight -> colors.highlight
+      variant == ButtonVariant.Danger -> colors.danger
+      pressed -> colors.surface
+      else -> Color.Transparent
     }
+  val contentColor = if (enabled) colors.contentFor(fill) else colors.contentMuted
+  val outline =
+    when {
+      !enabled -> colors.contentMuted
+      focused -> colors.focusRing
+      else -> colors.outline
+    }
+
+  UnstyledButton(
+    onClick = onClick,
+    enabled = enabled && !loading,
+    contentPadding = PaddingValues(horizontal = ButtonDefaults.horizontalPadding(size)),
+    interactionSource = interactionSource,
+    indication = null,
+    modifier =
+      modifier
+        .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier)
+        .heightIn(min = ButtonDefaults.height(size))
+        .then(
+          if (raised) {
+            Modifier.pressIntoShadow(
+              progress = press,
+              elevation = Theme.elevation.sm,
+              shape = shape,
+              shadowColor = colors.shadow,
+              cast = ShadowCast.Diagonal,
+            )
+          } else {
+            Modifier
+          },
+        ).clip(shape)
+        .background(fill, shape)
+        .border(Theme.borders.regular, outline, shape),
+  ) {
+    CompositionLocalProvider(
+      LocalContentColor provides contentColor,
+      LocalTextStyle provides ButtonDefaults.textStyle(size),
+    ) {
+      Row(
+        modifier = Modifier.graphicsLayer { alpha = if (loading) 0f else 1f },
+        horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        if (leadingIcon != null) {
+          Icon(leadingIcon, size = ButtonDefaults.iconSize(size))
+        }
+        content()
+      }
+      if (loading) {
+        Spinner(size = ButtonDefaults.iconSize(size))
+      }
+    }
+  }
 }
 
 @Composable
 fun Button(
-    text: StringResource,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    variant: ButtonVariant = ButtonVariant.Primary,
-    size: ButtonSize = ButtonSize.Medium,
-    enabled: Boolean = true,
-    loading: Boolean = false,
-    fullWidth: Boolean = false,
-    leadingIcon: ImageVector? = null,
+  text: StringResource,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+  variant: ButtonVariant = ButtonVariant.Primary,
+  size: ButtonSize = ButtonSize.Medium,
+  enabled: Boolean = true,
+  loading: Boolean = false,
+  fullWidth: Boolean = false,
+  leadingIcon: ImageVector? = null,
 ) = Button(
-    onClick = onClick,
-    modifier = modifier,
-    variant = variant,
-    size = size,
-    enabled = enabled,
-    loading = loading,
-    fullWidth = fullWidth,
-    leadingIcon = leadingIcon,
+  onClick = onClick,
+  modifier = modifier,
+  variant = variant,
+  size = size,
+  enabled = enabled,
+  loading = loading,
+  fullWidth = fullWidth,
+  leadingIcon = leadingIcon,
 ) {
-    Text(text, maxLines = 1)
+  Text(text, maxLines = 1)
 }
 
 private object ButtonDefaults {
-    @Composable
-    fun height(size: ButtonSize): Dp =
-        when (size) {
-            ButtonSize.Small -> Theme.sizes.controlSmall
-            ButtonSize.Medium -> Theme.sizes.controlMedium
-            ButtonSize.Large -> Theme.sizes.controlLarge
-        }
+  @Composable
+  fun height(size: ButtonSize): Dp =
+    when (size) {
+      ButtonSize.Small -> Theme.sizes.controlSmall
+      ButtonSize.Medium -> Theme.sizes.controlMedium
+      ButtonSize.Large -> Theme.sizes.controlLarge
+    }
 
-    @Composable
-    fun horizontalPadding(size: ButtonSize): Dp =
-        when (size) {
-            ButtonSize.Small -> Theme.spacing.md
-            ButtonSize.Medium -> Theme.spacing.lg
-            ButtonSize.Large -> Theme.spacing.xl
-        }
+  @Composable
+  fun horizontalPadding(size: ButtonSize): Dp =
+    when (size) {
+      ButtonSize.Small -> Theme.spacing.md
+      ButtonSize.Medium -> Theme.spacing.lg
+      ButtonSize.Large -> Theme.spacing.xl
+    }
 
-    @Composable
-    fun textStyle(size: ButtonSize): TextStyle =
-        when (size) {
-            ButtonSize.Small, ButtonSize.Medium -> Theme.typography.buttonSmall
-            ButtonSize.Large -> Theme.typography.button
-        }
+  @Composable
+  fun textStyle(size: ButtonSize): TextStyle =
+    when (size) {
+      ButtonSize.Small, ButtonSize.Medium -> Theme.typography.buttonSmall
+      ButtonSize.Large -> Theme.typography.button
+    }
 
-    @Composable
-    fun iconSize(size: ButtonSize): Dp =
-        when (size) {
-            ButtonSize.Small, ButtonSize.Medium -> Theme.sizes.iconSmall
-            ButtonSize.Large -> Theme.sizes.iconMedium
-        }
+  @Composable
+  fun iconSize(size: ButtonSize): Dp =
+    when (size) {
+      ButtonSize.Small, ButtonSize.Medium -> Theme.sizes.iconSmall
+      ButtonSize.Large -> Theme.sizes.iconMedium
+    }
 }

@@ -23,61 +23,61 @@ import com.composeunstyled.UnstyledButton
  */
 @Composable
 fun RoundButton(
-    icon: ImageVector,
-    contentDescription: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    fill: Color = Theme.colors.surface,
-    size: Dp = Theme.sizes.transport,
-    iconSize: Dp = Theme.sizes.iconMedium,
-    enabled: Boolean = true,
-    latched: Boolean = false,
-    iconModifier: Modifier = Modifier,
-    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+  icon: ImageVector,
+  contentDescription: String,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+  fill: Color = Theme.colors.surface,
+  size: Dp = Theme.sizes.transport,
+  iconSize: Dp = Theme.sizes.iconMedium,
+  enabled: Boolean = true,
+  latched: Boolean = false,
+  iconModifier: Modifier = Modifier,
+  interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
-    val focused by interactionSource.collectIsFocusedAsState()
-    val press = rememberPressProgress(interactionSource, latched)
+  val focused by interactionSource.collectIsFocusedAsState()
+  val press = rememberPressProgress(interactionSource, latched)
 
-    val colors = Theme.colors
-    val shape = Theme.shapes.circle
-    val face = if (enabled) fill else colors.surface
-    val outline =
-        when {
-            !enabled -> colors.contentMuted
-            focused -> colors.focusRing
-            else -> colors.outline
-        }
-
-    UnstyledButton(
-        onClick = onClick,
-        enabled = enabled,
-        interactionSource = interactionSource,
-        indication = null,
-        modifier =
-            modifier
-                .size(size)
-                .then(
-                    if (enabled) {
-                        Modifier.pressIntoShadow(
-                            progress = press,
-                            elevation = Theme.elevation.sm,
-                            shape = shape,
-                            shadowColor = colors.shadow,
-                            cast = ShadowCast.Below,
-                        )
-                    } else {
-                        Modifier
-                    },
-                ).clip(shape)
-                .background(face, shape)
-                .border(Theme.borders.regular, outline, shape),
-    ) {
-        Icon(
-            icon = icon,
-            contentDescription = contentDescription,
-            modifier = iconModifier,
-            tint = if (enabled) colors.contentFor(face) else colors.contentMuted,
-            size = iconSize,
-        )
+  val colors = Theme.colors
+  val shape = Theme.shapes.circle
+  val face = if (enabled) fill else colors.surface
+  val outline =
+    when {
+      !enabled -> colors.contentMuted
+      focused -> colors.focusRing
+      else -> colors.outline
     }
+
+  UnstyledButton(
+    onClick = onClick,
+    enabled = enabled,
+    interactionSource = interactionSource,
+    indication = null,
+    modifier =
+      modifier
+        .size(size)
+        .then(
+          if (enabled) {
+            Modifier.pressIntoShadow(
+              progress = press,
+              elevation = Theme.elevation.sm,
+              shape = shape,
+              shadowColor = colors.shadow,
+              cast = ShadowCast.Below,
+            )
+          } else {
+            Modifier
+          },
+        ).clip(shape)
+        .background(face, shape)
+        .border(Theme.borders.regular, outline, shape),
+  ) {
+    Icon(
+      icon = icon,
+      contentDescription = contentDescription,
+      modifier = iconModifier,
+      tint = if (enabled) colors.contentFor(face) else colors.contentMuted,
+      size = iconSize,
+    )
+  }
 }

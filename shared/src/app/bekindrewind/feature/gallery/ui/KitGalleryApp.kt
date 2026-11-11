@@ -67,202 +67,202 @@ private const val SleeveColumns = 2
 
 @Composable
 internal fun AppComponentSamples() {
-    Ground(Ground.Paper, modifier = Modifier.fillMaxWidth()) {
-        SampleColumn {
-            Text(Res.string.gallery_shelf_title, style = Theme.typography.screenTitle)
-            SleeveSamples()
-        }
+  Ground(Ground.Paper, modifier = Modifier.fillMaxWidth()) {
+    SampleColumn {
+      Text(Res.string.gallery_shelf_title, style = Theme.typography.screenTitle)
+      SleeveSamples()
     }
-    Ground(Ground.Night, modifier = Modifier.fillMaxWidth()) {
-        SampleColumn {
-            Text(Res.string.gallery_player_title, style = Theme.typography.screenTitle)
-            TransportSamples()
-        }
+  }
+  Ground(Ground.Night, modifier = Modifier.fillMaxWidth()) {
+    SampleColumn {
+      Text(Res.string.gallery_player_title, style = Theme.typography.screenTitle)
+      TransportSamples()
     }
+  }
 }
 
 @Composable
 private fun SampleColumn(content: @Composable () -> Unit) {
-    Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.xxl),
-        verticalArrangement = Arrangement.spacedBy(Theme.spacing.xl),
-    ) {
-        content()
-    }
+  Column(
+    modifier =
+      Modifier
+        .fillMaxWidth()
+        .padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.xxl),
+    verticalArrangement = Arrangement.spacedBy(Theme.spacing.xl),
+  ) {
+    content()
+  }
 }
 
 private data class SampleTape(
-    val name: StringResource,
-    val secondLine: StringResource,
-    val duration: StringResource,
-    val sleeveColor: SleeveColor,
-    val hasPicture: Boolean = true,
-    val available: Boolean = true,
+  val name: StringResource,
+  val secondLine: StringResource,
+  val duration: StringResource,
+  val sleeveColor: SleeveColor,
+  val hasPicture: Boolean = true,
+  val available: Boolean = true,
 )
 
 private val SampleTapes =
-    listOf(
-        SampleTape(
-            name = Res.string.gallery_cassette_label,
-            secondLine = Res.string.gallery_sleeve_dated_second,
-            duration = Res.string.gallery_sleeve_dated_duration,
-            sleeveColor = SleeveColor.Magenta,
-        ),
-        SampleTape(
-            name = Res.string.gallery_sleeve_named,
-            secondLine = Res.string.gallery_sleeve_named_second,
-            duration = Res.string.gallery_sleeve_named_duration,
-            sleeveColor = SleeveColor.Teal,
-        ),
-        SampleTape(
-            name = Res.string.gallery_sleeve_short,
-            secondLine = Res.string.gallery_sleeve_short_second,
-            duration = Res.string.gallery_sleeve_short_duration,
-            sleeveColor = SleeveColor.Yellow,
-            hasPicture = false,
-        ),
-        SampleTape(
-            name = Res.string.gallery_sleeve_missing,
-            secondLine = Res.string.gallery_sleeve_missing_second,
-            duration = Res.string.gallery_sleeve_missing_duration,
-            sleeveColor = SleeveColor.InkSoft,
-            available = false,
-        ),
-    )
+  listOf(
+    SampleTape(
+      name = Res.string.gallery_cassette_label,
+      secondLine = Res.string.gallery_sleeve_dated_second,
+      duration = Res.string.gallery_sleeve_dated_duration,
+      sleeveColor = SleeveColor.Magenta,
+    ),
+    SampleTape(
+      name = Res.string.gallery_sleeve_named,
+      secondLine = Res.string.gallery_sleeve_named_second,
+      duration = Res.string.gallery_sleeve_named_duration,
+      sleeveColor = SleeveColor.Teal,
+    ),
+    SampleTape(
+      name = Res.string.gallery_sleeve_short,
+      secondLine = Res.string.gallery_sleeve_short_second,
+      duration = Res.string.gallery_sleeve_short_duration,
+      sleeveColor = SleeveColor.Yellow,
+      hasPicture = false,
+    ),
+    SampleTape(
+      name = Res.string.gallery_sleeve_missing,
+      secondLine = Res.string.gallery_sleeve_missing_second,
+      duration = Res.string.gallery_sleeve_missing_duration,
+      sleeveColor = SleeveColor.InkSoft,
+      available = false,
+    ),
+  )
 
 @Composable
 private fun SleeveSamples() {
-    var stickerShown by remember { mutableStateOf(true) }
-    val snackbar = LocalSnackbarProvider.current
-    val opened = stringResource(Res.string.gallery_sleeve_opened)
-    val actions = stringResource(Res.string.gallery_sleeve_actions)
-    val sticker = stringResource(Res.string.gallery_tag_new)
+  var stickerShown by remember { mutableStateOf(true) }
+  val snackbar = LocalSnackbarProvider.current
+  val opened = stringResource(Res.string.gallery_sleeve_opened)
+  val actions = stringResource(Res.string.gallery_sleeve_actions)
+  val sticker = stringResource(Res.string.gallery_tag_new)
 
-    SampleGroup(Res.string.gallery_section_sleeves) {
-        Column(
-            modifier =
-                Modifier
-                    .widthIn(max = Theme.sizes.dialogMaxWidth)
-                    .fillMaxWidth()
-                    .padding(top = Theme.spacing.sm, end = Theme.spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(Theme.spacing.sleeveGap),
-        ) {
-            SampleTapes.chunked(SleeveColumns).forEachIndexed { rowIndex, row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sleeveGap)) {
-                    row.forEachIndexed { columnIndex, tape ->
-                        val first = rowIndex == 0 && columnIndex == 0
-                        TapeSleeve(
-                            name = stringResource(tape.name),
-                            secondLine = stringResource(tape.secondLine),
-                            duration = stringResource(tape.duration),
-                            sleeveColor = tape.sleeveColor,
-                            onClick = { snackbar.show(opened) },
-                            modifier = Modifier.weight(1f),
-                            available = tape.available,
-                            sticker = sticker.takeIf { first && stickerShown },
-                            onLongClick = { snackbar.show(actions) },
-                            onMoreClick = { snackbar.show(actions) },
-                            thumbnail = if (tape.hasPicture) ({ SamplePicture() }) else null,
-                        )
-                    }
-                }
-            }
+  SampleGroup(Res.string.gallery_section_sleeves) {
+    Column(
+      modifier =
+        Modifier
+          .widthIn(max = Theme.sizes.dialogMaxWidth)
+          .fillMaxWidth()
+          .padding(top = Theme.spacing.sm, end = Theme.spacing.sm),
+      verticalArrangement = Arrangement.spacedBy(Theme.spacing.sleeveGap),
+    ) {
+      SampleTapes.chunked(SleeveColumns).forEachIndexed { rowIndex, row ->
+        Row(horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sleeveGap)) {
+          row.forEachIndexed { columnIndex, tape ->
+            val first = rowIndex == 0 && columnIndex == 0
+            TapeSleeve(
+              name = stringResource(tape.name),
+              secondLine = stringResource(tape.secondLine),
+              duration = stringResource(tape.duration),
+              sleeveColor = tape.sleeveColor,
+              onClick = { snackbar.show(opened) },
+              modifier = Modifier.weight(1f),
+              available = tape.available,
+              sticker = sticker.takeIf { first && stickerShown },
+              onLongClick = { snackbar.show(actions) },
+              onMoreClick = { snackbar.show(actions) },
+              thumbnail = if (tape.hasPicture) ({ SamplePicture() }) else null,
+            )
+          }
         }
-        LabelledControl(Res.string.gallery_sleeve_sticker) {
-            Switch(checked = stickerShown, onCheckedChange = { stickerShown = it })
-        }
+      }
     }
+    LabelledControl(Res.string.gallery_sleeve_sticker) {
+      Switch(checked = stickerShown, onCheckedChange = { stickerShown = it })
+    }
+  }
 }
 
 @Composable
 private fun SamplePicture() {
-    val sky = Theme.colors.secondary
-    val sun = Theme.colors.highlight
-    val land = Theme.colors.primary
-    Box(Modifier.drawBehind { drawSampleScene(sky = sky, sun = sun, land = land) })
+  val sky = Theme.colors.secondary
+  val sun = Theme.colors.highlight
+  val land = Theme.colors.primary
+  Box(Modifier.drawBehind { drawSampleScene(sky = sky, sun = sun, land = land) })
 }
 
 private fun DrawScope.drawSampleScene(
-    sky: Color,
-    sun: Color,
-    land: Color,
+  sky: Color,
+  sun: Color,
+  land: Color,
 ) {
-    drawRect(sky)
-    drawCircle(
-        color = sun,
-        radius = size.minDimension * SunRadiusFraction,
-        center = Offset(size.width * SunCentreX, size.height * SunCentreY),
-    )
-    val horizon = size.height * HorizonFraction
-    drawRect(land, topLeft = Offset(0f, horizon), size = Size(size.width, size.height - horizon))
+  drawRect(sky)
+  drawCircle(
+    color = sun,
+    radius = size.minDimension * SunRadiusFraction,
+    center = Offset(size.width * SunCentreX, size.height * SunCentreY),
+  )
+  val horizon = size.height * HorizonFraction
+  drawRect(land, topLeft = Offset(0f, horizon), size = Size(size.width, size.height - horizon))
 }
 
 @Composable
 private fun TransportSamples() {
-    var active by remember { mutableStateOf<TransportButton?>(TransportButton.Play) }
-    var pending by remember { mutableStateOf<TransportButton?>(null) }
-    var deckBusy by remember { mutableStateOf(false) }
-    var held by remember { mutableStateOf(false) }
+  var active by remember { mutableStateOf<TransportButton?>(TransportButton.Play) }
+  var pending by remember { mutableStateOf<TransportButton?>(null) }
+  var deckBusy by remember { mutableStateOf(false) }
+  var held by remember { mutableStateOf(false) }
 
-    fun accept(button: TransportButton) {
-        active = button.takeUnless { it == TransportButton.Stop }
-    }
+  fun accept(button: TransportButton) {
+    active = button.takeUnless { it == TransportButton.Stop }
+  }
 
-    val onCommand: (TransportButton) -> Unit = { button ->
-        if (deckBusy) pending = button else accept(button)
-    }
-    val onHold: (TransportButton, Boolean) -> Unit = { _, isHeld -> held = isHeld }
+  val onCommand: (TransportButton) -> Unit = { button ->
+    if (deckBusy) pending = button else accept(button)
+  }
+  val onHold: (TransportButton, Boolean) -> Unit = { _, isHeld -> held = isHeld }
 
-    SampleGroup(Res.string.gallery_section_transport_bar) {
-        TransportBar(
-            onCommand = onCommand,
-            modifier = Modifier.widthIn(max = Theme.sizes.dialogMaxWidth).fillMaxWidth(),
-            active = active,
-            pending = pending,
-            onHold = onHold,
-        )
-        SampleRow {
-            LabelledControl(Res.string.gallery_transport_pending) {
-                Switch(
-                    checked = deckBusy,
-                    onCheckedChange = { busy ->
-                        deckBusy = busy
-                        if (!busy) {
-                            pending?.let(::accept)
-                            pending = null
-                        }
-                    },
-                )
+  SampleGroup(Res.string.gallery_section_transport_bar) {
+    TransportBar(
+      onCommand = onCommand,
+      modifier = Modifier.widthIn(max = Theme.sizes.dialogMaxWidth).fillMaxWidth(),
+      active = active,
+      pending = pending,
+      onHold = onHold,
+    )
+    SampleRow {
+      LabelledControl(Res.string.gallery_transport_pending) {
+        Switch(
+          checked = deckBusy,
+          onCheckedChange = { busy ->
+            deckBusy = busy
+            if (!busy) {
+              pending?.let(::accept)
+              pending = null
             }
-            if (held) Tag(Res.string.gallery_transport_held)
-        }
-    }
-    SampleGroup(Res.string.gallery_section_transport_compact) {
-        TransportBar(
-            onCommand = onCommand,
-            arrangement = TransportBarArrangement.Compact,
-            active = active,
-            pending = pending,
-            onHold = onHold,
+          },
         )
+      }
+      if (held) Tag(Res.string.gallery_transport_held)
     }
-    SampleGroup(Res.string.gallery_section_transport_floating) {
-        Ground(Ground.Screen, modifier = Modifier.fillMaxWidth()) {
-            TransportBar(
-                onCommand = onCommand,
-                modifier =
-                    Modifier
-                        .align(Alignment.Center)
-                        .padding(vertical = Theme.spacing.xl)
-                        .padding(end = Theme.elevation.sm, bottom = Theme.elevation.sm),
-                arrangement = TransportBarArrangement.Floating,
-                active = active,
-                pending = pending,
-                onHold = onHold,
-            )
-        }
+  }
+  SampleGroup(Res.string.gallery_section_transport_compact) {
+    TransportBar(
+      onCommand = onCommand,
+      arrangement = TransportBarArrangement.Compact,
+      active = active,
+      pending = pending,
+      onHold = onHold,
+    )
+  }
+  SampleGroup(Res.string.gallery_section_transport_floating) {
+    Ground(Ground.Screen, modifier = Modifier.fillMaxWidth()) {
+      TransportBar(
+        onCommand = onCommand,
+        modifier =
+          Modifier
+            .align(Alignment.Center)
+            .padding(vertical = Theme.spacing.xl)
+            .padding(end = Theme.elevation.sm, bottom = Theme.elevation.sm),
+        arrangement = TransportBarArrangement.Floating,
+        active = active,
+        pending = pending,
+        onHold = onHold,
+      )
     }
+  }
 }

@@ -12,27 +12,27 @@ import app.bekindrewind.ui.theme.Theme
 
 @Composable
 fun EmptyState(
-    title: String,
-    modifier: Modifier = Modifier,
-    body: String? = null,
-    illustration: (@Composable () -> Unit)? = null,
-    action: (@Composable () -> Unit)? = null,
+  title: String,
+  modifier: Modifier = Modifier,
+  body: String? = null,
+  illustration: (@Composable () -> Unit)? = null,
+  action: (@Composable () -> Unit)? = null,
 ) {
-    Column(
-        modifier = modifier.fillMaxWidth().padding(Theme.spacing.xl),
-        verticalArrangement = Arrangement.spacedBy(Theme.spacing.md),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        illustration?.invoke()
-        Text(title, style = Theme.typography.title, textAlign = TextAlign.Center)
-        if (body != null) {
-            Text(
-                body,
-                color = Theme.colors.contentMuted,
-                style = Theme.typography.bodyLarge,
-                textAlign = TextAlign.Center,
-            )
-        }
-        action?.invoke()
+  Column(
+    modifier = modifier.fillMaxWidth().padding(Theme.spacing.xl),
+    verticalArrangement = Arrangement.spacedBy(Theme.spacing.md),
+    horizontalAlignment = Alignment.CenterHorizontally,
+  ) {
+    illustration?.invoke()
+    Text(title, style = Theme.typography.title, textAlign = TextAlign.Center)
+    if (body != null) {
+      Text(
+        body,
+        color = Theme.colors.contentMuted,
+        style = Theme.typography.bodyLarge,
+        textAlign = TextAlign.Center,
+      )
     }
+    action?.invoke()
+  }
 }

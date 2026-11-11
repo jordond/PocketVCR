@@ -28,51 +28,55 @@ private const val ShadowShare = 2f / 22f
  */
 @Composable
 fun OsdOverlay(
-    modifier: Modifier = Modifier,
-    topLeft: String? = null,
-    topRight: String? = null,
-    bottomLeft: String? = null,
+  modifier: Modifier = Modifier,
+  topLeft: String? = null,
+  topRight: String? = null,
+  bottomLeft: String? = null,
 ) {
-    val measurer = rememberTextMeasurer()
-    val style = Theme.typography.osd
-    val description = listOfNotNull(topLeft, topRight, bottomLeft).joinToString()
+  val measurer = rememberTextMeasurer()
+  val style = Theme.typography.osd
+  val description = listOfNotNull(topLeft, topRight, bottomLeft).joinToString()
 
-    Spacer(
-        modifier
-            .semantics { contentDescription = description }
-            .drawWithCache {
-                val textSize = size.height * TextHeightShare
-                val inset = size.height * InsetShare
-                val shadow = Offset(textSize * ShadowShare, textSize * ShadowShare)
-                val sized = style.copy(fontSize = textSize.toSp(), lineHeight = TextUnit.Unspecified)
+  Spacer(
+    modifier
+      .semantics { contentDescription = description }
+      .drawWithCache {
+        val textSize = size.height * TextHeightShare
+        val inset = size.height * InsetShare
+        val shadow = Offset(textSize * ShadowShare, textSize * ShadowShare)
+        val sized = style.copy(fontSize = textSize.toSp(), lineHeight = TextUnit.Unspecified)
 
-                fun measure(text: String?): TextLayoutResult? =
-                    text?.takeIf { size.height > 0f }?.let { measurer.measure(it, sized, maxLines = 1) }
+        fun measure(text: String?): TextLayoutResult? =
+          text?.takeIf { size.height > 0f }?.let { measurer.measure(it, sized, maxLines = 1) }
 
-                val top = measure(topLeft)
-                val end = measure(topRight)
-                val bottom = measure(bottomLeft)
+        val top = measure(topLeft)
+        val end = measure(topRight)
+        val bottom = measure(bottomLeft)
 
-                onDrawBehind {
-                    top?.let { drawOsdLine(it, Offset(inset, inset), shadow) }
-                    end?.let {
-                        drawOsdLine(it, Offset(size.width - inset - it.size.width, inset), shadow)
-                    }
-                    bottom?.let {
-                        drawOsdLine(it, Offset(inset, size.height - inset - it.size.height), shadow)
-                    }
-                }
-            },
-    )
+        onDrawBehind {
+          top?.let { drawOsdLine(it, Offset(inset, inset), shadow) }
+          end?.let {
+            drawOsdLine(it, Offset(size.width - inset - it.size.width, inset), shadow)
+          }
+          bottom?.let {
+            drawOsdLine(it, Offset(inset, size.height - inset - it.size.height), shadow)
+          }
+        }
+      },
+  )
 }
 
-private fun DrawScope.drawOsdLine(line: TextLayoutResult, at: Offset, shadow: Offset) {
-    drawText(line, color = HardwareColors.osdShadow, topLeft = at + shadow)
-    drawText(line, color = HardwareColors.osd, topLeft = at)
+private fun DrawScope.drawOsdLine(
+  line: TextLayoutResult,
+  at: Offset,
+  shadow: Offset,
+) {
+  drawText(line, color = HardwareColors.osdShadow, topLeft = at + shadow)
+  drawText(line, color = HardwareColors.osd, topLeft = at)
 }
 
 /** What the television shows when the deck has no picture to give it: stop, empty and loading. */
 @Composable
 fun BlueScreen(modifier: Modifier = Modifier) {
-    Box(modifier.background(HardwareColors.blueScreen))
+  Box(modifier.background(HardwareColors.blueScreen))
 }

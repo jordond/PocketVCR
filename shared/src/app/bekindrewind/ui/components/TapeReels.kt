@@ -13,30 +13,33 @@ import kotlin.time.DurationUnit
  * while winding.
  */
 internal object TapeReels {
-    const val HubRadiusMm = 13f
-    const val FullRadiusMm = 43f
-    val StandardRuntime: Duration = 120.minutes
+  const val HubRadiusMm = 13f
+  const val FullRadiusMm = 43f
+  val StandardRuntime: Duration = 120.minutes
 
-    private const val TapeSpeedMmPerSecond = 33.35f
-    private const val PackAreaMm = FullRadiusMm * FullRadiusMm - HubRadiusMm * HubRadiusMm
+  private const val TapeSpeedMmPerSecond = 33.35f
+  private const val PackAreaMm = FullRadiusMm * FullRadiusMm - HubRadiusMm * HubRadiusMm
 
-    fun takeUpRadiusMm(played: Float): Float =
-        sqrt(HubRadiusMm * HubRadiusMm + played.coerceIn(0f, 1f) * PackAreaMm)
+  fun takeUpRadiusMm(played: Float): Float = sqrt(HubRadiusMm * HubRadiusMm + played.coerceIn(0f, 1f) * PackAreaMm)
 
-    fun supplyRadiusMm(played: Float): Float = takeUpRadiusMm(1f - played.coerceIn(0f, 1f))
+  fun supplyRadiusMm(played: Float): Float = takeUpRadiusMm(1f - played.coerceIn(0f, 1f))
 
-    fun takeUpTurns(played: Float, runtime: Duration): Float =
-        (takeUpRadiusMm(played) - HubRadiusMm) * turnsPerMm(runtime)
+  fun takeUpTurns(
+    played: Float,
+    runtime: Duration,
+  ): Float = (takeUpRadiusMm(played) - HubRadiusMm) * turnsPerMm(runtime)
 
-    fun supplyTurns(played: Float, runtime: Duration): Float =
-        (FullRadiusMm - supplyRadiusMm(played)) * turnsPerMm(runtime)
+  fun supplyTurns(
+    played: Float,
+    runtime: Duration,
+  ): Float = (FullRadiusMm - supplyRadiusMm(played)) * turnsPerMm(runtime)
 
-    /**
-     * Every video fills the whole tape, so the tape's thickness follows from the runtime:
-     * a pack that grows by one layer has made one turn.
-     */
-    private fun turnsPerMm(runtime: Duration): Float {
-        val tapeLengthMm = TapeSpeedMmPerSecond * runtime.toDouble(DurationUnit.SECONDS).toFloat()
-        return tapeLengthMm / (PI.toFloat() * PackAreaMm)
-    }
+  /**
+   * Every video fills the whole tape, so the tape's thickness follows from the runtime:
+   * a pack that grows by one layer has made one turn.
+   */
+  private fun turnsPerMm(runtime: Duration): Float {
+    val tapeLengthMm = TapeSpeedMmPerSecond * runtime.toDouble(DurationUnit.SECONDS).toFloat()
+    return tapeLengthMm / (PI.toFloat() * PackAreaMm)
+  }
 }

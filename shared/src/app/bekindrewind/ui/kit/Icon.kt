@@ -13,16 +13,16 @@ import com.composeunstyled.UnstyledIcon
 
 @Composable
 fun Icon(
-    icon: ImageVector,
-    contentDescription: String? = null,
-    modifier: Modifier = Modifier,
-    tint: Color = Color.Unspecified,
-    size: Dp = Theme.sizes.iconMedium,
+  icon: ImageVector,
+  contentDescription: String? = null,
+  modifier: Modifier = Modifier,
+  tint: Color = Color.Unspecified,
+  size: Dp = Theme.sizes.iconMedium,
 ) {
-    UnstyledIcon(
-        imageVector = icon,
-        contentDescription = contentDescription,
-        tint = tint.takeOrElse { LocalContentColor.current },
-        modifier = modifier.size(size),
-    )
+  UnstyledIcon(
+    imageVector = icon,
+    contentDescription = contentDescription,
+    tint = tint.takeOrElse { LocalContentColor.current },
+    modifier = modifier.size(size),
+  )
 }

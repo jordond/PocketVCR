@@ -5,46 +5,46 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class SnackbarHostStateTest {
-    private val first = SnackbarMessage("first")
-    private val second = SnackbarMessage("second")
+  private val first = SnackbarMessage("first")
+  private val second = SnackbarMessage("second")
 
-    @Test
-    fun show_whenIdle_showsTheMessage() {
-        val state = SnackbarHostState()
+  @Test
+  fun show_whenIdle_showsTheMessage() {
+    val state = SnackbarHostState()
 
-        state.show(first)
+    state.show(first)
 
-        assertEquals(first, state.current)
-    }
+    assertEquals(first, state.current)
+  }
 
-    @Test
-    fun show_whileAnotherIsShowing_queuesBehindIt() {
-        val state = SnackbarHostState()
+  @Test
+  fun show_whileAnotherIsShowing_queuesBehindIt() {
+    val state = SnackbarHostState()
 
-        state.show(first)
-        state.show(second)
+    state.show(first)
+    state.show(second)
 
-        assertEquals(first, state.current)
-    }
+    assertEquals(first, state.current)
+  }
 
-    @Test
-    fun dismiss_withQueuedMessage_showsTheNext() {
-        val state = SnackbarHostState()
-        state.show(first)
-        state.show(second)
+  @Test
+  fun dismiss_withQueuedMessage_showsTheNext() {
+    val state = SnackbarHostState()
+    state.show(first)
+    state.show(second)
 
-        state.dismiss()
+    state.dismiss()
 
-        assertEquals(second, state.current)
-    }
+    assertEquals(second, state.current)
+  }
 
-    @Test
-    fun dismiss_withEmptyQueue_clearsTheCurrent() {
-        val state = SnackbarHostState()
-        state.show(first)
+  @Test
+  fun dismiss_withEmptyQueue_clearsTheCurrent() {
+    val state = SnackbarHostState()
+    state.show(first)
 
-        state.dismiss()
+    state.dismiss()
 
-        assertNull(state.current)
-    }
+    assertNull(state.current)
+  }
 }

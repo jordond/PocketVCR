@@ -71,190 +71,194 @@ private const val TapeMidpoint = 0.5f
 private const val LandscapeSampleAspectRatio = 1.5f
 
 private val TelevisionArrangement.label: StringResource
-    get() =
-        when (this) {
-            TelevisionArrangement.Portrait -> Res.string.gallery_television_portrait
-            TelevisionArrangement.Landscape -> Res.string.gallery_television_landscape
-        }
+  get() =
+    when (this) {
+      TelevisionArrangement.Portrait -> Res.string.gallery_television_portrait
+      TelevisionArrangement.Landscape -> Res.string.gallery_television_landscape
+    }
 
 @Composable
 internal fun HardwareSamples() {
-    var sleeve by remember { mutableStateOf(SleeveColor.Magenta) }
-    val label = stringResource(Res.string.gallery_cassette_label)
+  var sleeve by remember { mutableStateOf(SleeveColor.Magenta) }
+  val label = stringResource(Res.string.gallery_cassette_label)
 
-    Ground(Ground.Takeover, modifier = Modifier.fillMaxWidth()) {
-        HardwareColumn {
-            Text(Res.string.gallery_hardware_title, style = Theme.typography.screenTitle)
-            CassetteSamples(label = label, sleeve = sleeve, onSleeveChange = { sleeve = it })
-        }
+  Ground(Ground.Takeover, modifier = Modifier.fillMaxWidth()) {
+    HardwareColumn {
+      Text(Res.string.gallery_hardware_title, style = Theme.typography.screenTitle)
+      CassetteSamples(label = label, sleeve = sleeve, onSleeveChange = { sleeve = it })
     }
-    Ground(Ground.Night, modifier = Modifier.fillMaxWidth()) {
-        HardwareColumn {
-            DeckSamples(label = label, sleeve = sleeve)
-            TelevisionSamples()
-        }
+  }
+  Ground(Ground.Night, modifier = Modifier.fillMaxWidth()) {
+    HardwareColumn {
+      DeckSamples(label = label, sleeve = sleeve)
+      TelevisionSamples()
     }
+  }
 }
 
 @Composable
 private fun HardwareColumn(content: @Composable () -> Unit) {
-    Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.xxl),
-        verticalArrangement = Arrangement.spacedBy(Theme.spacing.xl),
-    ) {
-        content()
-    }
+  Column(
+    modifier =
+      Modifier
+        .fillMaxWidth()
+        .padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.xxl),
+    verticalArrangement = Arrangement.spacedBy(Theme.spacing.xl),
+  ) {
+    content()
+  }
 }
 
 @Composable
 private fun CassetteSamples(
-    label: String,
-    sleeve: SleeveColor,
-    onSleeveChange: (SleeveColor) -> Unit,
+  label: String,
+  sleeve: SleeveColor,
+  onSleeveChange: (SleeveColor) -> Unit,
 ) {
-    val played = remember { Animatable(SamplePlayed) }
-    var winding by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
+  val played = remember { Animatable(SamplePlayed) }
+  var winding by remember { mutableStateOf(false) }
+  val scope = rememberCoroutineScope()
 
-    LaunchedEffect(winding) {
-        if (winding) {
-            val target = if (played.value < TapeMidpoint) 1f else 0f
-            played.animateTo(target, tween(FullWindMillis, easing = LinearEasing))
-            winding = false
-        }
+  LaunchedEffect(winding) {
+    if (winding) {
+      val target = if (played.value < TapeMidpoint) 1f else 0f
+      played.animateTo(target, tween(FullWindMillis, easing = LinearEasing))
+      winding = false
     }
+  }
 
-    SampleGroup(Res.string.gallery_section_cassette) {
-        val width = Modifier.widthIn(max = Theme.sizes.dialogMaxWidth).fillMaxWidth()
-        Cassette(
-            label = label,
-            sleeveColor = sleeve,
-            modifier = width.padding(end = Theme.elevation.lg, bottom = Theme.elevation.lg),
-            played = { played.value },
-            winding = winding,
-            elevation = Theme.elevation.lg,
-        )
-        Cassette(
-            label = label,
-            sleeveColor = sleeve,
-            modifier = width,
-            view = CassetteView.Spine,
-        )
-        Slider(
-            value = played.value,
-            onValueChange = { scope.launch { played.snapTo(it) } },
-            enabled = !winding,
-            contentDescription = stringResource(Res.string.gallery_cassette_played),
-        )
-        SampleRow {
-            LabelledControl(Res.string.gallery_cassette_winding) {
-                Switch(checked = winding, onCheckedChange = { winding = it })
-            }
-            SwatchPicker(
-                value = sleeve,
-                onValueChange = onSleeveChange,
-                options = SleeveColor.entries,
-                swatchColor = { it.fill },
-                swatchDescription = { stringResource(it.label) },
-                contentDescription = stringResource(Res.string.sleeve_color_picker),
-            )
-        }
+  SampleGroup(Res.string.gallery_section_cassette) {
+    val width = Modifier.widthIn(max = Theme.sizes.dialogMaxWidth).fillMaxWidth()
+    Cassette(
+      label = label,
+      sleeveColor = sleeve,
+      modifier = width.padding(end = Theme.elevation.lg, bottom = Theme.elevation.lg),
+      played = { played.value },
+      winding = winding,
+      elevation = Theme.elevation.lg,
+    )
+    Cassette(
+      label = label,
+      sleeveColor = sleeve,
+      modifier = width,
+      view = CassetteView.Spine,
+    )
+    Slider(
+      value = played.value,
+      onValueChange = { scope.launch { played.snapTo(it) } },
+      enabled = !winding,
+      contentDescription = stringResource(Res.string.gallery_cassette_played),
+    )
+    SampleRow {
+      LabelledControl(Res.string.gallery_cassette_winding) {
+        Switch(checked = winding, onCheckedChange = { winding = it })
+      }
+      SwatchPicker(
+        value = sleeve,
+        onValueChange = onSleeveChange,
+        options = SleeveColor.entries,
+        swatchColor = { it.fill },
+        swatchDescription = { stringResource(it.label) },
+        contentDescription = stringResource(Res.string.sleeve_color_picker),
+      )
     }
+  }
 }
 
 @Composable
-private fun DeckSamples(label: String, sleeve: SleeveColor) {
-    var loaded by remember { mutableStateOf(true) }
-    var flapShut by remember { mutableStateOf(false) }
-    val flap by animateFloatAsState(if (flapShut) 1f else 0f, Motion.Clunk, label = "DeckFlap")
+private fun DeckSamples(
+  label: String,
+  sleeve: SleeveColor,
+) {
+  var loaded by remember { mutableStateOf(true) }
+  var flapShut by remember { mutableStateOf(false) }
+  val flap by animateFloatAsState(if (flapShut) 1f else 0f, Motion.Clunk, label = "DeckFlap")
 
-    SampleGroup(Res.string.gallery_section_deck) {
-        Deck(
-            readout =
-                stringResource(
-                    if (loaded) {
-                        Res.string.gallery_deck_readout_counter
-                    } else {
-                        Res.string.gallery_deck_readout_empty
-                    },
-                ),
-            modifier = Modifier.widthIn(max = Theme.sizes.snackbarMaxWidth).fillMaxWidth(),
-            tape = if (loaded) DeckTape(label, sleeve) else null,
-            flap = { flap },
-        )
-        SampleRow {
-            LabelledControl(Res.string.gallery_deck_loaded) {
-                Switch(checked = loaded, onCheckedChange = { loaded = it })
-            }
-            LabelledControl(Res.string.gallery_deck_flap) {
-                Switch(checked = flapShut, onCheckedChange = { flapShut = it })
-            }
-        }
+  SampleGroup(Res.string.gallery_section_deck) {
+    Deck(
+      readout =
+        stringResource(
+          if (loaded) {
+            Res.string.gallery_deck_readout_counter
+          } else {
+            Res.string.gallery_deck_readout_empty
+          },
+        ),
+      modifier = Modifier.widthIn(max = Theme.sizes.snackbarMaxWidth).fillMaxWidth(),
+      tape = if (loaded) DeckTape(label, sleeve) else null,
+      flap = { flap },
+    )
+    SampleRow {
+      LabelledControl(Res.string.gallery_deck_loaded) {
+        Switch(checked = loaded, onCheckedChange = { loaded = it })
+      }
+      LabelledControl(Res.string.gallery_deck_flap) {
+        Switch(checked = flapShut, onCheckedChange = { flapShut = it })
+      }
     }
+  }
 }
 
 @Composable
 private fun TelevisionSamples() {
-    var on by remember { mutableStateOf(true) }
-    var arrangement by remember { mutableStateOf(TelevisionArrangement.Portrait) }
+  var on by remember { mutableStateOf(true) }
+  var arrangement by remember { mutableStateOf(TelevisionArrangement.Portrait) }
 
-    SampleGroup(Res.string.gallery_section_television) {
-        val width = Modifier.widthIn(max = Theme.sizes.dialogMaxWidth).fillMaxWidth()
-        when (arrangement) {
-            TelevisionArrangement.Portrait ->
-                SampleTelevision(on = on, arrangement = arrangement, modifier = width)
-
-            TelevisionArrangement.Landscape ->
-                Box(width.aspectRatio(LandscapeSampleAspectRatio)) {
-                    SampleTelevision(
-                        on = on,
-                        arrangement = arrangement,
-                        modifier = Modifier.fillMaxHeight(),
-                    )
-                }
+  SampleGroup(Res.string.gallery_section_television) {
+    val width = Modifier.widthIn(max = Theme.sizes.dialogMaxWidth).fillMaxWidth()
+    when (arrangement) {
+      TelevisionArrangement.Portrait -> {
+        SampleTelevision(on = on, arrangement = arrangement, modifier = width)
+      }
+      TelevisionArrangement.Landscape -> {
+        Box(width.aspectRatio(LandscapeSampleAspectRatio)) {
+          SampleTelevision(
+            on = on,
+            arrangement = arrangement,
+            modifier = Modifier.fillMaxHeight(),
+          )
         }
-        SampleRow {
-            LabelledControl(Res.string.gallery_television_power) {
-                Switch(checked = on, onCheckedChange = { on = it })
-            }
-        }
-        SegmentedControl(
-            value = arrangement,
-            onValueChange = { arrangement = it },
-            options = TelevisionArrangement.entries,
-            label = { stringResource(it.label) },
-        )
+      }
     }
+    SampleRow {
+      LabelledControl(Res.string.gallery_television_power) {
+        Switch(checked = on, onCheckedChange = { on = it })
+      }
+    }
+    SegmentedControl(
+      value = arrangement,
+      onValueChange = { arrangement = it },
+      options = TelevisionArrangement.entries,
+      label = { stringResource(it.label) },
+    )
+  }
 }
 
 @Composable
 private fun SampleTelevision(
-    on: Boolean,
-    arrangement: TelevisionArrangement,
-    modifier: Modifier = Modifier,
+  on: Boolean,
+  arrangement: TelevisionArrangement,
+  modifier: Modifier = Modifier,
 ) {
-    Television(
-        modifier = modifier,
-        arrangement = arrangement,
-        on = on,
-        overlay = {
-            IconButton(
-                icon = Icons.Fullscreen,
-                contentDescription = stringResource(Res.string.action_fullscreen),
-                onClick = {},
-                modifier = Modifier.align(Alignment.BottomEnd).padding(Theme.spacing.xs),
-            )
-        },
-    ) {
-        BlueScreen(Modifier.fillMaxSize())
-        OsdOverlay(
-            modifier = Modifier.fillMaxSize(),
-            topLeft = stringResource(Res.string.gallery_osd_play),
-            topRight = stringResource(Res.string.gallery_osd_speed),
-            bottomLeft = stringResource(Res.string.gallery_deck_readout_counter),
-        )
-    }
+  Television(
+    modifier = modifier,
+    arrangement = arrangement,
+    on = on,
+    overlay = {
+      IconButton(
+        icon = Icons.Fullscreen,
+        contentDescription = stringResource(Res.string.action_fullscreen),
+        onClick = {},
+        modifier = Modifier.align(Alignment.BottomEnd).padding(Theme.spacing.xs),
+      )
+    },
+  ) {
+    BlueScreen(Modifier.fillMaxSize())
+    OsdOverlay(
+      modifier = Modifier.fillMaxSize(),
+      topLeft = stringResource(Res.string.gallery_osd_play),
+      topRight = stringResource(Res.string.gallery_osd_speed),
+      bottomLeft = stringResource(Res.string.gallery_deck_readout_counter),
+    )
+  }
 }

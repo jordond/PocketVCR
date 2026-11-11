@@ -19,67 +19,67 @@ import com.composeunstyled.UnstyledRadioGroup
 
 @Composable
 fun <T> RadioGroup(
-    value: T?,
-    onValueChange: (T) -> Unit,
-    options: List<T>,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    contentDescription: String? = null,
-    label: @Composable (T) -> String,
+  value: T?,
+  onValueChange: (T) -> Unit,
+  options: List<T>,
+  modifier: Modifier = Modifier,
+  enabled: Boolean = true,
+  contentDescription: String? = null,
+  label: @Composable (T) -> String,
 ) {
-    val colors = Theme.colors
-    val shape = Theme.shapes.circle
+  val colors = Theme.colors
+  val shape = Theme.shapes.circle
 
-    UnstyledRadioGroup(
-        value = value,
-        onValueChange = onValueChange,
-        modifier = modifier,
-        accessibilityLabel = contentDescription,
-    ) {
-        Column {
-            options.forEach { option ->
-                key(option) {
-                    UnstyledRadioButton(
-                        value = option,
-                        modifier = Modifier.heightIn(min = Theme.sizes.touchTarget),
-                        enabled = enabled,
-                    ) {
-                        Row(
-                            modifier = Modifier.heightIn(min = Theme.sizes.touchTarget),
-                            horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .size(Theme.sizes.radio)
-                                        .background(colors.surface, shape)
-                                        .border(
-                                            Theme.borders.regular,
-                                            if (enabled) colors.outline else colors.contentMuted,
-                                            shape,
-                                        ),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                SelectedIndicator {
-                                    Box(
-                                        Modifier
-                                            .size(Theme.sizes.radioDot)
-                                            .background(
-                                                if (enabled) colors.primary else colors.contentMuted,
-                                                shape,
-                                            ),
-                                    )
-                                }
-                            }
-                            Text(
-                                label(option),
-                                color = if (enabled) colors.content else colors.contentMuted,
-                            )
-                        }
-                    }
+  UnstyledRadioGroup(
+    value = value,
+    onValueChange = onValueChange,
+    modifier = modifier,
+    accessibilityLabel = contentDescription,
+  ) {
+    Column {
+      options.forEach { option ->
+        key(option) {
+          UnstyledRadioButton(
+            value = option,
+            modifier = Modifier.heightIn(min = Theme.sizes.touchTarget),
+            enabled = enabled,
+          ) {
+            Row(
+              modifier = Modifier.heightIn(min = Theme.sizes.touchTarget),
+              horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Box(
+                modifier =
+                  Modifier
+                    .size(Theme.sizes.radio)
+                    .background(colors.surface, shape)
+                    .border(
+                      Theme.borders.regular,
+                      if (enabled) colors.outline else colors.contentMuted,
+                      shape,
+                    ),
+                contentAlignment = Alignment.Center,
+              ) {
+                SelectedIndicator {
+                  Box(
+                    Modifier
+                      .size(Theme.sizes.radioDot)
+                      .background(
+                        if (enabled) colors.primary else colors.contentMuted,
+                        shape,
+                      ),
+                  )
                 }
+              }
+              Text(
+                label(option),
+                color = if (enabled) colors.content else colors.contentMuted,
+              )
             }
+          }
         }
+      }
     }
+  }
 }

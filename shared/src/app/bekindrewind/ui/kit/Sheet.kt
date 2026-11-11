@@ -27,65 +27,65 @@ import com.composeunstyled.rememberModalBottomSheetState
 
 @Composable
 fun Sheet(
-    visible: Boolean,
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit,
+  visible: Boolean,
+  onDismiss: () -> Unit,
+  modifier: Modifier = Modifier,
+  content: @Composable ColumnScope.() -> Unit,
 ) {
-    val state =
-        rememberModalBottomSheetState(
-            initialDetent = SheetDetent.Hidden,
-            animationSpec = tween(Motion.Slow, easing = Motion.EaseOut),
-        )
-    LaunchedEffect(visible) {
-        state.animateTo(if (visible) SheetDetent.FullyExpanded else SheetDetent.Hidden)
-    }
+  val state =
+    rememberModalBottomSheetState(
+      initialDetent = SheetDetent.Hidden,
+      animationSpec = tween(Motion.Slow, easing = Motion.EaseOut),
+    )
+  LaunchedEffect(visible) {
+    state.animateTo(if (visible) SheetDetent.FullyExpanded else SheetDetent.Hidden)
+  }
 
-    val colors = Theme.colors
-    val shape = Theme.shapes.sheet
+  val colors = Theme.colors
+  val shape = Theme.shapes.sheet
 
-    UnstyledModalBottomSheet(
-        state = state,
-        onDismiss = onDismiss,
-        overlay = {
-            Scrim(
-                scrimColor = colors.scrim,
-                enter = ScrimDefaults.enter,
-                exit = ScrimDefaults.exit,
-            )
-        },
+  UnstyledModalBottomSheet(
+    state = state,
+    onDismiss = onDismiss,
+    overlay = {
+      Scrim(
+        scrimColor = colors.scrim,
+        enter = ScrimDefaults.enter,
+        exit = ScrimDefaults.exit,
+      )
+    },
+  ) {
+    Sheet(
+      modifier =
+        modifier
+          .fillMaxWidth()
+          .clip(shape)
+          .background(colors.surface, shape)
+          .border(Theme.borders.regular, colors.outline, shape),
     ) {
-        Sheet(
-            modifier =
-                modifier
-                    .fillMaxWidth()
-                    .clip(shape)
-                    .background(colors.surface, shape)
-                    .border(Theme.borders.regular, colors.outline, shape),
+      CompositionLocalProvider(LocalContentColor provides colors.content) {
+        Column(
+          modifier =
+            Modifier
+              .fillMaxWidth()
+              .navigationBarsPadding()
+              .padding(
+                start = Theme.spacing.screenSide,
+                end = Theme.spacing.screenSide,
+                top = Theme.spacing.sm,
+                bottom = Theme.spacing.xl,
+              ),
         ) {
-            CompositionLocalProvider(LocalContentColor provides colors.content) {
-                Column(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .navigationBarsPadding()
-                            .padding(
-                                start = Theme.spacing.screenSide,
-                                end = Theme.spacing.screenSide,
-                                top = Theme.spacing.sm,
-                                bottom = Theme.spacing.xl,
-                            ),
-                ) {
-                    DragIndication(
-                        Modifier
-                            .align(Alignment.CenterHorizontally)
-                            .padding(bottom = Theme.spacing.md)
-                            .size(Theme.sizes.sheetHandleWidth, Theme.borders.bold)
-                            .background(colors.outline, Theme.shapes.pill),
-                    )
-                    content()
-                }
-            }
+          DragIndication(
+            Modifier
+              .align(Alignment.CenterHorizontally)
+              .padding(bottom = Theme.spacing.md)
+              .size(Theme.sizes.sheetHandleWidth, Theme.borders.bold)
+              .background(colors.outline, Theme.shapes.pill),
+          )
+          content()
         }
+      }
     }
+  }
 }

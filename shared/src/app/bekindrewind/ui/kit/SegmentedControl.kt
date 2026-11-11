@@ -27,77 +27,77 @@ import com.composeunstyled.UnstyledTabGroup
 /** Segments share the width equally, which is what lets the filled segment slide between them. */
 @Composable
 fun <T> SegmentedControl(
-    value: T,
-    onValueChange: (T) -> Unit,
-    options: List<T>,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    label: @Composable (T) -> String,
+  value: T,
+  onValueChange: (T) -> Unit,
+  options: List<T>,
+  modifier: Modifier = Modifier,
+  enabled: Boolean = true,
+  label: @Composable (T) -> String,
 ) {
-    val colors = Theme.colors
-    val shape = Theme.shapes.pill
-    val selectedIndex = options.indexOf(value).coerceAtLeast(0)
-    val position =
-        animateFloatAsState(
-            targetValue = selectedIndex.toFloat(),
-            animationSpec = Motion.Clunk,
-            label = "SegmentPosition",
-        )
-    val segmentFill = if (enabled) colors.primary else colors.contentMuted
+  val colors = Theme.colors
+  val shape = Theme.shapes.pill
+  val selectedIndex = options.indexOf(value).coerceAtLeast(0)
+  val position =
+    animateFloatAsState(
+      targetValue = selectedIndex.toFloat(),
+      animationSpec = Motion.Clunk,
+      label = "SegmentPosition",
+    )
+  val segmentFill = if (enabled) colors.primary else colors.contentMuted
 
-    UnstyledTabGroup(
-        selectedTab = value,
-        onSelectedTabChange = onValueChange,
-        tabs = options,
-        modifier = modifier,
+  UnstyledTabGroup(
+    selectedTab = value,
+    onSelectedTabChange = onValueChange,
+    tabs = options,
+    modifier = modifier,
+  ) {
+    TabList(
+      modifier =
+        Modifier
+          .fillMaxWidth()
+          .height(Theme.sizes.controlSmall)
+          .clip(shape)
+          .background(colors.surface),
     ) {
-        TabList(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .height(Theme.sizes.controlSmall)
-                    .clip(shape)
-                    .background(colors.surface),
+      Box(Modifier.fillMaxSize()) {
+        Row(
+          modifier =
+            Modifier.fillMaxSize().drawBehind {
+              val segmentWidth = size.width / options.size.coerceAtLeast(1)
+              drawRect(
+                color = segmentFill,
+                topLeft = Offset(position.value * segmentWidth, 0f),
+                size = Size(segmentWidth, size.height),
+              )
+            },
         ) {
-            Box(Modifier.fillMaxSize()) {
-                Row(
-                    modifier =
-                        Modifier.fillMaxSize().drawBehind {
-                            val segmentWidth = size.width / options.size.coerceAtLeast(1)
-                            drawRect(
-                                color = segmentFill,
-                                topLeft = Offset(position.value * segmentWidth, 0f),
-                                size = Size(segmentWidth, size.height),
-                            )
-                        },
-                ) {
-                    options.forEach { option ->
-                        key(option) {
-                            UnstyledTab(
-                                key = option,
-                                modifier = Modifier.weight(1f).fillMaxHeight(),
-                                enabled = enabled,
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    text = label(option),
-                                    modifier = Modifier.padding(horizontal = Theme.spacing.xs),
-                                    color =
-                                        when {
-                                            !selected -> colors.content
-                                            enabled -> colors.onPrimary
-                                            else -> colors.surface
-                                        },
-                                    style = Theme.typography.buttonSmall,
-                                    overflow = TextOverflow.Ellipsis,
-                                    maxLines = 1,
-                                )
-                            }
-                        }
-                    }
-                }
-                OutlineOverlay(shape, color = if (enabled) colors.outline else colors.contentMuted)
+          options.forEach { option ->
+            key(option) {
+              UnstyledTab(
+                key = option,
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                enabled = enabled,
+                contentAlignment = Alignment.Center,
+              ) {
+                Text(
+                  text = label(option),
+                  modifier = Modifier.padding(horizontal = Theme.spacing.xs),
+                  color =
+                    when {
+                      !selected -> colors.content
+                      enabled -> colors.onPrimary
+                      else -> colors.surface
+                    },
+                  style = Theme.typography.buttonSmall,
+                  overflow = TextOverflow.Ellipsis,
+                  maxLines = 1,
+                )
+              }
             }
+          }
         }
+        OutlineOverlay(shape, color = if (enabled) colors.outline else colors.contentMuted)
+      }
     }
+  }
 }

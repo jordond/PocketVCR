@@ -17,17 +17,17 @@ import app.bekindrewind.ui.theme.colors
 
 @Composable
 fun Ground(
-    ground: Ground,
-    modifier: Modifier = Modifier,
-    content: @Composable BoxScope.() -> Unit,
+  ground: Ground,
+  modifier: Modifier = Modifier,
+  content: @Composable BoxScope.() -> Unit,
 ) {
-    val colors = ground.colors
-    CompositionLocalProvider(
-        LocalGround provides ground,
-        LocalColors provides colors,
-        LocalContentColor provides colors.content,
-        LocalIndication provides remember(colors) { PressFill(colors.surface) },
-    ) {
-        Box(modifier = modifier.background(colors.ground), content = content)
-    }
+  val colors = ground.colors
+  CompositionLocalProvider(
+    LocalGround provides ground,
+    LocalColors provides colors,
+    LocalContentColor provides colors.content,
+    LocalIndication provides remember(colors) { PressFill(colors.surface) },
+  ) {
+    Box(modifier = modifier.background(colors.ground), content = content)
+  }
 }

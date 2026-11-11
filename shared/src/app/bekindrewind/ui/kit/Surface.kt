@@ -18,27 +18,27 @@ import app.bekindrewind.ui.theme.offsetShadow
 
 @Composable
 fun Surface(
-    modifier: Modifier = Modifier,
-    shape: Shape = Theme.shapes.sm,
-    color: Color = Theme.colors.surface,
-    contentColor: Color = Theme.colors.contentFor(color),
-    borderWidth: Dp = Theme.borders.regular,
-    borderColor: Color = Theme.colors.outline,
-    elevation: Dp = Theme.elevation.none,
-    shadowColor: Color = Theme.colors.shadow,
-    shadowCast: ShadowCast = ShadowCast.Diagonal,
-    content: @Composable BoxScope.() -> Unit,
+  modifier: Modifier = Modifier,
+  shape: Shape = Theme.shapes.sm,
+  color: Color = Theme.colors.surface,
+  contentColor: Color = Theme.colors.contentFor(color),
+  borderWidth: Dp = Theme.borders.regular,
+  borderColor: Color = Theme.colors.outline,
+  elevation: Dp = Theme.elevation.none,
+  shadowColor: Color = Theme.colors.shadow,
+  shadowCast: ShadowCast = ShadowCast.Diagonal,
+  content: @Composable BoxScope.() -> Unit,
 ) {
-    CompositionLocalProvider(LocalContentColor provides contentColor) {
-        Box(
-            modifier =
-                modifier
-                    .offsetShadow(elevation, shape, shadowColor, shadowCast)
-                    .clip(shape)
-                    .background(color, shape)
-                    .border(borderWidth, borderColor, shape),
-            propagateMinConstraints = true,
-            content = content,
-        )
-    }
+  CompositionLocalProvider(LocalContentColor provides contentColor) {
+    Box(
+      modifier =
+        modifier
+          .offsetShadow(elevation, shape, shadowColor, shadowCast)
+          .clip(shape)
+          .background(color, shape)
+          .border(borderWidth, borderColor, shape),
+      propagateMinConstraints = true,
+      content = content,
+    )
+  }
 }

@@ -59,8 +59,8 @@ private const val AerialWidth = 1.6f
 private const val TubeLineShare = 0.35f
 
 enum class TelevisionArrangement {
-    Portrait,
-    Landscape,
+  Portrait,
+  Landscape,
 }
 
 /**
@@ -76,268 +76,282 @@ enum class TelevisionArrangement {
  */
 @Composable
 fun Television(
-    modifier: Modifier = Modifier,
-    arrangement: TelevisionArrangement = TelevisionArrangement.Portrait,
-    on: Boolean = true,
-    overlay: @Composable BoxScope.() -> Unit = {},
-    picture: @Composable BoxScope.() -> Unit,
+  modifier: Modifier = Modifier,
+  arrangement: TelevisionArrangement = TelevisionArrangement.Portrait,
+  on: Boolean = true,
+  overlay: @Composable BoxScope.() -> Unit = {},
+  picture: @Composable BoxScope.() -> Unit,
 ) {
-    val shape = Theme.shapes.lg
-    val outline = Theme.colors.shadow
-    val body =
-        Modifier
-            .offsetShadow(Theme.elevation.lg, shape, Theme.colors.primary)
-            .background(HardwareColors.televisionBody, shape)
-            .border(Theme.borders.bold, outline, shape)
-            .padding(Theme.borders.bold + Theme.spacing.sm)
+  val shape = Theme.shapes.lg
+  val outline = Theme.colors.shadow
+  val body =
+    Modifier
+      .offsetShadow(Theme.elevation.lg, shape, Theme.colors.primary)
+      .background(HardwareColors.televisionBody, shape)
+      .border(Theme.borders.bold, outline, shape)
+      .padding(Theme.borders.bold + Theme.spacing.sm)
 
-    when (arrangement) {
-        TelevisionArrangement.Portrait ->
-            Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-                Aerial()
-                Column(
-                    modifier = body,
-                    verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
-                ) {
-                    Screen(
-                        on = on,
-                        outline = outline,
-                        modifier = Modifier.fillMaxWidth().aspectRatio(ScreenAspectRatio),
-                        overlay = overlay,
-                        picture = picture,
-                    )
-                    ControlStrip(on)
-                }
-            }
-
-        TelevisionArrangement.Landscape ->
-            Row(
-                modifier = modifier.then(body),
-                horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
-            ) {
-                Screen(
-                    on = on,
-                    outline = outline,
-                    modifier =
-                        Modifier
-                            .fillMaxHeight()
-                            .aspectRatio(ScreenAspectRatio, matchHeightConstraintsFirst = true),
-                    overlay = overlay,
-                    picture = picture,
-                )
-                ControlColumn(on)
-            }
+  when (arrangement) {
+    TelevisionArrangement.Portrait -> {
+      Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Aerial()
+        Column(
+          modifier = body,
+          verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
+        ) {
+          Screen(
+            on = on,
+            outline = outline,
+            modifier = Modifier.fillMaxWidth().aspectRatio(ScreenAspectRatio),
+            overlay = overlay,
+            picture = picture,
+          )
+          ControlStrip(on)
+        }
+      }
     }
+    TelevisionArrangement.Landscape -> {
+      Row(
+        modifier = modifier.then(body),
+        horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
+      ) {
+        Screen(
+          on = on,
+          outline = outline,
+          modifier =
+            Modifier
+              .fillMaxHeight()
+              .aspectRatio(ScreenAspectRatio, matchHeightConstraintsFirst = true),
+          overlay = overlay,
+          picture = picture,
+        )
+        ControlColumn(on)
+      }
+    }
+  }
 }
 
 @Composable
 private fun Screen(
-    on: Boolean,
-    outline: Color,
-    modifier: Modifier,
-    overlay: @Composable BoxScope.() -> Unit,
-    picture: @Composable BoxScope.() -> Unit,
+  on: Boolean,
+  outline: Color,
+  modifier: Modifier,
+  overlay: @Composable BoxScope.() -> Unit,
+  picture: @Composable BoxScope.() -> Unit,
 ) {
-    val frozen = LocalMotionFrozen.current
-    val power = remember { Animatable(if (on) 1f else 0f) }
-    LaunchedEffect(on, frozen) {
-        val target = if (on) 1f else 0f
-        if (frozen) {
-            power.snapTo(target)
-        } else {
-            power.animateTo(target, tween(Motion.Slow, easing = Motion.EaseOut))
-        }
+  val frozen = LocalMotionFrozen.current
+  val power = remember { Animatable(if (on) 1f else 0f) }
+  LaunchedEffect(on, frozen) {
+    val target = if (on) 1f else 0f
+    if (frozen) {
+      power.snapTo(target)
+    } else {
+      power.animateTo(target, tween(Motion.Slow, easing = Motion.EaseOut))
     }
-    val lit by remember { derivedStateOf { power.value > 0f } }
-    val shape = Theme.shapes.screen
-    val lineHeight = Theme.borders.thin
+  }
+  val lit by remember { derivedStateOf { power.value > 0f } }
+  val shape = Theme.shapes.screen
+  val lineHeight = Theme.borders.thin
 
-    Box(modifier.background(HardwareColors.slot)) {
-        if (lit) {
-            Box(Modifier.matchParentSize(), content = picture)
-        }
-        Spacer(
-            Modifier
-                .matchParentSize()
-                .drawBehind { drawTubeWarmUp(power.value, lineHeight.toPx()) },
-        )
-        Spacer(
-            Modifier
-                .matchParentSize()
-                .screenCorners(shape, HardwareColors.televisionBody)
-                .border(Theme.borders.bold, outline, shape),
-        )
-        Box(Modifier.matchParentSize(), content = overlay)
+  Box(modifier.background(HardwareColors.slot)) {
+    if (lit) {
+      Box(Modifier.matchParentSize(), content = picture)
     }
+    Spacer(
+      Modifier
+        .matchParentSize()
+        .drawBehind { drawTubeWarmUp(power.value, lineHeight.toPx()) },
+    )
+    Spacer(
+      Modifier
+        .matchParentSize()
+        .screenCorners(shape, HardwareColors.televisionBody)
+        .border(Theme.borders.bold, outline, shape),
+    )
+    Box(Modifier.matchParentSize(), content = overlay)
+  }
 }
 
 /**
  * Covers the picture except for a hole that opens as a tube switches on: first a bright line
  * across the middle, then the full height.
  */
-private fun DrawScope.drawTubeWarmUp(power: Float, lineHeight: Float) {
-    if (power >= 1f) return
-    if (power <= 0f) {
-        drawRect(HardwareColors.slot)
-        return
-    }
-    val across = (power / TubeLineShare).coerceAtMost(1f)
-    val open = ((power - TubeLineShare) / (1f - TubeLineShare)).coerceIn(0f, 1f)
-    val hole = Size(size.width * across, lerp(lineHeight, size.height, open))
-    val left = (size.width - hole.width) / 2
-    val top = (size.height - hole.height) / 2
+private fun DrawScope.drawTubeWarmUp(
+  power: Float,
+  lineHeight: Float,
+) {
+  if (power >= 1f) return
+  if (power <= 0f) {
+    drawRect(HardwareColors.slot)
+    return
+  }
+  val across = (power / TubeLineShare).coerceAtMost(1f)
+  val open = ((power - TubeLineShare) / (1f - TubeLineShare)).coerceIn(0f, 1f)
+  val hole = Size(size.width * across, lerp(lineHeight, size.height, open))
+  val left = (size.width - hole.width) / 2
+  val top = (size.height - hole.height) / 2
 
-    drawRect(HardwareColors.slot, size = Size(size.width, top))
-    drawRect(
-        color = HardwareColors.slot,
-        topLeft = Offset(0f, top + hole.height),
-        size = Size(size.width, size.height - top - hole.height),
-    )
-    drawRect(HardwareColors.slot, topLeft = Offset(0f, top), size = Size(left, hole.height))
-    drawRect(
-        color = HardwareColors.slot,
-        topLeft = Offset(left + hole.width, top),
-        size = Size(left, hole.height),
-    )
-    drawRect(
-        color = HardwareColors.tubeFlash,
-        topLeft = Offset(left, top),
-        size = hole,
-        alpha = 1f - open,
-    )
+  drawRect(HardwareColors.slot, size = Size(size.width, top))
+  drawRect(
+    color = HardwareColors.slot,
+    topLeft = Offset(0f, top + hole.height),
+    size = Size(size.width, size.height - top - hole.height),
+  )
+  drawRect(HardwareColors.slot, topLeft = Offset(0f, top), size = Size(left, hole.height))
+  drawRect(
+    color = HardwareColors.slot,
+    topLeft = Offset(left + hole.width, top),
+    size = Size(left, hole.height),
+  )
+  drawRect(
+    color = HardwareColors.tubeFlash,
+    topLeft = Offset(left, top),
+    size = hole,
+    alpha = 1f - open,
+  )
 }
 
-private fun Modifier.screenCorners(shape: Shape, color: Color): Modifier =
-    drawWithCache {
-        val corners =
-            Path().apply {
-                fillType = PathFillType.EvenOdd
-                addRect(size.toRect())
-                addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache))
-            }
-        onDrawBehind { drawPath(corners, color) }
-    }
+private fun Modifier.screenCorners(
+  shape: Shape,
+  color: Color,
+): Modifier =
+  drawWithCache {
+    val corners =
+      Path().apply {
+        fillType = PathFillType.EvenOdd
+        addRect(size.toRect())
+        addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache))
+      }
+    onDrawBehind { drawPath(corners, color) }
+  }
 
 @Composable
 private fun Aerial() {
-    val length = Theme.sizes.televisionAerial
-    val thickness = Theme.borders.bold
-    val color = Theme.colors.content
+  val length = Theme.sizes.televisionAerial
+  val thickness = Theme.borders.bold
+  val color = Theme.colors.content
 
-    Spacer(
-        Modifier
-            .size(width = length * AerialWidth, height = length * cos(AerialLeanRadians))
-            .drawBehind {
-                val reach = length.toPx()
-                val gap = reach * AerialBaseGap / 2
-                val rise = Offset(reach * sin(AerialLeanRadians), -reach * cos(AerialLeanRadians))
-                listOf(-1f, 1f).forEach { side ->
-                    val base = Offset(center.x + side * gap, size.height + thickness.toPx())
-                    drawLine(
-                        color = color,
-                        start = base,
-                        end = base + Offset(side * rise.x, rise.y - thickness.toPx()),
-                        strokeWidth = thickness.toPx(),
-                        cap = StrokeCap.Round,
-                    )
-                }
-            },
-    )
+  Spacer(
+    Modifier
+      .size(width = length * AerialWidth, height = length * cos(AerialLeanRadians))
+      .drawBehind {
+        val reach = length.toPx()
+        val gap = reach * AerialBaseGap / 2
+        val rise = Offset(reach * sin(AerialLeanRadians), -reach * cos(AerialLeanRadians))
+        listOf(-1f, 1f).forEach { side ->
+          val base = Offset(center.x + side * gap, size.height + thickness.toPx())
+          drawLine(
+            color = color,
+            start = base,
+            end = base + Offset(side * rise.x, rise.y - thickness.toPx()),
+            strokeWidth = thickness.toPx(),
+            cap = StrokeCap.Round,
+          )
+        }
+      },
+  )
 }
 
 @Composable
 private fun ControlStrip(on: Boolean) {
-    Row(
-        modifier = Modifier.fillMaxWidth().height(Theme.sizes.televisionStrip),
-        horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Grille(
-            Modifier.size(Theme.sizes.televisionGrille, Theme.sizes.televisionGrilleDepth),
-            vertical = true,
-        )
-        Text(
-            text = Res.string.television_brand,
-            modifier = Modifier.weight(1f),
-            color = HardwareColors.televisionDetail,
-            style = Theme.typography.tag,
-            textAlign = TextAlign.Center,
-            overflow = TextOverflow.Ellipsis,
-            maxLines = 1,
-        )
-        PowerLight(on)
-        Knob()
-        Knob()
-    }
+  Row(
+    modifier = Modifier.fillMaxWidth().height(Theme.sizes.televisionStrip),
+    horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Grille(
+      Modifier.size(Theme.sizes.televisionGrille, Theme.sizes.televisionGrilleDepth),
+      vertical = true,
+    )
+    Text(
+      text = Res.string.television_brand,
+      modifier = Modifier.weight(1f),
+      color = HardwareColors.televisionDetail,
+      style = Theme.typography.tag,
+      textAlign = TextAlign.Center,
+      overflow = TextOverflow.Ellipsis,
+      maxLines = 1,
+    )
+    PowerLight(on)
+    Knob()
+    Knob()
+  }
 }
 
 @Composable
 private fun ControlColumn(on: Boolean) {
-    Column(
-        modifier = Modifier.fillMaxHeight().width(Theme.sizes.televisionStripWide),
-        verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Knob()
-        Knob()
-        PowerLight(on)
-        Grille(
-            Modifier.weight(1f).width(Theme.sizes.televisionStripWide - Theme.spacing.xs),
-            vertical = false,
-        )
-    }
+  Column(
+    modifier = Modifier.fillMaxHeight().width(Theme.sizes.televisionStripWide),
+    verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
+    horizontalAlignment = Alignment.CenterHorizontally,
+  ) {
+    Knob()
+    Knob()
+    PowerLight(on)
+    Grille(
+      Modifier.weight(1f).width(Theme.sizes.televisionStripWide - Theme.spacing.xs),
+      vertical = false,
+    )
+  }
 }
 
 @Composable
 private fun Knob() {
-    val shape = Theme.shapes.circle
-    val notch = Theme.borders.thin
-    val rim = Theme.borders.regular
-    Spacer(
-        Modifier
-            .size(Theme.sizes.televisionKnob)
-            .background(HardwareColors.televisionDetail, shape)
-            .border(rim, HardwareColors.televisionDetailOutline, shape)
-            .drawBehind {
-                drawLine(
-                    color = HardwareColors.televisionBody,
-                    start = center,
-                    end = Offset(center.x, rim.toPx() + notch.toPx()),
-                    strokeWidth = notch.toPx(),
-                    cap = StrokeCap.Round,
-                )
-            },
-    )
+  val shape = Theme.shapes.circle
+  val notch = Theme.borders.thin
+  val rim = Theme.borders.regular
+  Spacer(
+    Modifier
+      .size(Theme.sizes.televisionKnob)
+      .background(HardwareColors.televisionDetail, shape)
+      .border(rim, HardwareColors.televisionDetailOutline, shape)
+      .drawBehind {
+        drawLine(
+          color = HardwareColors.televisionBody,
+          start = center,
+          end = Offset(center.x, rim.toPx() + notch.toPx()),
+          strokeWidth = notch.toPx(),
+          cap = StrokeCap.Round,
+        )
+      },
+  )
 }
 
 @Composable
 private fun PowerLight(on: Boolean) {
-    Spacer(
-        Modifier
-            .size(Theme.sizes.televisionLight)
-            .background(
-                color = if (on) Theme.colors.primary else HardwareColors.powerLightOff,
-                shape = Theme.shapes.circle,
-            ),
-    )
+  Spacer(
+    Modifier
+      .size(Theme.sizes.televisionLight)
+      .background(
+        color = if (on) Theme.colors.primary else HardwareColors.powerLightOff,
+        shape = Theme.shapes.circle,
+      ),
+  )
 }
 
 @Composable
-private fun Grille(modifier: Modifier, vertical: Boolean) {
-    val bar = Theme.borders.regular
-    val pitch = Theme.spacing.xs
-    Spacer(modifier.drawBehind { drawGrille(bar, pitch, vertical) })
+private fun Grille(
+  modifier: Modifier,
+  vertical: Boolean,
+) {
+  val bar = Theme.borders.regular
+  val pitch = Theme.spacing.xs
+  Spacer(modifier.drawBehind { drawGrille(bar, pitch, vertical) })
 }
 
-private fun DrawScope.drawGrille(bar: Dp, pitch: Dp, vertical: Boolean) {
-    val length = if (vertical) size.width else size.height
-    var position = 0f
-    while (position + bar.toPx() <= length) {
-        drawRect(
-            color = HardwareColors.televisionDetail,
-            topLeft = if (vertical) Offset(position, 0f) else Offset(0f, position),
-            size = if (vertical) Size(bar.toPx(), size.height) else Size(size.width, bar.toPx()),
-        )
-        position += pitch.toPx()
-    }
+private fun DrawScope.drawGrille(
+  bar: Dp,
+  pitch: Dp,
+  vertical: Boolean,
+) {
+  val length = if (vertical) size.width else size.height
+  var position = 0f
+  while (position + bar.toPx() <= length) {
+    drawRect(
+      color = HardwareColors.televisionDetail,
+      topLeft = if (vertical) Offset(position, 0f) else Offset(0f, position),
+      size = if (vertical) Size(bar.toPx(), size.height) else Size(size.width, bar.toPx()),
+    )
+    position += pitch.toPx()
+  }
 }

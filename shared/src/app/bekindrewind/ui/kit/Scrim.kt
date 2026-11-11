@@ -8,6 +8,6 @@ import androidx.compose.animation.fadeOut
 import app.bekindrewind.ui.theme.Motion
 
 internal object ScrimDefaults {
-    val enter: EnterTransition = fadeIn(tween(Motion.Base))
-    val exit: ExitTransition = fadeOut(tween(Motion.Base))
+  val enter: EnterTransition = fadeIn(tween(Motion.Base))
+  val exit: ExitTransition = fadeOut(tween(Motion.Base))
 }

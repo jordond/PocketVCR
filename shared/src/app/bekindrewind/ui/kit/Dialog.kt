@@ -33,71 +33,71 @@ private const val ArrivalScale = 0.9f
 
 @Composable
 fun Dialog(
-    visible: Boolean,
-    onDismiss: () -> Unit,
-    title: String,
-    modifier: Modifier = Modifier,
-    body: String? = null,
-    actions: @Composable RowScope.() -> Unit,
+  visible: Boolean,
+  onDismiss: () -> Unit,
+  title: String,
+  modifier: Modifier = Modifier,
+  body: String? = null,
+  actions: @Composable RowScope.() -> Unit,
 ) {
-    val colors = Theme.colors
-    val shape = Theme.shapes.md
+  val colors = Theme.colors
+  val shape = Theme.shapes.md
 
-    UnstyledDialog(
-        visible = visible,
-        onDismissRequest = onDismiss,
-        overlay = {
-            Scrim(
-                scrimColor = colors.scrim,
-                enter = ScrimDefaults.enter,
-                exit = ScrimDefaults.exit,
-            )
-        },
+  UnstyledDialog(
+    visible = visible,
+    onDismissRequest = onDismiss,
+    overlay = {
+      Scrim(
+        scrimColor = colors.scrim,
+        enter = ScrimDefaults.enter,
+        exit = ScrimDefaults.exit,
+      )
+    },
+  ) {
+    Box(
+      modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(Theme.spacing.xl),
+      contentAlignment = Alignment.Center,
     ) {
-        Box(
-            modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(Theme.spacing.xl),
-            contentAlignment = Alignment.Center,
-        ) {
-            DialogPanel(
-                modifier =
-                    modifier
-                        .widthIn(max = Theme.sizes.dialogMaxWidth)
-                        .offsetShadow(Theme.elevation.lg, shape, colors.shadow)
-                        .clip(shape)
-                        .background(colors.surface, shape)
-                        .border(Theme.borders.regular, colors.outline, shape),
-                paneTitle = title,
-                enter =
-                    fadeIn(tween(Motion.Fast)) +
-                        scaleIn(animationSpec = Motion.Pop, initialScale = ArrivalScale),
-                exit = fadeOut(tween(Motion.Fast)),
-            ) {
-                CompositionLocalProvider(LocalContentColor provides colors.content) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(Theme.spacing.xl),
-                        verticalArrangement = Arrangement.spacedBy(Theme.spacing.md),
-                    ) {
-                        Text(title, style = Theme.typography.title)
-                        if (body != null) {
-                            Text(body, style = Theme.typography.bodyLarge)
-                        }
-                        Row(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .padding(
-                                        top = Theme.spacing.xs,
-                                        end = Theme.elevation.sm,
-                                        bottom = Theme.elevation.sm,
-                                    ),
-                            horizontalArrangement =
-                                Arrangement.spacedBy(Theme.spacing.sm, Alignment.End),
-                            verticalAlignment = Alignment.CenterVertically,
-                            content = actions,
-                        )
-                    }
-                }
+      DialogPanel(
+        modifier =
+          modifier
+            .widthIn(max = Theme.sizes.dialogMaxWidth)
+            .offsetShadow(Theme.elevation.lg, shape, colors.shadow)
+            .clip(shape)
+            .background(colors.surface, shape)
+            .border(Theme.borders.regular, colors.outline, shape),
+        paneTitle = title,
+        enter =
+          fadeIn(tween(Motion.Fast)) +
+            scaleIn(animationSpec = Motion.Pop, initialScale = ArrivalScale),
+        exit = fadeOut(tween(Motion.Fast)),
+      ) {
+        CompositionLocalProvider(LocalContentColor provides colors.content) {
+          Column(
+            modifier = Modifier.fillMaxWidth().padding(Theme.spacing.xl),
+            verticalArrangement = Arrangement.spacedBy(Theme.spacing.md),
+          ) {
+            Text(title, style = Theme.typography.title)
+            if (body != null) {
+              Text(body, style = Theme.typography.bodyLarge)
             }
+            Row(
+              modifier =
+                Modifier
+                  .fillMaxWidth()
+                  .padding(
+                    top = Theme.spacing.xs,
+                    end = Theme.elevation.sm,
+                    bottom = Theme.elevation.sm,
+                  ),
+              horizontalArrangement =
+                Arrangement.spacedBy(Theme.spacing.sm, Alignment.End),
+              verticalAlignment = Alignment.CenterVertically,
+              content = actions,
+            )
+          }
         }
+      }
     }
+  }
 }

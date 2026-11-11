@@ -1,7 +1,7 @@
 package app.bekindrewind
 
 interface Platform {
-    val name: String
+  val name: String
 }
 
 expect fun getPlatform(): Platform

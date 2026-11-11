@@ -100,276 +100,283 @@ private const val SampleProgress = 0.62f
 private const val SampleTracking = 0.4f
 private const val StickerTiltRight = 6f
 
-private enum class TapeSpeed(val label: StringResource) {
-    Standard(Res.string.gallery_speed_standard),
-    Long(Res.string.gallery_speed_long),
-    Extended(Res.string.gallery_speed_extended),
+private enum class TapeSpeed(
+  val label: StringResource,
+) {
+  Standard(Res.string.gallery_speed_standard),
+  Long(Res.string.gallery_speed_long),
+  Extended(Res.string.gallery_speed_extended),
 }
 
-private enum class ShelfView(val label: StringResource) {
-    Shelf(Res.string.gallery_view_shelf),
-    Grid(Res.string.gallery_view_grid),
-    Recent(Res.string.gallery_view_recent),
+private enum class ShelfView(
+  val label: StringResource,
+) {
+  Shelf(Res.string.gallery_view_shelf),
+  Grid(Res.string.gallery_view_grid),
+  Recent(Res.string.gallery_view_recent),
 }
 
 internal val SleeveColor.label: StringResource
-    get() =
-        when (this) {
-            SleeveColor.Magenta -> Res.string.sleeve_color_magenta
-            SleeveColor.Teal -> Res.string.sleeve_color_teal
-            SleeveColor.Yellow -> Res.string.sleeve_color_yellow
-            SleeveColor.InkSoft -> Res.string.sleeve_color_ink
-        }
+  get() =
+    when (this) {
+      SleeveColor.Magenta -> Res.string.sleeve_color_magenta
+      SleeveColor.Teal -> Res.string.sleeve_color_teal
+      SleeveColor.Yellow -> Res.string.sleeve_color_yellow
+      SleeveColor.InkSoft -> Res.string.sleeve_color_ink
+    }
 
 @Composable
 internal fun FieldSamples() {
-    SampleGroup(Res.string.gallery_section_fields) {
-        val name = rememberTextFieldState()
-        val date = rememberTextFieldState()
-        val hand = rememberTextFieldState(stringResource(Res.string.gallery_field_hand_value))
-        Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.md)) {
-            TextField(
-                state = name,
-                label = stringResource(Res.string.gallery_field_label),
-                placeholder = stringResource(Res.string.gallery_field_placeholder),
-            )
-            TextField(
-                state = date,
-                label = stringResource(Res.string.gallery_field_error_label),
-                error = stringResource(Res.string.gallery_field_error),
-            )
-            TextField(
-                state = hand,
-                label = stringResource(Res.string.gallery_field_hand_label),
-                variant = TextFieldVariant.Hand,
-            )
-        }
+  SampleGroup(Res.string.gallery_section_fields) {
+    val name = rememberTextFieldState()
+    val date = rememberTextFieldState()
+    val hand = rememberTextFieldState(stringResource(Res.string.gallery_field_hand_value))
+    Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.md)) {
+      TextField(
+        state = name,
+        label = stringResource(Res.string.gallery_field_label),
+        placeholder = stringResource(Res.string.gallery_field_placeholder),
+      )
+      TextField(
+        state = date,
+        label = stringResource(Res.string.gallery_field_error_label),
+        error = stringResource(Res.string.gallery_field_error),
+      )
+      TextField(
+        state = hand,
+        label = stringResource(Res.string.gallery_field_hand_label),
+        variant = TextFieldVariant.Hand,
+      )
     }
+  }
 }
 
 @Composable
-internal fun LabelledControl(label: StringResource, control: @Composable () -> Unit) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        control()
-        Text(label)
-    }
+internal fun LabelledControl(
+  label: StringResource,
+  control: @Composable () -> Unit,
+) {
+  Row(
+    horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    control()
+    Text(label)
+  }
 }
 
 @Composable
 internal fun ToggleSamples() {
-    SampleGroup(Res.string.gallery_section_toggles) {
-        var autoRewind by remember { mutableStateOf(true) }
-        var autoPlay by remember { mutableStateOf(false) }
-        var stereo by remember { mutableStateOf(true) }
-        var tracking by remember { mutableStateOf(false) }
-        var speed by remember { mutableStateOf(TapeSpeed.Standard) }
+  SampleGroup(Res.string.gallery_section_toggles) {
+    var autoRewind by remember { mutableStateOf(true) }
+    var autoPlay by remember { mutableStateOf(false) }
+    var stereo by remember { mutableStateOf(true) }
+    var tracking by remember { mutableStateOf(false) }
+    var speed by remember { mutableStateOf(TapeSpeed.Standard) }
 
-        SampleRow {
-            LabelledControl(Res.string.gallery_switch_auto_rewind) {
-                Switch(checked = autoRewind, onCheckedChange = { autoRewind = it })
-            }
-            LabelledControl(Res.string.gallery_switch_auto_play) {
-                Switch(checked = autoPlay, onCheckedChange = { autoPlay = it })
-            }
-        }
-        SampleRow {
-            LabelledControl(Res.string.gallery_checkbox_stereo) {
-                Checkbox(checked = stereo, onCheckedChange = { stereo = it })
-            }
-            LabelledControl(Res.string.gallery_checkbox_tracking) {
-                Checkbox(checked = tracking, onCheckedChange = { tracking = it })
-            }
-        }
-        RadioGroup(
-            value = speed,
-            onValueChange = { speed = it },
-            options = TapeSpeed.entries,
-            contentDescription = stringResource(Res.string.gallery_radio_group),
-            label = { stringResource(it.label) },
-        )
+    SampleRow {
+      LabelledControl(Res.string.gallery_switch_auto_rewind) {
+        Switch(checked = autoRewind, onCheckedChange = { autoRewind = it })
+      }
+      LabelledControl(Res.string.gallery_switch_auto_play) {
+        Switch(checked = autoPlay, onCheckedChange = { autoPlay = it })
+      }
     }
+    SampleRow {
+      LabelledControl(Res.string.gallery_checkbox_stereo) {
+        Checkbox(checked = stereo, onCheckedChange = { stereo = it })
+      }
+      LabelledControl(Res.string.gallery_checkbox_tracking) {
+        Checkbox(checked = tracking, onCheckedChange = { tracking = it })
+      }
+    }
+    RadioGroup(
+      value = speed,
+      onValueChange = { speed = it },
+      options = TapeSpeed.entries,
+      contentDescription = stringResource(Res.string.gallery_radio_group),
+      label = { stringResource(it.label) },
+    )
+  }
 }
 
 @Composable
 internal fun SliderSamples() {
-    SampleGroup(Res.string.gallery_section_slider) {
-        var tracking by remember { mutableFloatStateOf(SampleTracking) }
-        Slider(
-            value = tracking,
-            onValueChange = { tracking = it },
-            contentDescription = stringResource(Res.string.gallery_slider_tracking),
-        )
-    }
+  SampleGroup(Res.string.gallery_section_slider) {
+    var tracking by remember { mutableFloatStateOf(SampleTracking) }
+    Slider(
+      value = tracking,
+      onValueChange = { tracking = it },
+      contentDescription = stringResource(Res.string.gallery_slider_tracking),
+    )
+  }
 }
 
 @Composable
 internal fun SegmentedSamples() {
-    SampleGroup(Res.string.gallery_section_segmented) {
-        var view by remember { mutableStateOf(ShelfView.Shelf) }
-        SegmentedControl(
-            value = view,
-            onValueChange = { view = it },
-            options = ShelfView.entries,
-            label = { stringResource(it.label) },
-        )
-    }
+  SampleGroup(Res.string.gallery_section_segmented) {
+    var view by remember { mutableStateOf(ShelfView.Shelf) }
+    SegmentedControl(
+      value = view,
+      onValueChange = { view = it },
+      options = ShelfView.entries,
+      label = { stringResource(it.label) },
+    )
+  }
 }
 
 @Composable
 internal fun SwatchSamples() {
-    SampleGroup(Res.string.gallery_section_swatches) {
-        var sleeve by remember { mutableStateOf(SleeveColor.Teal) }
-        SwatchPicker(
-            value = sleeve,
-            onValueChange = { sleeve = it },
-            options = SleeveColor.entries,
-            swatchColor = { it.fill },
-            swatchDescription = { stringResource(it.label) },
-            contentDescription = stringResource(Res.string.sleeve_color_picker),
-        )
-    }
+  SampleGroup(Res.string.gallery_section_swatches) {
+    var sleeve by remember { mutableStateOf(SleeveColor.Teal) }
+    SwatchPicker(
+      value = sleeve,
+      onValueChange = { sleeve = it },
+      options = SleeveColor.entries,
+      swatchColor = { it.fill },
+      swatchDescription = { stringResource(it.label) },
+      contentDescription = stringResource(Res.string.sleeve_color_picker),
+    )
+  }
 }
 
 @Composable
 internal fun ProgressSamples() {
-    SampleGroup(Res.string.gallery_section_progress) {
-        ProgressBar(
-            progress = SampleProgress,
-            contentDescription = stringResource(Res.string.gallery_progress_copy),
-        )
-        SampleRow {
-            Spinner(contentDescription = stringResource(Res.string.gallery_progress_loading))
-            Button(Res.string.gallery_progress_loading, onClick = {}, loading = true)
-            Button(
-                Res.string.gallery_progress_loading,
-                onClick = {},
-                variant = ButtonVariant.Highlight,
-                loading = true,
-            )
-        }
+  SampleGroup(Res.string.gallery_section_progress) {
+    ProgressBar(
+      progress = SampleProgress,
+      contentDescription = stringResource(Res.string.gallery_progress_copy),
+    )
+    SampleRow {
+      Spinner(contentDescription = stringResource(Res.string.gallery_progress_loading))
+      Button(Res.string.gallery_progress_loading, onClick = {}, loading = true)
+      Button(
+        Res.string.gallery_progress_loading,
+        onClick = {},
+        variant = ButtonVariant.Highlight,
+        loading = true,
+      )
     }
+  }
 }
 
 @Composable
 internal fun OverlaySamples() {
-    SampleGroup(Res.string.gallery_section_overlays) {
-        var sheetOpen by remember { mutableStateOf(false) }
-        var dialogOpen by remember { mutableStateOf(false) }
-        var menuOpen by remember { mutableStateOf(false) }
-        val snackbar = LocalSnackbarProvider.current
-        val snackbarMessage = stringResource(Res.string.gallery_snackbar_message)
-        val snackbarAction = stringResource(Res.string.gallery_snackbar_action)
+  SampleGroup(Res.string.gallery_section_overlays) {
+    var sheetOpen by remember { mutableStateOf(false) }
+    var dialogOpen by remember { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
+    val snackbar = LocalSnackbarProvider.current
+    val snackbarMessage = stringResource(Res.string.gallery_snackbar_message)
+    val snackbarAction = stringResource(Res.string.gallery_snackbar_action)
 
-        SampleRow {
-            Button(
-                Res.string.gallery_overlay_sheet,
-                onClick = { sheetOpen = true },
-                variant = ButtonVariant.Outline,
-                size = ButtonSize.Small,
-            )
-            Button(
-                Res.string.gallery_overlay_dialog,
-                onClick = { dialogOpen = true },
-                variant = ButtonVariant.Outline,
-                size = ButtonSize.Small,
-            )
-            DropdownMenu(
-                expanded = menuOpen,
-                onExpandedChange = { menuOpen = it },
-                anchor = {
-                    Button(
-                        Res.string.gallery_overlay_menu,
-                        onClick = { menuOpen = !menuOpen },
-                        variant = ButtonVariant.Outline,
-                        size = ButtonSize.Small,
-                    )
-                },
-            ) {
-                DropdownMenuItem(
-                    text = stringResource(Res.string.gallery_menu_rename),
-                    onClick = {},
-                    leadingIcon = Icons.Rename,
-                )
-                DropdownMenuItem(
-                    text = stringResource(Res.string.gallery_menu_fullscreen),
-                    onClick = {},
-                    leadingIcon = Icons.Fullscreen,
-                )
-                DropdownMenuItem(
-                    text = stringResource(Res.string.gallery_menu_eject),
-                    onClick = {},
-                    leadingIcon = Icons.Eject,
-                )
-            }
-            Button(
-                Res.string.gallery_overlay_snackbar,
-                onClick = { snackbar.show(snackbarMessage, actionLabel = snackbarAction) },
-                variant = ButtonVariant.Outline,
-                size = ButtonSize.Small,
-            )
-        }
-
-        Sheet(visible = sheetOpen, onDismiss = { sheetOpen = false }) {
-            Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.md)) {
-                Text(Res.string.gallery_sheet_title, style = Theme.typography.title)
-                Text(Res.string.gallery_sheet_body, style = Theme.typography.bodyLarge)
-                Button(
-                    Res.string.gallery_sheet_done,
-                    onClick = { sheetOpen = false },
-                    modifier = Modifier.padding(bottom = Theme.elevation.sm),
-                    fullWidth = true,
-                )
-            }
-        }
-
-        Dialog(
-            visible = dialogOpen,
-            onDismiss = { dialogOpen = false },
-            title = stringResource(Res.string.gallery_dialog_title),
-            body = stringResource(Res.string.gallery_dialog_body),
-        ) {
-            Button(
-                Res.string.gallery_dialog_keep,
-                onClick = { dialogOpen = false },
-                variant = ButtonVariant.Outline,
-                size = ButtonSize.Small,
-            )
-            Button(
-                Res.string.gallery_dialog_erase,
-                onClick = { dialogOpen = false },
-                variant = ButtonVariant.Danger,
-                size = ButtonSize.Small,
-            )
-        }
+    SampleRow {
+      Button(
+        Res.string.gallery_overlay_sheet,
+        onClick = { sheetOpen = true },
+        variant = ButtonVariant.Outline,
+        size = ButtonSize.Small,
+      )
+      Button(
+        Res.string.gallery_overlay_dialog,
+        onClick = { dialogOpen = true },
+        variant = ButtonVariant.Outline,
+        size = ButtonSize.Small,
+      )
+      DropdownMenu(
+        expanded = menuOpen,
+        onExpandedChange = { menuOpen = it },
+        anchor = {
+          Button(
+            Res.string.gallery_overlay_menu,
+            onClick = { menuOpen = !menuOpen },
+            variant = ButtonVariant.Outline,
+            size = ButtonSize.Small,
+          )
+        },
+      ) {
+        DropdownMenuItem(
+          text = stringResource(Res.string.gallery_menu_rename),
+          onClick = {},
+          leadingIcon = Icons.Rename,
+        )
+        DropdownMenuItem(
+          text = stringResource(Res.string.gallery_menu_fullscreen),
+          onClick = {},
+          leadingIcon = Icons.Fullscreen,
+        )
+        DropdownMenuItem(
+          text = stringResource(Res.string.gallery_menu_eject),
+          onClick = {},
+          leadingIcon = Icons.Eject,
+        )
+      }
+      Button(
+        Res.string.gallery_overlay_snackbar,
+        onClick = { snackbar.show(snackbarMessage, actionLabel = snackbarAction) },
+        variant = ButtonVariant.Outline,
+        size = ButtonSize.Small,
+      )
     }
+
+    Sheet(visible = sheetOpen, onDismiss = { sheetOpen = false }) {
+      Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.md)) {
+        Text(Res.string.gallery_sheet_title, style = Theme.typography.title)
+        Text(Res.string.gallery_sheet_body, style = Theme.typography.bodyLarge)
+        Button(
+          Res.string.gallery_sheet_done,
+          onClick = { sheetOpen = false },
+          modifier = Modifier.padding(bottom = Theme.elevation.sm),
+          fullWidth = true,
+        )
+      }
+    }
+
+    Dialog(
+      visible = dialogOpen,
+      onDismiss = { dialogOpen = false },
+      title = stringResource(Res.string.gallery_dialog_title),
+      body = stringResource(Res.string.gallery_dialog_body),
+    ) {
+      Button(
+        Res.string.gallery_dialog_keep,
+        onClick = { dialogOpen = false },
+        variant = ButtonVariant.Outline,
+        size = ButtonSize.Small,
+      )
+      Button(
+        Res.string.gallery_dialog_erase,
+        onClick = { dialogOpen = false },
+        variant = ButtonVariant.Danger,
+        size = ButtonSize.Small,
+      )
+    }
+  }
 }
 
 @Composable
 internal fun StickerSamples() {
-    SampleGroup(Res.string.gallery_section_stickers) {
-        SampleRow {
-            Sticker(stringResource(Res.string.gallery_sticker_kind))
-            Sticker(
-                stringResource(Res.string.gallery_sticker_pick),
-                color = Theme.colors.primary,
-                tiltDegrees = StickerTiltRight,
-            )
-        }
+  SampleGroup(Res.string.gallery_section_stickers) {
+    SampleRow {
+      Sticker(stringResource(Res.string.gallery_sticker_kind))
+      Sticker(
+        stringResource(Res.string.gallery_sticker_pick),
+        color = Theme.colors.primary,
+        tiltDegrees = StickerTiltRight,
+      )
     }
+  }
 }
 
 @Composable
 internal fun EmptyStateSample() {
-    SampleGroup(Res.string.gallery_section_empty) {
-        EmptyState(
-            title = stringResource(Res.string.gallery_empty_title),
-            body = stringResource(Res.string.gallery_empty_body),
-            action = {
-                Button(Res.string.gallery_button_add, onClick = {}, leadingIcon = Icons.Add)
-            },
-        )
-    }
+  SampleGroup(Res.string.gallery_section_empty) {
+    EmptyState(
+      title = stringResource(Res.string.gallery_empty_title),
+      body = stringResource(Res.string.gallery_empty_body),
+      action = {
+        Button(Res.string.gallery_button_add, onClick = {}, leadingIcon = Icons.Add)
+      },
+    )
+  }
 }

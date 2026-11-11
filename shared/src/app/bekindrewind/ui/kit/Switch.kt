@@ -22,57 +22,57 @@ import com.composeunstyled.UnstyledSwitch
 
 @Composable
 fun Switch(
-    checked: Boolean,
-    onCheckedChange: ((Boolean) -> Unit)?,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    contentDescription: String? = null,
+  checked: Boolean,
+  onCheckedChange: ((Boolean) -> Unit)?,
+  modifier: Modifier = Modifier,
+  enabled: Boolean = true,
+  contentDescription: String? = null,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val focused by interactionSource.collectIsFocusedAsState()
+  val interactionSource = remember { MutableInteractionSource() }
+  val focused by interactionSource.collectIsFocusedAsState()
 
-    val colors = Theme.colors
-    val trackShape = Theme.shapes.pill
-    val thumbShape = Theme.shapes.circle
-    val outline =
-        when {
-            !enabled -> colors.contentMuted
-            focused -> colors.focusRing
-            else -> colors.outline
-        }
-    val trackFill = if (checked && enabled) colors.primary else colors.surface
-    val thumbFill =
-        when {
-            !enabled -> colors.contentMuted
-            checked -> colors.onPrimary
-            else -> colors.content
-        }
-
-    UnstyledSwitch(
-        checked = checked,
-        onCheckedChange = onCheckedChange,
-        modifier = modifier.heightIn(min = Theme.sizes.touchTarget).wrapContentSize(),
-        enabled = enabled,
-        interactionSource = interactionSource,
-        accessibilityLabel = contentDescription,
-    ) {
-        Track(
-            modifier =
-                Modifier
-                    .size(Theme.sizes.switchTrackWidth, Theme.sizes.switchTrackHeight)
-                    .clip(trackShape)
-                    .background(trackFill, trackShape)
-                    .border(Theme.borders.regular, outline, trackShape)
-                    .padding(Theme.borders.regular * 2),
-        ) {
-            Thumb(
-                modifier =
-                    Modifier
-                        .size(Theme.sizes.switchThumb)
-                        .background(thumbFill, thumbShape)
-                        .border(Theme.borders.thin, outline, thumbShape),
-                animationSpec = tween(Motion.Base, easing = Motion.EaseOut),
-            )
-        }
+  val colors = Theme.colors
+  val trackShape = Theme.shapes.pill
+  val thumbShape = Theme.shapes.circle
+  val outline =
+    when {
+      !enabled -> colors.contentMuted
+      focused -> colors.focusRing
+      else -> colors.outline
     }
+  val trackFill = if (checked && enabled) colors.primary else colors.surface
+  val thumbFill =
+    when {
+      !enabled -> colors.contentMuted
+      checked -> colors.onPrimary
+      else -> colors.content
+    }
+
+  UnstyledSwitch(
+    checked = checked,
+    onCheckedChange = onCheckedChange,
+    modifier = modifier.heightIn(min = Theme.sizes.touchTarget).wrapContentSize(),
+    enabled = enabled,
+    interactionSource = interactionSource,
+    accessibilityLabel = contentDescription,
+  ) {
+    Track(
+      modifier =
+        Modifier
+          .size(Theme.sizes.switchTrackWidth, Theme.sizes.switchTrackHeight)
+          .clip(trackShape)
+          .background(trackFill, trackShape)
+          .border(Theme.borders.regular, outline, trackShape)
+          .padding(Theme.borders.regular * 2),
+    ) {
+      Thumb(
+        modifier =
+          Modifier
+            .size(Theme.sizes.switchThumb)
+            .background(thumbFill, thumbShape)
+            .border(Theme.borders.thin, outline, thumbShape),
+        animationSpec = tween(Motion.Base, easing = Motion.EaseOut),
+      )
+    }
+  }
 }

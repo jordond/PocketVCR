@@ -54,27 +54,27 @@ private const val PausedIconDimAlpha = 0.35f
 private const val BlinkOnFraction = 0.5f
 
 enum class TransportButton {
-    Rewind,
-    Stop,
-    Play,
-    Pause,
-    FastForward,
-    ;
+  Rewind,
+  Stop,
+  Play,
+  Pause,
+  FastForward,
+  ;
 
-    /** Rewind and fast forward search faster while they are held down (vcr-spec, picture search). */
-    val holdable: Boolean
-        get() = this == Rewind || this == FastForward
+  /** Rewind and fast forward search faster while they are held down (vcr-spec, picture search). */
+  val holdable: Boolean
+    get() = this == Rewind || this == FastForward
 }
 
 enum class TransportBarArrangement {
-    /** The row under the deck on the portrait player. */
-    Open,
+  /** The row under the deck on the portrait player. */
+  Open,
 
-    /** The same row with the smaller buttons of the landscape player. */
-    Compact,
+  /** The same row with the smaller buttons of the landscape player. */
+  Compact,
 
-    /** The pill that floats over the picture in fullscreen. */
-    Floating,
+  /** The pill that floats over the picture in fullscreen. */
+  Floating,
 }
 
 /**
@@ -90,138 +90,138 @@ enum class TransportBarArrangement {
  */
 @Composable
 fun TransportBar(
-    onCommand: (TransportButton) -> Unit,
-    modifier: Modifier = Modifier,
-    arrangement: TransportBarArrangement = TransportBarArrangement.Open,
-    active: TransportButton? = null,
-    pending: TransportButton? = null,
-    enabled: Boolean = true,
-    onHold: (button: TransportButton, held: Boolean) -> Unit = { _, _ -> },
+  onCommand: (TransportButton) -> Unit,
+  modifier: Modifier = Modifier,
+  arrangement: TransportBarArrangement = TransportBarArrangement.Open,
+  active: TransportButton? = null,
+  pending: TransportButton? = null,
+  enabled: Boolean = true,
+  onHold: (button: TransportButton, held: Boolean) -> Unit = { _, _ -> },
 ) {
-    // The order follows the tape, which runs left to right in every language.
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        when (arrangement) {
-            TransportBarArrangement.Open, TransportBarArrangement.Compact ->
-                Row(
-                    modifier = modifier.padding(bottom = Theme.elevation.sm),
-                    horizontalArrangement = SpreadApart(Theme.spacing.xs),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TransportKeys(
-                        compact = arrangement == TransportBarArrangement.Compact,
-                        active = active,
-                        pending = pending,
-                        enabled = enabled,
-                        onCommand = onCommand,
-                        onHold = onHold,
-                    )
-                }
-
-            TransportBarArrangement.Floating -> {
-                val shape = Theme.shapes.pill
-                val night = Ground.Night.colors
-                Ground(
-                    ground = Ground.Night,
-                    modifier =
-                        modifier
-                            .offsetShadow(Theme.elevation.sm, shape, night.shadow)
-                            .clip(shape)
-                            .border(Theme.borders.regular, night.outline, shape),
-                ) {
-                    Row(
-                        modifier =
-                            Modifier
-                                .padding(horizontal = Theme.spacing.md, vertical = Theme.spacing.xs)
-                                .padding(bottom = Theme.elevation.sm),
-                        horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        TransportKeys(
-                            compact = true,
-                            active = active,
-                            pending = pending,
-                            enabled = enabled,
-                            onCommand = onCommand,
-                            onHold = onHold,
-                        )
-                    }
-                }
-            }
+  // The order follows the tape, which runs left to right in every language.
+  CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+    when (arrangement) {
+      TransportBarArrangement.Open, TransportBarArrangement.Compact -> {
+        Row(
+          modifier = modifier.padding(bottom = Theme.elevation.sm),
+          horizontalArrangement = SpreadApart(Theme.spacing.xs),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          TransportKeys(
+            compact = arrangement == TransportBarArrangement.Compact,
+            active = active,
+            pending = pending,
+            enabled = enabled,
+            onCommand = onCommand,
+            onHold = onHold,
+          )
         }
+      }
+      TransportBarArrangement.Floating -> {
+        val shape = Theme.shapes.pill
+        val night = Ground.Night.colors
+        Ground(
+          ground = Ground.Night,
+          modifier =
+            modifier
+              .offsetShadow(Theme.elevation.sm, shape, night.shadow)
+              .clip(shape)
+              .border(Theme.borders.regular, night.outline, shape),
+        ) {
+          Row(
+            modifier =
+              Modifier
+                .padding(horizontal = Theme.spacing.md, vertical = Theme.spacing.xs)
+                .padding(bottom = Theme.elevation.sm),
+            horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            TransportKeys(
+              compact = true,
+              active = active,
+              pending = pending,
+              enabled = enabled,
+              onCommand = onCommand,
+              onHold = onHold,
+            )
+          }
+        }
+      }
     }
+  }
 }
 
 @Composable
 private fun TransportKeys(
-    compact: Boolean,
-    active: TransportButton?,
-    pending: TransportButton?,
-    enabled: Boolean,
-    onCommand: (TransportButton) -> Unit,
-    onHold: (TransportButton, Boolean) -> Unit,
+  compact: Boolean,
+  active: TransportButton?,
+  pending: TransportButton?,
+  enabled: Boolean,
+  onCommand: (TransportButton) -> Unit,
+  onHold: (TransportButton, Boolean) -> Unit,
 ) {
-    TransportButton.entries.forEach { button ->
-        TransportKey(
-            button = button,
-            compact = compact,
-            active = button == active,
-            latched = button == active || button == pending,
-            enabled = enabled,
-            onCommand = onCommand,
-            onHold = onHold,
-        )
-    }
+  TransportButton.entries.forEach { button ->
+    TransportKey(
+      button = button,
+      compact = compact,
+      active = button == active,
+      latched = button == active || button == pending,
+      enabled = enabled,
+      onCommand = onCommand,
+      onHold = onHold,
+    )
+  }
 }
 
 @Composable
 private fun TransportKey(
-    button: TransportButton,
-    compact: Boolean,
-    active: Boolean,
-    latched: Boolean,
-    enabled: Boolean,
-    onCommand: (TransportButton) -> Unit,
-    onHold: (TransportButton, Boolean) -> Unit,
+  button: TransportButton,
+  compact: Boolean,
+  active: Boolean,
+  latched: Boolean,
+  enabled: Boolean,
+  onCommand: (TransportButton) -> Unit,
+  onHold: (TransportButton, Boolean) -> Unit,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val hold = remember { HoldTracker() }
-    if (button.holdable) {
-        HoldEffect(button, interactionSource, hold, onHold)
-    }
+  val interactionSource = remember { MutableInteractionSource() }
+  val hold = remember { HoldTracker() }
+  if (button.holdable) {
+    HoldEffect(button, interactionSource, hold, onHold)
+  }
 
-    val sizes = Theme.sizes
-    val play = button == TransportButton.Play
-    RoundButton(
-        icon = button.icon,
-        contentDescription = stringResource(button.label),
-        onClick = { if (!hold.consumeClick()) onCommand(button) },
-        modifier = Modifier.semantics { selected = active },
-        fill = button.fill,
-        size =
-            when {
-                play && compact -> sizes.transportPlayCompact
-                play -> sizes.transportPlay
-                compact -> sizes.transportCompact
-                else -> sizes.transport
-            },
-        iconSize =
-            when {
-                play && compact -> sizes.iconPlayCompact
-                play -> sizes.iconLarge
-                else -> sizes.iconMedium
-            },
-        enabled = enabled,
-        latched = latched,
-        iconModifier = if (active && enabled) runningIconMotion(button) else Modifier,
-        interactionSource = interactionSource,
-    )
+  val sizes = Theme.sizes
+  val play = button == TransportButton.Play
+  RoundButton(
+    icon = button.icon,
+    contentDescription = stringResource(button.label),
+    onClick = { if (!hold.consumeClick()) onCommand(button) },
+    modifier = Modifier.semantics { selected = active },
+    fill = button.fill,
+    size =
+      when {
+        play && compact -> sizes.transportPlayCompact
+        play -> sizes.transportPlay
+        compact -> sizes.transportCompact
+        else -> sizes.transport
+      },
+    iconSize =
+      when {
+        play && compact -> sizes.iconPlayCompact
+        play -> sizes.iconLarge
+        else -> sizes.iconMedium
+      },
+    enabled = enabled,
+    latched = latched,
+    iconModifier = if (active && enabled) runningIconMotion(button) else Modifier,
+    interactionSource = interactionSource,
+  )
 }
 
 private class HoldTracker {
-    var holding = false
-    var swallowsClick = false
+  var holding = false
+  var swallowsClick = false
 
-    fun consumeClick(): Boolean = swallowsClick.also { swallowsClick = false }
+  fun consumeClick(): Boolean = swallowsClick.also { swallowsClick = false }
 }
 
 /**
@@ -231,43 +231,42 @@ private class HoldTracker {
  */
 @Composable
 private fun HoldEffect(
-    button: TransportButton,
-    interactionSource: InteractionSource,
-    hold: HoldTracker,
-    onHold: (TransportButton, Boolean) -> Unit,
+  button: TransportButton,
+  interactionSource: InteractionSource,
+  hold: HoldTracker,
+  onHold: (TransportButton, Boolean) -> Unit,
 ) {
-    val holdTimeout = LocalViewConfiguration.current.longPressTimeoutMillis
-    val report by rememberUpdatedState(onHold)
+  val holdTimeout = LocalViewConfiguration.current.longPressTimeoutMillis
+  val report by rememberUpdatedState(onHold)
 
-    LaunchedEffect(interactionSource, holdTimeout) {
-        var timer: Job? = null
-        interactionSource.interactions.collect { interaction ->
-            when (interaction) {
-                is PressInteraction.Press -> {
-                    hold.swallowsClick = false
-                    timer?.cancel()
-                    timer =
-                        launch {
-                            delay(holdTimeout)
-                            hold.swallowsClick = true
-                            hold.holding = true
-                            report(button, true)
-                        }
-                }
-
-                is PressInteraction.Release, is PressInteraction.Cancel -> {
-                    timer?.cancel()
-                    if (hold.holding) {
-                        hold.holding = false
-                        report(button, false)
-                    }
-                }
+  LaunchedEffect(interactionSource, holdTimeout) {
+    var timer: Job? = null
+    interactionSource.interactions.collect { interaction ->
+      when (interaction) {
+        is PressInteraction.Press -> {
+          hold.swallowsClick = false
+          timer?.cancel()
+          timer =
+            launch {
+              delay(holdTimeout)
+              hold.swallowsClick = true
+              hold.holding = true
+              report(button, true)
             }
         }
+        is PressInteraction.Release, is PressInteraction.Cancel -> {
+          timer?.cancel()
+          if (hold.holding) {
+            hold.holding = false
+            report(button, false)
+          }
+        }
+      }
     }
-    DisposableEffect(button) {
-        onDispose { if (hold.holding) report(button, false) }
-    }
+  }
+  DisposableEffect(button) {
+    onDispose { if (hold.holding) report(button, false) }
+  }
 }
 
 /**
@@ -276,71 +275,73 @@ private fun HoldEffect(
  */
 @Composable
 private fun runningIconMotion(button: TransportButton): Modifier =
-    when (button) {
-        TransportButton.Rewind -> pushingIcon(direction = -1f)
-        TransportButton.FastForward -> pushingIcon(direction = 1f)
-        TransportButton.Pause -> blinkingIcon()
-        TransportButton.Play, TransportButton.Stop -> Modifier
-    }
+  when (button) {
+    TransportButton.Rewind -> pushingIcon(direction = -1f)
+    TransportButton.FastForward -> pushingIcon(direction = 1f)
+    TransportButton.Pause -> blinkingIcon()
+    TransportButton.Play, TransportButton.Stop -> Modifier
+  }
 
 @Composable
 private fun pushingIcon(direction: Float): Modifier {
-    val phase by rememberLoopPhase(Motion.PushLoop, label = "TransportPush")
-    val reach = Theme.spacing.xxs
-    return Modifier.graphicsLayer {
-        translationX = direction * reach.toPx() * sin(PI.toFloat() * phase)
-    }
+  val phase by rememberLoopPhase(Motion.PushLoop, label = "TransportPush")
+  val reach = Theme.spacing.xxs
+  return Modifier.graphicsLayer {
+    translationX = direction * reach.toPx() * sin(PI.toFloat() * phase)
+  }
 }
 
 @Composable
 private fun blinkingIcon(): Modifier {
-    val phase by rememberLoopPhase(Motion.BlinkLoop, label = "TransportBlink")
-    return Modifier.graphicsLayer {
-        alpha = if (phase < BlinkOnFraction) 1f else PausedIconDimAlpha
-    }
+  val phase by rememberLoopPhase(Motion.BlinkLoop, label = "TransportBlink")
+  return Modifier.graphicsLayer {
+    alpha = if (phase < BlinkOnFraction) 1f else PausedIconDimAlpha
+  }
 }
 
 private val TransportButton.icon: ImageVector
-    get() =
-        when (this) {
-            TransportButton.Rewind -> Icons.Rewind
-            TransportButton.Stop -> Icons.Stop
-            TransportButton.Play -> Icons.Play
-            TransportButton.Pause -> Icons.Pause
-            TransportButton.FastForward -> Icons.FastForward
-        }
+  get() =
+    when (this) {
+      TransportButton.Rewind -> Icons.Rewind
+      TransportButton.Stop -> Icons.Stop
+      TransportButton.Play -> Icons.Play
+      TransportButton.Pause -> Icons.Pause
+      TransportButton.FastForward -> Icons.FastForward
+    }
 
 private val TransportButton.label: StringResource
-    get() =
-        when (this) {
-            TransportButton.Rewind -> Res.string.action_rewind
-            TransportButton.Stop -> Res.string.action_stop
-            TransportButton.Play -> Res.string.action_play
-            TransportButton.Pause -> Res.string.action_pause
-            TransportButton.FastForward -> Res.string.action_fast_forward
-        }
+  get() =
+    when (this) {
+      TransportButton.Rewind -> Res.string.action_rewind
+      TransportButton.Stop -> Res.string.action_stop
+      TransportButton.Play -> Res.string.action_play
+      TransportButton.Pause -> Res.string.action_pause
+      TransportButton.FastForward -> Res.string.action_fast_forward
+    }
 
 private val TransportButton.fill: Color
-    @Composable get() =
-        when (this) {
-            TransportButton.Rewind, TransportButton.FastForward -> Theme.colors.secondary
-            TransportButton.Play -> Theme.colors.highlight
-            TransportButton.Stop, TransportButton.Pause -> Theme.colors.surface
-        }
+  @Composable get() =
+    when (this) {
+      TransportButton.Rewind, TransportButton.FastForward -> Theme.colors.secondary
+      TransportButton.Play -> Theme.colors.highlight
+      TransportButton.Stop, TransportButton.Pause -> Theme.colors.surface
+    }
 
 /**
  * Spreads the buttons across the width it is given, and asks for [spacing] between them when the
  * row is measured, so a row that wraps its content does not close the gaps.
  */
-private data class SpreadApart(override val spacing: Dp) : Arrangement.Horizontal {
-    override fun Density.arrange(
-        totalSize: Int,
-        sizes: IntArray,
-        layoutDirection: LayoutDirection,
-        outPositions: IntArray,
-    ) {
-        with(Arrangement.SpaceBetween) {
-            arrange(totalSize, sizes, layoutDirection, outPositions)
-        }
+private data class SpreadApart(
+  override val spacing: Dp,
+) : Arrangement.Horizontal {
+  override fun Density.arrange(
+    totalSize: Int,
+    sizes: IntArray,
+    layoutDirection: LayoutDirection,
+    outPositions: IntArray,
+  ) {
+    with(Arrangement.SpaceBetween) {
+      arrange(totalSize, sizes, layoutDirection, outPositions)
     }
+  }
 }

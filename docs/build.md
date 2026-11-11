@@ -20,7 +20,7 @@ other recipe as documented and unverified until phase 0 of the [roadmap](roadmap
 | `iosApp/module.xcodeproj`, `iosApp/src/Info.plist` | All iOS configuration. There is no `settings.ios`. |
 | `androidApp/src/AndroidManifest.xml` | All Android manifest entries, including permissions. |
 | `iosApp/Configuration/Config.xcconfig` | Base build settings of the iOS app target: team and `MARKETING_VERSION`. |
-| `kit.config.ts`, `package.json` | [kit](#releases-with-kit): versions and store releases. |
+| `kit.config.ts`, `.kit/package.json` | [kit](#releases-with-kit): lint, versions and store releases. kit is installed in `.kit/`, not the root: a root `package.json` breaks the toolchain's Wasm test setup, which runs `pnpm add` below it. |
 | `fastlane/Fastfile` | One line that imports kit's shared Fastfile. Run fastlane only through kit. |
 
 ## Commands
@@ -224,7 +224,7 @@ platforms, and a module can only depend on modules that support its platforms.
 
 | Need | Status | Option |
 |---|---|---|
-| Formatting and lint | Nothing built in. Spotless and the Gradle ktlint and detekt plugins cannot be used. | Run the standalone `ktlint` binary in CI and as a pre-commit step. |
+| Formatting and lint | Nothing built in. Spotless and the Gradle ktlint and detekt plugins cannot be used. | The standalone `ktlint` binary through `kit lint` and `kit format`, in CI and as a pre-commit hook. See [Lint and format](#lint-and-format). |
 | Coverage | Nothing built in. | A JaCoCo or Kover agent on JVM tests only, unverified. |
 | Compose previews | Depend on the IDE plugins. Not confirmed for common code in a toolchain project. | `@DevelopmentEntryPoint` with hot reload on desktop is the documented alternative. |
 | Code generation hooks | None in YAML. | KSP is supported, but its output is not visible to common code. |
@@ -261,15 +261,30 @@ jobs:
 Not confirmed: what `./kotlin build` does with iOS targets on a Linux runner. Use `--platform`
 filters or separate jobs if it fails.
 
+## Lint and format
+
+`kit lint` runs [ktlint](https://pinterest.github.io/ktlint/) over every `.kt` and `.kts` file outside
+`build/`; `kit format` (or `kit lint --fix`) rewrites them. The style is `.editorconfig`: 2-space
+indent, 120 columns, trailing commas, with ktlint's function-naming rule relaxed for `@Composable`
+functions and its property-naming and filename rules off.
+
+ktlint is pinned in `mise.toml`. Install it with `mise install`, or `brew install ktlint` for the
+same version. `lefthook.yml` runs `kit lint --staged --fix` before each commit, on the staged Kotlin
+files only: install lefthook (`brew install lefthook`) and run `lefthook install` once per clone.
+`kit doctor` reports a missing ktlint, mise or hook. The `ci` workflow runs `kit lint`, then the JVM
+and Android tests and a JVM, Android and Wasm build, on Linux. iOS is only compiled by `distribute`.
+
 ## Releases with kit
 
 [kit](https://github.com/jordond/kit) (`@jordond/kit`, a dev dependency) owns versions and store
-releases. Run `bun install`, then `kit init` (copies `.env.example` to `.env` and downloads the
-toolchain), then `kit doctor`.
+releases. Run `bun install --cwd .kit`, then `kit init` (copies `.env.example` to `.env` and
+downloads the toolchain), then `kit doctor`. `kit` is `.kit/node_modules/.bin/kit`; install it
+globally (`bun add -g @jordond/kit`) to type just `kit`, which runs this repo's pinned copy.
 
 | Task | Command |
 |---|---|
 | Test, build | `kit test`, `kit build` (`./kotlin test`, `./kotlin build`) |
+| Lint, format | `kit lint`, `kit format` (`ktlint`, `ktlint -F`) |
 | Desktop with hot reload | `kit dev app` |
 | Signed release AAB | `kit build app --release` (signing as configured in the module) |
 | Show versions | `kit version show` |

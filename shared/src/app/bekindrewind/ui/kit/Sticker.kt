@@ -24,48 +24,48 @@ private const val RestingTiltDegrees = -8f
 private const val MaxLines = 3
 
 enum class StickerSize {
-    Regular,
-    Small,
+  Regular,
+  Small,
 }
 
 @Composable
 fun Sticker(
-    text: String,
-    modifier: Modifier = Modifier,
-    color: Color = Theme.colors.highlight,
-    contentColor: Color = Theme.colors.contentFor(color),
-    tiltDegrees: Float = RestingTiltDegrees,
-    size: StickerSize = StickerSize.Regular,
+  text: String,
+  modifier: Modifier = Modifier,
+  color: Color = Theme.colors.highlight,
+  contentColor: Color = Theme.colors.contentFor(color),
+  tiltDegrees: Float = RestingTiltDegrees,
+  size: StickerSize = StickerSize.Regular,
 ) {
-    val frozen = LocalMotionFrozen.current
-    val arrival = remember { Animatable(if (frozen) 1f else 0f) }
-    LaunchedEffect(arrival) { arrival.animateTo(1f, Motion.Pop) }
+  val frozen = LocalMotionFrozen.current
+  val arrival = remember { Animatable(if (frozen) 1f else 0f) }
+  LaunchedEffect(arrival) { arrival.animateTo(1f, Motion.Pop) }
 
-    val shape = Theme.shapes.circle
-    val small = size == StickerSize.Small
-    Box(
-        modifier =
-            modifier
-                .size(if (small) Theme.sizes.stickerSmall else Theme.sizes.sticker)
-                .graphicsLayer {
-                    val scale = lerp(ArrivalScale, 1f, arrival.value)
-                    scaleX = scale
-                    scaleY = scale
-                    rotationZ = tiltDegrees * arrival.value
-                }.background(color, shape)
-                .border(
-                    width = if (small) Theme.borders.thin else Theme.borders.regular,
-                    color = Theme.colors.outline,
-                    shape = shape,
-                ).padding(if (small) Theme.spacing.xxs else Theme.spacing.xs),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = text,
-            color = contentColor,
-            style = if (small) Theme.typography.stickerSmall else Theme.typography.tag,
-            textAlign = TextAlign.Center,
-            maxLines = MaxLines,
-        )
-    }
+  val shape = Theme.shapes.circle
+  val small = size == StickerSize.Small
+  Box(
+    modifier =
+      modifier
+        .size(if (small) Theme.sizes.stickerSmall else Theme.sizes.sticker)
+        .graphicsLayer {
+          val scale = lerp(ArrivalScale, 1f, arrival.value)
+          scaleX = scale
+          scaleY = scale
+          rotationZ = tiltDegrees * arrival.value
+        }.background(color, shape)
+        .border(
+          width = if (small) Theme.borders.thin else Theme.borders.regular,
+          color = Theme.colors.outline,
+          shape = shape,
+        ).padding(if (small) Theme.spacing.xxs else Theme.spacing.xs),
+    contentAlignment = Alignment.Center,
+  ) {
+    Text(
+      text = text,
+      color = contentColor,
+      style = if (small) Theme.typography.stickerSmall else Theme.typography.tag,
+      textAlign = TextAlign.Center,
+      maxLines = MaxLines,
+    )
+  }
 }

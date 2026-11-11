@@ -18,17 +18,17 @@ import app.bekindrewind.ui.theme.offsetShadow
 
 @Composable
 internal fun rememberPressProgress(
-    interactionSource: InteractionSource,
-    latched: Boolean = false,
+  interactionSource: InteractionSource,
+  latched: Boolean = false,
 ): State<Float> {
-    val touched by interactionSource.collectIsPressedAsState()
-    val pressed = touched || latched
-    return animateFloatAsState(
-        targetValue = if (pressed) 1f else 0f,
-        animationSpec =
-            if (pressed) tween(Motion.Fast, easing = Motion.EaseOut) else Motion.Pop,
-        label = "PressProgress",
-    )
+  val touched by interactionSource.collectIsPressedAsState()
+  val pressed = touched || latched
+  return animateFloatAsState(
+    targetValue = if (pressed) 1f else 0f,
+    animationSpec =
+      if (pressed) tween(Motion.Fast, easing = Motion.EaseOut) else Motion.Pop,
+    label = "PressProgress",
+  )
 }
 
 /**
@@ -36,14 +36,14 @@ internal fun rememberPressProgress(
  * redrawn: the face must be opaque for the press to read.
  */
 internal fun Modifier.pressIntoShadow(
-    progress: State<Float>,
-    elevation: Dp,
-    shape: Shape,
-    shadowColor: Color,
-    cast: ShadowCast,
+  progress: State<Float>,
+  elevation: Dp,
+  shape: Shape,
+  shadowColor: Color,
+  cast: ShadowCast,
 ): Modifier =
-    offsetShadow(elevation, shape, shadowColor, cast).graphicsLayer {
-        val travel = elevation.toPx() * progress.value
-        translationX = if (cast == ShadowCast.Diagonal) travel else 0f
-        translationY = travel
-    }
+  offsetShadow(elevation, shape, shadowColor, cast).graphicsLayer {
+    val travel = elevation.toPx() * progress.value
+    translationX = if (cast == ShadowCast.Diagonal) travel else 0f
+    translationY = travel
+  }

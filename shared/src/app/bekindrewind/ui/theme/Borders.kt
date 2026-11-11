@@ -6,9 +6,9 @@ import androidx.compose.ui.unit.dp
 
 @Immutable
 data class Borders(
-    val thin: Dp = 2.dp,
-    val regular: Dp = 3.dp,
-    val bold: Dp = 4.dp,
+  val thin: Dp = 2.dp,
+  val regular: Dp = 3.dp,
+  val bold: Dp = 4.dp,
 )
 
 internal val DefaultBorders = Borders()

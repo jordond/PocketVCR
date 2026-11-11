@@ -20,18 +20,18 @@ import app.bekindrewind.ui.locals.LocalMotionFrozen
  */
 @Composable
 fun rememberLoopPhase(
-    durationMillis: Int,
-    label: String,
-    easing: Easing = LinearEasing,
-    frozenPhase: Float = 0f,
+  durationMillis: Int,
+  label: String,
+  easing: Easing = LinearEasing,
+  frozenPhase: Float = 0f,
 ): State<Float> {
-    if (LocalMotionFrozen.current) {
-        return remember(frozenPhase) { mutableFloatStateOf(frozenPhase) }
-    }
-    return rememberInfiniteTransition(label = label).animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(durationMillis, easing = easing)),
-        label = label,
-    )
+  if (LocalMotionFrozen.current) {
+    return remember(frozenPhase) { mutableFloatStateOf(frozenPhase) }
+  }
+  return rememberInfiniteTransition(label = label).animateFloat(
+    initialValue = 0f,
+    targetValue = 1f,
+    animationSpec = infiniteRepeatable(tween(durationMillis, easing = easing)),
+    label = label,
+  )
 }

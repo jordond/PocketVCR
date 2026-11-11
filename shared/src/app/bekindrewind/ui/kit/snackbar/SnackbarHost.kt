@@ -22,66 +22,71 @@ import app.bekindrewind.ui.theme.Motion
 import app.bekindrewind.ui.theme.Theme
 import kotlinx.coroutines.delay
 
-enum class SnackbarDuration(val millis: Long) {
-    Short(4_000),
-    Long(8_000),
+enum class SnackbarDuration(
+  val millis: Long,
+) {
+  Short(4_000),
+  Long(8_000),
 }
 
 @Immutable
 data class SnackbarMessage(
-    val text: String,
-    val actionLabel: String? = null,
-    val onAction: () -> Unit = {},
-    val duration: SnackbarDuration = SnackbarDuration.Short,
+  val text: String,
+  val actionLabel: String? = null,
+  val onAction: () -> Unit = {},
+  val duration: SnackbarDuration = SnackbarDuration.Short,
 )
 
 @Stable
 class SnackbarHostState {
-    private val queue = ArrayDeque<SnackbarMessage>()
+  private val queue = ArrayDeque<SnackbarMessage>()
 
-    var current: SnackbarMessage? by mutableStateOf(null)
-        private set
+  var current: SnackbarMessage? by mutableStateOf(null)
+    private set
 
-    fun show(message: SnackbarMessage) {
-        if (current == null) current = message else queue.addLast(message)
-    }
+  fun show(message: SnackbarMessage) {
+    if (current == null) current = message else queue.addLast(message)
+  }
 
-    fun dismiss() {
-        current = queue.removeFirstOrNull()
-    }
+  fun dismiss() {
+    current = queue.removeFirstOrNull()
+  }
 }
 
 @Composable
-fun SnackbarHost(state: SnackbarHostState, modifier: Modifier = Modifier) {
-    val current = state.current
-    LaunchedEffect(current) {
-        if (current != null) {
-            delay(current.duration.millis)
-            state.dismiss()
-        }
+fun SnackbarHost(
+  state: SnackbarHostState,
+  modifier: Modifier = Modifier,
+) {
+  val current = state.current
+  LaunchedEffect(current) {
+    if (current != null) {
+      delay(current.duration.millis)
+      state.dismiss()
     }
+  }
 
-    AnimatedContent(
-        targetState = current,
-        modifier = modifier.safeDrawingPadding().padding(Theme.spacing.screenSide),
-        transitionSpec = {
-            (fadeIn(tween(Motion.Base)) + slideInVertically(tween(Motion.Base, easing = Motion.EaseOut)) { it })
-                .togetherWith(
-                    fadeOut(tween(Motion.Fast)) + slideOutVertically(tween(Motion.Fast, easing = Motion.EaseIn)) { it },
-                )
+  AnimatedContent(
+    targetState = current,
+    modifier = modifier.safeDrawingPadding().padding(Theme.spacing.screenSide),
+    transitionSpec = {
+      (fadeIn(tween(Motion.Base)) + slideInVertically(tween(Motion.Base, easing = Motion.EaseOut)) { it })
+        .togetherWith(
+          fadeOut(tween(Motion.Fast)) + slideOutVertically(tween(Motion.Fast, easing = Motion.EaseIn)) { it },
+        )
+    },
+    contentAlignment = Alignment.BottomCenter,
+    label = "Snackbar",
+  ) { message ->
+    if (message != null) {
+      Snackbar(
+        message = message.text,
+        actionLabel = message.actionLabel,
+        onAction = {
+          message.onAction()
+          state.dismiss()
         },
-        contentAlignment = Alignment.BottomCenter,
-        label = "Snackbar",
-    ) { message ->
-        if (message != null) {
-            Snackbar(
-                message = message.text,
-                actionLabel = message.actionLabel,
-                onAction = {
-                    message.onAction()
-                    state.dismiss()
-                },
-            )
-        }
+      )
     }
+  }
 }

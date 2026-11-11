@@ -15,47 +15,47 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun Text(
-    text: String,
-    modifier: Modifier = Modifier,
-    color: Color = Color.Unspecified,
-    style: TextStyle = LocalTextStyle.current,
-    textAlign: TextAlign = TextAlign.Unspecified,
-    overflow: TextOverflow = TextOverflow.Clip,
-    softWrap: Boolean = true,
-    maxLines: Int = Int.MAX_VALUE,
-    minLines: Int = 1,
+  text: String,
+  modifier: Modifier = Modifier,
+  color: Color = Color.Unspecified,
+  style: TextStyle = LocalTextStyle.current,
+  textAlign: TextAlign = TextAlign.Unspecified,
+  overflow: TextOverflow = TextOverflow.Clip,
+  softWrap: Boolean = true,
+  maxLines: Int = Int.MAX_VALUE,
+  minLines: Int = 1,
 ) {
-    val resolvedColor = color.takeOrElse { style.color.takeOrElse { LocalContentColor.current } }
-    BasicText(
-        text = text,
-        modifier = modifier,
-        style = style.merge(color = resolvedColor, textAlign = textAlign),
-        overflow = overflow,
-        softWrap = softWrap,
-        maxLines = maxLines,
-        minLines = minLines,
-    )
-}
-
-@Composable
-fun Text(
-    text: StringResource,
-    modifier: Modifier = Modifier,
-    color: Color = Color.Unspecified,
-    style: TextStyle = LocalTextStyle.current,
-    textAlign: TextAlign = TextAlign.Unspecified,
-    overflow: TextOverflow = TextOverflow.Clip,
-    softWrap: Boolean = true,
-    maxLines: Int = Int.MAX_VALUE,
-    minLines: Int = 1,
-) = Text(
-    text = stringResource(text),
+  val resolvedColor = color.takeOrElse { style.color.takeOrElse { LocalContentColor.current } }
+  BasicText(
+    text = text,
     modifier = modifier,
-    color = color,
-    style = style,
-    textAlign = textAlign,
+    style = style.merge(color = resolvedColor, textAlign = textAlign),
     overflow = overflow,
     softWrap = softWrap,
     maxLines = maxLines,
     minLines = minLines,
+  )
+}
+
+@Composable
+fun Text(
+  text: StringResource,
+  modifier: Modifier = Modifier,
+  color: Color = Color.Unspecified,
+  style: TextStyle = LocalTextStyle.current,
+  textAlign: TextAlign = TextAlign.Unspecified,
+  overflow: TextOverflow = TextOverflow.Clip,
+  softWrap: Boolean = true,
+  maxLines: Int = Int.MAX_VALUE,
+  minLines: Int = 1,
+) = Text(
+  text = stringResource(text),
+  modifier = modifier,
+  color = color,
+  style = style,
+  textAlign = textAlign,
+  overflow = overflow,
+  softWrap = softWrap,
+  maxLines = maxLines,
+  minLines = minLines,
 )

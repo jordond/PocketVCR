@@ -35,99 +35,99 @@ private const val DiagonalToBandRatio = 0.7071f
 
 @Composable
 fun ProgressBar(
-    progress: Float,
-    modifier: Modifier = Modifier,
-    contentDescription: String? = null,
-    stripeColor: Color = Theme.colors.primary,
-    stripeAlternateColor: Color = Theme.colors.highlight,
+  progress: Float,
+  modifier: Modifier = Modifier,
+  contentDescription: String? = null,
+  stripeColor: Color = Theme.colors.primary,
+  stripeAlternateColor: Color = Theme.colors.highlight,
 ) {
-    val shape = Theme.shapes.pill
-    val phase = rememberLoopPhase(durationMillis = Motion.StripeLoop, label = "ProgressStripes")
+  val shape = Theme.shapes.pill
+  val phase = rememberLoopPhase(durationMillis = Motion.StripeLoop, label = "ProgressStripes")
 
-    UnstyledProgress(
-        progress = progress.coerceIn(0f, 1f),
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .height(Theme.sizes.progressBar)
-                .describedBy(contentDescription),
-    ) {
-        Box(Modifier.fillMaxSize().clip(shape).background(Theme.colors.surface)) {
-            Indicator(
-                Modifier
-                    .clipToBounds()
-                    .movingStripes(
-                        phase = phase,
-                        band = Theme.sizes.progressStripe,
-                        color = stripeColor,
-                        alternateColor = stripeAlternateColor,
-                    ),
-            )
-            OutlineOverlay(shape)
-        }
+  UnstyledProgress(
+    progress = progress.coerceIn(0f, 1f),
+    modifier =
+      modifier
+        .fillMaxWidth()
+        .height(Theme.sizes.progressBar)
+        .describedBy(contentDescription),
+  ) {
+    Box(Modifier.fillMaxSize().clip(shape).background(Theme.colors.surface)) {
+      Indicator(
+        Modifier
+          .clipToBounds()
+          .movingStripes(
+            phase = phase,
+            band = Theme.sizes.progressStripe,
+            color = stripeColor,
+            alternateColor = stripeAlternateColor,
+          ),
+      )
+      OutlineOverlay(shape)
     }
+  }
 }
 
 @Composable
 fun Spinner(
-    modifier: Modifier = Modifier,
-    color: Color = Color.Unspecified,
-    size: Dp = Theme.sizes.spinner,
-    contentDescription: String? = null,
+  modifier: Modifier = Modifier,
+  color: Color = Color.Unspecified,
+  size: Dp = Theme.sizes.spinner,
+  contentDescription: String? = null,
 ) {
-    val phase =
-        rememberLoopPhase(
-            durationMillis = Motion.SpinLoop,
-            label = "Spinner",
-            frozenPhase = SpinnerFrozenPhase,
-        )
-    val arcColor = color.takeOrElse { LocalContentColor.current }
-    val strokeWidth = Theme.borders.regular
+  val phase =
+    rememberLoopPhase(
+      durationMillis = Motion.SpinLoop,
+      label = "Spinner",
+      frozenPhase = SpinnerFrozenPhase,
+    )
+  val arcColor = color.takeOrElse { LocalContentColor.current }
+  val strokeWidth = Theme.borders.regular
 
-    UnstyledProgress(modifier = modifier.size(size).describedBy(contentDescription)) {
-        Box(
-            Modifier.fillMaxSize().drawBehind {
-                val stroke = strokeWidth.toPx()
-                drawArc(
-                    color = arcColor,
-                    startAngle = phase.value * FullTurnDegrees,
-                    sweepAngle = SpinnerSweepDegrees,
-                    useCenter = false,
-                    topLeft = Offset(stroke / 2, stroke / 2),
-                    size = Size(this.size.width - stroke, this.size.height - stroke),
-                    style = Stroke(width = stroke, cap = StrokeCap.Butt),
-                )
-            },
+  UnstyledProgress(modifier = modifier.size(size).describedBy(contentDescription)) {
+    Box(
+      Modifier.fillMaxSize().drawBehind {
+        val stroke = strokeWidth.toPx()
+        drawArc(
+          color = arcColor,
+          startAngle = phase.value * FullTurnDegrees,
+          sweepAngle = SpinnerSweepDegrees,
+          useCenter = false,
+          topLeft = Offset(stroke / 2, stroke / 2),
+          size = Size(this.size.width - stroke, this.size.height - stroke),
+          style = Stroke(width = stroke, cap = StrokeCap.Butt),
         )
-    }
+      },
+    )
+  }
 }
 
 private fun Modifier.describedBy(contentDescription: String?): Modifier =
-    if (contentDescription != null) {
-        semantics { this.contentDescription = contentDescription }
-    } else {
-        this
-    }
+  if (contentDescription != null) {
+    semantics { this.contentDescription = contentDescription }
+  } else {
+    this
+  }
 
 private fun Modifier.movingStripes(
-    phase: State<Float>,
-    band: Dp,
-    color: Color,
-    alternateColor: Color,
+  phase: State<Float>,
+  band: Dp,
+  color: Color,
+  alternateColor: Color,
 ): Modifier =
-    drawBehind {
-        val bandWidth = band.toPx()
-        val period = bandWidth * 2
-        val height = size.height
-        drawRect(color)
-        var x = -height - period + phase.value * period
-        while (x < size.width + bandWidth) {
-            drawLine(
-                color = alternateColor,
-                start = Offset(x - bandWidth, height + bandWidth),
-                end = Offset(x + height + bandWidth, -bandWidth),
-                strokeWidth = bandWidth * DiagonalToBandRatio,
-            )
-            x += period
-        }
+  drawBehind {
+    val bandWidth = band.toPx()
+    val period = bandWidth * 2
+    val height = size.height
+    drawRect(color)
+    var x = -height - period + phase.value * period
+    while (x < size.width + bandWidth) {
+      drawLine(
+        color = alternateColor,
+        start = Offset(x - bandWidth, height + bandWidth),
+        end = Offset(x + height + bandWidth, -bandWidth),
+        strokeWidth = bandWidth * DiagonalToBandRatio,
+      )
+      x += period
     }
+  }

@@ -12,9 +12,9 @@ import app.bekindrewind.ui.theme.Theme
 
 @Composable
 fun Separator(
-    modifier: Modifier = Modifier,
-    color: Color = Theme.colors.outline,
-    thickness: Dp = Theme.borders.thin,
+  modifier: Modifier = Modifier,
+  color: Color = Theme.colors.outline,
+  thickness: Dp = Theme.borders.thin,
 ) {
-    Box(modifier.fillMaxWidth().height(thickness).background(color))
+  Box(modifier.fillMaxWidth().height(thickness).background(color))
 }

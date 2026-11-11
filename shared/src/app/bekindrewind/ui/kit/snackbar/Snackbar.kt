@@ -23,53 +23,53 @@ private const val MessageMaxLines = 2
 
 @Composable
 fun Snackbar(
-    message: String,
-    modifier: Modifier = Modifier,
-    actionLabel: String? = null,
-    onAction: () -> Unit = {},
+  message: String,
+  modifier: Modifier = Modifier,
+  actionLabel: String? = null,
+  onAction: () -> Unit = {},
 ) {
-    val colors = Theme.colors
-    val shape = Theme.shapes.xs
-    val actionShape = Theme.shapes.pill
+  val colors = Theme.colors
+  val shape = Theme.shapes.xs
+  val actionShape = Theme.shapes.pill
 
-    Row(
+  Row(
+    modifier =
+      modifier
+        .widthIn(max = Theme.sizes.snackbarMaxWidth)
+        .heightIn(min = Theme.sizes.controlMedium)
+        .offsetShadow(Theme.elevation.sm, shape, colors.shadow)
+        .clip(shape)
+        .background(colors.highlight, shape)
+        .border(Theme.borders.regular, colors.outline, shape)
+        .padding(horizontal = Theme.spacing.md, vertical = Theme.spacing.xs),
+    horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Text(
+      text = message,
+      modifier = Modifier.weight(1f, fill = false),
+      color = colors.onHighlight,
+      style = Theme.typography.label,
+      overflow = TextOverflow.Ellipsis,
+      maxLines = MessageMaxLines,
+    )
+    if (actionLabel != null) {
+      Box(
         modifier =
-            modifier
-                .widthIn(max = Theme.sizes.snackbarMaxWidth)
-                .heightIn(min = Theme.sizes.controlMedium)
-                .offsetShadow(Theme.elevation.sm, shape, colors.shadow)
-                .clip(shape)
-                .background(colors.highlight, shape)
-                .border(Theme.borders.regular, colors.outline, shape)
-                .padding(horizontal = Theme.spacing.md, vertical = Theme.spacing.xs),
-        horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+          Modifier
+            .clip(actionShape)
+            .clickable(role = Role.Button, onClick = onAction)
+            .border(Theme.borders.thin, colors.onHighlight, actionShape)
+            .padding(horizontal = Theme.spacing.sm, vertical = Theme.spacing.xxs),
+        contentAlignment = Alignment.Center,
+      ) {
         Text(
-            text = message,
-            modifier = Modifier.weight(1f, fill = false),
-            color = colors.onHighlight,
-            style = Theme.typography.label,
-            overflow = TextOverflow.Ellipsis,
-            maxLines = MessageMaxLines,
+          text = actionLabel,
+          color = colors.onHighlight,
+          style = Theme.typography.tag,
+          maxLines = 1,
         )
-        if (actionLabel != null) {
-            Box(
-                modifier =
-                    Modifier
-                        .clip(actionShape)
-                        .clickable(role = Role.Button, onClick = onAction)
-                        .border(Theme.borders.thin, colors.onHighlight, actionShape)
-                        .padding(horizontal = Theme.spacing.sm, vertical = Theme.spacing.xxs),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = actionLabel,
-                    color = colors.onHighlight,
-                    style = Theme.typography.tag,
-                    maxLines = 1,
-                )
-            }
-        }
+      }
     }
+  }
 }

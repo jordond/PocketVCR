@@ -18,50 +18,50 @@ import com.composeunstyled.UnstyledCheckbox
 
 @Composable
 fun Checkbox(
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    contentDescription: String? = null,
+  checked: Boolean,
+  onCheckedChange: (Boolean) -> Unit,
+  modifier: Modifier = Modifier,
+  enabled: Boolean = true,
+  contentDescription: String? = null,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val focused by interactionSource.collectIsFocusedAsState()
+  val interactionSource = remember { MutableInteractionSource() }
+  val focused by interactionSource.collectIsFocusedAsState()
 
-    val colors = Theme.colors
-    val shape = Theme.shapes.xs
-    val fill = if (checked && enabled) colors.primary else colors.surface
-    val outline =
-        when {
-            !enabled -> colors.contentMuted
-            focused -> colors.focusRing
-            else -> colors.outline
-        }
-
-    UnstyledCheckbox(
-        checked = checked,
-        onCheckedChange = onCheckedChange,
-        modifier = modifier.size(Theme.sizes.touchTarget),
-        enabled = enabled,
-        interactionSource = interactionSource,
-        accessibilityLabel = contentDescription,
-    ) {
-        Box(Modifier.size(Theme.sizes.touchTarget), contentAlignment = Alignment.Center) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(Theme.sizes.checkbox)
-                        .background(fill, shape)
-                        .border(Theme.borders.regular, outline, shape),
-                contentAlignment = Alignment.Center,
-            ) {
-                CheckedIndicator {
-                    Icon(
-                        icon = Icons.Check,
-                        tint = if (enabled) colors.onPrimary else colors.contentMuted,
-                        size = Theme.sizes.iconSmall,
-                    )
-                }
-            }
-        }
+  val colors = Theme.colors
+  val shape = Theme.shapes.xs
+  val fill = if (checked && enabled) colors.primary else colors.surface
+  val outline =
+    when {
+      !enabled -> colors.contentMuted
+      focused -> colors.focusRing
+      else -> colors.outline
     }
+
+  UnstyledCheckbox(
+    checked = checked,
+    onCheckedChange = onCheckedChange,
+    modifier = modifier.size(Theme.sizes.touchTarget),
+    enabled = enabled,
+    interactionSource = interactionSource,
+    accessibilityLabel = contentDescription,
+  ) {
+    Box(Modifier.size(Theme.sizes.touchTarget), contentAlignment = Alignment.Center) {
+      Box(
+        modifier =
+          Modifier
+            .size(Theme.sizes.checkbox)
+            .background(fill, shape)
+            .border(Theme.borders.regular, outline, shape),
+        contentAlignment = Alignment.Center,
+      ) {
+        CheckedIndicator {
+          Icon(
+            icon = Icons.Check,
+            tint = if (enabled) colors.onPrimary else colors.contentMuted,
+            size = Theme.sizes.iconSmall,
+          )
+        }
+      }
+    }
+  }
 }

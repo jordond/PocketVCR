@@ -15,39 +15,39 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun Tag(
-    text: String,
-    modifier: Modifier = Modifier,
-    color: Color = Theme.colors.highlight,
-    contentColor: Color = Theme.colors.contentFor(color),
-    tiltDegrees: Float = 0f,
-    style: TextStyle = Theme.typography.tag,
+  text: String,
+  modifier: Modifier = Modifier,
+  color: Color = Theme.colors.highlight,
+  contentColor: Color = Theme.colors.contentFor(color),
+  tiltDegrees: Float = 0f,
+  style: TextStyle = Theme.typography.tag,
 ) {
-    val shape = Theme.shapes.xs
-    Box(
-        modifier =
-            modifier
-                .rotate(tiltDegrees)
-                .background(color, shape)
-                .border(Theme.borders.thin, Theme.colors.outline, shape)
-                .padding(horizontal = Theme.spacing.xs, vertical = Theme.spacing.xxs),
-    ) {
-        Text(text, color = contentColor, style = style, maxLines = 1)
-    }
+  val shape = Theme.shapes.xs
+  Box(
+    modifier =
+      modifier
+        .rotate(tiltDegrees)
+        .background(color, shape)
+        .border(Theme.borders.thin, Theme.colors.outline, shape)
+        .padding(horizontal = Theme.spacing.xs, vertical = Theme.spacing.xxs),
+  ) {
+    Text(text, color = contentColor, style = style, maxLines = 1)
+  }
 }
 
 @Composable
 fun Tag(
-    text: StringResource,
-    modifier: Modifier = Modifier,
-    color: Color = Theme.colors.highlight,
-    contentColor: Color = Theme.colors.contentFor(color),
-    tiltDegrees: Float = 0f,
-    style: TextStyle = Theme.typography.tag,
+  text: StringResource,
+  modifier: Modifier = Modifier,
+  color: Color = Theme.colors.highlight,
+  contentColor: Color = Theme.colors.contentFor(color),
+  tiltDegrees: Float = 0f,
+  style: TextStyle = Theme.typography.tag,
 ) = Tag(
-    text = stringResource(text),
-    modifier = modifier,
-    color = color,
-    contentColor = contentColor,
-    tiltDegrees = tiltDegrees,
-    style = style,
+  text = stringResource(text),
+  modifier = modifier,
+  color = color,
+  contentColor = contentColor,
+  tiltDegrees = tiltDegrees,
+  style = style,
 )

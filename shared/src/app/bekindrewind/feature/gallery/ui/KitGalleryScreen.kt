@@ -78,206 +78,209 @@ private const val TagTiltRight = 2f
 
 @Composable
 internal fun KitGalleryScreen(modifier: Modifier = Modifier) {
-    SnackbarProvider(modifier = modifier.fillMaxSize()) {
-        Ground(Ground.Paper, modifier = Modifier.fillMaxSize()) {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState()).safeDrawingPadding()) {
-                HardwareSamples()
-                AppComponentSamples()
-                GallerySection(Res.string.gallery_paper_title)
-                Ground(Ground.Night, modifier = Modifier.fillMaxWidth()) {
-                    GallerySection(Res.string.gallery_night_title)
-                }
-            }
+  SnackbarProvider(modifier = modifier.fillMaxSize()) {
+    Ground(Ground.Paper, modifier = Modifier.fillMaxSize()) {
+      Column(modifier = Modifier.verticalScroll(rememberScrollState()).safeDrawingPadding()) {
+        HardwareSamples()
+        AppComponentSamples()
+        GallerySection(Res.string.gallery_paper_title)
+        Ground(Ground.Night, modifier = Modifier.fillMaxWidth()) {
+          GallerySection(Res.string.gallery_night_title)
         }
+      }
     }
+  }
 }
 
 @Composable
 private fun GallerySection(title: StringResource) {
-    Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.xxl),
-        verticalArrangement = Arrangement.spacedBy(Theme.spacing.xl),
-    ) {
-        Text(title, style = Theme.typography.screenTitle)
-        TypeSamples()
-        ButtonSamples()
-        TransportSamples()
-        TagSamples()
-        FieldSamples()
-        ToggleSamples()
-        SliderSamples()
-        SegmentedSamples()
-        SwatchSamples()
-        ProgressSamples()
-        OverlaySamples()
-        StickerSamples()
-        Separator()
-        EmptyStateSample()
-    }
+  Column(
+    modifier =
+      Modifier
+        .fillMaxWidth()
+        .padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.xxl),
+    verticalArrangement = Arrangement.spacedBy(Theme.spacing.xl),
+  ) {
+    Text(title, style = Theme.typography.screenTitle)
+    TypeSamples()
+    ButtonSamples()
+    TransportSamples()
+    TagSamples()
+    FieldSamples()
+    ToggleSamples()
+    SliderSamples()
+    SegmentedSamples()
+    SwatchSamples()
+    ProgressSamples()
+    OverlaySamples()
+    StickerSamples()
+    Separator()
+    EmptyStateSample()
+  }
 }
 
 @Composable
-internal fun SampleGroup(title: StringResource, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
-        Text(title, color = Theme.colors.primaryText, style = Theme.typography.cardTitle)
-        content()
-    }
+internal fun SampleGroup(
+  title: StringResource,
+  content: @Composable () -> Unit,
+) {
+  Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
+    Text(title, color = Theme.colors.primaryText, style = Theme.typography.cardTitle)
+    content()
+  }
 }
 
 @Composable
 private fun TypeSamples() {
-    SampleGroup(Res.string.gallery_section_type) {
-        val type = Theme.typography
-        Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs)) {
-            Text(Res.string.gallery_type_display, style = type.display)
-            Text(Res.string.gallery_type_screen_title, style = type.screenTitle)
-            Text(Res.string.gallery_type_title, style = type.title)
-            Text(Res.string.gallery_type_button, style = type.button)
-            Text(Res.string.gallery_type_button_small, style = type.buttonSmall)
-            Text(Res.string.gallery_type_card_title, style = type.cardTitle)
-            Text(Res.string.gallery_type_tag, style = type.tag)
-            Text(Res.string.gallery_type_body_large, style = type.bodyLarge)
-            Text(Res.string.gallery_type_body, style = type.body)
-            Text(Res.string.gallery_type_label, style = type.label)
-            Text(
-                Res.string.gallery_type_caption,
-                color = Theme.colors.contentMuted,
-                style = type.caption,
-            )
-            Text(Res.string.gallery_type_hand, style = type.hand)
-            Text(Res.string.gallery_type_osd, style = type.osd)
-            Text(Res.string.gallery_type_readout, style = type.readout)
-        }
+  SampleGroup(Res.string.gallery_section_type) {
+    val type = Theme.typography
+    Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs)) {
+      Text(Res.string.gallery_type_display, style = type.display)
+      Text(Res.string.gallery_type_screen_title, style = type.screenTitle)
+      Text(Res.string.gallery_type_title, style = type.title)
+      Text(Res.string.gallery_type_button, style = type.button)
+      Text(Res.string.gallery_type_button_small, style = type.buttonSmall)
+      Text(Res.string.gallery_type_card_title, style = type.cardTitle)
+      Text(Res.string.gallery_type_tag, style = type.tag)
+      Text(Res.string.gallery_type_body_large, style = type.bodyLarge)
+      Text(Res.string.gallery_type_body, style = type.body)
+      Text(Res.string.gallery_type_label, style = type.label)
+      Text(
+        Res.string.gallery_type_caption,
+        color = Theme.colors.contentMuted,
+        style = type.caption,
+      )
+      Text(Res.string.gallery_type_hand, style = type.hand)
+      Text(Res.string.gallery_type_osd, style = type.osd)
+      Text(Res.string.gallery_type_readout, style = type.readout)
     }
+  }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SampleRow(content: @Composable () -> Unit) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(Theme.spacing.md),
-        verticalArrangement = Arrangement.spacedBy(Theme.spacing.md),
-        itemVerticalAlignment = Alignment.CenterVertically,
-    ) {
-        content()
-    }
+  FlowRow(
+    horizontalArrangement = Arrangement.spacedBy(Theme.spacing.md),
+    verticalArrangement = Arrangement.spacedBy(Theme.spacing.md),
+    itemVerticalAlignment = Alignment.CenterVertically,
+  ) {
+    content()
+  }
 }
 
 @Composable
 private fun ButtonSamples() {
-    SampleGroup(Res.string.gallery_section_buttons) {
-        SampleRow {
-            Button(Res.string.gallery_button_primary, onClick = {}, leadingIcon = Icons.Play)
-            Button(
-                Res.string.gallery_button_highlight,
-                onClick = {},
-                variant = ButtonVariant.Highlight,
-            )
-            Button(
-                Res.string.gallery_button_outline,
-                onClick = {},
-                variant = ButtonVariant.Outline,
-                leadingIcon = Icons.Rename,
-            )
-            Button(Res.string.gallery_button_danger, onClick = {}, variant = ButtonVariant.Danger)
-            Button(Res.string.gallery_button_disabled, onClick = {}, enabled = false)
-        }
-        SampleRow {
-            Button(Res.string.gallery_button_small, onClick = {}, size = ButtonSize.Small)
-            Button(Res.string.gallery_button_medium, onClick = {}, size = ButtonSize.Medium)
-            Button(Res.string.gallery_button_large, onClick = {}, size = ButtonSize.Large)
-        }
-        Button(
-            Res.string.gallery_button_add,
-            onClick = {},
-            size = ButtonSize.Large,
-            fullWidth = true,
-            leadingIcon = Icons.Add,
-        )
+  SampleGroup(Res.string.gallery_section_buttons) {
+    SampleRow {
+      Button(Res.string.gallery_button_primary, onClick = {}, leadingIcon = Icons.Play)
+      Button(
+        Res.string.gallery_button_highlight,
+        onClick = {},
+        variant = ButtonVariant.Highlight,
+      )
+      Button(
+        Res.string.gallery_button_outline,
+        onClick = {},
+        variant = ButtonVariant.Outline,
+        leadingIcon = Icons.Rename,
+      )
+      Button(Res.string.gallery_button_danger, onClick = {}, variant = ButtonVariant.Danger)
+      Button(Res.string.gallery_button_disabled, onClick = {}, enabled = false)
     }
+    SampleRow {
+      Button(Res.string.gallery_button_small, onClick = {}, size = ButtonSize.Small)
+      Button(Res.string.gallery_button_medium, onClick = {}, size = ButtonSize.Medium)
+      Button(Res.string.gallery_button_large, onClick = {}, size = ButtonSize.Large)
+    }
+    Button(
+      Res.string.gallery_button_add,
+      onClick = {},
+      size = ButtonSize.Large,
+      fullWidth = true,
+      leadingIcon = Icons.Add,
+    )
+  }
 }
 
 @Composable
 private fun TransportSamples() {
-    SampleGroup(Res.string.gallery_section_transport) {
-        SampleRow {
-            RoundButton(
-                icon = Icons.Rewind,
-                contentDescription = stringResource(Res.string.action_rewind),
-                onClick = {},
-                fill = Theme.colors.secondary,
-            )
-            RoundButton(
-                icon = Icons.Stop,
-                contentDescription = stringResource(Res.string.action_stop),
-                onClick = {},
-            )
-            RoundButton(
-                icon = Icons.Play,
-                contentDescription = stringResource(Res.string.action_play),
-                onClick = {},
-                fill = Theme.colors.highlight,
-                size = Theme.sizes.transportPlay,
-                iconSize = Theme.sizes.iconLarge,
-            )
-            RoundButton(
-                icon = Icons.Pause,
-                contentDescription = stringResource(Res.string.action_pause),
-                onClick = {},
-            )
-            RoundButton(
-                icon = Icons.FastForward,
-                contentDescription = stringResource(Res.string.action_fast_forward),
-                onClick = {},
-                fill = Theme.colors.secondary,
-            )
-            RoundButton(
-                icon = Icons.Eject,
-                contentDescription = stringResource(Res.string.action_eject),
-                onClick = {},
-                fill = Theme.colors.primary,
-            )
-        }
-        SampleRow {
-            IconButton(
-                icon = Icons.Add,
-                contentDescription = stringResource(Res.string.action_add),
-                onClick = {},
-            )
-            IconButton(
-                icon = Icons.Rename,
-                contentDescription = stringResource(Res.string.action_rename),
-                onClick = {},
-            )
-            IconButton(
-                icon = Icons.Fullscreen,
-                contentDescription = stringResource(Res.string.action_fullscreen),
-                onClick = {},
-            )
-            IconButton(
-                icon = Icons.ExitFullscreen,
-                contentDescription = stringResource(Res.string.action_exit_fullscreen),
-                onClick = {},
-            )
-        }
+  SampleGroup(Res.string.gallery_section_transport) {
+    SampleRow {
+      RoundButton(
+        icon = Icons.Rewind,
+        contentDescription = stringResource(Res.string.action_rewind),
+        onClick = {},
+        fill = Theme.colors.secondary,
+      )
+      RoundButton(
+        icon = Icons.Stop,
+        contentDescription = stringResource(Res.string.action_stop),
+        onClick = {},
+      )
+      RoundButton(
+        icon = Icons.Play,
+        contentDescription = stringResource(Res.string.action_play),
+        onClick = {},
+        fill = Theme.colors.highlight,
+        size = Theme.sizes.transportPlay,
+        iconSize = Theme.sizes.iconLarge,
+      )
+      RoundButton(
+        icon = Icons.Pause,
+        contentDescription = stringResource(Res.string.action_pause),
+        onClick = {},
+      )
+      RoundButton(
+        icon = Icons.FastForward,
+        contentDescription = stringResource(Res.string.action_fast_forward),
+        onClick = {},
+        fill = Theme.colors.secondary,
+      )
+      RoundButton(
+        icon = Icons.Eject,
+        contentDescription = stringResource(Res.string.action_eject),
+        onClick = {},
+        fill = Theme.colors.primary,
+      )
     }
+    SampleRow {
+      IconButton(
+        icon = Icons.Add,
+        contentDescription = stringResource(Res.string.action_add),
+        onClick = {},
+      )
+      IconButton(
+        icon = Icons.Rename,
+        contentDescription = stringResource(Res.string.action_rename),
+        onClick = {},
+      )
+      IconButton(
+        icon = Icons.Fullscreen,
+        contentDescription = stringResource(Res.string.action_fullscreen),
+        onClick = {},
+      )
+      IconButton(
+        icon = Icons.ExitFullscreen,
+        contentDescription = stringResource(Res.string.action_exit_fullscreen),
+        onClick = {},
+      )
+    }
+  }
 }
 
 @Composable
 private fun TagSamples() {
-    SampleGroup(Res.string.gallery_section_tags) {
-        SampleRow {
-            Tag(Res.string.gallery_tag_new, tiltDegrees = TagTiltLeft)
-            Tag(Res.string.gallery_tag_rewound, color = Theme.colors.surface)
-            Tag(
-                Res.string.gallery_tag_staff_pick,
-                color = Theme.colors.primary,
-                tiltDegrees = TagTiltRight,
-            )
-            Tag(Res.string.gallery_tag_missing, color = Theme.colors.secondary)
-        }
+  SampleGroup(Res.string.gallery_section_tags) {
+    SampleRow {
+      Tag(Res.string.gallery_tag_new, tiltDegrees = TagTiltLeft)
+      Tag(Res.string.gallery_tag_rewound, color = Theme.colors.surface)
+      Tag(
+        Res.string.gallery_tag_staff_pick,
+        color = Theme.colors.primary,
+        tiltDegrees = TagTiltRight,
+      )
+      Tag(Res.string.gallery_tag_missing, color = Theme.colors.secondary)
     }
+  }
 }

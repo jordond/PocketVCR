@@ -16,9 +16,9 @@ import app.bekindrewind.ui.theme.Theme
  */
 @Composable
 internal fun BoxScope.OutlineOverlay(
-    shape: Shape,
-    color: Color = Theme.colors.outline,
-    width: Dp = Theme.borders.regular,
+  shape: Shape,
+  color: Color = Theme.colors.outline,
+  width: Dp = Theme.borders.regular,
 ) {
-    Box(Modifier.matchParentSize().border(width, color, shape))
+  Box(Modifier.matchParentSize().border(width, color, shape))
 }

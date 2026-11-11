@@ -36,8 +36,8 @@ private const val WidestReadout = "0:00:00"
 
 @Immutable
 data class DeckTape(
-    val label: String,
-    val sleeveColor: SleeveColor,
+  val label: String,
+  val sleeveColor: SleeveColor,
 )
 
 /**
@@ -50,103 +50,108 @@ data class DeckTape(
  */
 @Composable
 fun Deck(
-    readout: String,
-    modifier: Modifier = Modifier,
-    tape: DeckTape? = null,
-    flap: () -> Float = { 0f },
-    elevation: Dp = Theme.elevation.none,
+  readout: String,
+  modifier: Modifier = Modifier,
+  tape: DeckTape? = null,
+  flap: () -> Float = { 0f },
+  elevation: Dp = Theme.elevation.none,
 ) {
-    val shape = Theme.shapes.sm
-    val outline = Theme.colors.shadow
-    val description = stringResource(Res.string.deck_description)
+  val shape = Theme.shapes.sm
+  val outline = Theme.colors.shadow
+  val description = stringResource(Res.string.deck_description)
 
-    Row(
-        modifier =
-            modifier
-                .offsetShadow(elevation, shape, outline)
-                .background(HardwareColors.deckFace, shape)
-                .border(Theme.borders.regular, outline, shape)
-                .padding(Theme.borders.regular + Theme.spacing.xs)
-                .semantics { contentDescription = description },
-        horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Slot(tape = tape, flap = flap, modifier = Modifier.weight(1f))
-        Display(readout)
-    }
+  Row(
+    modifier =
+      modifier
+        .offsetShadow(elevation, shape, outline)
+        .background(HardwareColors.deckFace, shape)
+        .border(Theme.borders.regular, outline, shape)
+        .padding(Theme.borders.regular + Theme.spacing.xs)
+        .semantics { contentDescription = description },
+    horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Slot(tape = tape, flap = flap, modifier = Modifier.weight(1f))
+    Display(readout)
+  }
 }
 
 @Composable
 private fun Slot(
-    tape: DeckTape?,
-    flap: () -> Float,
-    modifier: Modifier = Modifier,
+  tape: DeckTape?,
+  flap: () -> Float,
+  modifier: Modifier = Modifier,
 ) {
-    val edge = Theme.borders.thin
-    val emptyDescription = stringResource(Res.string.deck_slot_empty)
+  val edge = Theme.borders.thin
+  val emptyDescription = stringResource(Res.string.deck_slot_empty)
 
-    Box(
-        modifier =
-            modifier
-                .height(Theme.sizes.deckSlot)
-                .clip(Theme.shapes.xs)
-                .background(HardwareColors.slot)
-                .then(
-                    if (tape == null) {
-                        Modifier.semantics { contentDescription = emptyDescription }
-                    } else {
-                        Modifier
-                    },
-                ).drawWithContent {
-                    drawContent()
-                    val shut = flap().coerceIn(0f, 1f)
-                    if (shut > 0f) {
-                        val flapHeight = size.height * shut
-                        drawRect(HardwareColors.shellRaised, size = Size(size.width, flapHeight))
-                        drawLine(
-                            color = HardwareColors.shellDetail,
-                            start = Offset(0f, flapHeight - edge.toPx() / 2),
-                            end = Offset(size.width, flapHeight - edge.toPx() / 2),
-                            strokeWidth = edge.toPx(),
-                        )
-                    }
-                },
-        contentAlignment = Alignment.Center,
-    ) {
-        if (tape != null) {
-            Cassette(
-                label = tape.label,
-                sleeveColor = tape.sleeveColor,
-                modifier = Modifier.padding(Theme.spacing.xxs),
-                view = CassetteView.Spine,
+  Box(
+    modifier =
+      modifier
+        .height(Theme.sizes.deckSlot)
+        .clip(Theme.shapes.xs)
+        .background(HardwareColors.slot)
+        .then(
+          if (tape == null) {
+            Modifier.semantics { contentDescription = emptyDescription }
+          } else {
+            Modifier
+          },
+        ).drawWithContent {
+          drawContent()
+          val shut = flap().coerceIn(0f, 1f)
+          if (shut > 0f) {
+            val flapHeight = size.height * shut
+            drawRect(HardwareColors.shellRaised, size = Size(size.width, flapHeight))
+            drawLine(
+              color = HardwareColors.shellDetail,
+              start = Offset(0f, flapHeight - edge.toPx() / 2),
+              end = Offset(size.width, flapHeight - edge.toPx() / 2),
+              strokeWidth = edge.toPx(),
             )
-        }
+          }
+        },
+    contentAlignment = Alignment.Center,
+  ) {
+    if (tape != null) {
+      Cassette(
+        label = tape.label,
+        sleeveColor = tape.sleeveColor,
+        modifier = Modifier.padding(Theme.spacing.xxs),
+        view = CassetteView.Spine,
+      )
     }
+  }
 }
 
 @Composable
 private fun Display(readout: String) {
-    val style = Theme.typography.readout
-    val measurer = rememberTextMeasurer()
-    val density = LocalDensity.current
-    val minimumWidth =
-        remember(measurer, style, density) {
-            with(density) { measurer.measure(WidestReadout, style).size.width.toDp() }
-        }
-
-    Box(
-        modifier =
-            Modifier
-                .background(HardwareColors.displayGround, Theme.shapes.xs)
-                .padding(horizontal = Theme.spacing.xs, vertical = Theme.spacing.xxs),
-    ) {
-        Text(
-            text = readout,
-            modifier = Modifier.widthIn(min = minimumWidth),
-            color = HardwareColors.displayGlow,
-            style = style,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-        )
+  val style = Theme.typography.readout
+  val measurer = rememberTextMeasurer()
+  val density = LocalDensity.current
+  val minimumWidth =
+    remember(measurer, style, density) {
+      with(density) {
+        measurer
+          .measure(WidestReadout, style)
+          .size.width
+          .toDp()
+      }
     }
+
+  Box(
+    modifier =
+      Modifier
+        .background(HardwareColors.displayGround, Theme.shapes.xs)
+        .padding(horizontal = Theme.spacing.xs, vertical = Theme.spacing.xxs),
+  ) {
+    Text(
+      text = readout,
+      modifier = Modifier.widthIn(min = minimumWidth),
+      color = HardwareColors.displayGlow,
+      style = style,
+      textAlign = TextAlign.Center,
+      maxLines = 1,
+    )
+  }
 }

@@ -19,45 +19,45 @@ import com.composeunstyled.UnstyledButton
 
 @Composable
 fun IconButton(
-    icon: ImageVector,
-    contentDescription: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
+  icon: ImageVector,
+  contentDescription: String,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+  enabled: Boolean = true,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val focused by interactionSource.collectIsFocusedAsState()
-    val pressed by interactionSource.collectIsPressedAsState()
+  val interactionSource = remember { MutableInteractionSource() }
+  val focused by interactionSource.collectIsFocusedAsState()
+  val pressed by interactionSource.collectIsPressedAsState()
 
-    val colors = Theme.colors
-    val shape = Theme.shapes.circle
-    val outline =
-        when {
-            !enabled -> colors.contentMuted
-            focused -> colors.focusRing
-            else -> colors.outline
-        }
-
-    UnstyledButton(
-        onClick = onClick,
-        enabled = enabled,
-        interactionSource = interactionSource,
-        indication = null,
-        modifier = modifier.size(Theme.sizes.touchTarget),
-    ) {
-        Box(
-            modifier =
-                Modifier
-                    .size(Theme.sizes.controlSmall)
-                    .background(if (pressed) colors.surface else Color.Transparent, shape)
-                    .border(Theme.borders.regular, outline, shape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                icon = icon,
-                contentDescription = contentDescription,
-                tint = if (enabled) colors.content else colors.contentMuted,
-            )
-        }
+  val colors = Theme.colors
+  val shape = Theme.shapes.circle
+  val outline =
+    when {
+      !enabled -> colors.contentMuted
+      focused -> colors.focusRing
+      else -> colors.outline
     }
+
+  UnstyledButton(
+    onClick = onClick,
+    enabled = enabled,
+    interactionSource = interactionSource,
+    indication = null,
+    modifier = modifier.size(Theme.sizes.touchTarget),
+  ) {
+    Box(
+      modifier =
+        Modifier
+          .size(Theme.sizes.controlSmall)
+          .background(if (pressed) colors.surface else Color.Transparent, shape)
+          .border(Theme.borders.regular, outline, shape),
+      contentAlignment = Alignment.Center,
+    ) {
+      Icon(
+        icon = icon,
+        contentDescription = contentDescription,
+        tint = if (enabled) colors.content else colors.contentMuted,
+      )
+    }
+  }
 }

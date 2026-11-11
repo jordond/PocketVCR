@@ -7,27 +7,27 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 
 internal val LocalColors: ProvidableCompositionLocal<Colors> =
-    staticCompositionLocalOf { PaperColors }
+  staticCompositionLocalOf { PaperColors }
 
 internal val LocalTypography: ProvidableCompositionLocal<Typography> =
-    staticCompositionLocalOf { error("Theme not provided: LocalTypography missing") }
+  staticCompositionLocalOf { error("Theme not provided: LocalTypography missing") }
 
 internal val LocalShapes: ProvidableCompositionLocal<Shapes> =
-    staticCompositionLocalOf { DefaultShapes }
+  staticCompositionLocalOf { DefaultShapes }
 
 internal val LocalSpacing: ProvidableCompositionLocal<Spacing> =
-    staticCompositionLocalOf { DefaultSpacing }
+  staticCompositionLocalOf { DefaultSpacing }
 
 internal val LocalSizes: ProvidableCompositionLocal<Sizes> =
-    staticCompositionLocalOf { DefaultSizes }
+  staticCompositionLocalOf { DefaultSizes }
 
 internal val LocalBorders: ProvidableCompositionLocal<Borders> =
-    staticCompositionLocalOf { DefaultBorders }
+  staticCompositionLocalOf { DefaultBorders }
 
 internal val LocalElevation: ProvidableCompositionLocal<Elevation> =
-    staticCompositionLocalOf { DefaultElevation }
+  staticCompositionLocalOf { DefaultElevation }
 
 val LocalContentColor: ProvidableCompositionLocal<Color> = compositionLocalOf { Color.Unspecified }
 
 val LocalTextStyle: ProvidableCompositionLocal<TextStyle> =
-    compositionLocalOf { TextStyle.Default }
+  compositionLocalOf { TextStyle.Default }
