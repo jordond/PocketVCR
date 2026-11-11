@@ -138,8 +138,10 @@ repositories:
   - https://central.sonatype.com/repository/maven-snapshots/
 ```
 
-`mavenLocal` is the documented way to consume a library that is installed locally before its
-release, which applies to filmstrip if 0.1.0 is not yet on Maven Central.
+filmstrip 0.1.0 is not on Maven Central: the release was tagged and never uploaded. Until that is
+fixed, the snapshot repository above is required, with a `-SNAPSHOT` version. `mavenLocal` is the
+documented way to consume a library that is installed locally before its release, which is the
+alternative when working on filmstrip and the app together.
 
 ### Adding a module
 
