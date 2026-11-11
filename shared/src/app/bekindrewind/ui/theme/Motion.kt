@@ -11,6 +11,8 @@ object Motion {
     const val Slow: Int = 400
     const val SpinLoop: Int = 800
     const val StripeLoop: Int = 700
+    const val PushLoop: Int = 600
+    const val BlinkLoop: Int = 1000
 
     val EaseOut: Easing = CubicBezierEasing(0.2f, 0.7f, 0.2f, 1f)
     val EaseIn: Easing = CubicBezierEasing(0.6f, 0f, 0.9f, 0.4f)

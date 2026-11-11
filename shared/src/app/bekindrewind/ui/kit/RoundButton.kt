@@ -17,6 +17,10 @@ import app.bekindrewind.ui.theme.ShadowCast
 import app.bekindrewind.ui.theme.Theme
 import com.composeunstyled.UnstyledButton
 
+/**
+ * [latched] holds the button down on its shadow without a touch, the way a deck's key stays down
+ * while its mode runs.
+ */
 @Composable
 fun RoundButton(
     icon: ImageVector,
@@ -27,10 +31,12 @@ fun RoundButton(
     size: Dp = Theme.sizes.transport,
     iconSize: Dp = Theme.sizes.iconMedium,
     enabled: Boolean = true,
+    latched: Boolean = false,
+    iconModifier: Modifier = Modifier,
+    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
-    val press = rememberPressProgress(interactionSource)
+    val press = rememberPressProgress(interactionSource, latched)
 
     val colors = Theme.colors
     val shape = Theme.shapes.circle
@@ -69,6 +75,7 @@ fun RoundButton(
         Icon(
             icon = icon,
             contentDescription = contentDescription,
+            modifier = iconModifier,
             tint = if (enabled) colors.contentFor(face) else colors.contentMuted,
             size = iconSize,
         )

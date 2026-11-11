@@ -17,8 +17,12 @@ import app.bekindrewind.ui.theme.ShadowCast
 import app.bekindrewind.ui.theme.offsetShadow
 
 @Composable
-internal fun rememberPressProgress(interactionSource: InteractionSource): State<Float> {
-    val pressed by interactionSource.collectIsPressedAsState()
+internal fun rememberPressProgress(
+    interactionSource: InteractionSource,
+    latched: Boolean = false,
+): State<Float> {
+    val touched by interactionSource.collectIsPressedAsState()
+    val pressed = touched || latched
     return animateFloatAsState(
         targetValue = if (pressed) 1f else 0f,
         animationSpec =

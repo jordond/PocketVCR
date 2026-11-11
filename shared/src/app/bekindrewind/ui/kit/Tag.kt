@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import app.bekindrewind.ui.theme.Theme
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -19,6 +20,7 @@ fun Tag(
     color: Color = Theme.colors.highlight,
     contentColor: Color = Theme.colors.contentFor(color),
     tiltDegrees: Float = 0f,
+    style: TextStyle = Theme.typography.tag,
 ) {
     val shape = Theme.shapes.xs
     Box(
@@ -29,7 +31,7 @@ fun Tag(
                 .border(Theme.borders.thin, Theme.colors.outline, shape)
                 .padding(horizontal = Theme.spacing.xs, vertical = Theme.spacing.xxs),
     ) {
-        Text(text, color = contentColor, style = Theme.typography.tag, maxLines = 1)
+        Text(text, color = contentColor, style = style, maxLines = 1)
     }
 }
 
@@ -40,10 +42,12 @@ fun Tag(
     color: Color = Theme.colors.highlight,
     contentColor: Color = Theme.colors.contentFor(color),
     tiltDegrees: Float = 0f,
+    style: TextStyle = Theme.typography.tag,
 ) = Tag(
     text = stringResource(text),
     modifier = modifier,
     color = color,
     contentColor = contentColor,
     tiltDegrees = tiltDegrees,
+    style = style,
 )

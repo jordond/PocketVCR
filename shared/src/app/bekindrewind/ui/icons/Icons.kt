@@ -72,6 +72,14 @@ object Icons {
         }
     }
 
+    val More: ImageVector by lazy {
+        icon("More") {
+            rect(3f, 10f, 7f, 14f)
+            rect(10f, 10f, 14f, 14f)
+            rect(17f, 10f, 21f, 14f)
+        }
+    }
+
     val Fullscreen: ImageVector by lazy {
         icon("Fullscreen") {
             corners { flipX, flipY ->

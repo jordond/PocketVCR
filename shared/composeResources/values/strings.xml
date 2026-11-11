@@ -96,6 +96,9 @@
     <string name="action_rename">Rename</string>
     <string name="action_fullscreen">Fullscreen</string>
     <string name="action_exit_fullscreen">Exit fullscreen</string>
+    <string name="action_more">More</string>
+    <string name="tape_missing">Missing</string>
+    <string name="tape_actions">Tape actions</string>
     <string name="cassette_description">VHS cassette labelled %1$s</string>
     <string name="cassette_tape_length">T-120</string>
     <string name="deck_description">Video recorder</string>
@@ -117,4 +120,26 @@
     <string name="gallery_television_landscape">Landscape</string>
     <string name="gallery_osd_play">PLAY</string>
     <string name="gallery_osd_speed">SP</string>
+    <string name="gallery_shelf_title">Shelf</string>
+    <string name="gallery_player_title">Player</string>
+    <string name="gallery_section_sleeves">Tape sleeves</string>
+    <string name="gallery_section_transport_bar">Transport bar</string>
+    <string name="gallery_section_transport_compact">Landscape</string>
+    <string name="gallery_section_transport_floating">Fullscreen</string>
+    <string name="gallery_sleeve_dated_second">Wednesday evening</string>
+    <string name="gallery_sleeve_dated_duration">2 min</string>
+    <string name="gallery_sleeve_named">Cottage weekend</string>
+    <string name="gallery_sleeve_named_second">Jul 6, 2024</string>
+    <string name="gallery_sleeve_named_duration">7 min</string>
+    <string name="gallery_sleeve_short">Dec 25, 2023</string>
+    <string name="gallery_sleeve_short_second">Monday morning</string>
+    <string name="gallery_sleeve_short_duration">48 sec</string>
+    <string name="gallery_sleeve_missing">Mar 2, 2023</string>
+    <string name="gallery_sleeve_missing_second">Thursday afternoon</string>
+    <string name="gallery_sleeve_missing_duration">11 min</string>
+    <string name="gallery_sleeve_sticker">Sticker</string>
+    <string name="gallery_sleeve_opened">Tape picked</string>
+    <string name="gallery_sleeve_actions">Tape actions opened</string>
+    <string name="gallery_transport_held">Held</string>
+    <string name="gallery_transport_pending">Deck busy</string>
 </resources>
