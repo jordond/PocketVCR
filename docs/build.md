@@ -138,8 +138,9 @@ repositories:
   - https://central.sonatype.com/repository/maven-snapshots/
 ```
 
-filmstrip 0.1.0 is not on Maven Central: the release was tagged and never uploaded. Until that is
-fixed, the snapshot repository above is required, with a `-SNAPSHOT` version. `mavenLocal` is the
+As of 2026-11-11 no filmstrip artifact is published anywhere: 0.1.0 was tagged and never
+uploaded, and no snapshot exists yet. Once the filmstrip side publishes `0.1.0-SNAPSHOT`, the
+snapshot repository above resolves it. Until then only `mavenLocal` works. `mavenLocal` is the
 documented way to consume a library that is installed locally before its release, which is the
 alternative when working on filmstrip and the app together.
 
