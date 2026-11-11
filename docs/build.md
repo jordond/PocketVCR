@@ -5,9 +5,9 @@ alpha software: every minor release so far has had breaking changes, and its def
 each release. There are no Gradle files and there is no way to apply a Gradle plugin. The full
 reference, with sources, is [research/kotlin-toolchain.md](research/kotlin-toolchain.md).
 
-Nothing in this document has been executed. The research environment could not download the
-toolchain. Treat each recipe as documented and unverified until phase 0 of the
-[roadmap](roadmap.md) has run it.
+Most of this document was written before the toolchain had been run. Verified since, on
+2026-11-11: the pinned versions under "Settings to change first", and "Repositories". Treat every
+other recipe as documented and unverified until phase 0 of the [roadmap](roadmap.md) has run it.
 
 ## Files
 
@@ -138,14 +138,40 @@ template.
 ```yaml
 repositories:
   - mavenLocal
-  - https://central.sonatype.com/repository/maven-snapshots/
 ```
 
-As of 2026-11-11 no filmstrip artifact is published anywhere: 0.1.0 was tagged and never
-uploaded, and no snapshot exists yet. Once the filmstrip side publishes `0.1.0-SNAPSHOT`, the
-snapshot repository above resolves it. Until then only `mavenLocal` works. `mavenLocal` is the
-documented way to consume a library that is installed locally before its release, which is the
-alternative when working on filmstrip and the app together.
+Verified on 2026-11-11 with toolchain 0.13.0 (spike 0.1). filmstrip is consumed from Maven local
+under a release-style version, `0.1.0-local1`, set as `filmstrip` in `libs.versions.toml`.
+Publish it from the filmstrip checkout with:
+
+```
+scripts/publish-filmstrip-local.sh [filmstrip dir] [version]
+```
+
+The script runs filmstrip's `publishToMavenLocal` with the version overridden and signing
+switched off. Run it again after pulling filmstrip. With it done, `./kotlin build` succeeds for
+`androidApp`, `iosApp`, `desktopApp` and `webApp`.
+
+What does not work, and why the version is not `0.1.0-SNAPSHOT`:
+
+- **A `-SNAPSHOT` dependency that publishes Compose resources does not resolve.** The toolchain
+  fails with "Unable to download checksums of file ...-kotlin_resources.kotlin_resources.zip".
+  From the Sonatype snapshot repository it requests that one file under its `-SNAPSHOT` name and
+  not the timestamped name the repository stores, and gets a 404. From Maven local it does not
+  look in `~/.m2` for that file and asks the remote repositories instead. Every other file of a
+  snapshot resolves. `filmstrip-compose` and `filmstrip-io-filekit-compose` each publish such an
+  archive (it is empty), for iOS and web, and the toolchain resolves all platforms' variants even
+  for an Android build. A release-style version from Maven local has no such problem.
+- `mavenLocal` listed beside a remote repository that also has the version was seen to take
+  files from the remote one. Do not list the snapshot repository while working from Maven local.
+- `file://` repository URLs are ignored and `http://` ones are refused.
+- The remote `0.1.0-SNAPSHOT` is itself inconsistent as of 2026-11-11: the last publish stopped
+  on HTTP 429 after uploading `filmstrip` and `filmstrip-compose`, so the modules are from two
+  different commits. `0.1.0` is still not on Maven Central.
+
+CI cannot build the app until filmstrip is resolvable from a remote repository. The ways out, all
+on the filmstrip side: publish a release (or any non-snapshot version), or stop publishing the
+empty resource archives.
 
 ### Adding a module
 
