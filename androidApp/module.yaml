@@ -1,3 +1,6 @@
+apply:
+  - ../templates/common.module-template.yaml
+
 product: android/app
 
 dependencies:
@@ -9,5 +12,6 @@ dependencies:
 settings:
   compose: enabled
   android:
+    minSdk: 26
     namespace: app.bekindrewind
     applicationId: app.bekindrewind

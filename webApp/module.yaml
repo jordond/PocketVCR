@@ -1,3 +1,6 @@
+apply:
+  - ../templates/common.module-template.yaml
+
 product: wasm-js/app
 
 dependencies:

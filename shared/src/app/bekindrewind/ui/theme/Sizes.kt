@@ -1,0 +1,39 @@
+package app.bekindrewind.ui.theme
+
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+@Immutable
+data class Sizes(
+    val touchTarget: Dp = 48.dp,
+    val controlSmall: Dp = 44.dp,
+    val controlMedium: Dp = 52.dp,
+    val controlLarge: Dp = 60.dp,
+    val transport: Dp = 56.dp,
+    val transportCompact: Dp = controlMedium,
+    val transportPlay: Dp = 80.dp,
+    val transportPlayCompact: Dp = 64.dp,
+    val iconSmall: Dp = 20.dp,
+    val iconMedium: Dp = 22.dp,
+    val iconLarge: Dp = 34.dp,
+    val switchTrackWidth: Dp = 56.dp,
+    val switchTrackHeight: Dp = 32.dp,
+    val switchThumb: Dp = 20.dp,
+    val checkbox: Dp = 28.dp,
+    val radio: Dp = 28.dp,
+    val radioDot: Dp = 12.dp,
+    val sliderTrack: Dp = 14.dp,
+    val sliderThumb: Dp = 30.dp,
+    val swatch: Dp = 32.dp,
+    val progressBar: Dp = 22.dp,
+    val progressStripe: Dp = 12.dp,
+    val spinner: Dp = 22.dp,
+    val sticker: Dp = 92.dp,
+    val sheetHandleWidth: Dp = 44.dp,
+    val dialogMaxWidth: Dp = 360.dp,
+    val menuMinWidth: Dp = 200.dp,
+    val snackbarMaxWidth: Dp = 480.dp,
+)
+
+internal val DefaultSizes = Sizes()
