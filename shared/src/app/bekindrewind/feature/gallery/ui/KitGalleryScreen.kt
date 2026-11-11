@@ -81,6 +81,7 @@ internal fun KitGalleryScreen(modifier: Modifier = Modifier) {
     SnackbarProvider(modifier = modifier.fillMaxSize()) {
         Ground(Ground.Paper, modifier = Modifier.fillMaxSize()) {
             Column(modifier = Modifier.verticalScroll(rememberScrollState()).safeDrawingPadding()) {
+                HardwareSamples()
                 GallerySection(Res.string.gallery_paper_title)
                 Ground(Ground.Night, modifier = Modifier.fillMaxWidth()) {
                     GallerySection(Res.string.gallery_night_title)

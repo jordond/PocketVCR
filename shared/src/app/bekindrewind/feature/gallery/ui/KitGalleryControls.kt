@@ -112,7 +112,7 @@ private enum class ShelfView(val label: StringResource) {
     Recent(Res.string.gallery_view_recent),
 }
 
-private val SleeveColor.label: StringResource
+internal val SleeveColor.label: StringResource
     get() =
         when (this) {
             SleeveColor.Magenta -> Res.string.sleeve_color_magenta
@@ -148,7 +148,7 @@ internal fun FieldSamples() {
 }
 
 @Composable
-private fun LabelledControl(label: StringResource, control: @Composable () -> Unit) {
+internal fun LabelledControl(label: StringResource, control: @Composable () -> Unit) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
         verticalAlignment = Alignment.CenterVertically,

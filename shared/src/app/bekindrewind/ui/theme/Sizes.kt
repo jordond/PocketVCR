@@ -34,6 +34,14 @@ data class Sizes(
     val dialogMaxWidth: Dp = 360.dp,
     val menuMinWidth: Dp = 200.dp,
     val snackbarMaxWidth: Dp = 480.dp,
+    val deckSlot: Dp = 38.dp,
+    val televisionStrip: Dp = 26.dp,
+    val televisionStripWide: Dp = 44.dp,
+    val televisionKnob: Dp = 22.dp,
+    val televisionLight: Dp = 8.dp,
+    val televisionGrille: Dp = 96.dp,
+    val televisionGrilleDepth: Dp = 18.dp,
+    val televisionAerial: Dp = 46.dp,
 )
 
 internal val DefaultSizes = Sizes()
