@@ -17,9 +17,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
@@ -37,13 +37,8 @@ import app.bekindrewind.resources.cassette_tape_length
 import app.bekindrewind.ui.theme.SleeveColor
 import app.bekindrewind.ui.theme.Theme
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.cos
 import kotlin.math.roundToInt
-import kotlin.math.sin
 import kotlin.time.Duration
-
-private const val DegreesPerTurn = 360f
-private const val RadiansPerTurn = 2f * kotlin.math.PI.toFloat()
 
 enum class CassetteView(
   internal val aspectRatio: Float,
@@ -60,7 +55,8 @@ enum class CassetteView(
  * [played] is the fraction of the tape that has passed and is read while drawing, so a moving
  * position redraws the reels without recomposing. The reels turn as [played] moves, at the speed a
  * tape of [runtime] would turn them. Set [winding] while the deck winds at full speed: the hub
- * teeth are then drawn as a blur, because they would otherwise strobe.
+ * teeth are then drawn as a blur, because they would otherwise strobe. [nameReveal] is how much of
+ * the name has been written on the face label, from 0 to 1, and is read while drawing.
  */
 @Composable
 fun Cassette(
@@ -73,6 +69,7 @@ fun Cassette(
   winding: Boolean = false,
   elevation: Dp = Theme.elevation.none,
   shadowColor: Color = Theme.colors.primary,
+  nameReveal: () -> Float = { 1f },
 ) {
   val description = stringResource(Res.string.cassette_description, label)
   val tapeLength = stringResource(Res.string.cassette_tape_length)
@@ -100,6 +97,7 @@ fun Cassette(
               shadowOffset = elevation.toPx(),
               shadowColor = shadowColor,
               reels = { ReelState(played().coerceIn(0f, 1f), runtime, winding) },
+              nameReveal = nameReveal,
             )
           }
           else -> {
@@ -123,10 +121,10 @@ private class ReelState(
   val winding: Boolean,
 )
 
-private val SleeveColor.stripeAccent: Color
+internal val SleeveColor.stripeAccent: Color
   get() = if (this == SleeveColor.Yellow) SleeveColor.Magenta.fill else SleeveColor.Yellow.fill
 
-private fun CacheDrawScope.measureLine(
+internal fun CacheDrawScope.measureLine(
   measurer: TextMeasurer,
   text: String,
   style: TextStyle,
@@ -145,6 +143,15 @@ private fun CacheDrawScope.measureLine(
     overflow = TextOverflow.Ellipsis,
     maxLines = 1,
     constraints = Constraints(maxWidth = maxWidthPx.roundToInt().coerceAtLeast(0)),
+  )
+
+/** The face label of the top view as fractions of the cassette's width and height. */
+internal val CassetteFaceLabel: Rect =
+  Rect(
+    TopUnits.Label.left / TopUnits.Width,
+    TopUnits.Label.top / TopUnits.Height,
+    TopUnits.Label.right / TopUnits.Width,
+    TopUnits.Label.bottom / TopUnits.Height,
   )
 
 /** The top view is laid out on a grid of two units per millimetre: 374 by 206. */
@@ -182,15 +189,8 @@ private object TopUnits {
   val SupplyCenter = Offset(115f, 121f)
   val TakeUpCenter = Offset(259f, 121f)
   const val HubRadius = 22f
-  const val SpindleRadius = 12f
-  const val ToothInnerRadius = 6.5f
-  const val ToothWidth = 4.5f
-  const val Teeth = 6
   const val PackEdgeWidth = 1.5f
   const val PackRingWidth = 1f
-  const val PackRingAlpha = 0.5f
-  const val PackRingMinimumDepth = 8f
-  const val BlurAlpha = 0.45f
   val GlareStart = Offset(96f, 166f)
   val GlareEnd = Offset(146f, 76f)
   const val GlareWidth = 18f
@@ -250,21 +250,6 @@ private class TopArt {
       )
     }
   val arrow: Path = polygon(TopUnits.DoorArrow)
-  val teeth: Path =
-    Path().apply {
-      val half = TopUnits.ToothWidth / 2
-      repeat(TopUnits.Teeth) { index ->
-        val angle = RadiansPerTurn * index / TopUnits.Teeth
-        val corners =
-          listOf(
-            Offset(-half, -TopUnits.SpindleRadius - 1f),
-            Offset(half, -TopUnits.SpindleRadius - 1f),
-            Offset(half, -TopUnits.ToothInnerRadius),
-            Offset(-half, -TopUnits.ToothInnerRadius),
-          ).map { it.rotated(angle) }
-        addPath(polygon(corners))
-      }
-    }
 }
 
 private fun polygon(points: List<Offset>): Path =
@@ -273,12 +258,6 @@ private fun polygon(points: List<Offset>): Path =
     points.drop(1).forEach { lineTo(it.x, it.y) }
     close()
   }
-
-private fun Offset.rotated(radians: Float): Offset {
-  val cosine = cos(radians)
-  val sine = sin(radians)
-  return Offset(x * cosine - y * sine, x * sine + y * cosine)
-}
 
 private fun CacheDrawScope.drawTopView(
   measurer: TextMeasurer,
@@ -290,6 +269,7 @@ private fun CacheDrawScope.drawTopView(
   shadowOffset: Float,
   shadowColor: Color,
   reels: () -> ReelState,
+  nameReveal: () -> Float,
 ): DrawResult {
   val unit = size.width / TopUnits.Width
   val art = TopArt()
@@ -327,14 +307,14 @@ private fun CacheDrawScope.drawTopView(
       drawReelWindow(art, reels())
       drawPath(art.body, HardwareColors.shellOutline, style = Stroke(TopUnits.Outline))
     }
-    drawText(
-      name,
-      topLeft =
-        Offset(
-          TopUnits.NameLeft * unit,
-          TopUnits.NameCenterY * unit - name.size.height / 2f,
-        ),
-    )
+    val nameLeft = TopUnits.NameLeft * unit
+    val reveal = nameReveal().coerceIn(0f, 1f)
+    clipRect(right = nameLeft + name.size.width * reveal) {
+      drawText(
+        name,
+        topLeft = Offset(nameLeft, TopUnits.NameCenterY * unit - name.size.height / 2f),
+      )
+    }
     drawText(
       print,
       topLeft =
@@ -431,18 +411,22 @@ private fun DrawScope.drawReelWindow(
   drawPath(art.window, HardwareColors.slot)
   clipPath(art.window) {
     drawReel(
-      art = art,
       center = TopUnits.SupplyCenter,
       packRadius = TapeReels.supplyRadiusMm(reels.played) * TopUnits.UnitsPerMm,
+      hubRadius = TopUnits.HubRadius,
       turns = TapeReels.supplyTurns(reels.played, reels.runtime),
       blurred = reels.winding,
+      edgeWidth = TopUnits.PackEdgeWidth,
+      ringWidth = TopUnits.PackRingWidth,
     )
     drawReel(
-      art = art,
       center = TopUnits.TakeUpCenter,
       packRadius = TapeReels.takeUpRadiusMm(reels.played) * TopUnits.UnitsPerMm,
+      hubRadius = TopUnits.HubRadius,
       turns = TapeReels.takeUpTurns(reels.played, reels.runtime),
       blurred = reels.winding,
+      edgeWidth = TopUnits.PackEdgeWidth,
+      ringWidth = TopUnits.PackRingWidth,
     )
     drawLine(
       color = HardwareColors.glare,
@@ -459,150 +443,4 @@ private fun DrawScope.drawReelWindow(
   }
   drawRect(HardwareColors.shell, TopUnits.Divider.topLeft, TopUnits.Divider.size)
   drawPath(art.window, HardwareColors.seam, style = Stroke(TopUnits.WindowOutline))
-}
-
-private fun DrawScope.drawReel(
-  art: TopArt,
-  center: Offset,
-  packRadius: Float,
-  turns: Float,
-  blurred: Boolean,
-) {
-  drawCircle(HardwareColors.tapePack, packRadius, center)
-  drawCircle(
-    color = HardwareColors.tapePackEdge,
-    radius = packRadius,
-    center = center,
-    style = Stroke(TopUnits.PackEdgeWidth),
-  )
-  if (packRadius - TopUnits.HubRadius > TopUnits.PackRingMinimumDepth) {
-    drawCircle(
-      color = HardwareColors.tapePackEdge,
-      radius = (packRadius + TopUnits.HubRadius) / 2,
-      center = center,
-      alpha = TopUnits.PackRingAlpha,
-      style = Stroke(TopUnits.PackRingWidth),
-    )
-  }
-  drawCircle(HardwareColors.hub, TopUnits.HubRadius, center)
-  drawCircle(HardwareColors.slot, TopUnits.SpindleRadius, center)
-  if (blurred) {
-    drawCircle(
-      color = HardwareColors.hub,
-      radius = (TopUnits.SpindleRadius + TopUnits.ToothInnerRadius) / 2,
-      center = center,
-      alpha = TopUnits.BlurAlpha,
-      style = Stroke(TopUnits.SpindleRadius - TopUnits.ToothInnerRadius),
-    )
-  } else {
-    withTransform({
-      translate(center.x, center.y)
-      rotate(turns.mod(1f) * DegreesPerTurn, pivot = Offset.Zero)
-    }) {
-      drawPath(art.teeth, HardwareColors.hub)
-    }
-  }
-}
-
-/** The spine is laid out on the same grid as the top view: 374 by 50. */
-private object SpineUnits {
-  const val Width = 374f
-  const val Height = 50f
-  const val Corner = 5f
-  const val Outline = 3f
-
-  val Label = Rect(26f, 8f, 336f, 42f)
-  const val LabelCorner = 2f
-  const val StripeWidth = 16f
-  const val AccentWidth = 6f
-  const val NameLeft = 58f
-  const val NameRight = 328f
-  const val NameSize = 23f
-
-  val Ribs = listOf(10f, 16f)
-  const val RibTop = 14f
-  const val RibBottom = 36f
-  const val RibWidth = 2f
-
-  val RecordTab = Rect(346f, 15f, 362f, 35f)
-  const val RecordTabCorner = 2f
-}
-
-private fun CacheDrawScope.drawSpineView(
-  measurer: TextMeasurer,
-  label: String,
-  nameStyle: TextStyle,
-  sleeveColor: SleeveColor,
-  shadowOffset: Float,
-  shadowColor: Color,
-): DrawResult {
-  val unit = size.width / SpineUnits.Width
-  val inset = SpineUnits.Outline / 2
-  val body =
-    Path().apply {
-      addRoundRect(
-        RoundRect(
-          Rect(inset, inset, SpineUnits.Width - inset, SpineUnits.Height - inset),
-          CornerRadius(SpineUnits.Corner),
-        ),
-      )
-    }
-  val labelPath =
-    Path().apply {
-      addRoundRect(RoundRect(SpineUnits.Label, CornerRadius(SpineUnits.LabelCorner)))
-    }
-  val name =
-    measureLine(
-      measurer = measurer,
-      text = label,
-      style = nameStyle,
-      color = HardwareColors.marker,
-      sizePx = SpineUnits.NameSize * unit,
-      maxWidthPx = (SpineUnits.NameRight - SpineUnits.NameLeft) * unit,
-    )
-
-  return onDrawBehind {
-    if (shadowOffset > 0f) {
-      translate(shadowOffset, shadowOffset) {
-        scale(unit, unit, pivot = Offset.Zero) { drawPath(body, shadowColor) }
-      }
-    }
-    scale(unit, unit, pivot = Offset.Zero) {
-      drawPath(body, HardwareColors.shell)
-      SpineUnits.Ribs.forEach { x ->
-        drawLine(
-          color = HardwareColors.shellDetail,
-          start = Offset(x, SpineUnits.RibTop),
-          end = Offset(x, SpineUnits.RibBottom),
-          strokeWidth = SpineUnits.RibWidth,
-          cap = StrokeCap.Round,
-        )
-      }
-      val label = SpineUnits.Label
-      clipPath(labelPath) {
-        drawRect(HardwareColors.label, label.topLeft, label.size)
-        drawRect(sleeveColor.fill, label.topLeft, label.size.copy(width = SpineUnits.StripeWidth))
-        drawRect(
-          color = sleeveColor.stripeAccent,
-          topLeft = label.topLeft + Offset(SpineUnits.StripeWidth, 0f),
-          size = label.size.copy(width = SpineUnits.AccentWidth),
-        )
-      }
-      drawRoundRect(
-        color = HardwareColors.slot,
-        topLeft = SpineUnits.RecordTab.topLeft,
-        size = SpineUnits.RecordTab.size,
-        cornerRadius = CornerRadius(SpineUnits.RecordTabCorner),
-      )
-      drawPath(body, HardwareColors.shellOutline, style = Stroke(SpineUnits.Outline))
-    }
-    drawText(
-      name,
-      topLeft =
-        Offset(
-          SpineUnits.NameLeft * unit,
-          SpineUnits.Label.center.y * unit - name.size.height / 2f,
-        ),
-    )
-  }
 }

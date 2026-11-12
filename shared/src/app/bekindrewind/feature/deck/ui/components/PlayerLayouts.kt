@@ -21,7 +21,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import app.bekindrewind.core.domain.deck.DeckButton
 import app.bekindrewind.core.domain.deck.Transport
 import app.bekindrewind.core.domain.tape.Sleeve
@@ -53,6 +56,7 @@ import app.bekindrewind.ui.theme.color
 import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberRelay
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration
 
 /** What the deck and the controls around it show. */
 @Immutable
@@ -60,11 +64,18 @@ internal data class Panel(
   val name: String,
   val sleeve: Sleeve,
   val readout: String,
+  /** The deck's own display, which says what the mechanism is doing in place of the counter. */
+  val deckReadout: String,
   val transport: Transport,
   val pending: DeckButton?,
   val rewindReminder: Boolean,
   val loaded: Boolean,
   val exportFraction: Float?,
+  val flap: () -> Float,
+  val played: () -> Float,
+  val runtime: Duration,
+  /** Where the deck is on the screen, for the takeover to start from and end at. */
+  val onDeckBounds: (Rect) -> Unit,
 )
 
 @Composable
@@ -195,9 +206,17 @@ private fun DeckAndControls(
 ) {
   Box {
     Deck(
-      readout = panel.readout,
-      modifier = Modifier.fillMaxWidth(),
-      tape = DeckTape(panel.name, panel.sleeve.color).takeIf { panel.transport != Transport.Empty },
+      readout = panel.deckReadout,
+      modifier = Modifier.fillMaxWidth().onGloballyPositioned { panel.onDeckBounds(it.boundsInRoot()) },
+      tape =
+        DeckTape(
+          label = panel.name,
+          sleeveColor = panel.sleeve.color,
+          played = panel.played,
+          runtime = panel.runtime,
+          winding = panel.transport.winding,
+        ).takeIf { panel.transport != Transport.Empty },
+      flap = panel.flap,
     )
     if (panel.rewindReminder) {
       Sticker(

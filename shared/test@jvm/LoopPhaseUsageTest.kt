@@ -6,17 +6,19 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 private const val SharedModule = "shared"
-private const val ClockOwner = "LoopPhase.kt"
+private const val ClockOwner = "MotionClockProvider.kt"
 private val EndlessClocks =
   listOf(
     "rememberInfiniteTransition",
     "withInfiniteAnimationFrameMillis",
     "withInfiniteAnimationFrameNanos",
+    "withFrameMillis",
+    "withFrameNanos",
   )
 
 class LoopPhaseUsageTest {
   @Test
-  fun endlessClocks_outsideLoopPhase_areNotStarted() {
+  fun frameClocks_outsideMotionClockProvider_areNotUsed() {
     val sources = sharedSources()
     assertTrue(sources.any { it.name == ClockOwner }, "the scan did not reach $ClockOwner")
 
@@ -27,7 +29,7 @@ class LoopPhaseUsageTest {
         .map { it.name }
         .sorted()
 
-    assertEquals(emptyList(), offenders, "use rememberLoopPhase so the clock can be frozen")
+    assertEquals(emptyList(), offenders, "read the MotionClock so it can be frozen")
   }
 
   private fun sharedSources(): List<File> {

@@ -52,6 +52,25 @@ enum class DeckButton {
   Eject,
 }
 
+/** A step of the mechanism while a cassette goes in or comes out. */
+enum class MechanismStep {
+  /** The cassette is pulled in and the flap shuts. */
+  Seating,
+
+  /** The tape is wrapped round the drum and the television comes up. */
+  Threading,
+
+  Unthreading,
+  Unseating,
+}
+
+/** The mechanism step the deck is in and how long it lasts, so progress is elapsed over [length]. */
+@Immutable
+data class DeckPhase(
+  val step: MechanismStep,
+  val length: Duration,
+)
+
 @Immutable
 data class DeckState(
   val transport: Transport = Transport.Empty,
@@ -64,6 +83,8 @@ data class DeckState(
   val settling: Boolean = false,
   /** The button the deck has not acted on yet, because it is busy with a transition. */
   val pending: DeckButton? = null,
+  /** The step of loading or ejecting, or null at any other time. */
+  val phase: DeckPhase? = null,
 ) {
   /** How much of the tape has been played, from 0 to 1. The reels follow this. */
   val played: Float
@@ -74,6 +95,9 @@ data class DeckState(
 @Immutable
 sealed interface DeckEvent {
   data object Inserted : DeckEvent
+
+  /** The cassette is in and the flap is shut. Threading begins. */
+  data object Seated : DeckEvent
 
   data object Threaded : DeckEvent
 
@@ -101,6 +125,8 @@ sealed interface DeckEvent {
   data object TapeEnd : DeckEvent
 
   data object TapeStart : DeckEvent
+
+  data object EjectStarted : DeckEvent
 
   data object Ejected : DeckEvent
 

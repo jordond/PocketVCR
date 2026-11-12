@@ -1,12 +1,15 @@
 package app.bekindrewind.feature.deck.ui
 
 import app.bekindrewind.core.domain.deck.DeckButton
+import app.bekindrewind.core.domain.deck.MechanismStep
 import app.bekindrewind.core.domain.deck.Transport
 import app.bekindrewind.core.domain.look.PictureShape
 import app.bekindrewind.core.domain.look.TapeSound
 import app.bekindrewind.resources.Res
+import app.bekindrewind.resources.deck_readout_tape_in
 import app.bekindrewind.resources.osd_eject
 import app.bekindrewind.resources.osd_fast_forward
+import app.bekindrewind.resources.osd_loading
 import app.bekindrewind.resources.osd_pause
 import app.bekindrewind.resources.osd_play
 import app.bekindrewind.resources.osd_rewind
@@ -28,7 +31,8 @@ private const val TrackingPlace = '.'
 internal val Transport.osd: StringResource?
   get() =
     when (this) {
-      Transport.Empty, Transport.Loading -> null
+      Transport.Empty -> null
+      Transport.Loading -> Res.string.osd_loading
       Transport.Stopped -> Res.string.osd_stop
       Transport.Playing -> Res.string.osd_play
       Transport.Paused -> Res.string.osd_pause
@@ -36,6 +40,10 @@ internal val Transport.osd: StringResource?
       Transport.Review, Transport.Rewind -> Res.string.osd_rewind
       Transport.Ejecting -> Res.string.osd_eject
     }
+
+/** What the deck's own display says in place of the counter while the mechanism works. */
+internal val MechanismStep.readout: StringResource?
+  get() = takeoverStage().readout
 
 internal val PictureShape.label: StringResource
   get() =

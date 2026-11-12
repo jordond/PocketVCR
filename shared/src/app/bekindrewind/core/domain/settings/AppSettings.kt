@@ -23,6 +23,7 @@ data class AppSettings(
   val tvGlass: Boolean = true,
   val shelfOrder: ShelfOrder = ShelfOrder.RecentlyPlayed,
   val recordedDatesRead: Boolean = false,
+  val vibration: Boolean = true,
 ) {
   val deck: DeckSettings
     get() = DeckSettings(autoPlay = autoPlay, autoRewind = autoRewind)

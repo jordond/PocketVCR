@@ -1,5 +1,6 @@
 package app.bekindrewind.ui.navigation
 
+import androidx.compose.ui.geometry.Rect
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import app.bekindrewind.core.domain.tape.TapeId
@@ -8,8 +9,10 @@ import app.bekindrewind.feature.gallery.navigation.KitGalleryRoute
 import app.bekindrewind.feature.library.navigation.LabelMakerRoute
 import app.bekindrewind.feature.library.navigation.ShelfRoute
 import app.bekindrewind.feature.settings.navigation.SettingsRoute
+import app.bekindrewind.ui.navigation.PlayerEntry
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 private val Tape = TapeId("tape-1")
 private val OtherTape = TapeId("tape-2")
@@ -20,22 +23,22 @@ class DefaultAppNavigatorTest {
 
   @Test
   fun toPlayer_fromTheShelf_pushesThePlayerForThatTape() {
-    navigator.toPlayer(Tape)
+    navigator.toPlayer(Tape, PlayerEntry.FromShelf)
 
     assertEquals(listOf(ShelfRoute, PlayerRoute(Tape)), backStack.toList())
   }
 
   @Test
   fun toPlayer_whileAPlayerIsOnTop_keepsTheTapeThatIsInTheDeck() {
-    navigator.toPlayer(Tape)
-    navigator.toPlayer(OtherTape)
+    navigator.toPlayer(Tape, PlayerEntry.FromShelf)
+    navigator.toPlayer(OtherTape, PlayerEntry.FromShelf)
 
     assertEquals(listOf(ShelfRoute, PlayerRoute(Tape)), backStack.toList())
   }
 
   @Test
   fun toLabelMaker_fromThePlayer_pushesItForThatTape() {
-    navigator.toPlayer(Tape)
+    navigator.toPlayer(Tape, PlayerEntry.FromShelf)
     navigator.toLabelMaker(Tape)
 
     assertEquals(listOf(ShelfRoute, PlayerRoute(Tape), LabelMakerRoute(Tape)), backStack.toList())
@@ -59,10 +62,27 @@ class DefaultAppNavigatorTest {
 
   @Test
   fun back_fromThePlayer_returnsToTheShelf() {
-    navigator.toPlayer(Tape)
+    navigator.toPlayer(Tape, PlayerEntry.FromShelf)
     navigator.back()
 
     assertEquals(listOf<NavKey>(ShelfRoute), backStack.toList())
+  }
+
+  @Test
+  fun takePlayerOrigin_afterToPlayer_handsTheOriginOverOnce() {
+    val origin = Rect(1f, 2f, 3f, 4f)
+    navigator.toPlayer(Tape, PlayerEntry.FromShelf, origin)
+
+    assertEquals(origin, navigator.takePlayerOrigin())
+    assertNull(navigator.takePlayerOrigin())
+  }
+
+  @Test
+  fun toPlayer_forANewTape_keepsTheEntryOnTheRoute() {
+    navigator.toPlayer(Tape, PlayerEntry.NewTape)
+
+    assertEquals(listOf(ShelfRoute, PlayerRoute(Tape, PlayerEntry.NewTape)), backStack.toList())
+    assertNull(navigator.takePlayerOrigin())
   }
 
   @Test

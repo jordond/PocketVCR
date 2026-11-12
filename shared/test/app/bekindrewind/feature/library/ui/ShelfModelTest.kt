@@ -8,6 +8,7 @@ import app.bekindrewind.core.platform.media.MediaError
 import app.bekindrewind.core.platform.media.ProbeOutcome
 import app.bekindrewind.feature.library.ui.ShelfModel.Event
 import app.bekindrewind.feature.library.ui.ShelfModel.Phase
+import app.bekindrewind.ui.navigation.PlayerEntry
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -149,7 +150,7 @@ internal class ShelfModelTest : ShelfModelTestBase() {
       assertEquals(video, tape.video)
       assertEquals(length, tape.duration)
       assertNull(tape.name)
-      assertEquals(listOf<Event>(Event.Play(tape.id)), events)
+      assertEquals(listOf<Event>(Event.Play(tape.id, PlayerEntry.NewTape)), events)
     }
 
   @Test

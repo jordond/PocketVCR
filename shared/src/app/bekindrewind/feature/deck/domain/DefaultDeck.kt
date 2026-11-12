@@ -3,10 +3,12 @@ package app.bekindrewind.feature.deck.domain
 import app.bekindrewind.core.domain.deck.Deck
 import app.bekindrewind.core.domain.deck.DeckButton
 import app.bekindrewind.core.domain.deck.DeckEvent
+import app.bekindrewind.core.domain.deck.DeckPhase
 import app.bekindrewind.core.domain.deck.DeckSettings
 import app.bekindrewind.core.domain.deck.DeckState
 import app.bekindrewind.core.domain.deck.DeckTimings
 import app.bekindrewind.core.domain.deck.Direction
+import app.bekindrewind.core.domain.deck.MechanismStep
 import app.bekindrewind.core.domain.deck.Transport
 import app.bekindrewind.core.domain.look.VhsLook
 import app.bekindrewind.core.domain.tape.VideoRef
@@ -17,6 +19,7 @@ import app.bekindrewind.core.platform.media.TapePlayerEvent
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -140,45 +143,21 @@ internal class DefaultDeck(
     }
   }
 
-  /**
-   * Of the buttons pressed during a transition the last one wins (vcr-spec rule 8), except that
-   * eject is always carried out (rule 7). A hold or a release of the search that came after that
-   * button belongs to it and is carried out after it: a button held down sends its press and its
-   * hold together, and the hold must not be lost while the press settles.
-   */
-  private fun lastOf(first: Command): List<Command> {
-    val waiting =
-      buildList {
-        add(first)
-        while (true) add(commands.tryReceive().getOrNull() ?: break)
-      }
-    val chosen =
-      waiting.lastOrNull { it is Command.Eject }
-        ?: waiting.lastOrNull { it.isButton }
-        ?: return waiting
-    waiting.filter { it !== chosen }.forEach { dropped ->
-      when (dropped) {
-        is Command.Insert -> dropped.done.complete(MediaError.Busy)
-        is Command.Eject -> (chosen as Command.Eject).alsoDone += dropped.done
-        else -> Unit
-      }
-    }
-    if (chosen is Command.Eject) return listOf(chosen)
-    return listOf(chosen) + waiting.drop(waiting.indexOf(chosen) + 1).filter { it.modifiesSearch }
-  }
+  private fun lastOf(first: Command): List<Command> =
+    buildList {
+      add(first)
+      while (true) add(commands.tryReceive().getOrNull() ?: break)
+    }.lastWins()
 
   private fun idleTimeout(): Duration? =
     when {
-      transport.winding -> {
-        timings.windTick
-      }
-      transport == Transport.Paused -> {
-        pausedAt?.let { (timings.pauseTimeout - it.elapsedNow()).coerceAtLeast(Duration.ZERO) }
-      }
-      else -> {
-        null
-      }
+      transport.winding -> timings.windTick
+      transport == Transport.Paused -> pausedAt?.let(::untilPauseTimeout)
+      else -> null
     }
+
+  private fun untilPauseTimeout(since: ComparableTimeMark): Duration =
+    (timings.pauseTimeout - since.elapsedNow()).coerceAtLeast(Duration.ZERO)
 
   private suspend fun handle(command: Command) {
     if (command.isButton) mutableState.update { it.copy(pending = null) }
@@ -281,12 +260,16 @@ internal class DefaultDeck(
       command.done.complete(MediaError.Busy)
       return
     }
-    become(Transport.Loading)
+    become(Transport.Loading, DeckPhase(MechanismStep.Seating, timings.loadSeat))
     emit(DeckEvent.Inserted)
-    val started = timeSource.markNow()
-    val error = player.load(command.video, command.look)
-    delay(timings.load - started.elapsedNow())
-    if (error != null) {
+    val loading = scope.async { player.load(command.video, command.look) }
+    delay(timings.loadSeat)
+    if (!loading.isCompleted || loading.await() == null) {
+      enter(DeckPhase(MechanismStep.Threading, timings.loadThread))
+      emit(DeckEvent.Seated)
+      delay(timings.loadThread)
+    }
+    loading.await()?.let { error ->
       mutableState.value = DeckState()
       emit(DeckEvent.Failed(error))
       command.done.complete(error)
@@ -300,7 +283,7 @@ internal class DefaultDeck(
       )
     emit(DeckEvent.Threaded)
     command.done.complete(null)
-    if (settings().autoPlay) startPlay()
+    if (settings().autoPlay && mutableState.value.pending != DeckButton.Eject) startPlay()
   }
 
   private suspend fun startPlay() {
@@ -328,11 +311,8 @@ internal class DefaultDeck(
   }
 
   private suspend fun stopTape() {
-    val leavingSearch = transport.searching
-    player.pause()
-    pausedAt = null
+    releaseTape()
     become(Transport.Stopped)
-    if (leavingSearch) emit(DeckEvent.SearchEnded)
     emit(DeckEvent.Stopped)
     delay(timings.stop)
   }
@@ -441,7 +421,10 @@ internal class DefaultDeck(
   }
 
   /** No video is decoded while winding, so the player is moved once, to where the tape stopped. */
-  private suspend fun endWind(reachedEdge: Boolean) {
+  private suspend fun endWind(
+    reachedEdge: Boolean,
+    rests: Boolean = true,
+  ) {
     val winding = wind ?: return
     val position = if (reachedEdge) winding.to else winding.position()
     wind = null
@@ -449,18 +432,29 @@ internal class DefaultDeck(
     mutableState.update { it.copy(transport = Transport.Stopped, counter = position) }
     emit(DeckEvent.WindEnded)
     if (reachedEdge) emit(if (position == Duration.ZERO) DeckEvent.TapeStart else DeckEvent.TapeEnd)
+    if (!rests) return
     emit(DeckEvent.Stopped)
     delay(timings.stop)
   }
 
+  private fun releaseTape() {
+    val leavingSearch = transport.searching
+    player.pause()
+    pausedAt = null
+    if (leavingSearch) emit(DeckEvent.SearchEnded)
+  }
+
   private suspend fun eject(command: Command.Eject) {
     when {
-      transport.showsPicture -> stopTape()
-      transport.winding -> endWind(reachedEdge = false)
+      transport.showsPicture -> releaseTape()
+      transport.winding -> endWind(reachedEdge = false, rests = false)
     }
     if (transport != Transport.Empty) {
-      become(Transport.Ejecting)
-      delay(timings.eject)
+      become(Transport.Ejecting, DeckPhase(MechanismStep.Unthreading, timings.ejectUnthread))
+      emit(DeckEvent.EjectStarted)
+      delay(timings.ejectUnthread)
+      enter(DeckPhase(MechanismStep.Unseating, timings.ejectUnseat))
+      delay(timings.ejectUnseat)
       player.unload()
       mutableState.value = DeckState()
       emit(DeckEvent.Ejected)
@@ -471,92 +465,16 @@ internal class DefaultDeck(
 
   private fun atEnd(): Boolean = mutableState.value.run { duration > Duration.ZERO && counter >= duration }
 
-  private fun become(transport: Transport) {
-    mutableState.update { it.copy(transport = transport, searchRate = null) }
+  private fun become(
+    transport: Transport,
+    phase: DeckPhase? = null,
+  ) {
+    mutableState.update { it.copy(transport = transport, searchRate = null, phase = phase) }
   }
+
+  private fun enter(phase: DeckPhase) = mutableState.update { it.copy(phase = phase) }
 
   private fun emit(event: DeckEvent) {
     mutableEvents.tryEmit(event)
-  }
-}
-
-private val Direction.sign: Float
-  get() = if (this == Direction.Forward) 1f else -1f
-
-private sealed interface Input {
-  class Do(
-    val commands: List<Command>,
-  ) : Input
-
-  class Player(
-    val event: TapePlayerEvent,
-  ) : Input
-
-  data object Tick : Input
-}
-
-private sealed interface Command {
-  /** A transport button, of which only the last pressed during a transition is acted on. */
-  val isButton: Boolean
-    get() = true
-
-  /** A change to a search that is running, which follows the button that began it. */
-  val modifiesSearch: Boolean
-    get() = false
-
-  class Insert(
-    val video: VideoRef,
-    val look: VhsLook,
-    val done: CompletableDeferred<MediaError?>,
-  ) : Command {
-    override val isButton = false
-  }
-
-  data object Play : Command
-
-  data object Pause : Command
-
-  data object Stop : Command
-
-  class Shuttle(
-    val direction: Direction,
-  ) : Command
-
-  class HoldSearch(
-    val held: Boolean,
-  ) : Command {
-    override val isButton = false
-    override val modifiesSearch = true
-  }
-
-  data object ReleaseSearch : Command {
-    override val isButton = false
-    override val modifiesSearch = true
-  }
-
-  class Eject(
-    val done: CompletableDeferred<Unit>,
-  ) : Command {
-    val alsoDone = mutableListOf<CompletableDeferred<Unit>>()
-  }
-}
-
-/**
- * Full-speed winding as a position over time: the tape speeds up, runs and slows down before it
- * stops.
- */
-private class Wind(
-  val from: Duration,
-  val to: Duration,
-  private val travel: Duration,
-  private val started: ComparableTimeMark,
-) {
-  val finished: Boolean
-    get() = started.elapsedNow() >= travel
-
-  fun position(): Duration {
-    val progress = (started.elapsedNow() / travel).coerceIn(0.0, 1.0)
-    val eased = progress * progress * (3 - 2 * progress)
-    return from + (to - from) * eased
   }
 }

@@ -1,6 +1,7 @@
 package app.bekindrewind.feature.library.ui
 
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.geometry.Rect
 import app.bekindrewind.core.domain.tape.ShelfOrder
 import app.bekindrewind.core.domain.tape.TapeId
 
@@ -12,8 +13,10 @@ internal sealed interface ShelfAction {
 
   data object OpenGallery : ShelfAction
 
+  /** [origin] is where the tape's sleeve is on the screen, when it was tapped. */
   data class Play(
     val id: TapeId,
+    val origin: Rect? = null,
   ) : ShelfAction
 
   data class OpenActions(

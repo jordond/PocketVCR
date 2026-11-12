@@ -4,17 +4,23 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import app.bekindrewind.core.domain.deck.DeckButton
+import app.bekindrewind.core.domain.deck.DeckPhase
 import app.bekindrewind.core.domain.deck.Transport
 import app.bekindrewind.core.domain.look.PictureShape
 import app.bekindrewind.core.domain.look.TapeSound
@@ -33,6 +39,7 @@ import app.bekindrewind.feature.deck.ui.components.PictureControlsSheet
 import app.bekindrewind.feature.deck.ui.components.PortraitPlayer
 import app.bekindrewind.feature.deck.ui.components.Tube
 import app.bekindrewind.feature.deck.ui.components.pictureNoise
+import app.bekindrewind.feature.deck.ui.components.rememberFlap
 import app.bekindrewind.resources.Res
 import app.bekindrewind.resources.action_eject
 import app.bekindrewind.resources.deck_readout_empty
@@ -40,11 +47,18 @@ import app.bekindrewind.resources.player_error_retry
 import app.bekindrewind.resources.player_error_title
 import app.bekindrewind.resources.player_untitled
 import app.bekindrewind.ui.components.date
+import app.bekindrewind.ui.components.takeover.TakeoverStage
+import app.bekindrewind.ui.components.takeover.TakeoverTape
+import app.bekindrewind.ui.components.takeover.TapeTakeover
 import app.bekindrewind.ui.components.toTapeDate
 import app.bekindrewind.ui.kit.Button
 import app.bekindrewind.ui.kit.ButtonVariant
 import app.bekindrewind.ui.kit.Dialog
+import app.bekindrewind.ui.ktx.rememberPhaseProgress
 import app.bekindrewind.ui.locals.LocalAppNavigator
+import app.bekindrewind.ui.locals.LocalReducedMotion
+import app.bekindrewind.ui.navigation.PlayerEntry
+import app.bekindrewind.ui.theme.color
 import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberDispatcher
 import dev.stateholder.dispatcher.rememberRelay
@@ -55,15 +69,30 @@ import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration
 
+private val NoProgress = { 0f }
+
 @Composable
 internal fun PlayerScreen(
   tape: TapeId,
+  entry: PlayerEntry,
   model: PlayerModel = metroViewModel(),
 ) {
   val navigator = LocalAppNavigator.current
+  remember(model) { model.begin(entry) }
   val state by model.collectAsState()
+  val played = model.played.collectAsState()
+  val playedFraction = remember(played) { { played.value } }
+  val origin = remember { navigator.takePlayerOrigin() }
+  var deckBounds by remember { mutableStateOf<Rect?>(null) }
+  val takeover = state.takeover
+  val startedAt = state.takeoverStartedAt
+  val steady = takeover == TakeoverStage.Seating && state.phase == null
+  val elapsed = remember(startedAt) { startedAt?.elapsedNow() ?: Duration.ZERO }
+  val length = state.phase?.length ?: takeover?.length ?: Duration.ZERO
+  val running = rememberPhaseProgress(startedAt, length, elapsed)
+  val takeoverProgress = if (steady) NoProgress else running
 
-  LaunchedEffect(model, tape) { model.insert(tape) }
+  LaunchedEffect(model, tape) { model.insert(tape, entry) }
   val zone = remember { TimeZone.currentSystemDefault() }
 
   HandleEvents(model) { event ->
@@ -109,12 +138,16 @@ internal fun PlayerScreen(
         PlayerAction.ExportProgress -> model.exportProgress()
         PlayerAction.Eject -> model.eject()
         PlayerAction.Retry -> model.retry()
+        PlayerAction.SkipTakeover -> model.skipTakeover()
       }
     }
 
   PlayerScreen(
     transport = state.transport,
     counter = state.counter,
+    phase = state.phase,
+    played = playedFraction,
+    runtime = state.duration,
     tapeSpeed = state.look.tapeSpeed,
     wear = state.look.wear,
     tvGlass = state.look.tvGlass,
@@ -135,6 +168,14 @@ internal fun PlayerScreen(
     sleeve = state.sleeve,
     tapeName = state.name ?: state.madeAt?.toTapeDate(zone)?.date(),
     exportFraction = state.export?.fraction,
+    takeover = takeover,
+    takeoverProgress = takeoverProgress,
+    takeoverPicture = state.picture,
+    takeoverOrigin = origin,
+    afterConversion = entry == PlayerEntry.NewTape,
+    reducedMotion = LocalReducedMotion.current,
+    deckBounds = deckBounds,
+    onDeckBounds = { deckBounds = it },
     picture = { modifier -> TapePicture(model.picture, state.shownAspect, modifier, PictureScale.Fit) },
     dispatcher = dispatcher,
   )
@@ -150,6 +191,9 @@ internal fun PlayerScreen(
 internal fun PlayerScreen(
   transport: Transport,
   counter: Duration,
+  phase: DeckPhase?,
+  played: () -> Float,
+  runtime: Duration,
   tapeSpeed: TapeSpeed,
   wear: Float,
   tvGlass: Boolean,
@@ -170,6 +214,14 @@ internal fun PlayerScreen(
   sleeve: Sleeve,
   tapeName: String?,
   exportFraction: Float?,
+  takeover: TakeoverStage?,
+  takeoverProgress: () -> Float,
+  takeoverPicture: ImageBitmap?,
+  takeoverOrigin: Rect?,
+  afterConversion: Boolean,
+  reducedMotion: Boolean,
+  deckBounds: Rect?,
+  onDeckBounds: (Rect) -> Unit,
   picture: @Composable (Modifier) -> Unit,
   dispatcher: Dispatcher<PlayerAction>,
   modifier: Modifier = Modifier,
@@ -192,11 +244,16 @@ internal fun PlayerScreen(
       name = tapeName ?: stringResource(Res.string.player_untitled),
       sleeve = sleeve,
       readout = readout,
+      deckReadout = phase?.step?.readout?.let { stringResource(it) } ?: readout,
       transport = transport,
       pending = pending,
       rewindReminder = rewindReminder,
       loaded = loaded,
       exportFraction = exportFraction,
+      flap = rememberFlap(transport, phase),
+      played = played,
+      runtime = runtime,
+      onDeckBounds = onDeckBounds,
     )
 
   // The picture is one node that moves between the layouts, so changing layout does not rebuild
@@ -209,6 +266,18 @@ internal fun PlayerScreen(
       fullscreen -> FullscreenPlayer(tube, panel, pictureAspect, controlsVisible, movingPicture, dispatcher)
       maxWidth > maxHeight -> LandscapePlayer(tube, panel, movingPicture, dispatcher)
       else -> PortraitPlayer(tube, panel, movingPicture, dispatcher)
+    }
+    if (takeover != null) {
+      TapeTakeover(
+        stage = takeover,
+        progress = takeoverProgress,
+        tape = TakeoverTape(panel.name, sleeve.color, takeoverPicture),
+        origin = takeoverOrigin,
+        deckBounds = deckBounds,
+        reducedMotion = reducedMotion,
+        onSkip = dispatcher.rememberRelay(PlayerAction.SkipTakeover),
+        afterConversion = afterConversion,
+      )
     }
   }
 

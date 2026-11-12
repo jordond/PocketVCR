@@ -30,6 +30,7 @@ import app.bekindrewind.resources.settings_privacy_body
 import app.bekindrewind.resources.settings_tape_speed
 import app.bekindrewind.resources.settings_title
 import app.bekindrewind.resources.settings_tv_glass
+import app.bekindrewind.resources.settings_vibration
 import app.bekindrewind.resources.settings_wear
 import app.bekindrewind.ui.components.osd
 import app.bekindrewind.ui.icons.Icons
@@ -66,6 +67,7 @@ internal fun SettingsScreen(model: SettingsModel = metroViewModel()) {
         is SettingsAction.SetTapeSpeed -> model.setTapeSpeed(action.speed)
         is SettingsAction.SetWear -> model.setWear(action.wear)
         is SettingsAction.SetTvGlass -> model.setTvGlass(action.on)
+        is SettingsAction.SetVibration -> model.setVibration(action.on)
       }
     }
 
@@ -75,6 +77,8 @@ internal fun SettingsScreen(model: SettingsModel = metroViewModel()) {
     tapeSpeed = state.settings.tapeSpeed,
     wear = state.settings.wear,
     tvGlass = state.settings.tvGlass,
+    vibration = state.settings.vibration,
+    vibrationAvailable = state.vibrationAvailable,
     dispatcher = dispatcher,
   )
 }
@@ -90,6 +94,8 @@ internal fun SettingsScreen(
   tapeSpeed: TapeSpeed,
   wear: Float,
   tvGlass: Boolean,
+  vibration: Boolean,
+  vibrationAvailable: Boolean,
   dispatcher: Dispatcher<SettingsAction>,
   modifier: Modifier = Modifier,
 ) {
@@ -126,6 +132,14 @@ internal fun SettingsScreen(
           onCheckedChange = { dispatcher(SettingsAction.SetAutoRewind(it)) },
           note = Res.string.settings_auto_rewind_note,
         )
+        if (vibrationAvailable) {
+          Separator()
+          SwitchRow(
+            label = Res.string.settings_vibration,
+            checked = vibration,
+            onCheckedChange = { dispatcher(SettingsAction.SetVibration(it)) },
+          )
+        }
       }
       Group(Res.string.settings_group_new_tapes) {
         StackedRow(Res.string.settings_tape_speed) {

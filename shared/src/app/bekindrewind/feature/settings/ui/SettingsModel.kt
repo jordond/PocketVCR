@@ -7,6 +7,7 @@ import app.bekindrewind.core.di.AppScope
 import app.bekindrewind.core.domain.look.TapeSpeed
 import app.bekindrewind.core.domain.settings.AppSettings
 import app.bekindrewind.core.domain.settings.SettingsRepository
+import app.bekindrewind.core.platform.haptics.Haptics
 import dev.stateholder.extensions.viewmodel.StateViewModel
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -23,7 +24,8 @@ import kotlinx.coroutines.withContext
 @ViewModelKey
 internal class SettingsModel(
   private val repository: SettingsRepository,
-) : StateViewModel<SettingsModel.State>(State(repository.settings.value)) {
+  haptics: Haptics,
+) : StateViewModel<SettingsModel.State>(State(repository.settings.value, vibrationAvailable = haptics.available)) {
   private var wearWrite: Job? = null
   private var wearChanged = false
 
@@ -40,6 +42,8 @@ internal class SettingsModel(
   fun setTapeSpeed(speed: TapeSpeed) = store { it.copy(tapeSpeed = speed) }
 
   fun setTvGlass(on: Boolean) = store { it.copy(tvGlass = on) }
+
+  fun setVibration(on: Boolean) = store { it.copy(vibration = on) }
 
   /**
    * A drag sends a value on every frame, so the wear is shown at once and stored one write at a
@@ -69,5 +73,6 @@ internal class SettingsModel(
   @Immutable
   internal data class State(
     val settings: AppSettings,
+    val vibrationAvailable: Boolean,
   )
 }

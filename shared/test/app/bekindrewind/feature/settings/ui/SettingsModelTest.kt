@@ -4,6 +4,7 @@ import app.bekindrewind.core.domain.look.TapeSpeed
 import app.bekindrewind.core.domain.settings.AppSettings
 import app.bekindrewind.core.domain.settings.FakeSettingsRepository
 import app.bekindrewind.core.domain.settings.SettingsRepository
+import app.bekindrewind.core.platform.haptics.FakeHaptics
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
@@ -19,6 +20,8 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 private val Stored = AppSettings(autoPlay = false, tapeSpeed = TapeSpeed.LP, wear = 0.2f)
 
@@ -26,6 +29,7 @@ private val Stored = AppSettings(autoPlay = false, tapeSpeed = TapeSpeed.LP, wea
 class SettingsModelTest {
   private val dispatcher = StandardTestDispatcher()
   private val repository = FakeSettingsRepository(Stored)
+  private var haptics = FakeHaptics()
 
   @BeforeTest
   fun setUp() = Dispatchers.setMain(dispatcher)
@@ -36,7 +40,7 @@ class SettingsModelTest {
   private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
 
   private fun TestScope.model(repository: SettingsRepository = this@SettingsModelTest.repository): SettingsModel =
-    SettingsModel(repository).also { runCurrent() }
+    SettingsModel(repository, haptics).also { runCurrent() }
 
   @Test
   fun state_whenOpened_showsTheStoredSettings() =
@@ -98,6 +102,31 @@ class SettingsModelTest {
       runCurrent()
 
       assertEquals(Stored.copy(tvGlass = false), repository.settings.value)
+    }
+
+  @Test
+  fun setVibration_off_isStored() =
+    test {
+      val model = model()
+
+      model.setVibration(false)
+      runCurrent()
+
+      assertEquals(Stored.copy(vibration = false), repository.settings.value)
+    }
+
+  @Test
+  fun state_onADeviceThatCanVibrate_offersVibration() =
+    test {
+      assertTrue(model().state.value.vibrationAvailable)
+    }
+
+  @Test
+  fun state_onADeviceThatCannotVibrate_doesNotOfferVibration() =
+    test {
+      haptics = FakeHaptics(available = false)
+
+      assertFalse(model().state.value.vibrationAvailable)
     }
 
   @Test

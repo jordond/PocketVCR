@@ -1,6 +1,7 @@
 package app.bekindrewind.di
 
 import app.bekindrewind.core.di.AppScope
+import app.bekindrewind.core.platform.motion.ReducedMotion
 import app.bekindrewind.ui.navigation.FeatureNavigation
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.SingleIn
@@ -11,6 +12,7 @@ import dev.zacsweers.metrox.viewmodel.ViewModelGraph
 @DependencyGraph(AppScope::class)
 internal interface AppGraph : ViewModelGraph {
   val navigations: Set<FeatureNavigation>
+  val reducedMotion: ReducedMotion
 }
 
 private val sharedAppGraph: AppGraph by lazy { createGraph<AppGraph>() }

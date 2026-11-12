@@ -1,13 +1,16 @@
 package app.bekindrewind.feature.deck.ui
 
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.bekindrewind.core.di.AppScope
 import app.bekindrewind.core.domain.deck.DeckButton
 import app.bekindrewind.core.domain.deck.DeckEvent
+import app.bekindrewind.core.domain.deck.DeckFeedback
+import app.bekindrewind.core.domain.deck.DeckPhase
 import app.bekindrewind.core.domain.deck.DeckSessionFactory
-import app.bekindrewind.core.domain.deck.DeckState
+import app.bekindrewind.core.domain.deck.MechanismStep
 import app.bekindrewind.core.domain.deck.Transport
 import app.bekindrewind.core.domain.export.ExportSession
 import app.bekindrewind.core.domain.export.ExportState
@@ -20,12 +23,14 @@ import app.bekindrewind.core.domain.settings.SettingsRepository
 import app.bekindrewind.core.domain.tape.Sleeve
 import app.bekindrewind.core.domain.tape.TapeId
 import app.bekindrewind.core.domain.tape.TapeRepository
-import app.bekindrewind.core.domain.tape.VideoInfo
 import app.bekindrewind.core.domain.tape.VideoRef
+import app.bekindrewind.core.platform.media.LabelPictures
 import app.bekindrewind.core.platform.media.ProbeOutcome
 import app.bekindrewind.core.platform.media.TapePlayer
 import app.bekindrewind.core.platform.media.VideoProber
 import app.bekindrewind.ui.components.TransportButton
+import app.bekindrewind.ui.components.takeover.TakeoverStage
+import app.bekindrewind.ui.navigation.PlayerEntry
 import dev.stateholder.extensions.viewmodel.UiStateViewModel
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -34,15 +39,20 @@ import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlin.time.TimeSource
 
 /**
  * Plays one tape on the deck, the one given to [insert]. It owns the deck session, so the player outlives recomposition and
@@ -60,16 +70,23 @@ internal class PlayerModel(
   private val appScope: CoroutineScope,
   private val seeds: SeedSource,
   private val exports: ExportSession,
+  private val feedback: DeckFeedback,
+  private val labels: LabelPictures,
+  private val timeSource: TimeSource.WithComparableMarks,
 ) : UiStateViewModel<PlayerModel.State, PlayerModel.Event>(State(look = settings.settings.value.defaultLook())) {
   private val session = sessions.open(viewModelScope)
   private val deck = session.deck
   private var video: VideoRef? = null
+  private var began = false
   private var inserted = false
+  private val gate = TakeoverGate()
   private var tapeId: TapeId? = null
-  private var played = false
-  private var unsavedLook: VhsLook? = null
-  private var saveTimer: Job? = null
-  private var saving: Job? = null
+  private var markedPlayed = false
+  private val looks = LookSaver(viewModelScope, appScope, repository)
+  private var loadJob: Job? = null
+  private var counterOnTape = Duration.ZERO
+  private var markedStage: TakeoverStage? = null
+  private var markedStep: MechanismStep? = null
   private var osdTimer: Job? = null
   private var controlsTimer: Job? = null
   private var trackingTimer: Job? = null
@@ -81,19 +98,30 @@ internal class PlayerModel(
   val picture: TapePlayer
     get() = session.picture
 
+  /** How much of the tape has been played, from 0 to 1. It is kept out of [State], which would redraw the screen with each tick. */
+  val played: StateFlow<Float> =
+    deck.state
+      .map { it.played }
+      .distinctUntilChanged()
+      .stateIn(viewModelScope, SharingStarted.Eagerly, 0f)
+
   init {
     exports.state.mergeState { state, export ->
       state.copy(export = export as? ExportState.Running)
     }
     deck.state.mergeState { state, deck ->
-      state.copy(
-        transport = deck.transport,
-        counter = deck.counter.inWholeSeconds.seconds,
-        pending = deck.pending,
-        searchRate = deck.searchRate,
-        settling = deck.settling,
-        rewindReminder = deck.restsAtTheEnd && !settings.settings.value.autoRewind,
-      )
+      if (deck.transport != Transport.Empty) counterOnTape = deck.counter
+      state
+        .copy(
+          transport = deck.transport,
+          counter = deck.counter.inWholeSeconds.seconds,
+          duration = deck.duration,
+          phase = deck.phase,
+          pending = deck.pending,
+          searchRate = deck.searchRate,
+          settling = deck.settling,
+          rewindReminder = deck.restsAtTheEnd && !settings.settings.value.autoRewind,
+        ).withTakeover(deck.phase)
     }
     viewModelScope.launch {
       deck.state
@@ -103,18 +131,32 @@ internal class PlayerModel(
     }
     viewModelScope.launch {
       deck.events.collect { event ->
-        if (event is DeckEvent.Failed) updateState { it.copy(failed = true) }
+        feedback.onEvent(event)
+        if (event is DeckEvent.Failed) fail()
       }
     }
+  }
+
+  /** Covers the player from its first frame, before the tape is known. The screen calls it as it composes. */
+  fun begin(entry: PlayerEntry) {
+    if (began) return
+    began = true
+    gate.begin(entry)
+    updateState { it.withTakeover() }
   }
 
   /**
    * Puts the tape [id] in the deck. The screen asks again each time it returns, and only the first
    * counts. A tape that is no longer on the shelf sends the player back to it.
    */
-  fun insert(id: TapeId) {
+  fun insert(
+    id: TapeId,
+    entry: PlayerEntry = PlayerEntry.FromShelf,
+  ) {
+    begin(entry)
     if (inserted) return
     inserted = true
+    val converting = entry == PlayerEntry.NewTape
     viewModelScope.launch {
       val tape = repository.tape(id).first()
       if (tape == null) {
@@ -122,11 +164,13 @@ internal class PlayerModel(
         return@launch
       }
       tapeId = id
+      looks.tape = id
       val look = tape.look ?: settings.settings.value.defaultLook(seed = seeds.next())
-      if (tape.look == null) save(id, look)
+      if (tape.look == null) looks.save(id, look)
       updateState { it.copy(look = look, name = tape.name, madeAt = tape.shotAt, sleeve = tape.sleeve) }
       video = tape.video
-      load(tape.video)
+      load(tape.video, converting)
+      if (converting) launch { labels.picture(tape)?.let { picture -> updateState { it.copy(picture = picture) } } }
       // The look is the Model's from here on, so a later emission only renames the tape.
       repository.tape(id).collect { current ->
         if (current != null) updateState { it.copy(name = current.name, sleeve = current.sleeve) }
@@ -136,6 +180,7 @@ internal class PlayerModel(
 
   fun press(button: TransportButton) {
     showControls()
+    feedback.onPress()
     when (button) {
       TransportButton.Play -> deck.play()
       TransportButton.Pause -> deck.pause()
@@ -158,7 +203,7 @@ internal class PlayerModel(
     if (held) {
       val searching = deck.state.value.transport == button.search
       hold = SearchHold(beganSearch = !searching)
-      if (!searching) press(button)
+      if (!searching) press(button) else feedback.onPress()
       deck.holdSearch(true)
       return
     }
@@ -167,8 +212,15 @@ internal class PlayerModel(
     if (ended.beganSearch) deck.releaseSearch() else deck.holdSearch(false)
   }
 
+  /** A tap on the takeover hides the rest of the insert. The deck is not hurried. */
+  fun skipTakeover() {
+    gate.skip(state.value.takeover)
+    updateState { it.withTakeover() }
+  }
+
   fun retry() {
-    updateState { it.copy(failed = false) }
+    gate.reset()
+    updateState { it.copy(failed = false).withTakeover() }
     val video = video ?: return
     if (deck.state.value.transport == Transport.Empty) load(video) else deck.play()
   }
@@ -215,10 +267,7 @@ internal class PlayerModel(
     changeLook { it.copy(tvGlass = on) }
   }
 
-  /**
-   * Back to the look a new tape starts with, which settings decide. The seed stays, so the tape
-   * keeps its own noise.
-   */
+  /** Back to the look settings give a new tape. The seed stays, so the tape keeps its own noise. */
   fun resetLook() {
     changeLook { settings.settings.value.defaultLook(seed = it.seed) }
   }
@@ -264,15 +313,9 @@ internal class PlayerModel(
    * Leaving for another screen does not stop the lifecycle, so nothing else pauses the deck. It
    * stays paused on return. The look is saved first, because the screen reads it from the tape.
    */
-  fun rename() {
-    val id = tapeId ?: return
-    leaveFor(Event.OpenLabelMaker(id))
-  }
+  fun rename(): Unit = leaveFor(Event.OpenLabelMaker(tapeId ?: return))
 
-  fun export() {
-    val id = tapeId ?: return
-    leaveFor(Event.OpenExport(id))
-  }
+  fun export(): Unit = leaveFor(Event.OpenExport(tapeId ?: return))
 
   /** The progress tag leads to the tape that is exporting, which need not be this one. */
   fun exportProgress() {
@@ -283,9 +326,9 @@ internal class PlayerModel(
   private fun leaveFor(event: Event) {
     val transport = deck.state.value.transport
     if (transport == Transport.Playing || transport.searching) deck.pause()
-    flushLook()
+    looks.flush()
     viewModelScope.launch {
-      saving?.join()
+      looks.settle()
       emit(event)
     }
   }
@@ -294,21 +337,25 @@ internal class PlayerModel(
     backgroundTimer?.cancel()
   }
 
+  /** An eject asked for during the load waits for it and the deck does not play meanwhile. Rewound is the counter as the tape came out. */
   fun eject() {
     if (leaving) return
     leaving = true
-    val rewound = deck.state.value.counter == Duration.ZERO
-    flushLook()
-    tapeId?.let { id -> appScope.launch { repository.markEjected(id, rewound) } }
+    loadJob?.cancel()
+    looks.flush()
     viewModelScope.launch {
       deck.eject()
+      tapeId?.let { id ->
+        val rewound = counterOnTape == Duration.ZERO
+        appScope.launch { repository.markEjected(id, rewound) }
+      }
       close()
       emit(Event.Ejected)
     }
   }
 
   override fun onCleared() {
-    flushLook()
+    looks.flush()
     close()
   }
 
@@ -319,38 +366,42 @@ internal class PlayerModel(
     emit(Event.Ejected)
   }
 
-  private fun save(
-    id: TapeId,
-    look: VhsLook,
+  private fun load(
+    video: VideoRef,
+    converting: Boolean = false,
   ) {
-    val before = saving
-    saving =
-      appScope.launch {
-        before?.join()
-        repository.setLook(id, look)
+    if (leaving) return
+    loadJob =
+      viewModelScope.launch {
+        val conversion = if (converting) launch { delay(TakeoverStage.Converting.length) } else null
+        val info = (prober.probe(video) as? ProbeOutcome.Playable)?.info
+        info?.aspectRatio?.let { ratio -> updateState { it.copy(pictureAspect = ratio) } }
+        conversion?.join()
+        if (leaving) return@launch
+        val error = if (info != null) deck.insert(video, state.value.look) else null
+        gate.handOff()
+        if (info == null || error != null) fail() else updateState { it.withTakeover() }
       }
   }
 
-  private fun flushLook() {
-    saveTimer?.cancel()
-    val look = unsavedLook ?: return
-    unsavedLook = null
-    tapeId?.let { save(it, look) }
+  private fun fail() {
+    updateState { it.copy(failed = true).withTakeover() }
   }
 
-  private fun load(video: VideoRef) {
-    viewModelScope.launch {
-      val info = (prober.probe(video) as? ProbeOutcome.Playable)?.info
-      info?.aspectRatio?.let { ratio -> updateState { it.copy(pictureAspect = ratio) } }
-      val error = if (info != null) deck.insert(video, state.value.look) else null
-      if (info == null || error != null) updateState { it.copy(failed = true) }
-    }
+  /** A new step restarts the overlay's progress, and its start is kept so a recreated screen can resume it (conventions 8). */
+  private fun State.withTakeover(phase: DeckPhase? = deck.state.value.phase): State {
+    val stage = gate.stage(phase, failed, takeover, leaving)
+    val step = if (stage == null) null else phase?.step ?: markedStep
+    if (stage == markedStage && step == markedStep) return copy(takeover = stage)
+    markedStage = stage
+    markedStep = step
+    return copy(takeover = stage, takeoverStartedAt = timeSource.markNow())
   }
 
   private fun onTransport(transport: Transport) {
     val id = tapeId
-    if (transport == Transport.Playing && id != null && !played) {
-      played = true
+    if (transport == Transport.Playing && id != null && !markedPlayed) {
+      markedPlayed = true
       appScope.launch { repository.markPlayed(id) }
     }
     showOsd(transport)
@@ -373,15 +424,7 @@ internal class PlayerModel(
     if (look == state.value.look) return false
     updateState { it.copy(look = look) }
     deck.setLook(look)
-    if (tapeId != null) {
-      unsavedLook = look
-      saveTimer?.cancel()
-      saveTimer =
-        viewModelScope.launch {
-          delay(SaveDelay)
-          flushLook()
-        }
-    }
+    looks.change(look)
     return true
   }
 
@@ -391,15 +434,14 @@ internal class PlayerModel(
     session.close()
   }
 
-  private class SearchHold(
-    val beganSearch: Boolean,
-  )
-
   @Immutable
   internal data class State(
     val transport: Transport = Transport.Empty,
     /** In whole seconds, so the screen is redrawn once a second and not on every tick. */
     val counter: Duration = Duration.ZERO,
+    val duration: Duration = Duration.ZERO,
+    /** The step the deck is in while a cassette goes in or comes out. */
+    val phase: DeckPhase? = null,
     val look: VhsLook = VhsLook(),
     /** The name the user gave the tape, or null when it is known by its date. */
     val name: String? = null,
@@ -421,6 +463,12 @@ internal class PlayerModel(
     val pictureAspect: Float = TelevisionAspect,
     val fullscreen: Boolean = false,
     val controlsVisible: Boolean = true,
+    /** The step of the tape insert or eject takeover that covers the player, or null when there is none. */
+    val takeover: TakeoverStage? = null,
+    /** When the takeover's current step began, which the overlay's progress counts from. */
+    val takeoverStartedAt: ComparableTimeMark? = null,
+    /** The picture on the sleeve, for the conversion step of a new tape. */
+    val picture: ImageBitmap? = null,
   ) {
     /** The width of the picture as it is shown over its height: a cropped picture is the television's shape. */
     val shownAspect: Float
@@ -449,17 +497,3 @@ internal class PlayerModel(
     const val TelevisionAspect = 4f / 3f
   }
 }
-
-private val TransportButton.search: Transport?
-  get() =
-    when (this) {
-      TransportButton.FastForward -> Transport.Cue
-      TransportButton.Rewind -> Transport.Review
-      TransportButton.Play, TransportButton.Pause, TransportButton.Stop -> null
-    }
-
-private val VideoInfo.aspectRatio: Float?
-  get() = displaySize.takeIf { it.width > 0 && it.height > 0 }?.let { it.width.toFloat() / it.height }
-
-private val DeckState.restsAtTheEnd: Boolean
-  get() = transport == Transport.Stopped && duration > Duration.ZERO && counter >= duration

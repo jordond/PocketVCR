@@ -22,6 +22,7 @@ import app.bekindrewind.core.platform.media.ProbeOutcome
 import app.bekindrewind.core.platform.media.RecordedDateReader
 import app.bekindrewind.core.platform.media.VideoProber
 import app.bekindrewind.core.platform.media.recordedAtOrNull
+import app.bekindrewind.ui.navigation.PlayerEntry
 import dev.stateholder.extensions.viewmodel.UiStateViewModel
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -92,7 +93,8 @@ internal class ShelfModel(
     viewModelScope.launch {
       val outcome = prober.probe(video)
       if (outcome is ProbeOutcome.Playable) {
-        emit(Event.Play(repository.add(video, outcome.info.duration, reader.recordedAtOrNull(video)).id))
+        val tape = repository.add(video, outcome.info.duration, reader.recordedAtOrNull(video))
+        emit(Event.Play(tape.id, PlayerEntry.NewTape))
       } else {
         emit(Event.Unreadable)
       }
@@ -268,6 +270,7 @@ internal class ShelfModel(
   internal sealed interface Event {
     data class Play(
       val tape: TapeId,
+      val entry: PlayerEntry = PlayerEntry.FromShelf,
     ) : Event
 
     data object Unreadable : Event

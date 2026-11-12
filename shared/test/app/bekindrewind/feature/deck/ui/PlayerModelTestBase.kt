@@ -1,0 +1,96 @@
+package app.bekindrewind.feature.deck.ui
+
+import androidx.compose.ui.unit.IntSize
+import app.bekindrewind.core.domain.deck.DeckButton
+import app.bekindrewind.core.domain.deck.DeckSession
+import app.bekindrewind.core.domain.deck.FakeDeck
+import app.bekindrewind.core.domain.deck.FakeDeck.Call
+import app.bekindrewind.core.domain.deck.FakeDeckFeedback
+import app.bekindrewind.core.domain.deck.Transport
+import app.bekindrewind.core.domain.export.FakeExportSession
+import app.bekindrewind.core.domain.look.VhsLook
+import app.bekindrewind.core.domain.settings.FakeSettingsRepository
+import app.bekindrewind.core.domain.tape.FakeTapeRepository
+import app.bekindrewind.core.domain.tape.Tape
+import app.bekindrewind.core.domain.tape.VideoInfo
+import app.bekindrewind.core.domain.tape.VideoRef
+import app.bekindrewind.core.platform.media.FakeLabelPictures
+import app.bekindrewind.core.platform.media.FakeTapePlayer
+import app.bekindrewind.core.platform.media.FakeVideoProber
+import app.bekindrewind.core.platform.media.ProbeOutcome
+import app.bekindrewind.ui.navigation.PlayerEntry
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.TestTimeSource
+
+internal val Video = VideoRef.File("tape.mp4")
+internal val TapeLength = 10.minutes
+internal val Playable =
+  ProbeOutcome.Playable(VideoInfo(duration = TapeLength, displaySize = IntSize(1920, 1080), frameRate = 30f))
+internal val Tick = 1.milliseconds
+
+@OptIn(ExperimentalCoroutinesApi::class)
+abstract class PlayerModelTestBase {
+  internal val dispatcher = StandardTestDispatcher()
+  internal val deck = FakeDeck()
+  internal val player = FakeTapePlayer(duration = TapeLength)
+  internal val prober = FakeVideoProber(Playable)
+  internal val settings = FakeSettingsRepository()
+  internal val repository = FakeTapeRepository()
+  internal val labels = FakeLabelPictures()
+
+  @BeforeTest
+  fun setUp() = Dispatchers.setMain(dispatcher)
+
+  @AfterTest
+  fun tearDown() = Dispatchers.resetMain()
+
+  internal fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
+
+  internal val exports = FakeExportSession()
+  internal val feedback = FakeDeckFeedback()
+  internal var seed = 1984
+  internal val clock = TestTimeSource()
+
+  internal fun TestScope.newModel(): PlayerModel =
+    PlayerModel(prober, {
+      DeckSession(deck, player)
+    }, settings, repository, this, { seed }, exports, feedback, labels, clock)
+
+  /** The tape has [look] unless it is null, which is a tape never played. */
+  internal suspend fun TestScope.model(
+    look: VhsLook? = VhsLook(),
+    entry: PlayerEntry = PlayerEntry.FromShelf,
+  ): PlayerModel {
+    val id = repository.add(Video, TapeLength).id
+    if (look != null) repository.setLook(id, look)
+    return newModel().also {
+      it.insert(id, entry)
+      runCurrent()
+    }
+  }
+
+  internal val stored: Tape
+    get() = repository.current.single()
+
+  internal fun TestScope.become(
+    transport: Transport,
+    pending: DeckButton? = null,
+  ) {
+    deck.become(transport, pending)
+    runCurrent()
+  }
+
+  internal val pressed: List<DeckButton>
+    get() = deck.calls.filterIsInstance<Call.Pressed>().map { it.button }
+}

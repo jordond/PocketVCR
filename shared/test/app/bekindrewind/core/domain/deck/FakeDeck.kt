@@ -79,7 +79,8 @@ class FakeDeck : Deck {
   fun become(
     transport: Transport,
     pending: DeckButton? = null,
-  ) = mutableState.update { it.copy(transport = transport, pending = pending) }
+    phase: DeckPhase? = null,
+  ) = mutableState.update { it.copy(transport = transport, pending = pending, phase = phase) }
 
   fun update(block: (DeckState) -> DeckState) = mutableState.update(block)
 

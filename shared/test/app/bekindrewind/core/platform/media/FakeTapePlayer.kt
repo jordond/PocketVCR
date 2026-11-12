@@ -2,6 +2,7 @@ package app.bekindrewind.core.platform.media
 
 import app.bekindrewind.core.domain.look.VhsLook
 import app.bekindrewind.core.domain.tape.VideoRef
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,6 +24,7 @@ class FakeTapePlayer(
   private var playingBeforeShuttle = false
 
   var loadError: MediaError? = null
+  var loadTime: Duration = Duration.ZERO
   var video: VideoRef? = null
     private set
   var look: VhsLook? = null
@@ -44,6 +46,7 @@ class FakeTapePlayer(
     video: VideoRef,
     look: VhsLook,
   ): MediaError? {
+    delay(loadTime)
     loadError?.let { error ->
       mutableState.value = TapePlayerState(phase = TapePlayerPhase.Failed, error = error)
       return error

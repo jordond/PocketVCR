@@ -103,6 +103,19 @@
     <string name="cassette_tape_length">T-120</string>
     <string name="deck_description">Video recorder</string>
     <string name="deck_slot_empty">No tape in the slot</string>
+    <string name="deck_readout_tape_in">TAPE IN</string>
+    <string name="deck_readout_eject">EJECT</string>
+    <string name="gallery_section_takeover">Takeover</string>
+    <string name="gallery_takeover_stage">Step</string>
+    <string name="gallery_takeover_progress">Progress through the step</string>
+    <string name="gallery_takeover_reduced">Reduced motion</string>
+    <string name="gallery_takeover_from_shelf">From the shelf</string>
+    <string name="gallery_takeover_play">Play</string>
+    <string name="gallery_takeover_converting">1. Converting</string>
+    <string name="gallery_takeover_seating">2. Seating</string>
+    <string name="gallery_takeover_threading">3. Threading</string>
+    <string name="gallery_takeover_unthreading">Eject: unthreading</string>
+    <string name="gallery_takeover_unseating">Eject: unseating</string>
     <string name="television_brand">Kind-o-vision</string>
     <string name="gallery_hardware_title">Hardware</string>
     <string name="gallery_section_cassette">Cassette</string>
@@ -150,6 +163,7 @@
     <string name="osd_no_signal">NO SIGNAL</string>
     <string name="osd_tracking">TRACKING</string>
     <string name="osd_eject">EJECT</string>
+    <string name="osd_loading">LOADING</string>
     <string name="osd_speed_sp">SP</string>
     <string name="osd_speed_lp">LP</string>
     <string name="osd_speed_ep">EP</string>
@@ -192,6 +206,7 @@
     <string name="settings_tape_speed">Default tape speed</string>
     <string name="settings_wear">Default wear</string>
     <string name="settings_tv_glass">TV glass</string>
+    <string name="settings_vibration">Vibration</string>
     <string name="settings_privacy">Privacy</string>
     <string name="settings_privacy_body">Your videos stay on this device.</string>
     <string name="shelf_title">Your tapes</string>

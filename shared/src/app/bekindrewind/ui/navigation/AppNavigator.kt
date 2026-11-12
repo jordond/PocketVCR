@@ -1,6 +1,7 @@
 package app.bekindrewind.ui.navigation
 
 import androidx.compose.runtime.Stable
+import androidx.compose.ui.geometry.Rect
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
@@ -11,12 +12,21 @@ import app.bekindrewind.feature.export.navigation.ExportRoute
 import app.bekindrewind.feature.gallery.navigation.KitGalleryRoute
 import app.bekindrewind.feature.library.navigation.LabelMakerRoute
 import app.bekindrewind.feature.settings.navigation.SettingsRoute
+import app.bekindrewind.ui.navigation.PlayerEntry
 
 @Stable
 interface AppNavigator {
   fun back()
 
-  fun toPlayer(tape: TapeId)
+  /** [origin] is where the tape's sleeve is on the screen, for the takeover to start from. */
+  fun toPlayer(
+    tape: TapeId,
+    entry: PlayerEntry,
+    origin: Rect? = null,
+  )
+
+  /** The origin given to [toPlayer], handed over once. It is lost with the process, so a restored player has none. */
+  fun takePlayerOrigin(): Rect?
 
   fun toLabelMaker(tape: TapeId)
 
@@ -38,16 +48,25 @@ internal class DefaultAppNavigator(
       }
     }
 
+  private var playerOrigin: Rect? = null
+
   /** Never pops the root: the display throws on an empty back stack. */
   override fun back() {
     if (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
   }
 
   /** Only one tape is in the deck at a time, so a player is never opened over a player. */
-  override fun toPlayer(tape: TapeId) {
+  override fun toPlayer(
+    tape: TapeId,
+    entry: PlayerEntry,
+    origin: Rect?,
+  ) {
     if (backStack.lastOrNull() is PlayerRoute) return
-    backStack.add(PlayerRoute(tape))
+    playerOrigin = origin
+    backStack.add(PlayerRoute(tape, entry))
   }
+
+  override fun takePlayerOrigin(): Rect? = playerOrigin.also { playerOrigin = null }
 
   override fun toLabelMaker(tape: TapeId) = push(LabelMakerRoute(tape))
 

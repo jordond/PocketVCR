@@ -32,47 +32,8 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-private val Video = VideoRef.File("tape.mp4")
-private val TapeLength = 10.minutes
-private val Timings = DeckTimings()
-
-/** Longer than any single transition, shorter than the pause timeout. */
-private val Settle = 5.seconds
-
 @OptIn(ExperimentalCoroutinesApi::class)
-class DefaultDeckTest {
-  private class Rig(
-    scope: TestScope,
-    var settings: DeckSettings = DeckSettings(),
-    val player: FakeTapePlayer = FakeTapePlayer(duration = TapeLength),
-  ) {
-    val deck = DefaultDeck(player, scope.backgroundScope, scope.testScheduler.timeSource, Timings) { settings }
-    val events = mutableListOf<DeckEvent>()
-
-    init {
-      scope.backgroundScope.launch(UnconfinedTestDispatcher(scope.testScheduler)) { deck.events.toList(events) }
-    }
-
-    val transport: Transport
-      get() = deck.state.value.transport
-  }
-
-  private suspend fun TestScope.loaded(
-    settings: DeckSettings = DeckSettings(autoPlay = false),
-    player: FakeTapePlayer = FakeTapePlayer(duration = TapeLength),
-  ): Rig {
-    val rig = Rig(this, settings, player)
-    val inserting = async { rig.deck.insert(Video, VhsLook()) }
-    advanceTimeBy(Settle)
-    assertNull(inserting.await())
-    return rig
-  }
-
-  private fun TestScope.settle(time: Duration = Settle) {
-    advanceTimeBy(time)
-    runCurrent()
-  }
-
+class DefaultDeckTest : DefaultDeckTestBase() {
   @Test
   fun insert_emptyDeck_loadsThenStops() =
     runTest {
@@ -81,12 +42,12 @@ class DefaultDeckTest {
       val inserting = async { rig.deck.insert(Video, VhsLook()) }
       runCurrent()
       assertEquals(Transport.Loading, rig.transport)
-      settle(Timings.load)
+      settle(Timings.loadSeat + Timings.loadThread)
 
       assertNull(inserting.await())
       assertEquals(Transport.Stopped, rig.transport)
       assertEquals(TapeLength, rig.deck.state.value.duration)
-      assertEquals(listOf(DeckEvent.Inserted, DeckEvent.Threaded), rig.events)
+      assertEquals(listOf(DeckEvent.Inserted, DeckEvent.Seated, DeckEvent.Threaded), rig.events)
     }
 
   @Test
@@ -242,111 +203,6 @@ class DefaultDeckTest {
     }
 
   @Test
-  fun holdSearch_inReview_runsFasterBackwardsUntilLetGo() =
-    runTest {
-      val rig = loaded(DeckSettings(autoPlay = true))
-      rig.deck.rewind()
-      settle()
-
-      rig.deck.holdSearch(true)
-      settle()
-      assertEquals(-Timings.heldSearchRate, rig.player.state.value.shuttleRate)
-
-      rig.deck.holdSearch(false)
-      settle()
-      assertEquals(-Timings.searchRate, rig.player.state.value.shuttleRate)
-      assertEquals(Transport.Review, rig.transport)
-    }
-
-  @Test
-  fun holdSearch_sentWithTheButtonThatStartsTheSearch_isKeptUntilTheSearchHasSettled() =
-    runTest {
-      val rig = loaded(DeckSettings(autoPlay = true))
-
-      rig.deck.fastForward()
-      rig.deck.holdSearch(true)
-      runCurrent()
-      assertEquals(Timings.searchRate, rig.player.state.value.shuttleRate)
-
-      settle(Timings.searchSettle)
-      assertEquals(Transport.Cue, rig.transport)
-      assertEquals(Timings.heldSearchRate, rig.player.state.value.shuttleRate)
-    }
-
-  @Test
-  fun holdSearch_arrivingWhileTheSearchSettles_isCarriedOutAfterIt() =
-    runTest {
-      val rig = loaded(DeckSettings(autoPlay = true))
-      rig.deck.rewind()
-      runCurrent()
-
-      advanceTimeBy(Timings.searchSettle / 2)
-      rig.deck.holdSearch(true)
-      settle(Timings.searchSettle)
-
-      assertEquals(-Timings.heldSearchRate, rig.player.state.value.shuttleRate)
-    }
-
-  @Test
-  fun holdSearch_sentBehindAButtonWhileTheDeckIsBusy_followsThatButton() =
-    runTest {
-      val rig = loaded(DeckSettings(autoPlay = true))
-      rig.deck.fastForward()
-      runCurrent()
-
-      rig.deck.rewind()
-      rig.deck.holdSearch(true)
-      settle(Timings.searchSettle * 2)
-
-      assertEquals(Transport.Review, rig.transport)
-      assertEquals(-Timings.heldSearchRate, rig.player.state.value.shuttleRate)
-    }
-
-  @Test
-  fun holdSearch_sentBeforeTheLastButton_isDroppedWithTheButtonItFollowed() =
-    runTest {
-      val rig = loaded(DeckSettings(autoPlay = true))
-      rig.deck.fastForward()
-      runCurrent()
-
-      rig.deck.holdSearch(true)
-      rig.deck.rewind()
-      settle(Timings.searchSettle * 2)
-
-      assertEquals(Transport.Review, rig.transport)
-      assertEquals(-Timings.searchRate, rig.player.state.value.shuttleRate)
-    }
-
-  @Test
-  fun releaseSearch_sentWithTheButtonAndItsHold_endsTheSearchOnceItHasBegun() =
-    runTest {
-      val rig = loaded(DeckSettings(autoPlay = true))
-
-      rig.deck.fastForward()
-      rig.deck.holdSearch(true)
-      rig.deck.releaseSearch()
-      settle(Timings.searchSettle * 2)
-
-      assertEquals(Transport.Playing, rig.transport)
-      assertEquals(null, rig.deck.state.value.searchRate)
-    }
-
-  @Test
-  fun releaseSearch_inCue_returnsToPlay() =
-    runTest {
-      val rig = loaded(DeckSettings(autoPlay = true))
-      rig.deck.fastForward()
-      settle()
-
-      rig.deck.releaseSearch()
-      settle()
-
-      assertEquals(Transport.Playing, rig.transport)
-      assertNull(rig.deck.state.value.searchRate)
-      assertTrue(rig.player.state.value.playing)
-    }
-
-  @Test
   fun reviewReachesTheStart_stopsAtZero() =
     runTest {
       val rig = loaded(DeckSettings(autoPlay = true))
@@ -460,19 +316,19 @@ class DefaultDeckTest {
     }
 
   @Test
-  fun eject_whilePlaying_stopsThenEjects() =
+  fun eject_whilePlaying_goesStraightToEjecting() =
     runTest {
       val rig = loaded(DeckSettings(autoPlay = true))
 
       val ejecting = async { rig.deck.eject() }
-      settle(Timings.stop + 100.milliseconds)
+      runCurrent()
       assertEquals(Transport.Ejecting, rig.transport)
-      settle(Timings.eject)
+      settle(Timings.ejectUnthread + Timings.ejectUnseat)
       ejecting.await()
 
       assertEquals(Transport.Empty, rig.transport)
       assertNull(rig.player.video)
-      assertEquals(listOf(DeckEvent.Stopped, DeckEvent.Ejected), rig.events.takeLast(2))
+      assertEquals(listOf(DeckEvent.EjectStarted, DeckEvent.Ejected), rig.events.takeLast(2))
     }
 
   @Test

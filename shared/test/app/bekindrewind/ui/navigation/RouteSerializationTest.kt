@@ -11,6 +11,7 @@ import app.bekindrewind.feature.library.navigation.LibraryNavigation
 import app.bekindrewind.feature.library.navigation.ShelfRoute
 import app.bekindrewind.feature.settings.navigation.SettingsNavigation
 import app.bekindrewind.feature.settings.navigation.SettingsRoute
+import app.bekindrewind.ui.navigation.PlayerEntry
 import kotlinx.serialization.PolymorphicSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
@@ -34,6 +35,7 @@ class RouteSerializationTest {
         KitGalleryRoute,
         SettingsRoute,
         PlayerRoute(TapeId("tape-1")),
+        PlayerRoute(TapeId("tape-2"), PlayerEntry.NewTape),
         LabelMakerRoute(TapeId("tape-1")),
       )
 

@@ -1,6 +1,7 @@
 package app.bekindrewind.feature.gallery.ui
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -80,17 +81,34 @@ private val TelevisionArrangement.label: StringResource
 @Composable
 internal fun HardwareSamples() {
   var sleeve by remember { mutableStateOf(SleeveColor.Magenta) }
+  val played = remember { Animatable(SamplePlayed) }
+  var winding by remember { mutableStateOf(false) }
+
+  LaunchedEffect(winding) {
+    if (winding) {
+      val target = if (played.value < TapeMidpoint) 1f else 0f
+      played.animateTo(target, tween(FullWindMillis, easing = LinearEasing))
+      winding = false
+    }
+  }
   val label = stringResource(Res.string.gallery_cassette_label)
 
   Ground(Ground.Takeover, modifier = Modifier.fillMaxWidth()) {
     HardwareColumn {
       Text(Res.string.gallery_hardware_title, style = Theme.typography.screenTitle)
-      CassetteSamples(label = label, sleeve = sleeve, onSleeveChange = { sleeve = it })
+      CassetteSamples(
+        label = label,
+        sleeve = sleeve,
+        onSleeveChange = { sleeve = it },
+        played = played,
+        winding = winding,
+        onWindingChange = { winding = it },
+      )
     }
   }
   Ground(Ground.Night, modifier = Modifier.fillMaxWidth()) {
     HardwareColumn {
-      DeckSamples(label = label, sleeve = sleeve)
+      DeckSamples(label = label, sleeve = sleeve, played = { played.value }, winding = winding)
       TelevisionSamples()
     }
   }
@@ -114,18 +132,11 @@ private fun CassetteSamples(
   label: String,
   sleeve: SleeveColor,
   onSleeveChange: (SleeveColor) -> Unit,
+  played: Animatable<Float, AnimationVector1D>,
+  winding: Boolean,
+  onWindingChange: (Boolean) -> Unit,
 ) {
-  val played = remember { Animatable(SamplePlayed) }
-  var winding by remember { mutableStateOf(false) }
   val scope = rememberCoroutineScope()
-
-  LaunchedEffect(winding) {
-    if (winding) {
-      val target = if (played.value < TapeMidpoint) 1f else 0f
-      played.animateTo(target, tween(FullWindMillis, easing = LinearEasing))
-      winding = false
-    }
-  }
 
   SampleGroup(Res.string.gallery_section_cassette) {
     val width = Modifier.widthIn(max = Theme.sizes.dialogMaxWidth).fillMaxWidth()
@@ -151,7 +162,7 @@ private fun CassetteSamples(
     )
     SampleRow {
       LabelledControl(Res.string.gallery_cassette_winding) {
-        Switch(checked = winding, onCheckedChange = { winding = it })
+        Switch(checked = winding, onCheckedChange = onWindingChange)
       }
       SwatchPicker(
         value = sleeve,
@@ -169,6 +180,8 @@ private fun CassetteSamples(
 private fun DeckSamples(
   label: String,
   sleeve: SleeveColor,
+  played: () -> Float,
+  winding: Boolean,
 ) {
   var loaded by remember { mutableStateOf(true) }
   var flapShut by remember { mutableStateOf(false) }
@@ -185,7 +198,7 @@ private fun DeckSamples(
           },
         ),
       modifier = Modifier.widthIn(max = Theme.sizes.snackbarMaxWidth).fillMaxWidth(),
-      tape = if (loaded) DeckTape(label, sleeve) else null,
+      tape = if (loaded) DeckTape(label, sleeve, played = played, winding = winding) else null,
       flap = { flap },
     )
     SampleRow {

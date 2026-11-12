@@ -64,4 +64,7 @@ internal sealed interface PlayerAction {
   data object Eject : PlayerAction
 
   data object Retry : PlayerAction
+
+  /** A tap on the takeover, which hides the rest of the insert. */
+  data object SkipTakeover : PlayerAction
 }

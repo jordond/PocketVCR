@@ -1,7 +1,11 @@
 package app.bekindrewind.feature.deck.navigation
 
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.ui.NavDisplay
 import app.bekindrewind.core.di.AppScope
 import app.bekindrewind.feature.deck.ui.PlayerScreen
 import app.bekindrewind.ui.navigation.AppNavigator
@@ -23,8 +27,18 @@ internal class DeckNavigation : FeatureNavigation {
     }
 
   override fun EntryProviderScope<NavKey>.registerEntries(navigator: AppNavigator) {
-    entry<PlayerRoute> { route ->
-      PlayerScreen(tape = route.tape)
+    entry<PlayerRoute>(metadata = NoTransition) { route ->
+      PlayerScreen(tape = route.tape, entry = route.entry)
     }
+  }
+
+  private companion object {
+    private val Instantly = ContentTransform(EnterTransition.None, ExitTransition.None)
+
+    /** The takeover is the only transition into and out of the player. */
+    val NoTransition: Map<String, Any> =
+      NavDisplay.transitionSpec { Instantly } +
+        NavDisplay.popTransitionSpec { Instantly } +
+        NavDisplay.predictivePopTransitionSpec { Instantly }
   }
 }

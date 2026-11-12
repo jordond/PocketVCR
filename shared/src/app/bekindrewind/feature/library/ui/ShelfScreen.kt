@@ -22,10 +22,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.bekindrewind.core.domain.export.ExportState
@@ -84,6 +87,7 @@ import app.bekindrewind.ui.kit.snackbar.SnackbarHostState
 import app.bekindrewind.ui.kit.snackbar.SnackbarMessage
 import app.bekindrewind.ui.kit.snackbar.SnackbarProvider
 import app.bekindrewind.ui.locals.LocalAppNavigator
+import app.bekindrewind.ui.navigation.PlayerEntry
 import app.bekindrewind.ui.theme.Ground
 import app.bekindrewind.ui.theme.Theme
 import app.bekindrewind.ui.theme.color
@@ -104,6 +108,7 @@ internal fun ShelfScreen(model: ShelfModel = metroViewModel()) {
   val photoSelection = rememberPhotoSelection(model::recheck)
   val snackbars = remember { SnackbarHostState() }
   val zone = remember { TimeZone.currentSystemDefault() }
+  var playOrigin by remember { mutableStateOf<Rect?>(null) }
   val removed = stringResource(Res.string.shelf_removed)
   val undo = stringResource(Res.string.shelf_removed_undo)
   val unreadable = stringResource(Res.string.shelf_unreadable)
@@ -116,7 +121,8 @@ internal fun ShelfScreen(model: ShelfModel = metroViewModel()) {
   HandleEvents(model) { event ->
     when (event) {
       is ShelfModel.Event.Play -> {
-        navigator.toPlayer(event.tape)
+        navigator.toPlayer(event.tape, event.entry, playOrigin.takeIf { event.entry == PlayerEntry.FromShelf })
+        playOrigin = null
       }
       ShelfModel.Event.Unreadable -> {
         snackbars.show(SnackbarMessage(text = unreadable))
@@ -148,6 +154,7 @@ internal fun ShelfScreen(model: ShelfModel = metroViewModel()) {
           navigator.toKitGallery()
         }
         is ShelfAction.Play -> {
+          playOrigin = action.origin
           model.play(action.id)
         }
         is ShelfAction.OpenActions -> {
@@ -346,6 +353,11 @@ private fun FailedShelf(dispatcher: Dispatcher<ShelfAction>) {
   )
 }
 
+/** Where a sleeve was last laid out. It is read when the sleeve is tapped, so it is not state and never redraws. */
+private class SleeveBounds {
+  var rect: Rect? = null
+}
+
 @Composable
 private fun TapeGrid(
   tapes: List<Tape>,
@@ -371,12 +383,14 @@ private fun TapeGrid(
       items(tapes, key = { tape -> tape.id.value }) { tape ->
         val made = remember(tape.shotAt, zone) { tape.shotAt.toTapeDate(zone) }
         val openActions = { dispatcher(ShelfAction.OpenActions(tape.id)) }
+        val bounds = remember { SleeveBounds() }
         TapeSleeve(
+          modifier = Modifier.onGloballyPositioned { bounds.rect = it.boundsInRoot() },
           name = tape.name ?: made.date(),
           secondLine = if (tape.name == null) made.moment() else made.date(),
           duration = tape.duration.tapeLength(),
           sleeveColor = tape.sleeve.color,
-          onClick = { dispatcher(ShelfAction.Play(tape.id)) },
+          onClick = { dispatcher(ShelfAction.Play(tape.id, bounds.rect)) },
           onLongClick = openActions,
           onMoreClick = openActions,
           available = tape.id !in missing,
