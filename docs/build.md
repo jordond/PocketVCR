@@ -6,7 +6,8 @@ each release. There are no Gradle files and there is no way to apply a Gradle pl
 reference, with sources, is [research/kotlin-toolchain.md](research/kotlin-toolchain.md).
 
 Most of this document was written before the toolchain had been run. Verified since, on
-2026-11-11: the pinned versions under "Settings to change first", and "Repositories". Treat every
+2026-11-11: the pinned versions under "Settings to change first", "Repositories", and "A third-party
+compiler plugin (Metro)". Treat every
 other recipe as documented and unverified until phase 0 of the [roadmap](roadmap.md) has run it.
 
 ## Files
@@ -112,15 +113,19 @@ settings:
   kotlin:
     compilerPlugins:
       - id: dev.zacsweers.metro.compiler
-        dependency: dev.zacsweers.metro:compiler:<version>
+        dependency: dev.zacsweers.metro:compiler:1.4.5
 dependencies:
-  - dev.zacsweers.metro:runtime:<version>
+  - $libs.metro.runtime
+  - $libs.metrox.viewmodel
+  - $libs.metrox.viewmodel.compose
 ```
 
-The toolchain documents Metro and Koin as examples. The plugin id and the runtime dependency have
-to be supplied by hand, because no Gradle plugin adds them. IDE support is described as
-best-effort. The coordinates above are from the toolchain's documentation example and need
-checking against the Metro release that matches Kotlin 2.4.21.
+Verified on 2026-11-11 with toolchain 0.13.0 (spike 0.4): Metro 1.4.5 with Kotlin 2.4.21 generates
+the graph for Android, iOS, JVM and Wasm. The plugin id and the runtime dependency have to be
+supplied by hand, because no Gradle plugin adds them. The plugin's version is written in
+`shared/module.yaml` and must be kept equal to `metro` in `libs.versions.toml`; a catalog
+reference in `compilerPlugins` was not tried. No plugin options are needed. IDE support is
+described as best-effort and was not looked at.
 
 ### Opting in to an API
 
