@@ -5,6 +5,9 @@ product:
   type: kmp/lib
   platforms: [android, iosArm64, iosSimulatorArm64, jvm, wasmJs]
 
+aliases:
+  - nonWeb: [android, iosArm64, iosSimulatorArm64, jvm]
+
 dependencies:
   - $compose.runtime
   - $compose.foundation
@@ -43,6 +46,9 @@ dependencies:
   - $libs.metro.runtime
   - $libs.metrox.viewmodel
   - $libs.metrox.viewmodel.compose
+  - $libs.androidx.datastore.core
+  - $libs.androidx.datastore.core.okio
+  - $libs.okio
 
 test-dependencies:
   - $libs.kotlinx.coroutines.test

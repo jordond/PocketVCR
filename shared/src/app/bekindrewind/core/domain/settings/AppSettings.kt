@@ -1,0 +1,33 @@
+package app.bekindrewind.core.domain.settings
+
+import androidx.compose.runtime.Immutable
+import app.bekindrewind.core.domain.deck.DeckSettings
+import app.bekindrewind.core.domain.look.TapeSpeed
+import app.bekindrewind.core.domain.look.VhsLook
+import kotlinx.serialization.Serializable
+
+/**
+ * What the user has set for the whole app: the two deck switches and the three defaults a
+ * new tape starts with. Every property has a default, so a stored value written before a
+ * property existed still reads.
+ */
+@Immutable
+@Serializable
+data class AppSettings(
+  val autoPlay: Boolean = true,
+  val autoRewind: Boolean = true,
+  val tapeSpeed: TapeSpeed = TapeSpeed.SP,
+  /** From 0, a fresh tape, to 1, a worn one. */
+  val wear: Float = VhsLook.DefaultWear,
+  val tvGlass: Boolean = true,
+) {
+  val deck: DeckSettings
+    get() = DeckSettings(autoPlay = autoPlay, autoRewind = autoRewind)
+
+  /**
+   * The look of a new tape. Tracking starts centred and the picture keeps its own shape on every
+   * new tape, whatever the settings.
+   */
+  fun defaultLook(seed: Int = VhsLook.DefaultSeed): VhsLook =
+    VhsLook(wear = wear.coerceIn(0f, 1f), tapeSpeed = tapeSpeed, tvGlass = tvGlass, seed = seed)
+}

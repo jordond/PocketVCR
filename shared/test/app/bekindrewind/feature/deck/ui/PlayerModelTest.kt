@@ -4,13 +4,14 @@ import androidx.compose.ui.unit.IntSize
 import app.bekindrewind.core.domain.deck.DeckButton
 import app.bekindrewind.core.domain.deck.DeckEvent
 import app.bekindrewind.core.domain.deck.DeckSession
-import app.bekindrewind.core.domain.deck.DeckSettings
 import app.bekindrewind.core.domain.deck.FakeDeck
 import app.bekindrewind.core.domain.deck.FakeDeck.Call
 import app.bekindrewind.core.domain.deck.Transport
 import app.bekindrewind.core.domain.look.PictureShape
 import app.bekindrewind.core.domain.look.TapeSpeed
 import app.bekindrewind.core.domain.look.VhsLook
+import app.bekindrewind.core.domain.settings.AppSettings
+import app.bekindrewind.core.domain.settings.FakeSettingsRepository
 import app.bekindrewind.core.domain.tape.VideoInfo
 import app.bekindrewind.core.domain.tape.VideoRef
 import app.bekindrewind.core.platform.media.FakeTapePlayer
@@ -49,7 +50,7 @@ class PlayerModelTest {
   private val deck = FakeDeck()
   private val player = FakeTapePlayer(duration = TapeLength)
   private val prober = FakeVideoProber(Playable)
-  private var settings = DeckSettings()
+  private val settings = FakeSettingsRepository()
 
   @BeforeTest
   fun setUp() = Dispatchers.setMain(dispatcher)
@@ -60,7 +61,7 @@ class PlayerModelTest {
   private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
 
   private fun TestScope.model(): PlayerModel =
-    PlayerModel(prober, { DeckSession(deck, player) }, { settings }).also {
+    PlayerModel(prober, { DeckSession(deck, player) }, settings).also {
       it.insert(Video)
       runCurrent()
     }
@@ -181,6 +182,32 @@ class PlayerModelTest {
 
       assertFalse(model.state.value.look.tvGlass)
       assertEquals(false, deck.look?.tvGlass)
+    }
+
+  @Test
+  fun look_ofANewTape_startsFromTheDefaultsInSettings() =
+    test {
+      settings.settings.value = AppSettings(tapeSpeed = TapeSpeed.EP, wear = 0.2f, tvGlass = false)
+
+      val model = model()
+
+      val expected = VhsLook(wear = 0.2f, tapeSpeed = TapeSpeed.EP, tvGlass = false)
+      assertEquals(expected, model.state.value.look)
+      assertEquals(expected, deck.look)
+    }
+
+  @Test
+  fun resetLook_withDefaultsInSettings_returnsToThoseAndKeepsCentredTracking() =
+    test {
+      settings.settings.value = AppSettings(tapeSpeed = TapeSpeed.LP, wear = 0.7f)
+      val model = model()
+      model.setWear(0.1f)
+      model.setTracking(0.6f)
+      model.setShape(PictureShape.FourByThree)
+
+      model.resetLook()
+
+      assertEquals(VhsLook(wear = 0.7f, tapeSpeed = TapeSpeed.LP), model.state.value.look)
     }
 
   @Test
@@ -450,7 +477,7 @@ class PlayerModelTest {
   @Test
   fun tapeEnd_withAutoRewindOff_remindsToRewind() =
     test {
-      settings = DeckSettings(autoRewind = false)
+      settings.settings.value = AppSettings(autoRewind = false)
       val model = model()
 
       deck.update { it.copy(transport = Transport.Stopped, counter = TapeLength, duration = TapeLength) }

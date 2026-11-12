@@ -9,6 +9,7 @@ dependencies:
   - $compose.preview
   - $libs.kotlinx.coroutines.swing
   - $libs.logback.classic
+  - $libs.filekit.core
 
 settings:
   compose: enabled

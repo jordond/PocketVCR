@@ -103,6 +103,10 @@ with source folders `src@nonWeb/` and `src@mobile/` next to `src/`, `src@android
 platform or alias folder. `expect`/`actual` classes need
 `freeCompilerArgs: [-Xexpect-actual-classes]`.
 
+Verified on 2026-11-11 with toolchain 0.13.0: one alias, `nonWeb`, with a `src@nonWeb/` folder that
+holds an `actual` for an `expect` in `src/`, beside a second `actual` in `src@wasmJs/`. It compiles
+for Android, iOS, JVM and Wasm.
+
 Not confirmed: whether a platform may belong to two overlapping aliases that both have source
 folders.
 
@@ -126,6 +130,21 @@ supplied by hand, because no Gradle plugin adds them. The plugin's version is wr
 `shared/module.yaml` and must be kept equal to `metro` in `libs.versions.toml`; a catalog
 reference in `compilerPlugins` was not tried. No plugin options are needed. IDE support is
 described as best-effort and was not looked at.
+
+### DataStore
+
+```yaml
+dependencies:
+  - $libs.androidx.datastore.core
+  - $libs.androidx.datastore.core.okio
+  - $libs.okio
+```
+
+Verified on 2026-11-11 with toolchain 0.13.0: DataStore 1.3.0 resolves and compiles for Android,
+iOS, JVM and Wasm. `datastore-core-okio` publishes no Android variant and the toolchain takes its
+JVM one on Android, as it does for stateholder. Okio is declared because the app names its types;
+`okio` in `libs.versions.toml` is the version DataStore 1.3.0 asks for. Which artifact holds what
+is in [architecture.md](architecture.md), "Persistence".
 
 ### Opting in to an API
 

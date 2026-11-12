@@ -7,12 +7,12 @@ import app.bekindrewind.core.di.AppScope
 import app.bekindrewind.core.domain.deck.DeckButton
 import app.bekindrewind.core.domain.deck.DeckEvent
 import app.bekindrewind.core.domain.deck.DeckSessionFactory
-import app.bekindrewind.core.domain.deck.DeckSettings
 import app.bekindrewind.core.domain.deck.DeckState
 import app.bekindrewind.core.domain.deck.Transport
 import app.bekindrewind.core.domain.look.PictureShape
 import app.bekindrewind.core.domain.look.TapeSpeed
 import app.bekindrewind.core.domain.look.VhsLook
+import app.bekindrewind.core.domain.settings.SettingsRepository
 import app.bekindrewind.core.domain.tape.VideoInfo
 import app.bekindrewind.core.domain.tape.VideoRef
 import app.bekindrewind.core.platform.media.ProbeOutcome
@@ -45,8 +45,8 @@ import kotlin.time.Duration.Companion.seconds
 internal class PlayerModel(
   private val prober: VideoProber,
   sessions: DeckSessionFactory,
-  private val settings: () -> DeckSettings,
-) : UiStateViewModel<PlayerModel.State, PlayerModel.Event>(State()) {
+  private val settings: SettingsRepository,
+) : UiStateViewModel<PlayerModel.State, PlayerModel.Event>(State(look = settings.settings.value.defaultLook())) {
   private val session = sessions.open(viewModelScope)
   private val deck = session.deck
   private var video: VideoRef? = null
@@ -69,7 +69,7 @@ internal class PlayerModel(
         pending = deck.pending,
         searchRate = deck.searchRate,
         settling = deck.settling,
-        rewindReminder = deck.restsAtTheEnd && !settings().autoRewind,
+        rewindReminder = deck.restsAtTheEnd && !settings.settings.value.autoRewind,
       )
     }
     viewModelScope.launch {
@@ -169,9 +169,12 @@ internal class PlayerModel(
     changeLook { it.copy(tvGlass = on) }
   }
 
-  /** Back to the look a new tape starts with. The seed stays, so the tape keeps its own noise. */
+  /**
+   * Back to the look a new tape starts with, which settings decide. The seed stays, so the tape
+   * keeps its own noise.
+   */
   fun resetLook() {
-    changeLook { VhsLook(seed = it.seed) }
+    changeLook { settings.settings.value.defaultLook(seed = it.seed) }
   }
 
   fun fullscreen(on: Boolean) {
