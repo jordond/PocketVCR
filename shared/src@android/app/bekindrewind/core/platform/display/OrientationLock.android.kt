@@ -27,7 +27,7 @@ actual fun LockOrientationEffect(orientation: ScreenOrientation?) {
   }
 }
 
-private val Context.activity: Activity?
+internal val Context.activity: Activity?
   get() =
     when (this) {
       is Activity -> this

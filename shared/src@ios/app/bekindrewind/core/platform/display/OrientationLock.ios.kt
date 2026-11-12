@@ -25,10 +25,12 @@ actual fun LockOrientationEffect(orientation: ScreenOrientation?) {
 }
 
 /**
- * Asks the scene to turn. The view controller still allows every orientation, so this turns the
- * display once and does not stop the device from turning it back.
+ * Allows only [orientations] and asks the scene to turn to them. The application delegate answers
+ * UIKit with [IosDisplay.orientations], which is what stops the device from turning the display
+ * back, and the Swift side tells the view controllers to ask again.
  */
 private fun turnTo(orientations: UIInterfaceOrientationMask) {
+  IosDisplay.allow(orientations)
   val scene = UIApplication.sharedApplication.connectedScenes.firstOrNull { it is UIWindowScene } as? UIWindowScene
   scene?.requestGeometryUpdateWithPreferences(UIWindowSceneGeometryPreferencesIOS(orientations), errorHandler = null)
 }

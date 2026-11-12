@@ -40,6 +40,7 @@ import app.bekindrewind.core.domain.deck.Transport
 import app.bekindrewind.core.domain.look.PictureShape
 import app.bekindrewind.core.domain.look.TapeSpeed
 import app.bekindrewind.core.domain.tape.VideoRef
+import app.bekindrewind.core.platform.display.HideSystemBarsEffect
 import app.bekindrewind.core.platform.display.LockOrientationEffect
 import app.bekindrewind.core.platform.display.ScreenOrientation
 import app.bekindrewind.core.platform.media.PictureScale
@@ -122,6 +123,8 @@ internal fun PlayerScreen(
       else -> ScreenOrientation.Landscape
     },
   )
+
+  HideSystemBarsEffect(state.fullscreen)
 
   val dispatcher =
     rememberDispatcher<PlayerAction> { action ->
