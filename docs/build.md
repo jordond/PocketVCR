@@ -228,6 +228,10 @@ platforms, and a module can only depend on modules that support its platforms.
   `./kotlin tool generate-keystore` creates a keystore.
 - No product flavours, build config fields, manifest placeholders, instrumented tests or Android
   Lint.
+- The video grid needs `READ_MEDIA_VIDEO`, `READ_MEDIA_VISUAL_USER_SELECTED` and
+  `READ_EXTERNAL_STORAGE` (to API 32) in `androidApp/src/AndroidManifest.xml`. They are also its
+  switch: without them the app lists nothing and Add a video opens the system picker.
+  Google Play asks for a declaration for `READ_MEDIA_VIDEO`.
 - Kodio needs the application context before its first player:
   `AndroidAudioSystem.setApplicationContext`, called from `KodioPlatform.android.kt`. Kodio logs
   through kotlin-logging, and the toolchain takes that library's JVM variant on Android, which

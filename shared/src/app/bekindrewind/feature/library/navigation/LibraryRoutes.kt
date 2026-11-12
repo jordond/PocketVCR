@@ -11,3 +11,6 @@ internal data object ShelfRoute : NavKey
 internal data class LabelMakerRoute(
   val tape: TapeId,
 ) : NavKey
+
+@Serializable
+internal data object VideoGridRoute : NavKey

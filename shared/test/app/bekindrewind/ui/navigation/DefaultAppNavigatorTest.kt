@@ -8,6 +8,7 @@ import app.bekindrewind.feature.deck.navigation.PlayerRoute
 import app.bekindrewind.feature.gallery.navigation.KitGalleryRoute
 import app.bekindrewind.feature.library.navigation.LabelMakerRoute
 import app.bekindrewind.feature.library.navigation.ShelfRoute
+import app.bekindrewind.feature.library.navigation.VideoGridRoute
 import app.bekindrewind.feature.settings.navigation.SettingsRoute
 import app.bekindrewind.ui.navigation.PlayerEntry
 import kotlin.test.Test
@@ -34,6 +35,22 @@ class DefaultAppNavigatorTest {
     navigator.toPlayer(OtherTape, PlayerEntry.FromShelf)
 
     assertEquals(listOf(ShelfRoute, PlayerRoute(Tape)), backStack.toList())
+  }
+
+  @Test
+  fun toPlayer_fromVideoGrid_replacesGrid() {
+    navigator.toVideoGrid()
+    navigator.toPlayer(Tape, PlayerEntry.NewTape)
+
+    assertEquals(listOf(ShelfRoute, PlayerRoute(Tape, PlayerEntry.NewTape)), backStack.toList())
+  }
+
+  @Test
+  fun toVideoGrid_twice_pushesItOnce() {
+    navigator.toVideoGrid()
+    navigator.toVideoGrid()
+
+    assertEquals(listOf(ShelfRoute, VideoGridRoute), backStack.toList())
   }
 
   @Test

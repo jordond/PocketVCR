@@ -67,5 +67,6 @@ androidx-datastore-core = { module = "androidx.datastore:datastore-core", versio
 androidx-datastore-core-okio = { module = "androidx.datastore:datastore-core-okio", version.ref = "androidx-datastore" }
 androidx-work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "androidx-work" }
 okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
+kermit = { module = "co.touchlab:kermit", version = "2.2.0" }
 kodio-core = { module = "dev.jordond.kodio:core", version = "0.1.5-jordond.2" }
 slf4j-api = { module = "org.slf4j:slf4j-api", version = "2.0.17" }

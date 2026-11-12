@@ -59,5 +59,13 @@ internal object ResourceSoundSamples : SoundSamples {
     segment: LoopSegment,
   ): PcmClip? = read(loop.fileName(segment))
 
-  private suspend fun read(name: String): PcmClip? = attempt { parseWav(Res.readBytes("$SoundsDirectory/$name.wav")) }
+  private suspend fun read(name: String): PcmClip? {
+    val bytes = attempt("read the sample $name.wav") { Res.readBytes("$SoundsDirectory/$name.wav") } ?: return null
+    return try {
+      parseWav(bytes)
+    } catch (rejected: WavException) {
+      SoundLog.w { "Rejected the sample $name.wav: ${rejected.reason}" }
+      null
+    }
+  }
 }

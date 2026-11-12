@@ -1,13 +1,16 @@
 package app.bekindrewind.feature.library.ui
 
 import app.bekindrewind.core.domain.tape.VideoRef
+import app.bekindrewind.core.platform.files.ChangeSettle
 import app.bekindrewind.feature.library.ui.ShelfModel.Event
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class ShelfModelMissingTest : ShelfModelTestBase() {
@@ -40,6 +43,37 @@ internal class ShelfModelMissingTest : ShelfModelTestBase() {
           .name,
       )
       assertEquals(asks, access.asked.size)
+    }
+
+  @Test
+  fun changes_libraryChanged_rechecksMissingTapes() =
+    test {
+      val tape = repository.add(video, length)
+      val model = model()
+      assertTrue(
+        model.state.value.missing
+          .isEmpty(),
+      )
+      access.gone = setOf(video)
+
+      library.change()
+      advanceTimeBy(ChangeSettle + 1.milliseconds)
+      runCurrent()
+
+      assertEquals(setOf(tape.id), model.state.value.missing)
+    }
+
+  @Test
+  fun addVideo_accessAnswered_rechecksMissingTapes() =
+    test {
+      val tape = repository.add(video, length)
+      val model = model()
+      access.gone = setOf(video)
+
+      model.addVideo()
+      runCurrent()
+
+      assertEquals(setOf(tape.id), model.state.value.missing)
     }
 
   @Test
@@ -98,6 +132,19 @@ internal class ShelfModelMissingTest : ShelfModelTestBase() {
 
       assertEquals(setOf(tape.id), model.state.value.missing)
       assertEquals(emptySet(), model.state.value.outside)
+    }
+
+  @Test
+  fun missing_limitedLibraryMediaStoreTape_offersChoose() =
+    test {
+      val listed = VideoRef.Uri("content://media/external/video/media/42")
+      val tape = repository.add(listed, length)
+      access.gone = setOf(listed)
+      access.limited = true
+      val model = model()
+      runCurrent()
+
+      assertEquals(setOf(tape.id), model.state.value.outside)
     }
 
   @Test

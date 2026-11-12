@@ -13,9 +13,6 @@ internal interface TapeDao {
   @Query("SELECT * FROM tape WHERE id = :id")
   fun observe(id: String): Flow<TapeEntity?>
 
-  @Query("SELECT * FROM tape WHERE video = :video LIMIT 1")
-  suspend fun findByVideo(video: String): TapeEntity?
-
   @Upsert
   suspend fun upsert(tape: TapeEntity)
 

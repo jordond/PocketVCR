@@ -47,6 +47,8 @@ data class Sizes(
   val playerSidePanel: Dp = 320.dp,
   val shelfThreeColumns: Dp = 600.dp,
   val shelfFourColumns: Dp = 840.dp,
+  val gridFourColumns: Dp = 600.dp,
+  val gridSixColumns: Dp = 840.dp,
 )
 
 internal val DefaultSizes = Sizes()

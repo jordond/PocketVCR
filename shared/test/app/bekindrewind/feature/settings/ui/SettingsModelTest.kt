@@ -5,6 +5,7 @@ import app.bekindrewind.core.domain.settings.AppSettings
 import app.bekindrewind.core.domain.settings.FakeSettingsRepository
 import app.bekindrewind.core.domain.settings.SettingsRepository
 import app.bekindrewind.core.platform.haptics.FakeHaptics
+import app.bekindrewind.core.platform.sound.FakeSoundEffects
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
@@ -30,6 +31,7 @@ class SettingsModelTest {
   private val dispatcher = StandardTestDispatcher()
   private val repository = FakeSettingsRepository(Stored)
   private var haptics = FakeHaptics()
+  private var sounds = FakeSoundEffects()
 
   @BeforeTest
   fun setUp() = Dispatchers.setMain(dispatcher)
@@ -40,7 +42,7 @@ class SettingsModelTest {
   private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
 
   private fun TestScope.model(repository: SettingsRepository = this@SettingsModelTest.repository): SettingsModel =
-    SettingsModel(repository, haptics).also { runCurrent() }
+    SettingsModel(repository, haptics, sounds).also { runCurrent() }
 
   @Test
   fun state_whenOpened_showsTheStoredSettings() =
@@ -148,6 +150,20 @@ class SettingsModelTest {
       haptics = FakeHaptics(available = false)
 
       assertFalse(model().state.value.vibrationAvailable)
+    }
+
+  @Test
+  fun state_soundAvailable_showsTheDeckSoundsRow() =
+    test {
+      assertTrue(model().state.value.soundAvailable)
+    }
+
+  @Test
+  fun state_soundUnavailable_hidesTheDeckSoundsRow() =
+    test {
+      sounds = FakeSoundEffects(available = false)
+
+      assertFalse(model().state.value.soundAvailable)
     }
 
   @Test

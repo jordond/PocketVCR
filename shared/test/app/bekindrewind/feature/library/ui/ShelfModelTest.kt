@@ -154,6 +154,20 @@ internal class ShelfModelTest : ShelfModelTestBase() {
     }
 
   @Test
+  fun browse_videoAlreadyATape_playsItAsFromShelf() =
+    test {
+      val tape = repository.add(video, length)
+      val model = model()
+      val events = eventsOf(model)
+
+      model.add(video)
+      runCurrent()
+
+      assertEquals(listOf<Event>(Event.Play(tape.id, PlayerEntry.FromShelf)), events)
+      assertEquals(1, repository.current.size)
+    }
+
+  @Test
   fun add_aVideoWithARecordedDate_storesTheDateOnTheTape() =
     test {
       val recordedAt = Instant.parse("2019-07-04T10:30:00Z")

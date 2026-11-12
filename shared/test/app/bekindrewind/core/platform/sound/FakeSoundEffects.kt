@@ -19,7 +19,9 @@ sealed interface SoundCall {
   data object Silenced : SoundCall
 }
 
-class FakeSoundEffects : SoundEffects {
+class FakeSoundEffects(
+  override var available: Boolean = true,
+) : SoundEffects {
   val calls = mutableListOf<SoundCall>()
 
   override suspend fun prepare() {

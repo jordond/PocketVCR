@@ -7,7 +7,10 @@ import androidx.lifecycle.viewModelScope
 import app.bekindrewind.core.di.AppScope
 import app.bekindrewind.core.domain.export.ExportSession
 import app.bekindrewind.core.domain.export.ExportState
+import app.bekindrewind.core.domain.library.LibraryAccess
 import app.bekindrewind.core.domain.settings.SettingsRepository
+import app.bekindrewind.core.domain.tape.AddTape
+import app.bekindrewind.core.domain.tape.AddTapeOutcome
 import app.bekindrewind.core.domain.tape.ShelfOrder
 import app.bekindrewind.core.domain.tape.ShelfSticker
 import app.bekindrewind.core.domain.tape.Tape
@@ -17,10 +20,10 @@ import app.bekindrewind.core.domain.tape.VideoRef
 import app.bekindrewind.core.domain.tape.sortedFor
 import app.bekindrewind.core.domain.tape.stickerOn
 import app.bekindrewind.core.platform.files.VideoAccess
+import app.bekindrewind.core.platform.files.VideoLibrary
+import app.bekindrewind.core.platform.files.settledChanges
 import app.bekindrewind.core.platform.media.LabelPictures
-import app.bekindrewind.core.platform.media.ProbeOutcome
 import app.bekindrewind.core.platform.media.RecordedDateReader
-import app.bekindrewind.core.platform.media.VideoProber
 import app.bekindrewind.core.platform.media.recordedAtOrNull
 import app.bekindrewind.ui.navigation.PlayerEntry
 import dev.stateholder.extensions.viewmodel.UiStateViewModel
@@ -45,12 +48,13 @@ import kotlin.time.Duration.Companion.milliseconds
 @ViewModelKey
 internal class ShelfModel(
   private val repository: TapeRepository,
-  private val prober: VideoProber,
+  private val addTape: AddTape,
   private val labels: LabelPictures,
   private val access: VideoAccess,
   private val settings: SettingsRepository,
   private val exports: ExportSession,
   private val reader: RecordedDateReader,
+  private val library: VideoLibrary,
 ) : UiStateViewModel<ShelfModel.State, ShelfModel.Event>(State()) {
   private var loading: Job? = null
   private val picturing = mutableMapOf<TapeId, Job>()
@@ -59,6 +63,8 @@ internal class ShelfModel(
   private val unpictured = mutableSetOf<TapeId>()
   private var checkedVideos: Set<VideoRef>? = null
   private var checking: Job? = null
+  private var requesting = false
+  private var watching: Job? = null
 
   init {
     viewModelScope.launch { repository.sweep() }
@@ -66,6 +72,7 @@ internal class ShelfModel(
     viewModelScope.launch {
       exports.state.collect { export -> updateState { it.copy(export = export as? ExportState.Running) } }
     }
+    watchLibrary()
     load()
   }
 
@@ -91,13 +98,32 @@ internal class ShelfModel(
   /** Puts [video] on the shelf and plays it. A video that cannot be read is not kept. */
   fun add(video: VideoRef) {
     viewModelScope.launch {
-      val outcome = prober.probe(video)
-      if (outcome is ProbeOutcome.Playable) {
-        val tape = repository.add(video, outcome.info.duration, reader.recordedAtOrNull(video))
-        emit(Event.Play(tape.id, PlayerEntry.NewTape))
-      } else {
-        emit(Event.Unreadable)
+      when (val outcome = addTape(video)) {
+        is AddTapeOutcome.Added -> emit(Event.Play(outcome.tape.id, PlayerEntry.NewTape))
+        is AddTapeOutcome.Existing -> emit(Event.Play(outcome.tape.id, PlayerEntry.FromShelf))
+        AddTapeOutcome.Unreadable -> emit(Event.Unreadable)
       }
+    }
+  }
+
+  /** Whether "Add a video" may ask for access now. It may not while an earlier ask has not been answered. */
+  fun beginAddVideo(): Boolean {
+    if (requesting) return false
+    requesting = true
+    return true
+  }
+
+  /**
+   * Where "Add a video" leads once access has been asked for: the grid where the library can be
+   * listed, otherwise the picker. The answer may have changed which tapes can be reached.
+   */
+  fun addVideo() {
+    requesting = false
+    watchLibrary()
+    recheck()
+    when (library.access()) {
+      LibraryAccess.Full, LibraryAccess.Limited -> emit(Event.OpenGrid)
+      LibraryAccess.PickerOnly, LibraryAccess.None -> emit(Event.OpenPicker)
     }
   }
 
@@ -116,6 +142,12 @@ internal class ShelfModel(
 
   /** The photo selection closed, so a video that was outside it may have been allowed. */
   fun recheck() = resume()
+
+  /** Started again once access is answered, because a library that has not been asked about reports no changes. */
+  private fun watchLibrary() {
+    watching?.cancel()
+    watching = viewModelScope.launch { library.settledChanges().collect { resume() } }
+  }
 
   /** The user chose to keep a tape whose video is missing. */
   fun keepMissing() {
@@ -227,7 +259,7 @@ internal class ShelfModel(
           val outside =
             if (limited) {
               state.tapes
-                .filter { it.video in gone && it.video is VideoRef.Asset }
+                .filter { it.video in gone && access.mayBeOutsideSelection(it.video) }
                 .map { it.id }
                 .toSet()
             } else {
@@ -250,7 +282,7 @@ internal class ShelfModel(
     val tapes: List<Tape> = emptyList(),
     /** The tapes whose video cannot be reached any more. */
     val missing: Set<TapeId> = emptySet(),
-    /** The missing tapes whose video is a library asset outside a limited selection. */
+    /** The missing tapes whose video is a video the user may have left out of a limited selection. */
     val outside: Set<TapeId> = emptySet(),
     /** The missing tape the user tapped, and is being asked about. */
     val asking: Tape? = null,
@@ -274,6 +306,10 @@ internal class ShelfModel(
     ) : Event
 
     data object Unreadable : Event
+
+    data object OpenGrid : Event
+
+    data object OpenPicker : Event
 
     data class Removed(
       val tape: Tape,

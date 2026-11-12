@@ -82,6 +82,7 @@ internal fun SettingsScreen(model: SettingsModel = metroViewModel()) {
     deckSounds = state.settings.deckSounds,
     vibration = state.settings.vibration,
     vibrationAvailable = state.vibrationAvailable,
+    soundAvailable = state.soundAvailable,
     dispatcher = dispatcher,
   )
 }
@@ -100,6 +101,7 @@ internal fun SettingsScreen(
   deckSounds: Boolean,
   vibration: Boolean,
   vibrationAvailable: Boolean,
+  soundAvailable: Boolean,
   dispatcher: Dispatcher<SettingsAction>,
   modifier: Modifier = Modifier,
 ) {
@@ -137,11 +139,14 @@ internal fun SettingsScreen(
           note = Res.string.settings_auto_rewind_note,
         )
         Separator()
-        SwitchRow(
-          label = Res.string.settings_deck_sounds,
-          checked = deckSounds,
-          onCheckedChange = { dispatcher(SettingsAction.SetDeckSounds(it)) },
-        )
+        if (soundAvailable) {
+          Separator()
+          SwitchRow(
+            label = Res.string.settings_deck_sounds,
+            checked = deckSounds,
+            onCheckedChange = { dispatcher(SettingsAction.SetDeckSounds(it)) },
+          )
+        }
         if (vibrationAvailable) {
           Separator()
           SwitchRow(

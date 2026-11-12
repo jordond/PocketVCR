@@ -2,15 +2,19 @@ package app.bekindrewind.feature.library.ui
 
 import androidx.compose.ui.unit.IntSize
 import app.bekindrewind.core.domain.export.FakeExportSession
+import app.bekindrewind.core.domain.library.LibraryAccess
 import app.bekindrewind.core.domain.settings.FakeSettingsRepository
 import app.bekindrewind.core.domain.tape.FakeTapeRepository
 import app.bekindrewind.core.domain.tape.VideoInfo
 import app.bekindrewind.core.domain.tape.VideoRef
 import app.bekindrewind.core.platform.files.FakeVideoAccess
+import app.bekindrewind.core.platform.files.FakeVideoIdentity
+import app.bekindrewind.core.platform.files.FakeVideoLibrary
 import app.bekindrewind.core.platform.media.FakeLabelPictures
 import app.bekindrewind.core.platform.media.FakeRecordedDateReader
 import app.bekindrewind.core.platform.media.FakeVideoProber
 import app.bekindrewind.core.platform.media.ProbeOutcome
+import app.bekindrewind.feature.library.domain.DefaultAddTape
 import app.bekindrewind.feature.library.ui.ShelfModel.Event
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -41,6 +45,8 @@ internal abstract class ShelfModelTestBase {
   internal val access = FakeVideoAccess()
   internal val settings = FakeSettingsRepository()
   internal val reader = FakeRecordedDateReader()
+  internal val library = FakeVideoLibrary(access = LibraryAccess.PickerOnly)
+  internal val addTape = DefaultAddTape(repository, prober, reader, FakeVideoIdentity())
 
   @BeforeTest
   fun setUp() = Dispatchers.setMain(dispatcher)
@@ -51,7 +57,7 @@ internal abstract class ShelfModelTestBase {
   internal fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
 
   internal fun TestScope.model(): ShelfModel =
-    ShelfModel(repository, prober, labels, access, settings, exports, reader).also {
+    ShelfModel(repository, addTape, labels, access, settings, exports, reader, library).also {
       runCurrent()
     }
 

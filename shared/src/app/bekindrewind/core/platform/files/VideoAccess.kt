@@ -30,6 +30,9 @@ fun interface VideoAccess {
    * then probably one the user has not allowed.
    */
   fun libraryLimited(): Boolean = false
+
+  /** Whether [video] is one the user may have left out of a limited selection, so choosing more could bring it back. */
+  fun mayBeOutsideSelection(video: VideoRef): Boolean = false
 }
 
 internal expect fun platformVideoAccess(): VideoAccess

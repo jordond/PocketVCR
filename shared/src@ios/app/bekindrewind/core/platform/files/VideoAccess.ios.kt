@@ -35,6 +35,8 @@ private object KeptVideos : VideoAccess {
 
   override fun libraryLimited(): Boolean = photoLibraryLimited()
 
+  override fun mayBeOutsideSelection(video: VideoRef): Boolean = video is VideoRef.Asset
+
   @OptIn(ExperimentalForeignApi::class)
   override suspend fun missing(videos: List<VideoRef>): Set<VideoRef> =
     withContext(Dispatchers.IO) {

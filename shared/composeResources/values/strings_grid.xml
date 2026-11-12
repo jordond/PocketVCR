@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grid_title">Pick a video</string>
+    <string name="grid_browse">Browse</string>
+    <string name="grid_shared_note">Showing the videos you have shared</string>
+    <string name="grid_choose_more">Choose more</string>
+    <string name="grid_empty_title">No videos here</string>
+    <string name="grid_empty_body">Browse to pick one from somewhere else.</string>
+    <string name="grid_refused_title">Photos access is off</string>
+    <string name="grid_refused_body">Turn it on in Settings to see your videos here, or browse to pick one.</string>
+    <string name="grid_open_settings">Open Settings</string>
+    <string name="grid_on_shelf">On shelf</string>
+    <string name="grid_opening">Opening</string>
+    <string name="grid_description_separator">, </string>
+    <string name="grid_loading">Loading your videos</string>
+    <string name="grid_failed">Your videos could not be loaded.</string>
+    <string name="grid_failed_retry">Try again</string>
+    <string name="grid_month">%1$s %2$d</string>
+    <string name="grid_month_january">January</string>
+    <string name="grid_month_february">February</string>
+    <string name="grid_month_march">March</string>
+    <string name="grid_month_april">April</string>
+    <string name="grid_month_may">May</string>
+    <string name="grid_month_june">June</string>
+    <string name="grid_month_july">July</string>
+    <string name="grid_month_august">August</string>
+    <string name="grid_month_september">September</string>
+    <string name="grid_month_october">October</string>
+    <string name="grid_month_november">November</string>
+    <string name="grid_month_december">December</string>
+</resources>

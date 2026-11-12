@@ -9,6 +9,7 @@ import app.bekindrewind.feature.gallery.navigation.KitGalleryRoute
 import app.bekindrewind.feature.library.navigation.LabelMakerRoute
 import app.bekindrewind.feature.library.navigation.LibraryNavigation
 import app.bekindrewind.feature.library.navigation.ShelfRoute
+import app.bekindrewind.feature.library.navigation.VideoGridRoute
 import app.bekindrewind.feature.settings.navigation.SettingsNavigation
 import app.bekindrewind.feature.settings.navigation.SettingsRoute
 import app.bekindrewind.ui.navigation.PlayerEntry
@@ -32,6 +33,7 @@ class RouteSerializationTest {
     val routes =
       listOf(
         ShelfRoute,
+        VideoGridRoute,
         KitGalleryRoute,
         SettingsRoute,
         PlayerRoute(TapeId("tape-1")),

@@ -1,16 +1,14 @@
 package app.bekindrewind.feature.library.ui
 
-import androidx.compose.ui.unit.IntSize
 import app.bekindrewind.core.domain.export.FakeExportSession
 import app.bekindrewind.core.domain.settings.AppSettings
 import app.bekindrewind.core.domain.settings.FakeSettingsRepository
+import app.bekindrewind.core.domain.tape.FakeAddTape
 import app.bekindrewind.core.domain.tape.FakeTapeRepository
-import app.bekindrewind.core.domain.tape.VideoInfo
 import app.bekindrewind.core.domain.tape.VideoRef
 import app.bekindrewind.core.platform.files.FakeVideoAccess
+import app.bekindrewind.core.platform.files.FakeVideoLibrary
 import app.bekindrewind.core.platform.media.FakeLabelPictures
-import app.bekindrewind.core.platform.media.FakeVideoProber
-import app.bekindrewind.core.platform.media.ProbeOutcome
 import app.bekindrewind.core.platform.media.RecordedDateReader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -34,8 +32,6 @@ import kotlin.time.Instant
 private val Length = 3.minutes
 private val Shot = Instant.parse("2019-07-04T10:30:00Z")
 private val Kept = Instant.parse("2020-01-01T00:00:00Z")
-private val Playable =
-  ProbeOutcome.Playable(VideoInfo(duration = Length, displaySize = IntSize(1920, 1080), frameRate = 30f))
 
 private class CountingReader(
   private val dates: Map<VideoRef, Instant?> = emptyMap(),
@@ -67,12 +63,13 @@ class ShelfModelBackfillTest {
   private fun TestScope.open(reader: RecordedDateReader) {
     ShelfModel(
       repository,
-      FakeVideoProber(Playable),
+      FakeAddTape(),
       FakeLabelPictures(),
       FakeVideoAccess(),
       settings,
       FakeExportSession(),
       reader,
+      FakeVideoLibrary(),
     )
     runCurrent()
   }

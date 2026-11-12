@@ -9,6 +9,7 @@ import app.bekindrewind.core.domain.look.VhsLook
 import app.bekindrewind.core.domain.tape.Sleeve
 import app.bekindrewind.core.domain.tape.TapeId
 import app.bekindrewind.core.domain.tape.VideoRef
+import app.bekindrewind.core.platform.files.FakeVideoIdentity
 import app.bekindrewind.core.platform.files.VideoAccess
 import app.bekindrewind.core.platform.media.FakeLabelPictures
 import app.bekindrewind.feature.library.data.db.TapeDatabase
@@ -65,7 +66,7 @@ class RoomTapeRepositoryTest {
   private val access = RecordingVideoAccess()
   private val labels = FakeLabelPictures()
   private val kept = access.kept
-  private val repository = RoomTapeRepository(database.tapes(), access, labels, SteppingClock())
+  private val repository = RoomTapeRepository(database.tapes(), access, labels, SteppingClock(), FakeVideoIdentity())
 
   @AfterTest
   fun tearDown() = database.close()
@@ -286,7 +287,14 @@ class RoomTapeRepositoryTest {
           .setDriver(BundledSQLiteDriver())
           .build()
 
-      val tapes = RoomTapeRepository(migrated.tapes(), access, labels, SteppingClock()).tapes.first()
+      val tapes =
+        RoomTapeRepository(
+          migrated.tapes(),
+          access,
+          labels,
+          SteppingClock(),
+          FakeVideoIdentity(),
+        ).tapes.first()
       migrated.close()
       file.delete()
 
@@ -386,7 +394,14 @@ class RoomTapeRepositoryTest {
           .setDriver(BundledSQLiteDriver())
           .build()
 
-      val tapes = RoomTapeRepository(migrated.tapes(), access, labels, SteppingClock()).tapes.first()
+      val tapes =
+        RoomTapeRepository(
+          migrated.tapes(),
+          access,
+          labels,
+          SteppingClock(),
+          FakeVideoIdentity(),
+        ).tapes.first()
       migrated.close()
       file.delete()
 

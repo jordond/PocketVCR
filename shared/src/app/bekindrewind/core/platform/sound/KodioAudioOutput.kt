@@ -42,7 +42,7 @@ internal class KodioAudioOutput : AudioOutput {
       player.load(real)
       return KodioVoice(player)
     } catch (failure: Throwable) {
-      attempt { player.release() }
+      attempt("release a voice that failed to prepare") { player.release() }
       throw failure
     }
   }
@@ -57,7 +57,7 @@ internal class KodioAudioOutput : AudioOutput {
       player.start()
       player.awaitComplete()
     } finally {
-      attempt { player.release() }
+      attempt("release the loop player") { player.release() }
     }
   }
 
@@ -103,10 +103,10 @@ private class KodioVoice(
 
   override fun stop() {
     stops.update { it + 1 }
-    attempt { player.stop() }
+    attempt("stop a voice") { player.stop() }
   }
 
   override fun release() {
-    attempt { player.release() }
+    attempt("release a voice") { player.release() }
   }
 }

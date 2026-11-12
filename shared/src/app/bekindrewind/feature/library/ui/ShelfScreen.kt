@@ -37,6 +37,7 @@ import app.bekindrewind.core.domain.tape.ShelfSticker
 import app.bekindrewind.core.domain.tape.Tape
 import app.bekindrewind.core.domain.tape.TapeId
 import app.bekindrewind.core.platform.files.rememberPhotoSelection
+import app.bekindrewind.core.platform.files.rememberVideoLibraryPermission
 import app.bekindrewind.core.platform.files.rememberVideoPicker
 import app.bekindrewind.feature.library.ui.components.MissingDialog
 import app.bekindrewind.resources.Res
@@ -105,6 +106,7 @@ internal fun ShelfScreen(model: ShelfModel = metroViewModel()) {
   val navigator = LocalAppNavigator.current
   val state by model.collectAsState()
   val picker = rememberVideoPicker(model::add)
+  val permission = rememberVideoLibraryPermission(model::addVideo)
   val photoSelection = rememberPhotoSelection(model::recheck)
   val snackbars = remember { SnackbarHostState() }
   val zone = remember { TimeZone.currentSystemDefault() }
@@ -123,6 +125,12 @@ internal fun ShelfScreen(model: ShelfModel = metroViewModel()) {
       is ShelfModel.Event.Play -> {
         navigator.toPlayer(event.tape, event.entry, playOrigin.takeIf { event.entry == PlayerEntry.FromShelf })
         playOrigin = null
+      }
+      ShelfModel.Event.OpenGrid -> {
+        navigator.toVideoGrid()
+      }
+      ShelfModel.Event.OpenPicker -> {
+        picker.pick()
       }
       ShelfModel.Event.Unreadable -> {
         snackbars.show(SnackbarMessage(text = unreadable))
@@ -145,7 +153,7 @@ internal fun ShelfScreen(model: ShelfModel = metroViewModel()) {
     rememberDispatcher<ShelfAction> { action ->
       when (action) {
         ShelfAction.AddVideo -> {
-          picker.pick()
+          if (model.beginAddVideo()) permission.request()
         }
         ShelfAction.OpenSettings -> {
           navigator.toSettings()

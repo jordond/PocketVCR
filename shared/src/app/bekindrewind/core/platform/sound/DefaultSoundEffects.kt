@@ -21,6 +21,8 @@ internal class DefaultSoundEffects(
   private val scope: CoroutineScope,
   timeSource: TimeSource.WithComparableMarks,
 ) : SoundEffects {
+  override val available = true
+
   private class LoopClips(
     val sampleRate: SampleRate,
     val start: ShortArray,
@@ -52,8 +54,11 @@ internal class DefaultSoundEffects(
     prepareLock.withLock {
       if (prepared.value != null) return
       val voices = DeckSound.entries.mapNotNull { sound -> createVoice(sound)?.let { sound to it } }.toMap()
-      val loops = DeckLoop.entries.mapNotNull { loop -> attempt { loadLoop(loop) }?.let { loop to it } }.toMap()
-      if (voices.isEmpty() && loops.isEmpty()) return
+      val loops = DeckLoop.entries.mapNotNull { loop -> clips(loop)?.let { loop to it } }.toMap()
+      if (voices.isEmpty() && loops.isEmpty()) {
+        SoundLog.w { "Prepared no sounds: no sample could be loaded" }
+        return
+      }
       prepared.value = Prepared(voices, loops)
     }
   }
@@ -61,7 +66,7 @@ internal class DefaultSoundEffects(
   override fun play(sound: DeckSound) {
     val voice = prepared.value?.voices?.get(sound) ?: return
     val issued = silences.value
-    scope.launch { if (silences.value == issued) attempt { voice.start() } }
+    scope.launch { if (silences.value == issued) attempt("play a sound") { voice.start() } }
   }
 
   override fun startLoop(loop: DeckLoop) {
@@ -106,11 +111,13 @@ internal class DefaultSoundEffects(
     prepared.value
       ?.voices
       ?.values
-      ?.forEach { attempt { it.stop() } }
+      ?.forEach { attempt("stop a voice") { it.stop() } }
   }
 
   private suspend fun createVoice(sound: DeckSound): OneShotVoice? =
-    attempt { samples.clip(sound)?.let { output.createVoice(it) } }
+    attempt("create the ${sound.name} voice") { samples.clip(sound)?.let { output.createVoice(it) } }
+
+  private suspend fun clips(loop: DeckLoop): LoopClips? = attempt("load the ${loop.name} loop") { loadLoop(loop) }
 
   private suspend fun loadLoop(loop: DeckLoop): LoopClips? {
     val start = samples.clip(loop, LoopSegment.Start) ?: return null
@@ -126,7 +133,9 @@ internal class DefaultSoundEffects(
     sequencer: LoopSequencer,
   ) {
     try {
-      attempt { output.playStream(clips.sampleRate, pacer.pace(clips.sampleRate, sequencer::next)) }
+      attempt("stream the ${loop.name} loop") {
+        output.playStream(clips.sampleRate, pacer.pace(clips.sampleRate, sequencer::next))
+      }
     } finally {
       removeIfSame(loop, sequencer)
     }

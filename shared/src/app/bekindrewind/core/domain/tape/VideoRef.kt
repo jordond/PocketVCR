@@ -12,10 +12,15 @@ sealed interface VideoRef {
     val path: String,
   ) : VideoRef
 
-  /** A content URI on Android, a URL on iOS, an object URL on web. */
+  /**
+   * A content URI on Android, a URL on iOS, an object URL on web. [stamp] fingerprints the video
+   * behind a device-local id, so a tape restored onto a device that gave the id to another video
+   * is missing and does not play that one. A tape stored without one decodes with null.
+   */
   @Serializable
   data class Uri(
     val uri: String,
+    val stamp: String? = null,
   ) : VideoRef
 
   /**

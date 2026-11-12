@@ -21,7 +21,7 @@
         <key>PHPhotoLibraryPreventAutomaticLimitedAccessAlert</key>
         <true/>
         <key>NSPhotoLibraryUsageDescription</key>
-        <string>Lets a tape on your shelf open its video again later. Your videos stay where they are.</string>
+        <string>Shows your videos so you can pick one, and lets a tape on your shelf open its video again later. Your videos stay where they are.</string>
         <key>NSPhotoLibraryAddUsageDescription</key>
         <string>Saves your finished tape to your photo library.</string>
         <key>UILaunchScreen</key>

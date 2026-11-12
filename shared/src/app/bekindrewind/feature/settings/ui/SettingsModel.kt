@@ -8,6 +8,7 @@ import app.bekindrewind.core.domain.look.TapeSpeed
 import app.bekindrewind.core.domain.settings.AppSettings
 import app.bekindrewind.core.domain.settings.SettingsRepository
 import app.bekindrewind.core.platform.haptics.Haptics
+import app.bekindrewind.core.platform.sound.SoundEffects
 import dev.stateholder.extensions.viewmodel.StateViewModel
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -25,7 +26,10 @@ import kotlinx.coroutines.withContext
 internal class SettingsModel(
   private val repository: SettingsRepository,
   haptics: Haptics,
-) : StateViewModel<SettingsModel.State>(State(repository.settings.value, vibrationAvailable = haptics.available)) {
+  sounds: SoundEffects,
+) : StateViewModel<SettingsModel.State>(
+    State(repository.settings.value, vibrationAvailable = haptics.available, soundAvailable = sounds.available),
+  ) {
   private var wearWrite: Job? = null
   private var wearChanged = false
 
@@ -76,5 +80,6 @@ internal class SettingsModel(
   internal data class State(
     val settings: AppSettings,
     val vibrationAvailable: Boolean,
+    val soundAvailable: Boolean,
   )
 }

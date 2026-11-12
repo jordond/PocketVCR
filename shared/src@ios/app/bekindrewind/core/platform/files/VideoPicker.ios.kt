@@ -12,7 +12,6 @@ import platform.Foundation.NSFileManager
 import platform.Foundation.NSItemProvider
 import platform.Foundation.NSURL
 import platform.Foundation.NSUUID
-import platform.Photos.PHAccessLevelReadWrite
 import platform.Photos.PHPhotoLibrary
 import platform.PhotosUI.PHPickerConfiguration
 import platform.PhotosUI.PHPickerFilter
@@ -46,14 +45,12 @@ private fun presentPicker(
   host: UIViewController,
   delegate: PickedVideoDelegate,
 ) {
-  PHPhotoLibrary.requestAuthorizationForAccessLevel(PHAccessLevelReadWrite) {
-    dispatch_async(dispatch_get_main_queue()) {
-      val configuration = PHPickerConfiguration(PHPhotoLibrary.sharedPhotoLibrary())
-      configuration.filter = PHPickerFilter.videosFilter
-      val picker = PHPickerViewController(configuration)
-      picker.delegate = delegate
-      host.presentViewController(picker, animated = true, completion = null)
-    }
+  askPhotoLibraryAccess {
+    val configuration = PHPickerConfiguration(PHPhotoLibrary.sharedPhotoLibrary())
+    configuration.filter = PHPickerFilter.videosFilter
+    val picker = PHPickerViewController(configuration)
+    picker.delegate = delegate
+    host.presentViewController(picker, animated = true, completion = null)
   }
 }
 

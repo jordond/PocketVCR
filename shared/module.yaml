@@ -51,6 +51,7 @@ dependencies:
   - $libs.okio
   - $libs.room.runtime
   - $libs.kotlinx.datetime
+  - $libs.kermit
   - $libs.kodio.core
 
 dependencies@nonWeb:

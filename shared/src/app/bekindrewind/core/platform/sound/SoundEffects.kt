@@ -18,6 +18,9 @@ enum class DeckLoop {
 }
 
 interface SoundEffects {
+  /** False where the platform plays no sound, which is desktop and web. */
+  val available: Boolean
+
   /** Loads every sound and warms the output. Safe to call again. */
   suspend fun prepare()
 
@@ -38,6 +41,8 @@ interface SoundEffects {
 }
 
 internal object NoSoundEffects : SoundEffects {
+  override val available = false
+
   override suspend fun prepare() = Unit
 
   override fun play(sound: DeckSound) = Unit

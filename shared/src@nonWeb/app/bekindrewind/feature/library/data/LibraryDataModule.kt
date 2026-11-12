@@ -4,6 +4,7 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import app.bekindrewind.core.di.AppScope
 import app.bekindrewind.core.domain.tape.TapeRepository
 import app.bekindrewind.core.platform.files.VideoAccess
+import app.bekindrewind.core.platform.files.VideoIdentity
 import app.bekindrewind.core.platform.media.LabelPictures
 import app.bekindrewind.feature.library.data.db.TapeDatabase
 import dev.zacsweers.metro.BindingContainer
@@ -32,5 +33,6 @@ internal object LibraryDataModule {
     database: TapeDatabase,
     access: VideoAccess,
     labels: LabelPictures,
-  ): TapeRepository = RoomTapeRepository(database.tapes(), access, labels, Clock.System)
+    identity: VideoIdentity,
+  ): TapeRepository = RoomTapeRepository(database.tapes(), access, labels, Clock.System, identity)
 }

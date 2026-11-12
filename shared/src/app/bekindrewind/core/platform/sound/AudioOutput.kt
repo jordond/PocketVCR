@@ -1,5 +1,6 @@
 package app.bekindrewind.core.platform.sound
 
+import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 
@@ -24,11 +25,18 @@ internal interface OneShotVoice {
   fun release()
 }
 
-internal inline fun <T> attempt(block: () -> T): T? =
+internal val SoundLog = Logger.withTag("Sound")
+
+/** Runs [block], and logs a warning that [operation] failed and returns null if it throws. */
+internal inline fun <T> attempt(
+  operation: String,
+  block: () -> T,
+): T? =
   try {
     block()
   } catch (cancelled: CancellationException) {
     throw cancelled
-  } catch (_: Throwable) {
+  } catch (failure: Throwable) {
+    SoundLog.w(failure) { "Could not $operation" }
     null
   }

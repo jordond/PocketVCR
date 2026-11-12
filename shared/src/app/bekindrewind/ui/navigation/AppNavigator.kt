@@ -11,6 +11,7 @@ import app.bekindrewind.feature.deck.navigation.PlayerRoute
 import app.bekindrewind.feature.export.navigation.ExportRoute
 import app.bekindrewind.feature.gallery.navigation.KitGalleryRoute
 import app.bekindrewind.feature.library.navigation.LabelMakerRoute
+import app.bekindrewind.feature.library.navigation.VideoGridRoute
 import app.bekindrewind.feature.settings.navigation.SettingsRoute
 import app.bekindrewind.ui.navigation.PlayerEntry
 
@@ -27,6 +28,8 @@ interface AppNavigator {
 
   /** The origin given to [toPlayer], handed over once. It is lost with the process, so a restored player has none. */
   fun takePlayerOrigin(): Rect?
+
+  fun toVideoGrid()
 
   fun toLabelMaker(tape: TapeId)
 
@@ -55,7 +58,7 @@ internal class DefaultAppNavigator(
     if (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
   }
 
-  /** Only one tape is in the deck at a time, so a player is never opened over a player. */
+  /** Only one tape is in the deck at a time, so a player is never opened over a player. From the video grid it takes the grid's place, so that eject returns to the shelf. */
   override fun toPlayer(
     tape: TapeId,
     entry: PlayerEntry,
@@ -63,10 +66,13 @@ internal class DefaultAppNavigator(
   ) {
     if (backStack.lastOrNull() is PlayerRoute) return
     playerOrigin = origin
+    if (backStack.lastOrNull() == VideoGridRoute) backStack.removeAt(backStack.lastIndex)
     backStack.add(PlayerRoute(tape, entry))
   }
 
   override fun takePlayerOrigin(): Rect? = playerOrigin.also { playerOrigin = null }
+
+  override fun toVideoGrid() = push(VideoGridRoute)
 
   override fun toLabelMaker(tape: TapeId) = push(LabelMakerRoute(tape))
 
