@@ -1,5 +1,6 @@
 package app.bekindrewind.feature.library.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,8 +24,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import app.bekindrewind.core.domain.tape.Tape
+import app.bekindrewind.core.domain.tape.TapeId
 import app.bekindrewind.core.platform.files.rememberVideoPicker
 import app.bekindrewind.resources.Res
 import app.bekindrewind.resources.action_settings
@@ -123,6 +127,7 @@ internal fun ShelfScreen(model: ShelfModel = metroViewModel()) {
           else -> ShelfContent.Tapes
         },
       tapes = state.tapes,
+      pictures = state.pictures,
       actionsFor = state.actionsFor,
       zone = zone,
       dispatcher = dispatcher,
@@ -134,13 +139,14 @@ internal fun ShelfScreen(model: ShelfModel = metroViewModel()) {
 internal enum class ShelfContent { Blank, Spinner, Empty, Tapes, Failed }
 
 /**
- * The shelf as it is built so far: the stored tapes, newest first, with play and remove. The
- * sort control, stickers, label pictures and the missing state are not here yet.
+ * The shelf as it is built so far: the stored tapes, newest first, with their label pictures, play
+ * and remove. The sort control, stickers and the missing state are not here yet.
  */
 @Composable
 internal fun ShelfScreen(
   content: ShelfContent,
   tapes: List<Tape>,
+  pictures: Map<TapeId, ImageBitmap>,
   actionsFor: Tape?,
   zone: TimeZone,
   dispatcher: Dispatcher<ShelfAction>,
@@ -154,7 +160,7 @@ internal fun ShelfScreen(
           ShelfContent.Blank -> Unit
           ShelfContent.Spinner -> Spinner(contentDescription = stringResource(Res.string.shelf_loading))
           ShelfContent.Empty -> EmptyShelf(dispatcher)
-          ShelfContent.Tapes -> TapeGrid(tapes, zone, dispatcher)
+          ShelfContent.Tapes -> TapeGrid(tapes, pictures, zone, dispatcher)
           ShelfContent.Failed -> FailedShelf(dispatcher)
         }
       }
@@ -221,6 +227,7 @@ private fun FailedShelf(dispatcher: Dispatcher<ShelfAction>) {
 @Composable
 private fun TapeGrid(
   tapes: List<Tape>,
+  pictures: Map<TapeId, ImageBitmap>,
   zone: TimeZone,
   dispatcher: Dispatcher<ShelfAction>,
 ) {
@@ -246,6 +253,7 @@ private fun TapeGrid(
           onClick = { dispatcher(ShelfAction.Play(tape.id)) },
           onLongClick = openActions,
           onMoreClick = openActions,
+          thumbnail = pictures[tape.id]?.let { picture -> { LabelPicture(picture) } },
         )
       }
     }
@@ -313,4 +321,9 @@ private fun TapeActionsSheet(
       )
     }
   }
+}
+
+@Composable
+private fun LabelPicture(picture: ImageBitmap) {
+  Image(bitmap = picture, contentDescription = null, contentScale = ContentScale.Crop)
 }

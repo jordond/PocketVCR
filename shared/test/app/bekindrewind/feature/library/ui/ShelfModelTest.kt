@@ -5,6 +5,8 @@ import app.bekindrewind.core.domain.tape.FakeTapeRepository
 import app.bekindrewind.core.domain.tape.TapeId
 import app.bekindrewind.core.domain.tape.VideoInfo
 import app.bekindrewind.core.domain.tape.VideoRef
+import app.bekindrewind.core.platform.media.BlankImageBitmap
+import app.bekindrewind.core.platform.media.FakeLabelPictures
 import app.bekindrewind.core.platform.media.FakeVideoProber
 import app.bekindrewind.core.platform.media.MediaError
 import app.bekindrewind.core.platform.media.ProbeOutcome
@@ -41,6 +43,7 @@ class ShelfModelTest {
   private val dispatcher = StandardTestDispatcher()
   private val repository = FakeTapeRepository()
   private val prober = FakeVideoProber(Playable)
+  private val labels = FakeLabelPictures()
 
   @BeforeTest
   fun setUp() = Dispatchers.setMain(dispatcher)
@@ -50,7 +53,7 @@ class ShelfModelTest {
 
   private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
 
-  private fun TestScope.model(): ShelfModel = ShelfModel(repository, prober).also { runCurrent() }
+  private fun TestScope.model(): ShelfModel = ShelfModel(repository, prober, labels).also { runCurrent() }
 
   private fun TestScope.eventsOf(model: ShelfModel): List<Event> {
     val events = mutableListOf<Event>()
@@ -68,6 +71,50 @@ class ShelfModelTest {
 
       assertEquals(Phase.Loaded, model.state.value.phase)
       assertEquals(listOf(newer, older), model.state.value.tapes)
+    }
+
+  @Test
+  fun shelf_withStoredTapes_showsTheirPictures() =
+    test {
+      val picture = BlankImageBitmap()
+      labels.picture = picture
+      val tape = repository.add(Video, Length)
+
+      val model = model()
+
+      assertEquals(mapOf(tape.id to picture), model.state.value.pictures)
+      assertEquals(listOf(tape.id), labels.made)
+    }
+
+  @Test
+  fun shelf_withATapeThatHasNoPicture_showsItWithoutOne() =
+    test {
+      repository.add(Video, Length)
+
+      val model = model()
+
+      assertEquals(1, model.state.value.tapes.size)
+      assertTrue(
+        model.state.value.pictures
+          .isEmpty(),
+      )
+    }
+
+  @Test
+  fun restore_afterRemove_keepsThePictureItHad() =
+    test {
+      labels.picture = BlankImageBitmap()
+      val tape = repository.add(Video, Length)
+      val model = model()
+
+      model.remove(tape.id)
+      runCurrent()
+      model.restore(tape)
+      runCurrent()
+
+      assertEquals(listOf(tape.id), labels.made)
+      assertTrue(labels.deleted.isEmpty())
+      assertEquals(setOf(tape.id), model.state.value.pictures.keys)
     }
 
   @Test

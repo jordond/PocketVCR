@@ -1,6 +1,7 @@
 package app.bekindrewind.feature.library.ui
 
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.bekindrewind.core.di.AppScope
@@ -8,6 +9,7 @@ import app.bekindrewind.core.domain.tape.Tape
 import app.bekindrewind.core.domain.tape.TapeId
 import app.bekindrewind.core.domain.tape.TapeRepository
 import app.bekindrewind.core.domain.tape.VideoRef
+import app.bekindrewind.core.platform.media.LabelPictures
 import app.bekindrewind.core.platform.media.ProbeOutcome
 import app.bekindrewind.core.platform.media.VideoProber
 import dev.stateholder.extensions.viewmodel.UiStateViewModel
@@ -28,8 +30,10 @@ import kotlin.time.Duration.Companion.milliseconds
 internal class ShelfModel(
   private val repository: TapeRepository,
   private val prober: VideoProber,
+  private val labels: LabelPictures,
 ) : UiStateViewModel<ShelfModel.State, ShelfModel.Event>(State()) {
   private var loading: Job? = null
+  private val picturing = mutableMapOf<TapeId, Job>()
 
   init {
     viewModelScope.launch { repository.sweep() }
@@ -74,6 +78,19 @@ internal class ShelfModel(
     }
   }
 
+  private fun picture(tapes: List<Tape>) {
+    tapes
+      .filter { it.id !in state.value.pictures && it.id !in picturing }
+      .forEach { tape ->
+        picturing[tape.id] =
+          viewModelScope.launch {
+            val picture = labels.picture(tape)
+            if (picture != null) updateState { it.copy(pictures = it.pictures + (tape.id to picture)) }
+            picturing -= tape.id
+          }
+      }
+  }
+
   fun restore(tape: Tape) {
     viewModelScope.launch { repository.restore(tape) }
   }
@@ -104,6 +121,7 @@ internal class ShelfModel(
                 actionsFor = state.actionsFor?.let { open -> tapes.firstOrNull { it.id == open.id } },
               )
             }
+            picture(tapes)
           }
       }
   }
@@ -116,6 +134,8 @@ internal class ShelfModel(
     /** Loading has gone on long enough to say so. */
     val slow: Boolean = false,
     val tapes: List<Tape> = emptyList(),
+    /** A tape is absent until its picture is ready, and stays absent when none can be made. */
+    val pictures: Map<TapeId, ImageBitmap> = emptyMap(),
     val actionsFor: Tape? = null,
   ) {
     val spinner: Boolean

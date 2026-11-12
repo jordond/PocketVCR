@@ -4,6 +4,7 @@ import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import app.bekindrewind.core.domain.tape.VideoRef
 import app.bekindrewind.core.platform.files.VideoAccess
+import app.bekindrewind.core.platform.media.FakeLabelPictures
 import app.bekindrewind.feature.library.data.db.TapeDatabase
 import app.bekindrewind.feature.library.data.db.TapeEntity
 import kotlinx.coroutines.flow.first
@@ -52,8 +53,9 @@ class RoomTapeRepositoryTest {
       .setDriver(BundledSQLiteDriver())
       .build()
   private val access = RecordingVideoAccess()
+  private val labels = FakeLabelPictures()
   private val kept = access.kept
-  private val repository = RoomTapeRepository(database.tapes(), access, SteppingClock())
+  private val repository = RoomTapeRepository(database.tapes(), access, labels, SteppingClock())
 
   @AfterTest
   fun tearDown() = database.close()
@@ -159,17 +161,19 @@ class RoomTapeRepositoryTest {
       repository.discard(tape)
 
       assertEquals(listOf<VideoRef>(VideoRef.Kept("a.mp4")), access.forgotten)
+      assertEquals(listOf(tape.id), labels.deleted)
     }
 
   @Test
   fun sweep_sparesTheVideosOfTheTapesOnTheShelf() =
     runTest {
-      repository.add(VideoRef.Kept("a.mp4"), Length)
+      val kept = repository.add(VideoRef.Kept("a.mp4"), Length)
       val removed = repository.add(VideoRef.Kept("b.mp4"), Length)
       repository.remove(removed.id)
 
       repository.sweep()
 
       assertEquals(listOf<VideoRef>(VideoRef.Kept("a.mp4")), access.spared)
+      assertEquals(setOf(kept.id), labels.spared)
     }
 }
