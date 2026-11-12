@@ -9,12 +9,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.bekindrewind.core.domain.look.PictureShape
+import app.bekindrewind.core.domain.look.TapeSound
 import app.bekindrewind.core.domain.look.TapeSpeed
 import app.bekindrewind.feature.deck.ui.PlayerAction
 import app.bekindrewind.feature.deck.ui.label
 import app.bekindrewind.resources.Res
 import app.bekindrewind.resources.picture_reset
 import app.bekindrewind.resources.picture_shape
+import app.bekindrewind.resources.picture_sound
 import app.bekindrewind.resources.picture_tape_speed
 import app.bekindrewind.resources.picture_title
 import app.bekindrewind.resources.picture_tracking
@@ -49,6 +51,7 @@ internal fun PictureControlsSheet(
   tvGlass: Boolean,
   tracking: Float,
   shape: PictureShape,
+  sound: TapeSound,
   dispatcher: Dispatcher<PlayerAction>,
   modifier: Modifier = Modifier,
 ) {
@@ -100,23 +103,28 @@ internal fun PictureControlsSheet(
         )
       }
       Control(Res.string.picture_tv_glass) {
-        Row(
+        Switch(
+          checked = tvGlass,
+          onCheckedChange = { dispatcher(PlayerAction.SetTvGlass(it)) },
+          contentDescription = stringResource(Res.string.picture_tv_glass),
+        )
+      }
+      Control(Res.string.picture_sound) {
+        SegmentedControl(
+          value = sound,
+          onValueChange = { dispatcher(PlayerAction.SetSound(it)) },
+          options = TapeSound.entries,
           modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.SpaceBetween,
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          Switch(
-            checked = tvGlass,
-            onCheckedChange = { dispatcher(PlayerAction.SetTvGlass(it)) },
-            contentDescription = stringResource(Res.string.picture_tv_glass),
-          )
-          Button(
-            text = Res.string.picture_reset,
-            onClick = dispatcher.rememberRelay(PlayerAction.ResetLook),
-            variant = ButtonVariant.Outline,
-            size = ButtonSize.Small,
-          )
-        }
+          label = { stringResource(it.label) },
+        )
+      }
+      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        Button(
+          text = Res.string.picture_reset,
+          onClick = dispatcher.rememberRelay(PlayerAction.ResetLook),
+          variant = ButtonVariant.Outline,
+          size = ButtonSize.Small,
+        )
       }
     }
   }

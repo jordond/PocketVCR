@@ -21,6 +21,9 @@ fun interface VideoAccess {
 
   /** Deletes every copy the app has that is not one of [videos]. */
   suspend fun forgetAllExcept(videos: List<VideoRef>) = Unit
+
+  /** The ones of [videos] that cannot be reached any more. Nothing is opened to find out. */
+  suspend fun missing(videos: List<VideoRef>): Set<VideoRef> = emptySet()
 }
 
 internal expect fun platformVideoAccess(): VideoAccess

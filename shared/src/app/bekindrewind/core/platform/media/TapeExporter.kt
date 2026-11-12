@@ -5,6 +5,7 @@ import app.bekindrewind.core.domain.look.VhsLook
 import app.bekindrewind.core.domain.tape.VideoRef
 import kotlinx.coroutines.flow.Flow
 import kotlin.time.Duration
+import kotlin.time.Instant
 
 enum class ExportQuality(
   val heightPx: Int,
@@ -32,16 +33,41 @@ sealed interface ExportProgress {
   ) : ExportProgress
 }
 
-/** Writes a video with its [VhsLook] to a file in app cache, as H.264 and AAC in MP4. */
+/** What an export draws on the picture. Exports are clean by default. */
+@Immutable
+sealed interface OnScreenText {
+  data object Off : OnScreenText
+
+  /** PLAY and the tape counter, as the deck shows them. Drawn clean, after the VHS effect. */
+  data object PlayAndCounter : OnScreenText
+
+  /** A camcorder date stamp of [at]. Part of the recording, so the VHS effect degrades it. */
+  data class DateStamp(
+    val at: Instant,
+  ) : OnScreenText
+}
+
+/** Writes a video with its [VhsLook] to [TapeExporter.export]'s output, as H.264 and AAC in MP4. */
 interface TapeExporter {
   /**
-   * Exports while the flow is collected, ending in [ExportProgress.Finished] or
-   * [ExportProgress.Failed]. Cancelling the collector cancels the export. A second export while
-   * one runs fails with [MediaError.Busy].
+   * Exports to [output] while the flow is collected, ending in [ExportProgress.Finished] or
+   * [ExportProgress.Failed]. Finished carries what was actually written: on the web that is a
+   * `blob:` URL the caller owns, whatever [output] asked for. Cancelling the collector cancels the
+   * export. A second export while one runs fails with [MediaError.Busy].
    */
   fun export(
     video: VideoRef,
     look: VhsLook,
     quality: ExportQuality,
+    text: OnScreenText,
+    output: VideoRef,
   ): Flow<ExportProgress>
+
+  /** The largest size in bytes the export is expected to take, or null when it cannot be told. */
+  suspend fun estimate(
+    video: VideoRef,
+    look: VhsLook,
+    quality: ExportQuality,
+    text: OnScreenText,
+  ): Long?
 }

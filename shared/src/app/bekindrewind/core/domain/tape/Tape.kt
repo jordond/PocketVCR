@@ -1,11 +1,14 @@
 package app.bekindrewind.core.domain.tape
 
 import androidx.compose.runtime.Immutable
+import app.bekindrewind.core.domain.look.VhsLook
+import kotlinx.serialization.Serializable
 import kotlin.jvm.JvmInline
 import kotlin.time.Duration
 import kotlin.time.Instant
 
 @JvmInline
+@Serializable
 value class TapeId(
   val value: String,
 )
@@ -19,4 +22,10 @@ data class Tape(
   val video: VideoRef,
   val duration: Duration,
   val addedAt: Instant,
+  /** Null until the player first loads the tape. */
+  val look: VhsLook? = null,
+  /** Null when the tape was never played. */
+  val lastPlayedAt: Instant? = null,
+  /** Whether the tape was last ejected at its start, as a tape is put back on a shelf. */
+  val ejectedRewound: Boolean = true,
 )

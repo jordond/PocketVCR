@@ -27,6 +27,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import app.bekindrewind.core.domain.export.ExportState
+import app.bekindrewind.core.domain.tape.ShelfOrder
+import app.bekindrewind.core.domain.tape.ShelfSticker
 import app.bekindrewind.core.domain.tape.Tape
 import app.bekindrewind.core.domain.tape.TapeId
 import app.bekindrewind.core.platform.files.rememberVideoPicker
@@ -40,17 +44,38 @@ import app.bekindrewind.resources.shelf_failed_retry
 import app.bekindrewind.resources.shelf_failed_title
 import app.bekindrewind.resources.shelf_kit_gallery
 import app.bekindrewind.resources.shelf_loading
+import app.bekindrewind.resources.shelf_missing_body
+import app.bekindrewind.resources.shelf_missing_keep
+import app.bekindrewind.resources.shelf_missing_remove
+import app.bekindrewind.resources.shelf_missing_title
+import app.bekindrewind.resources.shelf_order_date_shot
+import app.bekindrewind.resources.shelf_order_name
+import app.bekindrewind.resources.shelf_order_recently_played
 import app.bekindrewind.resources.shelf_removed
 import app.bekindrewind.resources.shelf_removed_undo
+import app.bekindrewind.resources.shelf_sticker_be_kind_rewind
+import app.bekindrewind.resources.shelf_sticker_new
 import app.bekindrewind.resources.shelf_title
+import app.bekindrewind.resources.shelf_unreadable
+import app.bekindrewind.resources.tape_action_export
 import app.bekindrewind.resources.tape_action_play
 import app.bekindrewind.resources.tape_action_remove
 import app.bekindrewind.resources.tape_action_remove_note
+import app.bekindrewind.resources.tape_action_rename
+import app.bekindrewind.ui.components.ExportTag
 import app.bekindrewind.ui.components.TapeSleeve
+import app.bekindrewind.ui.components.date
+import app.bekindrewind.ui.components.moment
+import app.bekindrewind.ui.components.sleeveColorAt
+import app.bekindrewind.ui.components.tapeLength
+import app.bekindrewind.ui.components.toTapeDate
 import app.bekindrewind.ui.icons.Icons
 import app.bekindrewind.ui.kit.Button
 import app.bekindrewind.ui.kit.ButtonSize
 import app.bekindrewind.ui.kit.ButtonVariant
+import app.bekindrewind.ui.kit.Dialog
+import app.bekindrewind.ui.kit.DropdownMenu
+import app.bekindrewind.ui.kit.DropdownMenuItem
 import app.bekindrewind.ui.kit.EmptyState
 import app.bekindrewind.ui.kit.Ground
 import app.bekindrewind.ui.kit.IconButton
@@ -82,11 +107,20 @@ internal fun ShelfScreen(model: ShelfModel = metroViewModel()) {
   val zone = remember { TimeZone.currentSystemDefault() }
   val removed = stringResource(Res.string.shelf_removed)
   val undo = stringResource(Res.string.shelf_removed_undo)
+  val unreadable = stringResource(Res.string.shelf_unreadable)
+
+  LifecycleResumeEffect(model) {
+    model.resume()
+    onPauseOrDispose { }
+  }
 
   HandleEvents(model) { event ->
     when (event) {
       is ShelfModel.Event.Play -> {
-        navigator.toPlayer(event.video)
+        navigator.toPlayer(event.tape)
+      }
+      ShelfModel.Event.Unreadable -> {
+        snackbars.show(SnackbarMessage(text = unreadable))
       }
       is ShelfModel.Event.Removed -> {
         snackbars.show(
@@ -105,14 +139,44 @@ internal fun ShelfScreen(model: ShelfModel = metroViewModel()) {
   val dispatcher =
     rememberDispatcher<ShelfAction> { action ->
       when (action) {
-        ShelfAction.AddVideo -> picker.pick()
-        ShelfAction.OpenSettings -> navigator.toSettings()
-        ShelfAction.OpenGallery -> navigator.toKitGallery()
-        is ShelfAction.Play -> model.play(action.id)
-        is ShelfAction.OpenActions -> model.openActions(action.id)
-        ShelfAction.CloseActions -> model.closeActions()
-        is ShelfAction.Remove -> model.remove(action.id)
-        ShelfAction.Retry -> model.retry()
+        ShelfAction.AddVideo -> {
+          picker.pick()
+        }
+        ShelfAction.OpenSettings -> {
+          navigator.toSettings()
+        }
+        ShelfAction.OpenGallery -> {
+          navigator.toKitGallery()
+        }
+        is ShelfAction.Play -> {
+          model.play(action.id)
+        }
+        is ShelfAction.OpenActions -> {
+          model.openActions(action.id)
+        }
+        ShelfAction.CloseActions -> {
+          model.closeActions()
+        }
+        is ShelfAction.Remove -> {
+          model.remove(action.id)
+        }
+        is ShelfAction.Rename -> {
+          model.closeActions()
+          navigator.toLabelMaker(action.id)
+        }
+        is ShelfAction.Export -> {
+          model.closeActions()
+          navigator.toExport(action.id)
+        }
+        is ShelfAction.SetOrder -> {
+          model.setOrder(action.order)
+        }
+        ShelfAction.KeepMissing -> {
+          model.keepMissing()
+        }
+        ShelfAction.Retry -> {
+          model.retry()
+        }
       }
     }
 
@@ -129,6 +193,11 @@ internal fun ShelfScreen(model: ShelfModel = metroViewModel()) {
       tapes = state.tapes,
       pictures = state.pictures,
       actionsFor = state.actionsFor,
+      order = state.order,
+      missing = state.missing,
+      asking = state.asking,
+      sticker = state.sticker,
+      export = state.export,
       zone = zone,
       dispatcher = dispatcher,
     )
@@ -138,49 +207,125 @@ internal fun ShelfScreen(model: ShelfModel = metroViewModel()) {
 /** What fills the shelf under its header (screens.md section 3, "States"). */
 internal enum class ShelfContent { Blank, Spinner, Empty, Tapes, Failed }
 
-/**
- * The shelf as it is built so far: the stored tapes, newest first, with their label pictures, play
- * and remove. The sort control, stickers and the missing state are not here yet.
- */
+/** The shelf: the stored tapes in their [order], with stickers and the missing state. */
 @Composable
 internal fun ShelfScreen(
   content: ShelfContent,
   tapes: List<Tape>,
   pictures: Map<TapeId, ImageBitmap>,
   actionsFor: Tape?,
+  order: ShelfOrder,
+  missing: Set<TapeId>,
+  asking: Tape?,
+  sticker: Pair<TapeId, ShelfSticker>?,
+  export: ExportState.Running?,
   zone: TimeZone,
   dispatcher: Dispatcher<ShelfAction>,
   modifier: Modifier = Modifier,
 ) {
   Ground(Ground.Paper, modifier = modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-      Header(dispatcher)
+      Header(export, dispatcher)
+      if (content == ShelfContent.Tapes) SortControl(order, dispatcher)
       Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
         when (content) {
           ShelfContent.Blank -> Unit
           ShelfContent.Spinner -> Spinner(contentDescription = stringResource(Res.string.shelf_loading))
           ShelfContent.Empty -> EmptyShelf(dispatcher)
-          ShelfContent.Tapes -> TapeGrid(tapes, pictures, zone, dispatcher)
+          ShelfContent.Tapes -> TapeGrid(tapes, pictures, missing, sticker, zone, dispatcher)
           ShelfContent.Failed -> FailedShelf(dispatcher)
         }
       }
     }
     TapeActionsSheet(actionsFor, zone, dispatcher)
+    MissingDialog(asking, dispatcher)
   }
 }
 
 @Composable
-private fun Header(dispatcher: Dispatcher<ShelfAction>) {
+private fun Header(
+  export: ExportState.Running?,
+  dispatcher: Dispatcher<ShelfAction>,
+) {
   Row(
     modifier = Modifier.fillMaxWidth().padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.md),
     horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
     verticalAlignment = Alignment.CenterVertically,
   ) {
     Text(Res.string.shelf_title, modifier = Modifier.weight(1f), style = Theme.typography.display)
+    if (export != null) {
+      ExportTag(fraction = export.fraction, onClick = { dispatcher(ShelfAction.Export(export.tape)) })
+    }
     IconButton(
       icon = Icons.Settings,
       contentDescription = stringResource(Res.string.action_settings),
       onClick = dispatcher.rememberRelay(ShelfAction.OpenSettings),
+    )
+  }
+}
+
+@Composable
+private fun SortControl(
+  order: ShelfOrder,
+  dispatcher: Dispatcher<ShelfAction>,
+) {
+  var expanded by remember { mutableStateOf(false) }
+  Box(Modifier.padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.xs)) {
+    DropdownMenu(
+      expanded = expanded,
+      onExpandedChange = { expanded = it },
+      anchor = {
+        Button(
+          text = order.label(),
+          onClick = { expanded = true },
+          variant = ButtonVariant.Outline,
+          size = ButtonSize.Small,
+        )
+      },
+    ) {
+      ShelfOrder.entries.forEach { choice ->
+        DropdownMenuItem(
+          text = stringResource(choice.label()),
+          onClick = {
+            expanded = false
+            dispatcher(ShelfAction.SetOrder(choice))
+          },
+        )
+      }
+    }
+  }
+}
+
+private fun ShelfOrder.label() =
+  when (this) {
+    ShelfOrder.RecentlyPlayed -> Res.string.shelf_order_recently_played
+    ShelfOrder.DateShot -> Res.string.shelf_order_date_shot
+    ShelfOrder.Name -> Res.string.shelf_order_name
+  }
+
+@Composable
+private fun MissingDialog(
+  tape: Tape?,
+  dispatcher: Dispatcher<ShelfAction>,
+) {
+  // The dialog keeps its words while it fades away.
+  var shown by remember { mutableStateOf(tape) }
+  if (tape != null) shown = tape
+
+  Dialog(
+    visible = tape != null,
+    onDismiss = dispatcher.rememberRelay(ShelfAction.KeepMissing),
+    title = stringResource(Res.string.shelf_missing_title),
+    body = stringResource(Res.string.shelf_missing_body),
+  ) {
+    Button(
+      text = Res.string.shelf_missing_keep,
+      onClick = dispatcher.rememberRelay(ShelfAction.KeepMissing),
+      variant = ButtonVariant.Outline,
+    )
+    Button(
+      text = Res.string.shelf_missing_remove,
+      onClick = { shown?.let { dispatcher(ShelfAction.Remove(it.id)) } },
     )
   }
 }
@@ -228,9 +373,13 @@ private fun FailedShelf(dispatcher: Dispatcher<ShelfAction>) {
 private fun TapeGrid(
   tapes: List<Tape>,
   pictures: Map<TapeId, ImageBitmap>,
+  missing: Set<TapeId>,
+  sticker: Pair<TapeId, ShelfSticker>?,
   zone: TimeZone,
   dispatcher: Dispatcher<ShelfAction>,
 ) {
+  val stickerNew = stringResource(Res.string.shelf_sticker_new)
+  val stickerRewind = stringResource(Res.string.shelf_sticker_be_kind_rewind)
   val side = Theme.spacing.screenSide
   val underButton = Theme.sizes.controlLarge + Theme.spacing.md + Theme.spacing.xl
 
@@ -253,6 +402,11 @@ private fun TapeGrid(
           onClick = { dispatcher(ShelfAction.Play(tape.id)) },
           onLongClick = openActions,
           onMoreClick = openActions,
+          available = tape.id !in missing,
+          sticker =
+            sticker?.takeIf { it.first == tape.id }?.let { (_, kind) ->
+              if (kind == ShelfSticker.New) stickerNew else stickerRewind
+            },
           thumbnail = pictures[tape.id]?.let { picture -> { LabelPicture(picture) } },
         )
       }
@@ -307,6 +461,19 @@ private fun TapeActionsSheet(
         onClick = { dispatcher(ShelfAction.Play(current.id)) },
         fullWidth = true,
         leadingIcon = Icons.Play,
+      )
+      Button(
+        text = Res.string.tape_action_rename,
+        onClick = { dispatcher(ShelfAction.Rename(current.id)) },
+        variant = ButtonVariant.Outline,
+        fullWidth = true,
+        leadingIcon = Icons.Rename,
+      )
+      Button(
+        text = Res.string.tape_action_export,
+        onClick = { dispatcher(ShelfAction.Export(current.id)) },
+        variant = ButtonVariant.Outline,
+        fullWidth = true,
       )
       Button(
         text = Res.string.tape_action_remove,

@@ -72,8 +72,9 @@ internal class StoredLabelPictures(
     labelsDirectory().createDirectories()
     val moment = tape.duration * LabelMomentFraction
     val spec = StillSpec(heightPx = labelHeightPx(video.displaySize))
-    val result = frames.still(source, moment, MediaSink.of(file.path), spec)
-    return result is StillResult.Success
+    val made = frames.still(source, moment, MediaSink.of(file.path), spec) is StillResult.Success
+    if (!made && file.exists()) file.delete()
+    return made
   }
 
   private fun fileOf(tape: TapeId): PlatformFile = PlatformFile(labelsDirectory(), tape.value + LabelExtension)

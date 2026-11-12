@@ -16,3 +16,11 @@ private const val LabelsDirectory = "labels"
  * the system may empty, because a label picture can be made again from its video.
  */
 fun labelsDirectory(): PlatformFile = PlatformFile(FileKit.cacheDir, LabelsDirectory)
+
+private const val ExportsDirectory = "exports"
+
+/**
+ * The directory the exports are written to. It is in the cache because an export is saved or
+ * shared straight away and is not wanted after that.
+ */
+fun exportsDirectory(): PlatformFile = PlatformFile(FileKit.cacheDir, ExportsDirectory)

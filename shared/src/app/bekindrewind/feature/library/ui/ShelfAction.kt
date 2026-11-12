@@ -1,6 +1,7 @@
 package app.bekindrewind.feature.library.ui
 
 import androidx.compose.runtime.Immutable
+import app.bekindrewind.core.domain.tape.ShelfOrder
 import app.bekindrewind.core.domain.tape.TapeId
 
 @Immutable
@@ -24,6 +25,21 @@ internal sealed interface ShelfAction {
   data class Remove(
     val id: TapeId,
   ) : ShelfAction
+
+  data class Export(
+    val id: TapeId,
+  ) : ShelfAction
+
+  data class Rename(
+    val id: TapeId,
+  ) : ShelfAction
+
+  data class SetOrder(
+    val order: ShelfOrder,
+  ) : ShelfAction
+
+  /** The user chose to keep a tape whose video is missing. */
+  data object KeepMissing : ShelfAction
 
   data object Retry : ShelfAction
 }

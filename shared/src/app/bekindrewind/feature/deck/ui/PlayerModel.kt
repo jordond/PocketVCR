@@ -9,10 +9,16 @@ import app.bekindrewind.core.domain.deck.DeckEvent
 import app.bekindrewind.core.domain.deck.DeckSessionFactory
 import app.bekindrewind.core.domain.deck.DeckState
 import app.bekindrewind.core.domain.deck.Transport
+import app.bekindrewind.core.domain.export.ExportSession
+import app.bekindrewind.core.domain.export.ExportState
 import app.bekindrewind.core.domain.look.PictureShape
+import app.bekindrewind.core.domain.look.SeedSource
+import app.bekindrewind.core.domain.look.TapeSound
 import app.bekindrewind.core.domain.look.TapeSpeed
 import app.bekindrewind.core.domain.look.VhsLook
 import app.bekindrewind.core.domain.settings.SettingsRepository
+import app.bekindrewind.core.domain.tape.TapeId
+import app.bekindrewind.core.domain.tape.TapeRepository
 import app.bekindrewind.core.domain.tape.VideoInfo
 import app.bekindrewind.core.domain.tape.VideoRef
 import app.bekindrewind.core.platform.media.ProbeOutcome
@@ -24,18 +30,21 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 /**
- * Plays one video on the deck, the one given to [insert]. It owns the deck session, so the player outlives recomposition and
+ * Plays one tape on the deck, the one given to [insert]. It owns the deck session, so the player outlives recomposition and
  * a configuration change, and it only ever drives the deck: the player is handed to the screen
  * for its picture and nothing else.
  */
@@ -46,10 +55,20 @@ internal class PlayerModel(
   private val prober: VideoProber,
   sessions: DeckSessionFactory,
   private val settings: SettingsRepository,
+  private val repository: TapeRepository,
+  private val appScope: CoroutineScope,
+  private val seeds: SeedSource,
+  private val exports: ExportSession,
 ) : UiStateViewModel<PlayerModel.State, PlayerModel.Event>(State(look = settings.settings.value.defaultLook())) {
   private val session = sessions.open(viewModelScope)
   private val deck = session.deck
   private var video: VideoRef? = null
+  private var inserted = false
+  private var tapeId: TapeId? = null
+  private var played = false
+  private var unsavedLook: VhsLook? = null
+  private var saveTimer: Job? = null
+  private var saving: Job? = null
   private var osdTimer: Job? = null
   private var controlsTimer: Job? = null
   private var trackingTimer: Job? = null
@@ -62,6 +81,9 @@ internal class PlayerModel(
     get() = session.picture
 
   init {
+    exports.state.mergeState { state, export ->
+      state.copy(export = export as? ExportState.Running)
+    }
     deck.state.mergeState { state, deck ->
       state.copy(
         transport = deck.transport,
@@ -85,11 +107,30 @@ internal class PlayerModel(
     }
   }
 
-  /** Puts [video] in the deck. The screen asks again each time it returns, and only the first counts. */
-  fun insert(video: VideoRef) {
-    if (this.video != null) return
-    this.video = video
-    load(video)
+  /**
+   * Puts the tape [id] in the deck. The screen asks again each time it returns, and only the first
+   * counts. A tape that is no longer on the shelf sends the player back to it.
+   */
+  fun insert(id: TapeId) {
+    if (inserted) return
+    inserted = true
+    viewModelScope.launch {
+      val tape = repository.tape(id).first()
+      if (tape == null) {
+        leave()
+        return@launch
+      }
+      tapeId = id
+      val look = tape.look ?: settings.settings.value.defaultLook(seed = seeds.next())
+      if (tape.look == null) save(id, look)
+      updateState { it.copy(look = look, name = tape.name, madeAt = tape.addedAt) }
+      video = tape.video
+      load(tape.video)
+      // The look is the Model's from here on, so a later emission only renames the tape.
+      repository.tape(id).collect { current ->
+        if (current != null) updateState { it.copy(name = current.name) }
+      }
+    }
   }
 
   fun press(button: TransportButton) {
@@ -165,6 +206,10 @@ internal class PlayerModel(
     changeLook { it.copy(shape = shape) }
   }
 
+  fun setSound(sound: TapeSound) {
+    changeLook { it.copy(sound = sound) }
+  }
+
   fun setTvGlass(on: Boolean) {
     changeLook { it.copy(tvGlass = on) }
   }
@@ -214,6 +259,36 @@ internal class PlayerModel(
       }
   }
 
+  /**
+   * Leaving for another screen does not stop the lifecycle, so nothing else pauses the deck. It
+   * stays paused on return. The look is saved first, because the screen reads it from the tape.
+   */
+  fun rename() {
+    val id = tapeId ?: return
+    leaveFor(Event.OpenLabelMaker(id))
+  }
+
+  fun export() {
+    val id = tapeId ?: return
+    leaveFor(Event.OpenExport(id))
+  }
+
+  /** The progress tag leads to the tape that is exporting, which need not be this one. */
+  fun exportProgress() {
+    val running = state.value.export ?: return export()
+    leaveFor(Event.OpenExport(running.tape))
+  }
+
+  private fun leaveFor(event: Event) {
+    val transport = deck.state.value.transport
+    if (transport == Transport.Playing || transport.searching) deck.pause()
+    flushLook()
+    viewModelScope.launch {
+      saving?.join()
+      emit(event)
+    }
+  }
+
   fun foreground() {
     backgroundTimer?.cancel()
   }
@@ -221,6 +296,9 @@ internal class PlayerModel(
   fun eject() {
     if (leaving) return
     leaving = true
+    val rewound = deck.state.value.counter == Duration.ZERO
+    flushLook()
+    tapeId?.let { id -> appScope.launch { repository.markEjected(id, rewound) } }
     viewModelScope.launch {
       deck.eject()
       close()
@@ -229,7 +307,34 @@ internal class PlayerModel(
   }
 
   override fun onCleared() {
+    flushLook()
     close()
+  }
+
+  private fun leave() {
+    if (leaving) return
+    leaving = true
+    close()
+    emit(Event.Ejected)
+  }
+
+  private fun save(
+    id: TapeId,
+    look: VhsLook,
+  ) {
+    val before = saving
+    saving =
+      appScope.launch {
+        before?.join()
+        repository.setLook(id, look)
+      }
+  }
+
+  private fun flushLook() {
+    saveTimer?.cancel()
+    val look = unsavedLook ?: return
+    unsavedLook = null
+    tapeId?.let { save(it, look) }
   }
 
   private fun load(video: VideoRef) {
@@ -242,6 +347,11 @@ internal class PlayerModel(
   }
 
   private fun onTransport(transport: Transport) {
+    val id = tapeId
+    if (transport == Transport.Playing && id != null && !played) {
+      played = true
+      appScope.launch { repository.markPlayed(id) }
+    }
     showOsd(transport)
   }
 
@@ -262,6 +372,15 @@ internal class PlayerModel(
     if (look == state.value.look) return false
     updateState { it.copy(look = look) }
     deck.setLook(look)
+    if (tapeId != null) {
+      unsavedLook = look
+      saveTimer?.cancel()
+      saveTimer =
+        viewModelScope.launch {
+          delay(SaveDelay)
+          flushLook()
+        }
+    }
     return true
   }
 
@@ -281,6 +400,11 @@ internal class PlayerModel(
     /** In whole seconds, so the screen is redrawn once a second and not on every tick. */
     val counter: Duration = Duration.ZERO,
     val look: VhsLook = VhsLook(),
+    /** The name the user gave the tape, or null when it is known by its date. */
+    val name: String? = null,
+    val madeAt: Instant? = null,
+    /** The export that is running, for any tape. */
+    val export: ExportState.Running? = null,
     val pictureControls: Boolean = false,
     /** The on-screen display shows the tracking control and not the transport. */
     val trackingShown: Boolean = false,
@@ -303,6 +427,14 @@ internal class PlayerModel(
 
   internal sealed interface Event {
     data object Ejected : Event
+
+    data class OpenLabelMaker(
+      val tape: TapeId,
+    ) : Event
+
+    data class OpenExport(
+      val tape: TapeId,
+    ) : Event
   }
 
   companion object {
@@ -310,6 +442,7 @@ internal class PlayerModel(
     val ControlsHold = 3.seconds
     val TrackingHold = 2.seconds
     const val TrackingCentre = 0.05f
+    val SaveDelay = 500.milliseconds
     val BackgroundGrace = 700.milliseconds
     const val TelevisionAspect = 4f / 3f
   }

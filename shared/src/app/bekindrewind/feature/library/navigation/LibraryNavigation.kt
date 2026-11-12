@@ -4,6 +4,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import app.bekindrewind.core.di.AppScope
 import app.bekindrewind.feature.library.ui.ShelfScreen
+import app.bekindrewind.feature.library.ui.label.LabelMakerScreen
 import app.bekindrewind.ui.navigation.AppNavigator
 import app.bekindrewind.ui.navigation.FeatureNavigation
 import dev.zacsweers.metro.ContributesIntoSet
@@ -19,12 +20,16 @@ internal class LibraryNavigation : FeatureNavigation {
     SerializersModule {
       polymorphic(NavKey::class) {
         subclass(ShelfRoute::class)
+        subclass(LabelMakerRoute::class)
       }
     }
 
   override fun EntryProviderScope<NavKey>.registerEntries(navigator: AppNavigator) {
     entry<ShelfRoute> {
       ShelfScreen()
+    }
+    entry<LabelMakerRoute> { route ->
+      LabelMakerScreen(route.tape)
     }
   }
 }

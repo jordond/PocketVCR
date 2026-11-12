@@ -24,7 +24,7 @@ internal class DeckNavigation : FeatureNavigation {
 
   override fun EntryProviderScope<NavKey>.registerEntries(navigator: AppNavigator) {
     entry<PlayerRoute> { route ->
-      PlayerScreen(video = route.video)
+      PlayerScreen(tape = route.tape)
     }
   }
 }

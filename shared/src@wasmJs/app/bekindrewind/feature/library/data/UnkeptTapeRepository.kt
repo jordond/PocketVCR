@@ -1,35 +1,58 @@
 package app.bekindrewind.feature.library.data
 
 import app.bekindrewind.core.di.AppScope
+import app.bekindrewind.core.domain.look.VhsLook
 import app.bekindrewind.core.domain.tape.Tape
 import app.bekindrewind.core.domain.tape.TapeId
 import app.bekindrewind.core.domain.tape.TapeRepository
 import app.bekindrewind.core.domain.tape.VideoRef
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlin.time.Clock
 import kotlin.time.Duration
 
 /**
  * The shelf on web, which keeps nothing: a picked video is an object URL that does not
- * outlive the page, so the shelf is always empty and a tape exists only while it plays.
+ * outlive the page, so the shelf is always empty and the one tape in the deck lives here.
  */
+@SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
 @Inject
 internal class UnkeptTapeRepository : TapeRepository {
+  private val deck = MutableStateFlow<Tape?>(null)
+
   override val tapes: Flow<List<Tape>> = flowOf(emptyList())
+
+  override fun tape(id: TapeId): Flow<Tape?> = deck.map { tape -> tape?.takeIf { it.id == id } }
 
   override suspend fun add(
     video: VideoRef,
     duration: Duration,
-  ): Tape = newTape(video, duration, Clock.System)
+  ): Tape = newTape(video, duration, Clock.System).also { deck.value = it }
 
   override suspend fun rename(
     id: TapeId,
-    name: String,
-  ) = Unit
+    name: String?,
+  ) = change(id) { it.copy(name = name) }
+
+  override suspend fun setLook(
+    id: TapeId,
+    look: VhsLook,
+  ) = change(id) { it.copy(look = look) }
+
+  override suspend fun markPlayed(id: TapeId) =
+    change(id) { it.copy(lastPlayedAt = Clock.System.now(), ejectedRewound = false) }
+
+  override suspend fun markEjected(
+    id: TapeId,
+    rewound: Boolean,
+  ) = change(id) { it.copy(ejectedRewound = rewound) }
 
   override suspend fun remove(id: TapeId) = Unit
 
@@ -38,4 +61,9 @@ internal class UnkeptTapeRepository : TapeRepository {
   override suspend fun discard(tape: Tape) = Unit
 
   override suspend fun sweep() = Unit
+
+  private fun change(
+    id: TapeId,
+    transform: (Tape) -> Tape,
+  ) = deck.update { tape -> if (tape?.id == id) transform(tape) else tape }
 }

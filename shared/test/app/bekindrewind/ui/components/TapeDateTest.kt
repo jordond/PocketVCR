@@ -1,4 +1,4 @@
-package app.bekindrewind.feature.library.ui
+package app.bekindrewind.ui.components
 
 import app.bekindrewind.ui.theme.SleeveColor
 import kotlinx.datetime.DayOfWeek

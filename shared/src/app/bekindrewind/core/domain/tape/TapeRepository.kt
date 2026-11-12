@@ -1,5 +1,6 @@
 package app.bekindrewind.core.domain.tape
 
+import app.bekindrewind.core.domain.look.VhsLook
 import kotlinx.coroutines.flow.Flow
 import kotlin.time.Duration
 
@@ -8,14 +9,32 @@ interface TapeRepository {
   /** Every tape, the newest first, and every change to them. */
   val tapes: Flow<List<Tape>>
 
+  /** One tape, and every change to it, or null when it is not on the shelf. */
+  fun tape(id: TapeId): Flow<Tape?>
+
+  /** Returns the tape already on the shelf when [video] is one. */
   suspend fun add(
     video: VideoRef,
     duration: Duration,
   ): Tape
 
+  /** A null [name] puts the tape back to its date. */
   suspend fun rename(
     id: TapeId,
-    name: String,
+    name: String?,
+  )
+
+  suspend fun setLook(
+    id: TapeId,
+    look: VhsLook,
+  )
+
+  /** Stamps the tape as played now, and not rewound. */
+  suspend fun markPlayed(id: TapeId)
+
+  suspend fun markEjected(
+    id: TapeId,
+    rewound: Boolean,
   )
 
   suspend fun remove(id: TapeId)

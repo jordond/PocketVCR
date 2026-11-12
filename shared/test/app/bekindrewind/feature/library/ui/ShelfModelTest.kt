@@ -1,10 +1,15 @@
 package app.bekindrewind.feature.library.ui
 
 import androidx.compose.ui.unit.IntSize
+import app.bekindrewind.core.domain.export.ExportState
+import app.bekindrewind.core.domain.export.FakeExportSession
+import app.bekindrewind.core.domain.settings.FakeSettingsRepository
 import app.bekindrewind.core.domain.tape.FakeTapeRepository
+import app.bekindrewind.core.domain.tape.ShelfOrder
 import app.bekindrewind.core.domain.tape.TapeId
 import app.bekindrewind.core.domain.tape.VideoInfo
 import app.bekindrewind.core.domain.tape.VideoRef
+import app.bekindrewind.core.platform.files.FakeVideoAccess
 import app.bekindrewind.core.platform.media.BlankImageBitmap
 import app.bekindrewind.core.platform.media.FakeLabelPictures
 import app.bekindrewind.core.platform.media.FakeVideoProber
@@ -44,6 +49,9 @@ class ShelfModelTest {
   private val repository = FakeTapeRepository()
   private val prober = FakeVideoProber(Playable)
   private val labels = FakeLabelPictures()
+  private val exports = FakeExportSession()
+  private val access = FakeVideoAccess()
+  private val settings = FakeSettingsRepository()
 
   @BeforeTest
   fun setUp() = Dispatchers.setMain(dispatcher)
@@ -53,7 +61,10 @@ class ShelfModelTest {
 
   private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
 
-  private fun TestScope.model(): ShelfModel = ShelfModel(repository, prober, labels).also { runCurrent() }
+  private fun TestScope.model(): ShelfModel =
+    ShelfModel(repository, prober, labels, access, settings, exports).also {
+      runCurrent()
+    }
 
   private fun TestScope.eventsOf(model: ShelfModel): List<Event> {
     val events = mutableListOf<Event>()
@@ -118,6 +129,39 @@ class ShelfModelTest {
     }
 
   @Test
+  fun picture_thatCannotBeMade_isNotTriedAgainWhenTheShelfChanges() =
+    test {
+      val tape = repository.add(Video, Length)
+      model()
+
+      repository.rename(tape.id, "Holiday")
+      runCurrent()
+
+      assertEquals(listOf(tape.id), labels.made)
+    }
+
+  @Test
+  fun export_running_isShownOnTheShelf() =
+    test {
+      val tape = repository.add(Video, Length)
+      val model = model()
+
+      exports.current.value = ExportState.Running(tape.id, fraction = 0.25f, remaining = null)
+      runCurrent()
+
+      assertEquals(
+        0.25f,
+        model.state.value.export
+          ?.fraction,
+      )
+
+      exports.current.value = ExportState.Idle
+      runCurrent()
+
+      assertNull(model.state.value.export)
+    }
+
+  @Test
   fun shelf_thatLoadsAtOnce_neverShowsTheSpinner() =
     test {
       val model = model()
@@ -156,11 +200,11 @@ class ShelfModelTest {
       assertEquals(Video, tape.video)
       assertEquals(Length, tape.duration)
       assertNull(tape.name)
-      assertEquals(listOf<Event>(Event.Play(Video)), events)
+      assertEquals(listOf<Event>(Event.Play(tape.id)), events)
     }
 
   @Test
-  fun add_aVideoThatCannotBeRead_keepsItOffTheShelfAndStillOpensThePlayer() =
+  fun add_unreadableVideo_addsNoTapeAndSaysSo() =
     test {
       prober.outcome = ProbeOutcome.Unplayable(MediaError.Unreadable)
       val model = model()
@@ -173,7 +217,7 @@ class ShelfModelTest {
         model.state.value.tapes
           .isEmpty(),
       )
-      assertEquals(listOf<Event>(Event.Play(Video)), events)
+      assertEquals(listOf<Event>(Event.Unreadable), events)
     }
 
   @Test
@@ -187,8 +231,112 @@ class ShelfModelTest {
       model.play(tape.id)
       runCurrent()
 
-      assertEquals(listOf<Event>(Event.Play(Video)), events)
+      assertEquals(listOf<Event>(Event.Play(tape.id)), events)
       assertNull(model.state.value.actionsFor)
+    }
+
+  @Test
+  fun order_changed_isStoredAndResortsTheShelf() =
+    test {
+      val first = repository.add(Video, Length)
+      val second = repository.add(OtherVideo, Length)
+      repository.rename(first.id, "Alps")
+      val model = model()
+      assertEquals(
+        listOf(second.id, first.id),
+        model.state.value.tapes
+          .map { it.id },
+      )
+
+      model.setOrder(ShelfOrder.Name)
+      runCurrent()
+
+      assertEquals(ShelfOrder.Name, settings.settings.value.shelfOrder)
+      assertEquals(ShelfOrder.Name, model.state.value.order)
+      assertEquals(
+        listOf(first.id, second.id),
+        model.state.value.tapes
+          .map { it.id },
+      )
+    }
+
+  @Test
+  fun missing_tapeWhoseVideoIsGone_isMarked() =
+    test {
+      val gone = repository.add(Video, Length)
+      repository.add(OtherVideo, Length)
+      access.gone = setOf(Video)
+
+      val model = model()
+
+      assertEquals(setOf(gone.id), model.state.value.missing)
+    }
+
+  @Test
+  fun rename_doesNotAskAgainWhichVideosAreMissing() =
+    test {
+      val tape = repository.add(Video, Length)
+      val model = model()
+      val asks = access.asked.size
+
+      repository.rename(tape.id, "Holiday")
+      runCurrent()
+
+      assertEquals(
+        "Holiday",
+        model.state.value.tapes
+          .single()
+          .name,
+      )
+      assertEquals(asks, access.asked.size)
+    }
+
+  @Test
+  fun resume_asksAgainWhichVideosAreMissing() =
+    test {
+      val tape = repository.add(Video, Length)
+      val model = model()
+      assertTrue(
+        model.state.value.missing
+          .isEmpty(),
+      )
+      access.gone = setOf(Video)
+
+      model.resume()
+      runCurrent()
+
+      assertEquals(setOf(tape.id), model.state.value.missing)
+    }
+
+  @Test
+  fun play_missingTape_asksInsteadOfPlaying() =
+    test {
+      val tape = repository.add(Video, Length)
+      access.gone = setOf(Video)
+      val model = model()
+      val events = eventsOf(model)
+
+      model.play(tape.id)
+      runCurrent()
+
+      assertTrue(events.isEmpty())
+      assertEquals(tape, model.state.value.asking)
+    }
+
+  @Test
+  fun remove_missingTapeBeingAskedAbout_removesItAndStopsAsking() =
+    test {
+      val tape = repository.add(Video, Length)
+      access.gone = setOf(Video)
+      val model = model()
+      val events = eventsOf(model)
+      model.play(tape.id)
+
+      model.remove(tape.id)
+      runCurrent()
+
+      assertNull(model.state.value.asking)
+      assertEquals(listOf<Event>(Event.Removed(tape)), events)
     }
 
   @Test

@@ -5,16 +5,22 @@ import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
-import app.bekindrewind.core.domain.tape.VideoRef
+import app.bekindrewind.core.domain.tape.TapeId
 import app.bekindrewind.feature.deck.navigation.PlayerRoute
+import app.bekindrewind.feature.export.navigation.ExportRoute
 import app.bekindrewind.feature.gallery.navigation.KitGalleryRoute
+import app.bekindrewind.feature.library.navigation.LabelMakerRoute
 import app.bekindrewind.feature.settings.navigation.SettingsRoute
 
 @Stable
 interface AppNavigator {
   fun back()
 
-  fun toPlayer(video: VideoRef)
+  fun toPlayer(tape: TapeId)
+
+  fun toLabelMaker(tape: TapeId)
+
+  fun toExport(tape: TapeId)
 
   fun toKitGallery()
 
@@ -38,10 +44,14 @@ internal class DefaultAppNavigator(
   }
 
   /** Only one tape is in the deck at a time, so a player is never opened over a player. */
-  override fun toPlayer(video: VideoRef) {
+  override fun toPlayer(tape: TapeId) {
     if (backStack.lastOrNull() is PlayerRoute) return
-    backStack.add(PlayerRoute(video))
+    backStack.add(PlayerRoute(tape))
   }
+
+  override fun toLabelMaker(tape: TapeId) = push(LabelMakerRoute(tape))
+
+  override fun toExport(tape: TapeId) = push(ExportRoute(tape))
 
   override fun toKitGallery() = push(KitGalleryRoute)
 

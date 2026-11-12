@@ -1,13 +1,16 @@
 package app.bekindrewind.core.domain.look
 
 import androidx.compose.runtime.Immutable
+import kotlinx.serialization.Serializable
 
+@Serializable
 enum class TapeSpeed {
   SP,
   LP,
   EP,
 }
 
+@Serializable
 enum class PictureShape {
   /** The video's own shape, fitted inside the television with bars. */
   Original,
@@ -16,8 +19,16 @@ enum class PictureShape {
   FourByThree,
 }
 
+/** What the tape's sound is folded to: two channels, or the one a linear track holds. */
+@Serializable
+enum class TapeSound {
+  Stereo,
+  Mono,
+}
+
 /** How a tape looks, in playback and in an export alike. */
 @Immutable
+@Serializable
 data class VhsLook(
   /** From 0, a fresh tape, to 1, a worn one. */
   val wear: Float = DefaultWear,
@@ -27,6 +38,7 @@ data class VhsLook(
   val tracking: Float = CenteredTracking,
   val shape: PictureShape = PictureShape.Original,
   val seed: Int = DefaultSeed,
+  val sound: TapeSound = TapeSound.Stereo,
 ) {
   init {
     require(wear in 0f..1f) { "wear is $wear, outside 0 to 1" }

@@ -1,5 +1,6 @@
 package app.bekindrewind.feature.library.data
 
+import app.bekindrewind.core.domain.look.VhsLook
 import app.bekindrewind.core.domain.tape.Tape
 import app.bekindrewind.core.domain.tape.TapeId
 import app.bekindrewind.core.domain.tape.TapeRepository
@@ -22,22 +23,43 @@ internal class RoomTapeRepository(
 ) : TapeRepository {
   override val tapes: Flow<List<Tape>> = dao.observeAll().map { rows -> rows.mapNotNull { it.toTape() } }
 
+  override fun tape(id: TapeId): Flow<Tape?> = dao.observe(id.value).map { it?.toTape() }
+
   override suspend fun add(
     video: VideoRef,
     duration: Duration,
   ): Tape {
+    shelved(video)?.let { return it }
     access.keep(video)
     return newTape(video, duration, clock).also { dao.upsert(it.toEntity()) }
   }
 
   override suspend fun rename(
     id: TapeId,
-    name: String,
+    name: String?,
   ) = dao.rename(id.value, name)
+
+  override suspend fun setLook(
+    id: TapeId,
+    look: VhsLook,
+  ) = dao.setLook(id.value, look.toJson())
+
+  override suspend fun markPlayed(id: TapeId) = dao.markPlayed(id.value, clock.now().toEpochMilliseconds())
+
+  override suspend fun markEjected(
+    id: TapeId,
+    rewound: Boolean,
+  ) = dao.markEjected(id.value, rewound)
 
   override suspend fun remove(id: TapeId) = dao.delete(id.value)
 
-  override suspend fun restore(tape: Tape) = dao.upsert(tape.toEntity())
+  override suspend fun restore(tape: Tape) {
+    if (shelved(tape.video) == null) dao.upsert(tape.toEntity())
+  }
+
+  /** A kept copy is one pick's own, so it never matches. */
+  private suspend fun shelved(video: VideoRef): Tape? =
+    if (video is VideoRef.Kept) null else dao.findByVideo(video.toJson())?.toTape()
 
   override suspend fun discard(tape: Tape) {
     access.forget(tape.video)

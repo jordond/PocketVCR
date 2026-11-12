@@ -3,6 +3,7 @@ package app.bekindrewind.feature.deck.ui
 import app.bekindrewind.core.domain.deck.DeckButton
 import app.bekindrewind.core.domain.deck.Transport
 import app.bekindrewind.core.domain.look.PictureShape
+import app.bekindrewind.core.domain.look.TapeSound
 import app.bekindrewind.resources.Res
 import app.bekindrewind.resources.osd_eject
 import app.bekindrewind.resources.osd_fast_forward
@@ -12,6 +13,8 @@ import app.bekindrewind.resources.osd_rewind
 import app.bekindrewind.resources.osd_stop
 import app.bekindrewind.resources.picture_shape_4_3
 import app.bekindrewind.resources.picture_shape_original
+import app.bekindrewind.resources.picture_sound_mono
+import app.bekindrewind.resources.picture_sound_stereo
 import app.bekindrewind.ui.components.TransportButton
 import org.jetbrains.compose.resources.StringResource
 import kotlin.math.roundToInt
@@ -39,6 +42,13 @@ internal val PictureShape.label: StringResource
     when (this) {
       PictureShape.Original -> Res.string.picture_shape_original
       PictureShape.FourByThree -> Res.string.picture_shape_4_3
+    }
+
+internal val TapeSound.label: StringResource
+  get() =
+    when (this) {
+      TapeSound.Stereo -> Res.string.picture_sound_stereo
+      TapeSound.Mono -> Res.string.picture_sound_mono
     }
 
 /** The button that stays down while the deck is in this mode. Stop does not latch. */

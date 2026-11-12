@@ -9,6 +9,7 @@ import app.bekindrewind.core.domain.tape.Tape
 import app.bekindrewind.core.domain.tape.TapeId
 import app.bekindrewind.core.domain.tape.VideoRef
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asFlow
 import kotlin.time.Duration
 
@@ -44,25 +45,51 @@ class FakeVideoThumbnailer(
   }
 }
 
-/** Replays [script] for every export. */
+/** Replays [script] for every export, or follows [live] when a test sets it to step an export by hand. */
 class FakeTapeExporter(
   var script: List<ExportProgress> = emptyList(),
+  var estimate: Long? = null,
 ) : TapeExporter {
   data class Request(
     val video: VideoRef,
     val look: VhsLook,
     val quality: ExportQuality,
+    val text: OnScreenText,
+    val output: VideoRef,
+  )
+
+  data class EstimateRequest(
+    val video: VideoRef,
+    val look: VhsLook,
+    val quality: ExportQuality,
+    val text: OnScreenText,
   )
 
   val requests = mutableListOf<Request>()
+  val estimates = mutableListOf<EstimateRequest>()
+
+  /** When set, exports emit what a test sends to it instead of [script], and run until it cancels them. */
+  var live: MutableSharedFlow<ExportProgress>? = null
 
   override fun export(
     video: VideoRef,
     look: VhsLook,
     quality: ExportQuality,
+    text: OnScreenText,
+    output: VideoRef,
   ): Flow<ExportProgress> {
-    requests += Request(video, look, quality)
-    return script.asFlow()
+    requests += Request(video, look, quality, text, output)
+    return live ?: script.asFlow()
+  }
+
+  override suspend fun estimate(
+    video: VideoRef,
+    look: VhsLook,
+    quality: ExportQuality,
+    text: OnScreenText,
+  ): Long? {
+    estimates += EstimateRequest(video, look, quality, text)
+    return estimate
   }
 }
 

@@ -38,14 +38,16 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import app.bekindrewind.core.domain.deck.DeckButton
 import app.bekindrewind.core.domain.deck.Transport
 import app.bekindrewind.core.domain.look.PictureShape
+import app.bekindrewind.core.domain.look.TapeSound
 import app.bekindrewind.core.domain.look.TapeSpeed
-import app.bekindrewind.core.domain.tape.VideoRef
+import app.bekindrewind.core.domain.tape.TapeId
 import app.bekindrewind.core.platform.display.HideSystemBarsEffect
 import app.bekindrewind.core.platform.display.LockOrientationEffect
 import app.bekindrewind.core.platform.display.ScreenOrientation
 import app.bekindrewind.core.platform.media.PictureScale
 import app.bekindrewind.core.platform.media.TapePicture
 import app.bekindrewind.feature.deck.ui.components.PictureControlsSheet
+import app.bekindrewind.feature.deck.ui.components.PlayerHeader
 import app.bekindrewind.resources.Res
 import app.bekindrewind.resources.action_eject
 import app.bekindrewind.resources.action_exit_fullscreen
@@ -64,6 +66,7 @@ import app.bekindrewind.resources.player_untitled
 import app.bekindrewind.ui.components.BlueScreen
 import app.bekindrewind.ui.components.Deck
 import app.bekindrewind.ui.components.DeckTape
+import app.bekindrewind.ui.components.ExportTag
 import app.bekindrewind.ui.components.NoiseBarOverlay
 import app.bekindrewind.ui.components.NoiseBars
 import app.bekindrewind.ui.components.OsdOverlay
@@ -71,7 +74,9 @@ import app.bekindrewind.ui.components.Television
 import app.bekindrewind.ui.components.TelevisionArrangement
 import app.bekindrewind.ui.components.TransportBar
 import app.bekindrewind.ui.components.TransportBarArrangement
+import app.bekindrewind.ui.components.date
 import app.bekindrewind.ui.components.osd
+import app.bekindrewind.ui.components.toTapeDate
 import app.bekindrewind.ui.icons.Icons
 import app.bekindrewind.ui.kit.Button
 import app.bekindrewind.ui.kit.ButtonSize
@@ -93,22 +98,26 @@ import dev.stateholder.dispatcher.rememberRelay
 import dev.stateholder.extensions.HandleEvents
 import dev.stateholder.extensions.collectAsState
 import dev.zacsweers.metrox.viewmodel.metroViewModel
+import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration
 
 @Composable
 internal fun PlayerScreen(
-  video: VideoRef,
+  tape: TapeId,
   model: PlayerModel = metroViewModel(),
 ) {
   val navigator = LocalAppNavigator.current
   val state by model.collectAsState()
 
-  LaunchedEffect(model, video) { model.insert(video) }
+  LaunchedEffect(model, tape) { model.insert(tape) }
+  val zone = remember { TimeZone.currentSystemDefault() }
 
   HandleEvents(model) { event ->
     when (event) {
       PlayerModel.Event.Ejected -> navigator.back()
+      is PlayerModel.Event.OpenLabelMaker -> navigator.toLabelMaker(event.tape)
+      is PlayerModel.Event.OpenExport -> navigator.toExport(event.tape)
     }
   }
   LifecycleEventEffect(Lifecycle.Event.ON_STOP) { model.background() }
@@ -139,8 +148,12 @@ internal fun PlayerScreen(
         is PlayerAction.SetTapeSpeed -> model.setTapeSpeed(action.speed)
         is PlayerAction.SetTracking -> model.setTracking(action.tracking)
         is PlayerAction.SetShape -> model.setShape(action.shape)
+        is PlayerAction.SetSound -> model.setSound(action.sound)
         is PlayerAction.SetTvGlass -> model.setTvGlass(action.on)
         PlayerAction.ResetLook -> model.resetLook()
+        PlayerAction.Rename -> model.rename()
+        PlayerAction.Export -> model.export()
+        PlayerAction.ExportProgress -> model.exportProgress()
         PlayerAction.Eject -> model.eject()
         PlayerAction.Retry -> model.retry()
       }
@@ -155,6 +168,7 @@ internal fun PlayerScreen(
     tracking = state.look.tracking,
     trackingShown = state.trackingShown,
     shape = state.look.shape,
+    sound = state.look.sound,
     pictureControls = state.pictureControls,
     osdVisible = state.osdVisible,
     pending = state.pending,
@@ -165,7 +179,8 @@ internal fun PlayerScreen(
     pictureAspect = state.shownAspect,
     fullscreen = state.fullscreen,
     controlsVisible = state.controlsVisible,
-    tapeName = null,
+    tapeName = state.name ?: state.madeAt?.toTapeDate(zone)?.date(),
+    exportFraction = state.export?.fraction,
     picture = { modifier -> TapePicture(model.picture, state.shownAspect, modifier, PictureScale.Fit) },
     dispatcher = dispatcher,
   )
@@ -187,6 +202,7 @@ internal fun PlayerScreen(
   tracking: Float,
   trackingShown: Boolean,
   shape: PictureShape,
+  sound: TapeSound,
   pictureControls: Boolean,
   osdVisible: Boolean,
   pending: DeckButton?,
@@ -198,6 +214,7 @@ internal fun PlayerScreen(
   fullscreen: Boolean,
   controlsVisible: Boolean,
   tapeName: String?,
+  exportFraction: Float?,
   picture: @Composable (Modifier) -> Unit,
   dispatcher: Dispatcher<PlayerAction>,
   modifier: Modifier = Modifier,
@@ -223,6 +240,7 @@ internal fun PlayerScreen(
       pending = pending,
       rewindReminder = rewindReminder,
       loaded = loaded,
+      exportFraction = exportFraction,
     )
 
   // The picture is one node that moves between the layouts, so changing layout does not rebuild
@@ -245,6 +263,7 @@ internal fun PlayerScreen(
     tvGlass = tvGlass,
     tracking = tracking,
     shape = shape,
+    sound = sound,
     dispatcher = dispatcher,
   )
 
@@ -305,6 +324,7 @@ private data class Panel(
   val pending: DeckButton?,
   val rewindReminder: Boolean,
   val loaded: Boolean,
+  val exportFraction: Float?,
 )
 
 @Composable
@@ -324,7 +344,7 @@ private fun PortraitPlayer(
           .padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.md),
       verticalArrangement = Arrangement.spacedBy(Theme.spacing.md),
     ) {
-      Header(panel, dispatcher)
+      PlayerHeader(panel.name, panel.exportFraction, panel.loaded, dispatcher)
       PlayerTelevision(
         tube = tube,
         arrangement = TelevisionArrangement.Portrait,
@@ -373,7 +393,7 @@ private fun LandscapePlayer(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm, Alignment.CenterVertically),
       ) {
-        Header(panel, dispatcher)
+        PlayerHeader(panel.name, panel.exportFraction, panel.loaded, dispatcher)
         DeckAndControls(panel, compact = true, dispatcher = dispatcher)
       }
     }
@@ -495,38 +515,6 @@ private fun BoxScope.TubePicture(
 }
 
 @Composable
-private fun Header(
-  panel: Panel,
-  dispatcher: Dispatcher<PlayerAction>,
-) {
-  Row(
-    horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    Tag(Res.string.player_now_playing)
-    Text(
-      text = panel.name,
-      modifier = Modifier.weight(1f),
-      style = Theme.typography.title,
-      overflow = TextOverflow.Ellipsis,
-      maxLines = 1,
-    )
-    IconButton(
-      icon = Icons.Rename,
-      contentDescription = stringResource(Res.string.action_rename),
-      onClick = {},
-      enabled = false,
-    )
-    IconButton(
-      icon = Icons.PictureControls,
-      contentDescription = stringResource(Res.string.action_picture_controls),
-      onClick = dispatcher.rememberRelay(PlayerAction.PictureControls(true)),
-      enabled = panel.loaded,
-    )
-  }
-}
-
-@Composable
 private fun DeckAndControls(
   panel: Panel,
   compact: Boolean,
@@ -554,9 +542,9 @@ private fun DeckAndControls(
   )
   Button(
     text = Res.string.player_export,
-    onClick = {},
+    onClick = dispatcher.rememberRelay(PlayerAction.Export),
     size = if (compact) ButtonSize.Medium else ButtonSize.Large,
-    enabled = false,
+    enabled = panel.loaded,
     fullWidth = true,
   )
   Button(

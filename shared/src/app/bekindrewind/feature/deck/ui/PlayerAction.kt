@@ -2,6 +2,7 @@ package app.bekindrewind.feature.deck.ui
 
 import androidx.compose.runtime.Immutable
 import app.bekindrewind.core.domain.look.PictureShape
+import app.bekindrewind.core.domain.look.TapeSound
 import app.bekindrewind.core.domain.look.TapeSpeed
 import app.bekindrewind.ui.components.TransportButton
 
@@ -39,6 +40,10 @@ internal sealed interface PlayerAction {
     val tracking: Float,
   ) : PlayerAction
 
+  data class SetSound(
+    val sound: TapeSound,
+  ) : PlayerAction
+
   data class SetShape(
     val shape: PictureShape,
   ) : PlayerAction
@@ -48,6 +53,13 @@ internal sealed interface PlayerAction {
   ) : PlayerAction
 
   data object ResetLook : PlayerAction
+
+  data object Rename : PlayerAction
+
+  data object Export : PlayerAction
+
+  /** The tag that shows an export running, which may be of another tape. */
+  data object ExportProgress : PlayerAction
 
   data object Eject : PlayerAction
 

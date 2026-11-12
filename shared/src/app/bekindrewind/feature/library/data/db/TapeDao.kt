@@ -10,13 +10,37 @@ internal interface TapeDao {
   @Query("SELECT * FROM tape ORDER BY addedAt DESC")
   fun observeAll(): Flow<List<TapeEntity>>
 
+  @Query("SELECT * FROM tape WHERE id = :id")
+  fun observe(id: String): Flow<TapeEntity?>
+
+  @Query("SELECT * FROM tape WHERE video = :video LIMIT 1")
+  suspend fun findByVideo(video: String): TapeEntity?
+
   @Upsert
   suspend fun upsert(tape: TapeEntity)
 
   @Query("UPDATE tape SET name = :name WHERE id = :id")
   suspend fun rename(
     id: String,
-    name: String,
+    name: String?,
+  )
+
+  @Query("UPDATE tape SET look = :look WHERE id = :id")
+  suspend fun setLook(
+    id: String,
+    look: String,
+  )
+
+  @Query("UPDATE tape SET lastPlayedAt = :playedAt, ejectedRewound = 0 WHERE id = :id")
+  suspend fun markPlayed(
+    id: String,
+    playedAt: Long,
+  )
+
+  @Query("UPDATE tape SET ejectedRewound = :rewound WHERE id = :id")
+  suspend fun markEjected(
+    id: String,
+    rewound: Boolean,
   )
 
   @Query("DELETE FROM tape WHERE id = :id")

@@ -1,4 +1,4 @@
-package app.bekindrewind.feature.library.ui
+package app.bekindrewind.ui.components
 
 import androidx.compose.runtime.Composable
 import app.bekindrewind.resources.Res

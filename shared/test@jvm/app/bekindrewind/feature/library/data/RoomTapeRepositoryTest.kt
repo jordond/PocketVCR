@@ -2,6 +2,11 @@ package app.bekindrewind.feature.library.data
 
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.execSQL
+import app.bekindrewind.core.domain.look.PictureShape
+import app.bekindrewind.core.domain.look.TapeSpeed
+import app.bekindrewind.core.domain.look.VhsLook
+import app.bekindrewind.core.domain.tape.TapeId
 import app.bekindrewind.core.domain.tape.VideoRef
 import app.bekindrewind.core.platform.files.VideoAccess
 import app.bekindrewind.core.platform.media.FakeLabelPictures
@@ -9,10 +14,14 @@ import app.bekindrewind.feature.library.data.db.TapeDatabase
 import app.bekindrewind.feature.library.data.db.TapeEntity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import java.io.File
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -151,6 +160,153 @@ class RoomTapeRepositoryTest {
 
       assertEquals(listOf(good), repository.tapes.first())
     }
+
+  @Test
+  fun add_ofTheSameVideo_returnsTheTapeAlreadyOnTheShelf() =
+    runTest {
+      val first = repository.add(VideoRef.Uri("content://media/video/42"), Length)
+
+      val again = repository.add(VideoRef.Uri("content://media/video/42"), 5.minutes)
+
+      assertEquals(first, again)
+      assertEquals(listOf(first), repository.tapes.first())
+      assertEquals(1, kept.size)
+    }
+
+  @Test
+  fun add_ofAKeptVideo_neverMatches() =
+    runTest {
+      val first = repository.add(VideoRef.Kept("a.mp4"), Length)
+      val second = repository.add(VideoRef.Kept("a.mp4"), Length)
+
+      assertNotEquals(first.id, second.id)
+      assertEquals(2, repository.tapes.first().size)
+    }
+
+  @Test
+  fun setLook_thenTape_roundTripsTheLook() =
+    runTest {
+      val tape = repository.add(VideoRef.File("1"), Length)
+      val look =
+        VhsLook(wear = 0.8f, tapeSpeed = TapeSpeed.EP, tracking = -0.5f, shape = PictureShape.FourByThree, seed = 7)
+      assertNull(repository.tape(tape.id).first()?.look)
+
+      repository.setLook(tape.id, look)
+
+      assertEquals(look, repository.tape(tape.id).first()?.look)
+    }
+
+  @Test
+  fun tape_withALookThatCannotBeRead_hasNoLook() =
+    runTest {
+      database.tapes().upsert(entity("bad-json", look = "not json"))
+      database.tapes().upsert(entity("bad-range", look = """{"wear":2.0}"""))
+
+      assertNull(repository.tape(TapeId("bad-json")).first()?.look)
+      assertNull(repository.tape(TapeId("bad-range")).first()?.look)
+      assertEquals(2, repository.tapes.first().size)
+    }
+
+  @Test
+  fun tape_ofAnIdNotOnTheShelf_isNull() =
+    runTest {
+      assertNull(repository.tape(TapeId("missing")).first())
+    }
+
+  @Test
+  fun markPlayed_stampsTheTimeAndClearsRewound() =
+    runTest {
+      val tape = repository.add(VideoRef.File("1"), Length)
+      assertNull(tape.lastPlayedAt)
+      assertTrue(tape.ejectedRewound)
+
+      repository.markPlayed(tape.id)
+
+      val played = repository.tape(tape.id).first()!!
+      assertEquals(Start + 1.seconds, played.lastPlayedAt)
+      assertFalse(played.ejectedRewound)
+    }
+
+  @Test
+  fun markEjected_setsWhetherTheTapeWasRewound() =
+    runTest {
+      val tape = repository.add(VideoRef.File("1"), Length)
+      repository.markPlayed(tape.id)
+
+      repository.markEjected(tape.id, rewound = true)
+
+      assertTrue(repository.tape(tape.id).first()!!.ejectedRewound)
+    }
+
+  @Test
+  fun rename_toNull_putsTheTapeBackToItsDate() =
+    runTest {
+      val tape = repository.add(VideoRef.File("1"), Length)
+      repository.rename(tape.id, "Wedding")
+
+      repository.rename(tape.id, null)
+
+      assertNull(repository.tape(tape.id).first()!!.name)
+    }
+
+  @Test
+  fun restore_ofATapeWhoseVideoIsAlreadyOnTheShelf_doesNothing() =
+    runTest {
+      val onShelf = repository.add(VideoRef.File("1"), Length)
+
+      repository.restore(onShelf.copy(id = TapeId("other"), name = "Other"))
+
+      assertEquals(listOf(onShelf), repository.tapes.first())
+    }
+
+  @Test
+  fun database_openedFromVersionOne_keepsItsTapesAtVersionTwo() =
+    runTest {
+      val file = File.createTempFile("tapes", ".db")
+      val video = """{"type":"app.bekindrewind.core.domain.tape.VideoRef.File","path":"/old.mp4"}"""
+      val connection = BundledSQLiteDriver().open(file.absolutePath)
+      try {
+        connection.execSQL(
+          "CREATE TABLE IF NOT EXISTS `tape` (`id` TEXT NOT NULL, `name` TEXT, `video` TEXT NOT NULL, " +
+            "`durationMillis` INTEGER NOT NULL, `addedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        )
+        connection.execSQL("INSERT INTO tape VALUES ('old', 'Old', '$video', 1000, 5)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
+        connection.execSQL(
+          "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'f753d20fe1fdb804dc204c8d7539acf7')",
+        )
+        connection.execSQL("PRAGMA user_version = 1")
+      } finally {
+        connection.close()
+      }
+      val migrated =
+        Room
+          .databaseBuilder<TapeDatabase>(name = file.absolutePath)
+          .setDriver(BundledSQLiteDriver())
+          .build()
+
+      val tapes = RoomTapeRepository(migrated.tapes(), access, labels, SteppingClock()).tapes.first()
+      migrated.close()
+      file.delete()
+
+      assertEquals(listOf(TapeId("old")), tapes.map { it.id })
+      assertEquals("Old", tapes.single().name)
+      assertNull(tapes.single().look)
+      assertNull(tapes.single().lastPlayedAt)
+      assertTrue(tapes.single().ejectedRewound)
+    }
+
+  private fun entity(
+    id: String,
+    look: String?,
+  ) = TapeEntity(
+    id = id,
+    name = null,
+    video = """{"type":"app.bekindrewind.core.domain.tape.VideoRef.File","path":"$id"}""",
+    durationMillis = 0,
+    addedAt = 0,
+    look = look,
+  )
 
   @Test
   fun discard_forgetsTheTapesVideo() =

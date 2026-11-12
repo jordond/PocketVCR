@@ -4,11 +4,12 @@ import androidx.compose.runtime.Immutable
 import app.bekindrewind.core.domain.deck.DeckSettings
 import app.bekindrewind.core.domain.look.TapeSpeed
 import app.bekindrewind.core.domain.look.VhsLook
+import app.bekindrewind.core.domain.tape.ShelfOrder
 import kotlinx.serialization.Serializable
 
 /**
- * What the user has set for the whole app: the two deck switches and the three defaults a
- * new tape starts with. Every property has a default, so a stored value written before a
+ * What the user has set for the whole app: the two deck switches, the three defaults a
+ * new tape starts with and how the shelf is sorted. Every property has a default, so a stored value written before a
  * property existed still reads.
  */
 @Immutable
@@ -20,6 +21,7 @@ data class AppSettings(
   /** From 0, a fresh tape, to 1, a worn one. */
   val wear: Float = VhsLook.DefaultWear,
   val tvGlass: Boolean = true,
+  val shelfOrder: ShelfOrder = ShelfOrder.RecentlyPlayed,
 ) {
   val deck: DeckSettings
     get() = DeckSettings(autoPlay = autoPlay, autoRewind = autoRewind)

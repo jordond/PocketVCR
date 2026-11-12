@@ -1,5 +1,6 @@
 package app.bekindrewind.core.domain.tape
 
+import app.bekindrewind.core.domain.look.VhsLook
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -27,10 +28,13 @@ class FakeTapeRepository(
       tapes.sortedByDescending { it.addedAt }
     }
 
+  override fun tape(id: TapeId): Flow<Tape?> = stored.map { tapes -> tapes.firstOrNull { it.id == id } }
+
   override suspend fun add(
     video: VideoRef,
     duration: Duration,
   ): Tape {
+    if (video !is VideoRef.Kept) stored.value.firstOrNull { it.video == video }?.let { return it }
     val tape =
       Tape(
         TapeId("tape-$added"),
@@ -47,12 +51,41 @@ class FakeTapeRepository(
 
   override suspend fun rename(
     id: TapeId,
-    name: String,
-  ) = stored.update { tapes -> tapes.map { if (it.id == id) it.copy(name = name) else it } }
+    name: String?,
+  ) {
+    renameFailure?.let { throw it }
+    change(id) { it.copy(name = name) }
+  }
+
+  /** When set, [rename] fails with it. */
+  var renameFailure: Throwable? = null
+
+  override suspend fun setLook(
+    id: TapeId,
+    look: VhsLook,
+  ) = change(id) { it.copy(look = look) }
+
+  /** The time [markPlayed] stamps. */
+  var now: Instant = start
+
+  override suspend fun markPlayed(id: TapeId) = change(id) { it.copy(lastPlayedAt = now, ejectedRewound = false) }
+
+  override suspend fun markEjected(
+    id: TapeId,
+    rewound: Boolean,
+  ) = change(id) { it.copy(ejectedRewound = rewound) }
+
+  private fun change(
+    id: TapeId,
+    transform: (Tape) -> Tape,
+  ) = stored.update { tapes -> tapes.map { if (it.id == id) transform(it) else it } }
 
   override suspend fun remove(id: TapeId) = stored.update { tapes -> tapes.filterNot { it.id == id } }
 
-  override suspend fun restore(tape: Tape) = stored.update { it + tape }
+  override suspend fun restore(tape: Tape) =
+    stored.update { tapes ->
+      if (tape.video !is VideoRef.Kept && tapes.any { it.video == tape.video }) tapes else tapes + tape
+    }
 
   val discarded = mutableListOf<Tape>()
   var sweeps = 0
