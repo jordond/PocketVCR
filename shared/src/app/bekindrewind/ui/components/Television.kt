@@ -36,8 +36,10 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.util.lerp
 import app.bekindrewind.resources.Res
@@ -72,7 +74,8 @@ enum class TelevisionArrangement {
  * picture and never clip it.
  *
  * In [TelevisionArrangement.Portrait] the television takes its height from its width. In
- * [TelevisionArrangement.Landscape] it takes its width from its height.
+ * [TelevisionArrangement.Landscape] it takes its width from its height, and is shorter than the
+ * space it is given where that width would not fit.
  */
 @Composable
 fun Television(
@@ -111,8 +114,10 @@ fun Television(
       }
     }
     TelevisionArrangement.Landscape -> {
+      val frame = (Theme.borders.bold + Theme.spacing.sm) * 2
+      val beside = Theme.spacing.sm + Theme.sizes.televisionStripWide
       Row(
-        modifier = modifier.then(body),
+        modifier = modifier.landscapeTelevision(frame, beside).then(body),
         horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
       ) {
         Screen(
@@ -277,6 +282,26 @@ private fun ControlStrip(on: Boolean) {
     Knob()
   }
 }
+
+/**
+ * Sizes a television on its side so that its 4:3 screen, the [frame] around it and what sits
+ * [beside] the screen all fit: it is as tall as it is allowed, and shorter where that would make it
+ * too wide.
+ */
+private fun Modifier.landscapeTelevision(
+  frame: Dp,
+  beside: Dp,
+): Modifier =
+  layout { measurable, constraints ->
+    val framePx = frame.roundToPx()
+    val fixedWidth = framePx + beside.roundToPx()
+    val tallest = constraints.maxHeight
+    val widest = ((constraints.maxWidth - fixedWidth) / ScreenAspectRatio).toInt() + framePx
+    val height = minOf(tallest, widest).coerceAtLeast(framePx)
+    val width = ((height - framePx) * ScreenAspectRatio).toInt() + fixedWidth
+    val placeable = measurable.measure(Constraints.fixed(width, height))
+    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+  }
 
 @Composable
 private fun ControlColumn(on: Boolean) {

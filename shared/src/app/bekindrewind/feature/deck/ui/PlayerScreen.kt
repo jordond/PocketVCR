@@ -162,7 +162,7 @@ internal fun PlayerScreen(
     fullscreen = state.fullscreen,
     controlsVisible = state.controlsVisible,
     tapeName = null,
-    picture = { modifier -> TapePicture(model.picture, modifier, PictureScale.Fit) },
+    picture = { modifier -> TapePicture(model.picture, state.shownAspect, modifier, PictureScale.Fit) },
     dispatcher = dispatcher,
   )
 }

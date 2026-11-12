@@ -15,6 +15,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import app.bekindrewind.ui.theme.LocalContentColor
 import app.bekindrewind.ui.theme.Motion
 import app.bekindrewind.ui.theme.Theme
@@ -25,11 +26,16 @@ import com.composeunstyled.SheetDetent
 import com.composeunstyled.UnstyledModalBottomSheet
 import com.composeunstyled.rememberModalBottomSheetState
 
+/**
+ * A sheet over the lower part of the screen. Without a [scrim] what is behind it keeps its own
+ * colours, and a touch outside the sheet still dismisses it.
+ */
 @Composable
 fun Sheet(
   visible: Boolean,
   onDismiss: () -> Unit,
   modifier: Modifier = Modifier,
+  scrim: Boolean = true,
   content: @Composable ColumnScope.() -> Unit,
 ) {
   val state =
@@ -49,7 +55,7 @@ fun Sheet(
     onDismiss = onDismiss,
     overlay = {
       Scrim(
-        scrimColor = colors.scrim,
+        scrimColor = if (scrim) colors.scrim else Color.Transparent,
         enter = ScrimDefaults.enter,
         exit = ScrimDefaults.exit,
       )

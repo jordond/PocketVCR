@@ -2,6 +2,7 @@ package app.bekindrewind.feature.deck.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
@@ -37,8 +38,8 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * How the tape looks (screens.md section 7). It covers the lower part of the player, so each
- * change shows on the television above it as it is made.
+ * How the tape looks (screens.md section 7). It covers less than the lower half of the player and
+ * does not dim it, so each change shows on the television above it as it is made.
  */
 @Composable
 internal fun PictureControlsSheet(
@@ -55,8 +56,9 @@ internal fun PictureControlsSheet(
     visible = visible,
     onDismiss = dispatcher.rememberRelay(PlayerAction.PictureControls(false)),
     modifier = modifier,
+    scrim = false,
   ) {
-    Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.md)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
       Text(Res.string.picture_title, style = Theme.typography.title)
       Control(Res.string.picture_tracking) {
         Slider(
@@ -97,37 +99,44 @@ internal fun PictureControlsSheet(
           label = { stringResource(it.label) },
         )
       }
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Text(Res.string.picture_tv_glass, style = Theme.typography.label)
-        Switch(
-          checked = tvGlass,
-          onCheckedChange = { dispatcher(PlayerAction.SetTvGlass(it)) },
-          contentDescription = stringResource(Res.string.picture_tv_glass),
-        )
+      Control(Res.string.picture_tv_glass) {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Switch(
+            checked = tvGlass,
+            onCheckedChange = { dispatcher(PlayerAction.SetTvGlass(it)) },
+            contentDescription = stringResource(Res.string.picture_tv_glass),
+          )
+          Button(
+            text = Res.string.picture_reset,
+            onClick = dispatcher.rememberRelay(PlayerAction.ResetLook),
+            variant = ButtonVariant.Outline,
+            size = ButtonSize.Small,
+          )
+        }
       }
-      Button(
-        text = Res.string.picture_reset,
-        onClick = dispatcher.rememberRelay(PlayerAction.ResetLook),
-        variant = ButtonVariant.Outline,
-        size = ButtonSize.Small,
-      )
     }
   }
 }
 
 private val TrackingRange = -1f..1f
 
+/** The label takes this share of a row and its control the rest, so the sheet stays short. */
+private const val LabelShare = 0.3f
+
 @Composable
 private fun Control(
   label: StringResource,
-  content: @Composable () -> Unit,
+  content: @Composable ColumnScope.() -> Unit,
 ) {
-  Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs)) {
-    Text(label, style = Theme.typography.label)
-    content()
+  Row(
+    horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Text(label, modifier = Modifier.weight(LabelShare), style = Theme.typography.label)
+    Column(Modifier.weight(1f - LabelShare), content = content)
   }
 }
