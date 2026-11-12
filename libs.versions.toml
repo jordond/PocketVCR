@@ -13,6 +13,7 @@ compose-unstyled = "2.10.2"
 filmstrip = "0.1.0-local1"
 filekit = "0.17.0"
 stateholder = "3.1.0"
+metro = "1.4.5"
 
 [libraries]
 logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "logback" }
@@ -46,3 +47,6 @@ stateholder-core = { module = "dev.jordond.stateholder:core", version.ref = "sta
 stateholder-dispatcher-compose = { module = "dev.jordond.stateholder:dispatcher-compose", version.ref = "stateholder" }
 stateholder-extensions-compose = { module = "dev.jordond.stateholder:extensions-compose", version.ref = "stateholder" }
 stateholder-extensions-viewmodel = { module = "dev.jordond.stateholder:extensions-viewmodel", version.ref = "stateholder" }
+metro-runtime = { module = "dev.zacsweers.metro:runtime", version.ref = "metro" }
+metrox-viewmodel = { module = "dev.zacsweers.metro:metrox-viewmodel", version.ref = "metro" }
+metrox-viewmodel-compose = { module = "dev.zacsweers.metro:metrox-viewmodel-compose", version.ref = "metro" }

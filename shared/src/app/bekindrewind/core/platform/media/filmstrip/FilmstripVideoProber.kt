@@ -1,6 +1,7 @@
 package app.bekindrewind.core.platform.media.filmstrip
 
 import androidx.compose.ui.unit.IntSize
+import app.bekindrewind.core.di.AppScope
 import app.bekindrewind.core.domain.tape.VideoInfo
 import app.bekindrewind.core.domain.tape.VideoRef
 import app.bekindrewind.core.platform.media.MediaError
@@ -8,7 +9,11 @@ import app.bekindrewind.core.platform.media.ProbeOutcome
 import app.bekindrewind.core.platform.media.VideoProber
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.media.ProbeResult
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.Inject
 
+@ContributesBinding(AppScope::class)
+@Inject
 internal class FilmstripVideoProber(
   private val filmstrip: Filmstrip,
 ) : VideoProber {

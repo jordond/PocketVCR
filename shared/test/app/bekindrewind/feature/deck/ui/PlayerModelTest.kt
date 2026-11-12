@@ -57,7 +57,10 @@ class PlayerModelTest {
   private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
 
   private fun TestScope.model(): PlayerModel =
-    PlayerModel(Video, prober, { DeckSession(deck, player) }, { settings }).also { runCurrent() }
+    PlayerModel(prober, { DeckSession(deck, player) }, { settings }).also {
+      it.insert(Video)
+      runCurrent()
+    }
 
   private fun TestScope.become(
     transport: Transport,

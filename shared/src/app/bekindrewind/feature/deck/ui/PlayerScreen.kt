@@ -21,6 +21,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
@@ -37,6 +38,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import app.bekindrewind.core.domain.deck.DeckButton
 import app.bekindrewind.core.domain.deck.Transport
 import app.bekindrewind.core.domain.look.TapeSpeed
+import app.bekindrewind.core.domain.tape.VideoRef
 import app.bekindrewind.core.platform.display.LockOrientationEffect
 import app.bekindrewind.core.platform.display.ScreenOrientation
 import app.bekindrewind.core.platform.media.PictureScale
@@ -81,15 +83,19 @@ import dev.stateholder.dispatcher.rememberDispatcher
 import dev.stateholder.dispatcher.rememberRelay
 import dev.stateholder.extensions.HandleEvents
 import dev.stateholder.extensions.collectAsState
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration
 
 @Composable
 internal fun PlayerScreen(
-  model: PlayerModel,
+  video: VideoRef,
   onEjected: () -> Unit,
+  model: PlayerModel = metroViewModel(),
 ) {
   val state by model.collectAsState()
+
+  LaunchedEffect(model, video) { model.insert(video) }
 
   HandleEvents(model) { event ->
     when (event) {

@@ -38,6 +38,9 @@ dependencies:
   - $libs.stateholder.dispatcher.compose
   - $libs.stateholder.extensions.compose
   - $libs.stateholder.extensions.viewmodel
+  - $libs.metro.runtime
+  - $libs.metrox.viewmodel
+  - $libs.metrox.viewmodel.compose
 
 test-dependencies:
   - $libs.kotlinx.coroutines.test
@@ -48,6 +51,10 @@ dependencies@android:
   - $compose.uiTooling
 
 settings:
+  kotlin:
+    compilerPlugins:
+      - id: dev.zacsweers.metro.compiler
+        dependency: dev.zacsweers.metro:compiler:1.4.5
   compose:
     enabled: true
     resources:

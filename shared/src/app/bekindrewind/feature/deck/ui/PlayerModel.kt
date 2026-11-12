@@ -1,7 +1,9 @@
 package app.bekindrewind.feature.deck.ui
 
 import androidx.compose.runtime.Immutable
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.bekindrewind.core.di.AppScope
 import app.bekindrewind.core.domain.deck.DeckButton
 import app.bekindrewind.core.domain.deck.DeckEvent
 import app.bekindrewind.core.domain.deck.DeckSessionFactory
@@ -17,6 +19,10 @@ import app.bekindrewind.core.platform.media.TapePlayer
 import app.bekindrewind.core.platform.media.VideoProber
 import app.bekindrewind.ui.components.TransportButton
 import dev.stateholder.extensions.viewmodel.UiStateViewModel
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.binding
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -27,19 +33,22 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * Plays one video on the deck. It owns the deck session, so the player outlives recomposition and
+ * Plays one video on the deck, the one given to [insert]. It owns the deck session, so the player outlives recomposition and
  * a configuration change, and it only ever drives the deck: the player is handed to the screen
  * for its picture and nothing else.
  */
+@Inject
+@ContributesIntoMap(AppScope::class, binding<ViewModel>())
+@ViewModelKey
 internal class PlayerModel(
-  private val video: VideoRef,
   private val prober: VideoProber,
   sessions: DeckSessionFactory,
-  private val settings: () -> DeckSettings = { DeckSettings() },
-  private val look: VhsLook = VhsLook(),
-) : UiStateViewModel<PlayerModel.State, PlayerModel.Event>(State(tapeSpeed = look.tapeSpeed)) {
+  private val settings: () -> DeckSettings,
+) : UiStateViewModel<PlayerModel.State, PlayerModel.Event>(State()) {
   private val session = sessions.open(viewModelScope)
   private val deck = session.deck
+  private val look = VhsLook()
+  private var video: VideoRef? = null
   private var osdTimer: Job? = null
   private var controlsTimer: Job? = null
   private var backgroundTimer: Job? = null
@@ -71,7 +80,13 @@ internal class PlayerModel(
         if (event is DeckEvent.Failed) updateState { it.copy(failed = true) }
       }
     }
-    load()
+  }
+
+  /** Puts [video] in the deck. The screen asks again each time it returns, and only the first counts. */
+  fun insert(video: VideoRef) {
+    if (this.video != null) return
+    this.video = video
+    load(video)
   }
 
   fun press(button: TransportButton) {
@@ -113,7 +128,8 @@ internal class PlayerModel(
 
   fun retry() {
     updateState { it.copy(failed = false) }
-    if (deck.state.value.transport == Transport.Empty) load() else deck.play()
+    val video = video ?: return
+    if (deck.state.value.transport == Transport.Empty) load(video) else deck.play()
   }
 
   fun fullscreen(on: Boolean) {
@@ -171,7 +187,7 @@ internal class PlayerModel(
     close()
   }
 
-  private fun load() {
+  private fun load(video: VideoRef) {
     viewModelScope.launch {
       val info = (prober.probe(video) as? ProbeOutcome.Playable)?.info
       info?.aspectRatio?.let { ratio -> updateState { it.copy(pictureAspect = ratio) } }

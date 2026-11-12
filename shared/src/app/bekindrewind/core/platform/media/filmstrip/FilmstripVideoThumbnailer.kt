@@ -1,5 +1,6 @@
 package app.bekindrewind.core.platform.media.filmstrip
 
+import app.bekindrewind.core.di.AppScope
 import app.bekindrewind.core.domain.tape.VideoRef
 import app.bekindrewind.core.platform.media.MediaError
 import app.bekindrewind.core.platform.media.Thumbnail
@@ -9,10 +10,14 @@ import dev.jordond.filmstrip.compose.toImageBitmap
 import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.still.FrameRenderer
 import dev.jordond.filmstrip.still.frame
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.Inject
 import kotlin.time.Duration
 
 private const val Undrawable = "the frame could not be drawn"
 
+@ContributesBinding(AppScope::class)
+@Inject
 internal class FilmstripVideoThumbnailer(
   private val frames: FrameRenderer,
 ) : VideoThumbnailer {

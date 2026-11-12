@@ -1,5 +1,6 @@
 package app.bekindrewind.core.platform.media.filmstrip
 
+import app.bekindrewind.core.di.AppScope
 import app.bekindrewind.core.domain.look.VhsLook
 import app.bekindrewind.core.domain.tape.VideoRef
 import app.bekindrewind.core.platform.media.ExportProgress
@@ -13,6 +14,8 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.media.MediaSink
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
@@ -21,6 +24,8 @@ import kotlinx.coroutines.sync.Mutex
 
 private const val UnnamedOutput = "the export has no output file"
 
+@ContributesBinding(AppScope::class)
+@Inject
 internal class FilmstripTapeExporter(
   private val filmstrip: Filmstrip,
   private val compositions: CompositionFactory,

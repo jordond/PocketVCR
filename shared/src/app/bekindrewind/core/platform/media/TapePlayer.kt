@@ -3,6 +3,7 @@ package app.bekindrewind.core.platform.media
 import androidx.compose.runtime.Immutable
 import app.bekindrewind.core.domain.look.VhsLook
 import app.bekindrewind.core.domain.tape.VideoRef
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.time.Duration
@@ -95,4 +96,9 @@ interface TapePlayer : AutoCloseable {
 
   /** Lets go of the loaded video. Another can be loaded afterwards. */
   fun unload()
+}
+
+fun interface TapePlayerFactory {
+  /** A new player whose work runs in [scope]. Whoever asked for it closes it. */
+  fun create(scope: CoroutineScope): TapePlayer
 }
