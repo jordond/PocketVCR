@@ -117,7 +117,9 @@ internal class FilmstripTapePlayer(
     mutablePlayer.value?.endShuttle()
   }
 
-  override fun close() {
+  override fun close() = unload()
+
+  override fun unload() {
     relay?.cancel()
     relay = null
     loaded = null

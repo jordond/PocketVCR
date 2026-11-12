@@ -92,4 +92,7 @@ interface TapePlayer : AutoCloseable {
 
   /** Leaves picture search for whichever of play and pause it was entered from. */
   fun endShuttle()
+
+  /** Lets go of the loaded video. Another can be loaded afterwards. */
+  fun unload()
 }

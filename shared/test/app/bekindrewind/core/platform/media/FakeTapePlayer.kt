@@ -29,6 +29,8 @@ class FakeTapePlayer(
     private set
   var closed = false
     private set
+  val seeks = mutableListOf<Duration>()
+  val steps = mutableListOf<Int>()
 
   val positionNow: Duration
     get() = mutablePosition.value
@@ -63,11 +65,15 @@ class FakeTapePlayer(
   override fun pause() = mutableState.update { it.copy(playing = false, shuttleRate = null) }
 
   override fun seekTo(position: Duration) {
+    seeks += position
     mutablePosition.value = position
     mutableEvents.tryEmit(TapePlayerEvent.SeekCompleted(position))
   }
 
-  override fun stepFrames(frames: Int) = mutableState.update { it.copy(playing = false, shuttleRate = null) }
+  override fun stepFrames(frames: Int) {
+    steps += frames
+    mutableState.update { it.copy(playing = false, shuttleRate = null) }
+  }
 
   override fun beginShuttle(rate: Float) {
     if (!supportsShuttle) return
@@ -82,9 +88,14 @@ class FakeTapePlayer(
       if (it.shuttleRate == null) it else it.copy(playing = playingBeforeShuttle, shuttleRate = null)
     }
 
+  override fun unload() {
+    video = null
+    mutableState.value = TapePlayerState()
+  }
+
   override fun close() {
     closed = true
-    mutableState.value = TapePlayerState()
+    unload()
   }
 
   fun moveTo(position: Duration) {
