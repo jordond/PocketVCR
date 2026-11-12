@@ -19,20 +19,21 @@ internal interface TapeDao {
   @Upsert
   suspend fun upsert(tape: TapeEntity)
 
-  @Query("UPDATE tape SET name = :name WHERE id = :id")
-  suspend fun rename(
+  @Query("UPDATE tape SET name = :name, sleeve = :sleeve WHERE id = :id")
+  suspend fun relabel(
     id: String,
     name: String?,
+    sleeve: String,
+  )
+
+  @Query("UPDATE tape SET recordedAt = :recordedAt WHERE id = :id")
+  suspend fun setRecordedAt(
+    id: String,
+    recordedAt: Long,
   )
 
   @Query("SELECT COUNT(*) FROM tape")
   suspend fun count(): Int
-
-  @Query("UPDATE tape SET sleeve = :sleeve WHERE id = :id")
-  suspend fun setSleeve(
-    id: String,
-    sleeve: String,
-  )
 
   @Query("UPDATE tape SET look = :look WHERE id = :id")
   suspend fun setLook(

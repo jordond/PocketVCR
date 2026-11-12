@@ -52,21 +52,27 @@ class FakeTapeRepository(
     return tape
   }
 
-  override suspend fun rename(
+  suspend fun rename(
     id: TapeId,
     name: String?,
+  ) = change(id) { it.copy(name = name) }
+
+  override suspend fun relabel(
+    id: TapeId,
+    name: String?,
+    sleeve: Sleeve,
   ) {
-    renameFailure?.let { throw it }
-    change(id) { it.copy(name = name) }
+    relabelFailure?.let { throw it }
+    change(id) { it.copy(name = name, sleeve = sleeve) }
   }
 
-  /** When set, [rename] fails with it. */
-  var renameFailure: Throwable? = null
+  /** When set, [relabel] fails with it. */
+  var relabelFailure: Throwable? = null
 
-  override suspend fun setSleeve(
+  override suspend fun setRecordedAt(
     id: TapeId,
-    sleeve: Sleeve,
-  ) = change(id) { it.copy(sleeve = sleeve) }
+    recordedAt: Instant,
+  ) = change(id) { it.copy(recordedAt = recordedAt) }
 
   override suspend fun setLook(
     id: TapeId,

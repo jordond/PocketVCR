@@ -15,6 +15,7 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
@@ -102,11 +103,16 @@ internal fun LabelMakerScreen(
       }
     }
 
+  val density = LocalDensity.current
+  val ime = WindowInsets.ime
+  val keyboardOpen by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
+
   SnackbarProvider(modifier = Modifier.fillMaxSize(), state = snackbars) {
     LabelMakerScreen(
       tape = state.tape,
       name = state.name,
       sleeve = state.sleeve,
+      keyboardOpen = keyboardOpen,
       canSave = state.changed && !state.saving,
       canUseTheDate = state.loaded && !state.saving,
       dispatcher = dispatcher,
@@ -124,13 +130,13 @@ internal fun LabelMakerScreen(
   tape: Tape?,
   name: String,
   sleeve: Sleeve,
+  keyboardOpen: Boolean,
   canSave: Boolean,
   canUseTheDate: Boolean,
   dispatcher: Dispatcher<LabelMakerAction>,
   modifier: Modifier = Modifier,
 ) {
   val zone = remember { TimeZone.currentSystemDefault() }
-  val keyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
   Ground(Ground.Night, modifier = modifier.fillMaxSize()) {
     Column(
       modifier =

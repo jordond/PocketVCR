@@ -117,13 +117,13 @@ class RoomTapeRepositoryTest {
     }
 
   @Test
-  fun rename_changesTheNameAndNothingElse() =
+  fun relabel_changesTheNameAndTheSleeveAndNothingElse() =
     runTest {
       val tape = repository.add(VideoRef.File("1"), Length)
 
-      repository.rename(tape.id, "Wedding")
+      repository.relabel(tape.id, "Wedding", Sleeve.InkSoft)
 
-      assertEquals(listOf(tape.copy(name = "Wedding")), repository.tapes.first())
+      assertEquals(listOf(tape.copy(name = "Wedding", sleeve = Sleeve.InkSoft)), repository.tapes.first())
     }
 
   @Test
@@ -142,7 +142,7 @@ class RoomTapeRepositoryTest {
     runTest {
       val older = repository.add(VideoRef.File("1"), Length)
       val newer = repository.add(VideoRef.File("2"), Length)
-      repository.rename(older.id, "Wedding")
+      repository.relabel(older.id, "Wedding", older.sleeve)
       val named = older.copy(name = "Wedding")
       repository.remove(older.id)
 
@@ -240,12 +240,12 @@ class RoomTapeRepositoryTest {
     }
 
   @Test
-  fun rename_toNull_putsTheTapeBackToItsDate() =
+  fun relabel_withNullName_putsTheTapeBackToItsDate() =
     runTest {
       val tape = repository.add(VideoRef.File("1"), Length)
-      repository.rename(tape.id, "Wedding")
+      repository.relabel(tape.id, "Wedding", tape.sleeve)
 
-      repository.rename(tape.id, null)
+      repository.relabel(tape.id, null, tape.sleeve)
 
       assertNull(repository.tape(tape.id).first()!!.name)
     }
@@ -317,12 +317,25 @@ class RoomTapeRepositoryTest {
     }
 
   @Test
-  fun setSleeve_changesThatTapesSleeve() =
+  fun setRecordedAt_storesItForThatTapeOnly() =
+    runTest {
+      val tape = repository.add(VideoRef.File("1"), Length)
+      val other = repository.add(VideoRef.File("2"), Length)
+      val recorded = Instant.fromEpochMilliseconds(1_600_000_000_000)
+
+      repository.setRecordedAt(tape.id, recorded)
+
+      assertEquals(recorded, repository.tape(tape.id).first()?.recordedAt)
+      assertNull(repository.tape(other.id).first()?.recordedAt)
+    }
+
+  @Test
+  fun relabel_changesThatTapesSleeveOnly() =
     runTest {
       val tape = repository.add(VideoRef.File("1"), Length)
       val other = repository.add(VideoRef.File("2"), Length)
 
-      repository.setSleeve(tape.id, Sleeve.InkSoft)
+      repository.relabel(tape.id, tape.name, Sleeve.InkSoft)
 
       assertEquals(Sleeve.InkSoft, repository.tape(tape.id).first()?.sleeve)
       assertEquals(other.sleeve, repository.tape(other.id).first()?.sleeve)

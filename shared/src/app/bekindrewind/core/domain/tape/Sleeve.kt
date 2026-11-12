@@ -1,6 +1,5 @@
 package app.bekindrewind.core.domain.tape
 
-/** The colour of a tape's sleeve. */
 enum class Sleeve {
   Magenta,
   Teal,

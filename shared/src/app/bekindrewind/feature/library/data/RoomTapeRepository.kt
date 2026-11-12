@@ -37,15 +37,16 @@ internal class RoomTapeRepository(
     return newTape(video, duration, clock, Sleeve.next(dao.count()), recordedAt).also { dao.upsert(it.toEntity()) }
   }
 
-  override suspend fun rename(
+  override suspend fun relabel(
     id: TapeId,
     name: String?,
-  ) = dao.rename(id.value, name)
-
-  override suspend fun setSleeve(
-    id: TapeId,
     sleeve: Sleeve,
-  ) = dao.setSleeve(id.value, sleeve.name)
+  ) = dao.relabel(id.value, name, sleeve.name)
+
+  override suspend fun setRecordedAt(
+    id: TapeId,
+    recordedAt: Instant,
+  ) = dao.setRecordedAt(id.value, recordedAt.toEpochMilliseconds())
 
   override suspend fun setLook(
     id: TapeId,

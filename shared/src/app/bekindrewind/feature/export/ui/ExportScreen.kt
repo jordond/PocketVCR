@@ -23,6 +23,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import app.bekindrewind.core.domain.tape.Tape
 import app.bekindrewind.core.domain.tape.TapeId
+import app.bekindrewind.core.platform.background.rememberNotificationPermission
 import app.bekindrewind.core.platform.display.KeepAwakeEffect
 import app.bekindrewind.core.platform.files.Destination
 import app.bekindrewind.core.platform.files.SaveResult
@@ -73,6 +74,7 @@ internal fun ExportScreen(
   val destination = rememberExportDestination(model::saved)
   val step = state.step
   val currentStep by rememberUpdatedState(step)
+  val askNotifications by rememberUpdatedState(rememberNotificationPermission(model::start))
 
   LaunchedEffect(model, tape) { model.open(tape) }
 
@@ -105,7 +107,7 @@ internal fun ExportScreen(
           model.setText(action.text)
         }
         ExportAction.Start -> {
-          model.start()
+          askNotifications()
         }
         ExportAction.AskCancel -> {
           model.askCancel()

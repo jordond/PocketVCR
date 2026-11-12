@@ -103,7 +103,7 @@ class LabelMakerModelTest {
       val tape = tape()
       val model = model(tape)
       val events = eventsOf(model)
-      repository.renameFailure = IllegalStateException("disk full")
+      repository.relabelFailure = IllegalStateException("disk full")
 
       model.setName("Beach")
       model.save()
@@ -225,7 +225,7 @@ class LabelMakerModelTest {
       val model = model(tape)
       val events = eventsOf(model)
       val sleeve = tape.otherSleeve()
-      repository.renameFailure = IllegalStateException("disk full")
+      repository.relabelFailure = IllegalStateException("disk full")
 
       model.setSleeve(sleeve)
       model.save()

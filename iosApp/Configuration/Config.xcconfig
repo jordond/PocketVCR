@@ -8,3 +8,7 @@ DEVELOPMENT_TEAM = 7YZ4RG7YHP
 // App Store Connect (`kit release ios`), so CURRENT_PROJECT_VERSION is for local builds only.
 MARKETING_VERSION = 0.1.0
 CURRENT_PROJECT_VERSION = 1
+
+// Lets an export ask for the GPU in the background on iOS 26. The App ID needs the
+// Background GPU Access capability, or signing for a device fails.
+CODE_SIGN_ENTITLEMENTS = Configuration/app.entitlements

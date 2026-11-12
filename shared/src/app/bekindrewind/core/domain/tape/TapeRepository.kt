@@ -23,15 +23,16 @@ interface TapeRepository {
     recordedAt: Instant? = null,
   ): Tape
 
-  /** A null [name] puts the tape back to its date. */
-  suspend fun rename(
+  /** Changes the name and the sleeve in one write. A null [name] puts the tape back to its date. */
+  suspend fun relabel(
     id: TapeId,
     name: String?,
+    sleeve: Sleeve,
   )
 
-  suspend fun setSleeve(
+  suspend fun setRecordedAt(
     id: TapeId,
-    sleeve: Sleeve,
+    recordedAt: Instant,
   )
 
   suspend fun setLook(

@@ -78,8 +78,7 @@ internal class LabelMakerModel(
     updateState { it.copy(saving = true) }
     viewModelScope.launch {
       try {
-        repository.rename(tape.id, name)
-        repository.setSleeve(tape.id, sleeve)
+        repository.relabel(tape.id, name, sleeve)
         emit(Event.Saved)
       } catch (cancelled: CancellationException) {
         throw cancelled

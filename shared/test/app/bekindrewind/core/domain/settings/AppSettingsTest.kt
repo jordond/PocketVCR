@@ -54,6 +54,13 @@ class AppSettingsTest {
   }
 
   @Test
+  fun json_withoutRecordedDatesRead_readsAsNotRead() {
+    val settings = Json.decodeFromString(AppSettings.serializer(), """{"autoPlay":true}""")
+
+    assertEquals(false, settings.recordedDatesRead)
+  }
+
+  @Test
   fun json_roundTrips() {
     val settings = AppSettings(autoRewind = false, tapeSpeed = TapeSpeed.EP, wear = 0.25f, tvGlass = false)
 

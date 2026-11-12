@@ -20,7 +20,8 @@ other recipe as documented and unverified until phase 0 of the [roadmap](roadmap
 | `libs.versions.toml` | Version catalog, referenced as `$libs.name`. `[bundles]` and `[plugins]` are not supported. |
 | `iosApp/module.xcodeproj`, `iosApp/src/Info.plist` | All iOS configuration. There is no `settings.ios`. |
 | `androidApp/src/AndroidManifest.xml` | All Android manifest entries, including permissions. |
-| `iosApp/Configuration/Config.xcconfig` | Base build settings of the iOS app target: team and `MARKETING_VERSION`. |
+| `iosApp/Configuration/Config.xcconfig` | Base build settings of the iOS app target: team, `MARKETING_VERSION` and `CODE_SIGN_ENTITLEMENTS`. |
+| `iosApp/Configuration/app.entitlements` | The app's entitlements: background GPU access for exports. The App ID needs the capability, and the release provisioning profile has to be regenerated with it, or signing fails. |
 | `.kit/kit.config.ts`, `.kit/package.json` | [kit](#releases-with-kit): lint, versions and store releases. kit and its config live in `.kit/`, not the root: a root `package.json` breaks the toolchain's Wasm test setup, which runs `pnpm add` below it. |
 | `fastlane/Fastfile` | One line that imports kit's shared Fastfile. Run fastlane only through kit. |
 

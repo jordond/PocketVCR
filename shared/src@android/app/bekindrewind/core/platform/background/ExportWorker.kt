@@ -45,10 +45,8 @@ class ExportWorker(
         .distinctUntilChangedBy { it.percent }
         .collect { setForeground(info(it)) }
     } catch (stopped: CancellationException) {
-      AndroidExportBackground.notice.value
-        ?.takeIf { it.cancel === first.cancel }
-        ?.cancel
-        ?.invoke()
+      val running = AndroidExportBackground.notice.value
+      if (shouldCancelExport(first.cancel, running?.cancel)) running?.cancel?.invoke()
       throw stopped
     }
     return Result.success()

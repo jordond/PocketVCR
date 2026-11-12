@@ -9,7 +9,7 @@ import kotlinx.serialization.Serializable
 
 /**
  * What the user has set for the whole app: the two deck switches, the three defaults a
- * new tape starts with and how the shelf is sorted. Every property has a default, so a stored value written before a
+ * new tape starts with and how the shelf is sorted, and whether the recorded dates of the tapes already on the shelf have been read. Every property has a default, so a stored value written before a
  * property existed still reads.
  */
 @Immutable
@@ -22,6 +22,7 @@ data class AppSettings(
   val wear: Float = VhsLook.DefaultWear,
   val tvGlass: Boolean = true,
   val shelfOrder: ShelfOrder = ShelfOrder.RecentlyPlayed,
+  val recordedDatesRead: Boolean = false,
 ) {
   val deck: DeckSettings
     get() = DeckSettings(autoPlay = autoPlay, autoRewind = autoRewind)

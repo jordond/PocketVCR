@@ -27,11 +27,13 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
@@ -59,6 +61,7 @@ internal class ShelfModel(
 
   init {
     viewModelScope.launch { repository.sweep() }
+    viewModelScope.launch { backfillRecordedDates() }
     viewModelScope.launch {
       exports.state.collect { export -> updateState { it.copy(export = export as? ExportState.Running) } }
     }
@@ -66,6 +69,23 @@ internal class ShelfModel(
   }
 
   fun retry() = load()
+
+  private suspend fun backfillRecordedDates() {
+    try {
+      if (settings.stored().recordedDatesRead) return
+      repository.tapes
+        .first()
+        .filter { it.recordedAt == null }
+        .forEach { tape ->
+          reader.recordedAtOrNull(tape.video)?.let { repository.setRecordedAt(tape.id, it) }
+        }
+      settings.update { it.copy(recordedDatesRead = true) }
+    } catch (cancelled: CancellationException) {
+      throw cancelled
+    } catch (_: Exception) {
+      return
+    }
+  }
 
   /** Puts [video] on the shelf and plays it. A video that cannot be read is not kept. */
   fun add(video: VideoRef) {

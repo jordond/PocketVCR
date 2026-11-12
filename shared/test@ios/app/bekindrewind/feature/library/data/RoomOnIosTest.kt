@@ -26,7 +26,7 @@ class RoomOnIosTest {
         RoomTapeRepository(database.tapes(), access = {}, labels = FakeLabelPictures(), clock = Clock.System)
 
       val tape = repository.add(VideoRef.Uri("file:///tape.mov"), 2.minutes)
-      repository.rename(tape.id, "Renamed")
+      repository.relabel(tape.id, "Renamed", tape.sleeve)
 
       assertEquals(listOf<String?>("Renamed"), repository.tapes.first().map { it.name })
       database.close()

@@ -173,6 +173,8 @@ private class GatedSettingsRepository(
 
   override val settings = MutableStateFlow(initial)
 
+  override suspend fun stored(): AppSettings = settings.value
+
   override suspend fun update(block: (AppSettings) -> AppSettings) {
     gate.receive()
     val before = settings.value

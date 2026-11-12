@@ -39,15 +39,16 @@ internal class UnkeptTapeRepository : TapeRepository {
     recordedAt: Instant?,
   ): Tape = newTape(video, duration, Clock.System, Sleeve.next(0), recordedAt).also { deck.value = it }
 
-  override suspend fun rename(
+  override suspend fun relabel(
     id: TapeId,
     name: String?,
-  ) = change(id) { it.copy(name = name) }
-
-  override suspend fun setSleeve(
-    id: TapeId,
     sleeve: Sleeve,
-  ) = change(id) { it.copy(sleeve = sleeve) }
+  ) = change(id) { it.copy(name = name, sleeve = sleeve) }
+
+  override suspend fun setRecordedAt(
+    id: TapeId,
+    recordedAt: Instant,
+  ) = change(id) { it.copy(recordedAt = recordedAt) }
 
   override suspend fun setLook(
     id: TapeId,

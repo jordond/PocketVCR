@@ -10,13 +10,12 @@ import dev.zacsweers.metro.Provides
  *. Each call may come from any thread, and none of them throws.
  */
 interface ExportBackground {
-  /** An export named [name] began. [cancel] stops it. */
+  /** [cancel] stops the export, and may be called from any thread. */
   fun begin(
     name: String,
     cancel: () -> Unit,
   )
 
-  /** The running export is [fraction] of the way, from 0 to 1. */
   fun progress(fraction: Float)
 
   /** The export ended, however it ended. It does nothing when no export is running. */
