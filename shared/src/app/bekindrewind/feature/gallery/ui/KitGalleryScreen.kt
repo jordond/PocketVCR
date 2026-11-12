@@ -57,6 +57,7 @@ import app.bekindrewind.resources.gallery_type_readout
 import app.bekindrewind.resources.gallery_type_screen_title
 import app.bekindrewind.resources.gallery_type_tag
 import app.bekindrewind.resources.gallery_type_title
+import app.bekindrewind.resources.spike_open
 import app.bekindrewind.ui.icons.Icons
 import app.bekindrewind.ui.kit.Button
 import app.bekindrewind.ui.kit.ButtonSize
@@ -77,10 +78,19 @@ private const val TagTiltLeft = -3f
 private const val TagTiltRight = 2f
 
 @Composable
-internal fun KitGalleryScreen(modifier: Modifier = Modifier) {
+internal fun KitGalleryScreen(
+  onOpenSpike: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
   SnackbarProvider(modifier = modifier.fillMaxSize()) {
     Ground(Ground.Paper, modifier = Modifier.fillMaxSize()) {
       Column(modifier = Modifier.verticalScroll(rememberScrollState()).safeDrawingPadding()) {
+        Button(
+          text = Res.string.spike_open,
+          onClick = onOpenSpike,
+          modifier = Modifier.padding(Theme.spacing.screenSide),
+          fullWidth = true,
+        )
         HardwareSamples()
         AppComponentSamples()
         GallerySection(Res.string.gallery_paper_title)

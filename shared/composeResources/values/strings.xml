@@ -142,4 +142,15 @@
     <string name="gallery_sleeve_actions">Tape actions opened</string>
     <string name="gallery_transport_held">Held</string>
     <string name="gallery_transport_pending">Deck busy</string>
+    <string name="osd_play">PLAY</string>
+    <string name="osd_pause">PAUSE</string>
+    <string name="osd_stop">STOP</string>
+    <string name="osd_fast_forward">FF</string>
+    <string name="osd_rewind">REW</string>
+    <string name="osd_no_signal">NO SIGNAL</string>
+    <string name="spike_open">Play a video</string>
+    <string name="spike_title">Playback spike</string>
+    <string name="spike_pick">Pick a video</string>
+    <string name="spike_gallery">Kit gallery</string>
+    <string name="spike_failed">That video can\'t be played.</string>
 </resources>
