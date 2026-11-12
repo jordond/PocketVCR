@@ -21,6 +21,8 @@ internal object HardwareColors {
   val displayGround = Color(0xFF04100E)
   val displayGlow = Color(0xFF5EF2D6)
   val blueScreen = Color(0xFF1414B8)
+  val noiseGround = Color(0xFF101010)
+  val noiseStreak = Color(0xFFEDEDED)
   val osd = Color(0xFFFFFFFF)
   val osdShadow = Color(0xFF000000)
   val tubeFlash = Color(0xFFFFFFFF)

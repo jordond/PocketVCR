@@ -74,6 +74,18 @@ class PlayerModelTest {
     get() = deck.calls.filterIsInstance<Call.Pressed>().map { it.button }
 
   @Test
+  fun deckSearchingAndSettling_isShownInTheState() =
+    test {
+      val model = model()
+
+      deck.update { it.copy(transport = Transport.Review, searchRate = -7f, settling = true) }
+      runCurrent()
+
+      assertEquals(-7f, model.state.value.searchRate)
+      assertTrue(model.state.value.settling)
+    }
+
+  @Test
   fun init_playableVideo_insertsItIntoTheDeck() =
     test {
       val model = model()

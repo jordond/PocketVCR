@@ -196,6 +196,39 @@ class DefaultDeckTest {
     }
 
   @Test
+  fun fastForward_whilePlaying_scramblesThePictureWhileTheSearchSettles() =
+    runTest {
+      val rig = loaded(DeckSettings(autoPlay = true))
+
+      rig.deck.fastForward()
+      runCurrent()
+      assertTrue(rig.deck.state.value.settling)
+
+      advanceTimeBy(Timings.searchSettle - 1.milliseconds)
+      assertTrue(rig.deck.state.value.settling)
+
+      settle(1.milliseconds)
+      assertFalse(rig.deck.state.value.settling)
+      assertEquals(Transport.Cue, rig.transport)
+    }
+
+  @Test
+  fun releaseSearch_inCue_scramblesThePictureWhilePlaySettles() =
+    runTest {
+      val rig = loaded(DeckSettings(autoPlay = true))
+      rig.deck.fastForward()
+      settle()
+
+      rig.deck.releaseSearch()
+      runCurrent()
+      assertEquals(Transport.Playing, rig.transport)
+      assertTrue(rig.deck.state.value.settling)
+
+      settle(Timings.searchSettle)
+      assertFalse(rig.deck.state.value.settling)
+    }
+
+  @Test
   fun holdSearch_inReview_runsFasterBackwardsUntilLetGo() =
     runTest {
       val rig = loaded(DeckSettings(autoPlay = true))

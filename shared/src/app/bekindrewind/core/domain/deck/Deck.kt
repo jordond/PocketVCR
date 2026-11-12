@@ -60,6 +60,8 @@ data class DeckState(
   val duration: Duration = Duration.ZERO,
   /** The signed picture search speed, or null outside picture search. */
   val searchRate: Float? = null,
+  /** The servo is re-locking on the way into or out of picture search, and the picture is scrambled. */
+  val settling: Boolean = false,
   /** The button the deck has not acted on yet, because it is busy with a transition. */
   val pending: DeckButton? = null,
 ) {

@@ -370,7 +370,7 @@ internal class DefaultDeck(
       )
     }
     emit(DeckEvent.SearchStarted(direction))
-    delay(timings.searchSettle)
+    settle()
   }
 
   private fun holdSearchAt(held: Boolean) {
@@ -384,7 +384,16 @@ internal class DefaultDeck(
     player.play()
     become(Transport.Playing)
     emit(DeckEvent.SearchEnded)
-    delay(timings.searchSettle)
+    settle()
+  }
+
+  private suspend fun settle() {
+    mutableState.update { it.copy(settling = true) }
+    try {
+      delay(timings.searchSettle)
+    } finally {
+      mutableState.update { it.copy(settling = false) }
+    }
   }
 
   private suspend fun tapeEnd() {

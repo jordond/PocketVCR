@@ -66,6 +66,8 @@ internal class PlayerModel(
         transport = deck.transport,
         counter = deck.counter.inWholeSeconds.seconds,
         pending = deck.pending,
+        searchRate = deck.searchRate,
+        settling = deck.settling,
         rewindReminder = deck.restsAtTheEnd && !settings().autoRewind,
       )
     }
@@ -237,6 +239,9 @@ internal class PlayerModel(
     val tapeSpeed: TapeSpeed = TapeSpeed.SP,
     val osdVisible: Boolean = false,
     val pending: DeckButton? = null,
+    /** The signed picture search speed, or null outside picture search. */
+    val searchRate: Float? = null,
+    val settling: Boolean = false,
     val failed: Boolean = false,
     val rewindReminder: Boolean = false,
     /** The width of the picture over its height. */

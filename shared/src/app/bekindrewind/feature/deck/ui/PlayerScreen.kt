@@ -59,6 +59,8 @@ import app.bekindrewind.resources.player_untitled
 import app.bekindrewind.ui.components.BlueScreen
 import app.bekindrewind.ui.components.Deck
 import app.bekindrewind.ui.components.DeckTape
+import app.bekindrewind.ui.components.NoiseBarOverlay
+import app.bekindrewind.ui.components.NoiseBars
 import app.bekindrewind.ui.components.OsdOverlay
 import app.bekindrewind.ui.components.Television
 import app.bekindrewind.ui.components.TelevisionArrangement
@@ -135,6 +137,8 @@ internal fun PlayerScreen(
     tapeSpeed = state.tapeSpeed,
     osdVisible = state.osdVisible,
     pending = state.pending,
+    searchRate = state.searchRate,
+    settling = state.settling,
     failed = state.failed,
     rewindReminder = state.rewindReminder,
     pictureAspect = state.pictureAspect,
@@ -159,6 +163,8 @@ internal fun PlayerScreen(
   tapeSpeed: TapeSpeed,
   osdVisible: Boolean,
   pending: DeckButton?,
+  searchRate: Float?,
+  settling: Boolean,
   failed: Boolean,
   rewindReminder: Boolean,
   pictureAspect: Float,
@@ -179,6 +185,7 @@ internal fun PlayerScreen(
       readout = readout,
       tapeSpeed = tapeSpeed,
       osdVisible = osdVisible,
+      noise = pictureNoise(transport, searchRate, settling),
     )
   val panel =
     Panel(
@@ -228,7 +235,25 @@ private data class Tube(
   val readout: String,
   val tapeSpeed: TapeSpeed,
   val osdVisible: Boolean,
+  val noise: NoiseBars?,
 )
+
+/**
+ * The noise a 2-head deck lays over its picture: a scramble while the servo re-locks, the bars of
+ * picture search, and the one bar of pause.
+ */
+private fun pictureNoise(
+  transport: Transport,
+  searchRate: Float?,
+  settling: Boolean,
+): NoiseBars? =
+  when {
+    !transport.showsPicture -> null
+    settling -> NoiseBars.Scramble
+    transport.searching -> searchRate?.let(NoiseBars::search)
+    transport == Transport.Paused -> NoiseBars.Pause
+    else -> null
+  }
 
 /** What the deck and the controls around it show. */
 @Immutable
@@ -398,7 +423,11 @@ private fun BoxScope.TubePicture(
   picture: @Composable (Modifier) -> Unit,
 ) {
   if (tube.loaded) picture(Modifier.matchParentSize())
-  if (!tube.transport.showsPicture || tube.failed) BlueScreen(Modifier.matchParentSize())
+  if (!tube.transport.showsPicture || tube.failed) {
+    BlueScreen(Modifier.matchParentSize())
+  } else if (tube.noise != null) {
+    NoiseBarOverlay(tube.noise, Modifier.matchParentSize())
+  }
 
   val mode = tube.transport.osd
   when {
