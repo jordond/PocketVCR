@@ -133,7 +133,7 @@ internal class DefaultDeck(
           if (timeout != null) onTimeout(timeout) { Input.Tick }
         }
       when (input) {
-        is Input.Do -> handle(input.command)
+        is Input.Do -> input.commands.forEach { handle(it) }
         is Input.Player -> handle(input.event)
         Input.Tick -> tick()
       }
@@ -142,9 +142,11 @@ internal class DefaultDeck(
 
   /**
    * Of the buttons pressed during a transition the last one wins (vcr-spec rule 8), except that
-   * eject is always carried out (rule 7).
+   * eject is always carried out (rule 7). A hold or a release of the search that came after that
+   * button belongs to it and is carried out after it: a button held down sends its press and its
+   * hold together, and the hold must not be lost while the press settles.
    */
-  private fun lastOf(first: Command): Command {
+  private fun lastOf(first: Command): List<Command> {
     val waiting =
       buildList {
         add(first)
@@ -153,7 +155,7 @@ internal class DefaultDeck(
     val chosen =
       waiting.lastOrNull { it is Command.Eject }
         ?: waiting.lastOrNull { it.isButton }
-        ?: waiting.last()
+        ?: return waiting
     waiting.filter { it !== chosen }.forEach { dropped ->
       when (dropped) {
         is Command.Insert -> dropped.done.complete(MediaError.Busy)
@@ -161,7 +163,8 @@ internal class DefaultDeck(
         else -> Unit
       }
     }
-    return chosen
+    if (chosen is Command.Eject) return listOf(chosen)
+    return listOf(chosen) + waiting.drop(waiting.indexOf(chosen) + 1).filter { it.modifiesSearch }
   }
 
   private fun idleTimeout(): Duration? =
@@ -482,7 +485,7 @@ private val Direction.sign: Float
 
 private sealed interface Input {
   class Do(
-    val command: Command,
+    val commands: List<Command>,
   ) : Input
 
   class Player(
@@ -496,6 +499,10 @@ private sealed interface Command {
   /** A transport button, of which only the last pressed during a transition is acted on. */
   val isButton: Boolean
     get() = true
+
+  /** A change to a search that is running, which follows the button that began it. */
+  val modifiesSearch: Boolean
+    get() = false
 
   class Insert(
     val video: VideoRef,
@@ -519,10 +526,12 @@ private sealed interface Command {
     val held: Boolean,
   ) : Command {
     override val isButton = false
+    override val modifiesSearch = true
   }
 
   data object ReleaseSearch : Command {
     override val isButton = false
+    override val modifiesSearch = true
   }
 
   class Eject(

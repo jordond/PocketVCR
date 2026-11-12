@@ -259,6 +259,79 @@ class DefaultDeckTest {
     }
 
   @Test
+  fun holdSearch_sentWithTheButtonThatStartsTheSearch_isKeptUntilTheSearchHasSettled() =
+    runTest {
+      val rig = loaded(DeckSettings(autoPlay = true))
+
+      rig.deck.fastForward()
+      rig.deck.holdSearch(true)
+      runCurrent()
+      assertEquals(Timings.searchRate, rig.player.state.value.shuttleRate)
+
+      settle(Timings.searchSettle)
+      assertEquals(Transport.Cue, rig.transport)
+      assertEquals(Timings.heldSearchRate, rig.player.state.value.shuttleRate)
+    }
+
+  @Test
+  fun holdSearch_arrivingWhileTheSearchSettles_isCarriedOutAfterIt() =
+    runTest {
+      val rig = loaded(DeckSettings(autoPlay = true))
+      rig.deck.rewind()
+      runCurrent()
+
+      advanceTimeBy(Timings.searchSettle / 2)
+      rig.deck.holdSearch(true)
+      settle(Timings.searchSettle)
+
+      assertEquals(-Timings.heldSearchRate, rig.player.state.value.shuttleRate)
+    }
+
+  @Test
+  fun holdSearch_sentBehindAButtonWhileTheDeckIsBusy_followsThatButton() =
+    runTest {
+      val rig = loaded(DeckSettings(autoPlay = true))
+      rig.deck.fastForward()
+      runCurrent()
+
+      rig.deck.rewind()
+      rig.deck.holdSearch(true)
+      settle(Timings.searchSettle * 2)
+
+      assertEquals(Transport.Review, rig.transport)
+      assertEquals(-Timings.heldSearchRate, rig.player.state.value.shuttleRate)
+    }
+
+  @Test
+  fun holdSearch_sentBeforeTheLastButton_isDroppedWithTheButtonItFollowed() =
+    runTest {
+      val rig = loaded(DeckSettings(autoPlay = true))
+      rig.deck.fastForward()
+      runCurrent()
+
+      rig.deck.holdSearch(true)
+      rig.deck.rewind()
+      settle(Timings.searchSettle * 2)
+
+      assertEquals(Transport.Review, rig.transport)
+      assertEquals(-Timings.searchRate, rig.player.state.value.shuttleRate)
+    }
+
+  @Test
+  fun releaseSearch_sentWithTheButtonAndItsHold_endsTheSearchOnceItHasBegun() =
+    runTest {
+      val rig = loaded(DeckSettings(autoPlay = true))
+
+      rig.deck.fastForward()
+      rig.deck.holdSearch(true)
+      rig.deck.releaseSearch()
+      settle(Timings.searchSettle * 2)
+
+      assertEquals(Transport.Playing, rig.transport)
+      assertEquals(null, rig.deck.state.value.searchRate)
+    }
+
+  @Test
   fun releaseSearch_inCue_returnsToPlay() =
     runTest {
       val rig = loaded(DeckSettings(autoPlay = true))

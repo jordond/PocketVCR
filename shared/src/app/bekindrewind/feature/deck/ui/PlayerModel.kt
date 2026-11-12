@@ -55,7 +55,6 @@ internal class PlayerModel(
   private var trackingTimer: Job? = null
   private var backgroundTimer: Job? = null
   private var hold: SearchHold? = null
-  private var leaveSearchOnceItBegins = false
   private var leaving = false
   private var closed = false
 
@@ -106,7 +105,8 @@ internal class PlayerModel(
 
   /**
    * A held rewind or fast forward searches at the faster speed. A hold that began the search ends
-   * it when let go, and a hold on a search that was already running drops back to its speed.
+   * it when let go, and a hold on a search that was already running drops back to its speed. The
+   * deck keeps a hold or a release that follows a press, so both are sent at once.
    */
   fun hold(
     button: TransportButton,
@@ -116,18 +116,13 @@ internal class PlayerModel(
     if (held) {
       val searching = deck.state.value.transport == button.search
       hold = SearchHold(beganSearch = !searching)
-      leaveSearchOnceItBegins = false
-      if (searching) deck.holdSearch(true) else press(button)
+      if (!searching) press(button)
+      deck.holdSearch(true)
       return
     }
     val ended = hold ?: return
     hold = null
-    val now = deck.state.value
-    when {
-      !now.transport.searching -> leaveSearchOnceItBegins = ended.beganSearch && now.pending.shuttles
-      ended.beganSearch -> deck.releaseSearch()
-      else -> deck.holdSearch(false)
-    }
+    if (ended.beganSearch) deck.releaseSearch() else deck.holdSearch(false)
   }
 
   fun retry() {
@@ -244,13 +239,6 @@ internal class PlayerModel(
   }
 
   private fun onTransport(transport: Transport) {
-    if (transport.searching) {
-      when {
-        hold != null -> deck.holdSearch(true)
-        leaveSearchOnceItBegins -> deck.releaseSearch()
-      }
-    }
-    leaveSearchOnceItBegins = false
     showOsd(transport)
   }
 
@@ -334,9 +322,6 @@ private val TransportButton.search: Transport?
 
 private val VideoInfo.aspectRatio: Float?
   get() = displaySize.takeIf { it.width > 0 && it.height > 0 }?.let { it.width.toFloat() / it.height }
-
-private val DeckButton?.shuttles: Boolean
-  get() = this == DeckButton.FastForward || this == DeckButton.Rewind
 
 private val DeckState.restsAtTheEnd: Boolean
   get() = transport == Transport.Stopped && duration > Duration.ZERO && counter >= duration

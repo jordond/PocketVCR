@@ -337,13 +337,13 @@ class PlayerModelTest {
     }
 
   @Test
-  fun hold_duringPlay_searchesFastOnceSearchBeginsAndLeavesItWhenLetGo() =
+  fun hold_duringPlay_sendsThePressWithTheHoldAndLeavesSearchWhenLetGo() =
     test {
       val model = model()
       become(Transport.Playing)
 
       model.hold(TransportButton.FastForward, held = true)
-      assertEquals(listOf<Call>(Call.Pressed(DeckButton.FastForward)), deck.calls)
+      assertEquals(listOf(Call.Pressed(DeckButton.FastForward), Call.HeldSearch(true)), deck.calls)
 
       become(Transport.Cue)
       model.hold(TransportButton.FastForward, held = false)
@@ -367,7 +367,7 @@ class PlayerModelTest {
     }
 
   @Test
-  fun hold_letGoBeforeSearchBegins_leavesSearchOnceItBegins() =
+  fun hold_letGoBeforeSearchBegins_releasesTheSearchWithoutWaitingForIt() =
     test {
       val model = model()
       become(Transport.Playing)
@@ -375,13 +375,15 @@ class PlayerModelTest {
       model.hold(TransportButton.Rewind, held = true)
       become(Transport.Playing, pending = DeckButton.Rewind)
       model.hold(TransportButton.Rewind, held = false)
-      become(Transport.Review)
 
-      assertEquals(listOf(Call.Pressed(DeckButton.Rewind), Call.ReleasedSearch), deck.calls)
+      assertEquals(
+        listOf(Call.Pressed(DeckButton.Rewind), Call.HeldSearch(true), Call.ReleasedSearch),
+        deck.calls,
+      )
     }
 
   @Test
-  fun hold_whilePaused_stepsOneFrameAndNothingMore() =
+  fun hold_whilePaused_pressesOnceAndLeavesTheRestToTheDeck() =
     test {
       val model = model()
       become(Transport.Paused)
@@ -389,7 +391,10 @@ class PlayerModelTest {
       model.hold(TransportButton.FastForward, held = true)
       model.hold(TransportButton.FastForward, held = false)
 
-      assertEquals(listOf<Call>(Call.Pressed(DeckButton.FastForward)), deck.calls)
+      assertEquals(
+        listOf(Call.Pressed(DeckButton.FastForward), Call.HeldSearch(true), Call.ReleasedSearch),
+        deck.calls,
+      )
     }
 
   @Test
