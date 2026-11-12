@@ -45,6 +45,8 @@ data class Sizes(
   val televisionGrilleDepth: Dp = 18.dp,
   val televisionAerial: Dp = 46.dp,
   val playerSidePanel: Dp = 320.dp,
+  val shelfThreeColumns: Dp = 600.dp,
+  val shelfFourColumns: Dp = 840.dp,
 )
 
 internal val DefaultSizes = Sizes()

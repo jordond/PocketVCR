@@ -146,6 +146,29 @@ JVM one on Android, as it does for stateholder. Okio is declared because the app
 `okio` in `libs.versions.toml` is the version DataStore 1.3.0 asks for. Which artifact holds what
 is in [architecture.md](architecture.md), "Persistence".
 
+### Room
+
+```yaml
+dependencies:
+  - $libs.room.runtime
+dependencies@nonWeb:
+  - $libs.sqlite.bundled
+settings:
+  kotlin:
+    freeCompilerArgs: [-Xexpect-actual-classes]
+    ksp:
+      processors:
+        - $libs.room.compiler
+      processorOptions:
+        room.schemaLocation: ./schemas
+```
+
+Verified on 2026-11-11 with toolchain 0.13.0 (spike 0.9): Room 3.0.3 (`androidx.room3`) and
+`sqlite-bundled` 2.7.1 build for Android, iOS, JVM and Wasm. The database class and its
+`expect object` constructor are in `src/`; KSP writes the `actual` for each target. The schema is
+written to `shared/schemas` and is committed. Run on the JVM, the iOS simulator and the Android
+emulator, not on a real phone.
+
 ### Opting in to an API
 
 ```yaml
@@ -239,7 +262,7 @@ platforms, and a module can only depend on modules that support its platforms.
 | Formatting and lint | Nothing built in. Spotless and the Gradle ktlint and detekt plugins cannot be used. | The standalone `ktlint` binary through `kit lint` and `kit format`, in CI and as a pre-commit hook. See [Lint and format](#lint-and-format). |
 | Coverage | Nothing built in. | A JaCoCo or Kover agent on JVM tests only, unverified. |
 | Compose previews | Depend on the IDE plugins. Not confirmed for common code in a toolchain project. | `@DevelopmentEntryPoint` with hot reload on desktop is the documented alternative. |
-| Code generation hooks | None in YAML. | KSP is supported, but its output is not visible to common code. |
+| Code generation hooks | None in YAML. | KSP is supported, but its output is not visible to common code. An `expect` in common code with a generated `actual` per target works (Room). |
 
 ## IDE
 

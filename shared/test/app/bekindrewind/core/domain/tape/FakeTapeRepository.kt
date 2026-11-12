@@ -1,0 +1,56 @@
+package app.bekindrewind.core.domain.tape
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+
+/** A shelf in memory. Each tape is added a second after the one before it. */
+class FakeTapeRepository(
+  private val start: Instant = Instant.fromEpochMilliseconds(1_700_000_000_000),
+) : TapeRepository {
+  private val stored = MutableStateFlow(emptyList<Tape>())
+  private var added = 0
+
+  /** When set, reading the shelf fails with it. */
+  var failure: Throwable? = null
+
+  val current: List<Tape>
+    get() = stored.value
+
+  override val tapes: Flow<List<Tape>> =
+    stored.map { tapes ->
+      failure?.let { throw it }
+      tapes.sortedByDescending { it.addedAt }
+    }
+
+  override suspend fun add(
+    video: VideoRef,
+    duration: Duration,
+  ): Tape {
+    val tape =
+      Tape(
+        TapeId("tape-$added"),
+        name = null,
+        video = video,
+        duration = duration,
+        addedAt =
+          start + added.seconds,
+      )
+    added++
+    stored.update { it + tape }
+    return tape
+  }
+
+  override suspend fun rename(
+    id: TapeId,
+    name: String,
+  ) = stored.update { tapes -> tapes.map { if (it.id == id) it.copy(name = name) else it } }
+
+  override suspend fun remove(id: TapeId) = stored.update { tapes -> tapes.filterNot { it.id == id } }
+
+  override suspend fun restore(tape: Tape) = stored.update { it + tape }
+}

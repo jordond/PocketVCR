@@ -49,6 +49,11 @@ dependencies:
   - $libs.androidx.datastore.core
   - $libs.androidx.datastore.core.okio
   - $libs.okio
+  - $libs.room.runtime
+  - $libs.kotlinx.datetime
+
+dependencies@nonWeb:
+  - $libs.sqlite.bundled
 
 test-dependencies:
   - $libs.kotlinx.coroutines.test
@@ -61,9 +66,16 @@ dependencies@android:
 settings:
   kotlin:
     serialization: json
+    # Room's database constructor is an expect object.
+    freeCompilerArgs: [-Xexpect-actual-classes]
     compilerPlugins:
       - id: dev.zacsweers.metro.compiler
         dependency: dev.zacsweers.metro:compiler:1.4.5
+    ksp:
+      processors:
+        - $libs.room.compiler
+      processorOptions:
+        room.schemaLocation: ./schemas
   compose:
     enabled: true
     resources:
