@@ -321,6 +321,19 @@ class RoomTapeRepositoryTest {
     }
 
   @Test
+  fun discard_ofATapeWhoseVideoIsBackOnTheShelf_keepsTheVideo() =
+    runTest {
+      val removed = repository.add(VideoRef.File("1"), Length)
+      repository.remove(removed.id)
+      repository.add(VideoRef.File("1"), Length)
+
+      repository.discard(removed)
+
+      assertEquals(emptyList(), access.forgotten)
+      assertEquals(listOf(removed.id), labels.deleted)
+    }
+
+  @Test
   fun sweep_sparesTheVideosOfTheTapesOnTheShelf() =
     runTest {
       val kept = repository.add(VideoRef.Kept("a.mp4"), Length)

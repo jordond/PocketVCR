@@ -100,10 +100,10 @@ class MappersTest {
   fun toAudioEffects_freshTape_stillHasTapeSound() {
     val audio = VhsLook(wear = 0f).toAudioEffects().single() as TapeAudio
 
-    assertEquals(0.4f, audio.bandLimit)
-    assertEquals(0.4f, audio.hiss)
-    assertEquals(0.4f, audio.wow.depth)
-    assertEquals(0.4f, audio.flutter.depth)
+    assertEquals(0.7f, audio.bandLimit)
+    assertEquals(0.7f, audio.hiss)
+    assertEquals(0.7f, audio.wow.depth)
+    assertEquals(0.7f, audio.flutter.depth)
   }
 
   @Test

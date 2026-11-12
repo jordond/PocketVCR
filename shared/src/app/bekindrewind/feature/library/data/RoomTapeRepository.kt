@@ -62,7 +62,7 @@ internal class RoomTapeRepository(
     if (video is VideoRef.Kept) null else dao.findByVideo(video.toJson())?.toTape()
 
   override suspend fun discard(tape: Tape) {
-    access.forget(tape.video)
+    if (shelved(tape.video) == null) access.forget(tape.video)
     labels.delete(tape.id)
   }
 

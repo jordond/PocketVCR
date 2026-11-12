@@ -36,7 +36,7 @@ private const val MinBandShift = 0.01f
 private const val MaxBandShift = 0.08f
 private const val MinBandSnow = 0.4f
 private const val MaxBandSnow = 1f
-private const val MinTapeSound = 0.4f
+private const val MinTapeSound = 0.7f
 
 /** Null for a video that has no location until the platform is asked for one. */
 internal fun VideoRef.toMediaSource(): MediaSource? =
