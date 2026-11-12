@@ -140,19 +140,23 @@ repositories:
   - mavenLocal
 ```
 
-Verified on 2026-11-11 with toolchain 0.13.0 (spike 0.1). filmstrip is consumed from Maven local
-under a release-style version, `0.1.0-local1`, set as `filmstrip` in `libs.versions.toml`.
-Publish it from the filmstrip checkout with:
+Verified on 2026-11-11 with toolchain 0.13.0 (spike 0.1):
 
-```
-scripts/publish-filmstrip-local.sh [filmstrip dir] [version]
-```
+- **A release resolves from Maven Central with no extra repository.** filmstrip `0.1.0` builds
+  for `androidApp`, `iosApp`, `desktopApp` and `webApp`.
+- **A local build resolves from Maven local under a release-style version.** The app needs
+  filmstrip changes that came after `0.1.0` (the shuttle, the public `toImageBitmap`), so until
+  the next release `filmstrip` in `libs.versions.toml` is `0.1.0-local1`, published from the
+  filmstrip checkout with:
 
-The script runs filmstrip's `publishToMavenLocal` with the version overridden and signing
-switched off. Run it again after pulling filmstrip. With it done, `./kotlin build` succeeds for
-`androidApp`, `iosApp`, `desktopApp` and `webApp`.
+  ```
+  scripts/publish-filmstrip-local.sh [filmstrip dir] [version]
+  ```
 
-What does not work, and why the version is not `0.1.0-SNAPSHOT`:
+  The script runs filmstrip's `publishToMavenLocal` with the version overridden and signing
+  switched off. Run it again after pulling filmstrip. CI cannot build while this is in place.
+
+What does not work, and why the local version is not `0.1.0-SNAPSHOT`:
 
 - **A `-SNAPSHOT` dependency that publishes Compose resources does not resolve.** The toolchain
   fails with "Unable to download checksums of file ...-kotlin_resources.kotlin_resources.zip".
@@ -165,13 +169,11 @@ What does not work, and why the version is not `0.1.0-SNAPSHOT`:
 - `mavenLocal` listed beside a remote repository that also has the version was seen to take
   files from the remote one. Do not list the snapshot repository while working from Maven local.
 - `file://` repository URLs are ignored and `http://` ones are refused.
-- The remote `0.1.0-SNAPSHOT` is itself inconsistent as of 2026-11-11: the last publish stopped
-  on HTTP 429 after uploading `filmstrip` and `filmstrip-compose`, so the modules are from two
-  different commits. `0.1.0` is still not on Maven Central.
+- The remote `0.1.0-SNAPSHOT` was itself inconsistent on 2026-11-11: a publish stopped on HTTP
+  429 after uploading two modules, so the modules were from two different commits.
 
-CI cannot build the app until filmstrip is resolvable from a remote repository. The ways out, all
-on the filmstrip side: publish a release (or any non-snapshot version), or stop publishing the
-empty resource archives.
+When a filmstrip release with the shuttle exists: set the version, remove `mavenLocal` from the
+template and delete the script.
 
 ### Adding a module
 
