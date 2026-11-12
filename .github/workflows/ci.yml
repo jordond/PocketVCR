@@ -40,7 +40,8 @@ jobs:
           path: ~/.cache/JetBrains/Kotlin
           key: kotlin-toolchain-${{ runner.os }}-${{ hashFiles('kotlin', 'libs.versions.toml', '**/module.yaml') }}
           restore-keys: kotlin-toolchain-${{ runner.os }}-
-      # No wasmJs tests: the test page cannot load in a browser while filmstrip's npm dependency
-      # mediabunny imports node:fs/promises (docs/roadmap.md, spike 0.7). It is still built below.
+      # No wasmJs tests: the toolchain writes the test page itself, so it does not get the import
+      # map in webApp/resources/index.html that lets mediabunny load (docs/roadmap.md, spike 0.7).
+      # Put wasmJs back when the toolchain reads the browser field of package.json. It is built below.
       - run: kit test -- --platform jvm --platform android
       - run: kit build -- --platform jvm --platform android --platform wasmJs

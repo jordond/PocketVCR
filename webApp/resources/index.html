@@ -15,6 +15,13 @@
                           repeatCount="indefinite"/>
     </circle>
 </svg>
+<!--
+  filmstrip's npm dependency mediabunny imports node:fs/promises, which it expects a bundler to drop.
+  The toolchain serves it unbundled, so the import is mapped to an empty module here. It has to come
+  before the toolchain's own import map, and a page with two import maps needs Chrome 133 or
+  Safari 18.4.
+-->
+<script type="importmap">{"imports":{"node:fs/promises":"data:text/javascript,"}}</script>
 {{kotlin.scripts}}
 </body>
 </html>
