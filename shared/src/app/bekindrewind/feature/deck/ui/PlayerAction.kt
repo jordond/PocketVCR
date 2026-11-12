@@ -14,6 +14,13 @@ internal sealed interface PlayerAction {
     val held: Boolean,
   ) : PlayerAction
 
+  data class Fullscreen(
+    val on: Boolean,
+  ) : PlayerAction
+
+  /** A tap on the picture in fullscreen, which brings the controls back. */
+  data object Touch : PlayerAction
+
   data object Eject : PlayerAction
 
   data object Retry : PlayerAction

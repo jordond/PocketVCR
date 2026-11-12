@@ -10,6 +10,7 @@ import app.bekindrewind.core.domain.deck.DeckState
 import app.bekindrewind.core.domain.deck.Transport
 import app.bekindrewind.core.domain.look.TapeSpeed
 import app.bekindrewind.core.domain.look.VhsLook
+import app.bekindrewind.core.domain.tape.VideoInfo
 import app.bekindrewind.core.domain.tape.VideoRef
 import app.bekindrewind.core.platform.media.ProbeOutcome
 import app.bekindrewind.core.platform.media.TapePlayer
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -39,6 +41,8 @@ internal class PlayerModel(
   private val session = sessions.open(viewModelScope)
   private val deck = session.deck
   private var osdTimer: Job? = null
+  private var controlsTimer: Job? = null
+  private var backgroundTimer: Job? = null
   private var hold: SearchHold? = null
   private var leaveSearchOnceItBegins = false
   private var leaving = false
@@ -71,6 +75,7 @@ internal class PlayerModel(
   }
 
   fun press(button: TransportButton) {
+    showControls()
     when (button) {
       TransportButton.Play -> deck.play()
       TransportButton.Pause -> deck.pause()
@@ -88,6 +93,7 @@ internal class PlayerModel(
     button: TransportButton,
     held: Boolean,
   ) {
+    showControls()
     if (held) {
       val searching = deck.state.value.transport == button.search
       hold = SearchHold(beganSearch = !searching)
@@ -110,10 +116,45 @@ internal class PlayerModel(
     if (deck.state.value.transport == Transport.Empty) load() else deck.play()
   }
 
-  /** The app left the foreground. The deck comes back paused and not stopped. */
+  fun fullscreen(on: Boolean) {
+    updateState { it.copy(fullscreen = on) }
+    showControls()
+  }
+
+  /** The fullscreen controls come back on any input and leave when there has been none. */
+  fun showControls() {
+    controlsTimer?.cancel()
+    updateState { it.copy(controlsVisible = true) }
+    if (!state.value.fullscreen) return
+    controlsTimer =
+      viewModelScope.launch {
+        delay(ControlsHold)
+        if (hold == null) updateState { it.copy(controlsVisible = false) }
+      }
+  }
+
+  /** Back leaves fullscreen first, and ejects from the television. */
+  fun back() {
+    if (state.value.fullscreen) fullscreen(false) else eject()
+  }
+
+  /**
+   * The screen stopped. If it has not started again shortly, the app is in the background and the
+   * deck pauses, so it comes back paused and not stopped. Turning the display also stops the
+   * screen, for a moment, and that must not pause the tape.
+   */
   fun background() {
-    val transport = deck.state.value.transport
-    if (transport == Transport.Playing || transport.searching) deck.pause()
+    backgroundTimer?.cancel()
+    backgroundTimer =
+      viewModelScope.launch {
+        delay(BackgroundGrace)
+        val transport = deck.state.value.transport
+        if (transport == Transport.Playing || transport.searching) deck.pause()
+      }
+  }
+
+  fun foreground() {
+    backgroundTimer?.cancel()
   }
 
   fun eject() {
@@ -132,9 +173,10 @@ internal class PlayerModel(
 
   private fun load() {
     viewModelScope.launch {
-      val playable = prober.probe(video) is ProbeOutcome.Playable
-      val error = if (playable) deck.insert(video, look) else null
-      if (!playable || error != null) updateState { it.copy(failed = true) }
+      val info = (prober.probe(video) as? ProbeOutcome.Playable)?.info
+      info?.aspectRatio?.let { ratio -> updateState { it.copy(pictureAspect = ratio) } }
+      val error = if (info != null) deck.insert(video, look) else null
+      if (info == null || error != null) updateState { it.copy(failed = true) }
     }
   }
 
@@ -181,6 +223,10 @@ internal class PlayerModel(
     val pending: DeckButton? = null,
     val failed: Boolean = false,
     val rewindReminder: Boolean = false,
+    /** The width of the picture over its height. */
+    val pictureAspect: Float = TelevisionAspect,
+    val fullscreen: Boolean = false,
+    val controlsVisible: Boolean = true,
   )
 
   internal sealed interface Event {
@@ -189,6 +235,9 @@ internal class PlayerModel(
 
   companion object {
     val OsdHold = 4.seconds
+    val ControlsHold = 3.seconds
+    val BackgroundGrace = 700.milliseconds
+    const val TelevisionAspect = 4f / 3f
   }
 }
 
@@ -199,6 +248,9 @@ private val TransportButton.search: Transport?
       TransportButton.Rewind -> Transport.Review
       TransportButton.Play, TransportButton.Pause, TransportButton.Stop -> null
     }
+
+private val VideoInfo.aspectRatio: Float?
+  get() = displaySize.takeIf { it.width > 0 && it.height > 0 }?.let { it.width.toFloat() / it.height }
 
 private val DeckButton?.shuttles: Boolean
   get() = this == DeckButton.FastForward || this == DeckButton.Rewind
