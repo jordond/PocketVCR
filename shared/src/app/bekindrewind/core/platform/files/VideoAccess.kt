@@ -8,11 +8,19 @@ import dev.zacsweers.metro.Provides
 
 /**
  * The app's access to a picked video. On Android it ends with the process unless the system is
- * asked to keep it, and a tape on the shelf has to open again after a relaunch.
+ * asked to keep it, and a tape on the shelf has to open again after a relaunch. On iOS a
+ * video picked without photo library access is a copy in the app's storage, which goes when
+ * its tape does.
  */
 fun interface VideoAccess {
   /** Asks for access to [video] to outlive the process. It does nothing where access does not lapse. */
   fun keep(video: VideoRef)
+
+  /** Deletes the app's own copy of [video], where it has one. */
+  suspend fun forget(video: VideoRef) = Unit
+
+  /** Deletes every copy the app has that is not one of [videos]. */
+  suspend fun forgetAllExcept(videos: List<VideoRef>) = Unit
 }
 
 internal expect fun platformVideoAccess(): VideoAccess

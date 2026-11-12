@@ -7,6 +7,7 @@ import app.bekindrewind.core.domain.tape.VideoRef
 import app.bekindrewind.core.platform.files.VideoAccess
 import app.bekindrewind.feature.library.data.db.TapeDao
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -35,4 +36,8 @@ internal class RoomTapeRepository(
   override suspend fun remove(id: TapeId) = dao.delete(id.value)
 
   override suspend fun restore(tape: Tape) = dao.upsert(tape.toEntity())
+
+  override suspend fun discard(tape: Tape) = access.forget(tape.video)
+
+  override suspend fun sweep() = access.forgetAllExcept(tapes.first().map { it.video })
 }

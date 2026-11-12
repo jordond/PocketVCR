@@ -53,4 +53,15 @@ class FakeTapeRepository(
   override suspend fun remove(id: TapeId) = stored.update { tapes -> tapes.filterNot { it.id == id } }
 
   override suspend fun restore(tape: Tape) = stored.update { it + tape }
+
+  val discarded = mutableListOf<Tape>()
+  var sweeps = 0
+
+  override suspend fun discard(tape: Tape) {
+    discarded += tape
+  }
+
+  override suspend fun sweep() {
+    sweeps++
+  }
 }

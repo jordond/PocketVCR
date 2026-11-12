@@ -16,9 +16,11 @@ import dev.zacsweers.metro.Inject
 @Inject
 internal class FilmstripVideoProber(
   private val filmstrip: Filmstrip,
+  private val sources: VideoSourceResolver,
 ) : VideoProber {
-  override suspend fun probe(video: VideoRef): ProbeOutcome =
-    when (val result = filmstrip.probe(video.toMediaSource())) {
+  override suspend fun probe(video: VideoRef): ProbeOutcome {
+    val source = sources.resolve(video) ?: return ProbeOutcome.Unplayable(MediaError.Unreadable)
+    return when (val result = filmstrip.probe(source)) {
       is ProbeResult.Failure -> {
         ProbeOutcome.Unplayable(result.error.toMediaError())
       }
@@ -37,4 +39,5 @@ internal class FilmstripVideoProber(
         }
       }
     }
+  }
 }

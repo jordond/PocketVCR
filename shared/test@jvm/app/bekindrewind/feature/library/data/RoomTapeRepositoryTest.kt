@@ -3,6 +3,7 @@ package app.bekindrewind.feature.library.data
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import app.bekindrewind.core.domain.tape.VideoRef
+import app.bekindrewind.core.platform.files.VideoAccess
 import app.bekindrewind.feature.library.data.db.TapeDatabase
 import app.bekindrewind.feature.library.data.db.TapeEntity
 import kotlinx.coroutines.flow.first
@@ -26,14 +27,33 @@ private class SteppingClock : Clock {
   override fun now(): Instant = Start + (reads++).seconds
 }
 
+private class RecordingVideoAccess : VideoAccess {
+  val kept = mutableListOf<VideoRef>()
+  val forgotten = mutableListOf<VideoRef>()
+  var spared: List<VideoRef>? = null
+
+  override fun keep(video: VideoRef) {
+    kept += video
+  }
+
+  override suspend fun forget(video: VideoRef) {
+    forgotten += video
+  }
+
+  override suspend fun forgetAllExcept(videos: List<VideoRef>) {
+    spared = videos
+  }
+}
+
 class RoomTapeRepositoryTest {
   private val database =
     Room
       .inMemoryDatabaseBuilder<TapeDatabase>()
       .setDriver(BundledSQLiteDriver())
       .build()
-  private val kept = mutableListOf<VideoRef>()
-  private val repository = RoomTapeRepository(database.tapes(), kept::add, SteppingClock())
+  private val access = RecordingVideoAccess()
+  private val kept = access.kept
+  private val repository = RoomTapeRepository(database.tapes(), access, SteppingClock())
 
   @AfterTest
   fun tearDown() = database.close()
@@ -128,5 +148,28 @@ class RoomTapeRepositoryTest {
       )
 
       assertEquals(listOf(good), repository.tapes.first())
+    }
+
+  @Test
+  fun discard_forgetsTheTapesVideo() =
+    runTest {
+      val tape = repository.add(VideoRef.Kept("a.mp4"), Length)
+      repository.remove(tape.id)
+
+      repository.discard(tape)
+
+      assertEquals(listOf<VideoRef>(VideoRef.Kept("a.mp4")), access.forgotten)
+    }
+
+  @Test
+  fun sweep_sparesTheVideosOfTheTapesOnTheShelf() =
+    runTest {
+      repository.add(VideoRef.Kept("a.mp4"), Length)
+      val removed = repository.add(VideoRef.Kept("b.mp4"), Length)
+      repository.remove(removed.id)
+
+      repository.sweep()
+
+      assertEquals(listOf<VideoRef>(VideoRef.Kept("a.mp4")), access.spared)
     }
 }

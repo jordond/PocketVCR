@@ -32,6 +32,7 @@ internal class ShelfModel(
   private var loading: Job? = null
 
   init {
+    viewModelScope.launch { repository.sweep() }
     load()
   }
 
@@ -75,6 +76,11 @@ internal class ShelfModel(
 
   fun restore(tape: Tape) {
     viewModelScope.launch { repository.restore(tape) }
+  }
+
+  /** The offer to undo a removal closed, so [tape] cannot come back. */
+  fun discard(tape: Tape) {
+    viewModelScope.launch { repository.discard(tape) }
   }
 
   private fun tape(id: TapeId): Tape? = state.value.tapes.firstOrNull { it.id == id }

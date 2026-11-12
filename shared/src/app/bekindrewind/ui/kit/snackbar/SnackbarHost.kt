@@ -35,6 +35,8 @@ data class SnackbarMessage(
   val actionLabel: String? = null,
   val onAction: () -> Unit = {},
   val duration: SnackbarDuration = SnackbarDuration.Short,
+  /** Called when the message closes without its action having been taken. */
+  val onLapse: () -> Unit = {},
 )
 
 @Stable
@@ -62,6 +64,7 @@ fun SnackbarHost(
   LaunchedEffect(current) {
     if (current != null) {
       delay(current.duration.millis)
+      current.onLapse()
       state.dismiss()
     }
   }

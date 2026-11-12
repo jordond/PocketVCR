@@ -22,4 +22,13 @@ interface TapeRepository {
 
   /** Puts back a tape that was removed, as it was. */
   suspend fun restore(tape: Tape)
+
+  /** Deletes what the app kept for a removed [tape], once it can no longer be restored. */
+  suspend fun discard(tape: Tape)
+
+  /**
+   * Deletes what the app kept for tapes that are not on the shelf. A removal leaves that behind
+   * when the app closes before [discard].
+   */
+  suspend fun sweep()
 }

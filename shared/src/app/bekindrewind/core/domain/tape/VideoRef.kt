@@ -17,4 +17,19 @@ sealed interface VideoRef {
   data class Uri(
     val uri: String,
   ) : VideoRef
+
+  /**
+   * A copy in the app's own storage, by its file name. A full path would stop working on iOS when
+   * an update moves the app's container.
+   */
+  @Serializable
+  data class Kept(
+    val name: String,
+  ) : VideoRef
+
+  /** A video in the iOS photo library, by its `PHAsset.localIdentifier`. */
+  @Serializable
+  data class Asset(
+    val id: String,
+  ) : VideoRef
 }

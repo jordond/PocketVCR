@@ -34,4 +34,8 @@ internal class UnkeptTapeRepository : TapeRepository {
   override suspend fun remove(id: TapeId) = Unit
 
   override suspend fun restore(tape: Tape) = Unit
+
+  override suspend fun discard(tape: Tape) = Unit
+
+  override suspend fun sweep() = Unit
 }

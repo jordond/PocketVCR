@@ -91,6 +91,7 @@ internal fun ShelfScreen(model: ShelfModel = metroViewModel()) {
             actionLabel = undo,
             onAction = { model.restore(event.tape) },
             duration = SnackbarDuration.Long,
+            onLapse = { model.discard(event.tape) },
           ),
         )
       }

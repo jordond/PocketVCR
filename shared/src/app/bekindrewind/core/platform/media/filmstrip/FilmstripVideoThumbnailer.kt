@@ -20,13 +20,15 @@ private const val Undrawable = "the frame could not be drawn"
 @Inject
 internal class FilmstripVideoThumbnailer(
   private val frames: FrameRenderer,
+  private val sources: VideoSourceResolver,
 ) : VideoThumbnailer {
   override suspend fun thumbnail(
     video: VideoRef,
     at: Duration,
     heightPx: Int,
-  ): ThumbnailOutcome =
-    when (val result = frames.frame(video.toMediaSource(), at, heightPx)) {
+  ): ThumbnailOutcome {
+    val source = sources.resolve(video) ?: return ThumbnailOutcome.Failed(MediaError.Unreadable)
+    return when (val result = frames.frame(source, at, heightPx)) {
       is FrameResult.Failure -> {
         ThumbnailOutcome.Failed(result.error.toMediaError())
       }
@@ -42,4 +44,5 @@ internal class FilmstripVideoThumbnailer(
         }
       }
     }
+  }
 }

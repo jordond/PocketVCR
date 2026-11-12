@@ -185,6 +185,28 @@ class ShelfModelTest {
     }
 
   @Test
+  fun discard_afterRemove_deletesWhatTheTapeKept() =
+    test {
+      val tape = repository.add(Video, Length)
+      val model = model()
+      model.remove(tape.id)
+      runCurrent()
+
+      model.discard(tape)
+      runCurrent()
+
+      assertEquals(listOf(tape), repository.discarded)
+    }
+
+  @Test
+  fun shelf_whenItOpens_sweepsWhatRemovedTapesLeftBehind() =
+    test {
+      model()
+
+      assertEquals(1, repository.sweeps)
+    }
+
+  @Test
   fun restore_afterRemove_putsTheTapeBackInItsPlace() =
     test {
       val older = repository.add(Video, Length)

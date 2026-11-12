@@ -8,6 +8,7 @@ import app.bekindrewind.core.platform.media.TapePlayer
 import app.bekindrewind.core.platform.media.TapePlayerEvent
 import app.bekindrewind.core.platform.media.TapePlayerPhase
 import app.bekindrewind.core.platform.media.TapePlayerState
+import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.PlaybackEvent
 import dev.jordond.filmstrip.player.PlaybackStatus
 import dev.jordond.filmstrip.player.PlayerConfig
@@ -45,13 +46,14 @@ private const val EventBuffer = 16
 internal class FilmstripTapePlayer(
   private val previews: PreviewFactory,
   private val compositions: CompositionFactory,
+  private val sources: VideoSourceResolver,
   private val scope: CoroutineScope,
 ) : TapePlayer {
   private val mutableState = MutableStateFlow(TapePlayerState())
   private val mutableEvents = MutableSharedFlow<TapePlayerEvent>(extraBufferCapacity = EventBuffer)
   private val mutablePlayer = MutableStateFlow<VideoPlayer?>(null)
   private var relay: Job? = null
-  private var loaded: VideoRef? = null
+  private var loaded: MediaSource? = null
 
   /** What `TapePicture` draws. Null until the first [load]. */
   val player: StateFlow<VideoPlayer?> = mutablePlayer.asStateFlow()
@@ -70,8 +72,10 @@ internal class FilmstripTapePlayer(
     video: VideoRef,
     look: VhsLook,
   ): MediaError? {
-    loaded = video
-    val composition = compositions.create(video, look)
+    val source = sources.resolve(video)
+    loaded = source
+    if (source == null) return MediaError.Unreadable
+    val composition = compositions.create(source, look)
     val existing = mutablePlayer.value
     if (existing != null) {
       return existing.setComposition(composition, startAt = Duration.ZERO).toMediaError()
@@ -88,9 +92,9 @@ internal class FilmstripTapePlayer(
   }
 
   override suspend fun setLook(look: VhsLook): MediaError? {
-    val video = loaded ?: return null
+    val source = loaded ?: return null
     val current = mutablePlayer.value ?: return null
-    return current.setComposition(compositions.create(video, look)).toMediaError()
+    return current.setComposition(compositions.create(source, look)).toMediaError()
   }
 
   override fun play() {

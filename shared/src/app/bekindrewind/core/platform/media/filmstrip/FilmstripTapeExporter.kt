@@ -29,6 +29,7 @@ private const val UnnamedOutput = "the export has no output file"
 internal class FilmstripTapeExporter(
   private val filmstrip: Filmstrip,
   private val compositions: CompositionFactory,
+  private val sources: VideoSourceResolver,
 ) : TapeExporter {
   /** filmstrip queues a second export behind the first. The app refuses it, so one is never hidden. */
   private val running = Mutex()
@@ -44,9 +45,13 @@ internal class FilmstripTapeExporter(
         return@flow
       }
       try {
-        val statuses =
-          filmstrip.export(compositions.create(video, look), quality.toSpec(), MediaSink.temporary())
-        emitAll(statuses.mapNotNull { it.toProgress() })
+        val source = sources.resolve(video)
+        if (source == null) {
+          emit(ExportProgress.Failed(MediaError.Unreadable))
+        } else {
+          val statuses = filmstrip.export(compositions.create(source, look), quality.toSpec(), MediaSink.temporary())
+          emitAll(statuses.mapNotNull { it.toProgress() })
+        }
       } finally {
         running.unlock()
       }

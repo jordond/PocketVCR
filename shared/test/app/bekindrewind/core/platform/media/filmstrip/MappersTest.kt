@@ -86,8 +86,14 @@ class MappersTest {
     val file = VideoRef.File("/videos/a.mp4")
     val uri = VideoRef.Uri("content://media/video/42")
 
-    assertEquals(file, file.toMediaSource().toVideoRef())
-    assertEquals(uri, uri.toMediaSource().toVideoRef())
+    assertEquals(file, file.toMediaSource()?.toVideoRef())
+    assertEquals(uri, uri.toMediaSource()?.toVideoRef())
+  }
+
+  @Test
+  fun toMediaSource_assetAndKept_haveNone() {
+    assertNull(VideoRef.Kept("a.mp4").toMediaSource())
+    assertNull(VideoRef.Asset("ED7AC36B-A150-4C38-BB8C-B6D696F4F2ED/L0/001").toMediaSource())
   }
 
   @Test

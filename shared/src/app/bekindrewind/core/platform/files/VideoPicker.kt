@@ -15,10 +15,15 @@ fun interface VideoPicker {
 /**
  * The system's video picker. [onPicked] is not called when the user dismisses it.
  *
- * On iOS the pick is a temporary copy, and on web an object URL, so neither outlives the session.
+ * On iOS the pick is a photo library asset when the app may read the library and a copy in the
+ * app's storage when it may not. On web it is an object URL, which does not outlive the session.
  */
 @Composable
-fun rememberVideoPicker(onPicked: (VideoRef) -> Unit): VideoPicker {
+expect fun rememberVideoPicker(onPicked: (VideoRef) -> Unit): VideoPicker
+
+/** FileKit's picker, which hands back a file or a URI and nothing that names a library asset. */
+@Composable
+internal fun rememberFileVideoPicker(onPicked: (VideoRef) -> Unit): VideoPicker {
   val picked by rememberUpdatedState(onPicked)
   val launcher = rememberMediaPickerLauncher { media -> media?.source?.toVideoRef()?.let(picked) }
   return remember(launcher) { VideoPicker(launcher::launch) }

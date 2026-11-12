@@ -26,10 +26,12 @@ private const val MaxBandShift = 0.08f
 private const val MinBandSnow = 0.4f
 private const val MaxBandSnow = 1f
 
-internal fun VideoRef.toMediaSource(): MediaSource =
+/** Null for a video that has no location until the platform is asked for one. */
+internal fun VideoRef.toMediaSource(): MediaSource? =
   when (this) {
     is VideoRef.File -> MediaSource.of(path)
     is VideoRef.Uri -> MediaSource.ofUri(uri)
+    is VideoRef.Kept, is VideoRef.Asset -> null
   }
 
 internal fun MediaSource.toVideoRef(): VideoRef? =

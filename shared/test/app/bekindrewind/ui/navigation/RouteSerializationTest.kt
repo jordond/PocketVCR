@@ -34,6 +34,8 @@ class RouteSerializationTest {
         SettingsRoute,
         PlayerRoute(VideoRef.File("/videos/tape.mp4")),
         PlayerRoute(VideoRef.Uri("content://videos/2")),
+        PlayerRoute(VideoRef.Kept("a.mp4")),
+        PlayerRoute(VideoRef.Asset("ED7AC36B-A150-4C38-BB8C-B6D696F4F2ED/L0/001")),
       )
 
     val restored = json.decodeFromString(backStack, json.encodeToString(backStack, routes))
