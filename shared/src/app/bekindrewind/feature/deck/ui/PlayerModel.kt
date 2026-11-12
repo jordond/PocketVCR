@@ -47,7 +47,6 @@ internal class PlayerModel(
 ) : UiStateViewModel<PlayerModel.State, PlayerModel.Event>(State()) {
   private val session = sessions.open(viewModelScope)
   private val deck = session.deck
-  private val look = VhsLook()
   private var video: VideoRef? = null
   private var osdTimer: Job? = null
   private var controlsTimer: Job? = null
@@ -134,8 +133,31 @@ internal class PlayerModel(
     if (deck.state.value.transport == Transport.Empty) load(video) else deck.play()
   }
 
+  /** The picture controls are not offered in fullscreen, where there is no room beside the picture. */
+  fun pictureControls(open: Boolean) {
+    updateState { it.copy(pictureControls = open && !it.fullscreen) }
+  }
+
+  fun setWear(wear: Float) {
+    changeLook { it.copy(wear = wear.coerceIn(0f, 1f)) }
+  }
+
+  /** The on-screen display names the tape speed, so it comes back to show the new one. */
+  fun setTapeSpeed(speed: TapeSpeed) {
+    if (changeLook { it.copy(tapeSpeed = speed) }) showOsd(deck.state.value.transport)
+  }
+
+  fun setTvGlass(on: Boolean) {
+    changeLook { it.copy(tvGlass = on) }
+  }
+
+  /** Back to the look a new tape starts with. The seed stays, so the tape keeps its own noise. */
+  fun resetLook() {
+    changeLook { VhsLook(seed = it.seed) }
+  }
+
   fun fullscreen(on: Boolean) {
-    updateState { it.copy(fullscreen = on) }
+    updateState { it.copy(fullscreen = on, pictureControls = it.pictureControls && !on) }
     showControls()
   }
 
@@ -193,7 +215,7 @@ internal class PlayerModel(
     viewModelScope.launch {
       val info = (prober.probe(video) as? ProbeOutcome.Playable)?.info
       info?.aspectRatio?.let { ratio -> updateState { it.copy(pictureAspect = ratio) } }
-      val error = if (info != null) deck.insert(video, look) else null
+      val error = if (info != null) deck.insert(video, state.value.look) else null
       if (info == null || error != null) updateState { it.copy(failed = true) }
     }
   }
@@ -221,6 +243,14 @@ internal class PlayerModel(
       }
   }
 
+  private fun changeLook(change: (VhsLook) -> VhsLook): Boolean {
+    val look = change(state.value.look)
+    if (look == state.value.look) return false
+    updateState { it.copy(look = look) }
+    deck.setLook(look)
+    return true
+  }
+
   private fun close() {
     if (closed) return
     closed = true
@@ -236,7 +266,8 @@ internal class PlayerModel(
     val transport: Transport = Transport.Empty,
     /** In whole seconds, so the screen is redrawn once a second and not on every tick. */
     val counter: Duration = Duration.ZERO,
-    val tapeSpeed: TapeSpeed = TapeSpeed.SP,
+    val look: VhsLook = VhsLook(),
+    val pictureControls: Boolean = false,
     val osdVisible: Boolean = false,
     val pending: DeckButton? = null,
     /** The signed picture search speed, or null outside picture search. */

@@ -80,6 +80,17 @@ object Icons {
     }
   }
 
+  val PictureControls: ImageVector by lazy {
+    icon("PictureControls") {
+      rect(3f, 5f, 21f, 7f)
+      rect(13f, 3f, 17f, 9f)
+      rect(3f, 11f, 21f, 13f)
+      rect(6f, 9f, 10f, 15f)
+      rect(3f, 17f, 21f, 19f)
+      rect(14f, 15f, 18f, 21f)
+    }
+  }
+
   val Fullscreen: ImageVector by lazy {
     icon("Fullscreen") {
       corners { flipX, flipY ->

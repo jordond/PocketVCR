@@ -196,6 +196,19 @@ class DefaultDeckTest {
     }
 
   @Test
+  fun setLook_severalInARow_leavesThePlayerWithTheLast() =
+    runTest {
+      val rig = loaded()
+
+      rig.deck.setLook(VhsLook(wear = 0.2f))
+      rig.deck.setLook(VhsLook(wear = 0.6f))
+      rig.deck.setLook(VhsLook(wear = 0.9f))
+      runCurrent()
+
+      assertEquals(VhsLook(wear = 0.9f), rig.player.look)
+    }
+
+  @Test
   fun fastForward_whilePlaying_scramblesThePictureWhileTheSearchSettles() =
     runTest {
       val rig = loaded(DeckSettings(autoPlay = true))

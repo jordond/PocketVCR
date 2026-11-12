@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.onTimeout
@@ -55,6 +56,9 @@ internal class DefaultDeck(
   private var pausedAt: ComparableTimeMark? = null
   private var wind: Wind? = null
 
+  /** Only the newest look matters, so a slider that is dragged does not queue one change per step. */
+  private val looks = MutableStateFlow<VhsLook?>(null)
+
   override val state: StateFlow<DeckState> = mutableState.asStateFlow()
   override val events: Flow<DeckEvent> = mutableEvents.asSharedFlow()
 
@@ -68,6 +72,7 @@ internal class DefaultDeck(
         mutableState.update { if (it.transport.showsPicture) it.copy(counter = position) else it }
       }
     }
+    scope.launch { looks.filterNotNull().collect { player.setLook(it) } }
     scope.launch { run() }
   }
 
@@ -99,7 +104,7 @@ internal class DefaultDeck(
   }
 
   override fun setLook(look: VhsLook) {
-    scope.launch { player.setLook(look) }
+    looks.value = look
   }
 
   override suspend fun eject() {

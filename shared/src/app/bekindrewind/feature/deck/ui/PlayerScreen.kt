@@ -43,10 +43,12 @@ import app.bekindrewind.core.platform.display.LockOrientationEffect
 import app.bekindrewind.core.platform.display.ScreenOrientation
 import app.bekindrewind.core.platform.media.PictureScale
 import app.bekindrewind.core.platform.media.TapePicture
+import app.bekindrewind.feature.deck.ui.components.PictureControlsSheet
 import app.bekindrewind.resources.Res
 import app.bekindrewind.resources.action_eject
 import app.bekindrewind.resources.action_exit_fullscreen
 import app.bekindrewind.resources.action_fullscreen
+import app.bekindrewind.resources.action_picture_controls
 import app.bekindrewind.resources.action_rename
 import app.bekindrewind.resources.deck_readout_empty
 import app.bekindrewind.resources.osd_no_signal
@@ -126,6 +128,11 @@ internal fun PlayerScreen(
         is PlayerAction.Hold -> model.hold(action.button, action.held)
         is PlayerAction.Fullscreen -> model.fullscreen(action.on)
         PlayerAction.Touch -> model.showControls()
+        is PlayerAction.PictureControls -> model.pictureControls(action.open)
+        is PlayerAction.SetWear -> model.setWear(action.wear)
+        is PlayerAction.SetTapeSpeed -> model.setTapeSpeed(action.speed)
+        is PlayerAction.SetTvGlass -> model.setTvGlass(action.on)
+        PlayerAction.ResetLook -> model.resetLook()
         PlayerAction.Eject -> model.eject()
         PlayerAction.Retry -> model.retry()
       }
@@ -134,7 +141,10 @@ internal fun PlayerScreen(
   PlayerScreen(
     transport = state.transport,
     counter = state.counter,
-    tapeSpeed = state.tapeSpeed,
+    tapeSpeed = state.look.tapeSpeed,
+    wear = state.look.wear,
+    tvGlass = state.look.tvGlass,
+    pictureControls = state.pictureControls,
     osdVisible = state.osdVisible,
     pending = state.pending,
     searchRate = state.searchRate,
@@ -161,6 +171,9 @@ internal fun PlayerScreen(
   transport: Transport,
   counter: Duration,
   tapeSpeed: TapeSpeed,
+  wear: Float,
+  tvGlass: Boolean,
+  pictureControls: Boolean,
   osdVisible: Boolean,
   pending: DeckButton?,
   searchRate: Float?,
@@ -194,6 +207,7 @@ internal fun PlayerScreen(
       transport = transport,
       pending = pending,
       rewindReminder = rewindReminder,
+      loaded = loaded,
     )
 
   // The picture is one node that moves between the layouts, so changing layout does not rebuild
@@ -208,6 +222,14 @@ internal fun PlayerScreen(
       else -> PortraitPlayer(tube, panel, movingPicture, dispatcher)
     }
   }
+
+  PictureControlsSheet(
+    visible = pictureControls,
+    wear = wear,
+    tapeSpeed = tapeSpeed,
+    tvGlass = tvGlass,
+    dispatcher = dispatcher,
+  )
 
   Dialog(
     visible = failed,
@@ -263,6 +285,7 @@ private data class Panel(
   val transport: Transport,
   val pending: DeckButton?,
   val rewindReminder: Boolean,
+  val loaded: Boolean,
 )
 
 @Composable
@@ -282,7 +305,7 @@ private fun PortraitPlayer(
           .padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.md),
       verticalArrangement = Arrangement.spacedBy(Theme.spacing.md),
     ) {
-      Header(panel.name)
+      Header(panel, dispatcher)
       PlayerTelevision(
         tube = tube,
         arrangement = TelevisionArrangement.Portrait,
@@ -331,7 +354,7 @@ private fun LandscapePlayer(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm, Alignment.CenterVertically),
       ) {
-        Header(panel.name)
+        Header(panel, dispatcher)
         DeckAndControls(panel, compact = true, dispatcher = dispatcher)
       }
     }
@@ -446,14 +469,17 @@ private fun BoxScope.TubePicture(
 }
 
 @Composable
-private fun Header(name: String) {
+private fun Header(
+  panel: Panel,
+  dispatcher: Dispatcher<PlayerAction>,
+) {
   Row(
     horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
     verticalAlignment = Alignment.CenterVertically,
   ) {
     Tag(Res.string.player_now_playing)
     Text(
-      text = name,
+      text = panel.name,
       modifier = Modifier.weight(1f),
       style = Theme.typography.title,
       overflow = TextOverflow.Ellipsis,
@@ -464,6 +490,12 @@ private fun Header(name: String) {
       contentDescription = stringResource(Res.string.action_rename),
       onClick = {},
       enabled = false,
+    )
+    IconButton(
+      icon = Icons.PictureControls,
+      contentDescription = stringResource(Res.string.action_picture_controls),
+      onClick = dispatcher.rememberRelay(PlayerAction.PictureControls(true)),
+      enabled = panel.loaded,
     )
   }
 }

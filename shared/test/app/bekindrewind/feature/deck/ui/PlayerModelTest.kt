@@ -8,6 +8,8 @@ import app.bekindrewind.core.domain.deck.DeckSettings
 import app.bekindrewind.core.domain.deck.FakeDeck
 import app.bekindrewind.core.domain.deck.FakeDeck.Call
 import app.bekindrewind.core.domain.deck.Transport
+import app.bekindrewind.core.domain.look.TapeSpeed
+import app.bekindrewind.core.domain.look.VhsLook
 import app.bekindrewind.core.domain.tape.VideoInfo
 import app.bekindrewind.core.domain.tape.VideoRef
 import app.bekindrewind.core.platform.media.FakeTapePlayer
@@ -83,6 +85,84 @@ class PlayerModelTest {
 
       assertEquals(-7f, model.state.value.searchRate)
       assertTrue(model.state.value.settling)
+    }
+
+  @Test
+  fun setWear_whilePlaying_changesTheLookOnTheDeck() =
+    test {
+      val model = model()
+
+      model.setWear(0.9f)
+
+      assertEquals(0.9f, model.state.value.look.wear)
+      assertEquals(VhsLook(wear = 0.9f), deck.look)
+    }
+
+  @Test
+  fun setWear_outsideItsRange_isHeldToTheRange() =
+    test {
+      val model = model()
+
+      model.setWear(1.5f)
+
+      assertEquals(1f, model.state.value.look.wear)
+    }
+
+  @Test
+  fun setTapeSpeed_afterTheDisplayCleared_showsItAgainWithTheNewSpeed() =
+    test {
+      val model = model()
+      become(Transport.Playing)
+      advanceTimeBy(PlayerModel.OsdHold + Tick)
+      assertFalse(model.state.value.osdVisible)
+
+      model.setTapeSpeed(TapeSpeed.EP)
+
+      assertTrue(model.state.value.osdVisible)
+      assertEquals(TapeSpeed.EP, model.state.value.look.tapeSpeed)
+      assertEquals(TapeSpeed.EP, deck.look?.tapeSpeed)
+
+      advanceTimeBy(PlayerModel.OsdHold + Tick)
+      assertFalse(model.state.value.osdVisible)
+    }
+
+  @Test
+  fun setTvGlass_off_changesTheLookOnTheDeck() =
+    test {
+      val model = model()
+
+      model.setTvGlass(false)
+
+      assertFalse(model.state.value.look.tvGlass)
+      assertEquals(false, deck.look?.tvGlass)
+    }
+
+  @Test
+  fun resetLook_afterChanges_returnsToTheDefaultLook() =
+    test {
+      val model = model()
+      model.setWear(0.1f)
+      model.setTapeSpeed(TapeSpeed.LP)
+      model.setTvGlass(false)
+
+      model.resetLook()
+
+      assertEquals(VhsLook(), model.state.value.look)
+      assertEquals(VhsLook(), deck.look)
+    }
+
+  @Test
+  fun pictureControls_enteringFullscreen_closes() =
+    test {
+      val model = model()
+      model.pictureControls(true)
+      assertTrue(model.state.value.pictureControls)
+
+      model.fullscreen(true)
+      assertFalse(model.state.value.pictureControls)
+
+      model.pictureControls(true)
+      assertFalse(model.state.value.pictureControls)
     }
 
   @Test

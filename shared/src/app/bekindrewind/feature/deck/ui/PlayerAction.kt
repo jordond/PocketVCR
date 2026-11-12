@@ -1,6 +1,7 @@
 package app.bekindrewind.feature.deck.ui
 
 import androidx.compose.runtime.Immutable
+import app.bekindrewind.core.domain.look.TapeSpeed
 import app.bekindrewind.ui.components.TransportButton
 
 @Immutable
@@ -20,6 +21,24 @@ internal sealed interface PlayerAction {
 
   /** A tap on the picture in fullscreen, which brings the controls back. */
   data object Touch : PlayerAction
+
+  data class PictureControls(
+    val open: Boolean,
+  ) : PlayerAction
+
+  data class SetWear(
+    val wear: Float,
+  ) : PlayerAction
+
+  data class SetTapeSpeed(
+    val speed: TapeSpeed,
+  ) : PlayerAction
+
+  data class SetTvGlass(
+    val on: Boolean,
+  ) : PlayerAction
+
+  data object ResetLook : PlayerAction
 
   data object Eject : PlayerAction
 

@@ -159,6 +159,14 @@
     <string name="player_rewind_reminder">Be kind, rewind</string>
     <string name="player_error_title">The tape stopped playing</string>
     <string name="player_error_retry">Try again</string>
+    <string name="action_picture_controls">Picture controls</string>
+    <string name="picture_title">Picture</string>
+    <string name="picture_tape_speed">Tape speed</string>
+    <string name="picture_wear">Wear</string>
+    <string name="picture_wear_fresh">Fresh</string>
+    <string name="picture_wear_worn">Worn</string>
+    <string name="picture_tv_glass">TV glass</string>
+    <string name="picture_reset">Reset picture</string>
     <string name="shelf_empty_title">No tapes yet</string>
     <string name="shelf_empty_body">Pick a video and we will put it on tape.</string>
     <string name="shelf_add">Add a video</string>
