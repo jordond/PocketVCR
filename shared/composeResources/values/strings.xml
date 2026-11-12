@@ -148,9 +148,20 @@
     <string name="osd_fast_forward">FF</string>
     <string name="osd_rewind">REW</string>
     <string name="osd_no_signal">NO SIGNAL</string>
-    <string name="spike_open">Play a video</string>
-    <string name="spike_title">Playback spike</string>
-    <string name="spike_pick">Pick a video</string>
-    <string name="spike_gallery">Kit gallery</string>
-    <string name="spike_failed">That video can\'t be played.</string>
+    <string name="osd_eject">EJECT</string>
+    <string name="osd_speed_sp">SP</string>
+    <string name="osd_speed_lp">LP</string>
+    <string name="osd_speed_ep">EP</string>
+    <string name="deck_readout_empty">-:--:--</string>
+    <string name="player_now_playing">Now playing</string>
+    <string name="player_untitled">Untitled tape</string>
+    <string name="player_export">Export</string>
+    <string name="player_rewind_reminder">Be kind, rewind</string>
+    <string name="player_error_title">The tape stopped playing</string>
+    <string name="player_error_retry">Try again</string>
+    <string name="shelf_empty_title">No tapes yet</string>
+    <string name="shelf_empty_body">Pick a video and we will put it on tape.</string>
+    <string name="shelf_add">Add a video</string>
+    <string name="shelf_kit_gallery">Kit gallery</string>
+    <string name="gallery_close">Back to the shelf</string>
 </resources>

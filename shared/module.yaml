@@ -14,6 +14,7 @@ dependencies:
   - $compose.hotReload.runtimeApi
   - $libs.androidx.lifecycle.viewmodel.compose
   - $libs.androidx.lifecycle.runtime.compose
+  - $libs.androidx.navigationevent.compose
   - $libs.composeunstyled.button
   - $libs.composeunstyled.icon
   - $libs.composeunstyled.text.field
@@ -33,9 +34,15 @@ dependencies:
   - $libs.filmstrip.io.filekit.compose
   - $libs.filekit.core
   - $libs.filekit.dialogs.compose
+  - $libs.stateholder.core
+  - $libs.stateholder.dispatcher.compose
+  - $libs.stateholder.extensions.compose
+  - $libs.stateholder.extensions.viewmodel
 
 test-dependencies:
   - $libs.kotlinx.coroutines.test
+  # stateholder exposes its event list as a PersistentList, which a test of a Model reads.
+  - $libs.kotlinx.collections.immutable
 
 dependencies@android:
   - $compose.uiTooling
