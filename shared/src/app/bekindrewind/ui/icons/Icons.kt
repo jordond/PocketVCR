@@ -72,6 +72,23 @@ object Icons {
     }
   }
 
+  val Back: ImageVector by lazy {
+    icon("Back") { polygon(15f, 3f, 18f, 6f, 12f, 12f, 18f, 18f, 15f, 21f, 6f, 12f) }
+  }
+
+  val Settings: ImageVector by lazy {
+    icon("Settings") {
+      rect(9f, 2f, 15f, 7f)
+      rect(9f, 17f, 15f, 22f)
+      rect(2f, 9f, 7f, 15f)
+      rect(17f, 9f, 22f, 15f)
+      rect(6f, 6f, 18f, 10f)
+      rect(6f, 14f, 18f, 18f)
+      rect(6f, 6f, 10f, 18f)
+      rect(14f, 6f, 18f, 18f)
+    }
+  }
+
   val More: ImageVector by lazy {
     icon("More") {
       rect(3f, 10f, 7f, 14f)

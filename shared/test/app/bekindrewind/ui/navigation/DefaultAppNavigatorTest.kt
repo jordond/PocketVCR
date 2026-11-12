@@ -6,6 +6,7 @@ import app.bekindrewind.core.domain.tape.VideoRef
 import app.bekindrewind.feature.deck.navigation.PlayerRoute
 import app.bekindrewind.feature.gallery.navigation.KitGalleryRoute
 import app.bekindrewind.feature.library.navigation.ShelfRoute
+import app.bekindrewind.feature.settings.navigation.SettingsRoute
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -37,6 +38,14 @@ class DefaultAppNavigatorTest {
     navigator.toKitGallery()
 
     assertEquals(listOf(ShelfRoute, KitGalleryRoute), backStack.toList())
+  }
+
+  @Test
+  fun toSettings_twice_pushesItOnce() {
+    navigator.toSettings()
+    navigator.toSettings()
+
+    assertEquals(listOf(ShelfRoute, SettingsRoute), backStack.toList())
   }
 
   @Test

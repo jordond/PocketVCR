@@ -71,6 +71,7 @@ import app.bekindrewind.ui.components.Television
 import app.bekindrewind.ui.components.TelevisionArrangement
 import app.bekindrewind.ui.components.TransportBar
 import app.bekindrewind.ui.components.TransportBarArrangement
+import app.bekindrewind.ui.components.osd
 import app.bekindrewind.ui.icons.Icons
 import app.bekindrewind.ui.kit.Button
 import app.bekindrewind.ui.kit.ButtonSize

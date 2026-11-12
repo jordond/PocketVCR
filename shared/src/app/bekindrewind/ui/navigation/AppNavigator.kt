@@ -8,6 +8,7 @@ import androidx.navigation3.runtime.entryProvider
 import app.bekindrewind.core.domain.tape.VideoRef
 import app.bekindrewind.feature.deck.navigation.PlayerRoute
 import app.bekindrewind.feature.gallery.navigation.KitGalleryRoute
+import app.bekindrewind.feature.settings.navigation.SettingsRoute
 
 @Stable
 interface AppNavigator {
@@ -16,6 +17,8 @@ interface AppNavigator {
   fun toPlayer(video: VideoRef)
 
   fun toKitGallery()
+
+  fun toSettings()
 }
 
 internal class DefaultAppNavigator(
@@ -41,6 +44,8 @@ internal class DefaultAppNavigator(
   }
 
   override fun toKitGallery() = push(KitGalleryRoute)
+
+  override fun toSettings() = push(SettingsRoute)
 
   private fun push(route: NavKey) {
     if (backStack.lastOrNull() != route) backStack.add(route)

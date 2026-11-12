@@ -3,11 +3,13 @@ package app.bekindrewind.feature.library.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.bekindrewind.resources.Res
+import app.bekindrewind.resources.action_settings
 import app.bekindrewind.resources.shelf_add
 import app.bekindrewind.resources.shelf_empty_body
 import app.bekindrewind.resources.shelf_empty_title
@@ -18,6 +20,7 @@ import app.bekindrewind.ui.kit.ButtonSize
 import app.bekindrewind.ui.kit.ButtonVariant
 import app.bekindrewind.ui.kit.EmptyState
 import app.bekindrewind.ui.kit.Ground
+import app.bekindrewind.ui.kit.IconButton
 import app.bekindrewind.ui.theme.Ground
 import app.bekindrewind.ui.theme.Theme
 import org.jetbrains.compose.resources.stringResource
@@ -29,10 +32,17 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun EmptyShelfScreen(
   onAddVideo: () -> Unit,
+  onOpenSettings: () -> Unit,
   onOpenGallery: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   Ground(Ground.Paper, modifier = modifier.fillMaxSize()) {
+    IconButton(
+      icon = Icons.Settings,
+      contentDescription = stringResource(Res.string.action_settings),
+      onClick = onOpenSettings,
+      modifier = Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(Theme.spacing.screenSide),
+    )
     Column(
       modifier = Modifier.fillMaxSize().safeDrawingPadding(),
       verticalArrangement = Arrangement.spacedBy(Theme.spacing.md, Alignment.CenterVertically),

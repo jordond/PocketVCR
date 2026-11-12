@@ -12,7 +12,6 @@ import app.bekindrewind.core.domain.look.PictureShape
 import app.bekindrewind.core.domain.look.TapeSpeed
 import app.bekindrewind.feature.deck.ui.PlayerAction
 import app.bekindrewind.feature.deck.ui.label
-import app.bekindrewind.feature.deck.ui.osd
 import app.bekindrewind.resources.Res
 import app.bekindrewind.resources.picture_reset
 import app.bekindrewind.resources.picture_shape
@@ -23,6 +22,7 @@ import app.bekindrewind.resources.picture_tv_glass
 import app.bekindrewind.resources.picture_wear
 import app.bekindrewind.resources.picture_wear_fresh
 import app.bekindrewind.resources.picture_wear_worn
+import app.bekindrewind.ui.components.osd
 import app.bekindrewind.ui.kit.Button
 import app.bekindrewind.ui.kit.ButtonSize
 import app.bekindrewind.ui.kit.ButtonVariant

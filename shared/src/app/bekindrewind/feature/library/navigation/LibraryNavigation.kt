@@ -26,7 +26,11 @@ internal class LibraryNavigation : FeatureNavigation {
   override fun EntryProviderScope<NavKey>.registerEntries(navigator: AppNavigator) {
     entry<ShelfRoute> {
       val picker = rememberVideoPicker(navigator::toPlayer)
-      EmptyShelfScreen(onAddVideo = picker::pick, onOpenGallery = navigator::toKitGallery)
+      EmptyShelfScreen(
+        onAddVideo = picker::pick,
+        onOpenSettings = navigator::toSettings,
+        onOpenGallery = navigator::toKitGallery,
+      )
     }
   }
 }

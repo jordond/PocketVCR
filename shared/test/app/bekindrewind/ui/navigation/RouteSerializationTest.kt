@@ -8,6 +8,8 @@ import app.bekindrewind.feature.gallery.navigation.GalleryNavigation
 import app.bekindrewind.feature.gallery.navigation.KitGalleryRoute
 import app.bekindrewind.feature.library.navigation.LibraryNavigation
 import app.bekindrewind.feature.library.navigation.ShelfRoute
+import app.bekindrewind.feature.settings.navigation.SettingsNavigation
+import app.bekindrewind.feature.settings.navigation.SettingsRoute
 import kotlinx.serialization.PolymorphicSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
@@ -18,7 +20,8 @@ import kotlin.test.assertEquals
 class RouteSerializationTest {
   private val json =
     Json {
-      serializersModule = listOf(DeckNavigation(), LibraryNavigation(), GalleryNavigation()).serializersModule()
+      serializersModule =
+        listOf(DeckNavigation(), LibraryNavigation(), GalleryNavigation(), SettingsNavigation()).serializersModule()
     }
   private val backStack = ListSerializer(PolymorphicSerializer(NavKey::class))
 
@@ -28,6 +31,7 @@ class RouteSerializationTest {
       listOf(
         ShelfRoute,
         KitGalleryRoute,
+        SettingsRoute,
         PlayerRoute(VideoRef.File("/videos/tape.mp4")),
         PlayerRoute(VideoRef.Uri("content://videos/2")),
       )

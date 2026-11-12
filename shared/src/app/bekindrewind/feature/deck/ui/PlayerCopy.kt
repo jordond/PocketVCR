@@ -3,16 +3,12 @@ package app.bekindrewind.feature.deck.ui
 import app.bekindrewind.core.domain.deck.DeckButton
 import app.bekindrewind.core.domain.deck.Transport
 import app.bekindrewind.core.domain.look.PictureShape
-import app.bekindrewind.core.domain.look.TapeSpeed
 import app.bekindrewind.resources.Res
 import app.bekindrewind.resources.osd_eject
 import app.bekindrewind.resources.osd_fast_forward
 import app.bekindrewind.resources.osd_pause
 import app.bekindrewind.resources.osd_play
 import app.bekindrewind.resources.osd_rewind
-import app.bekindrewind.resources.osd_speed_ep
-import app.bekindrewind.resources.osd_speed_lp
-import app.bekindrewind.resources.osd_speed_sp
 import app.bekindrewind.resources.osd_stop
 import app.bekindrewind.resources.picture_shape_4_3
 import app.bekindrewind.resources.picture_shape_original
@@ -43,14 +39,6 @@ internal val PictureShape.label: StringResource
     when (this) {
       PictureShape.Original -> Res.string.picture_shape_original
       PictureShape.FourByThree -> Res.string.picture_shape_4_3
-    }
-
-internal val TapeSpeed.osd: StringResource
-  get() =
-    when (this) {
-      TapeSpeed.SP -> Res.string.osd_speed_sp
-      TapeSpeed.LP -> Res.string.osd_speed_lp
-      TapeSpeed.EP -> Res.string.osd_speed_ep
     }
 
 /** The button that stays down while the deck is in this mode. Stop does not latch. */
