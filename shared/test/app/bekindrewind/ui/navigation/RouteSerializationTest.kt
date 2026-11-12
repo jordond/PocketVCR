@@ -1,0 +1,39 @@
+package app.bekindrewind.ui.navigation
+
+import androidx.navigation3.runtime.NavKey
+import app.bekindrewind.core.domain.tape.VideoRef
+import app.bekindrewind.feature.deck.navigation.DeckNavigation
+import app.bekindrewind.feature.deck.navigation.PlayerRoute
+import app.bekindrewind.feature.gallery.navigation.GalleryNavigation
+import app.bekindrewind.feature.gallery.navigation.KitGalleryRoute
+import app.bekindrewind.feature.library.navigation.LibraryNavigation
+import app.bekindrewind.feature.library.navigation.ShelfRoute
+import kotlinx.serialization.PolymorphicSerializer
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** The back stack is saved through the features' serializers modules, so every route must be in one. */
+class RouteSerializationTest {
+  private val json =
+    Json {
+      serializersModule = listOf(DeckNavigation(), LibraryNavigation(), GalleryNavigation()).serializersModule()
+    }
+  private val backStack = ListSerializer(PolymorphicSerializer(NavKey::class))
+
+  @Test
+  fun backStack_withEveryRoute_survivesARoundTrip() {
+    val routes =
+      listOf(
+        ShelfRoute,
+        KitGalleryRoute,
+        PlayerRoute(VideoRef.File("/videos/tape.mp4")),
+        PlayerRoute(VideoRef.Uri("content://videos/2")),
+      )
+
+    val restored = json.decodeFromString(backStack, json.encodeToString(backStack, routes))
+
+    assertEquals(routes, restored)
+  }
+}

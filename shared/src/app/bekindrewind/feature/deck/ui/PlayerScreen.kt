@@ -75,6 +75,7 @@ import app.bekindrewind.ui.kit.Sticker
 import app.bekindrewind.ui.kit.StickerSize
 import app.bekindrewind.ui.kit.Tag
 import app.bekindrewind.ui.kit.Text
+import app.bekindrewind.ui.locals.LocalAppNavigator
 import app.bekindrewind.ui.theme.Ground
 import app.bekindrewind.ui.theme.SleeveColor
 import app.bekindrewind.ui.theme.Theme
@@ -90,16 +91,16 @@ import kotlin.time.Duration
 @Composable
 internal fun PlayerScreen(
   video: VideoRef,
-  onEjected: () -> Unit,
   model: PlayerModel = metroViewModel(),
 ) {
+  val navigator = LocalAppNavigator.current
   val state by model.collectAsState()
 
   LaunchedEffect(model, video) { model.insert(video) }
 
   HandleEvents(model) { event ->
     when (event) {
-      PlayerModel.Event.Ejected -> onEjected()
+      PlayerModel.Event.Ejected -> navigator.back()
     }
   }
   LifecycleEventEffect(Lifecycle.Event.ON_STOP) { model.background() }
