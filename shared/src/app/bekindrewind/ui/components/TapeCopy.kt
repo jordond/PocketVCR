@@ -29,7 +29,6 @@ import app.bekindrewind.resources.weekday_sunday
 import app.bekindrewind.resources.weekday_thursday
 import app.bekindrewind.resources.weekday_tuesday
 import app.bekindrewind.resources.weekday_wednesday
-import app.bekindrewind.ui.theme.SleeveColor
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.Month
 import org.jetbrains.compose.resources.StringResource
@@ -54,15 +53,6 @@ internal fun Duration.tapeLength(): String =
   } else {
     stringResource(Res.string.tape_duration_minutes, inWholeMinutes.toInt())
   }
-
-/**
- * Sleeve colours are handed out in rotation in the order tapes were added. [position] counts from
- * the newest of [count] tapes, so a new tape does not change the colour of the ones under it.
- */
-internal fun sleeveColorAt(
-  position: Int,
-  count: Int,
-): SleeveColor = SleeveColor.entries[(count - 1 - position).mod(SleeveColor.entries.size)]
 
 private val Month.short: StringResource
   get() =

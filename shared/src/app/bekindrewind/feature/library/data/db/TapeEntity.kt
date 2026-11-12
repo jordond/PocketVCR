@@ -17,5 +17,9 @@ internal data class TapeEntity(
   val look: String? = null,
   /** Milliseconds since the epoch, null when never played. */
   val lastPlayedAt: Long? = null,
+  /** A [app.bekindrewind.core.domain.tape.Sleeve] name, null for a tape stored before sleeves. */
+  val sleeve: String? = null,
+  /** Milliseconds since the epoch, null when the recording day is not known. */
+  val recordedAt: Long? = null,
   @ColumnInfo(defaultValue = "1") val ejectedRewound: Boolean = true,
 )

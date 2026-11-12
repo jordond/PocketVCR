@@ -5,6 +5,7 @@ import app.bekindrewind.core.domain.export.ExportState
 import app.bekindrewind.core.domain.look.VhsLook
 import app.bekindrewind.core.domain.tape.TapeId
 import app.bekindrewind.core.domain.tape.VideoRef
+import app.bekindrewind.core.platform.background.FakeExportBackground
 import app.bekindrewind.core.platform.files.FakeExportFiles
 import app.bekindrewind.core.platform.media.ExportProgress
 import app.bekindrewind.core.platform.media.ExportQuality
@@ -41,8 +42,10 @@ private val Output: VideoRef = VideoRef.File("holiday.mp4")
 class DefaultExportSessionTest {
   private val exporter = FakeTapeExporter()
   private val files = FakeExportFiles()
+  private val background = FakeExportBackground()
 
-  private fun TestScope.session() = DefaultExportSession(exporter, backgroundScope, files).also { runCurrent() }
+  private fun TestScope.session() =
+    DefaultExportSession(exporter, backgroundScope, files, background).also { runCurrent() }
 
   private fun test(body: suspend TestScope.() -> Unit) = runTest(StandardTestDispatcher()) { body() }
 
@@ -143,7 +146,7 @@ class DefaultExportSessionTest {
   @Test
   fun export_whenTheExporterThrows_endsFailed() =
     test {
-      val session = DefaultExportSession(ThrowingExporter, backgroundScope, files).also { runCurrent() }
+      val session = DefaultExportSession(ThrowingExporter, backgroundScope, files, background).also { runCurrent() }
 
       session.start(Request)
       runCurrent()
@@ -177,6 +180,72 @@ class DefaultExportSessionTest {
 
       assertEquals(ExportState.Idle, session.state.value)
       assertEquals(listOf(Output), files.deleted)
+    }
+
+  @Test
+  fun export_thatFinishes_tellsTheBackgroundItBeganRanAndEnded() =
+    test {
+      exporter.script =
+        listOf(ExportProgress.Started, ExportProgress.Running(0.4f, null), ExportProgress.Finished(Output))
+      val session = session()
+
+      session.start(Request)
+      runCurrent()
+
+      assertEquals(listOf("begin holiday", "progress 0.4", "end"), background.events)
+    }
+
+  @Test
+  fun export_thatFails_tellsTheBackgroundItEnded() =
+    test {
+      exporter.script = listOf(ExportProgress.Failed(MediaError.NoSpace))
+      val session = session()
+
+      session.start(Request)
+      runCurrent()
+
+      assertEquals(listOf("begin holiday", "end"), background.events)
+    }
+
+  @Test
+  fun export_whenTheExporterThrows_tellsTheBackgroundItEnded() =
+    test {
+      val session = DefaultExportSession(ThrowingExporter, backgroundScope, files, background).also { runCurrent() }
+
+      session.start(Request)
+      runCurrent()
+
+      assertEquals(listOf("begin holiday", "end"), background.events)
+    }
+
+  @Test
+  fun cancel_running_tellsTheBackgroundItEnded() =
+    test {
+      exporter.live = MutableSharedFlow()
+      val session = session()
+      session.start(Request)
+      runCurrent()
+
+      session.cancel()
+      runCurrent()
+
+      assertEquals(listOf("begin holiday", "end"), background.events)
+    }
+
+  @Test
+  fun cancel_fromThePlatform_cancelsTheExport() =
+    test {
+      exporter.live = MutableSharedFlow()
+      val session = session()
+      session.start(Request)
+      runCurrent()
+
+      background.cancel?.invoke()
+      runCurrent()
+
+      assertEquals(ExportState.Idle, session.state.value)
+      assertEquals(listOf(Output), files.deleted)
+      assertEquals(listOf("begin holiday", "end"), background.events)
     }
 }
 

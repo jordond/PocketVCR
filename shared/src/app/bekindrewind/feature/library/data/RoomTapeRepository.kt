@@ -1,6 +1,7 @@
 package app.bekindrewind.feature.library.data
 
 import app.bekindrewind.core.domain.look.VhsLook
+import app.bekindrewind.core.domain.tape.Sleeve
 import app.bekindrewind.core.domain.tape.Tape
 import app.bekindrewind.core.domain.tape.TapeId
 import app.bekindrewind.core.domain.tape.TapeRepository
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Instant
 
 /** The shelf in Room. Rows stay in this layer and leave it as [Tape]. */
 internal class RoomTapeRepository(
@@ -28,16 +30,22 @@ internal class RoomTapeRepository(
   override suspend fun add(
     video: VideoRef,
     duration: Duration,
+    recordedAt: Instant?,
   ): Tape {
     shelved(video)?.let { return it }
     access.keep(video)
-    return newTape(video, duration, clock).also { dao.upsert(it.toEntity()) }
+    return newTape(video, duration, clock, Sleeve.next(dao.count()), recordedAt).also { dao.upsert(it.toEntity()) }
   }
 
   override suspend fun rename(
     id: TapeId,
     name: String?,
   ) = dao.rename(id.value, name)
+
+  override suspend fun setSleeve(
+    id: TapeId,
+    sleeve: Sleeve,
+  ) = dao.setSleeve(id.value, sleeve.name)
 
   override suspend fun setLook(
     id: TapeId,

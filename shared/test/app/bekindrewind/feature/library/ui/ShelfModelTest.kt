@@ -12,6 +12,7 @@ import app.bekindrewind.core.domain.tape.VideoRef
 import app.bekindrewind.core.platform.files.FakeVideoAccess
 import app.bekindrewind.core.platform.media.BlankImageBitmap
 import app.bekindrewind.core.platform.media.FakeLabelPictures
+import app.bekindrewind.core.platform.media.FakeRecordedDateReader
 import app.bekindrewind.core.platform.media.FakeVideoProber
 import app.bekindrewind.core.platform.media.MediaError
 import app.bekindrewind.core.platform.media.ProbeOutcome
@@ -36,6 +37,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 
 private val Video = VideoRef.File("holiday.mp4")
 private val OtherVideo = VideoRef.Uri("content://videos/2")
@@ -52,6 +54,7 @@ class ShelfModelTest {
   private val exports = FakeExportSession()
   private val access = FakeVideoAccess()
   private val settings = FakeSettingsRepository()
+  private val reader = FakeRecordedDateReader()
 
   @BeforeTest
   fun setUp() = Dispatchers.setMain(dispatcher)
@@ -62,7 +65,7 @@ class ShelfModelTest {
   private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
 
   private fun TestScope.model(): ShelfModel =
-    ShelfModel(repository, prober, labels, access, settings, exports).also {
+    ShelfModel(repository, prober, labels, access, settings, exports, reader).also {
       runCurrent()
     }
 
@@ -204,6 +207,40 @@ class ShelfModelTest {
     }
 
   @Test
+  fun add_aVideoWithARecordedDate_storesTheDateOnTheTape() =
+    test {
+      val recordedAt = Instant.parse("2019-07-04T10:30:00Z")
+      reader.date = recordedAt
+      val model = model()
+
+      model.add(Video)
+      runCurrent()
+
+      assertEquals(
+        recordedAt,
+        model.state.value.tapes
+          .single()
+          .recordedAt,
+      )
+    }
+
+  @Test
+  fun add_theReaderThrows_stillAddsTheTapeWithNoDate() =
+    test {
+      reader.failure = IllegalStateException("unreadable")
+      val model = model()
+
+      model.add(Video)
+      runCurrent()
+
+      assertNull(
+        model.state.value.tapes
+          .single()
+          .recordedAt,
+      )
+    }
+
+  @Test
   fun add_unreadableVideo_addsNoTapeAndSaysSo() =
     test {
       prober.outcome = ProbeOutcome.Unplayable(MediaError.Unreadable)
@@ -321,6 +358,64 @@ class ShelfModelTest {
 
       assertTrue(events.isEmpty())
       assertEquals(tape, model.state.value.asking)
+    }
+
+  @Test
+  fun missing_assetWithLimitedLibrary_isOutsideTheSelection() =
+    test {
+      val asset = VideoRef.Asset("A1")
+      val tape = repository.add(asset, Length)
+      access.gone = setOf(asset)
+      access.limited = true
+      val model = model()
+      runCurrent()
+
+      assertEquals(setOf(tape.id), model.state.value.outside)
+    }
+
+  @Test
+  fun missing_assetWithFullLibrary_isNotOutsideTheSelection() =
+    test {
+      val asset = VideoRef.Asset("A1")
+      val tape = repository.add(asset, Length)
+      access.gone = setOf(asset)
+      val model = model()
+      runCurrent()
+
+      assertEquals(setOf(tape.id), model.state.value.missing)
+      assertEquals(emptySet(), model.state.value.outside)
+    }
+
+  @Test
+  fun missing_keptCopyWithLimitedLibrary_isNotOutsideTheSelection() =
+    test {
+      val kept = VideoRef.Kept("copy.mov")
+      val tape = repository.add(kept, Length)
+      access.gone = setOf(kept)
+      access.limited = true
+      val model = model()
+      runCurrent()
+
+      assertEquals(setOf(tape.id), model.state.value.missing)
+      assertEquals(emptySet(), model.state.value.outside)
+    }
+
+  @Test
+  fun recheck_afterTheVideoIsAllowed_clearsMissingAndOutside() =
+    test {
+      val asset = VideoRef.Asset("A1")
+      repository.add(asset, Length)
+      access.gone = setOf(asset)
+      access.limited = true
+      val model = model()
+      runCurrent()
+
+      access.gone = emptySet()
+      model.recheck()
+      runCurrent()
+
+      assertEquals(emptySet(), model.state.value.missing)
+      assertEquals(emptySet(), model.state.value.outside)
     }
 
   @Test

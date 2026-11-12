@@ -9,7 +9,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -81,7 +81,7 @@ fun Dialog(
             if (body != null) {
               Text(body, style = Theme.typography.bodyLarge)
             }
-            Row(
+            FlowRow(
               modifier =
                 Modifier
                   .fillMaxWidth()
@@ -92,8 +92,9 @@ fun Dialog(
                   ),
               horizontalArrangement =
                 Arrangement.spacedBy(Theme.spacing.sm, Alignment.End),
-              verticalAlignment = Alignment.CenterVertically,
-              content = actions,
+              verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
+              itemVerticalAlignment = Alignment.CenterVertically,
+              content = { actions() },
             )
           }
         }

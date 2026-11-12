@@ -209,6 +209,8 @@
     <string name="shelf_sticker_be_kind_rewind">Be kind rewind</string>
     <string name="shelf_missing_title">Video missing</string>
     <string name="shelf_missing_body">We can't find this video. It may have been deleted or moved.</string>
+    <string name="shelf_missing_outside_body">This video is not among the photos the app may see.</string>
+    <string name="shelf_missing_choose">Choose photos</string>
     <string name="shelf_missing_remove">Remove tape</string>
     <string name="shelf_missing_keep">Keep</string>
     <string name="tape_action_export">Export</string>

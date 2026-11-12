@@ -1,0 +1,8 @@
+<resources>
+    <string name="export_background_channel">Exports</string>
+    <string name="export_background_title">Taking %1$s home</string>
+    <string name="export_background_title_unnamed">Taking your tape home</string>
+    <string name="export_background_subtitle">Rewinding your tape</string>
+    <string name="export_background_progress">%1$d%</string>
+    <string name="export_background_cancel">Cancel</string>
+</resources>

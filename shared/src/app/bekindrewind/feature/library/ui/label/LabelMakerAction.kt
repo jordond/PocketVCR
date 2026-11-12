@@ -1,6 +1,7 @@
 package app.bekindrewind.feature.library.ui.label
 
 import androidx.compose.runtime.Immutable
+import app.bekindrewind.core.domain.tape.Sleeve
 
 @Immutable
 internal sealed interface LabelMakerAction {
@@ -8,6 +9,10 @@ internal sealed interface LabelMakerAction {
 
   data class SetName(
     val name: String,
+  ) : LabelMakerAction
+
+  data class SetSleeve(
+    val sleeve: Sleeve,
   ) : LabelMakerAction
 
   data object StickItOn : LabelMakerAction

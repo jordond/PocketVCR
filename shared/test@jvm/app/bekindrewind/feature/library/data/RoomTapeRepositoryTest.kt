@@ -6,6 +6,7 @@ import androidx.sqlite.execSQL
 import app.bekindrewind.core.domain.look.PictureShape
 import app.bekindrewind.core.domain.look.TapeSpeed
 import app.bekindrewind.core.domain.look.VhsLook
+import app.bekindrewind.core.domain.tape.Sleeve
 import app.bekindrewind.core.domain.tape.TapeId
 import app.bekindrewind.core.domain.tape.VideoRef
 import app.bekindrewind.core.platform.files.VideoAccess
@@ -294,6 +295,92 @@ class RoomTapeRepositoryTest {
       assertNull(tapes.single().look)
       assertNull(tapes.single().lastPlayedAt)
       assertTrue(tapes.single().ejectedRewound)
+    }
+
+  @Test
+  fun add_withRecordedAt_storesIt() =
+    runTest {
+      val recorded = Instant.fromEpochMilliseconds(1_600_000_000_000)
+
+      val tape = repository.add(VideoRef.File("1"), Length, recorded)
+
+      assertEquals(recorded, repository.tape(tape.id).first()?.recordedAt)
+      assertNull(repository.add(VideoRef.File("2"), Length).recordedAt)
+    }
+
+  @Test
+  fun add_severalTapes_givesNeighboursDifferentSleevesInRotation() =
+    runTest {
+      val sleeves = List(5) { repository.add(VideoRef.File("$it"), Length).sleeve }
+
+      assertEquals(Sleeve.entries + Sleeve.entries.first(), sleeves)
+    }
+
+  @Test
+  fun setSleeve_changesThatTapesSleeve() =
+    runTest {
+      val tape = repository.add(VideoRef.File("1"), Length)
+      val other = repository.add(VideoRef.File("2"), Length)
+
+      repository.setSleeve(tape.id, Sleeve.InkSoft)
+
+      assertEquals(Sleeve.InkSoft, repository.tape(tape.id).first()?.sleeve)
+      assertEquals(other.sleeve, repository.tape(other.id).first()?.sleeve)
+    }
+
+  @Test
+  fun toTape_withoutAStoredSleeve_givesTheSameSleeveEveryTime() {
+    val row = entity("some-tape", look = null)
+
+    assertEquals(row.toTape()?.sleeve, row.copy().toTape()?.sleeve)
+    assertEquals(row.toTape()?.sleeve, row.copy(sleeve = "Nonsense").toTape()?.sleeve)
+  }
+
+  @Test
+  fun toEntity_thenToTape_keepsSleeveAndRecordedAt() {
+    val tape = newTape(VideoRef.File("1"), Length, SteppingClock(), Sleeve.Yellow, Start)
+
+    val back = tape.toEntity().toTape()
+
+    assertEquals(Sleeve.Yellow, back?.sleeve)
+    assertEquals(Start, back?.recordedAt)
+  }
+
+  @Test
+  fun database_openedFromVersionTwo_keepsItsTapesAtVersionThree() =
+    runTest {
+      val file = File.createTempFile("tapes", ".db")
+      val video = """{"type":"app.bekindrewind.core.domain.tape.VideoRef.File","path":"/old.mp4"}"""
+      val connection = BundledSQLiteDriver().open(file.absolutePath)
+      try {
+        connection.execSQL(
+          "CREATE TABLE IF NOT EXISTS `tape` (`id` TEXT NOT NULL, `name` TEXT, `video` TEXT NOT NULL, " +
+            "`durationMillis` INTEGER NOT NULL, `addedAt` INTEGER NOT NULL, `look` TEXT, `lastPlayedAt` INTEGER, " +
+            "`ejectedRewound` INTEGER NOT NULL DEFAULT 1, PRIMARY KEY(`id`))",
+        )
+        connection.execSQL("INSERT INTO tape VALUES ('old', 'Old', '$video', 1000, 5, NULL, NULL, 1)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
+        connection.execSQL(
+          "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '4496ad1f3cda6e3f2042ed3bb5a5d679')",
+        )
+        connection.execSQL("PRAGMA user_version = 2")
+      } finally {
+        connection.close()
+      }
+      val migrated =
+        Room
+          .databaseBuilder<TapeDatabase>(name = file.absolutePath)
+          .setDriver(BundledSQLiteDriver())
+          .build()
+
+      val tapes = RoomTapeRepository(migrated.tapes(), access, labels, SteppingClock()).tapes.first()
+      migrated.close()
+      file.delete()
+
+      assertEquals(listOf(TapeId("old")), tapes.map { it.id })
+      assertEquals("Old", tapes.single().name)
+      assertNull(tapes.single().recordedAt)
+      assertEquals(Sleeve.stableFor(TapeId("old")), tapes.single().sleeve)
     }
 
   private fun entity(

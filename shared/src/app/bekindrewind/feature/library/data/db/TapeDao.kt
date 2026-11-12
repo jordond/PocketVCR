@@ -25,6 +25,15 @@ internal interface TapeDao {
     name: String?,
   )
 
+  @Query("SELECT COUNT(*) FROM tape")
+  suspend fun count(): Int
+
+  @Query("UPDATE tape SET sleeve = :sleeve WHERE id = :id")
+  suspend fun setSleeve(
+    id: String,
+    sleeve: String,
+  )
+
   @Query("UPDATE tape SET look = :look WHERE id = :id")
   suspend fun setLook(
     id: String,

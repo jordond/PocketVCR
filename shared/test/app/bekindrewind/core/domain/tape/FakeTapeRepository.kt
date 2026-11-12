@@ -33,6 +33,7 @@ class FakeTapeRepository(
   override suspend fun add(
     video: VideoRef,
     duration: Duration,
+    recordedAt: Instant?,
   ): Tape {
     if (video !is VideoRef.Kept) stored.value.firstOrNull { it.video == video }?.let { return it }
     val tape =
@@ -43,6 +44,8 @@ class FakeTapeRepository(
         duration = duration,
         addedAt =
           start + added.seconds,
+        sleeve = Sleeve.next(stored.value.size),
+        recordedAt = recordedAt,
       )
     added++
     stored.update { it + tape }
@@ -59,6 +62,11 @@ class FakeTapeRepository(
 
   /** When set, [rename] fails with it. */
   var renameFailure: Throwable? = null
+
+  override suspend fun setSleeve(
+    id: TapeId,
+    sleeve: Sleeve,
+  ) = change(id) { it.copy(sleeve = sleeve) }
 
   override suspend fun setLook(
     id: TapeId,

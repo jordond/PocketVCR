@@ -5,6 +5,7 @@ import app.bekindrewind.core.domain.export.ExportRequest
 import app.bekindrewind.core.domain.export.ExportSession
 import app.bekindrewind.core.domain.export.ExportState
 import app.bekindrewind.core.domain.tape.VideoRef
+import app.bekindrewind.core.platform.background.ExportBackground
 import app.bekindrewind.core.platform.files.ExportFiles
 import app.bekindrewind.core.platform.media.ExportProgress
 import app.bekindrewind.core.platform.media.MediaError
@@ -42,6 +43,7 @@ internal class DefaultExportSession(
   private val exporter: TapeExporter,
   private val scope: CoroutineScope,
   private val files: ExportFiles,
+  private val background: ExportBackground,
 ) : ExportSession {
   private class Run
 
@@ -83,11 +85,14 @@ internal class DefaultExportSession(
         before?.join()
         takeKept()?.let { files.delete(it) }
         try {
+          background.begin(request.name, cancel = ::cancel)
           export(run, request)
         } catch (cancelled: CancellationException) {
           throw cancelled
         } catch (failure: Throwable) {
           write(run, ExportState.Failed(request.tape, MediaError.Unknown(failure.message ?: failure.toString())))
+        } finally {
+          background.end()
         }
       }
   }
@@ -107,6 +112,7 @@ internal class DefaultExportSession(
             Unit
           }
           is ExportProgress.Running -> {
+            background.progress(progress.fraction)
             write(run, ExportState.Running(request.tape, progress.fraction, progress.remaining))
           }
           is ExportProgress.Finished -> {

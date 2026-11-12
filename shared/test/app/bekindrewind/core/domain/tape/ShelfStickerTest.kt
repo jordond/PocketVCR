@@ -17,6 +17,7 @@ private fun tape(
   video = VideoRef.File(id),
   duration = 1.minutes,
   addedAt = Instant.fromEpochSeconds(added),
+  sleeve = Sleeve.Magenta,
   lastPlayedAt = played?.let { Instant.fromEpochSeconds(it) },
   ejectedRewound = rewound,
 )

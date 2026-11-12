@@ -22,10 +22,17 @@ data class Tape(
   val video: VideoRef,
   val duration: Duration,
   val addedAt: Instant,
+  val sleeve: Sleeve,
+  /** The day the video was recorded, null when it cannot be read. */
+  val recordedAt: Instant? = null,
   /** Null until the player first loads the tape. */
   val look: VhsLook? = null,
   /** Null when the tape was never played. */
   val lastPlayedAt: Instant? = null,
   /** Whether the tape was last ejected at its start, as a tape is put back on a shelf. */
   val ejectedRewound: Boolean = true,
-)
+) {
+  /** The day the sleeve, the date order and the date stamp show: when it was recorded, or when it was added. */
+  val shotAt: Instant
+    get() = recordedAt ?: addedAt
+}

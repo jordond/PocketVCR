@@ -2,6 +2,7 @@ package app.bekindrewind.feature.library.data
 
 import app.bekindrewind.core.di.AppScope
 import app.bekindrewind.core.domain.look.VhsLook
+import app.bekindrewind.core.domain.tape.Sleeve
 import app.bekindrewind.core.domain.tape.Tape
 import app.bekindrewind.core.domain.tape.TapeId
 import app.bekindrewind.core.domain.tape.TapeRepository
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Instant
 
 /**
  * The shelf on web, which keeps nothing: a picked video is an object URL that does not
@@ -34,12 +36,18 @@ internal class UnkeptTapeRepository : TapeRepository {
   override suspend fun add(
     video: VideoRef,
     duration: Duration,
-  ): Tape = newTape(video, duration, Clock.System).also { deck.value = it }
+    recordedAt: Instant?,
+  ): Tape = newTape(video, duration, Clock.System, Sleeve.next(0), recordedAt).also { deck.value = it }
 
   override suspend fun rename(
     id: TapeId,
     name: String?,
   ) = change(id) { it.copy(name = name) }
+
+  override suspend fun setSleeve(
+    id: TapeId,
+    sleeve: Sleeve,
+  ) = change(id) { it.copy(sleeve = sleeve) }
 
   override suspend fun setLook(
     id: TapeId,

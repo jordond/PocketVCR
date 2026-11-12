@@ -17,6 +17,7 @@ import app.bekindrewind.core.domain.look.TapeSound
 import app.bekindrewind.core.domain.look.TapeSpeed
 import app.bekindrewind.core.domain.look.VhsLook
 import app.bekindrewind.core.domain.settings.SettingsRepository
+import app.bekindrewind.core.domain.tape.Sleeve
 import app.bekindrewind.core.domain.tape.TapeId
 import app.bekindrewind.core.domain.tape.TapeRepository
 import app.bekindrewind.core.domain.tape.VideoInfo
@@ -123,12 +124,12 @@ internal class PlayerModel(
       tapeId = id
       val look = tape.look ?: settings.settings.value.defaultLook(seed = seeds.next())
       if (tape.look == null) save(id, look)
-      updateState { it.copy(look = look, name = tape.name, madeAt = tape.addedAt) }
+      updateState { it.copy(look = look, name = tape.name, madeAt = tape.shotAt, sleeve = tape.sleeve) }
       video = tape.video
       load(tape.video)
       // The look is the Model's from here on, so a later emission only renames the tape.
       repository.tape(id).collect { current ->
-        if (current != null) updateState { it.copy(name = current.name) }
+        if (current != null) updateState { it.copy(name = current.name, sleeve = current.sleeve) }
       }
     }
   }
@@ -403,6 +404,7 @@ internal class PlayerModel(
     /** The name the user gave the tape, or null when it is known by its date. */
     val name: String? = null,
     val madeAt: Instant? = null,
+    val sleeve: Sleeve = Sleeve.Magenta,
     /** The export that is running, for any tape. */
     val export: ExportState.Running? = null,
     val pictureControls: Boolean = false,

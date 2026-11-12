@@ -167,7 +167,7 @@ internal class ExportModel(
     when (text) {
       TextChoice.Off -> OnScreenText.Off
       TextChoice.PlayAndCounter -> OnScreenText.PlayAndCounter
-      TextChoice.DateStamp -> OnScreenText.DateStamp(tape.addedAt)
+      TextChoice.DateStamp -> OnScreenText.DateStamp(tape.shotAt)
     }
 
   @Immutable

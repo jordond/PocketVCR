@@ -1,6 +1,7 @@
 package app.bekindrewind.feature.library.data
 
 import app.bekindrewind.core.domain.look.VhsLook
+import app.bekindrewind.core.domain.tape.Sleeve
 import app.bekindrewind.core.domain.tape.Tape
 import app.bekindrewind.core.domain.tape.TapeId
 import app.bekindrewind.core.domain.tape.VideoRef
@@ -34,6 +35,8 @@ internal fun Tape.toEntity(): TapeEntity =
     look = look?.toJson(),
     lastPlayedAt = lastPlayedAt?.toEpochMilliseconds(),
     ejectedRewound = ejectedRewound,
+    sleeve = sleeve.name,
+    recordedAt = recordedAt?.toEpochMilliseconds(),
   )
 
 /** Null for a row whose video cannot be read back, which is left out of the shelf and not thrown. */
@@ -50,6 +53,8 @@ internal fun TapeEntity.toTape(): Tape? {
     video = video,
     duration = durationMillis.milliseconds,
     addedAt = Instant.fromEpochMilliseconds(addedAt),
+    sleeve = sleeve?.let { stored -> Sleeve.entries.firstOrNull { it.name == stored } } ?: Sleeve.stableFor(TapeId(id)),
+    recordedAt = recordedAt?.let(Instant::fromEpochMilliseconds),
     look = look?.let(::decodeLook),
     lastPlayedAt = lastPlayedAt?.let(Instant::fromEpochMilliseconds),
     ejectedRewound = ejectedRewound,

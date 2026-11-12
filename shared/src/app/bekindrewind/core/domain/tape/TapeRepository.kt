@@ -3,6 +3,7 @@ package app.bekindrewind.core.domain.tape
 import app.bekindrewind.core.domain.look.VhsLook
 import kotlinx.coroutines.flow.Flow
 import kotlin.time.Duration
+import kotlin.time.Instant
 
 /** The tape shelf. What stores it is not known above the data layer. */
 interface TapeRepository {
@@ -12,16 +13,25 @@ interface TapeRepository {
   /** One tape, and every change to it, or null when it is not on the shelf. */
   fun tape(id: TapeId): Flow<Tape?>
 
-  /** Returns the tape already on the shelf when [video] is one. */
+  /**
+   * Returns the tape already on the shelf when [video] is one. A new tape gets the next
+   * [Sleeve] in rotation.
+   */
   suspend fun add(
     video: VideoRef,
     duration: Duration,
+    recordedAt: Instant? = null,
   ): Tape
 
   /** A null [name] puts the tape back to its date. */
   suspend fun rename(
     id: TapeId,
     name: String?,
+  )
+
+  suspend fun setSleeve(
+    id: TapeId,
+    sleeve: Sleeve,
   )
 
   suspend fun setLook(

@@ -52,8 +52,8 @@ import app.bekindrewind.ui.kit.snackbar.SnackbarMessage
 import app.bekindrewind.ui.kit.snackbar.SnackbarProvider
 import app.bekindrewind.ui.locals.LocalAppNavigator
 import app.bekindrewind.ui.theme.Ground
-import app.bekindrewind.ui.theme.SleeveColor
 import app.bekindrewind.ui.theme.Theme
+import app.bekindrewind.ui.theme.color
 import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberDispatcher
 import dev.stateholder.dispatcher.rememberRelay
@@ -234,12 +234,7 @@ private fun TapeCassette(
   Box(Modifier.widthIn(max = Theme.sizes.dialogMaxWidth).fillMaxWidth()) {
     Cassette(
       label = tape.displayName(),
-      sleeveColor =
-        SleeveColor.entries[
-          tape.id.value
-            .hashCode()
-            .mod(SleeveColor.entries.size),
-        ],
+      sleeveColor = tape.sleeve.color,
       view = CassetteView.Top,
       played = { (step as? ExportModel.Step.Progress)?.fraction ?: 0f },
       modifier = Modifier.fillMaxWidth(),

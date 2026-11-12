@@ -40,6 +40,7 @@ import app.bekindrewind.core.domain.deck.Transport
 import app.bekindrewind.core.domain.look.PictureShape
 import app.bekindrewind.core.domain.look.TapeSound
 import app.bekindrewind.core.domain.look.TapeSpeed
+import app.bekindrewind.core.domain.tape.Sleeve
 import app.bekindrewind.core.domain.tape.TapeId
 import app.bekindrewind.core.platform.display.HideSystemBarsEffect
 import app.bekindrewind.core.platform.display.LockOrientationEffect
@@ -90,8 +91,8 @@ import app.bekindrewind.ui.kit.Tag
 import app.bekindrewind.ui.kit.Text
 import app.bekindrewind.ui.locals.LocalAppNavigator
 import app.bekindrewind.ui.theme.Ground
-import app.bekindrewind.ui.theme.SleeveColor
 import app.bekindrewind.ui.theme.Theme
+import app.bekindrewind.ui.theme.color
 import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberDispatcher
 import dev.stateholder.dispatcher.rememberRelay
@@ -179,6 +180,7 @@ internal fun PlayerScreen(
     pictureAspect = state.shownAspect,
     fullscreen = state.fullscreen,
     controlsVisible = state.controlsVisible,
+    sleeve = state.sleeve,
     tapeName = state.name ?: state.madeAt?.toTapeDate(zone)?.date(),
     exportFraction = state.export?.fraction,
     picture = { modifier -> TapePicture(model.picture, state.shownAspect, modifier, PictureScale.Fit) },
@@ -213,6 +215,7 @@ internal fun PlayerScreen(
   pictureAspect: Float,
   fullscreen: Boolean,
   controlsVisible: Boolean,
+  sleeve: Sleeve,
   tapeName: String?,
   exportFraction: Float?,
   picture: @Composable (Modifier) -> Unit,
@@ -235,6 +238,7 @@ internal fun PlayerScreen(
   val panel =
     Panel(
       name = tapeName ?: stringResource(Res.string.player_untitled),
+      sleeve = sleeve,
       readout = readout,
       transport = transport,
       pending = pending,
@@ -319,6 +323,7 @@ private fun pictureNoise(
 @Immutable
 private data class Panel(
   val name: String,
+  val sleeve: Sleeve,
   val readout: String,
   val transport: Transport,
   val pending: DeckButton?,
@@ -524,7 +529,7 @@ private fun DeckAndControls(
     Deck(
       readout = panel.readout,
       modifier = Modifier.fillMaxWidth(),
-      tape = DeckTape(panel.name, SleeveColor.Magenta).takeIf { panel.transport != Transport.Empty },
+      tape = DeckTape(panel.name, panel.sleeve.color).takeIf { panel.transport != Transport.Empty },
     )
     if (panel.rewindReminder) {
       Sticker(

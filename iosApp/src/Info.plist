@@ -18,6 +18,8 @@
         <string>$(MARKETING_VERSION)</string>
         <key>CFBundleVersion</key>
         <string>$(CURRENT_PROJECT_VERSION)</string>
+        <key>PHPhotoLibraryPreventAutomaticLimitedAccessAlert</key>
+        <true/>
         <key>NSPhotoLibraryUsageDescription</key>
         <string>Lets a tape on your shelf open its video again later. Your videos stay where they are.</string>
         <key>NSPhotoLibraryAddUsageDescription</key>
@@ -38,6 +40,10 @@
             <string>UIInterfaceOrientationPortraitUpsideDown</string>
             <string>UIInterfaceOrientationLandscapeLeft</string>
             <string>UIInterfaceOrientationLandscapeRight</string>
+        </array>
+        <key>BGTaskSchedulerPermittedIdentifiers</key>
+        <array>
+            <string>$(PRODUCT_BUNDLE_IDENTIFIER).export</string>
         </array>
         <key>CADisableMinimumFrameDurationOnPhone</key>
         <true/>

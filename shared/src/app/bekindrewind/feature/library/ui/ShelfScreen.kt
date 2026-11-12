@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,7 +33,9 @@ import app.bekindrewind.core.domain.tape.ShelfOrder
 import app.bekindrewind.core.domain.tape.ShelfSticker
 import app.bekindrewind.core.domain.tape.Tape
 import app.bekindrewind.core.domain.tape.TapeId
+import app.bekindrewind.core.platform.files.rememberPhotoSelection
 import app.bekindrewind.core.platform.files.rememberVideoPicker
+import app.bekindrewind.feature.library.ui.components.MissingDialog
 import app.bekindrewind.resources.Res
 import app.bekindrewind.resources.action_settings
 import app.bekindrewind.resources.shelf_add
@@ -44,10 +46,6 @@ import app.bekindrewind.resources.shelf_failed_retry
 import app.bekindrewind.resources.shelf_failed_title
 import app.bekindrewind.resources.shelf_kit_gallery
 import app.bekindrewind.resources.shelf_loading
-import app.bekindrewind.resources.shelf_missing_body
-import app.bekindrewind.resources.shelf_missing_keep
-import app.bekindrewind.resources.shelf_missing_remove
-import app.bekindrewind.resources.shelf_missing_title
 import app.bekindrewind.resources.shelf_order_date_shot
 import app.bekindrewind.resources.shelf_order_name
 import app.bekindrewind.resources.shelf_order_recently_played
@@ -66,7 +64,6 @@ import app.bekindrewind.ui.components.ExportTag
 import app.bekindrewind.ui.components.TapeSleeve
 import app.bekindrewind.ui.components.date
 import app.bekindrewind.ui.components.moment
-import app.bekindrewind.ui.components.sleeveColorAt
 import app.bekindrewind.ui.components.tapeLength
 import app.bekindrewind.ui.components.toTapeDate
 import app.bekindrewind.ui.icons.Icons
@@ -89,6 +86,7 @@ import app.bekindrewind.ui.kit.snackbar.SnackbarProvider
 import app.bekindrewind.ui.locals.LocalAppNavigator
 import app.bekindrewind.ui.theme.Ground
 import app.bekindrewind.ui.theme.Theme
+import app.bekindrewind.ui.theme.color
 import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberDispatcher
 import dev.stateholder.dispatcher.rememberRelay
@@ -103,6 +101,7 @@ internal fun ShelfScreen(model: ShelfModel = metroViewModel()) {
   val navigator = LocalAppNavigator.current
   val state by model.collectAsState()
   val picker = rememberVideoPicker(model::add)
+  val photoSelection = rememberPhotoSelection(model::recheck)
   val snackbars = remember { SnackbarHostState() }
   val zone = remember { TimeZone.currentSystemDefault() }
   val removed = stringResource(Res.string.shelf_removed)
@@ -174,6 +173,9 @@ internal fun ShelfScreen(model: ShelfModel = metroViewModel()) {
         ShelfAction.KeepMissing -> {
           model.keepMissing()
         }
+        ShelfAction.ChoosePhotos -> {
+          photoSelection?.invoke()
+        }
         ShelfAction.Retry -> {
           model.retry()
         }
@@ -196,6 +198,7 @@ internal fun ShelfScreen(model: ShelfModel = metroViewModel()) {
       order = state.order,
       missing = state.missing,
       asking = state.asking,
+      askingOutside = state.asking?.id in state.outside,
       sticker = state.sticker,
       export = state.export,
       zone = zone,
@@ -217,6 +220,7 @@ internal fun ShelfScreen(
   order: ShelfOrder,
   missing: Set<TapeId>,
   asking: Tape?,
+  askingOutside: Boolean,
   sticker: Pair<TapeId, ShelfSticker>?,
   export: ExportState.Running?,
   zone: TimeZone,
@@ -238,7 +242,7 @@ internal fun ShelfScreen(
       }
     }
     TapeActionsSheet(actionsFor, zone, dispatcher)
-    MissingDialog(asking, dispatcher)
+    MissingDialog(asking, askingOutside, dispatcher)
   }
 }
 
@@ -303,33 +307,6 @@ private fun ShelfOrder.label() =
     ShelfOrder.Name -> Res.string.shelf_order_name
   }
 
-@Composable
-private fun MissingDialog(
-  tape: Tape?,
-  dispatcher: Dispatcher<ShelfAction>,
-) {
-  // The dialog keeps its words while it fades away.
-  var shown by remember { mutableStateOf(tape) }
-  if (tape != null) shown = tape
-
-  Dialog(
-    visible = tape != null,
-    onDismiss = dispatcher.rememberRelay(ShelfAction.KeepMissing),
-    title = stringResource(Res.string.shelf_missing_title),
-    body = stringResource(Res.string.shelf_missing_body),
-  ) {
-    Button(
-      text = Res.string.shelf_missing_keep,
-      onClick = dispatcher.rememberRelay(ShelfAction.KeepMissing),
-      variant = ButtonVariant.Outline,
-    )
-    Button(
-      text = Res.string.shelf_missing_remove,
-      onClick = { shown?.let { dispatcher(ShelfAction.Remove(it.id)) } },
-    )
-  }
-}
-
 /** It also leads to the kit gallery, which has no other way in. */
 @Composable
 private fun EmptyShelf(dispatcher: Dispatcher<ShelfAction>) {
@@ -391,14 +368,14 @@ private fun TapeGrid(
       verticalArrangement = Arrangement.spacedBy(Theme.spacing.sleeveGap),
       horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sleeveGap),
     ) {
-      itemsIndexed(tapes, key = { _, tape -> tape.id.value }) { position, tape ->
-        val made = remember(tape.addedAt, zone) { tape.addedAt.toTapeDate(zone) }
+      items(tapes, key = { tape -> tape.id.value }) { tape ->
+        val made = remember(tape.shotAt, zone) { tape.shotAt.toTapeDate(zone) }
         val openActions = { dispatcher(ShelfAction.OpenActions(tape.id)) }
         TapeSleeve(
           name = tape.name ?: made.date(),
           secondLine = if (tape.name == null) made.moment() else made.date(),
           duration = tape.duration.tapeLength(),
-          sleeveColor = sleeveColorAt(position, tapes.size),
+          sleeveColor = tape.sleeve.color,
           onClick = { dispatcher(ShelfAction.Play(tape.id)) },
           onLongClick = openActions,
           onMoreClick = openActions,
@@ -455,7 +432,7 @@ private fun TapeActionsSheet(
   Sheet(visible = tape != null, onDismiss = dispatcher.rememberRelay(ShelfAction.CloseActions)) {
     val current = shown ?: return@Sheet
     Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
-      Text(current.name ?: current.addedAt.toTapeDate(zone).date(), style = Theme.typography.title)
+      Text(current.name ?: current.shotAt.toTapeDate(zone).date(), style = Theme.typography.title)
       Button(
         text = Res.string.tape_action_play,
         onClick = { dispatcher(ShelfAction.Play(current.id)) },

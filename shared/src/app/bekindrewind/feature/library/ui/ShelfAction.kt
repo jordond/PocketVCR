@@ -41,5 +41,8 @@ internal sealed interface ShelfAction {
   /** The user chose to keep a tape whose video is missing. */
   data object KeepMissing : ShelfAction
 
+  /** The user chose to change which photos the app may see. */
+  data object ChoosePhotos : ShelfAction
+
   data object Retry : ShelfAction
 }

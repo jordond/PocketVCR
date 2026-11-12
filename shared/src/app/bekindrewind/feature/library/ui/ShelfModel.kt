@@ -19,7 +19,9 @@ import app.bekindrewind.core.domain.tape.stickerOn
 import app.bekindrewind.core.platform.files.VideoAccess
 import app.bekindrewind.core.platform.media.LabelPictures
 import app.bekindrewind.core.platform.media.ProbeOutcome
+import app.bekindrewind.core.platform.media.RecordedDateReader
 import app.bekindrewind.core.platform.media.VideoProber
+import app.bekindrewind.core.platform.media.recordedAtOrNull
 import dev.stateholder.extensions.viewmodel.UiStateViewModel
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -45,6 +47,7 @@ internal class ShelfModel(
   private val access: VideoAccess,
   private val settings: SettingsRepository,
   private val exports: ExportSession,
+  private val reader: RecordedDateReader,
 ) : UiStateViewModel<ShelfModel.State, ShelfModel.Event>(State()) {
   private var loading: Job? = null
   private val picturing = mutableMapOf<TapeId, Job>()
@@ -69,7 +72,7 @@ internal class ShelfModel(
     viewModelScope.launch {
       val outcome = prober.probe(video)
       if (outcome is ProbeOutcome.Playable) {
-        emit(Event.Play(repository.add(video, outcome.info.duration).id))
+        emit(Event.Play(repository.add(video, outcome.info.duration, reader.recordedAtOrNull(video)).id))
       } else {
         emit(Event.Unreadable)
       }
@@ -88,6 +91,9 @@ internal class ShelfModel(
   fun setOrder(order: ShelfOrder) {
     viewModelScope.launch { settings.update { it.copy(shelfOrder = order) } }
   }
+
+  /** The photo selection closed, so a video that was outside it may have been allowed. */
+  fun recheck() = resume()
 
   /** The user chose to keep a tape whose video is missing. */
   fun keepMissing() {
@@ -189,13 +195,23 @@ internal class ShelfModel(
     checking =
       viewModelScope.launch {
         val gone = access.missing(videos.toList())
+        val limited = access.libraryLimited()
         updateState { state ->
           val ids =
             state.tapes
               .filter { it.video in gone }
               .map { it.id }
               .toSet()
-          state.copy(missing = ids, asking = state.asking?.takeIf { it.id in ids })
+          val outside =
+            if (limited) {
+              state.tapes
+                .filter { it.video in gone && it.video is VideoRef.Asset }
+                .map { it.id }
+                .toSet()
+            } else {
+              emptySet()
+            }
+          state.copy(missing = ids, outside = outside, asking = state.asking?.takeIf { it.id in ids })
         }
       }
   }
@@ -212,6 +228,8 @@ internal class ShelfModel(
     val tapes: List<Tape> = emptyList(),
     /** The tapes whose video cannot be reached any more. */
     val missing: Set<TapeId> = emptySet(),
+    /** The missing tapes whose video is a library asset outside a limited selection. */
+    val outside: Set<TapeId> = emptySet(),
     /** The missing tape the user tapped, and is being asked about. */
     val asking: Tape? = null,
     /** A tape is absent until its picture is ready, and stays absent when none can be made. */

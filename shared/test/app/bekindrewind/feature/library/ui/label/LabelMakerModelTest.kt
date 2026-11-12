@@ -1,6 +1,7 @@
 package app.bekindrewind.feature.library.ui.label
 
 import app.bekindrewind.core.domain.tape.FakeTapeRepository
+import app.bekindrewind.core.domain.tape.Sleeve
 import app.bekindrewind.core.domain.tape.Tape
 import app.bekindrewind.core.domain.tape.VideoRef
 import app.bekindrewind.feature.library.ui.label.LabelMakerModel.Event
@@ -54,6 +55,10 @@ class LabelMakerModelTest {
   }
 
   private fun storedName(tape: Tape) = repository.current.first { it.id == tape.id }.name
+
+  private fun storedSleeve(tape: Tape) = repository.current.first { it.id == tape.id }.sleeve
+
+  private fun Tape.otherSleeve() = Sleeve.entries.first { it != sleeve }
 
   @Test
   fun name_unchanged_cannotBeSaved() =
@@ -150,5 +155,84 @@ class LabelMakerModelTest {
 
       assertEquals("Beach day", storedName(tape))
       assertEquals(listOf<Event>(Event.Saved), events)
+    }
+
+  @Test
+  fun sleeve_changed_canBeSaved() =
+    test {
+      val tape = tape("Beach")
+      val model = model(tape)
+
+      model.setSleeve(tape.otherSleeve())
+      assertTrue(model.state.value.changed)
+
+      model.setSleeve(tape.sleeve)
+      assertFalse(model.state.value.changed)
+    }
+
+  @Test
+  fun save_nameAndSleeve_writesBoth() =
+    test {
+      val tape = tape()
+      val model = model(tape)
+      val events = eventsOf(model)
+      val sleeve = tape.otherSleeve()
+
+      model.setName("Beach day")
+      model.setSleeve(sleeve)
+      model.save()
+      runCurrent()
+
+      assertEquals("Beach day", storedName(tape))
+      assertEquals(sleeve, storedSleeve(tape))
+      assertEquals(listOf<Event>(Event.Saved), events)
+    }
+
+  @Test
+  fun save_nothingChanged_writesNothing() =
+    test {
+      val tape = tape("Beach")
+      val model = model(tape)
+      val events = eventsOf(model)
+
+      model.save()
+      runCurrent()
+
+      assertEquals("Beach", storedName(tape))
+      assertEquals(tape.sleeve, storedSleeve(tape))
+      assertTrue(events.isEmpty())
+    }
+
+  @Test
+  fun useTheDate_afterColourChange_keepsTheColour() =
+    test {
+      val tape = tape("Beach")
+      val model = model(tape)
+      val sleeve = tape.otherSleeve()
+
+      model.setSleeve(sleeve)
+      model.useTheDate()
+      runCurrent()
+
+      assertNull(storedName(tape))
+      assertEquals(sleeve, storedSleeve(tape))
+    }
+
+  @Test
+  fun save_thatFailsWithNewColour_keepsTheColourOnTheScreen() =
+    test {
+      val tape = tape()
+      val model = model(tape)
+      val events = eventsOf(model)
+      val sleeve = tape.otherSleeve()
+      repository.renameFailure = IllegalStateException("disk full")
+
+      model.setSleeve(sleeve)
+      model.save()
+      runCurrent()
+
+      assertEquals(listOf<Event>(Event.Failed), events)
+      assertEquals(sleeve, model.state.value.sleeve)
+      assertEquals(tape.sleeve, storedSleeve(tape))
     }
 }

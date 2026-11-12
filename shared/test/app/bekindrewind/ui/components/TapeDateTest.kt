@@ -1,6 +1,5 @@
 package app.bekindrewind.ui.components
 
-import app.bekindrewind.ui.theme.SleeveColor
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.Month
@@ -51,22 +50,5 @@ class TapeDateTest {
       ),
       parts,
     )
-  }
-
-  @Test
-  fun sleeveColorAt_whenATapeIsAdded_keepsTheColoursOfTheOlderTapes() {
-    val before = List(3) { sleeveColorAt(it, count = 3) }
-    val after = List(4) { sleeveColorAt(it, count = 4) }
-
-    assertEquals(before, after.drop(1))
-  }
-
-  @Test
-  fun sleeveColorAt_goesThroughEveryColourBeforeRepeating() {
-    val count = SleeveColor.entries.size
-    val colors = List(count) { sleeveColorAt(it, count) }
-
-    assertEquals(SleeveColor.entries.toSet(), colors.toSet())
-    assertEquals(sleeveColorAt(count, count + 1), sleeveColorAt(0, count + 1))
   }
 }

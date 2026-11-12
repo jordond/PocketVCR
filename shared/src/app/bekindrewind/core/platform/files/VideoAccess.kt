@@ -24,6 +24,12 @@ fun interface VideoAccess {
 
   /** The ones of [videos] that cannot be reached any more. Nothing is opened to find out. */
   suspend fun missing(videos: List<VideoRef>): Set<VideoRef> = emptySet()
+
+  /**
+   * Whether the app may read only some of the photo library. A library asset that is missing is
+   * then probably one the user has not allowed.
+   */
+  fun libraryLimited(): Boolean = false
 }
 
 internal expect fun platformVideoAccess(): VideoAccess
