@@ -1,6 +1,6 @@
 import { defineConfig } from '@jordond/kit'
 
-// kit config: values only. Paths are relative to this file. https://github.com/jordond/kit
+// kit config: values only. Paths are relative to the repo root. https://github.com/jordond/kit
 export default defineConfig({
   name: 'bekindrewind',
   toolchain: { root: '.' },

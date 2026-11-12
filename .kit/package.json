@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "devDependencies": {
-    "@jordond/kit": "^0.5.0",
+    "@jordond/kit": "^0.6.0",
     "zod": "^4.6.7"
   }
 }

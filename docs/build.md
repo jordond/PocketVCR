@@ -20,7 +20,7 @@ other recipe as documented and unverified until phase 0 of the [roadmap](roadmap
 | `iosApp/module.xcodeproj`, `iosApp/src/Info.plist` | All iOS configuration. There is no `settings.ios`. |
 | `androidApp/src/AndroidManifest.xml` | All Android manifest entries, including permissions. |
 | `iosApp/Configuration/Config.xcconfig` | Base build settings of the iOS app target: team and `MARKETING_VERSION`. |
-| `kit.config.ts`, `.kit/package.json` | [kit](#releases-with-kit): lint, versions and store releases. kit is installed in `.kit/`, not the root: a root `package.json` breaks the toolchain's Wasm test setup, which runs `pnpm add` below it. |
+| `.kit/kit.config.ts`, `.kit/package.json` | [kit](#releases-with-kit): lint, versions and store releases. kit and its config live in `.kit/`, not the root: a root `package.json` breaks the toolchain's Wasm test setup, which runs `pnpm add` below it. |
 | `fastlane/Fastfile` | One line that imports kit's shared Fastfile. Run fastlane only through kit. |
 
 ## Commands

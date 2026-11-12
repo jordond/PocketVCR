@@ -23,7 +23,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: jordond/kit/.github/actions/setup@e7263ebb2ea57687ec2ee676a7be1783b7124489 # v0.5.0
+      - uses: jordond/kit/.github/actions/setup@66aaf28f7852285af84558f168871eeffa157783 # v0.6.0
         with:
           mise: true
       - run: kit lint
@@ -33,7 +33,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: jordond/kit/.github/actions/setup@e7263ebb2ea57687ec2ee676a7be1783b7124489 # v0.5.0
+      - uses: jordond/kit/.github/actions/setup@66aaf28f7852285af84558f168871eeffa157783 # v0.6.0
       # The wrapper downloads its own JRE and the toolchain its JDK; only the caches need restoring.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
