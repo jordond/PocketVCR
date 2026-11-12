@@ -1,0 +1,40 @@
+appId: app.bekindrewind
+tags:
+  - picker
+---
+# A video from the device's gallery becomes a tape and plays. "Add a video" opens the app's own
+# video grid, which reads the gallery, so this is the one flow whose outcome depends on what is on
+# the device outside the app. That is why it is not part of `kit qa`. Run it by hand:
+# `kit qa <target> --suite qa-picker`.
+#
+# It starts from an empty app, so it needs no fixture and leaves the app with one tape. Access to
+# the gallery is allowed at launch, so no prompt comes up.
+- addMedia:
+    - ../media/steps.mp4
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+    arguments:
+      app.bekindrewind.automation.IS_AUTOMATION: true
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: No tapes yet
+- tapOn: Add a video
+
+# A cell of the grid reads its length and the day it was added: "14 sec, Nov 12, 2026". Every run
+# adds the clip again, so the first one is taken.
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: "14 sec, .*"
+- tapOn:
+    text: "14 sec, .*"
+    index: 0
+
+# The new tape goes straight into the VCR.
+- extendedWaitUntil:
+    visible: "PLAY, .*"
+    timeout: 30000
+- assertVisible: Now playing

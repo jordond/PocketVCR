@@ -1,0 +1,14 @@
+appId: app.bekindrewind
+---
+# Two waits, in this order. Compose puts a node in the accessibility tree before it has painted
+# it, so the first wait is for a piece of content. A blank screen is a still one, so the second
+# wait only means something after the first.
+#
+# SETTLED has no default here on purpose: a subflow's own `env` replaces what the caller passes.
+# Thirty seconds, for the first launch on an emulator that has just booted, which took more than
+# fifteen. A screen that is ready sooner returns sooner.
+- extendedWaitUntil:
+    visible: ${SETTLED}
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 8000

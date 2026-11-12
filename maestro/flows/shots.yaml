@@ -1,0 +1,90 @@
+appId: app.bekindrewind
+tags:
+  - screenshots
+---
+# The six store screenshots, in the order of the slides in brand/studio.json. The file names are
+# what the slides read, so a rename here needs the same rename there.
+
+# 01 The shelf
+- runFlow: ../subflows/launch.yaml
+- takeScreenshot: 01-shelf
+
+# 02 The player, while PLAY is still on the television
+- runFlow:
+    file: ../subflows/open-tape.yaml
+    env:
+      TAPE: "Lake weekend.*"
+- takeScreenshot: 02-player
+
+# 04 Picture controls, over a paused picture. PAUSE clears from the television four seconds after
+# the key, which would be about when the sheet has opened, so the flow waits for it to go and the
+# shot is the same every run.
+- runFlow:
+    file: ../subflows/press-key.yaml
+    env:
+      KEY: transport_pause
+- extendedWaitUntil:
+    notVisible: "PAUSE, .*"
+    timeout: 10000
+- tapOn: Picture controls
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: Tracking
+- takeScreenshot: 04-picture
+- runFlow: ../subflows/dismiss-sheet.yaml
+
+# 05 The label maker
+- runFlow:
+    file: ../subflows/open-label-maker.yaml
+    env:
+      NAME: Lake weekend
+- takeScreenshot: 05-label
+- tapOn: Back
+- extendedWaitUntil:
+    visible: Now playing
+    timeout: 10000
+
+# 06 Export
+- scrollUntilVisible:
+    element: Export
+- waitForAnimationToEnd
+- tapOn: Export
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: Estimated size
+- takeScreenshot: 06-export
+- tapOn: Back
+- extendedWaitUntil:
+    visible: Now playing
+    timeout: 10000
+
+# 03 Picture search. Taken last and on Road trip, the longest tape: a tap on a moving picture
+# takes Maestro about four seconds and search runs at three times the speed, so Lake weekend
+# would be at its end. Two gates make the shot the same every run. FF may or may not still be on
+# the television when the tap returns, so the first waits until it has cleared. The second waits
+# for the counter to read 25 to 29 seconds, where the picture is Hoover Dam and not a title card.
+# A machine too busy to see those five seconds misses them, so the search is tried up to three
+# times, each from a tape put in again. A miss fails the try; it never becomes another picture.
+- retry:
+    maxRetries: 2
+    commands:
+      - runFlow: ../subflows/eject.yaml
+      - runFlow:
+          file: ../subflows/open-tape.yaml
+          env:
+            TAPE: "Road trip.*"
+      - runFlow:
+          file: ../subflows/press-key.yaml
+          env:
+            KEY: transport_fast_forward
+      - extendedWaitUntil:
+          notVisible: "FF, .*"
+          timeout: 10000
+      - extendedWaitUntil:
+          visible: "0:00:2[5-9]"
+          timeout: 20000
+      # A tape that ran out is wound back and its counter passes the same numbers on the way down.
+      - assertNotVisible: "REW, .*"
+      - takeScreenshot: 03-search

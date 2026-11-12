@@ -34,6 +34,10 @@ Run the project's tests with `./kotlin test`, or `./kotlin test -m <module>` for
 Versions and store releases go through [kit](https://github.com/jordond/kit): `bun install --cwd .kit`, `kit init`,
 then `kit release android|ios --track internal`. See [docs/build.md](docs/build.md#releases-with-kit).
 
+kit also runs the app on a simulator or an emulator (`kit qa ios|android`) and makes the store screenshots
+(`kit shots ios|ipad|android`, then `kit shots export`). See
+[docs/build.md](docs/build.md#qa-and-store-screenshots-with-kit).
+
 ---
 
 Learn more

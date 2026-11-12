@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
@@ -33,6 +34,7 @@ import app.bekindrewind.resources.action_pause
 import app.bekindrewind.resources.action_play
 import app.bekindrewind.resources.action_rewind
 import app.bekindrewind.resources.action_stop
+import app.bekindrewind.ui.TestTags
 import app.bekindrewind.ui.icons.Icons
 import app.bekindrewind.ui.kit.Ground
 import app.bekindrewind.ui.kit.RoundButton
@@ -195,7 +197,7 @@ private fun TransportKey(
     icon = button.icon,
     contentDescription = stringResource(button.label),
     onClick = { if (!hold.consumeClick()) onCommand(button) },
-    modifier = Modifier.semantics { selected = active },
+    modifier = Modifier.testTag(button.testTag).semantics { selected = active },
     fill = button.fill,
     size =
       when {
@@ -317,6 +319,16 @@ private val TransportButton.label: StringResource
       TransportButton.Play -> Res.string.action_play
       TransportButton.Pause -> Res.string.action_pause
       TransportButton.FastForward -> Res.string.action_fast_forward
+    }
+
+private val TransportButton.testTag: String
+  get() =
+    when (this) {
+      TransportButton.Rewind -> TestTags.TransportRewind
+      TransportButton.Stop -> TestTags.TransportStop
+      TransportButton.Play -> TestTags.TransportPlay
+      TransportButton.Pause -> TestTags.TransportPause
+      TransportButton.FastForward -> TestTags.TransportFastForward
     }
 
 private val TransportButton.fill: Color

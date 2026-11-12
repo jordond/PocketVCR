@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import app.bekindrewind.core.domain.look.PictureShape
 import app.bekindrewind.core.platform.files.Destination
 import app.bekindrewind.core.platform.media.MediaError
@@ -52,6 +53,7 @@ import app.bekindrewind.resources.export_start
 import app.bekindrewind.resources.export_text
 import app.bekindrewind.resources.export_text_date
 import app.bekindrewind.resources.export_text_play
+import app.bekindrewind.ui.TestTags
 import app.bekindrewind.ui.kit.Button
 import app.bekindrewind.ui.kit.ButtonSize
 import app.bekindrewind.ui.kit.ButtonVariant
@@ -193,7 +195,7 @@ internal fun StepButton(
       Button(
         text = Res.string.export_start,
         onClick = dispatcher.rememberRelay(ExportAction.Start),
-        modifier = modifier,
+        modifier = modifier.testTag(TestTags.ExportStart),
         size = ButtonSize.Large,
         enabled = step.canStart,
         fullWidth = true,

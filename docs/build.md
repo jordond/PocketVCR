@@ -22,8 +22,12 @@ other recipe as documented and unverified until phase 0 of the [roadmap](roadmap
 | `androidApp/src/AndroidManifest.xml` | All Android manifest entries, including permissions. |
 | `iosApp/Configuration/Config.xcconfig` | Base build settings of the iOS app target: team, `MARKETING_VERSION` and `CODE_SIGN_ENTITLEMENTS`. |
 | `iosApp/Configuration/app.entitlements` | The app's entitlements: background GPU access for exports. The App ID needs the capability, and the release provisioning profile has to be regenerated with it, or signing fails. |
-| `.kit/kit.config.ts`, `.kit/package.json` | [kit](#releases-with-kit): lint, versions and store releases. kit and its config live in `.kit/`, not the root: a root `package.json` breaks the toolchain's Wasm test setup, which runs `pnpm add` below it. |
+| `.kit/kit.config.ts`, `.kit/package.json` | [kit](#releases-with-kit): lint, versions, store releases, on-device QA and store screenshots. kit and its config live in `.kit/`, not the root: a root `package.json` breaks the toolchain's Wasm test setup, which runs `pnpm add` below it. |
 | `fastlane/Fastfile` | One line that imports kit's shared Fastfile. Run fastlane only through kit. |
+| `maestro/` | The Maestro flows that `kit qa` and `kit shots` run. Its `README.md` has the rules for writing a flow. |
+| `fixtures/` | The `shelf` fixture: six tapes that kit copies into the installed app before a run. Its `README.md` says how to rebuild it. |
+| `brand/studio.json`, `brand/mark.svg` | The store screenshot layout that `kit shots export` renders, and the brand mark. Both are drafts. |
+| `fastlane/metadata/`, `fastlane/screenshots/` | The store listing: text and exported screenshots for the App Store, and both for Google Play under `fastlane/metadata/android/`. The text is a draft. |
 
 ## Commands
 
@@ -318,6 +322,8 @@ same version. `lefthook.yml` runs `kit lint --staged --fix` before each commit, 
 files only: install lefthook (`brew install lefthook`) and run `lefthook install` once per clone.
 `kit doctor` reports a missing ktlint, mise or hook. The `ci` workflow runs `kit lint`, then the JVM
 and Android tests and a JVM, Android and Wasm build, on Linux. iOS is only compiled by `distribute`.
+`kit lint` checks the syntax of the Maestro flows only where Maestro is installed, and CI does not
+install it, so the flows are syntax-checked locally only.
 
 ## Releases with kit
 
@@ -353,6 +359,80 @@ are in `.env.example`.
 The first upload to each store has no previous build number: pass `--code 1` or `--build 1`. Google
 Play also needs the first bundle uploaded by hand before its API accepts one, and while the Play app
 is a draft, releases need `--draft`.
+
+## QA and store screenshots with kit
+
+kit also runs the app on a simulator or an emulator with [Maestro](https://maestro.dev) 2.9.0, takes
+the store screenshots and pushes the store listing. This was added on 2026-11-12 with kit 0.7.0
+(D117 to D119). What was seen on the devices is in [device-pass.md](device-pass.md). The rules for
+writing a flow are in `maestro/README.md`, and the fixture is described in `fixtures/README.md`.
+
+| Task | Command |
+|---|---|
+| List devices | `kit device list` |
+| On-device QA | `kit qa ios --device <id>`, `kit qa android --device <id>` |
+| The video grid flow, by hand | `kit qa ios --suite qa-picker --device <id>` |
+| Raw screenshots | `kit shots ios --device <id>`, `kit shots ipad --device <id>`, `kit shots android --device <id>` |
+| Store screenshots from the raw ones | `kit shots export` |
+| Check the listing without sending it | `kit release metadata push ios --dry-run`, `kit release metadata push android --dry-run`, with `--only-screenshots` for the images alone |
+| Load or capture the fixture | `kit fixture load ios shelf --device <id>`, `kit fixture dump ios shelf --device <id>` |
+| Put the status bar back | `kit device statusbar ios --clear --device <id>` |
+
+Always pass `--device` with a simulator UDID or an adb serial. Without it kit takes whatever
+simulator is running. When nothing is running, kit creates and boots the device named in
+`maestro.devices`: `bkr-iphone`, `bkr-ipad` and `bkr_pixel`, the last on a Google Play image.
+
+**Suites.** `maestro.suites` in `.kit/kit.config.ts` names three.
+
+| Suite | Flows | Fixture | Run by |
+|---|---|---|---|
+| `qa` | `smoke`, then `empty-shelf` as a second stage | `shelf` | `kit qa` |
+| `shots` | `shots` (tag `screenshots`) | `shelf` | `kit shots` |
+| `qa-picker` | `add-video` (tag `picker`) | none | `kit qa <target> --suite qa-picker` only |
+
+`kit qa` and `kit shots` build and install the debug app, load the fixture, then run the flows.
+The flows launch the app with the automation switch (see [architecture.md](architecture.md),
+"Testing"), so nothing on screen moves except a playing tape. `qa-picker` adds a clip to
+the device's gallery and picks it in the app's video grid, so it changes the device and is not
+part of `kit qa`.
+It reads `maestro/media/steps.mp4`, which has to be a real copy of the fixture's clip and not a
+symbolic link.
+
+**The fixture.** `fixtures/shelf` holds a Room database with six tapes, the settings file, six
+clips of about 6 MB in total and six label pictures. The `fixtures` block of the config says where
+each goes in the app's private storage on each platform. The database stores each video in its
+iOS form, and `fixtures/prepare.ts` rewrites it for Android on a copy at load time. Dump the
+fixture from iOS only. On Android the fixture needs a debug build, because kit copies it with
+`run-as`.
+
+**Screenshots.** `kit shots` writes six PNGs for each target to `maestro/screenshots/<target>/`:
+1320 x 2868 for `ios`, 2064 x 2752 for `ipad` and 1344 x 2992 for `android`. `kit shots export`
+renders `brand/studio.json` over them in headless Chrome and writes 18 files:
+
+| Where | Files |
+|---|---|
+| `fastlane/screenshots/en-US/` | Six `iphone-6.9` at 1320 x 2868 and six `ipad-13` at 2064 x 2752 |
+| `fastlane/metadata/android/en-US/images/phoneScreenshots/` | Six at 1440 x 2560 |
+
+Only the exported screenshots are committed, about 20 MB. The raw ones in `maestro/screenshots/`
+are ignored by git, so run `kit shots <target>` for each of the three targets before
+`kit shots export`. The fonts are the app's own, read from `shared/composeResources/font/`.
+
+**The listing.** `fastlane/metadata/` holds the App Store text (`en-US/` and the category and
+copyright files) and `fastlane/metadata/android/en-US/` the Google Play text. There is one locale.
+`kit release metadata push <ios|android>` sends the text and the screenshots to the store. Only
+`--dry-run` has been run: iOS lists 12 images and 8 text files, Android 6 images and 3 text files,
+with no problems. Nothing has been pushed to either store.
+
+**All of the store copy is a placeholder.** The app name, subtitle, headlines on the screenshots,
+description, keywords and the brand mark are drafts that the owner has not reviewed. There is no
+support URL or privacy URL file yet. Do not push the listing until the owner has replaced or
+approved them.
+
+There is no QA job in CI. The flows are run by hand.
+
+**Tools.** `kit doctor` checks Maestro, a Java runtime for it and Chrome. `fixtures/prepare.ts`
+needs bun, and `fixtures/build.ts` needs `ffprobe`.
 
 ## If the toolchain blocks the project
 

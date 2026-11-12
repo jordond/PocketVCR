@@ -1,0 +1,18 @@
+appId: app.bekindrewind
+tags:
+  - empty
+---
+# The shelf with nothing on it. This wipes the app's data and the fixture with it, so it runs as
+# its own stage, after every flow that needs the fixture.
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+    arguments:
+      app.bekindrewind.automation.IS_AUTOMATION: true
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: No tapes yet
+- assertVisible: Pick a video and we will put it on tape.
+- assertVisible: Add a video

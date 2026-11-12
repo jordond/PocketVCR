@@ -1,0 +1,16 @@
+appId: app.bekindrewind
+---
+# Back to the shelf from the player. Eject is the last thing on the player screen, so it is
+# scrolled to before the tap (README, "Taps that lie").
+#
+# The gate is the date on the Lake weekend sleeve, which only the shelf shows. The name is no gate
+# here: it is also on the player when Lake weekend is the tape in the VCR, so it would pass before
+# the shelf is back.
+- scrollUntilVisible:
+    element: Eject
+- waitForAnimationToEnd
+- tapOn: Eject
+- runFlow:
+    file: settle.yaml
+    env:
+      SETTLED: "Jul 6, 2024"

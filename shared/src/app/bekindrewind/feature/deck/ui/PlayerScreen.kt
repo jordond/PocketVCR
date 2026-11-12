@@ -29,6 +29,7 @@ import app.bekindrewind.core.domain.tape.Sleeve
 import app.bekindrewind.core.domain.tape.TapeId
 import app.bekindrewind.core.platform.display.HideSystemBarsEffect
 import app.bekindrewind.core.platform.display.LockOrientationEffect
+import app.bekindrewind.core.platform.display.PaleSystemBarIconsEffect
 import app.bekindrewind.core.platform.display.ScreenOrientation
 import app.bekindrewind.core.platform.media.PictureScale
 import app.bekindrewind.core.platform.media.TapePicture
@@ -117,6 +118,7 @@ internal fun PlayerScreen(
   )
 
   HideSystemBarsEffect(state.fullscreen)
+  PaleSystemBarIconsEffect()
 
   val dispatcher =
     rememberDispatcher<PlayerAction> { action ->

@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "files": [
+    "en-US/01_ipad-13_1-shelf.png",
+    "en-US/01_iphone-6.9_1-shelf.png",
+    "en-US/02_ipad-13_2-player.png",
+    "en-US/02_iphone-6.9_2-player.png",
+    "en-US/03_ipad-13_3-search.png",
+    "en-US/03_iphone-6.9_3-search.png",
+    "en-US/04_ipad-13_4-picture.png",
+    "en-US/04_iphone-6.9_4-picture.png",
+    "en-US/05_ipad-13_5-label.png",
+    "en-US/05_iphone-6.9_5-label.png",
+    "en-US/06_ipad-13_6-export.png",
+    "en-US/06_iphone-6.9_6-export.png"
+  ]
+}

@@ -7,3 +7,7 @@
 
 # Kotlin CLI wrapper without extension
 kotlin text eol=lf
+*.mp4 binary
+*.db binary
+*.jpg binary
+*.ttf binary

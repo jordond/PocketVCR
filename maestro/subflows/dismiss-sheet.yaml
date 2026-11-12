@@ -1,0 +1,6 @@
+appId: app.bekindrewind
+---
+# Closes the sheet that is open with a tap above it.
+- tapOn:
+    point: "50%,8%"
+- waitForAnimationToEnd

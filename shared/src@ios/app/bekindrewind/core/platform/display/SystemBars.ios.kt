@@ -10,3 +10,6 @@ actual fun HideSystemBarsEffect(hidden: Boolean) {
     onDispose { IosDisplay.hideSystemBars(false) }
   }
 }
+
+@Composable
+actual fun PaleSystemBarIconsEffect() = Unit

@@ -8,3 +8,5 @@
 xcuserdata
 node_modules/
 .env
+maestro/output/
+maestro/screenshots/

@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalDensity
 import app.bekindrewind.core.domain.tape.Sleeve
 import app.bekindrewind.core.domain.tape.Tape
 import app.bekindrewind.core.domain.tape.TapeId
+import app.bekindrewind.core.platform.display.PaleSystemBarIconsEffect
 import app.bekindrewind.resources.Res
 import app.bekindrewind.resources.action_back
 import app.bekindrewind.resources.label_failed
@@ -84,6 +85,7 @@ internal fun LabelMakerScreen(
   val failed = stringResource(Res.string.label_failed)
 
   LaunchedEffect(model, tape) { model.open(tape) }
+  PaleSystemBarIconsEffect()
 
   HandleEvents(model) { event ->
     when (event) {

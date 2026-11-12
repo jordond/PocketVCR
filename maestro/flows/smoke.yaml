@@ -1,0 +1,181 @@
+appId: app.bekindrewind
+tags:
+  - smoke
+---
+# One flow, so the order is fixed: every step leaves the shelf as the next one expects it.
+
+# 1. The shelf
+- runFlow: ../subflows/launch.yaml
+- assertVisible: Your tapes
+- assertVisible: Add a video
+- assertVisible: New
+
+# 2. Sort order. The gate is where the sleeves are, not the name of the order, which the open
+# menu already shows. A phone has two sleeves in a row. By name, Birthday party is first, First
+# steps is beside it and Lake weekend is under it. By recently played, Lake weekend is first, the
+# tape with no name is beside it and Birthday party is under it.
+- tapOn: Recently played
+- tapOn: Name
+- assertVisible:
+    text: "First steps.*"
+    rightOf: "Birthday party.*"
+- assertVisible:
+    text: "Birthday party.*"
+    above: "Lake weekend.*"
+- tapOn: Name
+- tapOn: Recently played
+- assertVisible:
+    text: "May 11, 2025.*"
+    rightOf: "Lake weekend.*"
+- assertVisible:
+    text: "Lake weekend.*"
+    above: "Birthday party.*"
+
+# 3. The player. Road trip, because it is the longest tape: a tap on a playing picture takes
+# Maestro about four seconds, and picture search runs at three times the speed, so a shorter tape
+# reaches its end before the next key is pressed.
+- runFlow:
+    file: ../subflows/open-tape.yaml
+    env:
+      TAPE: "Road trip.*"
+- assertVisible: Now playing
+- assertVisible: Road trip
+
+# 4. The transport keys. The gate is the key itself, which stays down while the deck is in its
+# mode (subflows/press-key.yaml). The on-screen display is no gate here: it clears after four
+# seconds, and a tap on a moving picture can take Maestro longer than that.
+#
+# Nothing is pressed while the tape searches. Search runs at three times the speed and a tap on a
+# moving picture is slow, so the tape would be at its end at a moment nobody can predict. The
+# flow lets it get there: the deck rewinds a tape that runs out and stops at 0:00:00. Played at
+# normal speed the tape would need a minute, so the 40 seconds also prove that it searched.
+- runFlow:
+    file: ../subflows/press-key.yaml
+    env:
+      KEY: transport_fast_forward
+- extendedWaitUntil:
+    visible: "0:00:00"
+    timeout: 40000
+- runFlow:
+    file: ../subflows/press-key.yaml
+    env:
+      KEY: transport_play
+- runFlow:
+    file: ../subflows/stop.yaml
+    env:
+      WAS: transport_play
+- runFlow:
+    file: ../subflows/press-key.yaml
+    env:
+      KEY: transport_play
+- runFlow:
+    file: ../subflows/press-key.yaml
+    env:
+      KEY: transport_pause
+
+# 5. Picture controls, over the paused picture
+- tapOn: Picture controls
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: Tracking
+- assertVisible: Wear
+- assertVisible: Tape speed
+- runFlow:
+    file: ../subflows/assert-segment.yaml
+    env:
+      SEGMENT: SP
+- tapOn: LP
+- runFlow:
+    file: ../subflows/assert-segment.yaml
+    env:
+      SEGMENT: LP
+- runFlow:
+    file: ../subflows/assert-segment.yaml
+    env:
+      SEGMENT: Original
+- tapOn: "4:3"
+- runFlow:
+    file: ../subflows/assert-segment.yaml
+    env:
+      SEGMENT: "4:3"
+- tapOn: Reset picture
+- runFlow:
+    file: ../subflows/assert-segment.yaml
+    env:
+      SEGMENT: SP
+- runFlow:
+    file: ../subflows/assert-segment.yaml
+    env:
+      SEGMENT: Original
+- runFlow: ../subflows/dismiss-sheet.yaml
+
+# 6. Eject
+- runFlow: ../subflows/eject.yaml
+
+# 7. Rename
+- longPressOn: "Road trip.*"
+- runFlow:
+    file: ../subflows/open-label-maker.yaml
+    env:
+      NAME: Road trip
+- tapOn: Road trip
+- eraseText
+- inputText: Beach day
+- tapOn: Stick it on
+# "Beach day" is in the label maker's own field before the tap, so the label maker has to be gone
+# before the sleeve is a gate.
+- extendedWaitUntil:
+    notVisible: Stick it on
+    timeout: 15000
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: "Beach day.*"
+- assertNotVisible: "Road trip.*"
+
+# 8. Remove and undo
+- longPressOn: "Birthday party.*"
+- tapOn: Remove from shelf
+- assertVisible: Tape removed
+- tapOn: Undo
+- assertVisible: "Birthday party.*"
+
+# 9. Settings
+- tapOn: Settings
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: The deck
+- assertVisible: Play when a tape loads
+- scrollUntilVisible:
+    element: Your videos stay on this device.
+# The list is long enough to carry Back half off the top, where a tap on it does nothing (README,
+# "Taps that lie"). Maestro still calls the half that is left visible, so `scrollUntilVisible`
+# would not move: the flow swipes the list back down and checks that its first heading is back.
+- swipe:
+    start: "50%,40%"
+    end: "50%,85%"
+- waitForAnimationToEnd
+- assertVisible: The deck
+- tapOn: Back
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: "Lake weekend.*"
+
+# 10. Export. The tape with no name, because it is the shortest: an export runs slower than the
+# tape plays.
+- longPressOn: "May 11, 2025.*"
+- tapOn: Export
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: Estimated size
+- tapOn:
+    id: export_start
+- extendedWaitUntil:
+    visible: Save to gallery
+    timeout: 180000
+- assertVisible: Done
+- tapOn: Back to the tape

@@ -1,0 +1,4 @@
+# Only the files in flows/ are flows. Without this, `maestro test maestro` would also run each
+# subflow on its own.
+flows:
+  - flows/*.yaml

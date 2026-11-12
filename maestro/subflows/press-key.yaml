@@ -1,0 +1,27 @@
+appId: app.bekindrewind
+---
+# Presses the transport key KEY (a test tag, such as transport_play) and waits until the deck is
+# in its mode. A key stays down while the deck is in its mode, and Compose reports that as
+# `selected` on iOS and as `checked` on Android.
+#
+# Not for Stop, which never stays down: see stop.yaml.
+- tapOn:
+    id: ${KEY}
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: ${KEY}
+            selected: true
+          timeout: 10000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: ${KEY}
+            checked: true
+          timeout: 10000

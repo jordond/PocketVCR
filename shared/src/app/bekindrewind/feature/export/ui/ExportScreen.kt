@@ -25,6 +25,7 @@ import app.bekindrewind.core.domain.tape.Tape
 import app.bekindrewind.core.domain.tape.TapeId
 import app.bekindrewind.core.platform.background.rememberNotificationPermission
 import app.bekindrewind.core.platform.display.KeepAwakeEffect
+import app.bekindrewind.core.platform.display.PaleSystemBarIconsEffect
 import app.bekindrewind.core.platform.files.Destination
 import app.bekindrewind.core.platform.files.SaveResult
 import app.bekindrewind.core.platform.files.rememberExportDestination
@@ -77,6 +78,7 @@ internal fun ExportScreen(
   val askNotifications by rememberUpdatedState(rememberNotificationPermission(model::start))
 
   LaunchedEffect(model, tape) { model.open(tape) }
+  PaleSystemBarIconsEffect()
 
   val messages =
     SaveMessages(

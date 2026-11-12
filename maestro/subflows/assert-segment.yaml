@@ -1,0 +1,20 @@
+appId: app.bekindrewind
+---
+# Asserts that SEGMENT is the chosen one of a segmented control. A segment is a tab, which both
+# platforms report as `selected`. On iOS the tab carries its own text. On Android the text is a
+# child of the tab, so the tab is found by that child.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible:
+          text: ${SEGMENT}
+          selected: true
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible:
+          selected: true
+          containsChild:
+            text: ${SEGMENT}
