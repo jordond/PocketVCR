@@ -8,6 +8,7 @@ import app.bekindrewind.core.domain.deck.DeckSettings
 import app.bekindrewind.core.domain.deck.FakeDeck
 import app.bekindrewind.core.domain.deck.FakeDeck.Call
 import app.bekindrewind.core.domain.deck.Transport
+import app.bekindrewind.core.domain.look.PictureShape
 import app.bekindrewind.core.domain.look.TapeSpeed
 import app.bekindrewind.core.domain.look.VhsLook
 import app.bekindrewind.core.domain.tape.VideoInfo
@@ -125,6 +126,51 @@ class PlayerModelTest {
       advanceTimeBy(PlayerModel.OsdHold + Tick)
       assertFalse(model.state.value.osdVisible)
     }
+
+  @Test
+  fun setTracking_offCentre_changesTheLookAndShowsItOnTheDisplayForAWhile() =
+    test {
+      val model = model()
+
+      model.setTracking(0.6f)
+
+      assertEquals(0.6f, deck.look?.tracking)
+      assertTrue(model.state.value.trackingShown)
+
+      advanceTimeBy(PlayerModel.TrackingHold + Tick)
+      assertFalse(model.state.value.trackingShown)
+    }
+
+  @Test
+  fun setTracking_closeToCentre_settlesOnCentre() =
+    test {
+      val model = model()
+      model.setTracking(0.6f)
+
+      model.setTracking(-0.03f)
+
+      assertEquals(0f, model.state.value.look.tracking)
+      assertEquals(0f, deck.look?.tracking)
+    }
+
+  @Test
+  fun setShape_fourByThree_showsThePictureAtTheTelevisionsShape() =
+    test {
+      val model = model()
+      assertEquals(16f / 9f, model.state.value.shownAspect)
+
+      model.setShape(PictureShape.FourByThree)
+
+      assertEquals(PictureShape.FourByThree, deck.look?.shape)
+      assertEquals(PlayerModel.TelevisionAspect, model.state.value.shownAspect)
+    }
+
+  @Test
+  fun trackingGraph_acrossTheControl_movesTheMarker() {
+    assertEquals("- |.......... +", trackingGraph(-1f))
+    assertEquals("- .....|..... +", trackingGraph(0f))
+    assertEquals("- ..........| +", trackingGraph(1f))
+  }
 
   @Test
   fun setTvGlass_off_changesTheLookOnTheDeck() =

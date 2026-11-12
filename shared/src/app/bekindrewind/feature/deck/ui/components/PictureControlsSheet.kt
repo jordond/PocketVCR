@@ -7,13 +7,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import app.bekindrewind.core.domain.look.PictureShape
 import app.bekindrewind.core.domain.look.TapeSpeed
 import app.bekindrewind.feature.deck.ui.PlayerAction
+import app.bekindrewind.feature.deck.ui.label
 import app.bekindrewind.feature.deck.ui.osd
 import app.bekindrewind.resources.Res
 import app.bekindrewind.resources.picture_reset
+import app.bekindrewind.resources.picture_shape
 import app.bekindrewind.resources.picture_tape_speed
 import app.bekindrewind.resources.picture_title
+import app.bekindrewind.resources.picture_tracking
 import app.bekindrewind.resources.picture_tv_glass
 import app.bekindrewind.resources.picture_wear
 import app.bekindrewind.resources.picture_wear_fresh
@@ -42,6 +46,8 @@ internal fun PictureControlsSheet(
   wear: Float,
   tapeSpeed: TapeSpeed,
   tvGlass: Boolean,
+  tracking: Float,
+  shape: PictureShape,
   dispatcher: Dispatcher<PlayerAction>,
   modifier: Modifier = Modifier,
 ) {
@@ -52,6 +58,15 @@ internal fun PictureControlsSheet(
   ) {
     Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.md)) {
       Text(Res.string.picture_title, style = Theme.typography.title)
+      Control(Res.string.picture_tracking) {
+        Slider(
+          value = tracking,
+          onValueChange = { dispatcher(PlayerAction.SetTracking(it)) },
+          modifier = Modifier.fillMaxWidth(),
+          valueRange = TrackingRange,
+          contentDescription = stringResource(Res.string.picture_tracking),
+        )
+      }
       Control(Res.string.picture_tape_speed) {
         SegmentedControl(
           value = tapeSpeed,
@@ -72,6 +87,15 @@ internal fun PictureControlsSheet(
           Text(Res.string.picture_wear_fresh, style = Theme.typography.caption)
           Text(Res.string.picture_wear_worn, style = Theme.typography.caption)
         }
+      }
+      Control(Res.string.picture_shape) {
+        SegmentedControl(
+          value = shape,
+          onValueChange = { dispatcher(PlayerAction.SetShape(it)) },
+          options = PictureShape.entries,
+          modifier = Modifier.fillMaxWidth(),
+          label = { stringResource(it.label) },
+        )
       }
       Row(
         modifier = Modifier.fillMaxWidth(),
@@ -94,6 +118,8 @@ internal fun PictureControlsSheet(
     }
   }
 }
+
+private val TrackingRange = -1f..1f
 
 @Composable
 private fun Control(

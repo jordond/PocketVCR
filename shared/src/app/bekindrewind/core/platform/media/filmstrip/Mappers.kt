@@ -1,5 +1,6 @@
 package app.bekindrewind.core.platform.media.filmstrip
 
+import app.bekindrewind.core.domain.look.PictureShape
 import app.bekindrewind.core.domain.look.TapeSpeed
 import app.bekindrewind.core.domain.look.VhsLook
 import app.bekindrewind.core.domain.tape.VideoRef
@@ -7,11 +8,23 @@ import app.bekindrewind.core.platform.media.MediaError
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effects.filters.crt.Crt
+import dev.jordond.filmstrip.effects.filters.vhs.Tracking
 import dev.jordond.filmstrip.effects.filters.vhs.Vhs
+import dev.jordond.filmstrip.effects.geometry.Crop
+import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.PlaybackError
+import kotlin.math.abs
 import dev.jordond.filmstrip.effects.filters.vhs.TapeSpeed as FilmstripTapeSpeed
+
+private val TelevisionShape = AspectRatio(4, 3)
+private const val MinBandHeight = 0.05f
+private const val MaxBandHeight = 0.3f
+private const val MinBandShift = 0.01f
+private const val MaxBandShift = 0.08f
+private const val MinBandSnow = 0.4f
+private const val MaxBandSnow = 1f
 
 internal fun VideoRef.toMediaSource(): MediaSource =
   when (this) {
@@ -35,9 +48,30 @@ internal fun MediaSink.toVideoRef(): VideoRef? =
 
 internal fun VhsLook.toEffects(): List<EffectSpec> =
   buildList {
-    add(Vhs(intensity = wear, tape = tapeSpeed.toFilmstrip(), seed = seed))
+    if (shape == PictureShape.FourByThree) add(Crop(TelevisionShape))
+    add(Vhs(intensity = wear, tape = tapeSpeed.toFilmstrip(), seed = seed, tracking = tracking.toTracking()))
     if (tvGlass) add(Crt())
   }
+
+/**
+ * The tracking control has no direction in the picture: either side of centre rolls a band through
+ * it, taller, more displaced and snowier the further the control is turned.
+ */
+private fun Float.toTracking(): Tracking {
+  val error = abs(this)
+  if (error == 0f) return Tracking.Off
+  return Tracking.Rolling(
+    height = lerp(MinBandHeight, MaxBandHeight, error),
+    shift = lerp(MinBandShift, MaxBandShift, error),
+    snow = lerp(MinBandSnow, MaxBandSnow, error),
+  )
+}
+
+private fun lerp(
+  start: Float,
+  end: Float,
+  fraction: Float,
+): Float = start + (end - start) * fraction
 
 private fun TapeSpeed.toFilmstrip(): FilmstripTapeSpeed =
   when (this) {

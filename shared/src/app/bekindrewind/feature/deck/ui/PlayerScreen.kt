@@ -37,6 +37,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import app.bekindrewind.core.domain.deck.DeckButton
 import app.bekindrewind.core.domain.deck.Transport
+import app.bekindrewind.core.domain.look.PictureShape
 import app.bekindrewind.core.domain.look.TapeSpeed
 import app.bekindrewind.core.domain.tape.VideoRef
 import app.bekindrewind.core.platform.display.LockOrientationEffect
@@ -52,6 +53,7 @@ import app.bekindrewind.resources.action_picture_controls
 import app.bekindrewind.resources.action_rename
 import app.bekindrewind.resources.deck_readout_empty
 import app.bekindrewind.resources.osd_no_signal
+import app.bekindrewind.resources.osd_tracking
 import app.bekindrewind.resources.player_error_retry
 import app.bekindrewind.resources.player_error_title
 import app.bekindrewind.resources.player_export
@@ -116,7 +118,7 @@ internal fun PlayerScreen(
   LockOrientationEffect(
     when {
       !state.fullscreen -> null
-      state.pictureAspect < 1f -> ScreenOrientation.Portrait
+      state.shownAspect < 1f -> ScreenOrientation.Portrait
       else -> ScreenOrientation.Landscape
     },
   )
@@ -131,6 +133,8 @@ internal fun PlayerScreen(
         is PlayerAction.PictureControls -> model.pictureControls(action.open)
         is PlayerAction.SetWear -> model.setWear(action.wear)
         is PlayerAction.SetTapeSpeed -> model.setTapeSpeed(action.speed)
+        is PlayerAction.SetTracking -> model.setTracking(action.tracking)
+        is PlayerAction.SetShape -> model.setShape(action.shape)
         is PlayerAction.SetTvGlass -> model.setTvGlass(action.on)
         PlayerAction.ResetLook -> model.resetLook()
         PlayerAction.Eject -> model.eject()
@@ -144,6 +148,9 @@ internal fun PlayerScreen(
     tapeSpeed = state.look.tapeSpeed,
     wear = state.look.wear,
     tvGlass = state.look.tvGlass,
+    tracking = state.look.tracking,
+    trackingShown = state.trackingShown,
+    shape = state.look.shape,
     pictureControls = state.pictureControls,
     osdVisible = state.osdVisible,
     pending = state.pending,
@@ -151,7 +158,7 @@ internal fun PlayerScreen(
     settling = state.settling,
     failed = state.failed,
     rewindReminder = state.rewindReminder,
-    pictureAspect = state.pictureAspect,
+    pictureAspect = state.shownAspect,
     fullscreen = state.fullscreen,
     controlsVisible = state.controlsVisible,
     tapeName = null,
@@ -173,6 +180,9 @@ internal fun PlayerScreen(
   tapeSpeed: TapeSpeed,
   wear: Float,
   tvGlass: Boolean,
+  tracking: Float,
+  trackingShown: Boolean,
+  shape: PictureShape,
   pictureControls: Boolean,
   osdVisible: Boolean,
   pending: DeckButton?,
@@ -198,6 +208,7 @@ internal fun PlayerScreen(
       readout = readout,
       tapeSpeed = tapeSpeed,
       osdVisible = osdVisible,
+      tracking = tracking.takeIf { trackingShown },
       noise = pictureNoise(transport, searchRate, settling),
     )
   val panel =
@@ -228,6 +239,8 @@ internal fun PlayerScreen(
     wear = wear,
     tapeSpeed = tapeSpeed,
     tvGlass = tvGlass,
+    tracking = tracking,
+    shape = shape,
     dispatcher = dispatcher,
   )
 
@@ -257,6 +270,8 @@ private data class Tube(
   val readout: String,
   val tapeSpeed: TapeSpeed,
   val osdVisible: Boolean,
+  /** The tracking control's place while it is being moved, which the display then shows. */
+  val tracking: Float?,
   val noise: NoiseBars?,
 )
 
@@ -456,6 +471,13 @@ private fun BoxScope.TubePicture(
   when {
     tube.failed -> {
       OsdOverlay(Modifier.matchParentSize(), topLeft = stringResource(Res.string.osd_no_signal))
+    }
+    tube.tracking != null && tube.transport.showsPicture -> {
+      OsdOverlay(
+        modifier = Modifier.matchParentSize(),
+        topLeft = stringResource(Res.string.osd_tracking),
+        bottomLeft = trackingGraph(tube.tracking),
+      )
     }
     tube.osdVisible && mode != null -> {
       OsdOverlay(

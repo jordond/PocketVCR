@@ -148,6 +148,7 @@
     <string name="osd_fast_forward">FF</string>
     <string name="osd_rewind">REW</string>
     <string name="osd_no_signal">NO SIGNAL</string>
+    <string name="osd_tracking">TRACKING</string>
     <string name="osd_eject">EJECT</string>
     <string name="osd_speed_sp">SP</string>
     <string name="osd_speed_lp">LP</string>
@@ -161,6 +162,10 @@
     <string name="player_error_retry">Try again</string>
     <string name="action_picture_controls">Picture controls</string>
     <string name="picture_title">Picture</string>
+    <string name="picture_tracking">Tracking</string>
+    <string name="picture_shape">Picture shape</string>
+    <string name="picture_shape_original">Original</string>
+    <string name="picture_shape_4_3">4:3</string>
     <string name="picture_tape_speed">Tape speed</string>
     <string name="picture_wear">Wear</string>
     <string name="picture_wear_fresh">Fresh</string>

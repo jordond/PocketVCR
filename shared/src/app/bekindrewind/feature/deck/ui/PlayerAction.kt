@@ -1,6 +1,7 @@
 package app.bekindrewind.feature.deck.ui
 
 import androidx.compose.runtime.Immutable
+import app.bekindrewind.core.domain.look.PictureShape
 import app.bekindrewind.core.domain.look.TapeSpeed
 import app.bekindrewind.ui.components.TransportButton
 
@@ -32,6 +33,14 @@ internal sealed interface PlayerAction {
 
   data class SetTapeSpeed(
     val speed: TapeSpeed,
+  ) : PlayerAction
+
+  data class SetTracking(
+    val tracking: Float,
+  ) : PlayerAction
+
+  data class SetShape(
+    val shape: PictureShape,
   ) : PlayerAction
 
   data class SetTvGlass(

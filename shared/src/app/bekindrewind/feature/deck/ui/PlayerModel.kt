@@ -10,6 +10,7 @@ import app.bekindrewind.core.domain.deck.DeckSessionFactory
 import app.bekindrewind.core.domain.deck.DeckSettings
 import app.bekindrewind.core.domain.deck.DeckState
 import app.bekindrewind.core.domain.deck.Transport
+import app.bekindrewind.core.domain.look.PictureShape
 import app.bekindrewind.core.domain.look.TapeSpeed
 import app.bekindrewind.core.domain.look.VhsLook
 import app.bekindrewind.core.domain.tape.VideoInfo
@@ -28,6 +29,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -50,6 +52,7 @@ internal class PlayerModel(
   private var video: VideoRef? = null
   private var osdTimer: Job? = null
   private var controlsTimer: Job? = null
+  private var trackingTimer: Job? = null
   private var backgroundTimer: Job? = null
   private var hold: SearchHold? = null
   private var leaveSearchOnceItBegins = false
@@ -145,6 +148,26 @@ internal class PlayerModel(
   /** The on-screen display names the tape speed, so it comes back to show the new one. */
   fun setTapeSpeed(speed: TapeSpeed) {
     if (changeLook { it.copy(tapeSpeed = speed) }) showOsd(deck.state.value.transport)
+  }
+
+  /**
+   * The control settles on centre when it is let go close to it, because centre is the one clean
+   * place. While it moves, the on-screen display shows where it is.
+   */
+  fun setTracking(tracking: Float) {
+    val held = tracking.coerceIn(-1f, 1f)
+    changeLook { it.copy(tracking = if (abs(held) < TrackingCentre) VhsLook.CenteredTracking else held) }
+    trackingTimer?.cancel()
+    updateState { it.copy(trackingShown = true) }
+    trackingTimer =
+      viewModelScope.launch {
+        delay(TrackingHold)
+        updateState { it.copy(trackingShown = false) }
+      }
+  }
+
+  fun setShape(shape: PictureShape) {
+    changeLook { it.copy(shape = shape) }
   }
 
   fun setTvGlass(on: Boolean) {
@@ -268,6 +291,8 @@ internal class PlayerModel(
     val counter: Duration = Duration.ZERO,
     val look: VhsLook = VhsLook(),
     val pictureControls: Boolean = false,
+    /** The on-screen display shows the tracking control and not the transport. */
+    val trackingShown: Boolean = false,
     val osdVisible: Boolean = false,
     val pending: DeckButton? = null,
     /** The signed picture search speed, or null outside picture search. */
@@ -275,11 +300,15 @@ internal class PlayerModel(
     val settling: Boolean = false,
     val failed: Boolean = false,
     val rewindReminder: Boolean = false,
-    /** The width of the picture over its height. */
+    /** The width of the video over its height. */
     val pictureAspect: Float = TelevisionAspect,
     val fullscreen: Boolean = false,
     val controlsVisible: Boolean = true,
-  )
+  ) {
+    /** The width of the picture as it is shown over its height: a cropped picture is the television's shape. */
+    val shownAspect: Float
+      get() = if (look.shape == PictureShape.FourByThree) TelevisionAspect else pictureAspect
+  }
 
   internal sealed interface Event {
     data object Ejected : Event
@@ -288,6 +317,8 @@ internal class PlayerModel(
   companion object {
     val OsdHold = 4.seconds
     val ControlsHold = 3.seconds
+    val TrackingHold = 2.seconds
+    const val TrackingCentre = 0.05f
     val BackgroundGrace = 700.milliseconds
     const val TelevisionAspect = 4f / 3f
   }
