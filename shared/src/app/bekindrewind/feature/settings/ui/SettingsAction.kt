@@ -23,6 +23,10 @@ internal sealed interface SettingsAction {
     val wear: Float,
   ) : SettingsAction
 
+  data class SetDeckSounds(
+    val on: Boolean,
+  ) : SettingsAction
+
   data class SetVibration(
     val on: Boolean,
   ) : SettingsAction

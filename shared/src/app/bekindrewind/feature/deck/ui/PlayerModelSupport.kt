@@ -1,5 +1,7 @@
 package app.bekindrewind.feature.deck.ui
 
+import app.bekindrewind.core.domain.deck.Deck
+import app.bekindrewind.core.domain.deck.DeckFeedback
 import app.bekindrewind.core.domain.deck.DeckState
 import app.bekindrewind.core.domain.deck.Transport
 import app.bekindrewind.core.domain.look.VhsLook
@@ -79,4 +81,11 @@ internal class LookSaver(
   suspend fun settle() {
     saving?.join()
   }
+}
+
+/** Pauses a deck that is playing or searching, then cuts the sound its pause did not end. */
+internal fun Deck.pauseThenQuiet(feedback: DeckFeedback) {
+  val transport = state.value.transport
+  if (transport == Transport.Playing || transport.searching) pause()
+  feedback.quiet()
 }

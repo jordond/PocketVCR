@@ -43,6 +43,8 @@ internal class SettingsModel(
 
   fun setTvGlass(on: Boolean) = store { it.copy(tvGlass = on) }
 
+  fun setDeckSounds(on: Boolean) = store { it.copy(deckSounds = on) }
+
   fun setVibration(on: Boolean) = store { it.copy(vibration = on) }
 
   /**

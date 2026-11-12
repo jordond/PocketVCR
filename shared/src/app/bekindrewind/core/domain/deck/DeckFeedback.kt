@@ -6,4 +6,10 @@ interface DeckFeedback {
 
   /** A transport button went down. The release gives nothing. */
   fun onPress()
+
+  /** Stops every deck sound at once and mutes feedback until [resume] or the next press, for when the app leaves the foreground or the player closes. */
+  fun quiet()
+
+  /** Lifts [quiet], so that events sound and vibrate again. */
+  fun resume()
 }

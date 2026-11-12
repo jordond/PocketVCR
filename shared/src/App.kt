@@ -2,6 +2,7 @@ package app.bekindrewind
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -23,6 +24,7 @@ fun App() {
   val navigations = remember(graph) { graph.navigations.toList() }
 
   val reducedMotion by graph.reducedMotion.enabled.collectAsState()
+  LaunchedEffect(graph) { graph.soundEffects.prepare() }
 
   CompositionLocalProvider(
     LocalMetroViewModelFactory provides graph.metroViewModelFactory,

@@ -61,6 +61,13 @@ class AppSettingsTest {
   }
 
   @Test
+  fun decode_storedWithoutDeckSounds_deckSoundsIsOn() {
+    val settings = Json.decodeFromString(AppSettings.serializer(), """{"vibration":false}""")
+
+    assertEquals(true, settings.deckSounds)
+  }
+
+  @Test
   fun json_roundTrips() {
     val settings = AppSettings(autoRewind = false, tapeSpeed = TapeSpeed.EP, wear = 0.25f, tvGlass = false)
 

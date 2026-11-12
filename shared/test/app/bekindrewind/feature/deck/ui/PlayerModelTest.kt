@@ -5,6 +5,7 @@ import app.bekindrewind.core.domain.deck.DeckEvent
 import app.bekindrewind.core.domain.deck.FakeDeck.Call
 import app.bekindrewind.core.domain.deck.Transport
 import app.bekindrewind.core.domain.settings.AppSettings
+import app.bekindrewind.core.domain.tape.TapeId
 import app.bekindrewind.core.domain.tape.VideoRef
 import app.bekindrewind.core.platform.media.MediaError
 import app.bekindrewind.core.platform.media.ProbeOutcome
@@ -254,6 +255,78 @@ class PlayerModelTest : PlayerModelTestBase() {
       advanceTimeBy(PlayerModel.BackgroundGrace + Tick)
 
       assertTrue(deck.calls.isEmpty())
+    }
+
+  @Test
+  fun background_graceExpiresWhileWinding_quietsFeedback() =
+    test {
+      val model = model()
+      become(Transport.FastForward)
+
+      model.background()
+      advanceTimeBy(PlayerModel.BackgroundGrace + Tick)
+
+      assertEquals(1, feedback.quiets)
+    }
+
+  @Test
+  fun background_returnsWithinGrace_doesNotQuiet() =
+    test {
+      val model = model()
+      become(Transport.Playing)
+
+      model.background()
+      model.foreground()
+      advanceTimeBy(1.minutes)
+
+      assertEquals(0, feedback.quiets)
+    }
+
+  @Test
+  fun close_withoutEject_quietsFeedback() =
+    test {
+      val model = newModel()
+
+      model.insert(TapeId("missing"))
+      runCurrent()
+
+      assertEquals(1, feedback.quiets)
+    }
+
+  @Test
+  fun eject_normal_doesNotQuietFeedback() =
+    test {
+      val model = model()
+
+      model.eject()
+      runCurrent()
+
+      assertEquals(0, feedback.quiets)
+      assertTrue(player.closed)
+    }
+
+  @Test
+  fun foreground_afterBackgroundGrace_resumesFeedback() =
+    test {
+      val model = model()
+      become(Transport.Playing)
+      val before = feedback.resumes
+
+      model.background()
+      advanceTimeBy(PlayerModel.BackgroundGrace + Tick)
+      model.foreground()
+
+      assertEquals(before + 1, feedback.resumes)
+    }
+
+  @Test
+  fun load_afterAQuietClose_resumesFeedback() =
+    test {
+      feedback.quiet()
+
+      model()
+
+      assertEquals(1, feedback.resumes)
     }
 
   @Test

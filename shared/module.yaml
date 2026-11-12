@@ -51,6 +51,7 @@ dependencies:
   - $libs.okio
   - $libs.room.runtime
   - $libs.kotlinx.datetime
+  - $libs.kodio.core
 
 dependencies@nonWeb:
   - $libs.sqlite.bundled
@@ -63,6 +64,8 @@ test-dependencies:
 dependencies@android:
   - $compose.uiTooling
   - $libs.androidx.work.runtime.ktx
+  # The toolchain takes kotlin-logging's JVM variant on Android, which needs slf4j at run time.
+  - $libs.slf4j.api
 
 settings:
   kotlin:

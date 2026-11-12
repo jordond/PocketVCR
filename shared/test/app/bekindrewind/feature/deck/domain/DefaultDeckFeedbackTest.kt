@@ -2,15 +2,24 @@ package app.bekindrewind.feature.deck.domain
 
 import app.bekindrewind.core.domain.deck.DeckEvent
 import app.bekindrewind.core.domain.deck.Direction
+import app.bekindrewind.core.domain.settings.AppSettings
 import app.bekindrewind.core.domain.settings.FakeSettingsRepository
 import app.bekindrewind.core.platform.haptics.FakeHaptics
 import app.bekindrewind.core.platform.haptics.HapticPattern
+import app.bekindrewind.core.platform.media.MediaError
+import app.bekindrewind.core.platform.sound.DeckLoop
+import app.bekindrewind.core.platform.sound.DeckSound
+import app.bekindrewind.core.platform.sound.FakeSoundEffects
+import app.bekindrewind.core.platform.sound.SoundCall
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class DefaultDeckFeedbackTest {
   private val haptics = FakeHaptics()
-  private val feedback = DefaultDeckFeedback(haptics, FakeSettingsRepository())
+  private val sounds = FakeSoundEffects()
+  private val settings = FakeSettingsRepository()
+  private val feedback = DefaultDeckFeedback(haptics, sounds, settings)
 
   private fun send(vararg events: DeckEvent) = events.forEach(feedback::onEvent)
 
@@ -47,5 +56,101 @@ class DefaultDeckFeedbackTest {
     send(DeckEvent.TapeEnd, DeckEvent.Stopped, DeckEvent.Stopped)
 
     assertEquals(listOf(HapticPattern.DoubleTick, HapticPattern.Clunk), haptics.played)
+  }
+
+  @Test
+  fun onEvent_stopAfterTapeEnd_onlyTheEndClunkSounds() {
+    send(DeckEvent.WindEnded, DeckEvent.TapeEnd, DeckEvent.Stopped)
+
+    assertEquals(
+      listOf(
+        SoundCall.LoopStopped(DeckLoop.WindWhine, cut = false),
+        SoundCall.LoopStopped(DeckLoop.SearchMotor, cut = true),
+        SoundCall.LoopStopped(DeckLoop.WindWhine, cut = true),
+        SoundCall.Played(DeckSound.TapeEndClunk),
+      ),
+      sounds.calls,
+    )
+  }
+
+  @Test
+  fun onEvent_searchStartedTwice_startsOneLoopCallEach() {
+    send(DeckEvent.SearchStarted(Direction.Forward), DeckEvent.SearchStarted(Direction.Forward))
+
+    assertEquals<List<SoundCall>>(List(2) { SoundCall.LoopStarted(DeckLoop.SearchMotor) }, sounds.calls)
+  }
+
+  @Test
+  fun onEvent_tapeEndWhileWinding_cutsTheWhine() {
+    send(DeckEvent.WindStarted(Direction.Forward), DeckEvent.TapeEnd)
+
+    assertTrue(SoundCall.LoopStopped(DeckLoop.WindWhine, cut = true) in sounds.calls)
+  }
+
+  @Test
+  fun onEvent_deckSoundsOff_playsNothing() {
+    settings.settings.value = AppSettings(deckSounds = false)
+
+    send(DeckEvent.Seated, DeckEvent.PlayEngaged, DeckEvent.TapeEnd, DeckEvent.Failed(MediaError.Unreadable))
+
+    assertEquals(emptyList(), sounds.calls)
+  }
+
+  @Test
+  fun onEvent_vibrationOffSoundsOn_soundsStillPlay() {
+    settings.settings.value = AppSettings(vibration = false)
+
+    send(DeckEvent.PlayEngaged)
+
+    assertEquals<List<SoundCall>>(listOf(SoundCall.Played(DeckSound.PlayEngage)), sounds.calls)
+    assertEquals(emptyList(), haptics.played)
+  }
+
+  @Test
+  fun onPress_always_makesNoSound() {
+    feedback.onPress()
+
+    assertEquals(emptyList(), sounds.calls)
+  }
+
+  @Test
+  fun quiet_always_silencesSounds() {
+    settings.settings.value = AppSettings(deckSounds = false)
+
+    feedback.quiet()
+
+    assertEquals<List<SoundCall>>(listOf(SoundCall.Silenced), sounds.calls)
+  }
+
+  @Test
+  fun onEvent_afterQuiet_makesNoSoundOrHaptic() {
+    feedback.quiet()
+    sounds.calls.clear()
+
+    send(DeckEvent.Paused, DeckEvent.SearchEnded, DeckEvent.WindEnded)
+
+    assertEquals(emptyList(), sounds.calls)
+    assertEquals(emptyList(), haptics.played)
+  }
+
+  @Test
+  fun onEvent_afterQuietThenResume_soundsAgain() {
+    feedback.quiet()
+    feedback.resume()
+
+    send(DeckEvent.PlayEngaged)
+
+    assertEquals(listOf(HapticPattern.Clunk), haptics.played)
+    assertTrue(SoundCall.Played(DeckSound.PlayEngage) in sounds.calls)
+  }
+
+  @Test
+  fun onPress_afterQuiet_unmutes() {
+    feedback.quiet()
+
+    feedback.onPress()
+    send(DeckEvent.PlayEngaged)
+
+    assertTrue(SoundCall.Played(DeckSound.PlayEngage) in sounds.calls)
   }
 }

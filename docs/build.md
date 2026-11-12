@@ -228,6 +228,11 @@ platforms, and a module can only depend on modules that support its platforms.
   `./kotlin tool generate-keystore` creates a keystore.
 - No product flavours, build config fields, manifest placeholders, instrumented tests or Android
   Lint.
+- Kodio needs the application context before its first player:
+  `AndroidAudioSystem.setApplicationContext`, called from `KodioPlatform.android.kt`. Kodio logs
+  through kotlin-logging, and the toolchain takes that library's JVM variant on Android, which
+  looks for slf4j when it is first used. Without `org.slf4j:slf4j-api` among the Android
+  dependencies the first sound ends the app with `NoClassDefFoundError`.
 
 **iOS**
 

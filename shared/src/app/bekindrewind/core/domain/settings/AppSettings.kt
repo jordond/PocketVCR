@@ -24,6 +24,7 @@ data class AppSettings(
   val shelfOrder: ShelfOrder = ShelfOrder.RecentlyPlayed,
   val recordedDatesRead: Boolean = false,
   val vibration: Boolean = true,
+  val deckSounds: Boolean = true,
 ) {
   val deck: DeckSettings
     get() = DeckSettings(autoPlay = autoPlay, autoRewind = autoRewind)

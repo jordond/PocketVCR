@@ -105,6 +105,27 @@ class SettingsModelTest {
     }
 
   @Test
+  fun setDeckSounds_off_storesIt() =
+    test {
+      val model = model()
+
+      model.setDeckSounds(false)
+      runCurrent()
+
+      assertEquals(Stored.copy(deckSounds = false), repository.settings.value)
+    }
+
+  @Test
+  fun state_storedDeckSoundsOff_showsOff() =
+    test {
+      repository.update { it.copy(deckSounds = false) }
+
+      val model = model()
+
+      assertFalse(model.state.value.settings.deckSounds)
+    }
+
+  @Test
   fun setVibration_off_isStored() =
     test {
       val model = model()

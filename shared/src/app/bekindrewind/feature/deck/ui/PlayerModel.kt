@@ -304,8 +304,7 @@ internal class PlayerModel(
     backgroundTimer =
       viewModelScope.launch {
         delay(BackgroundGrace)
-        val transport = deck.state.value.transport
-        if (transport == Transport.Playing || transport.searching) deck.pause()
+        deck.pauseThenQuiet(feedback)
       }
   }
 
@@ -335,9 +334,10 @@ internal class PlayerModel(
 
   fun foreground() {
     backgroundTimer?.cancel()
+    feedback.resume()
   }
 
-  /** An eject asked for during the load waits for it and the deck does not play meanwhile. Rewound is the counter as the tape came out. */
+  /** An eject asked for during the load waits for it and the deck does not play meanwhile. Rewound is the counter as the tape came out. The player closes without quiet, so the eject clip plays out. */
   fun eject() {
     if (leaving) return
     leaving = true
@@ -349,7 +349,7 @@ internal class PlayerModel(
         val rewound = counterOnTape == Duration.ZERO
         appScope.launch { repository.markEjected(id, rewound) }
       }
-      close()
+      close(quiet = false)
       emit(Event.Ejected)
     }
   }
@@ -371,6 +371,7 @@ internal class PlayerModel(
     converting: Boolean = false,
   ) {
     if (leaving) return
+    feedback.resume()
     loadJob =
       viewModelScope.launch {
         val conversion = if (converting) launch { delay(TakeoverStage.Converting.length) } else null
@@ -384,9 +385,7 @@ internal class PlayerModel(
       }
   }
 
-  private fun fail() {
-    updateState { it.copy(failed = true).withTakeover() }
-  }
+  private fun fail() = updateState { it.copy(failed = true).withTakeover() }
 
   /** A new step restarts the overlay's progress, and its start is kept so a recreated screen can resume it (conventions 8). */
   private fun State.withTakeover(phase: DeckPhase? = deck.state.value.phase): State {
@@ -428,9 +427,10 @@ internal class PlayerModel(
     return true
   }
 
-  private fun close() {
+  private fun close(quiet: Boolean = true) {
     if (closed) return
     closed = true
+    if (quiet) feedback.quiet()
     session.close()
   }
 
