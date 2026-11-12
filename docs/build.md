@@ -156,32 +156,23 @@ settings:
 
 ### Repositories
 
-Maven Central and Google are the defaults. Others are declared per module, so they belong in the
-template.
+Maven Central and Google are the defaults, and the app needs no other. A repository is declared
+per module, so one that is ever needed belongs in the template:
 
 ```yaml
 repositories:
   - mavenLocal
 ```
 
-Verified on 2026-11-11 with toolchain 0.13.0 (spike 0.1):
+filmstrip is the release `0.2.0` from Maven Central, which has the shuttle and the public
+`toImageBitmap`. Before that release the app built against a local build of filmstrip from Maven
+local, which CI could not resolve. What was learned about repositories with toolchain 0.13.0
+(spike 0.1, 2026-11-11), for the next time a library has to be used before it is released:
 
-- **A release resolves from Maven Central with no extra repository.** filmstrip `0.1.0` builds
-  for `androidApp`, `iosApp`, `desktopApp` and `webApp`.
-- **A local build resolves from Maven local under a release-style version.** The app needs
-  filmstrip changes that came after `0.1.0` (the shuttle, the public `toImageBitmap`), so until
-  the next release `filmstrip` in `libs.versions.toml` is `0.1.0-local1`, published from the
-  filmstrip checkout with:
-
-  ```
-  scripts/publish-filmstrip-local.sh [filmstrip dir] [version]
-  ```
-
-  The script runs filmstrip's `publishToMavenLocal` with the version overridden and signing
-  switched off. Run it again after pulling filmstrip. CI cannot build while this is in place.
-
-What does not work, and why the local version is not `0.1.0-SNAPSHOT`:
-
+- **A release resolves from Maven Central with no extra repository.**
+- **A local build resolves from Maven local under a release-style version** such as
+  `0.1.0-local1`, published with `publishToMavenLocal` with the version overridden and signing
+  switched off. CI cannot build while this is in place.
 - **A `-SNAPSHOT` dependency that publishes Compose resources does not resolve.** The toolchain
   fails with "Unable to download checksums of file ...-kotlin_resources.kotlin_resources.zip".
   From the Sonatype snapshot repository it requests that one file under its `-SNAPSHOT` name and
@@ -189,15 +180,10 @@ What does not work, and why the local version is not `0.1.0-SNAPSHOT`:
   look in `~/.m2` for that file and asks the remote repositories instead. Every other file of a
   snapshot resolves. `filmstrip-compose` and `filmstrip-io-filekit-compose` each publish such an
   archive (it is empty), for iOS and web, and the toolchain resolves all platforms' variants even
-  for an Android build. A release-style version from Maven local has no such problem.
+  for an Android build.
 - `mavenLocal` listed beside a remote repository that also has the version was seen to take
   files from the remote one. Do not list the snapshot repository while working from Maven local.
 - `file://` repository URLs are ignored and `http://` ones are refused.
-- The remote `0.1.0-SNAPSHOT` was itself inconsistent on 2026-11-11: a publish stopped on HTTP
-  429 after uploading two modules, so the modules were from two different commits.
-
-When a filmstrip release with the shuttle exists: set the version, remove `mavenLocal` from the
-template and delete the script.
 
 ### Adding a module
 
