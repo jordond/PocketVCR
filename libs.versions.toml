@@ -8,6 +8,8 @@ androidx-activity-compose = "1.13.0"
 androidx-lifecycle = "2.11.0"
 kotlinx-coroutines = "1.11.0"
 compose-unstyled = "2.10.2"
+filmstrip = "0.1.0"
+filekit = "0.17.0"
 
 [libraries]
 logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "logback" }
@@ -27,3 +29,10 @@ composeunstyled-progress = { module = "com.composables:composeunstyled-progress"
 composeunstyled-modal-bottom-sheet = { module = "com.composables:composeunstyled-modal-bottom-sheet", version.ref = "compose-unstyled" }
 composeunstyled-dialog = { module = "com.composables:composeunstyled-dialog", version.ref = "compose-unstyled" }
 composeunstyled-dropdown-menu = { module = "com.composables:composeunstyled-dropdown-menu", version.ref = "compose-unstyled" }
+filmstrip = { module = "dev.jordond.filmstrip:filmstrip", version.ref = "filmstrip" }
+filmstrip-effects-filters = { module = "dev.jordond.filmstrip:filmstrip-effects-filters", version.ref = "filmstrip" }
+filmstrip-compose = { module = "dev.jordond.filmstrip:filmstrip-compose", version.ref = "filmstrip" }
+filmstrip-io-filekit = { module = "dev.jordond.filmstrip:filmstrip-io-filekit", version.ref = "filmstrip" }
+filmstrip-io-filekit-compose = { module = "dev.jordond.filmstrip:filmstrip-io-filekit-compose", version.ref = "filmstrip" }
+filekit-core = { module = "io.github.vinceglb:filekit-core", version.ref = "filekit" }
+filekit-dialogs-compose = { module = "io.github.vinceglb:filekit-dialogs-compose", version.ref = "filekit" }

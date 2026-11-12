@@ -26,6 +26,13 @@ dependencies:
   - $libs.composeunstyled.modal.bottom.sheet
   - $libs.composeunstyled.dialog
   - $libs.composeunstyled.dropdown.menu
+  - $libs.filmstrip
+  - $libs.filmstrip.effects.filters
+  - $libs.filmstrip.compose
+  - $libs.filmstrip.io.filekit
+  - $libs.filmstrip.io.filekit.compose
+  - $libs.filekit.core
+  - $libs.filekit.dialogs.compose
 
 dependencies@android:
   - $compose.uiTooling
