@@ -2,16 +2,21 @@ package com.pocketvcr.feature.export.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import com.pocketvcr.core.domain.look.PictureShape
 import com.pocketvcr.core.platform.files.Destination
 import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.feature.export.ui.ExportAction
+import com.pocketvcr.feature.export.ui.ExportModel.Choices
 import com.pocketvcr.feature.export.ui.ExportModel.Step
 import com.pocketvcr.feature.export.ui.TextChoice
 import com.pocketvcr.resources.Res
@@ -31,6 +36,7 @@ import com.pocketvcr.resources.export_failed_title
 import com.pocketvcr.resources.export_failed_unknown
 import com.pocketvcr.resources.export_failed_unreadable
 import com.pocketvcr.resources.export_failed_unsupported
+import com.pocketvcr.resources.export_leave_note
 import com.pocketvcr.resources.export_picture
 import com.pocketvcr.resources.export_picture_cropped
 import com.pocketvcr.resources.export_picture_note
@@ -52,8 +58,10 @@ import com.pocketvcr.resources.export_size_unknown
 import com.pocketvcr.resources.export_start
 import com.pocketvcr.resources.export_text
 import com.pocketvcr.resources.export_text_date
+import com.pocketvcr.resources.export_text_none
 import com.pocketvcr.resources.export_text_play
 import com.pocketvcr.ui.TestTags
+import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.kit.Button
 import com.pocketvcr.ui.kit.ButtonSize
 import com.pocketvcr.ui.kit.ButtonVariant
@@ -61,7 +69,8 @@ import com.pocketvcr.ui.kit.Dialog
 import com.pocketvcr.ui.kit.ProgressBar
 import com.pocketvcr.ui.kit.RadioGroup
 import com.pocketvcr.ui.kit.SegmentedControl
-import com.pocketvcr.ui.kit.Switch
+import com.pocketvcr.ui.kit.Separator
+import com.pocketvcr.ui.kit.Tag
 import com.pocketvcr.ui.kit.Text
 import com.pocketvcr.ui.theme.Theme
 import dev.stateholder.dispatcher.Dispatcher
@@ -71,22 +80,27 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration
 
 private const val PercentOfFraction = 100
+private const val PreviewWidthShare = 0.45f
 private const val BytesPerMegabyte = 1_000_000L
 private const val MegabytesPerGigabyte = 1_000L
 private const val TenthsPerWhole = 10L
 private const val SecondsPerMinute = 60L
 
+/** The content of the step, which sits straight on the ground. */
 @Composable
 internal fun ExportStepContent(
   step: Step,
   destinations: List<Destination>,
   dispatcher: Dispatcher<ExportAction>,
+  modifier: Modifier = Modifier,
 ) {
-  when (step) {
-    is Step.Options -> OptionsContent(step, dispatcher)
-    is Step.Progress -> ProgressContent(step)
-    is Step.Done -> DoneContent(destinations, dispatcher)
-    is Step.Failed -> Unit
+  Column(modifier, verticalArrangement = Arrangement.spacedBy(Theme.spacing.lg)) {
+    when (step) {
+      is Step.Options -> OptionsContent(step, dispatcher)
+      is Step.Progress -> ProgressContent(step)
+      is Step.Done -> DoneContent(step, destinations, dispatcher)
+      is Step.Failed -> Unit
+    }
   }
 }
 
@@ -95,6 +109,22 @@ private fun OptionsContent(
   step: Step.Options,
   dispatcher: Dispatcher<ExportAction>,
 ) {
+  Labelled(Res.string.export_text) {
+    Row(
+      horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      ExportPreview(step.preview, Modifier.weight(PreviewWidthShare))
+      RadioGroup(
+        value = step.text,
+        onValueChange = { dispatcher(ExportAction.SetOnScreenText(it)) },
+        options = TextChoice.entries,
+        modifier = Modifier.weight(1f - PreviewWidthShare),
+        contentDescription = stringResource(Res.string.export_text),
+        label = { stringResource(it.label()) },
+      )
+    }
+  }
   Labelled(Res.string.export_quality) {
     SegmentedControl(
       value = step.quality,
@@ -104,46 +134,26 @@ private fun OptionsContent(
       label = { stringResource(Res.string.export_quality_option, it.heightPx) },
     )
   }
-  Labelled(Res.string.export_text) {
-    Switch(
-      checked = step.text != TextChoice.Off,
-      onCheckedChange = {
-        dispatcher(ExportAction.SetOnScreenText(if (it) TextChoice.PlayAndCounter else TextChoice.Off))
-      },
-      contentDescription = stringResource(Res.string.export_text),
-    )
-    if (step.text != TextChoice.Off) {
-      RadioGroup(
-        value = step.text,
-        onValueChange = { dispatcher(ExportAction.SetOnScreenText(it)) },
-        options = listOf(TextChoice.PlayAndCounter, TextChoice.DateStamp),
-        contentDescription = stringResource(Res.string.export_text),
-        label = {
-          stringResource(if (it == TextChoice.DateStamp) Res.string.export_text_date else Res.string.export_text_play)
+  Column {
+    OptionRow(Res.string.export_picture) {
+      Text(
+        if (step.shape ==
+          PictureShape.Original
+        ) {
+          Res.string.export_picture_original
+        } else {
+          Res.string.export_picture_cropped
         },
       )
+      Text(Res.string.export_picture_note, color = Theme.colors.contentMuted, style = Theme.typography.caption)
     }
-  }
-  Labelled(Res.string.export_picture) {
-    Text(
-      if (step.shape ==
-        PictureShape.Original
-      ) {
-        Res.string.export_picture_original
-      } else {
-        Res.string.export_picture_cropped
-      },
-      style = Theme.typography.bodyLarge,
-    )
-    Text(Res.string.export_picture_note, color = Theme.colors.contentMuted, style = Theme.typography.caption)
-  }
-  Labelled(Res.string.export_size) {
-    val short = step.enoughSpace == false
-    Text(
-      text = if (short) stringResource(Res.string.export_size_short) else sizeText(step.estimateBytes),
-      color = if (short) Theme.colors.danger else Theme.colors.content,
-      style = Theme.typography.bodyLarge,
-    )
+    OptionRow(Res.string.export_size) {
+      val short = step.enoughSpace == false
+      Text(
+        text = if (short) stringResource(Res.string.export_size_short) else sizeText(step.estimateBytes),
+        color = if (short) Theme.colors.danger else Theme.colors.content,
+      )
+    }
   }
   if (step.anotherTapeExporting) {
     Text(Res.string.export_busy, color = Theme.colors.contentMuted, style = Theme.typography.body)
@@ -153,37 +163,91 @@ private fun OptionsContent(
 @Composable
 private fun ProgressContent(step: Step.Progress) {
   val percent = (step.fraction.coerceIn(0f, 1f) * PercentOfFraction).toInt()
-  ProgressBar(
-    progress = step.fraction,
-    contentDescription = stringResource(Res.string.export_progress_description),
-  )
-  Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-    Text(stringResource(Res.string.export_progress_percent, percent), style = Theme.typography.bodyLarge)
-    step.remaining?.let { Text(remainingText(it), color = Theme.colors.contentMuted, style = Theme.typography.body) }
+  Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.spacedBy(Theme.spacing.md),
+    ) {
+      Text(
+        stringResource(Res.string.export_progress_percent, percent),
+        modifier = Modifier.weight(1f).alignByBaseline(),
+        style = Theme.typography.display,
+      )
+      step.remaining?.let {
+        Text(remainingText(it), modifier = Modifier.alignByBaseline(), color = Theme.colors.contentMuted)
+      }
+    }
+    ProgressBar(
+      progress = step.fraction,
+      contentDescription = stringResource(Res.string.export_progress_description),
+    )
+    ChoiceChips(step.choices)
   }
+  Text(Res.string.export_leave_note, color = Theme.colors.contentMuted)
 }
 
 @Composable
 private fun DoneContent(
+  step: Step.Done,
   destinations: List<Destination>,
   dispatcher: Dispatcher<ExportAction>,
 ) {
-  destinations.forEach { destination ->
-    Button(
-      text =
-        when (destination) {
-          Destination.Gallery -> Res.string.export_save_gallery
-          Destination.File -> Res.string.export_save_file
-          Destination.Share -> Res.string.export_save_share
-        },
-      onClick = { dispatcher(ExportAction.Save(destination)) },
-      variant = ButtonVariant.Outline,
-      fullWidth = true,
-    )
+  ChoiceChips(step.choices)
+  Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.md)) {
+    destinations.forEachIndexed { index, destination ->
+      val first = index == 0
+      Button(
+        text = destination.label(),
+        onClick = { dispatcher(ExportAction.Save(destination)) },
+        variant = if (first) ButtonVariant.Primary else ButtonVariant.Outline,
+        size = if (first) ButtonSize.Large else ButtonSize.Medium,
+        fullWidth = true,
+        leadingIcon = destination.icon(),
+      )
+    }
   }
 }
 
-/** The step's primary button, which is fixed at the bottom of the screen. */
+/** The choices the copy was made with, as outlined chips. */
+@Composable
+private fun ChoiceChips(choices: Choices) {
+  FlowRow(
+    horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
+    verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
+  ) {
+    Chip(stringResource(Res.string.export_quality_option, choices.quality.heightPx))
+    Chip(stringResource(choices.text.label()))
+    choices.estimateBytes?.let { Chip(sizeText(it)) }
+  }
+}
+
+@Composable
+private fun Chip(text: String) {
+  Tag(text = text, color = Color.Transparent, style = Theme.typography.caption)
+}
+
+private fun TextChoice.label(): StringResource =
+  when (this) {
+    TextChoice.Off -> Res.string.export_text_none
+    TextChoice.PlayAndCounter -> Res.string.export_text_play
+    TextChoice.DateStamp -> Res.string.export_text_date
+  }
+
+private fun Destination.label(): StringResource =
+  when (this) {
+    Destination.Gallery -> Res.string.export_save_gallery
+    Destination.File -> Res.string.export_save_file
+    Destination.Share -> Res.string.export_save_share
+  }
+
+private fun Destination.icon(): ImageVector =
+  when (this) {
+    Destination.Gallery -> Icons.Save
+    Destination.File -> Icons.File
+    Destination.Share -> Icons.Share
+  }
+
+/** The step's bottom button, which is fixed at the bottom of the screen. */
 @Composable
 internal fun StepButton(
   step: Step,
@@ -215,7 +279,7 @@ internal fun StepButton(
         text = Res.string.export_close,
         onClick = dispatcher.rememberRelay(ExportAction.Back),
         modifier = modifier,
-        size = ButtonSize.Large,
+        variant = ButtonVariant.Outline,
         fullWidth = true,
       )
     }
@@ -274,10 +338,25 @@ private fun Labelled(
   Column(
     modifier = Modifier.fillMaxWidth(),
     verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
-    horizontalAlignment = Alignment.Start,
   ) {
-    Text(label, style = Theme.typography.label)
+    Text(label, color = Theme.colors.primaryText, style = Theme.typography.label)
     content()
+  }
+}
+
+/** A read-only line: its [label] at the start and its [value] lines at the end, under a dividing line. */
+@Composable
+private fun OptionRow(
+  label: StringResource,
+  value: @Composable () -> Unit,
+) {
+  Separator(color = Theme.colors.surface)
+  Row(
+    modifier = Modifier.fillMaxWidth().padding(vertical = Theme.spacing.xs),
+    horizontalArrangement = Arrangement.spacedBy(Theme.spacing.md),
+  ) {
+    Text(label, modifier = Modifier.weight(1f), style = Theme.typography.label)
+    Column(horizontalAlignment = Alignment.End) { value() }
   }
 }
 

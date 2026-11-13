@@ -11,10 +11,16 @@ import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.platform.files.Destination
 import com.pocketvcr.core.platform.files.FreeSpace
 import com.pocketvcr.core.platform.files.SaveResult
+import com.pocketvcr.core.platform.media.BlankImageBitmap
 import com.pocketvcr.core.platform.media.ExportQuality
+import com.pocketvcr.core.platform.media.FakeExportPreviewer
 import com.pocketvcr.core.platform.media.FakeTapeExporter
 import com.pocketvcr.core.platform.media.FakeVideoProber
+import com.pocketvcr.core.platform.media.FakeVideoThumbnailer
+import com.pocketvcr.core.platform.media.OnScreenText
 import com.pocketvcr.core.platform.media.ProbeOutcome
+import com.pocketvcr.core.platform.media.Thumbnail
+import com.pocketvcr.core.platform.media.ThumbnailOutcome
 import com.pocketvcr.feature.export.ui.ExportModel.Event
 import com.pocketvcr.feature.export.ui.ExportModel.Step
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +37,8 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 
@@ -48,6 +56,8 @@ class ExportModelTest {
   private val prober = FakeVideoProber(playable(1080))
   private val exporter = FakeTapeExporter()
   private val session = FakeExportSession()
+  private val previewer = FakeExportPreviewer()
+  private val thumbnailer = FakeVideoThumbnailer()
   private var free: Long? = null
 
   @BeforeTest
@@ -60,11 +70,21 @@ class ExportModelTest {
 
   private suspend fun TestScope.model(tape: TapeId? = null): ExportModel {
     val id = tape ?: repository.add(Video, 3.minutes).id
-    return ExportModel(repository, prober, FakeSettingsRepository(), exporter, FreeSpace { free }, session)
-      .also {
-        it.open(id)
-        runCurrent()
-      }
+    return ExportModel(
+      repository,
+      prober,
+      FakeSettingsRepository(),
+      exporter,
+      FreeSpace {
+        free
+      },
+      session,
+      previewer,
+      thumbnailer,
+    ).also {
+      it.open(id)
+      runCurrent()
+    }
   }
 
   private fun TestScope.eventsOf(model: ExportModel): List<Event> {
@@ -155,7 +175,17 @@ class ExportModelTest {
   @Test
   fun tapeThatIsGone_closesTheScreen() =
     test {
-      val model = ExportModel(repository, prober, FakeSettingsRepository(), exporter, FreeSpace { free }, session)
+      val model =
+        ExportModel(
+          repository,
+          prober,
+          FakeSettingsRepository(),
+          exporter,
+          FreeSpace { free },
+          session,
+          previewer,
+          thumbnailer,
+        )
       val events = eventsOf(model)
 
       model.open(TapeId("gone"))
@@ -206,5 +236,108 @@ class ExportModelTest {
       runCurrent()
 
       assertEquals(ExportQuality.P480, exporter.estimates.last().quality)
+    }
+
+  @Test
+  fun rename_onTheOptions_opensTheLabelMaker() =
+    test {
+      val model = model()
+      val events = eventsOf(model)
+
+      model.rename()
+      runCurrent()
+
+      assertEquals(
+        listOf<Event>(
+          Event.Rename(
+            model.state.value.tape!!
+              .id,
+          ),
+        ),
+        events,
+      )
+    }
+
+  @Test
+  fun rename_whileTheCopyRuns_doesNothing() =
+    test {
+      val model = model()
+      val events = eventsOf(model)
+      model.start()
+      runCurrent()
+
+      model.rename()
+      runCurrent()
+
+      assertEquals(emptyList(), events)
+    }
+
+  @Test
+  fun tapeRenamedElsewhere_showsTheNewName() =
+    test {
+      val model = model()
+      val tape = model.state.value.tape!!
+
+      repository.rename(tape.id, "Lake weekend")
+      runCurrent()
+
+      assertEquals(
+        "Lake weekend",
+        model.state.value.tape
+          ?.name,
+      )
+    }
+
+  @Test
+  fun preview_whenOpened_isRenderedForEveryTextChoiceAtTheLabelMoment() =
+    test {
+      previewer.draws = true
+
+      val model = model()
+
+      assertEquals(
+        listOf(OnScreenText.Off, OnScreenText.PlayAndCounter),
+        previewer.requests.map { it.text }.take(2),
+      )
+      assertEquals(TextChoice.entries.size, previewer.requests.size)
+      assertTrue(previewer.requests.all { it.at == 3.minutes / 10 })
+      assertNotNull(model.options().preview)
+      model.setText(TextChoice.DateStamp)
+      assertNotNull(model.options().preview)
+    }
+
+  @Test
+  fun preview_thatCannotBeRendered_showsTheVideosThumbnail() =
+    test {
+      val thumbnail = BlankImageBitmap()
+      thumbnailer.outcome = ThumbnailOutcome.Made(Thumbnail(thumbnail) {})
+
+      val model = model()
+
+      assertEquals(thumbnail, model.options().preview)
+      assertEquals(1, thumbnailer.requests.size)
+      assertEquals(3.minutes / 10, thumbnailer.requests.single().at)
+    }
+
+  @Test
+  fun preview_withNoFrameAndNoThumbnail_staysEmpty() =
+    test {
+      assertNull(model().options().preview)
+    }
+
+  @Test
+  fun openedWhileItsCopyRuns_listsTheChoicesTheCopyWasStartedWith() =
+    test {
+      val first = model()
+      val tape = first.state.value.tape!!
+      first.setQuality(ExportQuality.P480)
+      first.setText(TextChoice.PlayAndCounter)
+      first.start()
+      runCurrent()
+
+      val progress = assertIs<Step.Progress>(model(tape.id).state.value.step)
+
+      assertEquals(ExportQuality.P480, progress.choices.quality)
+      assertEquals(TextChoice.PlayAndCounter, progress.choices.text)
     }
 }

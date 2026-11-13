@@ -28,21 +28,24 @@ internal class FilmstripVideoThumbnailer(
     heightPx: Int,
   ): ThumbnailOutcome {
     val source = sources.resolve(video) ?: return ThumbnailOutcome.Failed(MediaError.Unreadable)
-    return when (val result = frames.frame(source, at, heightPx)) {
-      is FrameResult.Failure -> {
-        ThumbnailOutcome.Failed(result.error.toMediaError())
-      }
-      is FrameResult.Success -> {
-        val bitmap = result.image.toImageBitmap()
-        if (bitmap == null) {
-          result.image.close()
-          ThumbnailOutcome.Failed(MediaError.Unknown(Undrawable))
-        } else {
-          // On Android the bitmap is the frame's own memory, so the frame stays open as
-          // long as the thumbnail does.
-          ThumbnailOutcome.Made(Thumbnail(bitmap, result.image::close))
-        }
+    return frames.frame(source, at, heightPx).toThumbnailOutcome()
+  }
+}
+
+internal fun FrameResult.toThumbnailOutcome(): ThumbnailOutcome =
+  when (this) {
+    is FrameResult.Failure -> {
+      ThumbnailOutcome.Failed(error.toMediaError())
+    }
+    is FrameResult.Success -> {
+      val bitmap = image.toImageBitmap()
+      if (bitmap == null) {
+        image.close()
+        ThumbnailOutcome.Failed(MediaError.Unknown(Undrawable))
+      } else {
+        // On Android the bitmap is the frame's own memory, so the frame stays open as
+        // long as the thumbnail does.
+        ThumbnailOutcome.Made(Thumbnail(bitmap, image::close))
       }
     }
   }
-}

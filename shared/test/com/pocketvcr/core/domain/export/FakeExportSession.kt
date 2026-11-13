@@ -9,11 +9,13 @@ class FakeExportSession : ExportSession {
   override val state: StateFlow<ExportState> = current
 
   val started = mutableListOf<ExportRequest>()
+  override var request: ExportRequest? = null
   var cancels = 0
   var discards = 0
 
   override fun start(request: ExportRequest) {
     started += request
+    this.request = request
     current.value = ExportState.Running(request.tape, fraction = 0f, remaining = null)
   }
 

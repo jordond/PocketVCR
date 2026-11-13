@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
@@ -35,19 +36,22 @@ import com.pocketvcr.feature.export.ui.components.StepButton
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.action_back
 import com.pocketvcr.resources.export_done
+import com.pocketvcr.resources.export_recording_tag
 import com.pocketvcr.resources.export_save_cancelled
 import com.pocketvcr.resources.export_save_failed
 import com.pocketvcr.resources.export_saved_file
 import com.pocketvcr.resources.export_saved_gallery
 import com.pocketvcr.resources.export_saved_share
 import com.pocketvcr.resources.export_title
+import com.pocketvcr.resources.export_title_done
+import com.pocketvcr.resources.export_title_recording
 import com.pocketvcr.ui.components.Cassette
 import com.pocketvcr.ui.components.CassetteView
 import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.kit.Ground
 import com.pocketvcr.ui.kit.IconButton
 import com.pocketvcr.ui.kit.Sticker
-import com.pocketvcr.ui.kit.Surface
+import com.pocketvcr.ui.kit.Tag
 import com.pocketvcr.ui.kit.Text
 import com.pocketvcr.ui.kit.snackbar.SnackbarHostState
 import com.pocketvcr.ui.kit.snackbar.SnackbarMessage
@@ -62,7 +66,10 @@ import dev.stateholder.dispatcher.rememberRelay
 import dev.stateholder.extensions.HandleEvents
 import dev.stateholder.extensions.collectAsState
 import dev.zacsweers.metrox.viewmodel.metroViewModel
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+
+private const val RecordingTagTiltDegrees = 4f
 
 @Composable
 internal fun ExportScreen(
@@ -92,6 +99,7 @@ internal fun ExportScreen(
   HandleEvents(model) { event ->
     when (event) {
       ExportModel.Event.Close -> navigator.back()
+      is ExportModel.Event.Rename -> navigator.toLabelMaker(event.tape)
       is ExportModel.Event.Saved -> snackbars.show(SnackbarMessage(messages.of(event.destination, event.result)))
     }
   }
@@ -101,6 +109,9 @@ internal fun ExportScreen(
       when (action) {
         ExportAction.Back -> {
           model.back()
+        }
+        ExportAction.Rename -> {
+          model.rename()
         }
         is ExportAction.SetQuality -> {
           model.setQuality(action.quality)
@@ -198,7 +209,7 @@ internal fun ExportScreen(
           contentDescription = stringResource(Res.string.action_back),
           onClick = dispatcher.rememberRelay(ExportAction.Back),
         )
-        Text(Res.string.export_title, style = Theme.typography.screenTitle)
+        Text(step.title(), style = Theme.typography.title)
       }
       Column(
         modifier =
@@ -210,15 +221,13 @@ internal fun ExportScreen(
         verticalArrangement = Arrangement.spacedBy(Theme.spacing.xl),
         horizontalAlignment = Alignment.CenterHorizontally,
       ) {
-        TapeCassette(tape, step)
-        Surface(Modifier.fillMaxWidth()) {
-          Column(
-            modifier = Modifier.fillMaxWidth().padding(Theme.spacing.md),
-            verticalArrangement = Arrangement.spacedBy(Theme.spacing.md),
-          ) {
-            ExportStepContent(step, destinations, dispatcher)
-          }
-        }
+        TapeCassette(tape, step, dispatcher)
+        ExportStepContent(
+          step = step,
+          destinations = destinations,
+          dispatcher = dispatcher,
+          modifier = Modifier.widthIn(max = Theme.sizes.dialogMaxWidth).fillMaxWidth(),
+        )
       }
       StepButton(
         step = step,
@@ -230,24 +239,53 @@ internal fun ExportScreen(
   }
 }
 
+private fun ExportModel.Step.title(): StringResource =
+  when (this) {
+    is ExportModel.Step.Options, is ExportModel.Step.Failed -> Res.string.export_title
+    is ExportModel.Step.Progress -> Res.string.export_title_recording
+    is ExportModel.Step.Done -> Res.string.export_title_done
+  }
+
 @Composable
 private fun TapeCassette(
   tape: Tape,
   step: ExportModel.Step,
+  dispatcher: Dispatcher<ExportAction>,
 ) {
-  Box(Modifier.widthIn(max = Theme.sizes.dialogMaxWidth).fillMaxWidth()) {
+  val rename = dispatcher.rememberRelay(ExportAction.Rename)
+  Box(
+    Modifier
+      .widthIn(max = Theme.sizes.dialogMaxWidth)
+      .fillMaxWidth()
+      .padding(end = Theme.elevation.lg, bottom = Theme.elevation.lg),
+  ) {
     Cassette(
       label = tape.displayName(),
       sleeveColor = tape.sleeve.color,
       view = CassetteView.Top,
       played = { (step as? ExportModel.Step.Progress)?.fraction ?: 0f },
       modifier = Modifier.fillMaxWidth(),
+      elevation = Theme.elevation.lg,
+      shadowColor = Theme.colors.primary,
+      onLabelClick = rename.takeIf { step is ExportModel.Step.Options },
     )
-    if (step is ExportModel.Step.Done) {
-      Sticker(
-        text = stringResource(Res.string.export_done),
-        modifier = Modifier.align(Alignment.TopEnd),
-      )
+    when (step) {
+      is ExportModel.Step.Progress -> {
+        Tag(
+          text = Res.string.export_recording_tag,
+          modifier = Modifier.align(Alignment.TopEnd).offset(x = Theme.spacing.xs, y = -Theme.spacing.sm),
+          tiltDegrees = RecordingTagTiltDegrees,
+        )
+      }
+      is ExportModel.Step.Done -> {
+        Sticker(
+          text = stringResource(Res.string.export_done),
+          modifier = Modifier.align(Alignment.TopEnd),
+        )
+      }
+      is ExportModel.Step.Options, is ExportModel.Step.Failed -> {
+        Unit
+      }
     }
   }
 }

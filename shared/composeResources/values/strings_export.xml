@@ -1,10 +1,15 @@
 <resources>
-    <string name="export_title">Take it home</string>
+    <string name="export_title">Make a copy</string>
+    <string name="export_title_recording">Making a copy</string>
+    <string name="export_title_done">Copy's ready</string>
     <string name="export_quality">Quality</string>
     <string name="export_quality_option">%1$dp</string>
     <string name="export_text">On-screen text</string>
-    <string name="export_text_play">PLAY and counter</string>
+    <string name="export_text_none">None</string>
+    <string name="export_text_play">Play and counter</string>
     <string name="export_text_date">Date stamp</string>
+    <string name="export_preview">Preview</string>
+    <string name="export_rename">Rename the tape</string>
     <string name="export_picture">Picture</string>
     <string name="export_picture_original">Original shape</string>
     <string name="export_picture_cropped">Cropped to 4:3</string>
@@ -15,11 +20,13 @@
     <string name="export_size_unknown">Not known yet</string>
     <string name="export_size_short">Not enough space</string>
     <string name="export_busy">Another tape is exporting.</string>
-    <string name="export_start">Take it home</string>
+    <string name="export_start">Make a copy</string>
     <string name="export_progress_percent">%1$d%</string>
     <string name="export_progress_seconds_left">%1$d seconds left</string>
     <string name="export_progress_minutes_left">%1$d minutes left</string>
     <string name="export_progress_description">Export progress</string>
+    <string name="export_recording_tag">Copying</string>
+    <string name="export_leave_note">You can leave this screen. The copy keeps going.</string>
     <string name="export_cancel">Cancel</string>
     <string name="export_cancel_title">Stop the export?</string>
     <string name="export_cancel_body">The part that is done will be deleted.</string>

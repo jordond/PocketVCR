@@ -48,6 +48,36 @@ class FakeVideoThumbnailer(
   }
 }
 
+/** Fails every frame, or makes a new image for each when [draws] is set. */
+class FakeExportPreviewer(
+  var draws: Boolean = false,
+) : ExportPreviewer {
+  data class Request(
+    val video: VideoRef,
+    val look: VhsLook,
+    val text: OnScreenText,
+    val at: Duration,
+    val heightPx: Int,
+  )
+
+  val requests = mutableListOf<Request>()
+
+  /** How many of the frames made were closed by their holder. */
+  var closed = 0
+
+  override suspend fun frame(
+    video: VideoRef,
+    look: VhsLook,
+    text: OnScreenText,
+    at: Duration,
+    heightPx: Int,
+  ): ThumbnailOutcome {
+    requests += Request(video, look, text, at, heightPx)
+    if (!draws) return ThumbnailOutcome.Failed(MediaError.Unreadable)
+    return ThumbnailOutcome.Made(Thumbnail(BlankImageBitmap()) { closed++ })
+  }
+}
+
 /** Replays [script] for every export, or follows [live] when a test sets it to step an export by hand. */
 class FakeTapeExporter(
   var script: List<ExportProgress> = emptyList(),

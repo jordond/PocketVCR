@@ -127,7 +127,7 @@ From the most lasting to the least:
 1. **Fixture content**: `"Lake weekend.*"`. It is committed, and a change to it is reviewed.
 2. **A test tag** (`ui/TestTags.kt`), where a flow reads a control's state or text cannot tell
    two things apart. The five transport keys have tags because a flow reads whether a key is down
-   (`selected` or `checked`) by its id, and the export button has one because "Take it home" is
+   (`selected` or `checked`) by its id, and the export button has one because "Make a copy" is
    also the screen's title. A tag is `id` in a flow on both platforms.
 3. **Text on a control**: `Rename`, `Eject`. Good as something to tap, weak as a gate, because it
    is on the screen before the content is.

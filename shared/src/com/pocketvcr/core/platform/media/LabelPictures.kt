@@ -3,6 +3,13 @@ package com.pocketvcr.core.platform.media
 import androidx.compose.ui.graphics.ImageBitmap
 import com.pocketvcr.core.domain.tape.Tape
 import com.pocketvcr.core.domain.tape.TapeId
+import kotlin.time.Duration
+
+private const val LabelMomentFraction = 0.1
+
+/** Where in the tape its pictures are taken: a tenth of the way in, because the first frame of a video is often black. */
+val Tape.labelMoment: Duration
+  get() = duration * LabelMomentFraction
 
 /** The picture on a tape's sleeve: one frame of its video, kept in the app's cache. */
 interface LabelPictures {

@@ -61,6 +61,24 @@ object Icons {
     }
   }
 
+  val Save: ImageVector by lazy {
+    icon("Save") {
+      polygon(10f, 3f, 14f, 3f, 14f, 11f, 18f, 11f, 12f, 17f, 6f, 11f, 10f, 11f)
+      rect(4f, 19f, 20f, 21f)
+    }
+  }
+
+  val Share: ImageVector by lazy {
+    icon("Share") {
+      polygon(12f, 3f, 18f, 9f, 14f, 9f, 14f, 17f, 10f, 17f, 10f, 9f, 6f, 9f)
+      rect(4f, 19f, 20f, 21f)
+    }
+  }
+
+  val File: ImageVector by lazy {
+    icon("File") { polygon(5f, 2f, 14f, 2f, 19f, 7f, 19f, 22f, 5f, 22f) }
+  }
+
   val Check: ImageVector by lazy {
     icon("Check") { polygon(3.5f, 12.5f, 6.5f, 9.5f, 10f, 13f, 17.5f, 5.5f, 20.5f, 8.5f, 10f, 19f) }
   }

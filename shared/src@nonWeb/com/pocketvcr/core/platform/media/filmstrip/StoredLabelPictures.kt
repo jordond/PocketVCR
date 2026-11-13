@@ -9,6 +9,7 @@ import com.pocketvcr.core.platform.media.LabelPictures
 import com.pocketvcr.core.platform.media.ProbeOutcome
 import com.pocketvcr.core.platform.media.VideoProber
 import com.pocketvcr.core.platform.media.labelHeightPx
+import com.pocketvcr.core.platform.media.labelMoment
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.still.FrameRenderer
 import dev.jordond.filmstrip.still.StillResult
@@ -30,9 +31,6 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.decodeToImageBitmap
 
 private const val LabelExtension = ".jpg"
-
-/** A tenth of the way in, because the first frame of a video is often black. */
-private const val LabelMomentFraction = 0.1
 
 @ContributesBinding(AppScope::class)
 @Inject
@@ -70,9 +68,8 @@ internal class StoredLabelPictures(
     val source = sources.resolve(tape.video) ?: return false
     val video = (prober.probe(tape.video) as? ProbeOutcome.Playable)?.info ?: return false
     labelsDirectory().createDirectories()
-    val moment = tape.duration * LabelMomentFraction
     val spec = StillSpec(heightPx = labelHeightPx(video.displaySize))
-    val made = frames.still(source, moment, MediaSink.of(file.path), spec) is StillResult.Success
+    val made = frames.still(source, tape.labelMoment, MediaSink.of(file.path), spec) is StillResult.Success
     if (!made && file.exists()) file.delete()
     return made
   }

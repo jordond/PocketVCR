@@ -1,6 +1,7 @@
 package com.pocketvcr.ui.components
 
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -11,7 +12,9 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -20,6 +23,10 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.vector.VectorPainter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
@@ -34,6 +41,8 @@ import androidx.compose.ui.unit.TextUnit
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.cassette_description
 import com.pocketvcr.resources.cassette_tape_length
+import com.pocketvcr.resources.export_rename
+import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.theme.SleeveColor
 import com.pocketvcr.ui.theme.Theme
 import org.jetbrains.compose.resources.stringResource
@@ -57,6 +66,9 @@ enum class CassetteView(
  * tape of [runtime] would turn them. Set [winding] while the deck winds at full speed: the hub
  * teeth are then drawn as a blur, because they would otherwise strobe. [nameReveal] is how much of
  * the name has been written on the face label, from 0 to 1, and is read while drawing.
+ *
+ * With [onLabelClick] the face label of the top view is a button that renames the tape, and shows
+ * the rename glyph at its right.
  */
 @Composable
 fun Cassette(
@@ -70,14 +82,17 @@ fun Cassette(
   elevation: Dp = Theme.elevation.none,
   shadowColor: Color = Theme.colors.primary,
   nameReveal: () -> Float = { 1f },
+  onLabelClick: (() -> Unit)? = null,
 ) {
   val description = stringResource(Res.string.cassette_description, label)
   val tapeLength = stringResource(Res.string.cassette_tape_length)
   val measurer = rememberTextMeasurer()
   val nameStyle = Theme.typography.hand
   val printStyle = Theme.typography.caption
+  val renames = onLabelClick != null && view == CassetteView.Top
+  val renameGlyph = if (renames) rememberVectorPainter(Icons.Rename) else null
 
-  Spacer(
+  Box(
     modifier
       .aspectRatio(view.aspectRatio)
       .semantics { contentDescription = description }
@@ -98,6 +113,7 @@ fun Cassette(
               shadowColor = shadowColor,
               reels = { ReelState(played().coerceIn(0f, 1f), runtime, winding) },
               nameReveal = nameReveal,
+              renameGlyph = renameGlyph,
             )
           }
           else -> {
@@ -112,8 +128,32 @@ fun Cassette(
           }
         }
       },
-  )
+  ) {
+    if (renames && onLabelClick != null) {
+      val rename = stringResource(Res.string.export_rename)
+      Box(
+        Modifier
+          .within(CassetteFaceLabel)
+          .semantics { contentDescription = rename }
+          .clickable(role = Role.Button, onClick = onLabelClick),
+      )
+    }
+  }
 }
+
+/** Fills [area] of the parent, which is given as fractions of the parent's width and height. */
+private fun Modifier.within(area: Rect): Modifier =
+  layout { measurable, constraints ->
+    val width = constraints.maxWidth
+    val height = constraints.maxHeight
+    val placeable =
+      measurable.measure(
+        Constraints.fixed((area.width * width).roundToInt(), (area.height * height).roundToInt()),
+      )
+    layout(width, height) {
+      placeable.place((area.left * width).roundToInt(), (area.top * height).roundToInt())
+    }
+  }
 
 private class ReelState(
   val played: Float,
@@ -181,6 +221,8 @@ private object TopUnits {
   const val PrintRight = 322f
   const val PrintTop = 30f
   const val PrintSize = 11f
+  const val GlyphSize = 18f
+  const val GlyphCenterY = 55f
 
   val Window = Rect(78f, 86f, 296f, 156f)
   const val WindowCorner = 6f
@@ -270,6 +312,7 @@ private fun CacheDrawScope.drawTopView(
   shadowColor: Color,
   reels: () -> ReelState,
   nameReveal: () -> Float,
+  renameGlyph: VectorPainter?,
 ): DrawResult {
   val unit = size.width / TopUnits.Width
   val art = TopArt()
@@ -290,8 +333,11 @@ private fun CacheDrawScope.drawTopView(
       color = HardwareColors.marker,
       sizePx = TopUnits.NameSize * unit,
       maxWidthPx =
-        (TopUnits.PrintRight - TopUnits.NameLeft - TopUnits.NameGap) * unit - print.size.width,
+        (TopUnits.PrintRight - TopUnits.NameLeft - TopUnits.NameGap) * unit -
+          maxOf(print.size.width.toFloat(), if (renameGlyph == null) 0f else TopUnits.GlyphSize * unit),
     )
+  val glyphSize = Size(TopUnits.GlyphSize * unit, TopUnits.GlyphSize * unit)
+  val glyphTint = ColorFilter.tint(HardwareColors.marker)
 
   return onDrawBehind {
     if (shadowOffset > 0f) {
@@ -323,6 +369,14 @@ private fun CacheDrawScope.drawTopView(
           TopUnits.PrintTop * unit,
         ),
     )
+    renameGlyph?.let { glyph ->
+      translate(
+        left = TopUnits.PrintRight * unit - glyphSize.width,
+        top = TopUnits.GlyphCenterY * unit - glyphSize.height / 2f,
+      ) {
+        with(glyph) { draw(glyphSize, colorFilter = glyphTint) }
+      }
+    }
   }
 }
 

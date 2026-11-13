@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.concurrent.Volatile
 
 private const val EndedWithoutAResult = "The export ended without a result"
 
@@ -65,6 +66,10 @@ internal class DefaultExportSession(
       }
     }
 
+  @Volatile
+  override var request: ExportRequest? = null
+    private set
+
   /** The file of the export that is running, finished or failed, or one that is still to be deleted. */
   private var kept: VideoRef? = null
 
@@ -79,6 +84,7 @@ internal class DefaultExportSession(
       if (started) Slot(run, ExportState.Running(request.tape, fraction = 0f, remaining = null)) else it
     }
     if (!started) return
+    this.request = request
     val before = work
     work =
       scope.launch {

@@ -9,6 +9,8 @@ import com.pocketvcr.core.platform.media.ExportQuality
 internal sealed interface ExportAction {
   data object Back : ExportAction
 
+  data object Rename : ExportAction
+
   data class SetQuality(
     val quality: ExportQuality,
   ) : ExportAction

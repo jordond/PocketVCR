@@ -17,6 +17,9 @@ import kotlin.time.Duration
 interface ExportSession {
   val state: StateFlow<ExportState>
 
+  /** What the export in [state] was asked for. Null when no export was started. */
+  val request: ExportRequest?
+
   /** Ignored while an export is [ExportState.Running]. */
   fun start(request: ExportRequest)
 
