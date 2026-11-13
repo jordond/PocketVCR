@@ -192,8 +192,8 @@ repositories:
   - mavenLocal
 ```
 
-filmstrip is the release `0.2.0` from Maven Central, which has the shuttle and the public
-`toImageBitmap`. Before that release the app built against a local build of filmstrip from Maven
+filmstrip is the release `0.2.2` from Maven Central, which has the shuttle, audio effects, the public
+`toImageBitmap` and `keyFrameInterval` on `ExportSpec`. Before that release the app built against a local build of filmstrip from Maven
 local, which CI could not resolve. What was learned about repositories with toolchain 0.13.0
 (spike 0.1, 2026-11-11), for the next time a library has to be used before it is released:
 

@@ -1,6 +1,7 @@
 package app.bekindrewind.feature.deck.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -33,14 +34,18 @@ internal fun PlayerHeader(
     horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    Tag(Res.string.player_now_playing)
-    Text(
-      text = name,
+    Column(
       modifier = Modifier.weight(1f),
-      style = Theme.typography.title,
-      overflow = TextOverflow.Ellipsis,
-      maxLines = 1,
-    )
+      verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs),
+    ) {
+      Tag(Res.string.player_now_playing)
+      Text(
+        text = name,
+        style = Theme.typography.title,
+        overflow = TextOverflow.Ellipsis,
+        maxLines = 1,
+      )
+    }
     if (exportFraction != null) {
       ExportTag(fraction = exportFraction, onClick = dispatcher.rememberRelay(PlayerAction.ExportProgress))
     }

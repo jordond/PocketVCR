@@ -26,6 +26,8 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val UnnamedOutput = "the export has no output file"
 private const val UnwritableOutput = "the export has nowhere to write"
@@ -53,7 +55,7 @@ internal class FilmstripTapeExporter(
         return@flow
       }
       try {
-        write(video, output, quality.heightPx) { compositions.create(it, look, text) }
+        write(video, output, exportSpec(quality.heightPx)) { compositions.create(it, look, text) }
       } finally {
         running.unlock()
       }
@@ -65,13 +67,13 @@ internal class FilmstripTapeExporter(
     output: VideoRef,
   ): Flow<ExportProgress> =
     flow {
-      running.withLock { write(video, output, heightPx, compositions::plain) }
+      running.withLock { write(video, output, exportSpec(heightPx, CopyKeyFrameInterval), compositions::plain) }
     }
 
   private suspend fun FlowCollector<ExportProgress>.write(
     video: VideoRef,
     output: VideoRef,
-    heightPx: Int,
+    spec: ExportSpec,
     composition: (MediaSource) -> Composition,
   ) {
     val source = sources.resolve(video)
@@ -81,7 +83,7 @@ internal class FilmstripTapeExporter(
     } else if (sink == null) {
       emit(ExportProgress.Failed(MediaError.Unknown(UnwritableOutput)))
     } else {
-      emitAll(filmstrip.export(composition(source), exportSpec(heightPx), sink).mapNotNull { it.toProgress() })
+      emitAll(filmstrip.export(composition(source), spec, sink).mapNotNull { it.toProgress() })
     }
   }
 
@@ -102,12 +104,19 @@ internal class FilmstripTapeExporter(
   }
 }
 
-private fun exportSpec(heightPx: Int): ExportSpec =
+/** Picture search on the 1080p copy lands on key frames, so closer key frames give it more pictures to show. */
+private val CopyKeyFrameInterval = 500.milliseconds
+
+private fun exportSpec(
+  heightPx: Int,
+  keyFrameInterval: Duration? = null,
+): ExportSpec =
   ExportSpec(
     heightPx = heightPx,
     videoCodec = VideoCodec.H264,
     audioCodec = AudioCodec.Aac,
     hdr = HdrMode.ToneMapToSdr,
+    keyFrameInterval = keyFrameInterval,
   )
 
 private fun ExportStatus.toProgress(): ExportProgress? =
