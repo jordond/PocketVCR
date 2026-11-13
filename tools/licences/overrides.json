@@ -1,0 +1,350 @@
+{
+  "libraries": [
+    {
+      "id": "bungee",
+      "name": "Bungee",
+      "licence": "OFL-1.1",
+      "text": "bungee-ofl-1.1.txt",
+      "url": "https://github.com/djrrb/Bungee",
+      "platforms": [
+        "android",
+        "ios",
+        "desktop",
+        "web"
+      ],
+      "source": "Name table of shared/composeResources/font/bungee_regular.ttf, name ids 0 and 13"
+    },
+    {
+      "id": "rubik",
+      "name": "Rubik",
+      "licence": "OFL-1.1",
+      "text": "rubik-ofl-1.1.txt",
+      "url": "https://github.com/googlefonts/rubik",
+      "platforms": [
+        "android",
+        "ios",
+        "desktop",
+        "web"
+      ],
+      "source": "Name table of shared/composeResources/font/rubik.ttf, name ids 0 and 13"
+    },
+    {
+      "id": "permanent-marker",
+      "name": "Permanent Marker",
+      "licence": "Apache-2.0",
+      "notice": "Copyright (c) 2010 by Font Diner, Inc. All rights reserved.",
+      "url": "https://fonts.google.com/specimen/Permanent+Marker",
+      "platforms": [
+        "android",
+        "ios",
+        "desktop",
+        "web"
+      ],
+      "source": "Name table of shared/composeResources/font/permanent_marker_regular.ttf, name ids 0, 13 and 14"
+    },
+    {
+      "id": "share-tech-mono",
+      "name": "Share Tech Mono",
+      "licence": "OFL-1.1",
+      "text": "share-tech-mono-ofl-1.1.txt",
+      "url": "https://fonts.google.com/specimen/Share+Tech+Mono",
+      "platforms": [
+        "android",
+        "ios",
+        "desktop",
+        "web"
+      ],
+      "source": "Name table of shared/composeResources/font/share_tech_mono_regular.ttf, name ids 0 and 13"
+    },
+    {
+      "id": "jlayer",
+      "name": "JLayer",
+      "licence": "LGPL-2.0-or-later",
+      "source": "https://repo1.maven.org/maven2/javazoom/jlayer/1.0.1/jlayer-1.0.1-sources.jar, header of javazoom/jl/decoder/Decoder.java: GNU Library General Public License, version 2 or (at your option) any later version",
+      "note": "The POM only says GNU Lesser General Public License, with no version."
+    },
+    {
+      "id": "okio",
+      "name": "Okio"
+    },
+    {
+      "id": "jbr-api",
+      "name": "JetBrains Runtime API"
+    },
+    {
+      "id": "sqlite",
+      "name": "SQLite",
+      "licence": "blessing",
+      "url": "https://sqlite.org/copyright.html",
+      "coordinates": [
+        "androidx.sqlite:sqlite-bundled"
+      ],
+      "source": "https://sqlite.org/copyright.html",
+      "note": "The native SQLite inside sqlite-bundled, which is on Android, iOS and desktop."
+    },
+    {
+      "id": "skia",
+      "name": "Skia",
+      "licence": "BSD-3-Clause",
+      "text": "skia-bsd.txt",
+      "url": "https://skia.org",
+      "platforms": [
+        "ios",
+        "desktop",
+        "web"
+      ],
+      "source": "https://raw.githubusercontent.com/google/skia/main/LICENSE ; Skia is linked into Skiko, listed in https://raw.githubusercontent.com/JetBrains/skiko/v0.150.2/skiko/build.gradle.kts",
+      "note": "Skiko draws on iOS, desktop and web. Android uses the Skia in the operating system."
+    },
+    {
+      "id": "harfbuzz",
+      "name": "HarfBuzz",
+      "licence": "MIT",
+      "text": "harfbuzz.txt",
+      "url": "https://harfbuzz.github.io",
+      "platforms": [
+        "ios",
+        "desktop",
+        "web"
+      ],
+      "source": "https://raw.githubusercontent.com/harfbuzz/harfbuzz/main/COPYING ; linked into Skiko, listed in https://raw.githubusercontent.com/JetBrains/skiko/v0.150.2/skiko/build.gradle.kts"
+    },
+    {
+      "id": "icu",
+      "name": "ICU",
+      "licence": "Unicode-3.0",
+      "url": "https://icu.unicode.org",
+      "platforms": [
+        "ios",
+        "desktop",
+        "web"
+      ],
+      "source": "https://raw.githubusercontent.com/unicode-org/icu/main/LICENSE ; linked into Skiko, listed in https://raw.githubusercontent.com/JetBrains/skiko/v0.150.2/skiko/build.gradle.kts"
+    },
+    {
+      "id": "libpng",
+      "name": "libpng",
+      "licence": "libpng-2.0",
+      "url": "http://www.libpng.org/pub/png/libpng.html",
+      "platforms": [
+        "ios",
+        "desktop",
+        "web"
+      ],
+      "source": "https://raw.githubusercontent.com/pnggroup/libpng/master/LICENSE ; linked into Skiko, listed in https://raw.githubusercontent.com/JetBrains/skiko/v0.150.2/skiko/build.gradle.kts"
+    },
+    {
+      "id": "libjpeg-turbo",
+      "name": "libjpeg-turbo",
+      "licence": "IJG AND BSD-3-Clause AND Zlib",
+      "url": "https://libjpeg-turbo.org",
+      "platforms": [
+        "ios",
+        "desktop",
+        "web"
+      ],
+      "source": "https://raw.githubusercontent.com/libjpeg-turbo/libjpeg-turbo/main/LICENSE.md ; linked into Skiko, listed in https://raw.githubusercontent.com/JetBrains/skiko/v0.150.2/skiko/build.gradle.kts"
+    },
+    {
+      "id": "libwebp",
+      "name": "libwebp",
+      "licence": "BSD-3-Clause",
+      "copyright": "2010, Google Inc.",
+      "url": "https://chromium.googlesource.com/webm/libwebp",
+      "platforms": [
+        "ios",
+        "desktop",
+        "web"
+      ],
+      "source": "https://raw.githubusercontent.com/webmproject/libwebp/main/COPYING ; linked into Skiko, listed in https://raw.githubusercontent.com/JetBrains/skiko/v0.150.2/skiko/build.gradle.kts"
+    },
+    {
+      "id": "zlib",
+      "name": "zlib",
+      "licence": "Zlib",
+      "url": "https://zlib.net",
+      "platforms": [
+        "ios",
+        "desktop",
+        "web"
+      ],
+      "source": "https://raw.githubusercontent.com/madler/zlib/develop/LICENSE ; linked into Skiko, listed in https://raw.githubusercontent.com/JetBrains/skiko/v0.150.2/skiko/build.gradle.kts"
+    },
+    {
+      "id": "expat",
+      "name": "Expat",
+      "licence": "MIT",
+      "text": "expat.txt",
+      "url": "https://libexpat.github.io",
+      "platforms": [
+        "ios",
+        "desktop",
+        "web"
+      ],
+      "source": "https://raw.githubusercontent.com/libexpat/libexpat/master/expat/COPYING ; linked into Skiko, listed in https://raw.githubusercontent.com/JetBrains/skiko/v0.150.2/skiko/build.gradle.kts"
+    },
+    {
+      "id": "freetype",
+      "name": "FreeType",
+      "licence": "FTL",
+      "url": "https://freetype.org",
+      "platforms": [
+        "desktop",
+        "web"
+      ],
+      "source": "https://raw.githubusercontent.com/freetype/freetype/master/docs/FTL.TXT ; named in the web part of the Skiko build, listed in https://raw.githubusercontent.com/JetBrains/skiko/v0.150.2/skiko/build.gradle.kts",
+      "note": "Skiko draws text with Core Text on iOS and macOS. The Linux and Windows desktop libraries and the web build use FreeType."
+    },
+    {
+      "id": "piex",
+      "name": "piex",
+      "licence": "Apache-2.0",
+      "url": "https://github.com/google/piex",
+      "platforms": [
+        "ios",
+        "desktop"
+      ],
+      "source": "https://raw.githubusercontent.com/google/piex/master/LICENSE ; linked into the native Skiko, listed in https://raw.githubusercontent.com/JetBrains/skiko/v0.150.2/skiko/build.gradle.kts"
+    },
+    {
+      "id": "wuffs",
+      "name": "Wuffs",
+      "licence": "Apache-2.0",
+      "url": "https://github.com/google/wuffs",
+      "platforms": [
+        "web"
+      ],
+      "source": "https://raw.githubusercontent.com/google/wuffs/main/LICENSE ; linked into the web Skiko, listed in https://raw.githubusercontent.com/JetBrains/skiko/v0.150.2/skiko/build.gradle.kts"
+    },
+    {
+      "id": "brotli",
+      "name": "Brotli",
+      "licence": "MIT",
+      "text": "brotli.txt",
+      "url": "https://github.com/google/brotli",
+      "platforms": [
+        "web"
+      ],
+      "source": "https://raw.githubusercontent.com/google/brotli/master/LICENSE ; linked into the web Skiko, listed in https://raw.githubusercontent.com/JetBrains/skiko/v0.150.2/skiko/build.gradle.kts"
+    },
+    {
+      "id": "mediabunny",
+      "name": "mediabunny",
+      "licence": "MPL-2.0",
+      "url": "https://mediabunny.dev",
+      "platforms": [
+        "web"
+      ],
+      "source": "package.json of the mediabunny package the web build bundles (build/tasks/_webApp_buildWasmJsAppWasmJsDebug/vendors/mediabunny, license MPL-2.0) and https://raw.githubusercontent.com/Vanilagy/mediabunny/main/LICENSE",
+      "note": "An npm dependency of filmstrip. Its source is at https://github.com/Vanilagy/mediabunny."
+    },
+    {
+      "id": "js-joda",
+      "name": "js-joda",
+      "licence": "BSD-3-Clause",
+      "text": "js-joda.txt",
+      "url": "https://js-joda.github.io/js-joda",
+      "platforms": [
+        "web"
+      ],
+      "source": "package.json and LICENSE of the @js-joda/core package the web build bundles (build/tasks/_webApp_buildWasmJsAppWasmJsDebug/vendors/@js-joda/core), https://raw.githubusercontent.com/js-joda/js-joda/main/LICENSE",
+      "note": "An npm dependency of kotlinx-datetime."
+    },
+    {
+      "id": "logback",
+      "name": "Logback",
+      "licence": "LGPL-2.1-only",
+      "url": "https://logback.qos.ch",
+      "coordinates": [
+        "ch.qos.logback:*"
+      ],
+      "source": "https://logback.qos.ch/license.html",
+      "note": "Dual-licensed EPL 2.0 or LGPL 2.1, at the licensee's choosing. Neither is permissive, so LGPL 2.1 is chosen, as before."
+    },
+    {
+      "id": "androidx-android",
+      "name": "AndroidX support libraries",
+      "licence": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinates": [
+        "androidx.activity:*",
+        "androidx.autofill:*",
+        "androidx.concurrent:*",
+        "androidx.core:*",
+        "androidx.customview:*",
+        "androidx.documentfile:*",
+        "androidx.emoji2:*",
+        "androidx.exifinterface:*",
+        "androidx.graphics:*",
+        "androidx.interpolator:*",
+        "androidx.profileinstaller:*",
+        "androidx.room:*",
+        "androidx.sqlite:sqlite-framework",
+        "androidx.startup:*",
+        "androidx.tracing:*",
+        "androidx.versionedparcelable:*",
+        "androidx.window:*",
+        "androidx.work:*"
+      ]
+    },
+    {
+      "id": "androidx-media3",
+      "name": "Jetpack Media3",
+      "licence": "Apache-2.0",
+      "url": "https://developer.android.com/media/media3",
+      "coordinates": [
+        "androidx.media3:*"
+      ]
+    },
+    {
+      "id": "guava",
+      "name": "Guava",
+      "licence": "Apache-2.0",
+      "url": "https://github.com/google/guava",
+      "coordinates": [
+        "com.google.guava:*"
+      ]
+    },
+    {
+      "id": "jsr305",
+      "name": "JSR 305 annotations",
+      "licence": "Apache-2.0",
+      "url": "https://code.google.com/archive/p/jsr-305/",
+      "coordinates": [
+        "com.google.code.findbugs:jsr305"
+      ]
+    },
+    {
+      "id": "error-prone-annotations",
+      "name": "Error Prone annotations",
+      "licence": "Apache-2.0",
+      "url": "https://errorprone.info",
+      "coordinates": [
+        "com.google.errorprone:error_prone_annotations"
+      ]
+    },
+    {
+      "id": "j2objc-annotations",
+      "name": "J2ObjC annotations",
+      "licence": "Apache-2.0",
+      "url": "https://github.com/google/j2objc",
+      "coordinates": [
+        "com.google.j2objc:j2objc-annotations"
+      ]
+    },
+    {
+      "id": "checker-qual",
+      "name": "Checker Framework annotations",
+      "licence": "MIT",
+      "copyright": "2004-present the Checker Framework developers",
+      "url": "https://checkerframework.org",
+      "coordinates": [
+        "org.checkerframework:checker-qual"
+      ]
+    }
+  ],
+  "notShipped": {
+    "org.jetbrains.kotlinx:kotlinx-coroutines-test": "test dependency",
+    "androidx.room3:room3-compiler": "KSP processor that runs at build time"
+  }
+}

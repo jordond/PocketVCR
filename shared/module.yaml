@@ -68,6 +68,9 @@ dependencies@android:
   # The toolchain takes kotlin-logging's JVM variant on Android, which needs slf4j at run time.
   - $libs.slf4j.api
 
+plugins:
+  licences: enabled
+
 settings:
   kotlin:
     serialization: json

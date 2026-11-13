@@ -50,6 +50,9 @@ internal interface TapeDao {
     rewound: Boolean,
   )
 
+  @Query("DELETE FROM tape")
+  suspend fun deleteAll()
+
   @Query("DELETE FROM tape WHERE id = :id")
   suspend fun delete(id: String)
 }

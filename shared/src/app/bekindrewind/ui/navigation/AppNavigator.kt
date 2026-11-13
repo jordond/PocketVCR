@@ -10,8 +10,11 @@ import app.bekindrewind.core.domain.tape.TapeId
 import app.bekindrewind.feature.deck.navigation.PlayerRoute
 import app.bekindrewind.feature.export.navigation.ExportRoute
 import app.bekindrewind.feature.gallery.navigation.KitGalleryRoute
+import app.bekindrewind.feature.intro.navigation.IntroRoute
 import app.bekindrewind.feature.library.navigation.LabelMakerRoute
+import app.bekindrewind.feature.library.navigation.ShelfRoute
 import app.bekindrewind.feature.library.navigation.VideoGridRoute
+import app.bekindrewind.feature.settings.navigation.LicencesRoute
 import app.bekindrewind.feature.settings.navigation.SettingsRoute
 import app.bekindrewind.ui.navigation.PlayerEntry
 
@@ -38,6 +41,13 @@ interface AppNavigator {
   fun toKitGallery()
 
   fun toSettings()
+
+  fun toIntro()
+
+  /** Leaves the intro for the shelf when it is the first screen, and for the screen it was opened from otherwise. */
+  fun leaveIntro()
+
+  fun toLicences()
 }
 
 internal class DefaultAppNavigator(
@@ -81,6 +91,19 @@ internal class DefaultAppNavigator(
   override fun toKitGallery() = push(KitGalleryRoute)
 
   override fun toSettings() = push(SettingsRoute)
+
+  override fun toIntro() = push(IntroRoute)
+
+  override fun leaveIntro() {
+    if (backStack.lastOrNull() != IntroRoute) return
+    if (backStack.size > 1) {
+      backStack.removeAt(backStack.lastIndex)
+    } else {
+      backStack[0] = ShelfRoute
+    }
+  }
+
+  override fun toLicences() = push(LicencesRoute)
 
   private fun push(route: NavKey) {
     if (backStack.lastOrNull() != route) backStack.add(route)

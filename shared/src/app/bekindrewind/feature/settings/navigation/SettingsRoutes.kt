@@ -5,3 +5,6 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 internal data object SettingsRoute : NavKey
+
+@Serializable
+internal data object LicencesRoute : NavKey

@@ -1,0 +1,799 @@
+{
+  "libraries": [
+    {
+      "id": "androidx-annotation",
+      "name": "AndroidX Annotation",
+      "version": "1.11.0",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://developer.android.com/jetpack/androidx/releases/annotation#1.11.0"
+    },
+    {
+      "id": "androidx-arch-core",
+      "name": "AndroidX Arch Core",
+      "version": "2.2.0",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://developer.android.com/jetpack/androidx/releases/arch-core#2.2.0",
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "id": "androidx-collection",
+      "name": "AndroidX Collection",
+      "version": "1.6.0",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://developer.android.com/jetpack/androidx/releases/collection#1.6.0"
+    },
+    {
+      "id": "androidx-datastore",
+      "name": "AndroidX DataStore",
+      "version": "1.3.0",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://developer.android.com/jetpack/androidx/releases/datastore#1.3.0"
+    },
+    {
+      "id": "androidx-lifecycle",
+      "name": "AndroidX Lifecycle",
+      "version": "2.11.0",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://developer.android.com/jetpack/androidx/releases/lifecycle#2.11.0"
+    },
+    {
+      "id": "androidx-navigation",
+      "name": "AndroidX Navigation",
+      "version": "1.2.0",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://developer.android.com/jetpack/androidx/releases/navigation3#1.2.0"
+    },
+    {
+      "id": "androidx-savedstate",
+      "name": "AndroidX SavedState",
+      "version": "1.4.0",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://developer.android.com/jetpack/androidx/releases/savedstate#1.4.0"
+    },
+    {
+      "id": "androidx-sqlite",
+      "name": "AndroidX SQLite",
+      "version": "2.7.1",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://developer.android.com/jetpack/androidx/releases/sqlite#2.7.1"
+    },
+    {
+      "id": "androidx-android",
+      "name": "AndroidX support libraries",
+      "version": "2.12.0",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "atomicfu",
+      "name": "atomicfu",
+      "version": "0.32.1",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/Kotlin/kotlinx.atomicfu"
+    },
+    {
+      "id": "brotli",
+      "name": "Brotli",
+      "version": null,
+      "licence": "MIT",
+      "licenceName": "MIT License",
+      "text": "brotli.txt",
+      "url": "https://github.com/google/brotli",
+      "platforms": [
+        "web"
+      ]
+    },
+    {
+      "id": "bungee",
+      "name": "Bungee",
+      "version": null,
+      "licence": "OFL-1.1",
+      "licenceName": "SIL Open Font License 1.1",
+      "text": "bungee-ofl-1.1.txt",
+      "url": "https://github.com/djrrb/Bungee"
+    },
+    {
+      "id": "checker-qual",
+      "name": "Checker Framework annotations",
+      "version": "3.43.0",
+      "licence": "MIT",
+      "licenceName": "MIT License",
+      "text": "mit-checker-qual.txt",
+      "url": "https://checkerframework.org",
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "id": "compose-hot-reload",
+      "name": "Compose Hot Reload",
+      "version": "1.2.0",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/JetBrains/compose-hot-reload"
+    },
+    {
+      "id": "compose-multiplatform",
+      "name": "Compose Multiplatform",
+      "version": "1.12.2",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://developer.android.com/jetpack/androidx/releases/compose-animation#1.12.1"
+    },
+    {
+      "id": "compose-unstyled",
+      "name": "Compose Unstyled",
+      "version": "2.10.2",
+      "licence": "MIT",
+      "licenceName": "MIT License",
+      "text": "mit-compose-unstyled.txt",
+      "url": "https://composeunstyled.com"
+    },
+    {
+      "id": "dbus-java",
+      "name": "dbus-java",
+      "version": "5.2.2",
+      "licence": "MIT",
+      "licenceName": "MIT License",
+      "text": "mit-dbus-java.txt",
+      "url": "https://github.com/hypfvieh/dbus-java",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "error-prone-annotations",
+      "name": "Error Prone annotations",
+      "version": "2.28.0",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://errorprone.info",
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "id": "expat",
+      "name": "Expat",
+      "version": null,
+      "licence": "MIT",
+      "licenceName": "MIT License",
+      "text": "expat.txt",
+      "url": "https://libexpat.github.io",
+      "platforms": [
+        "ios",
+        "desktop",
+        "web"
+      ]
+    },
+    {
+      "id": "filekit",
+      "name": "FileKit",
+      "version": "0.17.0",
+      "licence": "MIT",
+      "licenceName": "MIT License",
+      "text": "mit-filekit.txt",
+      "url": "https://github.com/vinceglb/FileKit"
+    },
+    {
+      "id": "filmstrip",
+      "name": "Filmstrip",
+      "version": "0.2.1",
+      "licence": "MIT",
+      "licenceName": "MIT License",
+      "text": "mit-filmstrip.txt",
+      "url": "https://github.com/jordond/filmstrip"
+    },
+    {
+      "id": "freetype",
+      "name": "FreeType",
+      "version": null,
+      "licence": "FTL",
+      "licenceName": "FreeType Project License",
+      "text": "freetype-ftl.txt",
+      "url": "https://freetype.org",
+      "platforms": [
+        "desktop",
+        "web"
+      ]
+    },
+    {
+      "id": "guava",
+      "name": "Guava",
+      "version": "33.3.1-android",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/google/guava",
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "id": "harfbuzz",
+      "name": "HarfBuzz",
+      "version": null,
+      "licence": "MIT",
+      "licenceName": "MIT License",
+      "text": "harfbuzz.txt",
+      "url": "https://harfbuzz.github.io",
+      "platforms": [
+        "ios",
+        "desktop",
+        "web"
+      ]
+    },
+    {
+      "id": "icu",
+      "name": "ICU",
+      "version": null,
+      "licence": "Unicode-3.0",
+      "licenceName": "Unicode License v3",
+      "text": "unicode-3.0.txt",
+      "url": "https://icu.unicode.org",
+      "platforms": [
+        "ios",
+        "desktop",
+        "web"
+      ]
+    },
+    {
+      "id": "j2objc-annotations",
+      "name": "J2ObjC annotations",
+      "version": "3.0.0",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/google/j2objc",
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "id": "annotations",
+      "name": "JetBrains Java Annotations",
+      "version": "23.0.0",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/JetBrains/java-annotations",
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "id": "jbr-api",
+      "name": "JetBrains Runtime API",
+      "version": "1.9.0",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/JetBrains/JetBrainsRuntimeApi",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "androidx-media3",
+      "name": "Jetpack Media3",
+      "version": "1.12.0-alpha02",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://developer.android.com/media/media3",
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "id": "jlayer",
+      "name": "JLayer",
+      "version": "1.0.1",
+      "licence": "LGPL-2.0-or-later",
+      "licenceName": "GNU Library General Public License 2 or later",
+      "text": "lgpl-2.0.txt",
+      "url": "http://www.javazoom.net/javalayer/javalayer.html",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "jna",
+      "name": "JNA",
+      "version": "5.19.1",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/java-native-access/jna",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "js-joda",
+      "name": "js-joda",
+      "version": null,
+      "licence": "BSD-3-Clause",
+      "licenceName": "BSD 3-Clause License",
+      "text": "js-joda.txt",
+      "url": "https://js-joda.github.io/js-joda",
+      "platforms": [
+        "web"
+      ]
+    },
+    {
+      "id": "jspecify",
+      "name": "JSpecify annotations",
+      "version": "1.0.0",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "http://jspecify.org/",
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "id": "jsr305",
+      "name": "JSR 305 annotations",
+      "version": "3.0.2",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://code.google.com/archive/p/jsr-305/",
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "id": "kermit",
+      "name": "Kermit",
+      "version": "2.2.0",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/touchlab/Kermit"
+    },
+    {
+      "id": "kodio",
+      "name": "Kodio",
+      "version": "0.1.5-jordond.2",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/jordond/kodio"
+    },
+    {
+      "id": "bignum",
+      "name": "Kotlin Multiplatform BigNum",
+      "version": "0.3.10",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/ionspin/kotlin-multiplatform-bignum"
+    },
+    {
+      "id": "kotlin-stdlib",
+      "name": "Kotlin Standard Library",
+      "version": "2.4.21",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://kotlinlang.org/"
+    },
+    {
+      "id": "kotlin-browser",
+      "name": "kotlin-browser",
+      "version": "2026.4.1",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/JetBrains/kotlin-wrappers/",
+      "platforms": [
+        "web"
+      ]
+    },
+    {
+      "id": "kotlin-cssom-core",
+      "name": "kotlin-cssom-core",
+      "version": "2026.4.1",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/JetBrains/kotlin-wrappers/",
+      "platforms": [
+        "web"
+      ]
+    },
+    {
+      "id": "kotlin",
+      "name": "kotlin-js",
+      "version": "2026.4.1",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/JetBrains/kotlin-wrappers/",
+      "platforms": [
+        "web"
+      ]
+    },
+    {
+      "id": "kotlin-js-core",
+      "name": "kotlin-js-core",
+      "version": "2026.4.1",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/JetBrains/kotlin-wrappers/",
+      "platforms": [
+        "web"
+      ]
+    },
+    {
+      "id": "kotlin-js-plain-object",
+      "name": "kotlin-js-plain-object",
+      "version": "2026.4.1",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/JetBrains/kotlin-wrappers/",
+      "platforms": [
+        "web"
+      ]
+    },
+    {
+      "id": "kotlin-logging",
+      "name": "kotlin-logging",
+      "version": "7.0.4",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/oshai/kotlin-logging"
+    },
+    {
+      "id": "kotlin-web",
+      "name": "kotlin-web",
+      "version": "2026.4.1",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/JetBrains/kotlin-wrappers/",
+      "platforms": [
+        "web"
+      ]
+    },
+    {
+      "id": "kotlinx-browser",
+      "name": "kotlinx-browser",
+      "version": "0.5.0",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/Kotlin/kotlinx-browser",
+      "platforms": [
+        "web"
+      ]
+    },
+    {
+      "id": "kotlinx-collections-immutable",
+      "name": "kotlinx-collections-immutable",
+      "version": "0.4.0",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/Kotlin/kotlinx.collections.immutable"
+    },
+    {
+      "id": "kotlinx-datetime",
+      "name": "kotlinx-datetime",
+      "version": "0.7.1-0.6.x-compat",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/Kotlin/kotlinx-datetime"
+    },
+    {
+      "id": "kotlinx-io",
+      "name": "kotlinx-io",
+      "version": "0.9.1",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/Kotlin/kotlinx-io"
+    },
+    {
+      "id": "kotlinx-coroutines",
+      "name": "kotlinx.coroutines",
+      "version": "1.11.0",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/Kotlin/kotlinx.coroutines"
+    },
+    {
+      "id": "kotlinx-serialization",
+      "name": "kotlinx.serialization",
+      "version": "1.12.0",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/Kotlin/kotlinx.serialization"
+    },
+    {
+      "id": "libjpeg-turbo",
+      "name": "libjpeg-turbo",
+      "version": null,
+      "licence": "IJG AND BSD-3-Clause AND Zlib",
+      "licenceName": "IJG, BSD 3-Clause and zlib licences",
+      "text": "libjpeg-turbo.txt",
+      "url": "https://libjpeg-turbo.org",
+      "platforms": [
+        "ios",
+        "desktop",
+        "web"
+      ]
+    },
+    {
+      "id": "libpng",
+      "name": "libpng",
+      "version": null,
+      "licence": "libpng-2.0",
+      "licenceName": "PNG Reference Library License 2",
+      "text": "libpng.txt",
+      "url": "http://www.libpng.org/pub/png/libpng.html",
+      "platforms": [
+        "ios",
+        "desktop",
+        "web"
+      ]
+    },
+    {
+      "id": "libwebp",
+      "name": "libwebp",
+      "version": null,
+      "licence": "BSD-3-Clause",
+      "licenceName": "BSD 3-Clause License",
+      "text": "bsd-3-clause-libwebp.txt",
+      "url": "https://chromium.googlesource.com/webm/libwebp",
+      "platforms": [
+        "ios",
+        "desktop",
+        "web"
+      ]
+    },
+    {
+      "id": "logback",
+      "name": "Logback",
+      "version": "1.6.2",
+      "licence": "LGPL-2.1-only",
+      "licenceName": "GNU Lesser General Public License 2.1",
+      "text": "lgpl-2.1.txt",
+      "url": "https://logback.qos.ch",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "mediabunny",
+      "name": "mediabunny",
+      "version": null,
+      "licence": "MPL-2.0",
+      "licenceName": "Mozilla Public License 2.0",
+      "text": "mpl-2.0.txt",
+      "url": "https://mediabunny.dev",
+      "platforms": [
+        "web"
+      ]
+    },
+    {
+      "id": "metro",
+      "name": "Metro",
+      "version": "1.4.5",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/ZacSweers/metro/"
+    },
+    {
+      "id": "okio",
+      "name": "Okio",
+      "version": "3.17.0",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/square/okio/"
+    },
+    {
+      "id": "permanent-marker",
+      "name": "Permanent Marker",
+      "version": null,
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0-permanent-marker.txt",
+      "url": "https://fonts.google.com/specimen/Permanent+Marker"
+    },
+    {
+      "id": "piex",
+      "name": "piex",
+      "version": null,
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/google/piex",
+      "platforms": [
+        "ios",
+        "desktop"
+      ]
+    },
+    {
+      "id": "poko-annotations",
+      "name": "Poko Annotations",
+      "version": "0.23.2",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/drewhamilton/Poko"
+    },
+    {
+      "id": "room",
+      "name": "Room",
+      "version": "3.0.3",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://developer.android.com/jetpack/androidx/releases/room3#3.0.3"
+    },
+    {
+      "id": "rubik",
+      "name": "Rubik",
+      "version": null,
+      "licence": "OFL-1.1",
+      "licenceName": "SIL Open Font License 1.1",
+      "text": "rubik-ofl-1.1.txt",
+      "url": "https://github.com/googlefonts/rubik"
+    },
+    {
+      "id": "seskar-core",
+      "name": "Seskar core",
+      "version": "4.40.0",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/turansky/seskar",
+      "platforms": [
+        "web"
+      ]
+    },
+    {
+      "id": "share-tech-mono",
+      "name": "Share Tech Mono",
+      "version": null,
+      "licence": "OFL-1.1",
+      "licenceName": "SIL Open Font License 1.1",
+      "text": "share-tech-mono-ofl-1.1.txt",
+      "url": "https://fonts.google.com/specimen/Share+Tech+Mono"
+    },
+    {
+      "id": "skia",
+      "name": "Skia",
+      "version": null,
+      "licence": "BSD-3-Clause",
+      "licenceName": "BSD 3-Clause License",
+      "text": "skia-bsd.txt",
+      "url": "https://skia.org",
+      "platforms": [
+        "ios",
+        "desktop",
+        "web"
+      ]
+    },
+    {
+      "id": "skiko",
+      "name": "Skiko",
+      "version": "0.150.2",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://www.github.com/JetBrains/skiko",
+      "platforms": [
+        "ios",
+        "desktop",
+        "web"
+      ]
+    },
+    {
+      "id": "slf4j-api",
+      "name": "SLF4J API Module",
+      "version": "2.0.18",
+      "licence": "MIT",
+      "licenceName": "MIT License",
+      "text": "mit-slf4j-api.txt",
+      "url": "http://www.slf4j.org",
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "id": "sqlite",
+      "name": "SQLite",
+      "version": "2.7.1",
+      "licence": "blessing",
+      "licenceName": "SQLite blessing (public domain)",
+      "text": "blessing.txt",
+      "url": "https://sqlite.org/copyright.html",
+      "platforms": [
+        "android",
+        "ios",
+        "desktop"
+      ]
+    },
+    {
+      "id": "stateholder",
+      "name": "StateHolder",
+      "version": "3.1.0",
+      "licence": "MIT",
+      "licenceName": "MIT License",
+      "text": "mit-stateholder.txt",
+      "url": "https://github.com/jordond/state-holder"
+    },
+    {
+      "id": "wuffs",
+      "name": "Wuffs",
+      "version": null,
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/google/wuffs",
+      "platforms": [
+        "web"
+      ]
+    },
+    {
+      "id": "zlib",
+      "name": "zlib",
+      "version": null,
+      "licence": "Zlib",
+      "licenceName": "zlib License",
+      "text": "zlib.txt",
+      "url": "https://zlib.net",
+      "platforms": [
+        "ios",
+        "desktop",
+        "web"
+      ]
+    }
+  ]
+}

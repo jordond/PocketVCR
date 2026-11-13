@@ -449,6 +449,19 @@ class RoomTapeRepositoryTest {
     }
 
   @Test
+  fun clear_tapesWithLabels_removesRowsAndLabels() =
+    runTest {
+      repository.add(VideoRef.Kept("a.mp4"), Length)
+      repository.add(VideoRef.Kept("b.mp4"), Length)
+
+      repository.clear()
+
+      assertEquals(emptyList(), repository.tapes.first())
+      assertEquals(emptyList<VideoRef>(), access.spared)
+      assertEquals(emptySet(), labels.spared)
+    }
+
+  @Test
   fun sweep_sparesTheVideosOfTheTapesOnTheShelf() =
     runTest {
       val kept = repository.add(VideoRef.Kept("a.mp4"), Length)

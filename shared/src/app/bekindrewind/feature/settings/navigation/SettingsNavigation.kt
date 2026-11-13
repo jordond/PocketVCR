@@ -4,6 +4,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import app.bekindrewind.core.di.AppScope
 import app.bekindrewind.feature.settings.ui.SettingsScreen
+import app.bekindrewind.feature.settings.ui.licences.LicencesScreen
 import app.bekindrewind.ui.navigation.AppNavigator
 import app.bekindrewind.ui.navigation.FeatureNavigation
 import dev.zacsweers.metro.ContributesIntoSet
@@ -19,12 +20,16 @@ internal class SettingsNavigation : FeatureNavigation {
     SerializersModule {
       polymorphic(NavKey::class) {
         subclass(SettingsRoute::class)
+        subclass(LicencesRoute::class)
       }
     }
 
   override fun EntryProviderScope<NavKey>.registerEntries(navigator: AppNavigator) {
     entry<SettingsRoute> {
       SettingsScreen()
+    }
+    entry<LicencesRoute> {
+      LicencesScreen()
     }
   }
 }

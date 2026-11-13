@@ -6,9 +6,11 @@ import androidx.navigation3.runtime.NavKey
 import app.bekindrewind.core.domain.tape.TapeId
 import app.bekindrewind.feature.deck.navigation.PlayerRoute
 import app.bekindrewind.feature.gallery.navigation.KitGalleryRoute
+import app.bekindrewind.feature.intro.navigation.IntroRoute
 import app.bekindrewind.feature.library.navigation.LabelMakerRoute
 import app.bekindrewind.feature.library.navigation.ShelfRoute
 import app.bekindrewind.feature.library.navigation.VideoGridRoute
+import app.bekindrewind.feature.settings.navigation.LicencesRoute
 import app.bekindrewind.feature.settings.navigation.SettingsRoute
 import app.bekindrewind.ui.navigation.PlayerEntry
 import kotlin.test.Test
@@ -75,6 +77,49 @@ class DefaultAppNavigatorTest {
     navigator.toSettings()
 
     assertEquals(listOf(ShelfRoute, SettingsRoute), backStack.toList())
+  }
+
+  @Test
+  fun leaveIntro_introIsRoot_replacesItWithShelf() {
+    val introBackStack = NavBackStack<NavKey>(IntroRoute)
+
+    DefaultAppNavigator(introBackStack).leaveIntro()
+
+    assertEquals(listOf<NavKey>(ShelfRoute), introBackStack.toList())
+  }
+
+  @Test
+  fun leaveIntro_introNotOnTop_doesNothing() {
+    navigator.toSettings()
+    navigator.leaveIntro()
+
+    assertEquals(listOf(ShelfRoute, SettingsRoute), backStack.toList())
+  }
+
+  @Test
+  fun leaveIntro_openedFromSettings_returnsToSettings() {
+    navigator.toSettings()
+    navigator.toIntro()
+    navigator.leaveIntro()
+
+    assertEquals(listOf(ShelfRoute, SettingsRoute), backStack.toList())
+  }
+
+  @Test
+  fun toLicences_calledTwice_pushesOnce() {
+    navigator.toSettings()
+    navigator.toLicences()
+    navigator.toLicences()
+
+    assertEquals(listOf(ShelfRoute, SettingsRoute, LicencesRoute), backStack.toList())
+  }
+
+  @Test
+  fun toIntro_fromSettings_pushesIntro() {
+    navigator.toSettings()
+    navigator.toIntro()
+
+    assertEquals(listOf(ShelfRoute, SettingsRoute, IntroRoute), backStack.toList())
   }
 
   @Test

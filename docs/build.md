@@ -2,7 +2,7 @@
 
 The project uses the JetBrains Kotlin Toolchain 0.13.0, which is Amper under a new name. It is
 alpha software: every minor release so far has had breaking changes, and its defaults move with
-each release. There are no Gradle files and there is no way to apply a Gradle plugin. The full
+each release. There are no Gradle files and there is no way to apply a Gradle plugin. Two other kinds of plugin do run: a Maven plugin, on a JVM-only module (`jvm/app` or `jvm/lib`; the toolchain calls this a prototype), and a plugin of the toolchain's own, a `jvm/amper-plugin` module with a `plugin.yaml` whose tasks become commands (`./kotlin do <name>`) and checks (`./kotlin check <name>`). The licence list is made by one of the second kind (D125, `tools/licences/README.md`). The full
 reference, with sources, is [research/kotlin-toolchain.md](research/kotlin-toolchain.md).
 
 Most of this document was written before the toolchain had been run. Verified since, on

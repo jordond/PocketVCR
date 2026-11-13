@@ -82,6 +82,11 @@ internal class RoomTapeRepository(
     labels.delete(tape.id)
   }
 
+  override suspend fun clear() {
+    dao.deleteAll()
+    sweep()
+  }
+
   override suspend fun sweep() {
     val shelf = tapes.first()
     access.forgetAllExcept(shelf.map { it.video })

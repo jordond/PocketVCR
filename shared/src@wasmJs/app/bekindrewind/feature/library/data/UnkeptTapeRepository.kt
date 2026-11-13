@@ -71,6 +71,8 @@ internal class UnkeptTapeRepository : TapeRepository {
 
   override suspend fun sweep() = Unit
 
+  override suspend fun clear() = deck.update { null }
+
   private fun change(
     id: TapeId,
     transform: (Tape) -> Tape,

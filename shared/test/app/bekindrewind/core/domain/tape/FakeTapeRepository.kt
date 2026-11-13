@@ -111,4 +111,9 @@ class FakeTapeRepository(
   override suspend fun sweep() {
     sweeps++
   }
+
+  override suspend fun clear() {
+    stored.value = emptyList()
+    sweeps++
+  }
 }

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_group_videos">Videos</string>
+    <string name="settings_choose_videos">Choose which videos to share</string>
+    <string name="settings_clear_shelf">Clear the shelf</string>
+    <string name="settings_clear_shelf_running">An export is running.</string>
+    <string name="settings_clear_shelf_title">Clear the shelf?</string>
+    <string name="settings_clear_shelf_body">Every tape and label is removed. Your original videos are never deleted.</string>
+    <string name="settings_clear_shelf_keep">Keep</string>
+    <string name="settings_version">Version</string>
+    <string name="settings_show_intro">Show the intro again</string>
+    <string name="settings_licences">Licences</string>
+</resources>

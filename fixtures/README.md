@@ -9,7 +9,7 @@ before a Maestro run, so every run starts from the same shelf. The `fixtures` bl
 | File | What it is |
 |---|---|
 | `shelf/tapes.db` | The Room database, schema version 3, with six tapes |
-| `shelf/settings.json` | The app's settings, all at their defaults |
+| `shelf/settings.json` | The app's settings at their defaults, with the intro marked seen so that a flow starts on the shelf |
 | `shelf/videos/*.mp4` | The six clips the tapes play |
 | `shelf/labels/*.jpg` | The six label pictures, one for each tape, named by tape id |
 

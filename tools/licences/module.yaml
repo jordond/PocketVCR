@@ -1,0 +1,14 @@
+product: jvm/amper-plugin
+
+pluginInfo:
+  id: licences
+
+settings:
+  kotlin:
+    serialization: json
+
+dependencies:
+  - org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0
+
+test-dependencies:
+  - org.jetbrains.kotlin:kotlin-test:2.4.21

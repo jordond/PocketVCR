@@ -61,4 +61,7 @@ interface TapeRepository {
    * when the app closes before [discard].
    */
   suspend fun sweep()
+
+  /** Removes every tape and what the app kept for them: labels and kept videos. */
+  suspend fun clear()
 }

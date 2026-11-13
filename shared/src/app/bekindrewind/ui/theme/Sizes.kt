@@ -30,6 +30,7 @@ data class Sizes(
   val progressBar: Dp = 22.dp,
   val progressStripe: Dp = 12.dp,
   val spinner: Dp = 22.dp,
+  val illustrationMin: Dp = 120.dp,
   val sticker: Dp = 92.dp,
   val stickerSmall: Dp = 60.dp,
   val sheetHandleWidth: Dp = 44.dp,

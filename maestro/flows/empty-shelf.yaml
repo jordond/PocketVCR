@@ -10,6 +10,13 @@ tags:
       all: allow
     arguments:
       app.bekindrewind.automation.IS_AUTOMATION: true
+# With nothing stored the intro is the first screen. Skip leaves it and marks it seen.
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: Skip
+- assertVisible: Next
+- tapOn: Skip
 - runFlow:
     file: ../subflows/settle.yaml
     env:

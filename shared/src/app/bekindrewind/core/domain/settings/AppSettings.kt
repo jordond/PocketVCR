@@ -25,6 +25,7 @@ data class AppSettings(
   val recordedDatesRead: Boolean = false,
   val vibration: Boolean = true,
   val deckSounds: Boolean = true,
+  val introSeen: Boolean = false,
 ) {
   val deck: DeckSettings
     get() = DeckSettings(autoPlay = autoPlay, autoRewind = autoRewind)

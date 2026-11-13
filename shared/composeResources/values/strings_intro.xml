@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intro_pick_title">Pick a video</string>
+    <string name="intro_pick_sentence">Any video on your phone becomes a tape.</string>
+    <string name="intro_pop_title">Pop it in</string>
+    <string name="intro_pop_sentence">Play, rewind and fast forward it on the VCR.</string>
+    <string name="intro_take_title">Take it home</string>
+    <string name="intro_take_sentence">Save it with the VHS look and share it.</string>
+    <string name="intro_next">Next</string>
+    <string name="intro_lets_go">Let's go</string>
+    <string name="intro_skip">Skip</string>
+    <string name="intro_step_description">Step %1$d of %2$d: %3$s. %4$s</string>
+    <string name="intro_cassette_label">Home video</string>
+    <string name="intro_sticker">Take it home</string>
+</resources>

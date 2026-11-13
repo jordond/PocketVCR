@@ -49,7 +49,7 @@ const tapes: FixtureTape[] = [
  * seventh, `recordedDatesRead`, is left to its default: it only matters for a tape with no
  * `recordedAt`, and every tape here has one.
  */
-const settings = { autoPlay: true, autoRewind: true, tapeSpeed: 'SP', wear: 0.5, tvGlass: true, shelfOrder: 'RecentlyPlayed' }
+const settings = { autoPlay: true, autoRewind: true, tapeSpeed: 'SP', wear: 0.5, tvGlass: true, shelfOrder: 'RecentlyPlayed', introSeen: true }
 
 function newestSchema(): { version: number; entities: { tableName: string; createSql: string }[]; setupQueries: string[] } {
   const versions = readdirSync(schemas)

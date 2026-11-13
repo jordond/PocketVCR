@@ -1,0 +1,23 @@
+tasks:
+  generate:
+    action: !licences.generate
+      classpath: ${module.runtimeClasspath}
+      catalog: ${project.rootDir}/libs.versions.toml
+      overrides: ${project.rootDir}/tools/licences/overrides.json
+      texts: ${project.rootDir}/tools/licences/texts
+      output: ${module.rootDir}/composeResources/files/licences
+  verify:
+    action: !licences.verify
+      classpath: ${module.runtimeClasspath}
+      catalog: ${project.rootDir}/libs.versions.toml
+      overrides: ${project.rootDir}/tools/licences/overrides.json
+      texts: ${project.rootDir}/tools/licences/texts
+      committed: ${module.rootDir}/composeResources/files/licences
+
+commands:
+  - name: licences
+    performedBy: generate
+
+checks:
+  - name: licencesFresh
+    performedBy: verify

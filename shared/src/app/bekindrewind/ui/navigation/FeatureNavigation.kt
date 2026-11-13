@@ -17,5 +17,8 @@ interface FeatureNavigation {
    */
   val serializersModule: SerializersModule
 
+  /** Where the app opens when this feature has a say, which it can only know by reading something. The first feature to answer wins. */
+  suspend fun startRoute(): NavKey? = null
+
   fun EntryProviderScope<NavKey>.registerEntries(navigator: AppNavigator)
 }
