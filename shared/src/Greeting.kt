@@ -1,4 +1,4 @@
-package app.bekindrewind
+package com.pocketvcr
 
 class Greeting {
   private val platform = getPlatform()

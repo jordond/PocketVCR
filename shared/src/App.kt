@@ -1,4 +1,4 @@
-package app.bekindrewind
+package com.pocketvcr
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -8,14 +8,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import app.bekindrewind.core.platform.launch.LaunchSwitches
-import app.bekindrewind.di.appGraph
-import app.bekindrewind.feature.library.navigation.ShelfRoute
-import app.bekindrewind.ui.ktx.MotionClockProvider
-import app.bekindrewind.ui.locals.LocalMotionFrozen
-import app.bekindrewind.ui.locals.LocalReducedMotion
-import app.bekindrewind.ui.navigation.AppNavigation
-import app.bekindrewind.ui.theme.Theme
+import com.pocketvcr.core.platform.launch.LaunchSwitches
+import com.pocketvcr.di.appGraph
+import com.pocketvcr.feature.library.navigation.ShelfRoute
+import com.pocketvcr.ui.ktx.MotionClockProvider
+import com.pocketvcr.ui.locals.LocalMotionFrozen
+import com.pocketvcr.ui.locals.LocalReducedMotion
+import com.pocketvcr.ui.navigation.AppNavigation
+import com.pocketvcr.ui.theme.Theme
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
 import org.jetbrains.compose.reload.DevelopmentEntryPoint
 

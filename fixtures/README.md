@@ -44,7 +44,7 @@ again after a schema change or after a clip is replaced, then add the label pict
 The database stores each video as `VideoRef.Kept`, which is what iOS plays from
 `Library/Application Support/videos`. Android has nothing that opens a kept video, so
 `prepare.ts` changes each one to a `VideoRef.File` under
-`/data/user/0/app.bekindrewind/files/videos/` when kit loads the fixture on Android. kit runs
+`/data/user/0/com.pocketvcr/files/videos/` when kit loads the fixture on Android. kit runs
 `prepare.ts` on a copy, so the files here are never changed. On iOS it does nothing.
 
 Dump the fixture from iOS only. A dump from Android would store the Android paths.
@@ -56,11 +56,11 @@ The app makes a label picture the first time it shows a tape and keeps it in its
 from the first frame. After a clip is replaced, make them again:
 
 ```sh
-IOS=$(kit device boot ios --device bkr-iphone --yes --json | jq -r .id)
+IOS=$(kit device boot ios --device pvcr-iphone --yes --json | jq -r .id)
 kit app install ios --device $IOS
 rm -r fixtures/shelf/labels
 kit fixture load ios shelf --device $IOS
-xcrun simctl launch $IOS app.bekindrewind
+xcrun simctl launch $IOS com.pocketvcr
 # wait until all six sleeves show a picture
 kit fixture dump ios shelf --device $IOS
 git checkout fixtures/shelf/tapes.db fixtures/shelf/settings.json fixtures/shelf/videos

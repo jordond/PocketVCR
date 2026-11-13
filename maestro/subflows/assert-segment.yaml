@@ -1,4 +1,4 @@
-appId: app.bekindrewind
+appId: com.pocketvcr
 ---
 # Asserts that SEGMENT is the chosen one of a segmented control. A segment is a tab, which both
 # platforms report as `selected`. On iOS the tab carries its own text. On Android the text is a

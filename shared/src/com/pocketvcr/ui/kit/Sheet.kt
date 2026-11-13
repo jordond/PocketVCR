@@ -1,0 +1,97 @@
+package com.pocketvcr.ui.kit
+
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import com.composeunstyled.DragIndication
+import com.composeunstyled.Scrim
+import com.composeunstyled.Sheet
+import com.composeunstyled.SheetDetent
+import com.composeunstyled.UnstyledModalBottomSheet
+import com.composeunstyled.rememberModalBottomSheetState
+import com.pocketvcr.ui.theme.LocalContentColor
+import com.pocketvcr.ui.theme.Motion
+import com.pocketvcr.ui.theme.Theme
+
+/**
+ * A sheet over the lower part of the screen. Without a [scrim] what is behind it keeps its own
+ * colours, and a touch outside the sheet still dismisses it.
+ */
+@Composable
+fun Sheet(
+  visible: Boolean,
+  onDismiss: () -> Unit,
+  modifier: Modifier = Modifier,
+  scrim: Boolean = true,
+  content: @Composable ColumnScope.() -> Unit,
+) {
+  val state =
+    rememberModalBottomSheetState(
+      initialDetent = SheetDetent.Hidden,
+      animationSpec = tween(Motion.Slow, easing = Motion.EaseOut),
+    )
+  LaunchedEffect(visible) {
+    state.animateTo(if (visible) SheetDetent.FullyExpanded else SheetDetent.Hidden)
+  }
+
+  val colors = Theme.colors
+  val shape = Theme.shapes.sheet
+
+  UnstyledModalBottomSheet(
+    state = state,
+    onDismiss = onDismiss,
+    overlay = {
+      Scrim(
+        scrimColor = if (scrim) colors.scrim else Color.Transparent,
+        enter = ScrimDefaults.enter,
+        exit = ScrimDefaults.exit,
+      )
+    },
+  ) {
+    Sheet(
+      modifier =
+        modifier
+          .fillMaxWidth()
+          .clip(shape)
+          .background(colors.surface, shape)
+          .border(Theme.borders.regular, colors.outline, shape),
+    ) {
+      CompositionLocalProvider(LocalContentColor provides colors.content) {
+        Column(
+          modifier =
+            Modifier
+              .fillMaxWidth()
+              .navigationBarsPadding()
+              .padding(
+                start = Theme.spacing.screenSide,
+                end = Theme.spacing.screenSide,
+                top = Theme.spacing.sm,
+                bottom = Theme.spacing.xl,
+              ),
+        ) {
+          DragIndication(
+            Modifier
+              .align(Alignment.CenterHorizontally)
+              .padding(bottom = Theme.spacing.md)
+              .size(Theme.sizes.sheetHandleWidth, Theme.borders.bold)
+              .background(colors.outline, Theme.shapes.pill),
+          )
+          content()
+        }
+      }
+    }
+  }
+}

@@ -1,4 +1,4 @@
-appId: app.bekindrewind
+appId: com.pocketvcr
 ---
 # Every flow that needs the shelf fixture starts here. It never clears state: that would remove
 # the fixture.
@@ -11,7 +11,7 @@ appId: app.bekindrewind
     arguments:
       # A boolean, so Maestro passes the bare key, which is what both platforms read
       # (core/platform/launch/LaunchSwitches.kt). It freezes the endless animations.
-      app.bekindrewind.automation.IS_AUTOMATION: true
+      com.pocketvcr.automation.IS_AUTOMATION: true
 - runFlow:
     file: settle.yaml
     env:

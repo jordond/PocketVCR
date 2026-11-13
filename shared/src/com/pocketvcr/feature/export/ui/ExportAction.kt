@@ -1,0 +1,33 @@
+package com.pocketvcr.feature.export.ui
+
+import androidx.compose.runtime.Immutable
+import com.pocketvcr.core.platform.files.Destination
+import com.pocketvcr.core.platform.files.SaveResult
+import com.pocketvcr.core.platform.media.ExportQuality
+
+@Immutable
+internal sealed interface ExportAction {
+  data object Back : ExportAction
+
+  data class SetQuality(
+    val quality: ExportQuality,
+  ) : ExportAction
+
+  data class SetOnScreenText(
+    val text: TextChoice,
+  ) : ExportAction
+
+  data object Start : ExportAction
+
+  data object AskCancel : ExportAction
+
+  data object ConfirmCancel : ExportAction
+
+  data object DismissCancel : ExportAction
+
+  data class Save(
+    val destination: Destination,
+  ) : ExportAction
+
+  data object Retry : ExportAction
+}

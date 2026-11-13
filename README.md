@@ -1,4 +1,4 @@
-# Kotlin Multiplatform project
+# PocketVCR
 
 This project is targeting Android, iOS, Desktop (JVM), Web (Wasm), built with
 the [Kotlin Toolchain](https://kotlin-toolchain.org/latest/).

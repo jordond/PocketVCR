@@ -1,4 +1,4 @@
-package app.bekindrewind
+package com.pocketvcr
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray

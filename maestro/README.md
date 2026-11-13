@@ -41,7 +41,7 @@ those rely on it.
 
 Maestro decides that a screen has settled by comparing frames, so one endless animation means the
 screen is never still and every `waitForAnimationToEnd` runs to its timeout. `subflows/launch.yaml`
-sets the launch switch `app.bekindrewind.automation.IS_AUTOMATION`, which the app provides as
+sets the launch switch `com.pocketvcr.automation.IS_AUTOMATION`, which the app provides as
 `LocalMotionFrozen`. The app's one motion clock then holds every endless loop, which reads it
 through `ui/ktx/rememberLoopPhase`, on one frame. A new endless animation must do the same. A
 sequence that ends on its own still runs: the insert takeover, the eject, a sheet sliding up.

@@ -1,4 +1,4 @@
-appId: app.bekindrewind
+appId: com.pocketvcr
 ---
 # Presses the play and pause key and waits until it reads SHOWS. Play and pause are one key
 #, which stays down in both modes, so its being down is no gate: what changes is its

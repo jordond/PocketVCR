@@ -1,4 +1,4 @@
-appId: app.bekindrewind
+appId: com.pocketvcr
 tags:
   - empty
 ---
@@ -9,7 +9,7 @@ tags:
     permissions:
       all: allow
     arguments:
-      app.bekindrewind.automation.IS_AUTOMATION: true
+      com.pocketvcr.automation.IS_AUTOMATION: true
 # With nothing stored the intro is the first screen. Skip leaves it and marks it seen.
 - runFlow:
     file: ../subflows/settle.yaml

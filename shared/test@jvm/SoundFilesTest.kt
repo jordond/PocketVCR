@@ -1,13 +1,13 @@
-package app.bekindrewind
+package com.pocketvcr
 
-import app.bekindrewind.core.domain.deck.DeckTimings
-import app.bekindrewind.core.platform.sound.DeckLoop
-import app.bekindrewind.core.platform.sound.DeckSound
-import app.bekindrewind.core.platform.sound.LoopSegment
-import app.bekindrewind.core.platform.sound.PcmClip
-import app.bekindrewind.core.platform.sound.SoundFileNames
-import app.bekindrewind.core.platform.sound.fileName
-import app.bekindrewind.core.platform.sound.parseWav
+import com.pocketvcr.core.domain.deck.DeckTimings
+import com.pocketvcr.core.platform.sound.DeckLoop
+import com.pocketvcr.core.platform.sound.DeckSound
+import com.pocketvcr.core.platform.sound.LoopSegment
+import com.pocketvcr.core.platform.sound.PcmClip
+import com.pocketvcr.core.platform.sound.SoundFileNames
+import com.pocketvcr.core.platform.sound.fileName
+import com.pocketvcr.core.platform.sound.parseWav
 import java.io.File
 import kotlin.math.abs
 import kotlin.test.Test

@@ -1,4 +1,4 @@
-package app.bekindrewind
+package com.pocketvcr
 
 import platform.UIKit.UIDevice
 

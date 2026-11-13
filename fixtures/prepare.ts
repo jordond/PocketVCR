@@ -8,7 +8,7 @@ import { Database } from 'bun:sqlite'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 
-const AndroidVideos = '/data/user/0/app.bekindrewind/files/videos/'
+const AndroidVideos = '/data/user/0/com.pocketvcr/files/videos/'
 const KeptSuffix = '.VideoRef.Kept'
 
 // No fallback to the working directory: run by hand in fixtures/shelf, that would rewrite the

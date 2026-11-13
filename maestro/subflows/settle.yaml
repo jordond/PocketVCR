@@ -1,4 +1,4 @@
-appId: app.bekindrewind
+appId: com.pocketvcr
 ---
 # Two waits, in this order. Compose puts a node in the accessibility tree before it has painted
 # it, so the first wait is for a piece of content. A blank screen is a still one, so the second

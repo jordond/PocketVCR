@@ -392,7 +392,7 @@ writing a flow are in `maestro/README.md`, and the fixture is described in `fixt
 
 Always pass `--device` with a simulator UDID or an adb serial. Without it kit takes whatever
 simulator is running. When nothing is running, kit creates and boots the device named in
-`maestro.devices`: `bkr-iphone`, `bkr-ipad` and `bkr_pixel`, the last on a Google Play image.
+`maestro.devices`: `pvcr-iphone`, `pvcr-ipad` and `pvcr_pixel`, the last on a Google Play image.
 
 **Suites.** `maestro.suites` in `.kit/kit.config.ts` names three.
 

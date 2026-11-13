@@ -1,4 +1,4 @@
-package app.bekindrewind
+package com.pocketvcr
 
 import kotlin.test.Test
 import kotlin.test.assertTrue

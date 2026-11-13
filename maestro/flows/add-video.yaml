@@ -1,4 +1,4 @@
-appId: app.bekindrewind
+appId: com.pocketvcr
 tags:
   - picker
 ---
@@ -16,7 +16,7 @@ tags:
     permissions:
       all: allow
     arguments:
-      app.bekindrewind.automation.IS_AUTOMATION: true
+      com.pocketvcr.automation.IS_AUTOMATION: true
 - runFlow:
     file: ../subflows/settle.yaml
     env:

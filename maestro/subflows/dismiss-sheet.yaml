@@ -1,4 +1,4 @@
-appId: app.bekindrewind
+appId: com.pocketvcr
 ---
 # Closes the sheet that is open with a tap above it.
 - tapOn:

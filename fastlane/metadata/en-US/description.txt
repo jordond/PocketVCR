@@ -1,4 +1,4 @@
-Be Kind Rewind turns the videos on your phone into VHS tapes.
+PocketVCR turns the videos on your phone into VHS tapes.
 
 Pick a video and it becomes a cassette on your shelf. Pop it in the VCR and watch it on a little TV, with the picture and sound of a tape that has been played a few too many times.
 

@@ -1,0 +1,111 @@
+package com.pocketvcr.ui.navigation
+
+import androidx.compose.runtime.Stable
+import androidx.compose.ui.geometry.Rect
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import com.pocketvcr.core.domain.tape.TapeId
+import com.pocketvcr.feature.deck.navigation.PlayerRoute
+import com.pocketvcr.feature.export.navigation.ExportRoute
+import com.pocketvcr.feature.gallery.navigation.KitGalleryRoute
+import com.pocketvcr.feature.intro.navigation.IntroRoute
+import com.pocketvcr.feature.library.navigation.LabelMakerRoute
+import com.pocketvcr.feature.library.navigation.ShelfRoute
+import com.pocketvcr.feature.library.navigation.VideoGridRoute
+import com.pocketvcr.feature.settings.navigation.LicencesRoute
+import com.pocketvcr.feature.settings.navigation.SettingsRoute
+import com.pocketvcr.ui.navigation.PlayerEntry
+
+@Stable
+interface AppNavigator {
+  fun back()
+
+  /** [origin] is where the tape's sleeve is on the screen, for the takeover to start from. */
+  fun toPlayer(
+    tape: TapeId,
+    entry: PlayerEntry,
+    origin: Rect? = null,
+  )
+
+  /** The origin given to [toPlayer], handed over once. It is lost with the process, so a restored player has none. */
+  fun takePlayerOrigin(): Rect?
+
+  fun toVideoGrid()
+
+  fun toLabelMaker(tape: TapeId)
+
+  fun toExport(tape: TapeId)
+
+  fun toKitGallery()
+
+  fun toSettings()
+
+  fun toIntro()
+
+  /** Leaves the intro for the shelf when it is the first screen, and for the screen it was opened from otherwise. */
+  fun leaveIntro()
+
+  fun toLicences()
+}
+
+internal class DefaultAppNavigator(
+  private val backStack: NavBackStack<NavKey>,
+  navigations: Collection<FeatureNavigation> = emptyList(),
+) : AppNavigator {
+  val entries: (NavKey) -> NavEntry<NavKey> =
+    entryProvider {
+      navigations.forEach { navigation ->
+        with(navigation) { registerEntries(this@DefaultAppNavigator) }
+      }
+    }
+
+  private var playerOrigin: Rect? = null
+
+  /** Never pops the root: the display throws on an empty back stack. */
+  override fun back() {
+    if (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
+  }
+
+  /** Only one tape is in the deck at a time, so a player is never opened over a player. From the video grid it takes the grid's place, so that eject returns to the shelf. */
+  override fun toPlayer(
+    tape: TapeId,
+    entry: PlayerEntry,
+    origin: Rect?,
+  ) {
+    if (backStack.lastOrNull() is PlayerRoute) return
+    playerOrigin = origin
+    if (backStack.lastOrNull() == VideoGridRoute) backStack.removeAt(backStack.lastIndex)
+    backStack.add(PlayerRoute(tape, entry))
+  }
+
+  override fun takePlayerOrigin(): Rect? = playerOrigin.also { playerOrigin = null }
+
+  override fun toVideoGrid() = push(VideoGridRoute)
+
+  override fun toLabelMaker(tape: TapeId) = push(LabelMakerRoute(tape))
+
+  override fun toExport(tape: TapeId) = push(ExportRoute(tape))
+
+  override fun toKitGallery() = push(KitGalleryRoute)
+
+  override fun toSettings() = push(SettingsRoute)
+
+  override fun toIntro() = push(IntroRoute)
+
+  override fun leaveIntro() {
+    if (backStack.lastOrNull() != IntroRoute) return
+    if (backStack.size > 1) {
+      backStack.removeAt(backStack.lastIndex)
+    } else {
+      backStack[0] = ShelfRoute
+    }
+  }
+
+  override fun toLicences() = push(LicencesRoute)
+
+  private fun push(route: NavKey) {
+    if (backStack.lastOrNull() != route) backStack.add(route)
+  }
+}

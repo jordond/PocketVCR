@@ -10,10 +10,10 @@ import { join, resolve } from 'node:path'
 const root = resolve(import.meta.dir, '..')
 const shelf = join(import.meta.dir, 'shelf')
 const videos = join(shelf, 'videos')
-const schemas = join(root, 'shared', 'schemas', 'app.bekindrewind.feature.library.data.db.TapeDatabase')
+const schemas = join(root, 'shared', 'schemas', 'com.pocketvcr.feature.library.data.db.TapeDatabase')
 
 /** `VideoRef.Kept` as `TapeMappers.kt` stores it: the class name is the discriminator. */
-const KeptType = 'app.bekindrewind.core.domain.tape.VideoRef.Kept'
+const KeptType = 'com.pocketvcr.core.domain.tape.VideoRef.Kept'
 
 /**
  * A day at 12:00 UTC, in milliseconds since the epoch. The app shows a date in the device's time

@@ -1,4 +1,4 @@
-appId: app.bekindrewind
+appId: com.pocketvcr
 ---
 # Puts the tape TAPE names in the VCR. The gate is the on-screen display, which the television
 # shows for four seconds after the deck changes state, so it proves the tape is playing and not

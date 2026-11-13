@@ -2,7 +2,7 @@ import { defineConfig } from '@jordond/kit'
 
 // kit config: values only. Paths are relative to the repo root. https://github.com/jordond/kit
 export default defineConfig({
-  name: 'bekindrewind',
+  name: 'pocketvcr',
   toolchain: { root: '.' },
   versions: {
     file: 'libs.versions.toml',
@@ -13,16 +13,16 @@ export default defineConfig({
   },
   release: {
     ios: {
-      bundleIds: ['app.bekindrewind'],
+      bundleIds: ['com.pocketvcr'],
       project: 'iosApp/module.xcodeproj',
       scheme: 'app',
-      output: 'bekindrewind.ipa',
+      output: 'pocketvcr.ipa',
       teamId: '7YZ4RG7YHP',
       xcconfig: 'iosApp/Configuration/Config.xcconfig',
       metadata: 'fastlane/metadata',
     },
     android: {
-      packageName: 'app.bekindrewind',
+      packageName: 'com.pocketvcr',
       module: 'androidApp',
       metadata: 'fastlane/metadata/android',
     },
@@ -31,7 +31,7 @@ export default defineConfig({
   maestro: {
     dir: 'maestro',
     version: '2.9.0',
-    devices: { ios: 'bkr-iphone', ipad: 'bkr-ipad', android: 'bkr_pixel' },
+    devices: { ios: 'pvcr-iphone', ipad: 'pvcr-ipad', android: 'pvcr_pixel' },
     suites: {
       qa: { stages: [['smoke'], ['empty']], fixture: 'shelf' },
       shots: { fixture: 'shelf' }, // defaults: tags ['screenshots'], statusBar, maestro/screenshots
@@ -55,6 +55,6 @@ export default defineConfig({
       { family: 'Bungee', file: 'shared/composeResources/font/bungee_regular.ttf', weight: '400' },
       { family: 'Rubik', file: 'shared/composeResources/font/rubik.ttf', weight: '300 900' },
     ],
-    brand: { mark: 'brand/mark.svg', wordmark: 'Be Kind Rewind', color: '#1B1B3A', font: 'Bungee' },
+    brand: { mark: 'brand/mark.svg', wordmark: 'PocketVCR', color: '#1B1B3A', font: 'Bungee' },
   },
 })

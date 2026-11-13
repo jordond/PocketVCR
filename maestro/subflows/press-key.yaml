@@ -1,4 +1,4 @@
-appId: app.bekindrewind
+appId: com.pocketvcr
 ---
 # Presses the transport key KEY (a test tag, such as transport_play) and waits until the deck is
 # in its mode. A key stays down while the deck is in its mode, and Compose reports that as

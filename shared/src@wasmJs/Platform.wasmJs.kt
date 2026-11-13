@@ -1,4 +1,4 @@
-package app.bekindrewind
+package com.pocketvcr
 
 class WasmPlatform : Platform {
   override val name: String = "Web with Kotlin/Wasm"

@@ -14,4 +14,4 @@ dependencies:
 settings:
   compose: enabled
   jvm:
-    mainClass: app.bekindrewind.MainKt
+    mainClass: com.pocketvcr.MainKt

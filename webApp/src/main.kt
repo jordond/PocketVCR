@@ -1,4 +1,4 @@
-package app.bekindrewind
+package com.pocketvcr
 
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.ComposeViewport
