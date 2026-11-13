@@ -95,20 +95,20 @@ class NoiseBarsTest {
   }
 
   @Test
-  fun pause_jitter_isOneLineAtMostAndNotStill() {
+  fun pause_jitter_isThreeLinesAtMostAndNotStill() {
     val jitters = List(Fields) { NoiseBars.Pause.jitter(0, it) }
 
-    assertEquals(setOf(-1, 0, 1), jitters.toSet())
+    assertEquals(setOf(-3, -2, -1, 0, 1, 2, 3), jitters.toSet())
   }
 
   @Test
-  fun top_inPause_shiversByOneLineAroundItsPlace() {
+  fun top_inPause_shiversByThreeLinesAroundItsPlace() {
     val still = NoiseBars.Pause.center(0, travelled = 0f) - NoiseBars.Pause.thickness / 2
     val line = 1f / PictureLines
 
     repeat(Fields) { field ->
       val moved = abs(NoiseBars.Pause.top(0, travelled = 0f, field = field) - still)
-      assertTrue(moved < line + Tolerance, "moved $moved in field $field")
+      assertTrue(moved < 3 * line + Tolerance, "moved $moved in field $field")
     }
   }
 
@@ -129,6 +129,13 @@ class NoiseBarsTest {
     assertTrue(NoiseBars.Scramble.count * NoiseBars.Scramble.thickness > search.count * search.thickness)
     assertTrue(NoiseBars.Scramble.jitterLines > search.jitterLines)
     assertTrue(abs(NoiseBars.Scramble.drift) > 1f)
+  }
+
+  @Test
+  fun lockIn_isTwoBarsThatRollOffThePicture() {
+    assertEquals(2, NoiseBars.LockIn.count)
+    assertTrue(NoiseBars.LockIn.drift > 1f)
+    assertTrue(NoiseBars.LockIn.jitterLines > search(-7f).jitterLines)
   }
 
   @Test

@@ -12,7 +12,6 @@ import app.bekindrewind.core.domain.settings.SettingsRepository
 import app.bekindrewind.core.domain.tape.AddTape
 import app.bekindrewind.core.domain.tape.AddTapeOutcome
 import app.bekindrewind.core.domain.tape.ShelfOrder
-import app.bekindrewind.core.domain.tape.ShelfSticker
 import app.bekindrewind.core.domain.tape.Tape
 import app.bekindrewind.core.domain.tape.TapeId
 import app.bekindrewind.core.domain.tape.TapeRepository
@@ -295,7 +294,7 @@ internal class ShelfModel(
     val spinner: Boolean
       get() = phase == Phase.Loading && slow
 
-    val sticker: Pair<TapeId, ShelfSticker>?
+    val sticker: TapeId?
       get() = stickerOn(tapes, missing)
   }
 

@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
@@ -30,25 +31,22 @@ import app.bekindrewind.core.domain.deck.Transport
 import app.bekindrewind.core.domain.tape.Sleeve
 import app.bekindrewind.feature.deck.ui.PlayerAction
 import app.bekindrewind.feature.deck.ui.activeButton
+import app.bekindrewind.feature.deck.ui.blursReels
 import app.bekindrewind.feature.deck.ui.transportButton
 import app.bekindrewind.resources.Res
-import app.bekindrewind.resources.action_eject
 import app.bekindrewind.resources.action_exit_fullscreen
+import app.bekindrewind.resources.action_picture_controls
 import app.bekindrewind.resources.player_export
-import app.bekindrewind.resources.player_rewind_reminder
 import app.bekindrewind.ui.components.Deck
+import app.bekindrewind.ui.components.DeckKeys
 import app.bekindrewind.ui.components.DeckTape
 import app.bekindrewind.ui.components.TelevisionArrangement
 import app.bekindrewind.ui.components.TransportBar
-import app.bekindrewind.ui.components.TransportBarArrangement
 import app.bekindrewind.ui.icons.Icons
 import app.bekindrewind.ui.kit.Button
 import app.bekindrewind.ui.kit.ButtonSize
-import app.bekindrewind.ui.kit.ButtonVariant
 import app.bekindrewind.ui.kit.Ground
 import app.bekindrewind.ui.kit.IconButton
-import app.bekindrewind.ui.kit.Sticker
-import app.bekindrewind.ui.kit.StickerSize
 import app.bekindrewind.ui.kit.Tag
 import app.bekindrewind.ui.theme.Ground
 import app.bekindrewind.ui.theme.Theme
@@ -66,9 +64,10 @@ internal data class Panel(
   val readout: String,
   /** The deck's own display, which says what the mechanism is doing in place of the counter. */
   val deckReadout: String,
+  /** The line above it: the mode and the tape speed, or null with no tape in. */
+  val deckStatus: String?,
   val transport: Transport,
   val pending: DeckButton?,
-  val rewindReminder: Boolean,
   val loaded: Boolean,
   val exportFraction: Float?,
   val flap: () -> Float,
@@ -95,7 +94,7 @@ internal fun PortraitPlayer(
           .padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.md),
       verticalArrangement = Arrangement.spacedBy(Theme.spacing.md),
     ) {
-      PlayerHeader(panel.name, panel.exportFraction, panel.loaded, dispatcher)
+      PlayerHeader(panel.name, panel.exportFraction, dispatcher)
       PlayerTelevision(
         tube = tube,
         arrangement = TelevisionArrangement.Portrait,
@@ -144,7 +143,7 @@ internal fun LandscapePlayer(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm, Alignment.CenterVertically),
       ) {
-        PlayerHeader(panel.name, panel.exportFraction, panel.loaded, dispatcher)
+        PlayerHeader(panel.name, panel.exportFraction, dispatcher)
         DeckAndControls(panel, compact = true, dispatcher = dispatcher)
       }
     }
@@ -181,87 +180,97 @@ internal fun FullscreenPlayer(
     ) {
       Box(Modifier.fillMaxSize().safeDrawingPadding().padding(Theme.spacing.md)) {
         Tag(panel.name, modifier = Modifier.align(Alignment.TopStart))
-        IconButton(
-          icon = Icons.ExitFullscreen,
-          contentDescription = stringResource(Res.string.action_exit_fullscreen),
-          onClick = dispatcher.rememberRelay(PlayerAction.Fullscreen(false)),
+        Row(
           modifier = Modifier.align(Alignment.TopEnd),
-        )
-        Transport(
-          panel = panel,
-          arrangement = TransportBarArrangement.Floating,
-          dispatcher = dispatcher,
-          modifier = Modifier.align(Alignment.BottomCenter),
-        )
+          horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          DisplayKey(on = tube.displayAlways, onClick = dispatcher.rememberRelay(PlayerAction.Display))
+          IconButton(
+            icon = Icons.ExitFullscreen,
+            contentDescription = stringResource(Res.string.action_exit_fullscreen),
+            onClick = dispatcher.rememberRelay(PlayerAction.Fullscreen(false)),
+          )
+        }
+        FloatingTransport(panel, dispatcher, Modifier.align(Alignment.BottomCenter))
       }
     }
   }
 }
 
+/** The deck with its working keys, and under it export beside the picture controls. */
 @Composable
 private fun DeckAndControls(
   panel: Panel,
   compact: Boolean,
   dispatcher: Dispatcher<PlayerAction>,
 ) {
-  Box {
-    Deck(
-      readout = panel.deckReadout,
-      modifier = Modifier.fillMaxWidth().onGloballyPositioned { panel.onDeckBounds(it.boundsInRoot()) },
-      tape =
-        DeckTape(
-          label = panel.name,
-          sleeveColor = panel.sleeve.color,
-          played = panel.played,
-          runtime = panel.runtime,
-          winding = panel.transport.winding,
-        ).takeIf { panel.transport != Transport.Empty },
-      flap = panel.flap,
+  Deck(
+    readout = panel.deckReadout,
+    modifier = Modifier.fillMaxWidth().onGloballyPositioned { panel.onDeckBounds(it.boundsInRoot()) },
+    tape =
+      DeckTape(
+        label = panel.name,
+        sleeveColor = panel.sleeve.color,
+        played = panel.played,
+        runtime = panel.runtime,
+        winding = panel.transport.blursReels,
+      ).takeIf { panel.transport != Transport.Empty },
+    flap = panel.flap,
+    status = panel.deckStatus,
+    keys = rememberDeckKeys(panel, dispatcher),
+  )
+  Row(
+    horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Button(
+      text = Res.string.player_export,
+      onClick = dispatcher.rememberRelay(PlayerAction.Export),
+      modifier = Modifier.weight(1f),
+      size = if (compact) ButtonSize.Medium else ButtonSize.Large,
+      enabled = panel.loaded,
+      fullWidth = true,
     )
-    if (panel.rewindReminder) {
-      Sticker(
-        text = stringResource(Res.string.player_rewind_reminder),
-        modifier = Modifier.align(Alignment.CenterEnd),
-        size = StickerSize.Small,
-      )
-    }
+    IconButton(
+      icon = Icons.PictureControls,
+      contentDescription = stringResource(Res.string.action_picture_controls),
+      onClick = dispatcher.rememberRelay(PlayerAction.PictureControls(true)),
+      enabled = panel.loaded,
+    )
   }
-  Transport(
-    panel = panel,
-    arrangement = if (compact) TransportBarArrangement.Compact else TransportBarArrangement.Open,
-    dispatcher = dispatcher,
-    modifier = Modifier.fillMaxWidth(),
-  )
-  Button(
-    text = Res.string.player_export,
-    onClick = dispatcher.rememberRelay(PlayerAction.Export),
-    size = if (compact) ButtonSize.Medium else ButtonSize.Large,
-    enabled = panel.loaded,
-    fullWidth = true,
-  )
-  Button(
-    text = Res.string.action_eject,
-    onClick = dispatcher.rememberRelay(PlayerAction.Eject),
-    variant = ButtonVariant.Outline,
-    size = if (compact) ButtonSize.Small else ButtonSize.Medium,
-    fullWidth = true,
-    leadingIcon = Icons.Eject,
-  )
 }
 
 @Composable
-private fun Transport(
+internal fun rememberDeckKeys(
   panel: Panel,
-  arrangement: TransportBarArrangement,
+  dispatcher: Dispatcher<PlayerAction>,
+): DeckKeys =
+  remember(panel.transport, panel.pending, dispatcher) {
+    DeckKeys(
+      onCommand = { button -> dispatcher(PlayerAction.Press(button)) },
+      onEject = { dispatcher(PlayerAction.Eject) },
+      active = panel.transport.activeButton,
+      pending = panel.pending?.transportButton,
+      playing = panel.transport == Transport.Playing,
+      enabled = panel.transport != Transport.Empty,
+      onHold = { button, held -> dispatcher(PlayerAction.Hold(button, held)) },
+    )
+  }
+
+/** The print pill of fullscreen, where the deck and its keys are not on screen. */
+@Composable
+private fun FloatingTransport(
+  panel: Panel,
   dispatcher: Dispatcher<PlayerAction>,
   modifier: Modifier = Modifier,
 ) {
   TransportBar(
     onCommand = { button -> dispatcher(PlayerAction.Press(button)) },
     modifier = modifier,
-    arrangement = arrangement,
     active = panel.transport.activeButton,
     pending = panel.pending?.transportButton,
+    playing = panel.transport == Transport.Playing,
     enabled = panel.transport != Transport.Empty,
     onHold = { button, held -> dispatcher(PlayerAction.Hold(button, held)) },
   )

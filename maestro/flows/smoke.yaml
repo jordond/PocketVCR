@@ -61,26 +61,21 @@ tags:
     env:
       KEY: transport_play
 - runFlow:
-    file: ../subflows/stop.yaml
+    file: ../subflows/play-pause.yaml
     env:
-      WAS: transport_play
+      SHOWS: Play
 - runFlow:
-    file: ../subflows/press-key.yaml
+    file: ../subflows/play-pause.yaml
     env:
-      KEY: transport_play
+      SHOWS: Pause
 - runFlow:
-    file: ../subflows/press-key.yaml
+    file: ../subflows/play-pause.yaml
     env:
-      KEY: transport_pause
+      SHOWS: Play
 
-# 5. Picture controls, over the paused picture
-- tapOn: Picture controls
-- runFlow:
-    file: ../subflows/settle.yaml
-    env:
-      SETTLED: Tracking
+# 5. The television's own controls and the picture controls sheet, over the paused picture
+- assertVisible: Tracking
 - assertVisible: Wear
-- assertVisible: Tape speed
 - runFlow:
     file: ../subflows/assert-segment.yaml
     env:
@@ -90,6 +85,14 @@ tags:
     file: ../subflows/assert-segment.yaml
     env:
       SEGMENT: LP
+- scrollUntilVisible:
+    element: Picture controls
+- waitForAnimationToEnd
+- tapOn: Picture controls
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: Picture shape
 - runFlow:
     file: ../subflows/assert-segment.yaml
     env:
@@ -103,12 +106,12 @@ tags:
 - runFlow:
     file: ../subflows/assert-segment.yaml
     env:
-      SEGMENT: SP
+      SEGMENT: Original
+- runFlow: ../subflows/dismiss-sheet.yaml
 - runFlow:
     file: ../subflows/assert-segment.yaml
     env:
-      SEGMENT: Original
-- runFlow: ../subflows/dismiss-sheet.yaml
+      SEGMENT: SP
 
 # 6. Eject
 - runFlow: ../subflows/eject.yaml

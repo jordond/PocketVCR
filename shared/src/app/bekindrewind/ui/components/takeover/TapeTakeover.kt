@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -25,13 +26,15 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.toSize
 import app.bekindrewind.ui.components.Cassette
 import app.bekindrewind.ui.components.Deck
+import app.bekindrewind.ui.components.DeckKeys
 import app.bekindrewind.ui.components.DeckTape
-import app.bekindrewind.ui.components.rememberDeckSlotMetrics
+import app.bekindrewind.ui.components.deckRestHeight
 import app.bekindrewind.ui.theme.Ground
 import app.bekindrewind.ui.theme.Theme
 import app.bekindrewind.ui.theme.colors
@@ -57,6 +60,10 @@ private data class OverlayFrame(
  * root coordinates. Set [afterConversion] to false when the run starts at [TakeoverStage.Seating]
  * for a tape that already exists. Taps call [onSkip] in every stage but [TakeoverStage.Converting].
  * Give it the size of the screen with a modifier.
+ *
+ * The overlay draws its own deck over the real one, so it is given what the real one shows:
+ * [deckStatus] and [deckKeys]. Its keys cannot be pressed, because the overlay takes every tap.
+ * The cassette lands in the slot of that deck, where the deck itself measured it.
  */
 @Composable
 internal fun TapeTakeover(
@@ -69,14 +76,25 @@ internal fun TapeTakeover(
   onSkip: () -> Unit,
   modifier: Modifier = Modifier,
   afterConversion: Boolean = true,
+  deckStatus: String? = null,
+  deckKeys: DeckKeys? = null,
 ) {
   val frame = remember { mutableStateOf(OverlayFrame(Size.Zero, Offset.Zero)) }
-  val metrics = rememberDeckMetrics()
+  val metrics = rememberDeckMetrics(keyed = deckKeys != null)
+  var slotInDeck by remember { mutableStateOf<Rect?>(null) }
   val choreography by
     remember(deckBounds, origin, afterConversion, reducedMotion, metrics) {
       derivedStateOf {
         TakeoverChoreography(
-          TakeoverGeometry.of(frame.value.size, frame.value.offset, deckBounds, origin, afterConversion, metrics),
+          TakeoverGeometry.of(
+            container = frame.value.size,
+            rootOffset = frame.value.offset,
+            deckBounds = deckBounds,
+            origin = origin,
+            afterConversion = afterConversion,
+            metrics = metrics,
+            slotInDeck = slotInDeck,
+          ),
           reducedMotion,
         )
       }
@@ -113,7 +131,7 @@ internal fun TapeTakeover(
             alpha = choreography.magentaAlpha(stage, progress())
           }.background(colors.primary),
       )
-      TakeoverDeck(stage, progress, tape, { choreography })
+      TakeoverDeck(stage, progress, tape, deckStatus, deckKeys, { choreography }, { slotInDeck = it })
     }
     if (stage != TakeoverStage.Threading && stage != TakeoverStage.Unthreading) {
       TakeoverCassette(stage, progress, tape, { choreography })
@@ -125,20 +143,12 @@ internal fun TapeTakeover(
 }
 
 @Composable
-private fun rememberDeckMetrics(): DeckMetrics {
+private fun rememberDeckMetrics(keyed: Boolean): DeckMetrics {
   val density = LocalDensity.current
-  val slot = rememberDeckSlotMetrics()
-  val inset = Theme.borders.regular + Theme.spacing.xs
-  val slotHeight = Theme.sizes.deckSlot
+  val height = deckRestHeight(keyed)
   val sideMargin = Theme.spacing.screenSide
-  return remember(density, slot, inset, slotHeight, sideMargin) {
-    with(density) {
-      DeckMetrics(
-        slot = slot,
-        defaultHeight = (slotHeight + inset * 2).toPx(),
-        defaultSideMargin = sideMargin.toPx(),
-      )
-    }
+  return remember(density, height, sideMargin) {
+    with(density) { DeckMetrics(defaultHeight = height.toPx(), defaultSideMargin = sideMargin.toPx()) }
   }
 }
 
@@ -147,13 +157,20 @@ private fun TakeoverDeck(
   stage: TakeoverStage,
   progress: () -> Float,
   tape: TakeoverTape,
+  status: String?,
+  keys: DeckKeys?,
   choreography: () -> TakeoverChoreography,
+  onSlotBounds: (Rect) -> Unit,
 ) {
   val seated = stage == TakeoverStage.Threading || stage == TakeoverStage.Unthreading
   Deck(
     readout = stage.readout?.let { stringResource(it) }.orEmpty(),
+    status = status,
+    keys = keys,
+    onSlotBounds = onSlotBounds,
     modifier =
       Modifier
+        .clearAndSetSemantics {}
         .layout { measurable, _ ->
           val deck = choreography().geometry.deck
           val placeable =

@@ -1,6 +1,5 @@
 package app.bekindrewind.feature.library.data.db
 
-import androidx.room3.ColumnInfo
 import androidx.room3.Entity
 import androidx.room3.PrimaryKey
 
@@ -21,5 +20,4 @@ internal data class TapeEntity(
   val sleeve: String? = null,
   /** Milliseconds since the epoch, null when the recording day is not known. */
   val recordedAt: Long? = null,
-  @ColumnInfo(defaultValue = "1") val ejectedRewound: Boolean = true,
 )

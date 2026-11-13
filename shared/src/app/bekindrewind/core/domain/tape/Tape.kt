@@ -29,8 +29,6 @@ data class Tape(
   val look: VhsLook? = null,
   /** Null when the tape was never played. */
   val lastPlayedAt: Instant? = null,
-  /** Whether the tape was last ejected at its start, as a tape is put back on a shelf. */
-  val ejectedRewound: Boolean = true,
 ) {
   /** The day the sleeve, the date order and the date stamp show: when it was recorded, or when it was added. */
   val shotAt: Instant

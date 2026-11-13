@@ -37,7 +37,7 @@ class PlayerModelLookTest : PlayerModelTestBase() {
     }
 
   @Test
-  fun setTapeSpeed_afterTheDisplayCleared_showsItAgainWithTheNewSpeed() =
+  fun setTapeSpeed_afterTheDisplayCleared_flashesOnlyTheSpeed() =
     test {
       val model = model()
       become(Transport.Playing)
@@ -46,12 +46,36 @@ class PlayerModelLookTest : PlayerModelTestBase() {
 
       model.setTapeSpeed(TapeSpeed.EP)
 
-      assertTrue(model.state.value.osdVisible)
+      assertFalse(model.state.value.osdVisible)
+      assertTrue(model.state.value.speedShown)
       assertEquals(TapeSpeed.EP, model.state.value.look.tapeSpeed)
       assertEquals(TapeSpeed.EP, deck.look?.tapeSpeed)
 
-      advanceTimeBy(PlayerModel.OsdHold + Tick)
-      assertFalse(model.state.value.osdVisible)
+      advanceTimeBy(PlayerModel.SpeedHold + Tick)
+      assertFalse(model.state.value.speedShown)
+    }
+
+  @Test
+  fun setTapeSpeed_toTheSameSpeed_flashesNothing() =
+    test {
+      val model = model()
+
+      model.setTapeSpeed(model.state.value.look.tapeSpeed)
+
+      assertFalse(model.state.value.speedShown)
+    }
+
+  @Test
+  fun resetLook_afterTheSpeedChanged_flashesTheSpeed() =
+    test {
+      val model = model()
+      model.setTapeSpeed(TapeSpeed.LP)
+      advanceTimeBy(PlayerModel.SpeedHold + Tick)
+      assertFalse(model.state.value.speedShown)
+
+      model.resetLook()
+
+      assertTrue(model.state.value.speedShown)
     }
 
   @Test

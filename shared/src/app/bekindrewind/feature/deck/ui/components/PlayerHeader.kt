@@ -9,7 +9,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import app.bekindrewind.feature.deck.ui.PlayerAction
 import app.bekindrewind.resources.Res
-import app.bekindrewind.resources.action_picture_controls
 import app.bekindrewind.resources.action_rename
 import app.bekindrewind.resources.player_now_playing
 import app.bekindrewind.ui.components.ExportTag
@@ -27,7 +26,6 @@ import org.jetbrains.compose.resources.stringResource
 internal fun PlayerHeader(
   name: String,
   exportFraction: Float?,
-  loaded: Boolean,
   dispatcher: Dispatcher<PlayerAction>,
 ) {
   Row(
@@ -53,12 +51,6 @@ internal fun PlayerHeader(
       icon = Icons.Rename,
       contentDescription = stringResource(Res.string.action_rename),
       onClick = dispatcher.rememberRelay(PlayerAction.Rename),
-    )
-    IconButton(
-      icon = Icons.PictureControls,
-      contentDescription = stringResource(Res.string.action_picture_controls),
-      onClick = dispatcher.rememberRelay(PlayerAction.PictureControls(true)),
-      enabled = loaded,
     )
   }
 }

@@ -37,6 +37,8 @@ private const val MaxBandShift = 0.08f
 private const val MinBandSnow = 0.4f
 private const val MaxBandSnow = 1f
 private const val MinTapeSound = 0.7f
+private const val MinHiss = 0.25f
+private const val MaxHiss = 0.6f
 
 /** Null for a video that has no location until the platform is asked for one. */
 internal fun VideoRef.toMediaSource(): MediaSource? =
@@ -98,7 +100,7 @@ internal fun VhsLook.toAudioEffects(): List<AudioEffectSpec> {
       tape = tapeSpeed.toFilmstrip(),
       seed = seed,
       bandLimit = strength,
-      hiss = strength,
+      hiss = lerp(MinHiss, MaxHiss, wear),
       wow = Wobble(depth = strength),
       flutter = Wobble(depth = strength),
       mono = sound == TapeSound.Mono,

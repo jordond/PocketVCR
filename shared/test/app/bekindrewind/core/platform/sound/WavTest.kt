@@ -113,4 +113,23 @@ class WavTest {
 
     assertEquals(WavRejection.NoSampleRate, error.reason)
   }
+
+  @Test
+  fun scaled_byAGain_multipliesEverySample() {
+    val clip = PcmClip(shortArrayOf(1000, -1000, 0), SampleRate(22_050))
+
+    val scaled = clip.scaled(0.5f)
+
+    assertContentEquals(shortArrayOf(500, -500, 0), scaled.samples)
+    assertEquals(SampleRate(22_050), scaled.sampleRate)
+  }
+
+  @Test
+  fun scaled_byAGainAboveOne_clipsAtSixteenBits() {
+    val clip = PcmClip(shortArrayOf(30_000, -30_000), SampleRate(22_050))
+
+    val scaled = clip.scaled(2f)
+
+    assertContentEquals(shortArrayOf(Short.MAX_VALUE, Short.MIN_VALUE), scaled.samples)
+  }
 }

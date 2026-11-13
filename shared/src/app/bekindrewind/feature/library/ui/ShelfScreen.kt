@@ -33,7 +33,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.bekindrewind.core.domain.export.ExportState
 import app.bekindrewind.core.domain.tape.ShelfOrder
-import app.bekindrewind.core.domain.tape.ShelfSticker
 import app.bekindrewind.core.domain.tape.Tape
 import app.bekindrewind.core.domain.tape.TapeId
 import app.bekindrewind.core.platform.files.rememberPhotoSelection
@@ -55,7 +54,6 @@ import app.bekindrewind.resources.shelf_order_name
 import app.bekindrewind.resources.shelf_order_recently_played
 import app.bekindrewind.resources.shelf_removed
 import app.bekindrewind.resources.shelf_removed_undo
-import app.bekindrewind.resources.shelf_sticker_be_kind_rewind
 import app.bekindrewind.resources.shelf_sticker_new
 import app.bekindrewind.resources.shelf_title
 import app.bekindrewind.resources.shelf_unreadable
@@ -236,7 +234,7 @@ internal fun ShelfScreen(
   missing: Set<TapeId>,
   asking: Tape?,
   askingOutside: Boolean,
-  sticker: Pair<TapeId, ShelfSticker>?,
+  sticker: TapeId?,
   export: ExportState.Running?,
   zone: TimeZone,
   dispatcher: Dispatcher<ShelfAction>,
@@ -305,6 +303,7 @@ private fun SortControl(
       ShelfOrder.entries.forEach { choice ->
         DropdownMenuItem(
           text = stringResource(choice.label()),
+          selected = choice == order,
           onClick = {
             expanded = false
             dispatcher(ShelfAction.SetOrder(choice))
@@ -371,12 +370,11 @@ private fun TapeGrid(
   tapes: List<Tape>,
   pictures: Map<TapeId, ImageBitmap>,
   missing: Set<TapeId>,
-  sticker: Pair<TapeId, ShelfSticker>?,
+  sticker: TapeId?,
   zone: TimeZone,
   dispatcher: Dispatcher<ShelfAction>,
 ) {
   val stickerNew = stringResource(Res.string.shelf_sticker_new)
-  val stickerRewind = stringResource(Res.string.shelf_sticker_be_kind_rewind)
   val side = Theme.spacing.screenSide
   val underButton = Theme.sizes.controlLarge + Theme.spacing.md + Theme.spacing.xl
 
@@ -402,10 +400,7 @@ private fun TapeGrid(
           onLongClick = openActions,
           onMoreClick = openActions,
           available = tape.id !in missing,
-          sticker =
-            sticker?.takeIf { it.first == tape.id }?.let { (_, kind) ->
-              if (kind == ShelfSticker.New) stickerNew else stickerRewind
-            },
+          sticker = stickerNew.takeIf { sticker == tape.id },
           thumbnail = pictures[tape.id]?.let { picture -> { LabelPicture(picture) } },
         )
       }

@@ -6,9 +6,7 @@ package app.bekindrewind.ui
  */
 object TestTags {
   const val TransportRewind = "transport_rewind"
-  const val TransportStop = "transport_stop"
   const val TransportPlay = "transport_play"
-  const val TransportPause = "transport_pause"
   const val TransportFastForward = "transport_fast_forward"
   const val ExportStart = "export_start"
 }

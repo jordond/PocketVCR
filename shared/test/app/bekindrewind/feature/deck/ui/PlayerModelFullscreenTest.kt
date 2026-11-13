@@ -51,7 +51,7 @@ class PlayerModelFullscreenTest : PlayerModelTestBase() {
       model.fullscreen(true)
       advanceTimeBy(2.seconds)
 
-      model.press(TransportButton.Pause)
+      model.press(TransportButton.PlayPause)
       advanceTimeBy(2.seconds)
 
       assertTrue(model.state.value.controlsVisible)

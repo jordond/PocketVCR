@@ -104,6 +104,7 @@
     <string name="deck_description">Video recorder</string>
     <string name="deck_slot_empty">No tape in the slot</string>
     <string name="deck_readout_tape_in">TAPE IN</string>
+    <string name="deck_status">%1$s %2$s</string>
     <string name="deck_readout_eject">EJECT</string>
     <string name="gallery_section_takeover">Takeover</string>
     <string name="gallery_takeover_stage">Step</string>
@@ -121,6 +122,11 @@
     <string name="gallery_section_cassette">Cassette</string>
     <string name="gallery_section_deck">Deck</string>
     <string name="gallery_section_television">Television</string>
+    <string name="gallery_section_deck_keys">Deck with keys</string>
+    <string name="gallery_section_hardware_key">Hardware key</string>
+    <string name="gallery_section_knob">Knob</string>
+    <string name="gallery_deck_status">PLAY SP</string>
+    <string name="gallery_television_controls">Working controls</string>
     <string name="gallery_cassette_label">Aug 14, 2024</string>
     <string name="gallery_cassette_played">Tape position</string>
     <string name="gallery_cassette_winding">Winding</string>
@@ -137,8 +143,6 @@
     <string name="gallery_player_title">Player</string>
     <string name="gallery_section_sleeves">Tape sleeves</string>
     <string name="gallery_section_transport_bar">Transport bar</string>
-    <string name="gallery_section_transport_compact">Landscape</string>
-    <string name="gallery_section_transport_floating">Fullscreen</string>
     <string name="gallery_sleeve_dated_second">Wednesday evening</string>
     <string name="gallery_sleeve_dated_duration">2 min</string>
     <string name="gallery_sleeve_named">Cottage weekend</string>
@@ -163,6 +167,10 @@
     <string name="osd_no_signal">NO SIGNAL</string>
     <string name="osd_tracking">TRACKING</string>
     <string name="osd_eject">EJECT</string>
+    <string name="osd_wind_forward">▶▶ FF</string>
+    <string name="osd_wind_reverse">◀◀ REW</string>
+    <string name="osd_rate_forward">▶▶ x%1$d</string>
+    <string name="osd_rate_reverse">◀◀ x%1$d</string>
     <string name="osd_loading">LOADING</string>
     <string name="osd_speed_sp">SP</string>
     <string name="osd_speed_lp">LP</string>
@@ -171,7 +179,7 @@
     <string name="player_now_playing">Now playing</string>
     <string name="player_untitled">Untitled tape</string>
     <string name="player_export">Export</string>
-    <string name="player_rewind_reminder">Be kind, rewind</string>
+    <string name="player_display">Display</string>
     <string name="player_error_title">The tape stopped playing</string>
     <string name="player_error_retry">Try again</string>
     <string name="player_error_no_space">There is not enough space on this device to make a copy that plays smoothly.</string>
@@ -185,6 +193,7 @@
     <string name="picture_shape_original">Original</string>
     <string name="picture_shape_4_3">4:3</string>
     <string name="picture_tape_speed">Tape speed</string>
+    <string name="picture_tape_speed_short">Speed</string>
     <string name="picture_wear">Wear</string>
     <string name="picture_wear_fresh">Fresh</string>
     <string name="picture_wear_worn">Worn</string>
@@ -226,7 +235,6 @@
     <string name="shelf_order_date_shot">Date shot</string>
     <string name="shelf_order_name">Name</string>
     <string name="shelf_sticker_new">New</string>
-    <string name="shelf_sticker_be_kind_rewind">Be kind rewind</string>
     <string name="shelf_missing_title">Video missing</string>
     <string name="shelf_missing_body">We can't find this video. It may have been deleted or moved.</string>
     <string name="shelf_missing_outside_body">This video is not among the photos the app may see.</string>

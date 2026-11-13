@@ -235,7 +235,7 @@ private fun TransportSamples() {
         onClick = {},
         fill = Theme.colors.highlight,
         size = Theme.sizes.transportPlay,
-        iconSize = Theme.sizes.iconLarge,
+        iconSize = Theme.sizes.iconPlay,
       )
       RoundButton(
         icon = Icons.Pause,

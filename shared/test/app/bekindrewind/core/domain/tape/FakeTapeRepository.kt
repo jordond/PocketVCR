@@ -82,12 +82,7 @@ class FakeTapeRepository(
   /** The time [markPlayed] stamps. */
   var now: Instant = start
 
-  override suspend fun markPlayed(id: TapeId) = change(id) { it.copy(lastPlayedAt = now, ejectedRewound = false) }
-
-  override suspend fun markEjected(
-    id: TapeId,
-    rewound: Boolean,
-  ) = change(id) { it.copy(ejectedRewound = rewound) }
+  override suspend fun markPlayed(id: TapeId) = change(id) { it.copy(lastPlayedAt = now) }
 
   private fun change(
     id: TapeId,

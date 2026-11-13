@@ -10,7 +10,6 @@ private fun tape(
   id: String,
   added: Long,
   played: Long? = null,
-  rewound: Boolean = true,
 ) = Tape(
   id = TapeId(id),
   name = null,
@@ -19,22 +18,14 @@ private fun tape(
   addedAt = Instant.fromEpochSeconds(added),
   sleeve = Sleeve.Magenta,
   lastPlayedAt = played?.let { Instant.fromEpochSeconds(it) },
-  ejectedRewound = rewound,
 )
 
 class ShelfStickerTest {
   @Test
-  fun stickerOn_unplayedTape_isNew() {
+  fun stickerOn_unplayedTapes_isTheNewest() {
     val tapes = listOf(tape("old", 1), tape("newer", 2))
 
-    assertEquals(TapeId("newer") to ShelfSticker.New, stickerOn(tapes, emptySet()))
-  }
-
-  @Test
-  fun stickerOn_lastPlayedNotRewound_isBeKindRewind() {
-    val tapes = listOf(tape("a", 1, played = 5), tape("b", 2, played = 9, rewound = false))
-
-    assertEquals(TapeId("b") to ShelfSticker.BeKindRewind, stickerOn(tapes, emptySet()))
+    assertEquals(TapeId("newer"), stickerOn(tapes, emptySet()))
   }
 
   @Test
@@ -43,22 +34,15 @@ class ShelfStickerTest {
   }
 
   @Test
-  fun stickerOn_newBeatsBeKindRewind() {
-    val tapes = listOf(tape("played", 1, played = 9, rewound = false), tape("fresh", 2))
+  fun stickerOn_newestUnplayedIsMissing_isTheNextUnplayed() {
+    val tapes = listOf(tape("old", 1), tape("newer", 2))
 
-    assertEquals(TapeId("fresh") to ShelfSticker.New, stickerOn(tapes, emptySet()))
+    assertEquals(TapeId("old"), stickerOn(tapes, setOf(TapeId("newer"))))
   }
 
   @Test
-  fun stickerOn_everythingRewound_isNone() {
+  fun stickerOn_everythingPlayed_isNone() {
     val tapes = listOf(tape("a", 1, played = 5), tape("b", 2, played = 9))
-
-    assertNull(stickerOn(tapes, emptySet()))
-  }
-
-  @Test
-  fun stickerOn_olderPlayNotRewound_isNone() {
-    val tapes = listOf(tape("a", 1, played = 5, rewound = false), tape("b", 2, played = 9))
 
     assertNull(stickerOn(tapes, emptySet()))
   }

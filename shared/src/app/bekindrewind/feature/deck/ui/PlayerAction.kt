@@ -24,6 +24,12 @@ internal sealed interface PlayerAction {
   /** A tap on the picture in fullscreen, which brings the controls back. */
   data object Touch : PlayerAction
 
+  /** The DISPLAY key, which keeps the on-screen display up or lets it hide. */
+  data object Display : PlayerAction
+
+  /** A tap on the television, which brings the on-screen display up for a moment. */
+  data object FlashDisplay : PlayerAction
+
   data class PictureControls(
     val open: Boolean,
   ) : PlayerAction

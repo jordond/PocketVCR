@@ -219,28 +219,15 @@ class RoomTapeRepositoryTest {
     }
 
   @Test
-  fun markPlayed_stampsTheTimeAndClearsRewound() =
+  fun markPlayed_stampsTheTime() =
     runTest {
       val tape = repository.add(VideoRef.File("1"), Length)
       assertNull(tape.lastPlayedAt)
-      assertTrue(tape.ejectedRewound)
 
       repository.markPlayed(tape.id)
 
       val played = repository.tape(tape.id).first()!!
       assertEquals(Start + 1.seconds, played.lastPlayedAt)
-      assertFalse(played.ejectedRewound)
-    }
-
-  @Test
-  fun markEjected_setsWhetherTheTapeWasRewound() =
-    runTest {
-      val tape = repository.add(VideoRef.File("1"), Length)
-      repository.markPlayed(tape.id)
-
-      repository.markEjected(tape.id, rewound = true)
-
-      assertTrue(repository.tape(tape.id).first()!!.ejectedRewound)
     }
 
   @Test
@@ -265,7 +252,7 @@ class RoomTapeRepositoryTest {
     }
 
   @Test
-  fun database_openedFromVersionOne_keepsItsTapesAtVersionTwo() =
+  fun database_openedFromVersionOne_keepsItsTapesAtVersionFour() =
     runTest {
       val file = File.createTempFile("tapes", ".db")
       val video = """{"type":"app.bekindrewind.core.domain.tape.VideoRef.File","path":"/old.mp4"}"""
@@ -306,7 +293,6 @@ class RoomTapeRepositoryTest {
       assertEquals("Old", tapes.single().name)
       assertNull(tapes.single().look)
       assertNull(tapes.single().lastPlayedAt)
-      assertTrue(tapes.single().ejectedRewound)
     }
 
   @Test
@@ -372,7 +358,7 @@ class RoomTapeRepositoryTest {
   }
 
   @Test
-  fun database_openedFromVersionTwo_keepsItsTapesAtVersionThree() =
+  fun database_openedFromVersionTwo_keepsItsTapesAtVersionFour() =
     runTest {
       val file = File.createTempFile("tapes", ".db")
       val video = """{"type":"app.bekindrewind.core.domain.tape.VideoRef.File","path":"/old.mp4"}"""
@@ -414,6 +400,50 @@ class RoomTapeRepositoryTest {
       assertEquals("Old", tapes.single().name)
       assertNull(tapes.single().recordedAt)
       assertEquals(Sleeve.stableFor(TapeId("old")), tapes.single().sleeve)
+    }
+
+  @Test
+  fun database_openedFromVersionThree_keepsItsTapesWithoutTheRewoundColumn() =
+    runTest {
+      val file = File.createTempFile("tapes", ".db")
+      val video = """{"type":"app.bekindrewind.core.domain.tape.VideoRef.File","path":"/old.mp4"}"""
+      val connection = BundledSQLiteDriver().open(file.absolutePath)
+      try {
+        connection.execSQL(
+          "CREATE TABLE IF NOT EXISTS `tape` (`id` TEXT NOT NULL, `name` TEXT, `video` TEXT NOT NULL, " +
+            "`durationMillis` INTEGER NOT NULL, `addedAt` INTEGER NOT NULL, `look` TEXT, `lastPlayedAt` INTEGER, " +
+            "`sleeve` TEXT, `recordedAt` INTEGER, `ejectedRewound` INTEGER NOT NULL DEFAULT 1, PRIMARY KEY(`id`))",
+        )
+        connection.execSQL("INSERT INTO tape VALUES ('old', 'Old', '$video', 1000, 5, NULL, 7, 'Magenta', NULL, 0)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
+        connection.execSQL(
+          "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '2e8cc7eeae5ff5c889a982b5ce6567b6')",
+        )
+        connection.execSQL("PRAGMA user_version = 3")
+      } finally {
+        connection.close()
+      }
+      val migrated =
+        Room
+          .databaseBuilder<TapeDatabase>(name = file.absolutePath)
+          .setDriver(BundledSQLiteDriver())
+          .build()
+
+      val tapes =
+        RoomTapeRepository(
+          migrated.tapes(),
+          access,
+          labels,
+          SteppingClock(),
+          FakeVideoIdentity(),
+          copies,
+        ).tapes.first()
+      migrated.close()
+      file.delete()
+
+      assertEquals(listOf(TapeId("old")), tapes.map { it.id })
+      assertEquals(Sleeve.Magenta, tapes.single().sleeve)
+      assertEquals(Instant.fromEpochMilliseconds(7), tapes.single().lastPlayedAt)
     }
 
   private fun entity(

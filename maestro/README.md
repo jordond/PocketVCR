@@ -64,8 +64,9 @@ The switch does not stop a playing tape, and it must not. So while a tape plays 
   about how long the tap takes. It is a gate only where the tap was on a still screen, as in
   `open-tape.yaml`. Everywhere else the gate is the transport key itself, which stays down while
   the deck is in its mode. Compose reports that as `selected` on iOS and as `checked` on Android,
-  so `press-key.yaml` has a branch for each. Stop never stays down: `stop.yaml` waits until the
-  key that was down has come up.
+  so `press-key.yaml` has a branch for each. Play and pause are one key, down in both
+  modes, so `play-pause.yaml` waits for the key's name instead: Pause while playing, Play while
+  paused. There is no stop key.
 - A screenshot either has the on-screen display for certain or waits until it has gone
   (`notVisible`). `02-player` has it, `03-search` and `04-picture` wait.
 - The tape counter is text (`0:00:25`), so a flow can wait for a position.
@@ -100,7 +101,7 @@ the screen's title. The name alone is also on the sleeve and on the player, wher
 A gate on text that was there before the step proves nothing. After "Stick it on" the new name is
 already in the label maker's field, so `smoke` first waits until the label maker has gone. After
 a change of sort order the menu already shows the order's name, so `smoke` asserts where the
-sleeves are (`rightOf`, `above`). A segment in picture controls is a tab, which reports the chosen
+sleeves are (`rightOf`, `above`). A segment in picture controls, or a position of the tape speed switch on the television, is a tab, which reports the chosen
 one as `selected` on both platforms. On Android the text is a child of the tab, so
 `assert-segment.yaml` has a branch for each.
 

@@ -9,6 +9,7 @@ import app.bekindrewind.core.domain.deck.DeckState
 import app.bekindrewind.core.domain.deck.DeckTimings
 import app.bekindrewind.core.domain.deck.Direction
 import app.bekindrewind.core.domain.deck.MechanismStep
+import app.bekindrewind.core.domain.deck.Settle
 import app.bekindrewind.core.domain.deck.Transport
 import app.bekindrewind.core.domain.look.VhsLook
 import app.bekindrewind.core.domain.tape.VideoRef
@@ -33,12 +34,15 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.onTimeout
 import kotlinx.coroutines.selects.select
-import kotlin.math.abs
 import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
 private const val EventBuffer = 32
+
+/** How far from an end of the tape the counter may be for a report that the picture search ran into it to be believed. */
+private val EdgeTolerance = 2.seconds
 
 /**
  * One coroutine owns the transport. It takes a button, a player event or a timer, one at a time,
@@ -57,7 +61,8 @@ internal class DefaultDeck(
   private val commands = Channel<Command>(Channel.UNLIMITED)
   private val playerEvents = Channel<TapePlayerEvent>(Channel.UNLIMITED)
   private var pausedAt: ComparableTimeMark? = null
-  private var wind: Wind? = null
+  private val settle = DeckSettle(mutableState, timeSource)
+  private val winder = DeckWinder(player, mutableState, timeSource, timings, ::become, ::emit)
 
   /** Only the newest look matters, so a slider that is dragged does not queue one change per step. */
   private val looks = MutableStateFlow<VhsLook?>(null)
@@ -150,11 +155,11 @@ internal class DefaultDeck(
     }.lastWins()
 
   private fun idleTimeout(): Duration? =
-    when {
-      transport.winding -> timings.windTick
-      transport == Transport.Paused -> pausedAt?.let(::untilPauseTimeout)
-      else -> null
-    }
+    listOfNotNull(
+      if (transport.winding) timings.windTick else null,
+      if (transport == Transport.Paused) pausedAt?.let(::untilPauseTimeout) else null,
+      settle.untilDue(),
+    ).minOrNull()
 
   private fun untilPauseTimeout(since: ComparableTimeMark): Duration =
     (timings.pauseTimeout - since.elapsedNow()).coerceAtLeast(Duration.ZERO)
@@ -171,12 +176,20 @@ internal class DefaultDeck(
             startPlay()
           }
           Transport.Paused -> {
-            resume()
+            if (atEnd()) rewindThenPlay() else resume()
           }
           Transport.Cue, Transport.Review -> {
             leaveSearch()
           }
-          Transport.FastForward, Transport.Rewind -> {
+          Transport.Rewind -> {
+            if (winder.after == AfterWind.AutoRewind) {
+              winder.after = AfterWind.Play
+            } else {
+              endWind(reachedEdge = false)
+              startPlay()
+            }
+          }
+          Transport.FastForward -> {
             endWind(reachedEdge = false)
             startPlay()
           }
@@ -218,10 +231,11 @@ internal class DefaultDeck(
   private suspend fun handle(event: TapePlayerEvent) {
     when (event) {
       is TapePlayerEvent.Ended -> {
-        if (transport == Transport.Playing || transport == Transport.Cue) tapeEnd()
+        if (transport == Transport.Playing || transport == Transport.Cue || transport == Transport.Paused) tapeEnd()
       }
       is TapePlayerEvent.ShuttleReachedEdge -> {
         when {
+          !atEdge(event.edge) -> Unit
           event.edge == TapeEdge.End && transport == Transport.Cue -> tapeEnd()
           event.edge == TapeEdge.Start && transport == Transport.Review -> tapeStart()
         }
@@ -237,16 +251,12 @@ internal class DefaultDeck(
   }
 
   private suspend fun tick() {
-    val winding = wind
+    settle.endIfDue()
     when {
-      winding != null -> {
-        if (winding.finished) {
-          endWind(reachedEdge = true)
-        } else {
-          mutableState.update { it.copy(counter = winding.position()) }
-        }
+      winder.winding -> {
+        if (winder.advance()) endWind(reachedEdge = true)
       }
-      transport == Transport.Paused -> {
+      transport == Transport.Paused && pausedAt?.let { it.elapsedNow() >= timings.pauseTimeout } == true -> {
         pausedAt = null
         become(Transport.Stopped)
         emit(DeckEvent.Stopped)
@@ -287,9 +297,13 @@ internal class DefaultDeck(
   }
 
   private suspend fun startPlay() {
-    if (atEnd()) return
+    if (atEnd()) {
+      rewindThenPlay()
+      return
+    }
     player.play()
     become(Transport.Playing)
+    settle.begin(Settle.LockIn, timings.playLockIn)
     emit(DeckEvent.PlayEngaged)
     delay(timings.playStart)
   }
@@ -306,15 +320,24 @@ internal class DefaultDeck(
     player.pause()
     pausedAt = timeSource.markNow()
     become(Transport.Paused)
-    if (leavingSearch) emit(DeckEvent.SearchEnded)
+    if (leavingSearch) {
+      settle.begin(Settle.Search, timings.searchSettle)
+      emit(DeckEvent.SearchEnded)
+    }
     emit(DeckEvent.Paused)
   }
 
   private suspend fun stopTape() {
+    val leavingSearch = transport.searching
     releaseTape()
     become(Transport.Stopped)
     emit(DeckEvent.Stopped)
-    delay(timings.stop)
+    if (leavingSearch) {
+      settle.hold(Settle.Search, timings.searchSettle)
+      delay((timings.stop - timings.searchSettle).coerceAtLeast(Duration.ZERO))
+    } else {
+      delay(timings.stop)
+    }
   }
 
   private suspend fun shuttle(direction: Direction) {
@@ -334,13 +357,13 @@ internal class DefaultDeck(
         emit(DeckEvent.FrameStepped)
       }
       Transport.Stopped -> {
-        startWind(direction)
+        winder.start(direction)
       }
       Transport.FastForward -> {
-        if (direction == Direction.Backward) startWind(direction)
+        if (direction == Direction.Backward) winder.start(direction)
       }
       Transport.Rewind -> {
-        if (direction == Direction.Forward) startWind(direction)
+        if (direction == Direction.Forward) winder.start(direction)
       }
       Transport.Empty, Transport.Loading, Transport.Ejecting -> {
         Unit
@@ -358,7 +381,7 @@ internal class DefaultDeck(
       )
     }
     emit(DeckEvent.SearchStarted(direction))
-    settle()
+    settle.hold(Settle.Search, timings.searchSettle)
   }
 
   private fun holdSearchAt(held: Boolean) {
@@ -372,66 +395,45 @@ internal class DefaultDeck(
     player.play()
     become(Transport.Playing)
     emit(DeckEvent.SearchEnded)
-    settle()
-  }
-
-  private suspend fun settle() {
-    mutableState.update { it.copy(settling = true) }
-    try {
-      delay(timings.searchSettle)
-    } finally {
-      mutableState.update { it.copy(settling = false) }
-    }
+    settle.hold(Settle.Search, timings.searchSettle)
   }
 
   private suspend fun tapeEnd() {
     player.pause()
-    mutableState.update { it.copy(transport = Transport.Stopped, counter = it.duration, searchRate = null) }
+    become(Transport.Stopped)
+    mutableState.update { it.copy(counter = it.duration) }
     emit(DeckEvent.TapeEnd)
     emit(DeckEvent.Stopped)
     delay(timings.stop)
-    if (settings().autoRewind) startWind(Direction.Backward)
+    if (settings().autoRewind) winder.start(Direction.Backward, AfterWind.AutoRewind)
+  }
+
+  private fun rewindThenPlay() {
+    player.pause()
+    pausedAt = null
+    become(Transport.Stopped)
+    mutableState.update { it.copy(counter = it.duration) }
+    winder.start(Direction.Backward, AfterWind.Play)
   }
 
   private suspend fun tapeStart() {
     player.pause()
-    mutableState.update { it.copy(transport = Transport.Stopped, counter = Duration.ZERO, searchRate = null) }
+    become(Transport.Stopped)
+    mutableState.update { it.copy(counter = Duration.ZERO) }
     emit(DeckEvent.TapeStart)
     emit(DeckEvent.Stopped)
     delay(timings.stop)
   }
 
-  private fun startWind(direction: Direction) {
-    val current = mutableState.value
-    val target = if (direction == Direction.Forward) current.duration else Duration.ZERO
-    if (current.counter == target) {
-      emit(if (direction == Direction.Forward) DeckEvent.TapeEnd else DeckEvent.TapeStart)
-      return
-    }
-    val share = abs((target - current.counter) / current.duration)
-    wind =
-      Wind(
-        from = current.counter,
-        to = target,
-        travel = (timings.fullWind * share).coerceAtLeast(timings.windTick),
-        started = timeSource.markNow(),
-      )
-    become(if (direction == Direction.Forward) Transport.FastForward else Transport.Rewind)
-    emit(DeckEvent.WindStarted(direction))
-  }
-
-  /** No video is decoded while winding, so the player is moved once, to where the tape stopped. */
   private suspend fun endWind(
     reachedEdge: Boolean,
     rests: Boolean = true,
   ) {
-    val winding = wind ?: return
-    val position = if (reachedEdge) winding.to else winding.position()
-    wind = null
-    player.seekTo(position)
-    mutableState.update { it.copy(transport = Transport.Stopped, counter = position) }
-    emit(DeckEvent.WindEnded)
-    if (reachedEdge) emit(if (position == Duration.ZERO) DeckEvent.TapeStart else DeckEvent.TapeEnd)
+    val playing = winder.end(reachedEdge) ?: return
+    if (playing) {
+      startPlay()
+      return
+    }
     if (!rests) return
     emit(DeckEvent.Stopped)
     delay(timings.stop)
@@ -450,6 +452,7 @@ internal class DefaultDeck(
       transport.winding -> endWind(reachedEdge = false, rests = false)
     }
     if (transport != Transport.Empty) {
+      winder.rewindForEject()
       become(Transport.Ejecting, DeckPhase(MechanismStep.Unthreading, timings.ejectUnthread))
       emit(DeckEvent.EjectStarted)
       delay(timings.ejectUnthread)
@@ -463,13 +466,22 @@ internal class DefaultDeck(
     command.alsoDone.forEach { it.complete(Unit) }
   }
 
+  private fun atEdge(edge: TapeEdge): Boolean {
+    val state = mutableState.value
+    val target = if (edge == TapeEdge.End) state.duration else Duration.ZERO
+    return (state.counter - target).absoluteValue <= EdgeTolerance
+  }
+
   private fun atEnd(): Boolean = mutableState.value.run { duration > Duration.ZERO && counter >= duration }
 
   private fun become(
     transport: Transport,
     phase: DeckPhase? = null,
   ) {
-    mutableState.update { it.copy(transport = transport, searchRate = null, phase = phase) }
+    settle.forget()
+    mutableState.update {
+      it.copy(transport = transport, searchRate = null, phase = phase, settle = null, settleLength = Duration.ZERO)
+    }
   }
 
   private fun enter(phase: DeckPhase) = mutableState.update { it.copy(phase = phase) }

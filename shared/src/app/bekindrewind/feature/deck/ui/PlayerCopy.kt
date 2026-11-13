@@ -12,14 +12,19 @@ import app.bekindrewind.resources.osd_fast_forward
 import app.bekindrewind.resources.osd_loading
 import app.bekindrewind.resources.osd_pause
 import app.bekindrewind.resources.osd_play
+import app.bekindrewind.resources.osd_rate_forward
+import app.bekindrewind.resources.osd_rate_reverse
 import app.bekindrewind.resources.osd_rewind
 import app.bekindrewind.resources.osd_stop
+import app.bekindrewind.resources.osd_wind_forward
+import app.bekindrewind.resources.osd_wind_reverse
 import app.bekindrewind.resources.picture_shape_4_3
 import app.bekindrewind.resources.picture_shape_original
 import app.bekindrewind.resources.picture_sound_mono
 import app.bekindrewind.resources.picture_sound_stereo
 import app.bekindrewind.ui.components.TransportButton
 import org.jetbrains.compose.resources.StringResource
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.time.Duration
 
@@ -59,26 +64,40 @@ internal val TapeSound.label: StringResource
       TapeSound.Mono -> Res.string.picture_sound_mono
     }
 
-/** The button that stays down while the deck is in this mode. Stop does not latch. */
+/** The key that stays down while the deck is in this mode. A stopped deck has none, because it has no stop key. */
 internal val Transport.activeButton: TransportButton?
   get() =
     when (this) {
-      Transport.Playing -> TransportButton.Play
-      Transport.Paused -> TransportButton.Pause
+      Transport.Playing, Transport.Paused -> TransportButton.PlayPause
       Transport.Cue, Transport.FastForward -> TransportButton.FastForward
       Transport.Review, Transport.Rewind -> TransportButton.Rewind
-      Transport.Empty, Transport.Loading, Transport.Stopped, Transport.Ejecting -> null
+      Transport.Stopped, Transport.Empty, Transport.Loading, Transport.Ejecting -> null
     }
+
+/** The reels blur whenever the tape runs fast, in picture search as well as in full-speed winding. */
+internal val Transport.blursReels: Boolean
+  get() = winding || searching
+
+/** What the blue screen says while the tape winds with no picture. */
+internal val Transport.windLabel: StringResource?
+  get() =
+    when (this) {
+      Transport.FastForward -> Res.string.osd_wind_forward
+      Transport.Rewind -> Res.string.osd_wind_reverse
+      else -> null
+    }
+
+/** The picture search speed as the display writes it, for example `▶▶ x3`. */
+internal fun searchRateLabel(rate: Float): Pair<StringResource, Int> =
+  (if (rate < 0f) Res.string.osd_rate_reverse else Res.string.osd_rate_forward) to abs(rate).roundToInt()
 
 internal val DeckButton.transportButton: TransportButton?
   get() =
     when (this) {
-      DeckButton.Play -> TransportButton.Play
-      DeckButton.Pause -> TransportButton.Pause
-      DeckButton.Stop -> TransportButton.Stop
+      DeckButton.Play, DeckButton.Pause -> TransportButton.PlayPause
       DeckButton.FastForward -> TransportButton.FastForward
       DeckButton.Rewind -> TransportButton.Rewind
-      DeckButton.Eject -> null
+      DeckButton.Stop, DeckButton.Eject -> null
     }
 
 /**

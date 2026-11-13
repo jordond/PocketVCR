@@ -28,11 +28,15 @@ private const val TwoHeadThickness = 0.10f
 private const val SearchDrift = 0.03f
 private const val SearchJitterLines = 2
 private const val PauseBarOffset = 0.3f
-private const val PauseJitterLines = 1
+private const val PauseJitterLines = 3
 private const val ScrambleBars = 4
 private const val ScrambleThickness = 0.16f
 private const val ScrambleJitterLines = 6
 private const val ScrambleRoll = 1.2f
+private const val LockInBars = 2
+private const val LockInThickness = 0.14f
+private const val LockInJitterLines = 4
+private const val LockInRoll = 1.6f
 
 private const val StreakLines = 2
 private const val MinStreak = 0.01f
@@ -93,6 +97,10 @@ data class NoiseBars(
         drift = ScrambleRoll,
       )
 
+    /** Play locking in: two bars of noise that roll down and off the picture. */
+    val LockIn =
+      NoiseBars(count = LockInBars, thickness = LockInThickness, jitterLines = LockInJitterLines, drift = LockInRoll)
+
     /** The bars of picture search at a signed [rate], or null at a rate that crosses no track. */
     fun search(rate: Float): NoiseBars? {
       val count = searchBarCount(rate)
@@ -152,7 +160,7 @@ private val NoiseBars.driftCycleMillis: Int
   get() = if (drift == 0f) MillisPerSecond else (MillisPerSecond / abs(drift)).roundToInt()
 
 /** High-contrast horizontal streaks with no colour, different in every field. */
-private fun DrawScope.drawNoiseBar(
+internal fun DrawScope.drawNoiseBar(
   top: Float,
   height: Float,
   seed: Int,

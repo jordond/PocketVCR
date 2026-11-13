@@ -34,7 +34,6 @@ internal fun Tape.toEntity(): TapeEntity =
     addedAt = addedAt.toEpochMilliseconds(),
     look = look?.toJson(),
     lastPlayedAt = lastPlayedAt?.toEpochMilliseconds(),
-    ejectedRewound = ejectedRewound,
     sleeve = sleeve.name,
     recordedAt = recordedAt?.toEpochMilliseconds(),
   )
@@ -57,7 +56,6 @@ internal fun TapeEntity.toTape(): Tape? {
     recordedAt = recordedAt?.let(Instant::fromEpochMilliseconds),
     look = look?.let(::decodeLook),
     lastPlayedAt = lastPlayedAt?.let(Instant::fromEpochMilliseconds),
-    ejectedRewound = ejectedRewound,
   )
 }
 

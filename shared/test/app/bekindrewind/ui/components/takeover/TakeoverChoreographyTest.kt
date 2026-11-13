@@ -3,7 +3,6 @@ package app.bekindrewind.ui.components.takeover
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import app.bekindrewind.ui.components.DeckSlotMetrics
 import app.bekindrewind.ui.theme.Motion
 import kotlin.math.cos
 import kotlin.test.Test
@@ -13,12 +12,8 @@ import kotlin.test.assertTrue
 
 private const val Tolerance = 0.01f
 
-private val Metrics =
-  DeckMetrics(
-    slot = DeckSlotMetrics(inset = 11f, gap = 8f, displayWidth = 70f, slotHeight = 38f),
-    defaultHeight = 60f,
-    defaultSideMargin = 20f,
-  )
+private val Metrics = DeckMetrics(defaultHeight = 60f, defaultSideMargin = 20f)
+private val SlotInDeck = Rect(11f, 11f, 271f, 49f)
 private val Container = Size(400f, 800f)
 private val DeckBounds = Rect(20f, 600f, 380f, 660f)
 private val Origin = Rect(40f, 100f, 140f, 220f)
@@ -29,7 +24,7 @@ private fun choreography(
   origin: Rect? = null,
   deckBounds: Rect? = DeckBounds,
 ) = TakeoverChoreography(
-  TakeoverGeometry.of(Container, Offset.Zero, deckBounds, origin, afterConversion, Metrics),
+  TakeoverGeometry.of(Container, Offset.Zero, deckBounds, origin, afterConversion, Metrics, SlotInDeck),
   reduced,
 )
 
@@ -216,7 +211,7 @@ class TakeoverChoreographyTest {
 
   @Test
   fun boundsInRoot_areConvertedToTheOverlaysOwnCoordinates() {
-    val geometry = TakeoverGeometry.of(Container, Offset(10f, 30f), DeckBounds, Origin, true, Metrics)
+    val geometry = TakeoverGeometry.of(Container, Offset(10f, 30f), DeckBounds, Origin, true, Metrics, SlotInDeck)
     assertEquals(DeckBounds.left - 10f, geometry.deck.left, Tolerance)
     assertEquals(DeckBounds.top - 30f, geometry.deck.top, Tolerance)
     assertEquals(Origin.top - 30f, geometry.origin?.top ?: 0f, Tolerance)

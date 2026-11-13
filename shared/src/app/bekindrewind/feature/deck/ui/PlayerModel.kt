@@ -11,6 +11,7 @@ import app.bekindrewind.core.domain.deck.DeckFeedback
 import app.bekindrewind.core.domain.deck.DeckPhase
 import app.bekindrewind.core.domain.deck.DeckSessionFactory
 import app.bekindrewind.core.domain.deck.MechanismStep
+import app.bekindrewind.core.domain.deck.Settle
 import app.bekindrewind.core.domain.deck.Transport
 import app.bekindrewind.core.domain.export.ExportSession
 import app.bekindrewind.core.domain.export.ExportState
@@ -34,6 +35,7 @@ import app.bekindrewind.core.platform.media.MediaError
 import app.bekindrewind.core.platform.media.ProbeOutcome
 import app.bekindrewind.core.platform.media.TapeCopies
 import app.bekindrewind.core.platform.media.TapePlayer
+import app.bekindrewind.core.platform.media.TapePlayerEvent
 import app.bekindrewind.core.platform.media.VideoProber
 import app.bekindrewind.ui.components.TransportButton
 import app.bekindrewind.ui.components.takeover.TakeoverStage
@@ -84,7 +86,9 @@ internal class PlayerModel(
   private val copies: TapeCopies,
   private val downloads: VideoDownloads,
   private val timeSource: TimeSource.WithComparableMarks,
-) : UiStateViewModel<PlayerModel.State, PlayerModel.Event>(State(look = settings.settings.value.defaultLook())) {
+) : UiStateViewModel<PlayerModel.State, PlayerModel.Event>(
+    State(look = settings.settings.value.defaultLook(), osdAlways = settings.settings.value.osdAlwaysOn),
+  ) {
   private val session = sessions.open(viewModelScope)
   private val deck = session.deck
   private var video: VideoRef? = null
@@ -98,12 +102,12 @@ internal class PlayerModel(
   private var markedPlayed = false
   private val looks = LookSaver(viewModelScope, appScope, repository)
   private var loadJob: Job? = null
-  private var counterOnTape = Duration.ZERO
   private var markedStage: TakeoverStage? = null
   private var markedStep: MechanismStep? = null
   private var osdTimer: Job? = null
   private var controlsTimer: Job? = null
   private var trackingTimer: Job? = null
+  private var speedTimer: Job? = null
   private var backgroundTimer: Job? = null
   private var hold: SearchHold? = null
   private var leaving = false
@@ -124,7 +128,6 @@ internal class PlayerModel(
       state.copy(export = export as? ExportState.Running)
     }
     deck.state.mergeState { state, deck ->
-      if (deck.transport != Transport.Empty) counterOnTape = deck.counter
       state
         .copy(
           transport = deck.transport,
@@ -133,9 +136,17 @@ internal class PlayerModel(
           phase = deck.phase,
           pending = deck.pending,
           searchRate = deck.searchRate,
-          settling = deck.settling,
-          rewindReminder = deck.restsAtTheEnd && !settings.settings.value.autoRewind,
+          settle = deck.settle,
+          settleLength = deck.settleLength,
+          settleStartedAt = if (deck.settle == state.settle) state.settleStartedAt else timeSource.markNow(),
+          frameShown = state.frameShown || deck.transport.showsPicture,
         ).withTakeover(deck.phase)
+    }
+    settings.settings.mergeState { state, current -> state.copy(osdAlways = current.osdAlwaysOn) }
+    viewModelScope.launch {
+      picture.events.collect { event ->
+        if (event is TapePlayerEvent.FirstFrameShown) updateState { it.copy(frameShown = true) }
+      }
     }
     viewModelScope.launch {
       deck.state
@@ -194,13 +205,12 @@ internal class PlayerModel(
     }
   }
 
+  /** The one play and pause key pauses a playing deck and plays from every other mode. */
   fun press(button: TransportButton) {
     showControls()
     feedback.onPress()
     when (button) {
-      TransportButton.Play -> deck.play()
-      TransportButton.Pause -> deck.pause()
-      TransportButton.Stop -> deck.stop()
+      TransportButton.PlayPause -> if (deck.state.value.transport == Transport.Playing) deck.pause() else deck.play()
       TransportButton.FastForward -> deck.fastForward()
       TransportButton.Rewind -> deck.rewind()
     }
@@ -250,9 +260,9 @@ internal class PlayerModel(
     changeLook { it.copy(wear = wear.coerceIn(0f, 1f)) }
   }
 
-  /** The on-screen display names the tape speed, so it comes back to show the new one. */
+  /** The new speed shows alone in the corner of the picture for a moment, without the rest of the display. */
   fun setTapeSpeed(speed: TapeSpeed) {
-    if (changeLook { it.copy(tapeSpeed = speed) }) showOsd(deck.state.value.transport)
+    if (changeLook { it.copy(tapeSpeed = speed) }) flashSpeed()
   }
 
   /**
@@ -285,7 +295,27 @@ internal class PlayerModel(
 
   /** Back to the look settings give a new tape. The seed stays, so the tape keeps its own noise. */
   fun resetLook() {
+    val speed = state.value.look.tapeSpeed
     changeLook { settings.settings.value.defaultLook(seed = it.seed) }
+    if (state.value.look.tapeSpeed != speed) flashSpeed()
+  }
+
+  /** The DISPLAY key: the on-screen display stays up, or hides again after a few seconds. */
+  fun toggleDisplay() {
+    val on = !state.value.osdAlways
+    appScope.launch { settings.update { it.copy(osdAlwaysOn = on) } }
+    flashOsd()
+  }
+
+  /** A tap on the television brings the on-screen display up for its usual time. */
+  fun flashOsd() {
+    showOsd(deck.state.value.transport)
+  }
+
+  /** A tap on the picture in fullscreen brings the controls and the display back. */
+  fun touch() {
+    showControls()
+    flashOsd()
   }
 
   fun fullscreen(on: Boolean) {
@@ -368,7 +398,7 @@ internal class PlayerModel(
     feedback.resume()
   }
 
-  /** An eject asked for during the load waits for it and the deck does not play meanwhile. Rewound is the counter as the tape came out. The player closes without quiet, so the eject clip plays out. */
+  /** An eject asked for during the load waits for it and the deck does not play meanwhile. The player closes without quiet, so the eject clip plays out. */
   fun eject() {
     if (leaving) return
     leaving = true
@@ -377,10 +407,6 @@ internal class PlayerModel(
     if (entry == PlayerEntry.NewTape && state.value.failed && !deckTookTape) dropTape()
     viewModelScope.launch {
       deck.eject()
-      tapeId?.let { id ->
-        val rewound = counterOnTape == Duration.ZERO
-        appScope.launch { repository.markEjected(id, rewound) }
-      }
       close(quiet = false)
       emit(Event.Ejected)
     }
@@ -494,11 +520,21 @@ internal class PlayerModel(
     showOsd(transport)
   }
 
-  /** The text shows on every change of mode and clears, except while the counter races. */
+  private fun flashSpeed() {
+    speedTimer?.cancel()
+    updateState { it.copy(speedShown = true) }
+    speedTimer =
+      viewModelScope.launch {
+        delay(SpeedHold)
+        updateState { it.copy(speedShown = false) }
+      }
+  }
+
+  /** The text shows on every change of mode and clears, except while the counter races or a search runs. */
   private fun showOsd(transport: Transport) {
     osdTimer?.cancel()
     updateState { it.copy(osdVisible = transport != Transport.Empty) }
-    if (transport == Transport.Empty || transport.winding) return
+    if (transport == Transport.Empty || transport.winding || transport.searching) return
     osdTimer =
       viewModelScope.launch {
         delay(OsdHold)
@@ -540,17 +576,27 @@ internal class PlayerModel(
     val pictureControls: Boolean = false,
     /** The on-screen display shows the tracking control and not the transport. */
     val trackingShown: Boolean = false,
+    /** The tape speed shows alone in the corner, after it was changed. */
+    val speedShown: Boolean = false,
     val osdVisible: Boolean = false,
+    /** The DISPLAY key is on, so the on-screen display does not hide. */
+    val osdAlways: Boolean = false,
+    /** The deck has shown a picture, so a stopped tape can show its frame and not a black one. */
+    val frameShown: Boolean = false,
     val pending: DeckButton? = null,
     /** The signed picture search speed, or null outside picture search. */
     val searchRate: Float? = null,
-    val settling: Boolean = false,
+    /** Why the servo is re-locking, so the picture is scrambled. */
+    val settle: Settle? = null,
+    /** How long [settle] lasts. */
+    val settleLength: Duration = Duration.ZERO,
+    /** When [settle] began, which the picture's lock-in and bounce count from (conventions 8). */
+    val settleStartedAt: ComparableTimeMark? = null,
     val failed: Boolean = false,
     /** Why the tape could not be loaded, when that is known. */
     val failure: MediaError? = null,
     /** What the takeover is waiting for before the deck can take the tape, or null when it waits for nothing. */
     val wait: PlayerWait? = null,
-    val rewindReminder: Boolean = false,
     /** The width of the video over its height. */
     val pictureAspect: Float = TelevisionAspect,
     val fullscreen: Boolean = false,
@@ -565,6 +611,9 @@ internal class PlayerModel(
     /** The width of the picture as it is shown over its height: a cropped picture is the television's shape. */
     val shownAspect: Float
       get() = if (look.shape == PictureShape.FourByThree) TelevisionAspect else pictureAspect
+
+    val osdShown: Boolean
+      get() = osdVisible || (osdAlways && transport != Transport.Empty)
   }
 
   private sealed interface Played {
@@ -593,6 +642,7 @@ internal class PlayerModel(
     val OsdHold = 4.seconds
     val ControlsHold = 3.seconds
     val TrackingHold = 2.seconds
+    val SpeedHold = 2.seconds
     const val TrackingCentre = 0.05f
     val SaveDelay = 500.milliseconds
     val BackgroundGrace = 700.milliseconds

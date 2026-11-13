@@ -240,7 +240,7 @@ class DefaultDeckPhasesTest {
     }
 
   @Test
-  fun eject_whileWinding_takes1350AndKeepsTheCounterThroughIt() =
+  fun eject_whileWinding_rewindsFirstThenTakes1350() =
     runTest {
       val rig = loaded()
       rig.deck.fastForward()
@@ -248,14 +248,14 @@ class DefaultDeckPhasesTest {
       val counter = rig.deck.state.value.counter
       val began = currentTime.milliseconds
       val ejecting = async { rig.deck.eject() }
-      rig.advance(EjectTotal - 1.milliseconds)
+      rig.advance(Timings.ejectRewind + EjectTotal - 1.milliseconds)
 
       assertEquals(Transport.Ejecting, rig.deck.state.value.transport)
       assertEquals(true, counter > Duration.ZERO)
-      assertEquals(true, rig.deck.state.value.counter >= counter)
+      assertEquals(Duration.ZERO, rig.deck.state.value.counter)
       rig.advance(1.milliseconds)
       ejecting.await()
-      assertEquals(began + EjectTotal, rig.stamps[DeckEvent.Ejected])
+      assertEquals(began + Timings.ejectRewind + EjectTotal, rig.stamps[DeckEvent.Ejected])
     }
 
   @Test

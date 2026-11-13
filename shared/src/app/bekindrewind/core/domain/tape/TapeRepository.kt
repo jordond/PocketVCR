@@ -40,13 +40,8 @@ interface TapeRepository {
     look: VhsLook,
   )
 
-  /** Stamps the tape as played now, and not rewound. */
+  /** Stamps the tape as played now. */
   suspend fun markPlayed(id: TapeId)
-
-  suspend fun markEjected(
-    id: TapeId,
-    rewound: Boolean,
-  )
 
   suspend fun remove(id: TapeId)
 

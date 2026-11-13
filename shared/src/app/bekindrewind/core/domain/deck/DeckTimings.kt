@@ -18,6 +18,8 @@ data class DeckTimings(
   val playStart: Duration = 800.milliseconds,
   val resume: Duration = 300.milliseconds,
   val searchSettle: Duration = 400.milliseconds,
+  /** The picture stays unsteady for this long after play starts. */
+  val playLockIn: Duration = 1000.milliseconds,
   val stop: Duration = 1200.milliseconds,
   val ejectUnthread: Duration = 750.milliseconds,
   val ejectUnseat: Duration = 600.milliseconds,
@@ -25,6 +27,8 @@ data class DeckTimings(
   val pauseTimeout: Duration = 5.minutes,
   /** Winding the whole tape from one end to the other, whatever the video's length. */
   val fullWind: Duration = 6.seconds,
+  /** The most the tape is given to rewind to the start as the cassette is ejected. */
+  val ejectRewind: Duration = 1.seconds,
   val windTick: Duration = 50.milliseconds,
   val counterTick: Duration = 100.milliseconds,
   val searchRate: Float = 3f,

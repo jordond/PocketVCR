@@ -210,6 +210,8 @@ class DefaultDeckTest : DefaultDeckTestBase() {
       rig.deck.rewind()
       settle()
 
+      rig.player.moveTo(Duration.ZERO)
+      runCurrent()
       rig.player.emit(TapePlayerEvent.ShuttleReachedEdge(TapeEdge.Start, Duration.ZERO))
       settle()
 
@@ -281,19 +283,6 @@ class DefaultDeckTest : DefaultDeckTestBase() {
       assertEquals(Transport.Stopped, rig.transport)
       assertTrue(counter > Duration.ZERO && counter < TapeLength, "counter was $counter")
       assertEquals(listOf(counter), rig.player.seeks)
-    }
-
-  @Test
-  fun play_atTheEndOfTheTape_doesNothing() =
-    runTest {
-      val rig = loaded()
-      rig.deck.fastForward()
-      settle(Timings.fullWind * 2)
-
-      rig.deck.play()
-      settle()
-
-      assertEquals(Transport.Stopped, rig.transport)
     }
 
   @Test

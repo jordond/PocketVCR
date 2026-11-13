@@ -64,6 +64,14 @@ enum class MechanismStep {
   Unseating,
 }
 
+enum class Settle {
+  /** The servo re-locks on the way into or out of picture search. */
+  Search,
+
+  /** The servo locks onto the tape as play starts. */
+  LockIn,
+}
+
 /** The mechanism step the deck is in and how long it lasts, so progress is elapsed over [length]. */
 @Immutable
 data class DeckPhase(
@@ -79,13 +87,18 @@ data class DeckState(
   val duration: Duration = Duration.ZERO,
   /** The signed picture search speed, or null outside picture search. */
   val searchRate: Float? = null,
-  /** The servo is re-locking on the way into or out of picture search, and the picture is scrambled. */
-  val settling: Boolean = false,
+  /** What the servo is re-locking after, which scrambles the picture, or null when it is not. */
+  val settle: Settle? = null,
+  /** How long the current [settle] lasts, so the picture's motion takes its length from the deck. */
+  val settleLength: Duration = Duration.ZERO,
   /** The button the deck has not acted on yet, because it is busy with a transition. */
   val pending: DeckButton? = null,
   /** The step of loading or ejecting, or null at any other time. */
   val phase: DeckPhase? = null,
 ) {
+  val settling: Boolean
+    get() = settle != null
+
   /** How much of the tape has been played, from 0 to 1. The reels follow this. */
   val played: Float
     get() = if (duration > Duration.ZERO) (counter / duration).toFloat().coerceIn(0f, 1f) else 0f

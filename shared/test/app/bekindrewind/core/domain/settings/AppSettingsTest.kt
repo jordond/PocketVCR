@@ -75,8 +75,24 @@ class AppSettingsTest {
   }
 
   @Test
+  fun osdAlwaysOn_missingFromStoredJson_readsFalse() {
+    val settings = Json.decodeFromString(AppSettings.serializer(), """{"autoPlay":true}""")
+
+    assertEquals(false, settings.osdAlwaysOn)
+  }
+
+  @Test
   fun json_roundTrips() {
-    val settings = AppSettings(autoRewind = false, tapeSpeed = TapeSpeed.EP, wear = 0.25f, tvGlass = false)
+    val settings =
+      AppSettings(
+        autoRewind = false,
+        tapeSpeed = TapeSpeed.EP,
+        wear = 0.25f,
+        tvGlass = false,
+        introSeen = true,
+        deckSounds = false,
+        osdAlwaysOn = true,
+      )
 
     val read = Json.decodeFromString(AppSettings.serializer(), Json.encodeToString(AppSettings.serializer(), settings))
 

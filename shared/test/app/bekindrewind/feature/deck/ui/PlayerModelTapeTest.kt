@@ -86,32 +86,6 @@ class PlayerModelTapeTest : PlayerModelTestBase() {
     }
 
   @Test
-  fun eject_atCounterZero_marksTheTapeRewound() =
-    test {
-      val model = model()
-      become(Transport.Playing)
-
-      model.eject()
-      runCurrent()
-
-      assertTrue(stored.ejectedRewound)
-    }
-
-  @Test
-  fun eject_midTape_marksItNotRewound() =
-    test {
-      val model = model()
-      become(Transport.Playing)
-      deck.update { it.copy(counter = 90.seconds) }
-      runCurrent()
-
-      model.eject()
-      runCurrent()
-
-      assertFalse(stored.ejectedRewound)
-    }
-
-  @Test
   fun insert_tapeThatIsGone_leavesThePlayer() =
     test {
       val model = newModel()

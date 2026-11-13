@@ -1,13 +1,19 @@
 package app.bekindrewind.feature.deck.domain
 
+import app.bekindrewind.core.domain.deck.DeckState
 import app.bekindrewind.core.domain.deck.Direction
+import app.bekindrewind.core.domain.deck.Settle
 import app.bekindrewind.core.domain.look.VhsLook
 import app.bekindrewind.core.domain.tape.VideoRef
 import app.bekindrewind.core.platform.media.MediaError
 import app.bekindrewind.core.platform.media.TapePlayerEvent
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
+import kotlin.time.TimeSource
 
 internal val Direction.sign: Float
   get() = if (this == Direction.Forward) 1f else -1f
@@ -110,4 +116,53 @@ internal fun List<Command>.lastWins(): List<Command> {
   }
   if (chosen is Command.Eject) return listOf(chosen)
   return listOf(chosen) + drop(indexOf(chosen) + 1).filter { it.modifiesSearch }
+}
+
+/**
+ * The servo re-locking after play starts or picture search changes. A settle that does not hold the
+ * deck is timed by the run loop, which asks when the next one is due.
+ */
+internal class DeckSettle(
+  private val state: MutableStateFlow<DeckState>,
+  private val timeSource: TimeSource.WithComparableMarks,
+) {
+  private var until: ComparableTimeMark? = null
+
+  fun untilDue(): Duration? = until?.let { (-it.elapsedNow()).coerceAtLeast(Duration.ZERO) }
+
+  fun begin(
+    kind: Settle,
+    length: Duration,
+  ) {
+    until = timeSource.markNow() + length
+    state.update { it.copy(settle = kind, settleLength = length) }
+  }
+
+  fun endIfDue() {
+    if (until?.let { it.elapsedNow() >= Duration.ZERO } == true) end()
+  }
+
+  /** The settle holds the deck for its whole [length]. */
+  suspend fun hold(
+    kind: Settle,
+    length: Duration,
+  ) {
+    until = null
+    state.update { it.copy(settle = kind, settleLength = length) }
+    try {
+      delay(length)
+    } finally {
+      end()
+    }
+  }
+
+  fun end() {
+    until = null
+    state.update { it.copy(settle = null, settleLength = Duration.ZERO) }
+  }
+
+  /** The transport changed, which takes the settle with it. */
+  fun forget() {
+    until = null
+  }
 }

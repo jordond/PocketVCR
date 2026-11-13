@@ -20,17 +20,20 @@ tags:
 # the key, which would be about when the sheet has opened, so the flow waits for it to go and the
 # shot is the same every run.
 - runFlow:
-    file: ../subflows/press-key.yaml
+    file: ../subflows/play-pause.yaml
     env:
-      KEY: transport_pause
+      SHOWS: Play
 - extendedWaitUntil:
     notVisible: "PAUSE, .*"
     timeout: 10000
+- scrollUntilVisible:
+    element: Picture controls
+- waitForAnimationToEnd
 - tapOn: Picture controls
 - runFlow:
     file: ../subflows/settle.yaml
     env:
-      SETTLED: Tracking
+      SETTLED: Picture shape
 - takeScreenshot: 04-picture
 - runFlow: ../subflows/dismiss-sheet.yaml
 

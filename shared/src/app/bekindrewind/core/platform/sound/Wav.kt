@@ -1,6 +1,7 @@
 package app.bekindrewind.core.platform.sound
 
 import kotlin.jvm.JvmInline
+import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -15,6 +16,15 @@ class PcmClip(
   val samples: ShortArray,
   val sampleRate: SampleRate,
 )
+
+/** A copy with every sample multiplied by [gain], clipped to 16 bits. */
+fun PcmClip.scaled(gain: Float): PcmClip =
+  PcmClip(
+    ShortArray(samples.size) {
+      (samples[it] * gain).roundToInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
+    },
+    sampleRate,
+  )
 
 enum class WavRejection {
   NotWav,

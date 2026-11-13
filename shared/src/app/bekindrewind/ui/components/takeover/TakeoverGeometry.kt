@@ -4,8 +4,6 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import app.bekindrewind.ui.components.DeckSlotMetrics
-import app.bekindrewind.ui.components.slotIn
 
 private const val CassetteWidthFraction = 0.72f
 private const val CassetteAspect = 103f / 187f
@@ -14,10 +12,9 @@ private const val SlotFill = 0.9f
 private const val DefaultDeckCenterYFraction = 0.72f
 private const val MinimumOriginScale = 0.1f
 
-/** The measurements of the deck that the overlay needs, in pixels. */
+/** The measurements of a deck that the overlay draws before the host has said where the real one is, in pixels. */
 @Immutable
 internal data class DeckMetrics(
-  val slot: DeckSlotMetrics,
   val defaultHeight: Float,
   val defaultSideMargin: Float,
 )
@@ -44,6 +41,8 @@ internal data class TakeoverGeometry(
     /**
      * Converts the bounds the host reports in root coordinates into the overlay's own, which start
      * at [rootOffset]. Without [deckBounds] a deck is centred near the bottom of the screen.
+     * [slotInDeck] is the slot as the deck measured it, inside the deck's own bounds. Until the deck
+     * has been laid out the whole deck stands in for it.
      */
     fun of(
       container: Size,
@@ -52,6 +51,7 @@ internal data class TakeoverGeometry(
       origin: Rect?,
       afterConversion: Boolean,
       metrics: DeckMetrics,
+      slotInDeck: Rect?,
     ): TakeoverGeometry {
       val deck =
         deckBounds?.translate(-rootOffset)
@@ -63,7 +63,7 @@ internal data class TakeoverGeometry(
       return TakeoverGeometry(
         container,
         deck,
-        metrics.slot.slotIn(deck),
+        slotInDeck?.translate(deck.topLeft) ?: deck,
         origin?.translate(-rootOffset),
         afterConversion,
       )

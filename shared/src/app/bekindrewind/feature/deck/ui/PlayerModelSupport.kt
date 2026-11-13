@@ -2,7 +2,6 @@ package app.bekindrewind.feature.deck.ui
 
 import app.bekindrewind.core.domain.deck.Deck
 import app.bekindrewind.core.domain.deck.DeckFeedback
-import app.bekindrewind.core.domain.deck.DeckState
 import app.bekindrewind.core.domain.deck.Transport
 import app.bekindrewind.core.domain.look.VhsLook
 import app.bekindrewind.core.domain.tape.TapeId
@@ -13,21 +12,17 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.time.Duration
 
 internal val TransportButton.search: Transport?
   get() =
     when (this) {
       TransportButton.FastForward -> Transport.Cue
       TransportButton.Rewind -> Transport.Review
-      TransportButton.Play, TransportButton.Pause, TransportButton.Stop -> null
+      TransportButton.PlayPause -> null
     }
 
 internal val VideoInfo.aspectRatio: Float?
   get() = displaySize.takeIf { it.width > 0 && it.height > 0 }?.let { it.width.toFloat() / it.height }
-
-internal val DeckState.restsAtTheEnd: Boolean
-  get() = transport == Transport.Stopped && duration > Duration.ZERO && counter >= duration
 
 /** A held rewind or fast forward, and whether the hold is what began the search. */
 internal class SearchHold(

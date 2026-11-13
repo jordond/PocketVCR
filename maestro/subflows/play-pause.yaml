@@ -1,0 +1,12 @@
+appId: app.bekindrewind
+---
+# Presses the play and pause key and waits until it reads SHOWS. Play and pause are one key
+#, which stays down in both modes, so its being down is no gate: what changes is its
+# name, Pause while the tape plays and Play while it is paused.
+- tapOn:
+    id: transport_play
+- extendedWaitUntil:
+    visible:
+      id: transport_play
+      text: ${SHOWS}
+    timeout: 10000

@@ -26,6 +26,8 @@ data class AppSettings(
   val vibration: Boolean = true,
   val deckSounds: Boolean = true,
   val introSeen: Boolean = false,
+  /** The DISPLAY key: the player's on-screen display stays up and does not hide after a few seconds. */
+  val osdAlwaysOn: Boolean = false,
 ) {
   val deck: DeckSettings
     get() = DeckSettings(autoPlay = autoPlay, autoRewind = autoRewind)

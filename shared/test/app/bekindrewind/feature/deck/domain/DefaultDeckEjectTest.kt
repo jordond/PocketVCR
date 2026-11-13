@@ -11,6 +11,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
@@ -43,6 +44,22 @@ class DefaultDeckEjectTest : DefaultDeckTestBase() {
 
   @Test
   fun eject_fromReview_takes1350() = runTest { ejectTakes1350From { it.deck.rewind() } }
+
+  @Test
+  fun eject_midTape_rewindsFirstWithoutATapeStartClunk() =
+    runTest {
+      val rig = loaded(DeckSettings(autoPlay = true))
+      settle()
+      rig.player.moveTo(TapeLength / 2)
+      settle()
+
+      val ejecting = async { rig.deck.eject() }
+      settle(Timings.ejectRewind + Timings.ejectUnthread + Timings.ejectUnseat)
+      ejecting.await()
+
+      assertContains(rig.events, DeckEvent.WindEnded)
+      assertFalse(DeckEvent.TapeStart in rig.events)
+    }
 
   @Test
   fun eject_queuedBehindTheLoad_doesNotStartPlay() =

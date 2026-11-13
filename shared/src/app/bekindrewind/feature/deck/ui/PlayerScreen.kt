@@ -22,6 +22,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import app.bekindrewind.core.domain.deck.DeckButton
 import app.bekindrewind.core.domain.deck.DeckPhase
+import app.bekindrewind.core.domain.deck.Settle
 import app.bekindrewind.core.domain.deck.Transport
 import app.bekindrewind.core.domain.look.PictureShape
 import app.bekindrewind.core.domain.look.TapeSound
@@ -43,15 +44,18 @@ import app.bekindrewind.feature.deck.ui.components.PortraitPlayer
 import app.bekindrewind.feature.deck.ui.components.Tube
 import app.bekindrewind.feature.deck.ui.components.WaitPanel
 import app.bekindrewind.feature.deck.ui.components.pictureNoise
+import app.bekindrewind.feature.deck.ui.components.rememberDeckKeys
 import app.bekindrewind.feature.deck.ui.components.rememberFlap
 import app.bekindrewind.resources.Res
 import app.bekindrewind.resources.action_eject
 import app.bekindrewind.resources.deck_readout_empty
+import app.bekindrewind.resources.deck_status
 import app.bekindrewind.resources.player_error_no_space
 import app.bekindrewind.resources.player_error_retry
 import app.bekindrewind.resources.player_error_title
 import app.bekindrewind.resources.player_untitled
 import app.bekindrewind.ui.components.date
+import app.bekindrewind.ui.components.osd
 import app.bekindrewind.ui.components.takeover.TakeoverStage
 import app.bekindrewind.ui.components.takeover.TakeoverTape
 import app.bekindrewind.ui.components.takeover.TapeTakeover
@@ -72,6 +76,7 @@ import dev.stateholder.extensions.collectAsState
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
 
 private val NoProgress = { 0f }
@@ -130,7 +135,9 @@ internal fun PlayerScreen(
         is PlayerAction.Press -> model.press(action.button)
         is PlayerAction.Hold -> model.hold(action.button, action.held)
         is PlayerAction.Fullscreen -> model.fullscreen(action.on)
-        PlayerAction.Touch -> model.showControls()
+        PlayerAction.Touch -> model.touch()
+        PlayerAction.Display -> model.toggleDisplay()
+        PlayerAction.FlashDisplay -> model.flashOsd()
         is PlayerAction.PictureControls -> model.pictureControls(action.open)
         is PlayerAction.SetWear -> model.setWear(action.wear)
         is PlayerAction.SetTapeSpeed -> model.setTapeSpeed(action.speed)
@@ -163,14 +170,18 @@ internal fun PlayerScreen(
     shape = state.look.shape,
     sound = state.look.sound,
     pictureControls = state.pictureControls,
-    osdVisible = state.osdVisible,
+    osdVisible = state.osdShown,
+    displayAlways = state.osdAlways,
+    speedShown = state.speedShown,
+    frameShown = state.frameShown,
     pending = state.pending,
     searchRate = state.searchRate,
-    settling = state.settling,
+    settle = state.settle,
+    settleLength = state.settleLength,
+    settleStartedAt = state.settleStartedAt,
     failed = state.failed,
     failure = state.failure,
     wait = state.wait,
-    rewindReminder = state.rewindReminder,
     pictureAspect = state.shownAspect,
     fullscreen = state.fullscreen,
     controlsVisible = state.controlsVisible,
@@ -212,13 +223,17 @@ internal fun PlayerScreen(
   sound: TapeSound,
   pictureControls: Boolean,
   osdVisible: Boolean,
+  displayAlways: Boolean,
+  speedShown: Boolean,
+  frameShown: Boolean,
   pending: DeckButton?,
   searchRate: Float?,
-  settling: Boolean,
+  settle: Settle?,
+  settleLength: Duration,
+  settleStartedAt: ComparableTimeMark?,
   failed: Boolean,
   failure: MediaError?,
   wait: PlayerWait?,
-  rewindReminder: Boolean,
   pictureAspect: Float,
   fullscreen: Boolean,
   controlsVisible: Boolean,
@@ -247,8 +262,17 @@ internal fun PlayerScreen(
       readout = readout,
       tapeSpeed = tapeSpeed,
       osdVisible = osdVisible,
-      tracking = tracking.takeIf { trackingShown },
-      noise = pictureNoise(transport, searchRate, settling),
+      displayAlways = displayAlways,
+      speedShown = speedShown,
+      frameShown = frameShown,
+      searchRate = searchRate,
+      settle = settle,
+      settleLength = settleLength,
+      settleStartedAt = settleStartedAt,
+      tracking = tracking,
+      trackingShown = trackingShown,
+      wear = wear,
+      noise = pictureNoise(transport, searchRate, settle),
     )
   val panel =
     Panel(
@@ -256,9 +280,12 @@ internal fun PlayerScreen(
       sleeve = sleeve,
       readout = readout,
       deckReadout = phase?.step?.readout?.let { stringResource(it) } ?: readout,
+      deckStatus =
+        transport.osd?.let {
+          stringResource(Res.string.deck_status, stringResource(it), stringResource(tapeSpeed.osd))
+        },
       transport = transport,
       pending = pending,
-      rewindReminder = rewindReminder,
       loaded = loaded,
       exportFraction = exportFraction,
       flap = rememberFlap(transport, phase),
@@ -288,6 +315,8 @@ internal fun PlayerScreen(
         reducedMotion = reducedMotion,
         onSkip = dispatcher.rememberRelay(PlayerAction.SkipTakeover),
         afterConversion = afterConversion,
+        deckStatus = panel.deckStatus,
+        deckKeys = rememberDeckKeys(panel, dispatcher),
       )
     }
     if (wait != null) WaitPanel(wait, dispatcher, Modifier.align(Alignment.BottomCenter))
@@ -295,10 +324,7 @@ internal fun PlayerScreen(
 
   PictureControlsSheet(
     visible = pictureControls,
-    wear = wear,
-    tapeSpeed = tapeSpeed,
     tvGlass = tvGlass,
-    tracking = tracking,
     shape = shape,
     sound = sound,
     dispatcher = dispatcher,

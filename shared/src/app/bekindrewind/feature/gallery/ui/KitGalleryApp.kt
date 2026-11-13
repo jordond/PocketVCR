@@ -24,8 +24,6 @@ import app.bekindrewind.resources.gallery_cassette_label
 import app.bekindrewind.resources.gallery_player_title
 import app.bekindrewind.resources.gallery_section_sleeves
 import app.bekindrewind.resources.gallery_section_transport_bar
-import app.bekindrewind.resources.gallery_section_transport_compact
-import app.bekindrewind.resources.gallery_section_transport_floating
 import app.bekindrewind.resources.gallery_shelf_title
 import app.bekindrewind.resources.gallery_sleeve_actions
 import app.bekindrewind.resources.gallery_sleeve_dated_duration
@@ -46,7 +44,6 @@ import app.bekindrewind.resources.gallery_transport_held
 import app.bekindrewind.resources.gallery_transport_pending
 import app.bekindrewind.ui.components.TapeSleeve
 import app.bekindrewind.ui.components.TransportBar
-import app.bekindrewind.ui.components.TransportBarArrangement
 import app.bekindrewind.ui.components.TransportButton
 import app.bekindrewind.ui.kit.Ground
 import app.bekindrewind.ui.kit.Switch
@@ -200,69 +197,69 @@ private fun DrawScope.drawSampleScene(
   drawRect(land, topLeft = Offset(0f, horizon), size = Size(size.width, size.height - horizon))
 }
 
+/** A stand-in for the deck behind the transport samples: it accepts a key at once, or holds it while busy. */
+internal class SampleTransport {
+  var active by mutableStateOf<TransportButton?>(TransportButton.PlayPause)
+    private set
+  var pending by mutableStateOf<TransportButton?>(null)
+    private set
+  var playing by mutableStateOf(true)
+    private set
+  var busy by mutableStateOf(false)
+    private set
+  var held by mutableStateOf(false)
+    private set
+
+  fun press(button: TransportButton) {
+    if (busy) pending = button else accept(button)
+  }
+
+  fun hold(isHeld: Boolean) {
+    held = isHeld
+  }
+
+  fun occupy(isBusy: Boolean) {
+    busy = isBusy
+    if (isBusy) return
+    pending?.let(::accept)
+    pending = null
+  }
+
+  private fun accept(button: TransportButton) {
+    playing = button == TransportButton.PlayPause && !(active == button && playing)
+    active = button
+  }
+}
+
+@Composable
+internal fun TransportControls(transport: SampleTransport) {
+  SampleRow {
+    LabelledControl(Res.string.gallery_transport_pending) {
+      Switch(checked = transport.busy, onCheckedChange = transport::occupy)
+    }
+    if (transport.held) Tag(Res.string.gallery_transport_held)
+  }
+}
+
 @Composable
 private fun TransportSamples() {
-  var active by remember { mutableStateOf<TransportButton?>(TransportButton.Play) }
-  var pending by remember { mutableStateOf<TransportButton?>(null) }
-  var deckBusy by remember { mutableStateOf(false) }
-  var held by remember { mutableStateOf(false) }
-
-  fun accept(button: TransportButton) {
-    active = button.takeUnless { it == TransportButton.Stop }
-  }
-
-  val onCommand: (TransportButton) -> Unit = { button ->
-    if (deckBusy) pending = button else accept(button)
-  }
-  val onHold: (TransportButton, Boolean) -> Unit = { _, isHeld -> held = isHeld }
+  val transport = remember { SampleTransport() }
 
   SampleGroup(Res.string.gallery_section_transport_bar) {
-    TransportBar(
-      onCommand = onCommand,
-      modifier = Modifier.widthIn(max = Theme.sizes.dialogMaxWidth).fillMaxWidth(),
-      active = active,
-      pending = pending,
-      onHold = onHold,
-    )
-    SampleRow {
-      LabelledControl(Res.string.gallery_transport_pending) {
-        Switch(
-          checked = deckBusy,
-          onCheckedChange = { busy ->
-            deckBusy = busy
-            if (!busy) {
-              pending?.let(::accept)
-              pending = null
-            }
-          },
-        )
-      }
-      if (held) Tag(Res.string.gallery_transport_held)
-    }
-  }
-  SampleGroup(Res.string.gallery_section_transport_compact) {
-    TransportBar(
-      onCommand = onCommand,
-      arrangement = TransportBarArrangement.Compact,
-      active = active,
-      pending = pending,
-      onHold = onHold,
-    )
-  }
-  SampleGroup(Res.string.gallery_section_transport_floating) {
     Ground(Ground.Screen, modifier = Modifier.fillMaxWidth()) {
       TransportBar(
-        onCommand = onCommand,
+        onCommand = transport::press,
         modifier =
           Modifier
             .align(Alignment.Center)
             .padding(vertical = Theme.spacing.xl)
             .padding(end = Theme.elevation.sm, bottom = Theme.elevation.sm),
-        arrangement = TransportBarArrangement.Floating,
-        active = active,
-        pending = pending,
-        onHold = onHold,
+        active = transport.active,
+        pending = transport.pending,
+        playing = transport.playing,
+        onHold = { _, held -> transport.hold(held) },
       )
     }
+    TransportControls(transport)
   }
 }

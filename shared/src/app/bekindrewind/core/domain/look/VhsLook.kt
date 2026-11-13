@@ -46,7 +46,7 @@ data class VhsLook(
   }
 
   companion object {
-    const val DefaultWear = 0.5f
+    const val DefaultWear = 0.7f
     const val DefaultSeed = 1984
     const val CenteredTracking = 0f
   }

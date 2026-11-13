@@ -4,7 +4,8 @@ appId: app.bekindrewind
 # in its mode. A key stays down while the deck is in its mode, and Compose reports that as
 # `selected` on iOS and as `checked` on Android.
 #
-# Not for Stop, which never stays down: see stop.yaml.
+# Not for pausing or for resuming play: the play and pause key is down in both modes, see
+# play-pause.yaml. It does gate play from a stopped tape, where no key is down.
 - tapOn:
     id: ${KEY}
 - runFlow:

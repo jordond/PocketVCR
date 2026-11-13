@@ -17,6 +17,9 @@ internal interface SoundSamples {
 
 private const val SoundsDirectory = "files/sounds"
 
+/** The master level of every deck sound, about -9 dB. The recordings are cut loud (tools/sounds/cut_sounds.py), so this sets them under the video without re-cutting. */
+internal const val DeckSoundGain = 0.35f
+
 internal val DeckSound.fileName: String
   get() =
     when (this) {
@@ -62,7 +65,7 @@ internal object ResourceSoundSamples : SoundSamples {
   private suspend fun read(name: String): PcmClip? {
     val bytes = attempt("read the sample $name.wav") { Res.readBytes("$SoundsDirectory/$name.wav") } ?: return null
     return try {
-      parseWav(bytes)
+      parseWav(bytes).scaled(DeckSoundGain)
     } catch (rejected: WavException) {
       SoundLog.w { "Rejected the sample $name.wav: ${rejected.reason}" }
       null

@@ -38,16 +38,10 @@ internal interface TapeDao {
     look: String,
   )
 
-  @Query("UPDATE tape SET lastPlayedAt = :playedAt, ejectedRewound = 0 WHERE id = :id")
+  @Query("UPDATE tape SET lastPlayedAt = :playedAt WHERE id = :id")
   suspend fun markPlayed(
     id: String,
     playedAt: Long,
-  )
-
-  @Query("UPDATE tape SET ejectedRewound = :rewound WHERE id = :id")
-  suspend fun markEjected(
-    id: String,
-    rewound: Boolean,
   )
 
   @Query("DELETE FROM tape")

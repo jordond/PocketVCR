@@ -76,12 +76,16 @@ enum class TelevisionArrangement {
  * In [TelevisionArrangement.Portrait] the television takes its height from its width. In
  * [TelevisionArrangement.Landscape] it takes its width from its height, and is shorter than the
  * space it is given where that width would not fit.
+ *
+ * With [controls] the knobs and the tape speed switch work and are larger and labelled.
+ * Without them the television is an ornament with two small knobs and its brand name.
  */
 @Composable
 fun Television(
   modifier: Modifier = Modifier,
   arrangement: TelevisionArrangement = TelevisionArrangement.Portrait,
   on: Boolean = true,
+  controls: TelevisionControls? = null,
   overlay: @Composable BoxScope.() -> Unit = {},
   picture: @Composable BoxScope.() -> Unit,
 ) {
@@ -109,13 +113,15 @@ fun Television(
             overlay = overlay,
             picture = picture,
           )
-          ControlStrip(on)
+          if (controls == null) ControlStrip(on) else WorkingControlStrip(on, controls)
         }
       }
     }
     TelevisionArrangement.Landscape -> {
       val frame = (Theme.borders.bold + Theme.spacing.sm) * 2
-      val beside = Theme.spacing.sm + Theme.sizes.televisionStripWide
+      val strip =
+        if (controls == null) Theme.sizes.televisionStripWide else Theme.sizes.televisionStripWideControls
+      val beside = Theme.spacing.sm + strip
       Row(
         modifier = modifier.landscapeTelevision(frame, beside).then(body),
         horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
@@ -130,7 +136,7 @@ fun Television(
           overlay = overlay,
           picture = picture,
         )
-        ControlColumn(on)
+        if (controls == null) ControlColumn(on) else WorkingControlColumn(on, controls)
       }
     }
   }
@@ -278,8 +284,8 @@ private fun ControlStrip(on: Boolean) {
       maxLines = 1,
     )
     PowerLight(on)
-    Knob()
-    Knob()
+    OrnamentKnob()
+    OrnamentKnob()
   }
 }
 
@@ -310,8 +316,8 @@ private fun ControlColumn(on: Boolean) {
     verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
-    Knob()
-    Knob()
+    OrnamentKnob()
+    OrnamentKnob()
     PowerLight(on)
     Grille(
       Modifier.weight(1f).width(Theme.sizes.televisionStripWide - Theme.spacing.xs),
@@ -321,7 +327,7 @@ private fun ControlColumn(on: Boolean) {
 }
 
 @Composable
-private fun Knob() {
+private fun OrnamentKnob() {
   val shape = Theme.shapes.circle
   val notch = Theme.borders.thin
   val rim = Theme.borders.regular
@@ -343,7 +349,7 @@ private fun Knob() {
 }
 
 @Composable
-private fun PowerLight(on: Boolean) {
+internal fun PowerLight(on: Boolean) {
   Spacer(
     Modifier
       .size(Theme.sizes.televisionLight)
@@ -355,7 +361,7 @@ private fun PowerLight(on: Boolean) {
 }
 
 @Composable
-private fun Grille(
+internal fun Grille(
   modifier: Modifier,
   vertical: Boolean,
 ) {

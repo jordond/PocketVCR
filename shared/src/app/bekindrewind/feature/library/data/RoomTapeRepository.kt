@@ -59,11 +59,6 @@ internal class RoomTapeRepository(
 
   override suspend fun markPlayed(id: TapeId) = dao.markPlayed(id.value, clock.now().toEpochMilliseconds())
 
-  override suspend fun markEjected(
-    id: TapeId,
-    rewound: Boolean,
-  ) = dao.markEjected(id.value, rewound)
-
   override suspend fun remove(id: TapeId) = dao.delete(id.value)
 
   override suspend fun restore(tape: Tape) {

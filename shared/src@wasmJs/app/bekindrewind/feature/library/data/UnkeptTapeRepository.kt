@@ -55,13 +55,7 @@ internal class UnkeptTapeRepository : TapeRepository {
     look: VhsLook,
   ) = change(id) { it.copy(look = look) }
 
-  override suspend fun markPlayed(id: TapeId) =
-    change(id) { it.copy(lastPlayedAt = Clock.System.now(), ejectedRewound = false) }
-
-  override suspend fun markEjected(
-    id: TapeId,
-    rewound: Boolean,
-  ) = change(id) { it.copy(ejectedRewound = rewound) }
+  override suspend fun markPlayed(id: TapeId) = change(id) { it.copy(lastPlayedAt = Clock.System.now()) }
 
   override suspend fun remove(id: TapeId) = Unit
 

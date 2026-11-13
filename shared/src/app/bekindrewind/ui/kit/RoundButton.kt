@@ -19,7 +19,8 @@ import com.composeunstyled.UnstyledButton
 
 /**
  * [latched] holds the button down on its shadow without a touch, the way a deck's key stays down
- * while its mode runs.
+ * while its mode runs. [lit] marks the key of the mode that is running: its face takes the primary
+ * colour and its ring is heavier, so it reads at a glance among keys that are only at rest.
  */
 @Composable
 fun RoundButton(
@@ -32,6 +33,7 @@ fun RoundButton(
   iconSize: Dp = Theme.sizes.iconMedium,
   enabled: Boolean = true,
   latched: Boolean = false,
+  lit: Boolean = false,
   iconModifier: Modifier = Modifier,
   interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
@@ -40,7 +42,13 @@ fun RoundButton(
 
   val colors = Theme.colors
   val shape = Theme.shapes.circle
-  val face = if (enabled) fill else colors.surface
+  val lit = lit && enabled
+  val face =
+    when {
+      !enabled -> colors.surface
+      lit -> colors.primary
+      else -> fill
+    }
   val outline =
     when {
       !enabled -> colors.contentMuted
@@ -70,7 +78,7 @@ fun RoundButton(
           },
         ).clip(shape)
         .background(face, shape)
-        .border(Theme.borders.regular, outline, shape),
+        .border(if (lit) Theme.borders.bold else Theme.borders.regular, outline, shape),
   ) {
     Icon(
       icon = icon,

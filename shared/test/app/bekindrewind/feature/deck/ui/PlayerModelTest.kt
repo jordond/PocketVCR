@@ -3,12 +3,14 @@ package app.bekindrewind.feature.deck.ui
 import app.bekindrewind.core.domain.deck.DeckButton
 import app.bekindrewind.core.domain.deck.DeckEvent
 import app.bekindrewind.core.domain.deck.FakeDeck.Call
+import app.bekindrewind.core.domain.deck.Settle
 import app.bekindrewind.core.domain.deck.Transport
 import app.bekindrewind.core.domain.settings.AppSettings
 import app.bekindrewind.core.domain.tape.TapeId
 import app.bekindrewind.core.domain.tape.VideoRef
 import app.bekindrewind.core.platform.media.MediaError
 import app.bekindrewind.core.platform.media.ProbeOutcome
+import app.bekindrewind.core.platform.media.TapePlayerEvent
 import app.bekindrewind.ui.components.TransportButton
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceTimeBy
@@ -28,11 +30,11 @@ class PlayerModelTest : PlayerModelTestBase() {
     test {
       val model = model()
 
-      deck.update { it.copy(transport = Transport.Review, searchRate = -7f, settling = true) }
+      deck.update { it.copy(transport = Transport.Review, searchRate = -7f, settle = Settle.Search) }
       runCurrent()
 
       assertEquals(-7f, model.state.value.searchRate)
-      assertTrue(model.state.value.settling)
+      assertEquals(Settle.Search, model.state.value.settle)
     }
 
   @Test
@@ -137,6 +139,87 @@ class PlayerModelTest : PlayerModelTestBase() {
     }
 
   @Test
+  fun searching_keepsOsdForTheWholeSearch() =
+    test {
+      val model = model()
+
+      become(Transport.Cue)
+      advanceTimeBy(1.minutes)
+      runCurrent()
+      assertTrue(model.state.value.osdVisible)
+
+      become(Transport.Playing)
+      advanceTimeBy(PlayerModel.OsdHold + Tick)
+      assertFalse(model.state.value.osdVisible)
+    }
+
+  @Test
+  fun toggleDisplay_turnsOn_keepsOsdUpAndIsSaved() =
+    test {
+      val model = model()
+      become(Transport.Playing)
+
+      model.toggleDisplay()
+      runCurrent()
+      advanceTimeBy(PlayerModel.OsdHold + Tick)
+
+      assertTrue(settings.settings.value.osdAlwaysOn)
+      assertTrue(model.state.value.osdAlways)
+      assertTrue(model.state.value.osdShown)
+    }
+
+  @Test
+  fun toggleDisplay_turnedBackOff_letsOsdHideAfterFourSeconds() =
+    test {
+      settings.settings.value = AppSettings(osdAlwaysOn = true)
+      val model = model()
+      become(Transport.Playing)
+
+      model.toggleDisplay()
+      runCurrent()
+      assertFalse(settings.settings.value.osdAlwaysOn)
+      advanceTimeBy(PlayerModel.OsdHold + Tick)
+
+      assertFalse(model.state.value.osdShown)
+    }
+
+  @Test
+  fun display_withNoTape_isNotShownEvenWhenAlwaysOn() =
+    test {
+      settings.settings.value = AppSettings(osdAlwaysOn = true)
+      val model = newModel()
+
+      assertFalse(model.state.value.osdShown)
+    }
+
+  @Test
+  fun flashOsd_afterItCleared_showsItAgainForTheUsualTime() =
+    test {
+      val model = model()
+      become(Transport.Playing)
+      advanceTimeBy(PlayerModel.OsdHold + Tick)
+      assertFalse(model.state.value.osdVisible)
+
+      model.flashOsd()
+      assertTrue(model.state.value.osdVisible)
+      advanceTimeBy(PlayerModel.OsdHold + Tick)
+      assertFalse(model.state.value.osdVisible)
+    }
+
+  @Test
+  fun firstFrame_whenTheDeckShowsIt_letsAStoppedTapeShowItsFrame() =
+    test {
+      val model = model()
+      become(Transport.Stopped)
+      assertFalse(model.state.value.frameShown)
+
+      player.emit(TapePlayerEvent.FirstFrameShown)
+      runCurrent()
+
+      assertTrue(model.state.value.frameShown)
+    }
+
+  @Test
   fun counter_withinOneSecond_staysOnTheWholeSecond() =
     test {
       val model = model()
@@ -148,16 +231,60 @@ class PlayerModelTest : PlayerModelTestBase() {
     }
 
   @Test
-  fun press_eachTransportButton_reachesTheDeck() =
+  fun press_rewindAndFastForward_reachTheDeck() =
     test {
       val model = model()
 
-      TransportButton.entries.forEach(model::press)
+      model.press(TransportButton.Rewind)
+      model.press(TransportButton.FastForward)
 
-      assertEquals(
-        listOf(DeckButton.Rewind, DeckButton.Stop, DeckButton.Play, DeckButton.Pause, DeckButton.FastForward),
-        pressed,
-      )
+      assertEquals(listOf(DeckButton.Rewind, DeckButton.FastForward), pressed)
+    }
+
+  @Test
+  fun pressPlayPause_whileStopped_plays() =
+    test {
+      val model = model()
+      become(Transport.Stopped)
+
+      model.press(TransportButton.PlayPause)
+
+      assertEquals(listOf(DeckButton.Play), pressed)
+    }
+
+  @Test
+  fun pressPlayPause_whilePlaying_pauses() =
+    test {
+      val model = model()
+      become(Transport.Playing)
+
+      model.press(TransportButton.PlayPause)
+
+      assertEquals(listOf(DeckButton.Pause), pressed)
+    }
+
+  @Test
+  fun pressPlayPause_whilePaused_plays() =
+    test {
+      val model = model()
+      become(Transport.Paused)
+
+      model.press(TransportButton.PlayPause)
+
+      assertEquals(listOf(DeckButton.Play), pressed)
+    }
+
+  @Test
+  fun pressPlayPause_duringSearchOrAWind_plays() =
+    test {
+      val model = model()
+
+      listOf(Transport.Cue, Transport.Review, Transport.FastForward, Transport.Rewind).forEach { transport ->
+        become(transport)
+        model.press(TransportButton.PlayPause)
+      }
+
+      assertEquals(List(4) { DeckButton.Play }, pressed)
     }
 
   @Test
@@ -341,29 +468,6 @@ class PlayerModelTest : PlayerModelTestBase() {
       assertEquals(listOf(DeckButton.Eject), pressed)
       assertTrue(player.closed)
       assertEquals(listOf<PlayerModel.Event>(PlayerModel.Event.Ejected), model.events.value.toList())
-    }
-
-  @Test
-  fun tapeEnd_withAutoRewindOff_remindsToRewind() =
-    test {
-      settings.settings.value = AppSettings(autoRewind = false)
-      val model = model()
-
-      deck.update { it.copy(transport = Transport.Stopped, counter = TapeLength, duration = TapeLength) }
-      runCurrent()
-
-      assertTrue(model.state.value.rewindReminder)
-    }
-
-  @Test
-  fun tapeEnd_withAutoRewindOn_doesNotRemind() =
-    test {
-      val model = model()
-
-      deck.update { it.copy(transport = Transport.Stopped, counter = TapeLength, duration = TapeLength) }
-      runCurrent()
-
-      assertFalse(model.state.value.rewindReminder)
     }
 
   @Test
