@@ -1,19 +1,27 @@
 package com.pocketvcr.feature.deck.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.unit.dp
 import com.pocketvcr.core.domain.deck.Settle
 import com.pocketvcr.core.domain.deck.Transport
 import com.pocketvcr.core.domain.look.TapeSpeed
@@ -226,5 +234,83 @@ internal fun BoxScope.TubePicture(
     tube.speedShown -> {
       OsdOverlay(Modifier.matchParentSize(), topRight = stringResource(tube.tapeSpeed.osd))
     }
+  }
+}
+
+private fun previewTube(
+  transport: Transport,
+  failed: Boolean = false,
+  osdVisible: Boolean = true,
+  displayAlways: Boolean = false,
+  searchRate: Float? = null,
+  settle: Settle? = null,
+  trackingShown: Boolean = false,
+) = Tube(
+  transport = transport,
+  loaded = transport != Transport.Empty && transport != Transport.Loading,
+  failed = failed,
+  readout = "0:12:34",
+  tapeSpeed = TapeSpeed.SP,
+  osdVisible = osdVisible,
+  displayAlways = displayAlways,
+  speedShown = false,
+  frameShown = true,
+  searchRate = searchRate,
+  settle = settle,
+  settleLength = Duration.ZERO,
+  settleStartedAt = null,
+  tracking = 0.25f,
+  trackingShown = trackingShown,
+  wear = 0.4f,
+  noise = pictureNoise(transport, searchRate, settle),
+)
+
+@Composable
+private fun PreviewPicture(modifier: Modifier) {
+  Box(modifier.background(Brush.linearGradient(listOf(Color(0xFF2E6F95), Color(0xFFE0A458), Color(0xFF8C2F39)))))
+}
+
+private class TubeProvider : PreviewParameterProvider<Tube> {
+  override val values =
+    sequenceOf(
+      previewTube(Transport.Playing, displayAlways = true),
+      previewTube(Transport.Paused),
+      previewTube(Transport.Cue, searchRate = 5f),
+      previewTube(Transport.Playing, trackingShown = true),
+      previewTube(Transport.Rewind),
+      previewTube(Transport.Stopped, failed = true),
+      previewTube(Transport.Empty),
+    )
+}
+
+@Preview
+@Composable
+private fun PlayerTelevisionPreview(
+  @PreviewParameter(TubeProvider::class) tube: Tube,
+) {
+  Theme {
+    PlayerTelevision(
+      tube = tube,
+      arrangement = TelevisionArrangement.Portrait,
+      picture = { PreviewPicture(it) },
+      dispatcher = {},
+      modifier = Modifier.background(Theme.colors.ground).padding(Theme.spacing.md),
+    )
+  }
+}
+
+@Preview(widthDp = 640)
+@Composable
+private fun PlayerTelevisionLandscapePreview(
+  @PreviewParameter(TubeProvider::class) tube: Tube,
+) {
+  Theme {
+    PlayerTelevision(
+      tube = tube,
+      arrangement = TelevisionArrangement.Landscape,
+      picture = { PreviewPicture(it) },
+      dispatcher = {},
+      modifier = Modifier.background(Theme.colors.ground).padding(Theme.spacing.md).height(320.dp),
+    )
   }
 }
