@@ -1,7 +1,7 @@
 """Synthesises the placeholder VCR mechanical sounds as 16-bit mono 44.1 kHz WAV files.
 
 Usage: python3 tools/sounds/synth_sounds.py [output-dir]
-The output directory defaults to shared/composeResources/files/sounds. The output is byte-identical
+The output directory defaults to mobile/core/composeResources/files/sounds. The output is byte-identical
 on every run. cut_sounds.py writes the real recordings under the same names (docs/sounds.md).
 """
 

@@ -46,7 +46,7 @@ jobs:
           restore-keys: kotlin-toolchain-${{ runner.os }}-
       - run: ./kotlin check licencesFresh
       # No wasmJs tests: the toolchain writes the test page itself, so it does not get the import
-      # map in webApp/resources/index.html that lets mediabunny load (docs/roadmap.md, spike 0.7).
+      # map in mobile/web/resources/index.html that lets mediabunny load (docs/roadmap.md, spike 0.7).
       # Put wasmJs back when the toolchain reads the browser field of package.json. It is built below.
       # Each step runs under `timeout`, which the kernel enforces: a starved runner cannot enforce
       # the job's own limit. `ci-monitor` prints memory and disk into the step's log every 30

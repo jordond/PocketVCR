@@ -1,10 +1,10 @@
 apply:
-  - ../templates/common.module-template.yaml
+  - ../../templates/common.module-template.yaml
 
 product: jvm/app
 
 dependencies:
-  - //shared
+  - //mobile/core
   - $compose.desktop.currentOs
   - $compose.preview
   - $libs.kotlinx.coroutines.swing

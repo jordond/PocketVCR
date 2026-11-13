@@ -4,7 +4,7 @@ Where the 14 deck sound files come from, how each is cut, and what is still to b
 in [decisions.md](decisions.md)). What each sound is for is in [vcr-spec.md](vcr-spec.md), under
 "Sound".
 
-**Status: cut, not yet approved.** The files in `shared/composeResources/files/sounds` are cut
+**Status: cut, not yet approved.** The files in `mobile/core/composeResources/files/sounds` are cut
 from the recordings below. Nobody has listened to them: the cuts were chosen from level
 envelopes and spectrograms. D113 leaves the approval to the owner, by ear. To go back to the
 synthesised placeholders, run `python3 tools/sounds/synth_sounds.py`.

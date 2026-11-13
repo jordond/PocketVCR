@@ -1,10 +1,10 @@
 apply:
-  - ../templates/common.module-template.yaml
+  - ../../templates/common.module-template.yaml
 
 product: android/app
 
 dependencies:
-  - //shared
+  - //mobile/core
   - $libs.androidx.activity.compose
   - $compose.preview
   - $compose.uiTooling

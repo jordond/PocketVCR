@@ -8,6 +8,6 @@
 xcuserdata
 node_modules/
 .env
-maestro/output/
-maestro/screenshots/
+mobile/maestro/output/
+mobile/maestro/screenshots/
 tools/sounds/sources/

@@ -56,10 +56,10 @@ internal enum class Platform(
   val modules: List<String>,
   val scope: GraphScope,
 ) {
-  Android("android", "android", listOf("androidApp", "shared"), GraphScope.Runtime),
-  Ios("ios", "iosArm64", listOf("iosApp", "shared"), GraphScope.Compile),
-  Desktop("desktop", "jvm", listOf("desktopApp", "shared"), GraphScope.Runtime),
-  Web("web", "wasmJs", listOf("webApp", "shared"), GraphScope.Runtime),
+  Android("android", "android", listOf("android", "core"), GraphScope.Runtime),
+  Ios("ios", "iosArm64", listOf("ios", "core"), GraphScope.Compile),
+  Desktop("desktop", "jvm", listOf("desktop", "core"), GraphScope.Runtime),
+  Web("web", "wasmJs", listOf("web", "core"), GraphScope.Runtime),
   ;
 
   companion object {

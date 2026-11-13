@@ -1,10 +1,10 @@
 apply:
-  - ../templates/common.module-template.yaml
+  - ../../templates/common.module-template.yaml
 
 product: ios/app
 
 dependencies:
-  - //shared
+  - //mobile/core
   - $compose.ui
 
 settings:

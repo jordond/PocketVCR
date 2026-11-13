@@ -1,5 +1,5 @@
 apply:
-  - ../templates/common.module-template.yaml
+  - ../../templates/common.module-template.yaml
 
 product:
   type: kmp/lib

@@ -1,7 +1,7 @@
 """Cuts the deck sounds from CC0 recordings of a VCR, as 16-bit mono 44.1 kHz WAV files.
 
 Usage: python3 tools/sounds/cut_sounds.py [output-dir]
-The output directory defaults to shared/composeResources/files/sounds. The sources are downloaded
+The output directory defaults to mobile/core/composeResources/files/sounds. The sources are downloaded
 once into tools/sounds/sources, which git ignores, and checked against the hashes below. ffmpeg
 decodes them. docs/sounds.md lists each source and its licence page.
 

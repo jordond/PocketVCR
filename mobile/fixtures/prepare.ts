@@ -11,7 +11,7 @@ import { join } from 'node:path'
 const AndroidVideos = '/data/user/0/com.pocketvcr/files/videos/'
 const KeptSuffix = '.VideoRef.Kept'
 
-// No fallback to the working directory: run by hand in fixtures/shelf, that would rewrite the
+// No fallback to the working directory: run by hand in mobile/fixtures/shelf, that would rewrite the
 // committed database.
 const dir = process.env.KIT_FIXTURE_DIR
 if (!dir) {

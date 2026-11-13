@@ -12,7 +12,7 @@
         "desktop",
         "web"
       ],
-      "source": "Name table of shared/composeResources/font/bungee_regular.ttf, name ids 0 and 13"
+      "source": "Name table of mobile/core/composeResources/font/bungee_regular.ttf, name ids 0 and 13"
     },
     {
       "id": "rubik",
@@ -26,7 +26,7 @@
         "desktop",
         "web"
       ],
-      "source": "Name table of shared/composeResources/font/rubik.ttf, name ids 0 and 13"
+      "source": "Name table of mobile/core/composeResources/font/rubik.ttf, name ids 0 and 13"
     },
     {
       "id": "permanent-marker",
@@ -40,7 +40,7 @@
         "desktop",
         "web"
       ],
-      "source": "Name table of shared/composeResources/font/permanent_marker_regular.ttf, name ids 0, 13 and 14"
+      "source": "Name table of mobile/core/composeResources/font/permanent_marker_regular.ttf, name ids 0, 13 and 14"
     },
     {
       "id": "share-tech-mono",
@@ -54,7 +54,7 @@
         "desktop",
         "web"
       ],
-      "source": "Name table of shared/composeResources/font/share_tech_mono_regular.ttf, name ids 0 and 13"
+      "source": "Name table of mobile/core/composeResources/font/share_tech_mono_regular.ttf, name ids 0 and 13"
     },
     {
       "id": "jlayer",
@@ -235,7 +235,7 @@
       "platforms": [
         "web"
       ],
-      "source": "package.json of the mediabunny package the web build bundles (build/tasks/_webApp_buildWasmJsAppWasmJsDebug/vendors/mediabunny, license MPL-2.0) and https://raw.githubusercontent.com/Vanilagy/mediabunny/main/LICENSE",
+      "source": "package.json of the mediabunny package the web build bundles (build/tasks/_web_buildWasmJsAppWasmJsDebug/vendors/mediabunny, license MPL-2.0) and https://raw.githubusercontent.com/Vanilagy/mediabunny/main/LICENSE",
       "note": "An npm dependency of filmstrip. Its source is at https://github.com/Vanilagy/mediabunny."
     },
     {
@@ -247,7 +247,7 @@
       "platforms": [
         "web"
       ],
-      "source": "package.json and LICENSE of the @js-joda/core package the web build bundles (build/tasks/_webApp_buildWasmJsAppWasmJsDebug/vendors/@js-joda/core), https://raw.githubusercontent.com/js-joda/js-joda/main/LICENSE",
+      "source": "package.json and LICENSE of the @js-joda/core package the web build bundles (build/tasks/_web_buildWasmJsAppWasmJsDebug/vendors/@js-joda/core), https://raw.githubusercontent.com/js-joda/js-joda/main/LICENSE",
       "note": "An npm dependency of kotlinx-datetime."
     },
     {

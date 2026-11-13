@@ -32,10 +32,10 @@ device's zone, and no flow waits for it.
 ## Rebuilding it
 
 ```sh
-bun fixtures/build.ts
+bun mobile/fixtures/build.ts
 ```
 
-`build.ts` makes `tapes.db` from the newest schema in `shared/schemas`, takes each tape's length
+`build.ts` makes `tapes.db` from the newest schema in `mobile/core/schemas`, takes each tape's length
 from its clip with `ffprobe`, and writes `settings.json`. It gives the same rows every time. Run it
 again after a schema change or after a clip is replaced, then add the label pictures again.
 
@@ -58,12 +58,12 @@ from the first frame. After a clip is replaced, make them again:
 ```sh
 IOS=$(kit device boot ios --device pvcr-iphone --yes --json | jq -r .id)
 kit app install ios --device $IOS
-rm -r fixtures/shelf/labels
+rm -r mobile/fixtures/shelf/labels
 kit fixture load ios shelf --device $IOS
 xcrun simctl launch $IOS com.pocketvcr
 # wait until all six sleeves show a picture
 kit fixture dump ios shelf --device $IOS
-git checkout fixtures/shelf/tapes.db fixtures/shelf/settings.json fixtures/shelf/videos
+git checkout mobile/fixtures/shelf/tapes.db mobile/fixtures/shelf/settings.json mobile/fixtures/shelf/videos
 ```
 
 The dump writes all of `shelf/` again from the device. The rows come back the same, but the bytes of

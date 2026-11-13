@@ -1,10 +1,10 @@
 modules:
-  - androidApp
-  - desktopApp
-  - iosApp
-  - shared
+  - mobile/android
+  - mobile/core
+  - mobile/desktop
+  - mobile/ios
+  - mobile/web
   - tools/licences
-  - webApp
 
 plugins:
   - ./tools/licences

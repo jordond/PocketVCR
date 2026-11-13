@@ -5,7 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class TapeMappersTest {
-  // fixtures/build.ts writes this form by hand, so a change here needs the same change there.
+  // mobile/fixtures/build.ts writes this form by hand, so a change here needs the same change there.
   @Test
   fun keptVideo_toJson_keepsItsStoredForm() {
     assertEquals(
@@ -14,7 +14,7 @@ class TapeMappersTest {
     )
   }
 
-  // fixtures/prepare.ts writes this form by hand, so a change here needs the same change there.
+  // mobile/fixtures/prepare.ts writes this form by hand, so a change here needs the same change there.
   @Test
   fun fileVideo_toJson_keepsItsStoredForm() {
     assertEquals(

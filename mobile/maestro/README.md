@@ -7,7 +7,7 @@ runs them:
 - **On-device QA**: `kit qa <ios|android>`
 - **Store screenshots**: `kit shots <ios|ipad|android>`, then `kit shots export`
 
-Both build and install the app and load the `shelf` fixture (`fixtures/`) first, so every run
+Both build and install the app and load the `shelf` fixture (`mobile/fixtures/`) first, so every run
 starts from the same six tapes. `kit shots` also pins the status bar to 9:41.
 
 Always pass `--device` with a simulator UDID or an adb serial (`kit device list`). Without it kit
@@ -149,7 +149,7 @@ allows access to the gallery at launch. Without access "Add a video" opens the s
 picker, which no flow covers. It is not part of `kit qa`, because every run adds the clip to the
 gallery again.
 
-`media/steps.mp4` is a copy of `fixtures/shelf/videos/steps.mp4`. Maestro only reads media from
+`media/steps.mp4` is a copy of `mobile/fixtures/shelf/videos/steps.mp4`. Maestro only reads media from
 inside this directory, and the simulator cannot add a symbolic link.
 
 ## No pixel comparison
@@ -161,8 +161,8 @@ For a visual check, write a JVM screenshot test of the composable with preview d
 
 - **The fixture needs a debug build on Android.** kit copies it into app-private storage with
   `run-as`.
-- **Videos are stored differently on each platform.** `fixtures/prepare.ts` rewrites them for
-  Android. See `fixtures/README.md`.
+- **Videos are stored differently on each platform.** `mobile/fixtures/prepare.ts` rewrites them for
+  Android. See `mobile/fixtures/README.md`.
 - **Permissions are allowed at launch**, so the photo and notification prompts do not land on
   a step.
 - **`kit shots` leaves the status bar pinned.** `kit device statusbar <target> --clear --device

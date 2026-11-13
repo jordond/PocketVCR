@@ -152,7 +152,7 @@
 				ENABLE_PREVIEWS = YES;
 				FRAMEWORK_SEARCH_PATHS = "$(inherited) $(TARGET_BUILD_DIR)/AmperFrameworks";
 				INFOPLIST_FILE = src/Info.plist;
-				KOTLIN_CLI_WRAPPER_PATH = "$(SRCROOT)/../kotlin";
+				KOTLIN_CLI_WRAPPER_PATH = "$(SRCROOT)/../../kotlin";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = "com.pocketvcr";
 				PRODUCT_MODULE_NAME = app;
@@ -181,7 +181,7 @@
 				ENABLE_PREVIEWS = YES;
 				FRAMEWORK_SEARCH_PATHS = "$(inherited) $(TARGET_BUILD_DIR)/AmperFrameworks";
 				INFOPLIST_FILE = src/Info.plist;
-				KOTLIN_CLI_WRAPPER_PATH = "$(SRCROOT)/../kotlin";
+				KOTLIN_CLI_WRAPPER_PATH = "$(SRCROOT)/../../kotlin";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = "com.pocketvcr";
 				PRODUCT_MODULE_NAME = app;

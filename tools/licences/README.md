@@ -12,7 +12,7 @@ It is a build tool only: nothing from this module is in the app binaries.
 
 This asks the toolchain for the resolved dependency graph of each platform, reads the POM of every artifact in
 it (and its parent POMs when the licence is inherited), groups the per-target artifacts of one library, normalises the
-licence names to SPDX ids, merges `overrides.json`, and writes into `shared/composeResources/files/licences/`:
+licence names to SPDX ids, merges `overrides.json`, and writes into `mobile/core/composeResources/files/licences/`:
 
 - `libraries.json`, sorted by name, with no timestamps. The format is read by the app.
 - `texts/`, the licence text of every library in the list.
@@ -28,10 +28,10 @@ platform, and parses the tree it prints (`Resolution.kt`):
 
 | `platforms` value | Modules | Platform | Scope |
 |---|---|---|---|
-| `android` | `androidApp`, `shared` | `android` | runtime |
-| `ios` | `iosApp`, `shared` | `iosArm64` | compile (native has no runtime graph) |
-| `desktop` | `desktopApp`, `shared` | `jvm` | runtime |
-| `web` | `webApp`, `shared` | `wasmJs` | runtime |
+| `android` | `android`, `core` | `android` | runtime |
+| `ios` | `ios`, `core` | `iosArm64` | compile (native has no runtime graph) |
+| `desktop` | `desktop`, `core` | `jvm` | runtime |
+| `web` | `web`, `core` | `wasmJs` | runtime |
 
 Constraints (`(c)`) and the empty `9999.0-empty` artifact are skipped. Each entry in `libraries.json` has
 `"platforms": [...]` with the platforms it ships on. The field is left out when a library ships on all four. The app

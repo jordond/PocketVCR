@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
-// Builds fixtures/shelf/tapes.db and fixtures/shelf/settings.json. Run from anywhere: bun fixtures/build.ts
+// Builds mobile/fixtures/shelf/tapes.db and mobile/fixtures/shelf/settings.json. Run from anywhere: bun mobile/fixtures/build.ts
 //
-// The database is made from the newest Room schema in shared/schemas, so it is the file Room would
+// The database is made from the newest Room schema in mobile/core/schemas, so it is the file Room would
 // have made itself. The rows are fixed: running this twice gives the same shelf.
 import { Database } from 'bun:sqlite'
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -10,7 +10,7 @@ import { join, resolve } from 'node:path'
 const root = resolve(import.meta.dir, '..')
 const shelf = join(import.meta.dir, 'shelf')
 const videos = join(shelf, 'videos')
-const schemas = join(root, 'shared', 'schemas', 'com.pocketvcr.feature.library.data.db.TapeDatabase')
+const schemas = join(root, 'core', 'schemas', 'com.pocketvcr.feature.library.data.db.TapeDatabase')
 
 /** `VideoRef.Kept` as `TapeMappers.kt` stores it: the class name is the discriminator. */
 const KeptType = 'com.pocketvcr.core.domain.tape.VideoRef.Kept'

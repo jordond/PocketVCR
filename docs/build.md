@@ -18,16 +18,16 @@ other recipe as documented and unverified until phase 0 of the [roadmap](roadmap
 | `project.yaml` | The list of modules. |
 | `<module>/module.yaml` | Product type, platforms, dependencies and settings for one module. |
 | `libs.versions.toml` | Version catalog, referenced as `$libs.name`. `[bundles]` and `[plugins]` are not supported. |
-| `iosApp/module.xcodeproj`, `iosApp/src/Info.plist` | All iOS configuration. There is no `settings.ios`. |
-| `androidApp/src/AndroidManifest.xml` | All Android manifest entries, including permissions. |
-| `iosApp/Configuration/Config.xcconfig` | Base build settings of the iOS app target: team, `MARKETING_VERSION` and `CODE_SIGN_ENTITLEMENTS`. |
-| `iosApp/Configuration/app.entitlements` | The app's entitlements: background GPU access for exports. The App ID needs the capability, and the release provisioning profile has to be regenerated with it, or signing fails. |
+| `mobile/ios/module.xcodeproj`, `mobile/ios/src/Info.plist` | All iOS configuration. There is no `settings.ios`. |
+| `mobile/android/src/AndroidManifest.xml` | All Android manifest entries, including permissions. |
+| `mobile/ios/Configuration/Config.xcconfig` | Base build settings of the iOS app target: team, `MARKETING_VERSION` and `CODE_SIGN_ENTITLEMENTS`. |
+| `mobile/ios/Configuration/app.entitlements` | The app's entitlements: background GPU access for exports. The App ID needs the capability, and the release provisioning profile has to be regenerated with it, or signing fails. |
 | `.kit/kit.config.ts`, `.kit/package.json` | [kit](#releases-with-kit): lint, versions, store releases, on-device QA and store screenshots. kit and its config live in `.kit/`, not the root: a root `package.json` breaks the toolchain's Wasm test setup, which runs `pnpm add` below it. |
-| `fastlane/Fastfile` | One line that imports kit's shared Fastfile. Run fastlane only through kit. |
-| `maestro/` | The Maestro flows that `kit qa` and `kit shots` run. Its `README.md` has the rules for writing a flow. |
-| `fixtures/` | The `shelf` fixture: six tapes that kit copies into the installed app before a run. Its `README.md` says how to rebuild it. |
+| `mobile/fastlane/Fastfile` | One line that imports kit's shared Fastfile. Run fastlane only through kit. |
+| `mobile/maestro/` | The Maestro flows that `kit qa` and `kit shots` run. Its `README.md` has the rules for writing a flow. |
+| `mobile/fixtures/` | The `shelf` fixture: six tapes that kit copies into the installed app before a run. Its `README.md` says how to rebuild it. |
 | `brand/studio.json`, `brand/mark.svg` | The store screenshot layout that `kit shots export` renders, and the brand mark. Both are drafts. |
-| `fastlane/metadata/`, `fastlane/screenshots/` | The store listing: text and exported screenshots for the App Store, and both for Google Play under `fastlane/metadata/android/`. The text is a draft. |
+| `mobile/fastlane/metadata/`, `mobile/fastlane/screenshots/` | The store listing: text and exported screenshots for the App Store, and both for Google Play under `mobile/fastlane/metadata/android/`. The text is a draft. |
 
 ## Commands
 
@@ -35,20 +35,20 @@ other recipe as documented and unverified until phase 0 of the [roadmap](roadmap
 |---|---|
 | Build everything | `./kotlin build` |
 | Build one module and platform | `./kotlin build -m shared --platform jvm` |
-| Run | `./kotlin run -m androidApp`, `-m iosApp`, `-m desktopApp`, `-m webApp` |
-| Run on a specific device | `./kotlin run -m iosApp -d <id>`, `./kotlin run -m androidApp -d <adb id>` |
+| Run | `./kotlin run -m android`, `-m ios`, `-m desktop`, `-m web` |
+| Run on a specific device | `./kotlin run -m ios -d <id>`, `./kotlin run -m android -d <adb id>` |
 | Test | `./kotlin test`, `./kotlin test -m shared`, `--platform jvm` |
-| Android release bundle | `./kotlin package -m androidApp` (R8-minified, signed AAB) |
+| Android release bundle | `./kotlin package -m android` (R8-minified, signed AAB) |
 | Show effective settings | `./kotlin show settings -m shared` |
 | Show dependencies | `./kotlin show dependencies -m shared` |
 | Clean | `./kotlin clean`, and `./kotlin clean-shared-caches` for the download caches |
 | Update the toolchain | `./kotlin update` |
 
-`./kotlin run -m desktopApp` enables Compose Hot Reload by default. Hot reload works on the JVM
+`./kotlin run -m desktop` enables Compose Hot Reload by default. Hot reload works on the JVM
 target only, which is why the desktop app exists.
 
 iOS builds need macOS with Xcode 16 or later. The iOS release build is `xcodebuild archive`
-against `iosApp/module.xcodeproj`, scheme `app`.
+against `mobile/ios/module.xcodeproj`, scheme `app`.
 
 ## Settings to change first
 
@@ -69,7 +69,7 @@ settings:
 ```
 
 ```yaml
-# shared/module.yaml
+# mobile/core/module.yaml
 apply:
   - //templates/common.module-template.yaml
 ```
@@ -132,7 +132,7 @@ dependencies:
 Verified on 2026-11-11 with toolchain 0.13.0 (spike 0.4): Metro 1.4.5 with Kotlin 2.4.21 generates
 the graph for Android, iOS, JVM and Wasm. The plugin id and the runtime dependency have to be
 supplied by hand, because no Gradle plugin adds them. The plugin's version is written in
-`shared/module.yaml` and must be kept equal to `metro` in `libs.versions.toml`; a catalog
+`mobile/core/module.yaml` and must be kept equal to `metro` in `libs.versions.toml`; a catalog
 reference in `compilerPlugins` was not tried. No plugin options are needed. IDE support is
 described as best-effort and was not looked at.
 
@@ -171,7 +171,7 @@ settings:
 Verified on 2026-11-11 with toolchain 0.13.0 (spike 0.9): Room 3.0.3 (`androidx.room3`) and
 `sqlite-bundled` 2.7.1 build for Android, iOS, JVM and Wasm. The database class and its
 `expect object` constructor are in `src/`; KSP writes the `actual` for each target. The schema is
-written to `shared/schemas` and is committed. Run on the JVM, the iOS simulator and the Android
+written to `mobile/core/schemas` and is committed. Run on the JVM, the iOS simulator and the Android
 emulator, not on a real phone.
 
 ### Opting in to an API
@@ -224,16 +224,16 @@ platforms, and a module can only depend on modules that support its platforms.
 **Android**
 
 - A `kmp/lib` module cannot add manifest entries or Android `res`. Declare every permission,
-  provider and resource in `androidApp`. Manifests of external AAR dependencies are expected to
+  provider and resource in `android`. Manifests of external AAR dependencies are expected to
   merge through the Android Gradle Plugin build that the toolchain runs internally. This matters
   for filmstrip's App Startup initialiser and was not verified.
-- Release builds always run R8. Keep rules go in `androidApp/proguard-rules.pro`.
+- Release builds always run R8. Keep rules go in `mobile/android/proguard-rules.pro`.
 - Signing is configured with `settings.android.signing` and a properties file.
   `./kotlin tool generate-keystore` creates a keystore.
 - No product flavours, build config fields, manifest placeholders, instrumented tests or Android
   Lint.
 - The video grid needs `READ_MEDIA_VIDEO`, `READ_MEDIA_VISUAL_USER_SELECTED` and
-  `READ_EXTERNAL_STORAGE` (to API 32) in `androidApp/src/AndroidManifest.xml`. They are also its
+  `READ_EXTERNAL_STORAGE` (to API 32) in `mobile/android/src/AndroidManifest.xml`. They are also its
   switch: without them the app lists nothing and Add a video opens the system picker.
   Google Play asks for a declaration for `READ_MEDIA_VIDEO`.
 - Kodio needs the application context before its first player:
@@ -244,8 +244,8 @@ platforms, and a module can only depend on modules that support its platforms.
 
 **iOS**
 
-- The entry point is a `@main` struct in a Swift file in `iosApp/src/`.
-- Usage description strings go in `iosApp/src/Info.plist` by hand. This app will need
+- The entry point is a `@main` struct in a Swift file in `mobile/ios/src/`.
+- Usage description strings go in `mobile/ios/src/Info.plist` by hand. This app will need
   `NSPhotoLibraryUsageDescription` for the device grid and `NSPhotoLibraryAddUsageDescription` for
   saving to the gallery.
 - Swift can call Kotlin. Kotlin cannot see Swift declarations. Platform frameworks such as Photos
@@ -256,7 +256,7 @@ platforms, and a module can only depend on modules that support its platforms.
 
 **Web**
 
-- `./kotlin run -m webApp` starts a development server. `./kotlin build` produces a static bundle.
+- `./kotlin run -m web` starts a development server. `./kotlin build` produces a static bundle.
 - npm dependencies cannot be declared directly. npm dependencies declared by a Kotlin library are
   downloaded and packed, according to the documentation. filmstrip's web backend relies on this
   for `mediabunny`.
@@ -357,12 +357,12 @@ globally (`bun add -g @jordond/kit`) to type just `kit`, which runs this repo's 
 | Anything else | `kit kotlin <args>` runs `./kotlin` |
 
 Version names live in `libs.versions.toml` (`app-android-version`, `app-ios-version`). `kit version
-bump` also rewrites their copies, `versionName` in `androidApp/module.yaml` and `MARKETING_VERSION` in
-`iosApp/Configuration/Config.xcconfig`, in the same commit, and releases fail if they differ. Build
+bump` also rewrites their copies, `versionName` in `mobile/android/module.yaml` and `MARKETING_VERSION` in
+`mobile/ios/Configuration/Config.xcconfig`, in the same commit, and releases fail if they differ. Build
 numbers are never committed: each release takes the store's highest plus one.
 
-`kit release android` runs `./kotlin package -m androidApp` with `versionName`, `versionCode` and
-signing written into `androidApp/module.yaml` for that build only, then uploads to Play. `kit release
+`kit release android` runs `./kotlin package -m android` with `versionName`, `versionCode` and
+signing written into `mobile/android/module.yaml` for that build only, then uploads to Play. `kit release
 ios` archives the `app` scheme with match's App Store profile (the Release configuration signs
 manually) and uploads to TestFlight or the App Store. Secrets come from `.env` locally, or from the
 repository secrets in the `distribute` workflow (Actions → distribute → platform, track). The names
@@ -377,7 +377,7 @@ is a draft, releases need `--draft`.
 kit also runs the app on a simulator or an emulator with [Maestro](https://maestro.dev) 2.9.0, takes
 the store screenshots and pushes the store listing. This was added on 2026-11-12 with kit 0.7.0
 (D117 to D119). What was seen on the devices is in [device-pass.md](device-pass.md). The rules for
-writing a flow are in `maestro/README.md`, and the fixture is described in `fixtures/README.md`.
+writing a flow are in `mobile/maestro/README.md`, and the fixture is described in `mobile/fixtures/README.md`.
 
 | Task | Command |
 |---|---|
@@ -407,31 +407,31 @@ The flows launch the app with the automation switch (see [architecture.md](archi
 "Testing"), so nothing on screen moves except a playing tape. `qa-picker` adds a clip to
 the device's gallery and picks it in the app's video grid, so it changes the device and is not
 part of `kit qa`.
-It reads `maestro/media/steps.mp4`, which has to be a real copy of the fixture's clip and not a
+It reads `mobile/maestro/media/steps.mp4`, which has to be a real copy of the fixture's clip and not a
 symbolic link.
 
-**The fixture.** `fixtures/shelf` holds a Room database with six tapes, the settings file, six
+**The fixture.** `mobile/fixtures/shelf` holds a Room database with six tapes, the settings file, six
 clips of about 6 MB in total and six label pictures. The `fixtures` block of the config says where
 each goes in the app's private storage on each platform. The database stores each video in its
-iOS form, and `fixtures/prepare.ts` rewrites it for Android on a copy at load time. Dump the
+iOS form, and `mobile/fixtures/prepare.ts` rewrites it for Android on a copy at load time. Dump the
 fixture from iOS only. On Android the fixture needs a debug build, because kit copies it with
 `run-as`.
 
-**Screenshots.** `kit shots` writes six PNGs for each target to `maestro/screenshots/<target>/`:
+**Screenshots.** `kit shots` writes six PNGs for each target to `mobile/maestro/screenshots/<target>/`:
 1320 x 2868 for `ios`, 2064 x 2752 for `ipad` and 1344 x 2992 for `android`. `kit shots export`
 renders `brand/studio.json` over them in headless Chrome and writes 18 files:
 
 | Where | Files |
 |---|---|
-| `fastlane/screenshots/en-US/` | Six `iphone-6.9` at 1320 x 2868 and six `ipad-13` at 2064 x 2752 |
-| `fastlane/metadata/android/en-US/images/phoneScreenshots/` | Six at 1440 x 2560 |
+| `mobile/fastlane/screenshots/en-US/` | Six `iphone-6.9` at 1320 x 2868 and six `ipad-13` at 2064 x 2752 |
+| `mobile/fastlane/metadata/android/en-US/images/phoneScreenshots/` | Six at 1440 x 2560 |
 
-Only the exported screenshots are committed, about 20 MB. The raw ones in `maestro/screenshots/`
+Only the exported screenshots are committed, about 20 MB. The raw ones in `mobile/maestro/screenshots/`
 are ignored by git, so run `kit shots <target>` for each of the three targets before
-`kit shots export`. The fonts are the app's own, read from `shared/composeResources/font/`.
+`kit shots export`. The fonts are the app's own, read from `mobile/core/composeResources/font/`.
 
-**The listing.** `fastlane/metadata/` holds the App Store text (`en-US/` and the category and
-copyright files) and `fastlane/metadata/android/en-US/` the Google Play text. There is one locale.
+**The listing.** `mobile/fastlane/metadata/` holds the App Store text (`en-US/` and the category and
+copyright files) and `mobile/fastlane/metadata/android/en-US/` the Google Play text. There is one locale.
 `kit release metadata push <ios|android>` sends the text and the screenshots to the store. Only
 `--dry-run` has been run: iOS lists 12 images and 8 text files, Android 6 images and 3 text files,
 with no problems. Nothing has been pushed to either store.
@@ -443,8 +443,8 @@ approved them.
 
 There is no QA job in CI. The flows are run by hand.
 
-**Tools.** `kit doctor` checks Maestro, a Java runtime for it and Chrome. `fixtures/prepare.ts`
-needs bun, and `fixtures/build.ts` needs `ffprobe`.
+**Tools.** `kit doctor` checks Maestro, a Java runtime for it and Chrome. `mobile/fixtures/prepare.ts`
+needs bun, and `mobile/fixtures/build.ts` needs `ffprobe`.
 
 ## If the toolchain blocks the project
 
