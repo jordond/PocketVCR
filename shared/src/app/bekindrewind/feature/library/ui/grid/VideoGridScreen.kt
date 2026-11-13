@@ -31,6 +31,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.bekindrewind.core.domain.library.DeviceVideo
 import app.bekindrewind.core.domain.library.DeviceVideoId
 import app.bekindrewind.core.domain.tape.TapeId
+import app.bekindrewind.core.domain.tape.VideoRef
 import app.bekindrewind.core.platform.files.rememberVideoLibraryPermission
 import app.bekindrewind.core.platform.files.rememberVideoPicker
 import app.bekindrewind.feature.library.ui.grid.components.MonthHeading
@@ -119,6 +120,7 @@ internal fun VideoGridScreen(model: VideoGridModel = metroViewModel()) {
       opening = state.opening,
       adding = state.adding,
       thumbnail = model.thumbnail,
+      inCloud = model.inCloud,
       zone = zone,
       dispatcher = dispatcher,
     )
@@ -135,6 +137,7 @@ internal fun VideoGridScreen(
   opening: DeviceVideoId?,
   adding: Boolean,
   thumbnail: suspend (DeviceVideoId, Int) -> ImageBitmap?,
+  inCloud: suspend (VideoRef) -> Boolean,
   zone: TimeZone,
   dispatcher: Dispatcher<VideoGridAction>,
   modifier: Modifier = Modifier,
@@ -152,7 +155,7 @@ internal fun VideoGridScreen(
             Spinner(contentDescription = stringResource(Res.string.grid_loading))
           }
           VideoGridContent.Videos -> {
-            VideoGrid(videos, onShelf, opening, thumbnail, zone, dispatcher)
+            VideoGrid(videos, onShelf, opening, thumbnail, inCloud, zone, dispatcher)
             if (adding && opening == null) {
               Spinner(contentDescription = stringResource(Res.string.grid_opening))
             }
@@ -264,6 +267,7 @@ private fun VideoGrid(
   onShelf: Map<DeviceVideoId, TapeId>,
   opening: DeviceVideoId?,
   thumbnail: suspend (DeviceVideoId, Int) -> ImageBitmap?,
+  inCloud: suspend (VideoRef) -> Boolean,
   zone: TimeZone,
   dispatcher: Dispatcher<VideoGridAction>,
 ) {
@@ -310,6 +314,7 @@ private fun VideoGrid(
             zone = zone,
             thumbnailPx = thumbnailPx,
             thumbnail = thumbnail,
+            inCloud = inCloud,
             onClick = { dispatcher(VideoGridAction.Open(video.id)) },
           )
         }

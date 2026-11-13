@@ -2,6 +2,7 @@ package app.bekindrewind.feature.library.ui.grid.components
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
@@ -21,13 +22,17 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import app.bekindrewind.core.domain.library.DeviceVideo
 import app.bekindrewind.core.domain.library.DeviceVideoId
+import app.bekindrewind.core.domain.tape.VideoRef
 import app.bekindrewind.resources.Res
 import app.bekindrewind.resources.grid_description_separator
+import app.bekindrewind.resources.grid_in_cloud
 import app.bekindrewind.resources.grid_on_shelf
 import app.bekindrewind.resources.grid_opening
 import app.bekindrewind.ui.components.date
 import app.bekindrewind.ui.components.tapeLength
 import app.bekindrewind.ui.components.toTapeDate
+import app.bekindrewind.ui.icons.Icons
+import app.bekindrewind.ui.kit.Icon
 import app.bekindrewind.ui.kit.OutlineOverlay
 import app.bekindrewind.ui.kit.Spinner
 import app.bekindrewind.ui.kit.Tag
@@ -44,16 +49,22 @@ internal fun VideoCell(
   zone: TimeZone,
   thumbnailPx: Int,
   thumbnail: suspend (DeviceVideoId, Int) -> ImageBitmap?,
+  inCloud: suspend (VideoRef) -> Boolean,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val picture by produceState<ImageBitmap?>(null, video.id, thumbnailPx) { value = thumbnail(video.id, thumbnailPx) }
+  val cloud by produceState(false, video.id) { value = inCloud(video.video) }
   val shape = Theme.shapes.xs
   val length = video.duration.tapeLength()
   val shot = video.recordedAt?.toTapeDate(zone)?.date()
   val description =
-    listOfNotNull(stringResource(Res.string.grid_on_shelf).takeIf { onShelf }, length, shot)
-      .joinToString(stringResource(Res.string.grid_description_separator))
+    listOfNotNull(
+      stringResource(Res.string.grid_on_shelf).takeIf { onShelf },
+      stringResource(Res.string.grid_in_cloud).takeIf { cloud },
+      length,
+      shot,
+    ).joinToString(stringResource(Res.string.grid_description_separator))
   Box(
     modifier =
       modifier
@@ -71,6 +82,21 @@ internal fun VideoCell(
         Res.string.grid_on_shelf,
         Modifier.align(Alignment.TopStart).padding(Theme.spacing.xxs).clearAndSetSemantics { },
       )
+    }
+    if (cloud) {
+      val chip = Theme.shapes.xs
+      Box(
+        modifier =
+          Modifier
+            .align(Alignment.TopEnd)
+            .padding(Theme.spacing.xxs)
+            .background(Theme.colors.surface, chip)
+            .border(Theme.borders.thin, Theme.colors.outline, chip)
+            .padding(Theme.spacing.xxs)
+            .clearAndSetSemantics { },
+      ) {
+        Icon(Icons.Cloud, size = Theme.sizes.iconSmall)
+      }
     }
     Tag(
       text = length,

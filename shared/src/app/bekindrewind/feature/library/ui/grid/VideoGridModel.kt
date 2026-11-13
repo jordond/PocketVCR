@@ -13,6 +13,7 @@ import app.bekindrewind.core.domain.tape.AddTapeOutcome
 import app.bekindrewind.core.domain.tape.TapeId
 import app.bekindrewind.core.domain.tape.TapeRepository
 import app.bekindrewind.core.domain.tape.VideoRef
+import app.bekindrewind.core.platform.files.VideoDownloads
 import app.bekindrewind.core.platform.files.VideoIdentity
 import app.bekindrewind.core.platform.files.VideoKey
 import app.bekindrewind.core.platform.files.VideoLibrary
@@ -41,9 +42,21 @@ internal class VideoGridModel(
   private val addTape: AddTape,
   thumbnails: DeviceThumbnails,
   private val identity: VideoIdentity,
+  downloads: VideoDownloads,
 ) : UiStateViewModel<VideoGridModel.State, VideoGridModel.Event>(State(access = library.access())) {
   /** Cells ask for their picture through this, so the screen never holds a platform type. */
   val thumbnail: suspend (DeviceVideoId, Int) -> ImageBitmap? = thumbnails::thumbnail
+
+  /** Whether a video is only in iCloud, asked by the cell like the thumbnail. A failure counts as on the device. */
+  val inCloud: suspend (VideoRef) -> Boolean = { video ->
+    try {
+      downloads.pending(video) != null
+    } catch (cancelled: CancellationException) {
+      throw cancelled
+    } catch (_: Exception) {
+      false
+    }
+  }
 
   private var loading: Job? = null
   private var paging: Job? = null

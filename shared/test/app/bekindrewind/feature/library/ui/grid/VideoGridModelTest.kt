@@ -13,8 +13,10 @@ import app.bekindrewind.core.domain.tape.Tape
 import app.bekindrewind.core.domain.tape.TapeId
 import app.bekindrewind.core.domain.tape.VideoRef
 import app.bekindrewind.core.platform.files.ChangeSettle
+import app.bekindrewind.core.platform.files.FakeVideoDownloads
 import app.bekindrewind.core.platform.files.FakeVideoIdentity
 import app.bekindrewind.core.platform.files.FakeVideoLibrary
+import app.bekindrewind.core.platform.files.PendingVideo
 import app.bekindrewind.core.platform.files.VideoLibrary
 import app.bekindrewind.core.platform.media.FakeDeviceThumbnails
 import app.bekindrewind.feature.library.ui.grid.VideoGridModel.Event
@@ -92,6 +94,7 @@ internal class VideoGridModelTest {
     )
   private val addTape = FakeAddTape { AddTapeOutcome.Added(added) }
   private val thumbnails = FakeDeviceThumbnails()
+  private val downloads = FakeVideoDownloads()
   private val identity = FakeVideoIdentity()
 
   @BeforeTest
@@ -103,7 +106,7 @@ internal class VideoGridModelTest {
   private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
 
   private fun TestScope.model(adding: AddTape = addTape): VideoGridModel =
-    VideoGridModel(library, repository, adding, thumbnails, identity).also {
+    VideoGridModel(library, repository, adding, thumbnails, identity, downloads).also {
       runCurrent()
     }
 
@@ -123,6 +126,18 @@ internal class VideoGridModelTest {
     List(
       count,
     ) { DeviceVideo(DeviceVideoId("v$it"), VideoRef.Uri("content://videos/$it"), 1.minutes, recordedAt = null) }
+
+  @Test
+  fun inCloud_isTrueOnlyForAVideoThatIsPending() =
+    test {
+      val inCloud = videos(2)[0].video
+      val onDevice = videos(2)[1].video
+      downloads.pending[inCloud] = PendingVideo(1.minutes)
+      val model = model()
+
+      assertTrue(model.inCloud(inCloud))
+      assertFalse(model.inCloud(onDevice))
+    }
 
   @Test
   fun load_fullAccess_showsFirstPage() =
@@ -228,7 +243,7 @@ internal class VideoGridModelTest {
   fun open_unreadableVideo_emitsUnreadable() =
     test {
       fake.videos = videos(3)
-      val model = VideoGridModel(library, repository, FakeAddTape(), thumbnails, identity)
+      val model = VideoGridModel(library, repository, FakeAddTape(), thumbnails, identity, downloads)
       runCurrent()
       val events = eventsOf(model)
 

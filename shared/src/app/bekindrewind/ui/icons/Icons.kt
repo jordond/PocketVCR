@@ -72,6 +72,41 @@ object Icons {
     }
   }
 
+  val Cloud: ImageVector by lazy {
+    icon("Cloud") {
+      polygon(
+        5f,
+        19f,
+        3f,
+        17f,
+        3f,
+        13f,
+        5f,
+        11f,
+        7f,
+        11f,
+        8f,
+        8f,
+        11f,
+        6f,
+        14f,
+        6f,
+        16f,
+        8f,
+        17f,
+        10f,
+        19f,
+        10f,
+        21f,
+        12f,
+        21f,
+        17f,
+        19f,
+        19f,
+      )
+    }
+  }
+
   val Back: ImageVector by lazy {
     icon("Back") { polygon(15f, 3f, 18f, 6f, 12f, 12f, 18f, 18f, 15f, 21f, 6f, 12f) }
   }

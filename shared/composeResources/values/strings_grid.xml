@@ -10,6 +10,7 @@
     <string name="grid_refused_body">Turn it on in Settings to see your videos here, or browse to pick one.</string>
     <string name="grid_open_settings">Open Settings</string>
     <string name="grid_on_shelf">On shelf</string>
+    <string name="grid_in_cloud">In iCloud</string>
     <string name="grid_opening">Opening</string>
     <string name="grid_description_separator">, </string>
     <string name="grid_loading">Loading your videos</string>
