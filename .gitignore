@@ -10,3 +10,4 @@ node_modules/
 .env
 maestro/output/
 maestro/screenshots/
+tools/sounds/sources/

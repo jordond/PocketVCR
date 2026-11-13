@@ -8,6 +8,7 @@ import app.bekindrewind.core.domain.tape.FakeTapeRepository
 import app.bekindrewind.core.domain.tape.VideoInfo
 import app.bekindrewind.core.domain.tape.VideoRef
 import app.bekindrewind.core.platform.files.FakeVideoAccess
+import app.bekindrewind.core.platform.files.FakeVideoDownloads
 import app.bekindrewind.core.platform.files.FakeVideoIdentity
 import app.bekindrewind.core.platform.files.FakeVideoLibrary
 import app.bekindrewind.core.platform.media.FakeLabelPictures
@@ -46,7 +47,7 @@ internal abstract class ShelfModelTestBase {
   internal val settings = FakeSettingsRepository()
   internal val reader = FakeRecordedDateReader()
   internal val library = FakeVideoLibrary(access = LibraryAccess.PickerOnly)
-  internal val addTape = DefaultAddTape(repository, prober, reader, FakeVideoIdentity())
+  internal val addTape = DefaultAddTape(repository, prober, reader, FakeVideoIdentity(), FakeVideoDownloads())
 
   @BeforeTest
   fun setUp() = Dispatchers.setMain(dispatcher)

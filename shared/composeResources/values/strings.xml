@@ -174,6 +174,10 @@
     <string name="player_rewind_reminder">Be kind, rewind</string>
     <string name="player_error_title">The tape stopped playing</string>
     <string name="player_error_retry">Try again</string>
+    <string name="player_error_no_space">There is not enough space on this device to make a copy that plays smoothly.</string>
+    <string name="player_wait_copy">Making a copy that plays smoothly</string>
+    <string name="player_wait_download">Getting the video from iCloud</string>
+    <string name="player_wait_cancel">Cancel</string>
     <string name="action_picture_controls">Picture controls</string>
     <string name="picture_title">Picture</string>
     <string name="picture_tracking">Tracking</string>

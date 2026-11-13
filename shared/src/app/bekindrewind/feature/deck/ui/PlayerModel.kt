@@ -21,11 +21,18 @@ import app.bekindrewind.core.domain.look.TapeSpeed
 import app.bekindrewind.core.domain.look.VhsLook
 import app.bekindrewind.core.domain.settings.SettingsRepository
 import app.bekindrewind.core.domain.tape.Sleeve
+import app.bekindrewind.core.domain.tape.Tape
 import app.bekindrewind.core.domain.tape.TapeId
 import app.bekindrewind.core.domain.tape.TapeRepository
+import app.bekindrewind.core.domain.tape.VideoInfo
 import app.bekindrewind.core.domain.tape.VideoRef
+import app.bekindrewind.core.platform.files.DownloadProgress
+import app.bekindrewind.core.platform.files.VideoDownloads
+import app.bekindrewind.core.platform.media.ExportProgress
 import app.bekindrewind.core.platform.media.LabelPictures
+import app.bekindrewind.core.platform.media.MediaError
 import app.bekindrewind.core.platform.media.ProbeOutcome
+import app.bekindrewind.core.platform.media.TapeCopies
 import app.bekindrewind.core.platform.media.TapePlayer
 import app.bekindrewind.core.platform.media.VideoProber
 import app.bekindrewind.ui.components.TransportButton
@@ -43,7 +50,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.lastOrNull
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -72,6 +81,8 @@ internal class PlayerModel(
   private val exports: ExportSession,
   private val feedback: DeckFeedback,
   private val labels: LabelPictures,
+  private val copies: TapeCopies,
+  private val downloads: VideoDownloads,
   private val timeSource: TimeSource.WithComparableMarks,
 ) : UiStateViewModel<PlayerModel.State, PlayerModel.Event>(State(look = settings.settings.value.defaultLook())) {
   private val session = sessions.open(viewModelScope)
@@ -81,6 +92,9 @@ internal class PlayerModel(
   private var inserted = false
   private val gate = TakeoverGate()
   private var tapeId: TapeId? = null
+  private var tape: Tape? = null
+  private var entry = PlayerEntry.FromShelf
+  private var deckTookTape = false
   private var markedPlayed = false
   private val looks = LookSaver(viewModelScope, appScope, repository)
   private var loadJob: Job? = null
@@ -156,6 +170,7 @@ internal class PlayerModel(
     begin(entry)
     if (inserted) return
     inserted = true
+    this.entry = entry
     val converting = entry == PlayerEntry.NewTape
     viewModelScope.launch {
       val tape = repository.tape(id).first()
@@ -164,6 +179,7 @@ internal class PlayerModel(
         return@launch
       }
       tapeId = id
+      this@PlayerModel.tape = tape
       looks.tape = id
       val look = tape.look ?: settings.settings.value.defaultLook(seed = seeds.next())
       if (tape.look == null) looks.save(id, look)
@@ -220,7 +236,7 @@ internal class PlayerModel(
 
   fun retry() {
     gate.reset()
-    updateState { it.copy(failed = false).withTakeover() }
+    updateState { it.copy(failed = false, failure = null).withTakeover() }
     val video = video ?: return
     if (deck.state.value.transport == Transport.Empty) load(video) else deck.play()
   }
@@ -289,9 +305,24 @@ internal class PlayerModel(
       }
   }
 
-  /** Back leaves fullscreen first, and ejects from the television. */
+  /** Back leaves fullscreen first, cancels a download or a copy that is under way, and ejects from the television. */
   fun back() {
-    if (state.value.fullscreen) fullscreen(false) else eject()
+    when {
+      state.value.fullscreen -> fullscreen(false)
+      state.value.wait != null -> cancelWait()
+      else -> eject()
+    }
+  }
+
+  /**
+   * Stops the download or the copy and goes back to where the user came from. A new tape is taken
+   * off the shelf, as if it was never added.
+   */
+  fun cancelWait() {
+    if (state.value.wait == null) return
+    loadJob?.cancel()
+    if (entry == PlayerEntry.NewTape) dropTape()
+    leave()
   }
 
   /**
@@ -343,6 +374,7 @@ internal class PlayerModel(
     leaving = true
     loadJob?.cancel()
     looks.flush()
+    if (entry == PlayerEntry.NewTape && state.value.failed && !deckTookTape) dropTape()
     viewModelScope.launch {
       deck.eject()
       tapeId?.let { id ->
@@ -375,17 +407,73 @@ internal class PlayerModel(
     loadJob =
       viewModelScope.launch {
         val conversion = if (converting) launch { delay(TakeoverStage.Converting.length) } else null
-        val info = (prober.probe(video) as? ProbeOutcome.Playable)?.info
+        val info = if (downloaded(video)) (prober.probe(video) as? ProbeOutcome.Playable)?.info else null
         info?.aspectRatio?.let { ratio -> updateState { it.copy(pictureAspect = ratio) } }
+        val played = if (info != null) played(video, info) else Played.Failed(MediaError.Unreadable)
         conversion?.join()
         if (leaving) return@launch
-        val error = if (info != null) deck.insert(video, state.value.look) else null
+        val error = if (played is Played.Ready) deck.insert(played.video, state.value.look) else null
+        deckTookTape = played is Played.Ready && error == null
         gate.handOff()
-        if (info == null || error != null) fail() else updateState { it.withTakeover() }
+        if (deckTookTape) updateState { it.withTakeover() } else fail((played as? Played.Failed)?.error)
       }
   }
 
-  private fun fail() = updateState { it.copy(failed = true).withTakeover() }
+  /** Brings [video] onto the device when it is not there, which the takeover waits for. False when it cannot be. */
+  private suspend fun downloaded(video: VideoRef): Boolean {
+    if (downloads.pending(video) == null) return true
+    return waiting(PlayerWait.Reason.Downloading) { progress ->
+      downloads.download(video).onEach { if (it is DownloadProgress.Running) progress(it.fraction) }.lastOrNull()
+    } == DownloadProgress.Finished
+  }
+
+  private suspend fun <T> waiting(
+    reason: PlayerWait.Reason,
+    work: suspend (progress: (Float) -> Unit) -> T,
+  ): T {
+    updateState { it.copy(wait = PlayerWait(reason, fraction = 0f)) }
+    try {
+      return work { fraction -> updateState { it.copy(wait = PlayerWait(reason, fraction)) } }
+    } finally {
+      updateState { it.copy(wait = null) }
+    }
+  }
+
+  /**
+   * What the deck plays for [video]: the video itself, or its copy when it is larger than 1080p
+   *. The copy is made first when the tape has none that plays, which the takeover waits for.
+   */
+  private suspend fun played(
+    video: VideoRef,
+    info: VideoInfo,
+  ): Played {
+    val id = tapeId
+    if (!info.needsCopy || id == null) return Played.Ready(video)
+    copies.find(id)?.let { stored ->
+      if (prober.probe(stored) is ProbeOutcome.Playable) return Played.Ready(stored)
+      copies.delete(id)
+    }
+    val last =
+      waiting(PlayerWait.Reason.Copying) { progress ->
+        copies.make(id, video, info).onEach { if (it is ExportProgress.Running) progress(it.fraction) }.lastOrNull()
+      }
+    return when (last) {
+      is ExportProgress.Finished -> Played.Ready(last.output)
+      is ExportProgress.Failed -> Played.Failed(last.error)
+      else -> Played.Failed(MediaError.Unknown(UnfinishedCopy))
+    }
+  }
+
+  /** The tape is put back as it was before it was added: off the shelf, with nothing kept for it. */
+  private fun dropTape() {
+    val tape = tape ?: return
+    appScope.launch {
+      repository.remove(tape.id)
+      repository.discard(tape)
+    }
+  }
+
+  private fun fail(error: MediaError? = null) = updateState { it.copy(failed = true, failure = error).withTakeover() }
 
   /** A new step restarts the overlay's progress, and its start is kept so a recreated screen can resume it (conventions 8). */
   private fun State.withTakeover(phase: DeckPhase? = deck.state.value.phase): State {
@@ -458,6 +546,10 @@ internal class PlayerModel(
     val searchRate: Float? = null,
     val settling: Boolean = false,
     val failed: Boolean = false,
+    /** Why the tape could not be loaded, when that is known. */
+    val failure: MediaError? = null,
+    /** What the takeover is waiting for before the deck can take the tape, or null when it waits for nothing. */
+    val wait: PlayerWait? = null,
     val rewindReminder: Boolean = false,
     /** The width of the video over its height. */
     val pictureAspect: Float = TelevisionAspect,
@@ -473,6 +565,16 @@ internal class PlayerModel(
     /** The width of the picture as it is shown over its height: a cropped picture is the television's shape. */
     val shownAspect: Float
       get() = if (look.shape == PictureShape.FourByThree) TelevisionAspect else pictureAspect
+  }
+
+  private sealed interface Played {
+    data class Ready(
+      val video: VideoRef,
+    ) : Played
+
+    data class Failed(
+      val error: MediaError,
+    ) : Played
   }
 
   internal sealed interface Event {
@@ -495,5 +597,6 @@ internal class PlayerModel(
     val SaveDelay = 500.milliseconds
     val BackgroundGrace = 700.milliseconds
     const val TelevisionAspect = 4f / 3f
+    private const val UnfinishedCopy = "the copy ended without finishing"
   }
 }

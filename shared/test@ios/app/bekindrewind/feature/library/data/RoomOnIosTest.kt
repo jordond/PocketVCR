@@ -5,6 +5,7 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import app.bekindrewind.core.domain.tape.VideoRef
 import app.bekindrewind.core.platform.files.FakeVideoIdentity
 import app.bekindrewind.core.platform.media.FakeLabelPictures
+import app.bekindrewind.core.platform.media.FakeTapeCopies
 import app.bekindrewind.feature.library.data.db.TapeDatabase
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -24,8 +25,14 @@ class RoomOnIosTest {
           .setDriver(BundledSQLiteDriver())
           .build()
       val repository =
-        RoomTapeRepository(database.tapes(), access = {
-        }, labels = FakeLabelPictures(), clock = Clock.System, identity = FakeVideoIdentity())
+        RoomTapeRepository(
+          database.tapes(),
+          access = {},
+          labels = FakeLabelPictures(),
+          clock = Clock.System,
+          identity = FakeVideoIdentity(),
+          copies = FakeTapeCopies(),
+        )
 
       val tape = repository.add(VideoRef.Uri("file:///tape.mov"), 2.minutes)
       repository.relabel(tape.id, "Renamed", tape.sleeve)

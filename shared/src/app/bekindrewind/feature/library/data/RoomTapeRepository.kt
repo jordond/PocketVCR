@@ -9,6 +9,7 @@ import app.bekindrewind.core.domain.tape.VideoRef
 import app.bekindrewind.core.platform.files.VideoAccess
 import app.bekindrewind.core.platform.files.VideoIdentity
 import app.bekindrewind.core.platform.media.LabelPictures
+import app.bekindrewind.core.platform.media.TapeCopies
 import app.bekindrewind.feature.library.data.db.TapeDao
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -24,6 +25,7 @@ internal class RoomTapeRepository(
   private val labels: LabelPictures,
   private val clock: Clock,
   private val identity: VideoIdentity,
+  private val copies: TapeCopies,
 ) : TapeRepository {
   override val tapes: Flow<List<Tape>> = dao.observeAll().map { rows -> rows.mapNotNull { it.toTape() } }
 
@@ -80,6 +82,7 @@ internal class RoomTapeRepository(
   override suspend fun discard(tape: Tape) {
     if (shelved(tape.video) == null) access.forget(tape.video)
     labels.delete(tape.id)
+    copies.delete(tape.id)
   }
 
   override suspend fun clear() {
@@ -90,6 +93,8 @@ internal class RoomTapeRepository(
   override suspend fun sweep() {
     val shelf = tapes.first()
     access.forgetAllExcept(shelf.map { it.video })
-    labels.deleteAllExcept(shelf.map { it.id }.toSet())
+    val ids = shelf.map { it.id }.toSet()
+    labels.deleteAllExcept(ids)
+    copies.deleteAllExcept(ids)
   }
 }

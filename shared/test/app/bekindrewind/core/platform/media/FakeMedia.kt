@@ -18,9 +18,12 @@ class FakeVideoProber(
 ) : VideoProber {
   val probed = mutableListOf<VideoRef>()
 
+  /** What a video gets in place of [outcome]. */
+  val outcomes = mutableMapOf<VideoRef, ProbeOutcome>()
+
   override suspend fun probe(video: VideoRef): ProbeOutcome {
     probed += video
-    return outcome
+    return outcomes[video] ?: outcome
   }
 }
 
@@ -65,7 +68,14 @@ class FakeTapeExporter(
     val text: OnScreenText,
   )
 
+  data class CopyRequest(
+    val video: VideoRef,
+    val heightPx: Int,
+    val output: VideoRef,
+  )
+
   val requests = mutableListOf<Request>()
+  val copies = mutableListOf<CopyRequest>()
   val estimates = mutableListOf<EstimateRequest>()
 
   /** When set, exports emit what a test sends to it instead of [script], and run until it cancels them. */
@@ -79,6 +89,15 @@ class FakeTapeExporter(
     output: VideoRef,
   ): Flow<ExportProgress> {
     requests += Request(video, look, quality, text, output)
+    return live ?: script.asFlow()
+  }
+
+  override fun copy(
+    video: VideoRef,
+    heightPx: Int,
+    output: VideoRef,
+  ): Flow<ExportProgress> {
+    copies += CopyRequest(video, heightPx, output)
     return live ?: script.asFlow()
   }
 

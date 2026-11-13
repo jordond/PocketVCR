@@ -12,6 +12,7 @@ import app.bekindrewind.core.domain.tape.VideoRef
 import app.bekindrewind.core.platform.files.FakeVideoIdentity
 import app.bekindrewind.core.platform.files.VideoAccess
 import app.bekindrewind.core.platform.media.FakeLabelPictures
+import app.bekindrewind.core.platform.media.FakeTapeCopies
 import app.bekindrewind.feature.library.data.db.TapeDatabase
 import app.bekindrewind.feature.library.data.db.TapeEntity
 import kotlinx.coroutines.flow.first
@@ -66,7 +67,9 @@ class RoomTapeRepositoryTest {
   private val access = RecordingVideoAccess()
   private val labels = FakeLabelPictures()
   private val kept = access.kept
-  private val repository = RoomTapeRepository(database.tapes(), access, labels, SteppingClock(), FakeVideoIdentity())
+  private val copies = FakeTapeCopies()
+  private val repository =
+    RoomTapeRepository(database.tapes(), access, labels, SteppingClock(), FakeVideoIdentity(), copies)
 
   @AfterTest
   fun tearDown() = database.close()
@@ -294,6 +297,7 @@ class RoomTapeRepositoryTest {
           labels,
           SteppingClock(),
           FakeVideoIdentity(),
+          copies,
         ).tapes.first()
       migrated.close()
       file.delete()
@@ -401,6 +405,7 @@ class RoomTapeRepositoryTest {
           labels,
           SteppingClock(),
           FakeVideoIdentity(),
+          copies,
         ).tapes.first()
       migrated.close()
       file.delete()
@@ -433,6 +438,17 @@ class RoomTapeRepositoryTest {
 
       assertEquals(listOf<VideoRef>(VideoRef.Kept("a.mp4")), access.forgotten)
       assertEquals(listOf(tape.id), labels.deleted)
+    }
+
+  @Test
+  fun discard_deletesTheTapesCopy() =
+    runTest {
+      val tape = repository.add(VideoRef.File("1"), Length)
+      repository.remove(tape.id)
+
+      repository.discard(tape)
+
+      assertEquals(listOf(tape.id), copies.deleted)
     }
 
   @Test
@@ -472,5 +488,6 @@ class RoomTapeRepositoryTest {
 
       assertEquals(listOf<VideoRef>(VideoRef.Kept("a.mp4")), access.spared)
       assertEquals(setOf(kept.id), labels.spared)
+      assertEquals(setOf(kept.id), copies.spared)
     }
 }

@@ -65,6 +65,9 @@ internal sealed interface PlayerAction {
 
   data object Retry : PlayerAction
 
+  /** Cancel on the wait for a download or the 1080p copy. */
+  data object CancelWait : PlayerAction
+
   /** A tap on the takeover, which hides the rest of the insert. */
   data object SkipTakeover : PlayerAction
 }

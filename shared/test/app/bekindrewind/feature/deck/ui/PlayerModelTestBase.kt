@@ -14,7 +14,9 @@ import app.bekindrewind.core.domain.tape.FakeTapeRepository
 import app.bekindrewind.core.domain.tape.Tape
 import app.bekindrewind.core.domain.tape.VideoInfo
 import app.bekindrewind.core.domain.tape.VideoRef
+import app.bekindrewind.core.platform.files.FakeVideoDownloads
 import app.bekindrewind.core.platform.media.FakeLabelPictures
+import app.bekindrewind.core.platform.media.FakeTapeCopies
 import app.bekindrewind.core.platform.media.FakeTapePlayer
 import app.bekindrewind.core.platform.media.FakeVideoProber
 import app.bekindrewind.core.platform.media.ProbeOutcome
@@ -48,6 +50,8 @@ abstract class PlayerModelTestBase {
   internal val settings = FakeSettingsRepository()
   internal val repository = FakeTapeRepository()
   internal val labels = FakeLabelPictures()
+  internal val copies = FakeTapeCopies()
+  internal val downloads = FakeVideoDownloads()
 
   @BeforeTest
   fun setUp() = Dispatchers.setMain(dispatcher)
@@ -65,7 +69,7 @@ abstract class PlayerModelTestBase {
   internal fun TestScope.newModel(): PlayerModel =
     PlayerModel(prober, {
       DeckSession(deck, player)
-    }, settings, repository, this, { seed }, exports, feedback, labels, clock)
+    }, settings, repository, this, { seed }, exports, feedback, labels, copies, downloads, clock)
 
   /** The tape has [look] unless it is null, which is a tape never played. */
   internal suspend fun TestScope.model(

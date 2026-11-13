@@ -258,6 +258,12 @@ private object ThrowingExporter : TapeExporter {
     output: VideoRef,
   ): Flow<ExportProgress> = flow { throw IllegalStateException("encoder") }
 
+  override fun copy(
+    video: VideoRef,
+    heightPx: Int,
+    output: VideoRef,
+  ): Flow<ExportProgress> = flow { throw IllegalStateException("encoder") }
+
   override suspend fun estimate(
     video: VideoRef,
     look: VhsLook,

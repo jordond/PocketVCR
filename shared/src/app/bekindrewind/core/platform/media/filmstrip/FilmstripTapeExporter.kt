@@ -11,17 +11,21 @@ import app.bekindrewind.core.platform.media.TapeExporter
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.media.MediaSource
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 private const val UnnamedOutput = "the export has no output file"
 private const val UnwritableOutput = "the export has nowhere to write"
@@ -49,20 +53,37 @@ internal class FilmstripTapeExporter(
         return@flow
       }
       try {
-        val source = sources.resolve(video)
-        val sink = output.toMediaSink()
-        if (source == null) {
-          emit(ExportProgress.Failed(MediaError.Unreadable))
-        } else if (sink == null) {
-          emit(ExportProgress.Failed(MediaError.Unknown(UnwritableOutput)))
-        } else {
-          val statuses = filmstrip.export(compositions.create(source, look, text), quality.toSpec(), sink)
-          emitAll(statuses.mapNotNull { it.toProgress() })
-        }
+        write(video, output, quality.heightPx) { compositions.create(it, look, text) }
       } finally {
         running.unlock()
       }
     }
+
+  override fun copy(
+    video: VideoRef,
+    heightPx: Int,
+    output: VideoRef,
+  ): Flow<ExportProgress> =
+    flow {
+      running.withLock { write(video, output, heightPx, compositions::plain) }
+    }
+
+  private suspend fun FlowCollector<ExportProgress>.write(
+    video: VideoRef,
+    output: VideoRef,
+    heightPx: Int,
+    composition: (MediaSource) -> Composition,
+  ) {
+    val source = sources.resolve(video)
+    val sink = output.toMediaSink()
+    if (source == null) {
+      emit(ExportProgress.Failed(MediaError.Unreadable))
+    } else if (sink == null) {
+      emit(ExportProgress.Failed(MediaError.Unknown(UnwritableOutput)))
+    } else {
+      emitAll(filmstrip.export(composition(source), exportSpec(heightPx), sink).mapNotNull { it.toProgress() })
+    }
+  }
 
   override suspend fun estimate(
     video: VideoRef,
@@ -72,7 +93,7 @@ internal class FilmstripTapeExporter(
   ): Long? {
     val source = sources.resolve(video) ?: return null
     val plan =
-      when (val verdict = filmstrip.plan(compositions.create(source, look, text), quality.toSpec())) {
+      when (val verdict = filmstrip.plan(compositions.create(source, look, text), exportSpec(quality.heightPx))) {
         is Verdict.Capable -> verdict.plan
         is Verdict.Degraded -> verdict.plan
         is Verdict.Incapable -> return null
@@ -81,7 +102,7 @@ internal class FilmstripTapeExporter(
   }
 }
 
-private fun ExportQuality.toSpec(): ExportSpec =
+private fun exportSpec(heightPx: Int): ExportSpec =
   ExportSpec(
     heightPx = heightPx,
     videoCodec = VideoCodec.H264,

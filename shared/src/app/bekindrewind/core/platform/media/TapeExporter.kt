@@ -63,6 +63,17 @@ interface TapeExporter {
     output: VideoRef,
   ): Flow<ExportProgress>
 
+  /**
+   * Writes [video] to [output] with no look, no taller than [heightPx], for the deck to play in
+   * place of a larger video. It reports as [export] does. It waits for an export that is
+   * running and does not fail with [MediaError.Busy].
+   */
+  fun copy(
+    video: VideoRef,
+    heightPx: Int,
+    output: VideoRef,
+  ): Flow<ExportProgress>
+
   /** The largest size in bytes the export is expected to take, or null when it cannot be told. */
   suspend fun estimate(
     video: VideoRef,

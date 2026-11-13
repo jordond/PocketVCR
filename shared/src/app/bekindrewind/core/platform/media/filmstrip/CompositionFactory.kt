@@ -20,4 +20,7 @@ internal class CompositionFactory {
       effects { addAll(look.toEffects(text)) }
       audioEffects { addAll(look.toAudioEffects()) }
     }
+
+  /** The video as it is, for the copy the deck plays. */
+  fun plain(source: MediaSource): Composition = compositionOf { clip(source) }
 }

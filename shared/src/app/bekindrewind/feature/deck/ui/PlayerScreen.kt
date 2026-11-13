@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
@@ -31,6 +32,7 @@ import app.bekindrewind.core.platform.display.HideSystemBarsEffect
 import app.bekindrewind.core.platform.display.LockOrientationEffect
 import app.bekindrewind.core.platform.display.PaleSystemBarIconsEffect
 import app.bekindrewind.core.platform.display.ScreenOrientation
+import app.bekindrewind.core.platform.media.MediaError
 import app.bekindrewind.core.platform.media.PictureScale
 import app.bekindrewind.core.platform.media.TapePicture
 import app.bekindrewind.feature.deck.ui.components.FullscreenPlayer
@@ -39,11 +41,13 @@ import app.bekindrewind.feature.deck.ui.components.Panel
 import app.bekindrewind.feature.deck.ui.components.PictureControlsSheet
 import app.bekindrewind.feature.deck.ui.components.PortraitPlayer
 import app.bekindrewind.feature.deck.ui.components.Tube
+import app.bekindrewind.feature.deck.ui.components.WaitPanel
 import app.bekindrewind.feature.deck.ui.components.pictureNoise
 import app.bekindrewind.feature.deck.ui.components.rememberFlap
 import app.bekindrewind.resources.Res
 import app.bekindrewind.resources.action_eject
 import app.bekindrewind.resources.deck_readout_empty
+import app.bekindrewind.resources.player_error_no_space
 import app.bekindrewind.resources.player_error_retry
 import app.bekindrewind.resources.player_error_title
 import app.bekindrewind.resources.player_untitled
@@ -140,6 +144,7 @@ internal fun PlayerScreen(
         PlayerAction.ExportProgress -> model.exportProgress()
         PlayerAction.Eject -> model.eject()
         PlayerAction.Retry -> model.retry()
+        PlayerAction.CancelWait -> model.cancelWait()
         PlayerAction.SkipTakeover -> model.skipTakeover()
       }
     }
@@ -163,6 +168,8 @@ internal fun PlayerScreen(
     searchRate = state.searchRate,
     settling = state.settling,
     failed = state.failed,
+    failure = state.failure,
+    wait = state.wait,
     rewindReminder = state.rewindReminder,
     pictureAspect = state.shownAspect,
     fullscreen = state.fullscreen,
@@ -209,6 +216,8 @@ internal fun PlayerScreen(
   searchRate: Float?,
   settling: Boolean,
   failed: Boolean,
+  failure: MediaError?,
+  wait: PlayerWait?,
   rewindReminder: Boolean,
   pictureAspect: Float,
   fullscreen: Boolean,
@@ -281,6 +290,7 @@ internal fun PlayerScreen(
         afterConversion = afterConversion,
       )
     }
+    if (wait != null) WaitPanel(wait, dispatcher, Modifier.align(Alignment.BottomCenter))
   }
 
   PictureControlsSheet(
@@ -298,6 +308,7 @@ internal fun PlayerScreen(
     visible = failed,
     onDismiss = dispatcher.rememberRelay(PlayerAction.Eject),
     title = stringResource(Res.string.player_error_title),
+    body = if (failure == MediaError.NoSpace) stringResource(Res.string.player_error_no_space) else null,
   ) {
     Button(
       text = Res.string.action_eject,

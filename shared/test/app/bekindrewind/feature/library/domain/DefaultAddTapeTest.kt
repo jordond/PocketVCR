@@ -5,7 +5,9 @@ import app.bekindrewind.core.domain.tape.AddTapeOutcome
 import app.bekindrewind.core.domain.tape.FakeTapeRepository
 import app.bekindrewind.core.domain.tape.VideoInfo
 import app.bekindrewind.core.domain.tape.VideoRef
+import app.bekindrewind.core.platform.files.FakeVideoDownloads
 import app.bekindrewind.core.platform.files.FakeVideoIdentity
+import app.bekindrewind.core.platform.files.PendingVideo
 import app.bekindrewind.core.platform.media.FakeRecordedDateReader
 import app.bekindrewind.core.platform.media.FakeVideoProber
 import app.bekindrewind.core.platform.media.MediaError
@@ -27,7 +29,19 @@ class DefaultAddTapeTest {
   private val prober = FakeVideoProber(ProbeOutcome.Playable(info))
   private val reader = FakeRecordedDateReader(date = shot)
   private val identity = FakeVideoIdentity()
-  private val addTape = DefaultAddTape(repository, prober, reader, identity)
+  private val downloads = FakeVideoDownloads()
+  private val addTape = DefaultAddTape(repository, prober, reader, identity, downloads)
+
+  @Test
+  fun addTape_videoNotOnTheDevice_storesItUnreadWithTheLengthItIsKnownBy() =
+    runTest {
+      downloads.pending[video] = PendingVideo(7.minutes)
+
+      val added = assertIs<AddTapeOutcome.Added>(addTape(video))
+
+      assertEquals(7.minutes, added.tape.duration)
+      assertTrue(prober.probed.isEmpty())
+    }
 
   @Test
   fun addTape_unreadableVideo_storesNothing() =

@@ -6,6 +6,7 @@ import app.bekindrewind.core.domain.tape.VideoRef
 import app.bekindrewind.core.platform.files.FakeVideoAccess
 import app.bekindrewind.core.platform.files.FakeVideoIdentity
 import app.bekindrewind.core.platform.media.FakeLabelPictures
+import app.bekindrewind.core.platform.media.FakeTapeCopies
 import app.bekindrewind.feature.library.data.db.TapeDatabase
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -29,7 +30,7 @@ class RoomTapeRepositoryIdentityTest {
   private val access = FakeVideoAccess()
   private val identity = FakeVideoIdentity()
   private val repository =
-    RoomTapeRepository(database.tapes(), access, FakeLabelPictures(), WholeMillisecondClock, identity)
+    RoomTapeRepository(database.tapes(), access, FakeLabelPictures(), WholeMillisecondClock, identity, FakeTapeCopies())
   private val length = 2.minutes
   private val listed = VideoRef.Uri("content://media/external/video/media/42")
   private val picked = VideoRef.Uri("content://media/picker/0/com.android.providers.media.photopicker/media/42")

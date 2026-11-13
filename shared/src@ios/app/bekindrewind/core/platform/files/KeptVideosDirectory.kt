@@ -16,10 +16,15 @@ private const val KeptVideosDirectory = "videos"
  * and not in Documents, and is left out of backups: a kept video can be as large as the original,
  * which the user's photo library already holds.
  */
+internal fun keptVideosDirectory(): PlatformFile = unsavedSupportDirectory(KeptVideosDirectory)
+
+/** In Application Support for the same reasons: a copy is large and can be made again. */
+internal actual fun copiesDirectory(): PlatformFile = unsavedSupportDirectory(CopiesDirectory)
+
 @OptIn(ExperimentalForeignApi::class)
-internal fun keptVideosDirectory(): PlatformFile {
+private fun unsavedSupportDirectory(name: String): PlatformFile {
   val support = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true).first()
-  val path = "$support/$KeptVideosDirectory"
+  val path = "$support/$name"
   NSFileManager.defaultManager.createDirectoryAtPath(
     path,
     withIntermediateDirectories = true,

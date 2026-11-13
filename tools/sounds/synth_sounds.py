@@ -2,7 +2,7 @@
 
 Usage: python3 tools/sounds/synth_sounds.py [output-dir]
 The output directory defaults to shared/composeResources/files/sounds. The output is byte-identical
-on every run. Real recordings replace these files later under the same names.
+on every run. cut_sounds.py writes the real recordings under the same names (docs/sounds.md).
 """
 
 import math
