@@ -12,6 +12,7 @@ export default defineConfig({
     app: { kind: 'kotlin', dir: '.', dev: './kotlin run -m desktop' },
   },
   release: {
+    fastlaneDir: 'mobile',
     ios: {
       bundleIds: ['com.pocketvcr'],
       project: 'mobile/ios/module.xcodeproj',
