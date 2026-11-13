@@ -288,6 +288,18 @@ mentioned in release notes and its level was not confirmed.
 A workflow needs no JDK setup step: the wrapper downloads its own runtime and the toolchain
 provisions the JDK.
 
+The toolchain is not free of daemons where Android is built. An Android build starts two Gradle
+daemons, one with a 4 GB heap, and they outlive the `./kotlin` call that started them. The
+repository is private, so `ubuntu-latest` is a runner with 2 cores and 8 GB. On 2026-11-12 the
+`test` job stalled twice in its build step, after the tests had passed: the daemons from the test
+step were still up while two wasm links and the Android build ran, the runner stopped answering,
+no log was kept, and the job's own time limit could not be enforced. The cause was read from what
+the runs left behind and was not measured. `ci.yml` therefore sets `AMPER_NO_GRADLE_DAEMON`, stops
+the daemons by name between steps, builds wasmJs in a step of its own, runs each step under
+`timeout`, and prints memory and disk into the log every 30 seconds through
+`.github/scripts/ci-monitor.sh`. If a step stalls again, read its last `[mon]` line before
+cancelling the run.
+
 ```yaml
 jobs:
   build:
