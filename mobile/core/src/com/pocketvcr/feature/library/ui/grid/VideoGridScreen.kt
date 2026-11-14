@@ -28,7 +28,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import com.pocketvcr.core.domain.library.DeviceVideo
 import com.pocketvcr.core.domain.library.DeviceVideoId
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.domain.tape.VideoRef
@@ -115,7 +114,7 @@ internal fun VideoGridScreen(model: VideoGridModel = metroViewModel()) {
     VideoGridScreen(
       content = state.content,
       sharedRow = state.showsSharedRow,
-      videos = state.videos,
+      sections = state.sections,
       onShelf = state.onShelf,
       opening = state.opening,
       adding = state.adding,
@@ -132,7 +131,7 @@ internal fun VideoGridScreen(model: VideoGridModel = metroViewModel()) {
 internal fun VideoGridScreen(
   content: VideoGridContent,
   sharedRow: Boolean,
-  videos: List<DeviceVideo>,
+  sections: List<GridSection>,
   onShelf: Map<DeviceVideoId, TapeId>,
   opening: DeviceVideoId?,
   adding: Boolean,
@@ -155,7 +154,7 @@ internal fun VideoGridScreen(
             Spinner(contentDescription = stringResource(Res.string.grid_loading))
           }
           VideoGridContent.Videos -> {
-            VideoGrid(videos, onShelf, opening, thumbnail, inCloud, zone, dispatcher)
+            VideoGrid(sections, onShelf, opening, thumbnail, inCloud, zone, dispatcher)
             if (adding && opening == null) {
               Spinner(contentDescription = stringResource(Res.string.grid_opening))
             }
@@ -263,7 +262,7 @@ private fun FailedGrid(dispatcher: Dispatcher<VideoGridAction>) {
 
 @Composable
 private fun VideoGrid(
-  videos: List<DeviceVideo>,
+  sections: List<GridSection>,
   onShelf: Map<DeviceVideoId, TapeId>,
   opening: DeviceVideoId?,
   thumbnail: suspend (DeviceVideoId, Int) -> ImageBitmap?,
@@ -271,13 +270,12 @@ private fun VideoGrid(
   zone: TimeZone,
   dispatcher: Dispatcher<VideoGridAction>,
 ) {
-  val sections = remember(videos, zone) { gridSections(videos, zone) }
   val state = rememberLazyGridState()
   val side = Theme.spacing.screenSide
   val gap = Theme.spacing.xxs
   val density = LocalDensity.current
 
-  LaunchedEffect(state, videos.size) {
+  LaunchedEffect(state, sections) {
     snapshotFlow {
       val info = state.layoutInfo
       (info.visibleItemsInfo.lastOrNull()?.index ?: 0) >= info.totalItemsCount - NearEndItems

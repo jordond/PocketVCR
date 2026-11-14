@@ -197,6 +197,9 @@ internal fun ExportScreen(
   dispatcher: Dispatcher<ExportAction>,
   modifier: Modifier = Modifier,
 ) {
+  // The reels read the fraction while drawing, so a step of progress does not recompose the cassette.
+  val currentStep by rememberUpdatedState(step)
+  val played = remember { { (currentStep as? ExportModel.Step.Progress)?.fraction ?: 0f } }
   Ground(Ground.Night, modifier = modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
       Row(
@@ -221,7 +224,7 @@ internal fun ExportScreen(
         verticalArrangement = Arrangement.spacedBy(Theme.spacing.xl),
         horizontalAlignment = Alignment.CenterHorizontally,
       ) {
-        TapeCassette(tape, step, dispatcher)
+        TapeCassette(tape, step.mark(), played, dispatcher)
         ExportStepContent(
           step = step,
           destinations = destinations,
@@ -235,7 +238,11 @@ internal fun ExportScreen(
         modifier = Modifier.fillMaxWidth().padding(Theme.spacing.screenSide),
       )
     }
-    ExportDialogs(step, dispatcher)
+    ExportDialogs(
+      confirmCancel = step is ExportModel.Step.Progress && step.confirmCancel,
+      failure = (step as? ExportModel.Step.Failed)?.error,
+      dispatcher = dispatcher,
+    )
   }
 }
 
@@ -246,10 +253,22 @@ private fun ExportModel.Step.title(): StringResource =
     is ExportModel.Step.Done -> Res.string.export_title_done
   }
 
+/** What the cassette carries for the step: nothing, the recording tag or the done sticker. */
+private enum class CassetteMark { Renamable, Recording, Done, None }
+
+private fun ExportModel.Step.mark(): CassetteMark =
+  when (this) {
+    is ExportModel.Step.Options -> CassetteMark.Renamable
+    is ExportModel.Step.Progress -> CassetteMark.Recording
+    is ExportModel.Step.Done -> CassetteMark.Done
+    is ExportModel.Step.Failed -> CassetteMark.None
+  }
+
 @Composable
 private fun TapeCassette(
   tape: Tape,
-  step: ExportModel.Step,
+  mark: CassetteMark,
+  played: () -> Float,
   dispatcher: Dispatcher<ExportAction>,
 ) {
   val rename = dispatcher.rememberRelay(ExportAction.Rename)
@@ -263,27 +282,27 @@ private fun TapeCassette(
       label = tape.displayName(),
       sleeveColor = tape.sleeve.color,
       view = CassetteView.Top,
-      played = { (step as? ExportModel.Step.Progress)?.fraction ?: 0f },
+      played = played,
       modifier = Modifier.fillMaxWidth(),
       elevation = Theme.elevation.lg,
       shadowColor = Theme.colors.primary,
-      onLabelClick = rename.takeIf { step is ExportModel.Step.Options },
+      onLabelClick = rename.takeIf { mark == CassetteMark.Renamable },
     )
-    when (step) {
-      is ExportModel.Step.Progress -> {
+    when (mark) {
+      CassetteMark.Recording -> {
         Tag(
           text = Res.string.export_recording_tag,
           modifier = Modifier.align(Alignment.TopEnd).offset(x = Theme.spacing.xs, y = -Theme.spacing.sm),
           tiltDegrees = RecordingTagTiltDegrees,
         )
       }
-      is ExportModel.Step.Done -> {
+      CassetteMark.Done -> {
         Sticker(
           text = stringResource(Res.string.export_done),
           modifier = Modifier.align(Alignment.TopEnd),
         )
       }
-      is ExportModel.Step.Options, is ExportModel.Step.Failed -> {
+      CassetteMark.Renamable, CassetteMark.None -> {
         Unit
       }
     }

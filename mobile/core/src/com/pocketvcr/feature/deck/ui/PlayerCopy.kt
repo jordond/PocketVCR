@@ -29,7 +29,7 @@ import kotlin.math.roundToInt
 import kotlin.time.Duration
 
 private const val CounterFieldWidth = 2
-private const val TrackingPlaces = 11
+private const val TrackingPlaces = 9
 private const val TrackingMarker = '|'
 private const val TrackingPlace = '.'
 
@@ -74,10 +74,6 @@ internal val Transport.activeButton: TransportButton?
       Transport.Stopped, Transport.Empty, Transport.Loading, Transport.Ejecting -> null
     }
 
-/** The reels blur whenever the tape runs fast, in picture search as well as in full-speed winding. */
-internal val Transport.blursReels: Boolean
-  get() = winding || searching
-
 /** What the blue screen says while the tape winds with no picture. */
 internal val Transport.windLabel: StringResource?
   get() =
@@ -102,7 +98,8 @@ internal val DeckButton.transportButton: TransportButton?
 
 /**
  * The tracking bar graph of the on-screen display, for example `- ....|.... +` when centred. The
- * marker moves across the eleven places as [tracking] goes from -1 to 1.
+ * marker moves across the nine places as [tracking] goes from -1 to 1, one for each position of
+ * the remote's keys.
  */
 internal fun trackingGraph(tracking: Float): String {
   val marker = ((tracking.coerceIn(-1f, 1f) + 1f) / 2f * (TrackingPlaces - 1)).roundToInt()

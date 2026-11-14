@@ -40,7 +40,7 @@ abstract class DefaultDeckTestBase {
     val Timings = DeckTimings()
 
     /** Longer than any single transition, shorter than the pause timeout. */
-    val Settle = 5.seconds
+    val Settle = 8.seconds
   }
 
   internal class Rig(

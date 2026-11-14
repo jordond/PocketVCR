@@ -104,7 +104,8 @@ internal fun PictureGlitch(
   modifier: Modifier = Modifier,
 ) {
   val field = if (headSwitching || lockingIn) rememberLoopPhase(MillisPerSecond, label = "glitch field") else null
-  val tints = listOf(Theme.colors.primary, Theme.colors.secondary)
+  val colors = Theme.colors
+  val tints = remember(colors) { listOf(colors.primary, colors.secondary) }
 
   Spacer(
     modifier.drawBehind {

@@ -30,11 +30,11 @@ import kotlin.time.Duration.Companion.seconds
 
 private val Video = VideoRef.File("tape.mp4")
 private val Timings = DeckTimings()
-private val Seating = DeckPhase(MechanismStep.Seating, 1200.milliseconds)
-private val Threading = DeckPhase(MechanismStep.Threading, 1500.milliseconds)
-private val Unthreading = DeckPhase(MechanismStep.Unthreading, 750.milliseconds)
-private val Unseating = DeckPhase(MechanismStep.Unseating, 600.milliseconds)
-private val EjectTotal = 1350.milliseconds
+private val Seating = DeckPhase(MechanismStep.Seating, Timings.loadSeat)
+private val Threading = DeckPhase(MechanismStep.Threading, Timings.loadThread)
+private val Unthreading = DeckPhase(MechanismStep.Unthreading, Timings.ejectUnthread)
+private val Unseating = DeckPhase(MechanismStep.Unseating, Timings.ejectUnseat)
+private val EjectTotal = DeckTimings().run { ejectUnthread + ejectUnseat }
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DefaultDeckPhasesTest {
@@ -74,7 +74,7 @@ class DefaultDeckPhasesTest {
   private suspend fun TestScope.loaded(autoPlay: Boolean = false): Rig {
     val rig = Rig(this, autoPlay)
     val inserting = async { rig.deck.insert(Video, VhsLook()) }
-    advanceTimeBy(5.seconds)
+    advanceTimeBy(8.seconds)
     assertNull(inserting.await())
     return rig
   }
@@ -98,7 +98,7 @@ class DefaultDeckPhasesTest {
     }
 
   @Test
-  fun insert_emptyDeck_seatedAt1200AndThreadedAt2700() =
+  fun insert_emptyDeck_landsThenIsSeatedThenThreadedAtTheDecksTimings() =
     runTest {
       val rig = Rig(this)
       val inserting = async { rig.deck.insert(Video, VhsLook()) }
@@ -106,8 +106,9 @@ class DefaultDeckPhasesTest {
       inserting.await()
 
       assertEquals(0.milliseconds, rig.stamps[DeckEvent.Inserted])
-      assertEquals(1200.milliseconds, rig.stamps[DeckEvent.Seated])
-      assertEquals(2700.milliseconds, rig.stamps[DeckEvent.Threaded])
+      assertEquals(Timings.loadLand, rig.stamps[DeckEvent.Landed])
+      assertEquals(Timings.loadSeat, rig.stamps[DeckEvent.Seated])
+      assertEquals(Timings.loadSeat + Timings.loadThread, rig.stamps[DeckEvent.Threaded])
     }
 
   @Test
@@ -119,8 +120,8 @@ class DefaultDeckPhasesTest {
       rig.advance(5.seconds)
       inserting.await()
 
-      assertEquals(1200.milliseconds, rig.stamps[DeckEvent.Seated])
-      assertEquals(2700.milliseconds, rig.stamps[DeckEvent.Threaded])
+      assertEquals(Timings.loadSeat, rig.stamps[DeckEvent.Seated])
+      assertEquals(Timings.loadSeat + Timings.loadThread, rig.stamps[DeckEvent.Threaded])
     }
 
   @Test
@@ -136,7 +137,7 @@ class DefaultDeckPhasesTest {
       rig.advance(5.seconds)
 
       assertEquals(MediaError.Busy, inserting.await())
-      assertEquals(listOf(DeckEvent.Inserted, DeckEvent.Failed(MediaError.Busy)), rig.events)
+      assertEquals(listOf(DeckEvent.Inserted, DeckEvent.Landed, DeckEvent.Failed(MediaError.Busy)), rig.events)
       assertNull(rig.phase)
       assertEquals(Transport.Empty, rig.deck.state.value.transport)
     }
@@ -146,7 +147,7 @@ class DefaultDeckPhasesTest {
     runTest {
       val player =
         FakeTapePlayer(duration = 10.minutes).apply {
-          loadTime = 2.seconds
+          loadTime = Timings.loadSeat + 500.milliseconds
           loadError = MediaError.Busy
         }
       val rig = Rig(this, player = player)
@@ -154,7 +155,10 @@ class DefaultDeckPhasesTest {
       rig.advance(5.seconds)
 
       assertEquals(MediaError.Busy, inserting.await())
-      assertEquals(listOf(DeckEvent.Inserted, DeckEvent.Seated, DeckEvent.Failed(MediaError.Busy)), rig.events)
+      assertEquals(
+        listOf(DeckEvent.Inserted, DeckEvent.Landed, DeckEvent.Seated, DeckEvent.Failed(MediaError.Busy)),
+        rig.events,
+      )
       assertNull(rig.phase)
       assertEquals(Transport.Empty, rig.deck.state.value.transport)
     }
@@ -162,7 +166,7 @@ class DefaultDeckPhasesTest {
   @Test
   fun insert_loadSlowerThanSeating_threadingStillRunsItsFullLength() =
     runTest {
-      val player = FakeTapePlayer(duration = 10.minutes).apply { loadTime = 1900.milliseconds }
+      val player = FakeTapePlayer(duration = 10.minutes).apply { loadTime = Timings.loadSeat + 700.milliseconds }
       val rig = Rig(this, player = player)
       val inserting = async { rig.deck.insert(Video, VhsLook()) }
       runCurrent()
@@ -181,12 +185,12 @@ class DefaultDeckPhasesTest {
   @Test
   fun insert_loadSlowerThanBothPhases_threadingWaitsForTheLoad() =
     runTest {
-      val player = FakeTapePlayer(duration = 10.minutes).apply { loadTime = 4.seconds }
+      val player = FakeTapePlayer(duration = 10.minutes).apply { loadTime = 6.seconds }
       val rig = Rig(this, player = player)
       val inserting = async { rig.deck.insert(Video, VhsLook()) }
       runCurrent()
 
-      rig.advance(3.seconds)
+      rig.advance(5.seconds)
       assertEquals(Threading, rig.phase)
       rig.advance(1.seconds)
 
@@ -213,7 +217,7 @@ class DefaultDeckPhasesTest {
     }
 
   @Test
-  fun eject_loadedDeck_startsAtOnceAndEndsAt1350() =
+  fun eject_loadedDeck_startsAtOnceAndEndsAfterItsTwoPhases() =
     runTest {
       val rig = loaded()
       val began = currentTime.milliseconds
@@ -226,7 +230,7 @@ class DefaultDeckPhasesTest {
     }
 
   @Test
-  fun eject_whilePlaying_takes1350NotMore() =
+  fun eject_whilePlaying_takesItsTwoPhasesAndNotMore() =
     runTest {
       val rig = loaded(autoPlay = true)
       val began = currentTime.milliseconds
@@ -240,7 +244,7 @@ class DefaultDeckPhasesTest {
     }
 
   @Test
-  fun eject_whileWinding_rewindsFirstThenTakes1350() =
+  fun eject_whileWinding_rewindsFirstThenTakesItsTwoPhases() =
     runTest {
       val rig = loaded()
       rig.deck.fastForward()

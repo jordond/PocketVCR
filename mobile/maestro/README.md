@@ -101,7 +101,7 @@ the screen's title. The name alone is also on the sleeve and on the player, wher
 A gate on text that was there before the step proves nothing. After "Stick it on" the new name is
 already in the label maker's field, so `smoke` first waits until the label maker has gone. After
 a change of sort order the menu already shows the order's name, so `smoke` asserts where the
-sleeves are (`rightOf`, `above`). A segment in picture controls, or a position of the tape speed switch on the television, is a tab, which reports the chosen
+sleeves are (`rightOf`, `above`). A segment in picture controls, or a tape speed key on the remote, reports the chosen
 one as `selected` on both platforms. On Android the text is a child of the tab, so
 `assert-segment.yaml` has a branch for each.
 

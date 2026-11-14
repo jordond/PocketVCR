@@ -1,9 +1,9 @@
 package com.pocketvcr.ui.components
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import kotlin.math.cos
 import kotlin.math.sin
@@ -13,14 +13,16 @@ private const val RadiansPerTurn = 2f * kotlin.math.PI.toFloat()
 
 /** Every size of a reel's hub is a share of the hub's radius, so the hub scales to any drawing. */
 private object ReelProportions {
-  const val Spindle = 12f / 22f
-  const val ToothInner = 6.5f / 22f
-  const val ToothWidth = 4.5f / 22f
-  const val ToothOverlap = 1f / 22f
+  const val Spindle = 9f / 19f
+  const val SpindleCore = 5f / 19f
+  const val ToothOuter = 10f / 19f
+  const val ToothWidth = 4f / 19f
   const val Teeth = 6
-  const val BlurAlpha = 0.45f
-  const val PackRingAlpha = 0.5f
-  const val PackRingMinimumDepth = 8f / 22f
+  const val HoleRadius = 1.8f / 19f
+  const val HoleDistance = 14f / 19f
+  const val Holes = 3
+  const val HoleTurn = 1f / 12f
+  const val BlurAlpha = 0.55f
 }
 
 /** The six teeth of a hub, drawn about its centre for a hub of radius 1. */
@@ -31,14 +33,24 @@ private val HubTeeth: Path =
       val angle = RadiansPerTurn * index / ReelProportions.Teeth
       val corners =
         listOf(
-          Offset(-half, -ReelProportions.Spindle - ReelProportions.ToothOverlap),
-          Offset(half, -ReelProportions.Spindle - ReelProportions.ToothOverlap),
-          Offset(half, -ReelProportions.ToothInner),
-          Offset(-half, -ReelProportions.ToothInner),
+          Offset(-half, -ReelProportions.ToothOuter),
+          Offset(half, -ReelProportions.ToothOuter),
+          Offset(half, -ReelProportions.SpindleCore),
+          Offset(-half, -ReelProportions.SpindleCore),
         ).map { it.rotated(angle) }
       moveTo(corners.first().x, corners.first().y)
       corners.drop(1).forEach { lineTo(it.x, it.y) }
       close()
+    }
+  }
+
+/** The three small holes in a hub's face, which make a slow turn readable. */
+private val HubHoles: Path =
+  Path().apply {
+    repeat(ReelProportions.Holes) { index ->
+      val angle = RadiansPerTurn * (ReelProportions.HoleTurn + index.toFloat() / ReelProportions.Holes)
+      val center = Offset(0f, -ReelProportions.HoleDistance).rotated(angle)
+      addOval(Rect(center, ReelProportions.HoleRadius))
     }
   }
 
@@ -49,55 +61,36 @@ private fun Offset.rotated(radians: Float): Offset {
 }
 
 /**
- * One reel: a tape pack of [packRadius] around a hub of [hubRadius], with the hub's teeth turned
- * by [turns]. While [blurred] the teeth are a translucent ring, because they would strobe. A
- * positive [ringWidth] adds a ring of tape layers to a deep pack; the pack edge is drawn at
- * [edgeWidth].
+ * One reel: a tape pack of [packRadius] around a hub of [hubRadius], with the hub turned by
+ * [turns]. [blur] is how far the teeth and the holes have smeared into a ring, from 0 to 1,
+ * because at speed they would strobe. The pack's edge is [edgeWidth] wide.
  */
 internal fun DrawScope.drawReel(
   center: Offset,
   packRadius: Float,
   hubRadius: Float,
   turns: Float,
-  blurred: Boolean,
+  blur: Float,
   edgeWidth: Float,
-  ringWidth: Float = 0f,
 ) {
   val spindle = hubRadius * ReelProportions.Spindle
-  val toothInner = hubRadius * ReelProportions.ToothInner
+  val sharp = 1f - blur.coerceIn(0f, 1f)
+  drawCircle(HardwareColors.tapePackEdge, packRadius + edgeWidth, center)
   drawCircle(HardwareColors.tapePack, packRadius, center)
-  drawCircle(
-    color = HardwareColors.tapePackEdge,
-    radius = packRadius,
-    center = center,
-    style = Stroke(edgeWidth),
-  )
-  if (ringWidth > 0f && packRadius - hubRadius > hubRadius * ReelProportions.PackRingMinimumDepth) {
-    drawCircle(
-      color = HardwareColors.tapePackEdge,
-      radius = (packRadius + hubRadius) / 2,
-      center = center,
-      alpha = ReelProportions.PackRingAlpha,
-      style = Stroke(ringWidth),
-    )
-  }
   drawCircle(HardwareColors.hub, hubRadius, center)
   drawCircle(HardwareColors.slot, spindle, center)
-  if (blurred) {
-    drawCircle(
-      color = HardwareColors.hub,
-      radius = (spindle + toothInner) / 2,
-      center = center,
-      alpha = ReelProportions.BlurAlpha,
-      style = Stroke(spindle - toothInner),
-    )
-  } else {
+  if (sharp < 1f) {
+    drawCircle(HardwareColors.hub, spindle, center, alpha = (1f - sharp) * ReelProportions.BlurAlpha)
+    drawCircle(HardwareColors.slot, hubRadius * ReelProportions.SpindleCore, center)
+  }
+  if (sharp > 0f) {
     withTransform({
       translate(center.x, center.y)
       rotate(turns.mod(1f) * DegreesPerTurn, pivot = Offset.Zero)
       scale(hubRadius, hubRadius, pivot = Offset.Zero)
     }) {
-      drawPath(HubTeeth, HardwareColors.hub)
+      drawPath(HubTeeth, HardwareColors.hub, alpha = sharp)
+      drawPath(HubHoles, HardwareColors.slot, alpha = sharp)
     }
   }
 }

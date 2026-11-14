@@ -3,7 +3,6 @@ package com.pocketvcr.feature.deck.ui
 import com.pocketvcr.core.domain.deck.DeckButton
 import com.pocketvcr.core.domain.deck.Settle
 import com.pocketvcr.core.domain.deck.Transport
-import com.pocketvcr.core.domain.look.TapeSpeed
 import com.pocketvcr.feature.deck.ui.components.Tube
 import com.pocketvcr.feature.deck.ui.components.pictureNoise
 import com.pocketvcr.ui.components.NoiseBars
@@ -24,21 +23,13 @@ class PlayerPictureTest {
     settle: Settle? = null,
   ) = Tube(
     transport = transport,
+    on = transport != Transport.Empty,
     loaded = transport != Transport.Empty && transport != Transport.Loading,
     failed = failed,
-    readout = "0:00:00",
-    tapeSpeed = TapeSpeed.SP,
-    osdVisible = false,
-    displayAlways = false,
-    speedShown = false,
     frameShown = frameShown,
-    searchRate = null,
     settle = settle,
     settleLength = Duration.ZERO,
     settleStartedAt = null,
-    tracking = 0f,
-    trackingShown = false,
-    wear = 0f,
     noise = null,
   )
 
@@ -134,14 +125,6 @@ class PlayerPictureTest {
   fun activeButton_emptyOrLoading_latchesNothing() {
     assertNull(Transport.Empty.activeButton)
     assertNull(Transport.Loading.activeButton)
-  }
-
-  @Test
-  fun blursReels_windingAndSearching_butNotPlay() {
-    assertTrue(Transport.Rewind.blursReels)
-    assertTrue(Transport.Cue.blursReels)
-    assertTrue(Transport.Review.blursReels)
-    assertFalse(Transport.Playing.blursReels)
   }
 
   @Test

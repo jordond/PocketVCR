@@ -253,7 +253,18 @@ internal class PlayerModel(
 
   /** The picture controls are not offered in fullscreen, where there is no room beside the picture. */
   fun pictureControls(open: Boolean) {
-    updateState { it.copy(pictureControls = open && !it.fullscreen) }
+    updateState {
+      val shown = open && !it.fullscreen
+      it.copy(pictureControls = shown, remote = it.remote && !shown)
+    }
+  }
+
+  /** The remote covers the deck, so it and the picture controls are never out together. */
+  fun remote(open: Boolean) {
+    updateState {
+      val shown = open && !it.fullscreen
+      it.copy(remote = shown, pictureControls = it.pictureControls && !shown)
+    }
   }
 
   fun setWear(wear: Float) {
@@ -319,7 +330,7 @@ internal class PlayerModel(
   }
 
   fun fullscreen(on: Boolean) {
-    updateState { it.copy(fullscreen = on, pictureControls = it.pictureControls && !on) }
+    updateState { it.copy(fullscreen = on, pictureControls = it.pictureControls && !on, remote = it.remote && !on) }
     showControls()
   }
 
@@ -339,6 +350,7 @@ internal class PlayerModel(
   fun back() {
     when {
       state.value.fullscreen -> fullscreen(false)
+      state.value.remote -> remote(false)
       state.value.wait != null -> cancelWait()
       else -> eject()
     }
@@ -402,6 +414,7 @@ internal class PlayerModel(
   fun eject() {
     if (leaving) return
     leaving = true
+    updateState { it.copy(remote = false) }
     loadJob?.cancel()
     looks.flush()
     if (entry == PlayerEntry.NewTape && state.value.failed && !deckTookTape) dropTape()
@@ -574,6 +587,8 @@ internal class PlayerModel(
     /** The export that is running, for any tape. */
     val export: ExportState.Running? = null,
     val pictureControls: Boolean = false,
+    /** The remote is out, over the deck. */
+    val remote: Boolean = false,
     /** The on-screen display shows the tracking control and not the transport. */
     val trackingShown: Boolean = false,
     /** The tape speed shows alone in the corner, after it was changed. */

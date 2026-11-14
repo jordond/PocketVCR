@@ -38,6 +38,6 @@ internal fun DeckEvent.soundCue(): SoundCue =
     DeckEvent.Stopped -> SoundCue.Play(listOf(DeckSound.StopClunk))
     DeckEvent.TapeEnd, DeckEvent.TapeStart -> SoundCue.CutLoopsThenTapeEnd
     DeckEvent.EjectStarted -> SoundCue.Play(listOf(DeckSound.Eject))
-    DeckEvent.Threaded, DeckEvent.Ejected -> SoundCue.None
+    DeckEvent.Landed, DeckEvent.Threaded, DeckEvent.Ejected -> SoundCue.None
     is DeckEvent.Failed -> SoundCue.Silence
   }

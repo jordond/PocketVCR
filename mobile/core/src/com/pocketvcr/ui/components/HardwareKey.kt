@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -23,6 +24,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import com.pocketvcr.ui.kit.Icon
+import com.pocketvcr.ui.kit.Text
 import com.pocketvcr.ui.kit.rememberPressProgress
 import com.pocketvcr.ui.theme.Theme
 
@@ -36,9 +38,9 @@ enum class KeyLight {
 }
 
 /**
- * A key on the deck's front panel. It is hardware, so it is drawn in the hardware colours
- * and not as a print button: a dark rectangular cap that sits proud of the panel on a lip and
- * travels down onto it when pressed.
+ * A key on the deck's front panel or on the remote. It is hardware, so it is drawn in
+ * the hardware colours and not as a print button: a dark cap that sits proud of the panel on a lip
+ * and travels down onto it when pressed.
  *
  * [latched] holds the key down without a touch, while its mode runs or while the deck has not
  * accepted it yet. [light] is the bar above the icon, or null for a key that has none. The key
@@ -56,9 +58,66 @@ fun HardwareKey(
   iconModifier: Modifier = Modifier,
   interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
+  HardwareKey(
+    onClick = onClick,
+    modifier = modifier,
+    light = light,
+    latched = latched,
+    enabled = enabled,
+    interactionSource = interactionSource,
+  ) {
+    Icon(
+      icon = icon,
+      contentDescription = contentDescription,
+      modifier = iconModifier,
+      tint = if (enabled) HardwareColors.hub else HardwareColors.shellEmboss,
+    )
+  }
+}
+
+/** A hardware key that carries a word in place of an icon, as the remote's tape speed keys do. */
+@Composable
+fun HardwareKey(
+  text: String,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+  light: KeyLight? = null,
+  latched: Boolean = false,
+  enabled: Boolean = true,
+  shape: Shape = Theme.shapes.xs,
+  interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+) {
+  HardwareKey(
+    onClick = onClick,
+    modifier = modifier,
+    light = light,
+    latched = latched,
+    enabled = enabled,
+    shape = shape,
+    interactionSource = interactionSource,
+  ) {
+    Text(
+      text = text,
+      color = if (enabled) HardwareColors.hub else HardwareColors.shellEmboss,
+      style = Theme.typography.label,
+      maxLines = 1,
+    )
+  }
+}
+
+@Composable
+private fun HardwareKey(
+  onClick: () -> Unit,
+  modifier: Modifier,
+  light: KeyLight?,
+  latched: Boolean,
+  enabled: Boolean,
+  interactionSource: MutableInteractionSource,
+  shape: Shape = Theme.shapes.xs,
+  content: @Composable () -> Unit,
+) {
   val focused by interactionSource.collectIsFocusedAsState()
   val press = rememberPressProgress(interactionSource, latched)
-  val shape = Theme.shapes.xs
   val travel = Theme.elevation.sm
   val blink = if (light == KeyLight.Blinking) rememberPausedBlink() else null
 
@@ -93,21 +152,11 @@ fun HardwareKey(
           .size(width = Theme.sizes.hardwareKeyLight, height = Theme.borders.regular)
           .graphicsLayer { alpha = blink?.invoke() ?: 1f }
           .background(
-            if (light == KeyLight.Off ||
-              !enabled
-            ) {
-              HardwareColors.shellDetail
-            } else {
-              HardwareColors.displayGlow
-            },
+            color = if (light == KeyLight.Off || !enabled) HardwareColors.shellDetail else HardwareColors.displayGlow,
+            shape = Theme.shapes.pill,
           ),
       )
     }
-    Icon(
-      icon = icon,
-      contentDescription = contentDescription,
-      modifier = iconModifier,
-      tint = if (enabled) HardwareColors.hub else HardwareColors.shellEmboss,
-    )
+    content()
   }
 }

@@ -1,7 +1,5 @@
 package com.pocketvcr.ui.components.takeover
 
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.Easing
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -9,58 +7,85 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
 import com.pocketvcr.ui.components.CassetteFaceLabel
 import com.pocketvcr.ui.theme.Motion
-import kotlin.math.cos
+import kotlin.math.PI
+import kotlin.math.sin
 
 private val ConvertingMillis =
   TakeoverStage.Converting.length.inWholeMilliseconds
     .toFloat()
 private const val ArrivalScale = 0.6f
-private const val ShellArrivesMillis = 150f
-private const val PictureShrinkMillis = 400f
-private const val PictureFadeStartMillis = 450f
-private const val PictureFadeEndMillis = 750f
-private const val NameStartMillis = 500f
-private const val NameEndMillis = 800f
-private const val PictureWidthFraction = 0.9f
+private const val ShellPopEnd = 0.39f
+private const val HeadlineStart = 0.11f
+private const val HeadlineEnd = 0.33f
+private const val PictureShrinkStart = 0.11f
+private const val PictureShrinkEnd = 0.56f
+private const val PictureFadeStart = 0.5f
+private const val PictureFadeEnd = 0.83f
+private const val WindStart = 0.33f
+private const val WindEnd = 0.94f
+private const val WindTurns = 1.5f
+private const val NameStart = 0.56f
+private const val NameEnd = 0.89f
+private const val StarPop = 0.22f
+private const val PictureWidthFraction = 0.77f
 private const val PictureAspect = 0.75f
 private const val ReducedPictureFadeIn = 0.25f
 private const val ReducedPictureFadeOut = 0.7f
 
-private const val TipDegrees = 62f
-private const val TipEnd = 0.3f
-private const val TravelStart = 0.1f
-private const val TravelEnd = 0.7f
-private const val EnterStart = 0.7f
-private const val EnterEnd = 0.92f
-private const val FlapStart = 0.85f
-private const val HoverGapFraction = 0.15f
-private const val EmbedFraction = 0.1f
+private const val SeatingFade = 0.12f
 private const val DeckEntranceEnd = 0.3f
-private const val SeatingFade = 0.2f
+private const val GlideStart = 0.1f
+private const val GlideEnd = 0.6f
+private const val DropEnd = 0.78f
+private const val SettleEnd = 0.9f
+private const val SettleDip = 0.015f
+private const val HoverScale = 0.9f / 0.802f
+private const val EngageEnd = 0.95f
+private const val LidStart = 0.85f
+private const val TapeInStart = 0.8f
+private const val StarShrinkEnd = 0.1f
 private const val ReducedSeatingFade = 0.5f
 private const val ReducedFadeOutStart = 0.5f
 private const val ReducedCassetteFadeIn = 0.2f
-private const val ReducedFlapStart = 0.6f
-private const val StarShrinkEnd = 0.2f
+private const val ReducedLidStart = 0.6f
 
-private val CurtainDrop: Easing = CubicBezierEasing(0.3f, 0f, 0.6f, 0.5f)
+/**
+ * Step 3 is drawn at half speed until the loading bar starts: the first 45 percent of its motion
+ * takes 1350 ms and the rest 825 ms.
+ */
+private const val ThreadingSlowTime = 1350f / 2175f
+private const val ThreadingSlowMotion = 0.45f
+private const val ThreadingFade = 0.15f
+private const val TelevisionDropEnd = 0.4f
+private const val LoadingBarStart = 0.45f
+private const val LoadingBarEnd = 0.95f
+private const val ThreadStart = 0.1f
+private const val ThreadEnd = 0.9f
+private const val ChromeStart = 0.7f
 
-private val StarStartMillis = floatArrayOf(450f, 600f)
+private const val EngageTurns = 18f / 360f
+private const val ThreadTurns = 90f / 360f
+
+private val StarStarts = floatArrayOf(0.61f, 0.78f)
 
 internal const val StarCount = 2
 
+/** Where the cassette of the overlay is, how much of its shadow shows, and whether the deck has it. */
 @Immutable
 internal data class CassetteFrame(
   val pose: CassettePose,
   val alpha: Float,
-  val clipBottom: Float?,
+  /** How far the cassette is above what is under it, from 0 (lying on it) to 1. */
+  val lift: Float,
+  /** The cassette lies in the well, where the deck draws it under its lid. */
+  val seated: Boolean,
 )
 
 @Immutable
 internal data class DeckFrame(
   val offsetY: Float,
   val alpha: Float,
-  val flap: Float,
+  val lid: Float,
 )
 
 @Immutable
@@ -70,26 +95,147 @@ internal data class PictureFrame(
 )
 
 /**
- * All the timing and geometry of the takeover as pure functions of the step and its progress.
- * Unthreading and Unseating are Threading and Seating played backwards, so they share every curve
- * and the poses at the joins match by construction. Progress outside 0..1 is clamped.
+ * What the deck's mechanism does through the insert and the eject, as pure functions of the step
+ * and its progress. The takeover's own deck and the player's deck both draw from these, so
+ * the two agree where one hands over to the other. Unthreading and Unseating are Threading and
+ * Seating played backwards.
+ */
+internal object Mechanism {
+  /** How far the lid has swung shut, from 0 to 1. */
+  fun lid(
+    stage: TakeoverStage,
+    progress: Float,
+  ): Float =
+    when (stage.forward) {
+      TakeoverStage.Converting -> 0f
+      TakeoverStage.Seating -> Motion.EaseOut.transform(segment(stage.forwardProgress(progress), LidStart, 1f))
+      else -> 1f
+    }
+
+  /** The turns the spindles add to the supply hub as they engage it and as the tape is threaded. */
+  fun supplyTurns(
+    stage: TakeoverStage,
+    progress: Float,
+  ): Float = engaged(stage, progress) * EngageTurns - threaded(stage, progress) * ThreadTurns
+
+  /** The turns the spindles add to the take-up hub, which threading turns the other way. */
+  fun takeUpTurns(
+    stage: TakeoverStage,
+    progress: Float,
+  ): Float = engaged(stage, progress) * EngageTurns + threaded(stage, progress) * ThreadTurns
+
+  /** The turns a loaded deck at rest has added to the supply hub. */
+  val SupplyTurnsLoaded: Float = EngageTurns - ThreadTurns
+
+  /** The turns a loaded deck at rest has added to the take-up hub. */
+  val TakeUpTurnsLoaded: Float = EngageTurns + ThreadTurns
+
+  /**
+   * How far above its place the television is, in shares of the distance that hides it: 1 while it
+   * is out of sight, 0 in place, and a little below 0 as it overshoots.
+   */
+  fun televisionRaise(
+    stage: TakeoverStage,
+    progress: Float,
+    reducedMotion: Boolean,
+  ): Float =
+    when {
+      reducedMotion -> {
+        0f
+      }
+      stage.forward == TakeoverStage.Threading -> {
+        1f - TelevisionPop.at(segment(stage.forwardProgress(progress), 0f, TelevisionDropEnd))
+      }
+      else -> {
+        1f
+      }
+    }
+
+  /** The tube is switched on once the television has landed. */
+  fun televisionOn(
+    stage: TakeoverStage,
+    progress: Float,
+  ): Boolean = stage.forward == TakeoverStage.Threading && stage.forwardProgress(progress) >= TelevisionDropEnd
+
+  /** How full the loading bar on the screen is, from 0 to 1, or null where there is none. */
+  fun loadingBar(
+    stage: TakeoverStage,
+    progress: Float,
+  ): Float? {
+    if (stage != TakeoverStage.Threading) return null
+    val q = stage.forwardProgress(progress)
+    return if (q >= LoadingBarStart) segment(q, LoadingBarStart, LoadingBarEnd) else null
+  }
+
+  /** How far the title and the buttons around the television and the deck have faded in. */
+  fun chromeAlpha(
+    stage: TakeoverStage,
+    progress: Float,
+    reducedMotion: Boolean,
+  ): Float =
+    when {
+      stage.forward != TakeoverStage.Threading -> 0f
+      reducedMotion -> 1f
+      else -> segment(stage.forwardProgress(progress), ChromeStart, 1f)
+    }
+
+  /** Whether the deck's display has found the tape. */
+  fun tapeIn(
+    stage: TakeoverStage,
+    progress: Float,
+  ): Boolean =
+    when (stage.forward) {
+      TakeoverStage.Converting -> false
+      TakeoverStage.Seating -> stage.forwardProgress(progress) >= TapeInStart
+      else -> true
+    }
+
+  private val TelevisionPop =
+    SpringCurve(
+      Motion.Pop,
+      TakeoverStage.Threading.length.inWholeMilliseconds * ThreadingSlowTime * TelevisionDropEnd / ThreadingSlowMotion,
+    )
+
+  private fun engaged(
+    stage: TakeoverStage,
+    progress: Float,
+  ): Float =
+    when (stage.forward) {
+      TakeoverStage.Converting -> 0f
+      TakeoverStage.Seating -> Motion.EaseOut.transform(segment(stage.forwardProgress(progress), DropEnd, EngageEnd))
+      else -> 1f
+    }
+
+  private fun threaded(
+    stage: TakeoverStage,
+    progress: Float,
+  ): Float =
+    if (stage.forward == TakeoverStage.Threading) {
+      easeBoth(segment(stage.forwardProgress(progress), ThreadStart, ThreadEnd))
+    } else {
+      0f
+    }
+}
+
+/**
+ * All the timing and geometry of the takeover as pure functions of the step and its progress
+ *. Unthreading and Unseating are Threading and Seating played backwards, so they share every
+ * curve and the poses at the joins match by construction. Progress outside 0..1 is clamped.
  *
- * With [reducedMotion] nothing travels, tilts or springs: the grounds cross-fade, and the cassette
- * and deck stay where they rest.
+ * With [reducedMotion] nothing travels or springs: the grounds cross-fade, and the cassette and
+ * deck stay where they rest.
  */
 internal class TakeoverChoreography(
   val geometry: TakeoverGeometry,
   val reducedMotion: Boolean,
 ) {
-  private val pop = SpringCurve(Motion.Pop, ConvertingMillis - ShellArrivesMillis)
-  private val clunk =
-    SpringCurve(Motion.Clunk, TakeoverStage.Seating.length.inWholeMilliseconds * (EnterEnd - EnterStart))
-  private val flapClunk =
-    SpringCurve(Motion.Clunk, TakeoverStage.Seating.length.inWholeMilliseconds * (1f - FlapStart))
+  private val pop = SpringCurve(Motion.Pop, ConvertingMillis * ShellPopEnd)
+  private val starPop = SpringCurve(Motion.Pop, ConvertingMillis * StarPop)
 
   fun yellowAlpha(stage: TakeoverStage): Float =
     if (geometry.afterConversion && (stage == TakeoverStage.Converting || stage == TakeoverStage.Seating)) 1f else 0f
 
+  /** How much the magenta ground of step 2 covers. In step 3 it clears to the player's own ground. */
   fun magentaAlpha(
     stage: TakeoverStage,
     progress: Float,
@@ -98,17 +244,21 @@ internal class TakeoverChoreography(
     return when (stage.forward) {
       TakeoverStage.Converting -> 0f
       TakeoverStage.Seating -> segment(q, 0f, if (reducedMotion) ReducedSeatingFade else SeatingFade)
-      else -> if (reducedMotion) 1f - q else 1f
+      else -> 1f - segment(q, 0f, if (reducedMotion) 1f else ThreadingFade)
     }
   }
 
-  /** How far down the magenta ground has dropped, in pixels; 0 covers the screen. */
-  fun curtainOffset(
+  fun headlineAlpha(
     stage: TakeoverStage,
     progress: Float,
   ): Float {
-    if (reducedMotion || stage.forward != TakeoverStage.Threading) return 0f
-    return CurtainDrop.transform(stage.forwardProgress(progress)) * geometry.container.height
+    if (!geometry.afterConversion) return 0f
+    val q = progress.coerceIn(0f, 1f)
+    return when (stage) {
+      TakeoverStage.Converting -> segment(q, HeadlineStart, HeadlineEnd)
+      TakeoverStage.Seating -> 1f - segment(q, 0f, StarShrinkEnd)
+      else -> 0f
+    }
   }
 
   fun deck(
@@ -118,24 +268,18 @@ internal class TakeoverChoreography(
     val q = stage.forwardProgress(progress)
     return when (stage.forward) {
       TakeoverStage.Converting -> {
-        DeckFrame(offsetY = 0f, alpha = 0f, flap = 0f)
+        DeckFrame(offsetY = 0f, alpha = 0f, lid = 0f)
       }
       TakeoverStage.Seating -> {
         val entrance = Motion.EaseOut.transform(segment(q, 0f, DeckEntranceEnd))
-        val flap =
-          if (reducedMotion) {
-            segment(q, ReducedFlapStart, 1f)
-          } else {
-            flapClunk.at(segment(q, FlapStart, 1f)).coerceIn(0f, 1f)
-          }
         DeckFrame(
           offsetY = if (reducedMotion) 0f else (1f - entrance) * (geometry.container.height - geometry.deck.top),
           alpha = if (reducedMotion) entrance else 1f,
-          flap = flap,
+          lid = if (reducedMotion) segment(q, ReducedLidStart, 1f) else Mechanism.lid(stage, progress),
         )
       }
       else -> {
-        DeckFrame(offsetY = 0f, alpha = 1f, flap = 1f)
+        DeckFrame(offsetY = 0f, alpha = 1f, lid = 1f)
       }
     }
   }
@@ -148,9 +292,23 @@ internal class TakeoverChoreography(
     return when (stage.forward) {
       TakeoverStage.Converting -> convertingCassette(q)
       TakeoverStage.Seating -> seatingCassette(q)
-      else -> CassetteFrame(seatedPose(), 1f, geometry.slot.top)
+      else -> CassetteFrame(geometry.seatedPose(), alpha = 1f, lift = 0f, seated = true)
     }
   }
+
+  /** How much of the tape has been wound into the cassette that step 1 is making, from 0 to 1. */
+  fun wound(
+    stage: TakeoverStage,
+    progress: Float,
+  ): Float =
+    when {
+      stage != TakeoverStage.Converting -> 1f
+      reducedMotion -> 1f
+      else -> Motion.EaseOut.transform(segment(progress.coerceIn(0f, 1f), WindStart, WindEnd))
+    }
+
+  /** The turns the supply hub has made for [wound] of the tape: it turns as the tape goes on. */
+  fun windingTurns(wound: Float): Float = -WindTurns * wound.coerceIn(0f, 1f)
 
   fun picture(
     stage: TakeoverStage,
@@ -158,15 +316,14 @@ internal class TakeoverChoreography(
   ): PictureFrame {
     val label = labelRect(cassette(TakeoverStage.Converting, progress).pose)
     if (stage != TakeoverStage.Converting) return PictureFrame(label, 0f)
-    val millis = progress.coerceIn(0f, 1f) * ConvertingMillis
+    val q = progress.coerceIn(0f, 1f)
     if (reducedMotion) {
-      val q = progress.coerceIn(0f, 1f)
       return PictureFrame(label, segment(q, 0f, ReducedPictureFadeIn) * (1f - segment(q, ReducedPictureFadeOut, 1f)))
     }
     val width = geometry.container.width * PictureWidthFraction
     val full = centeredRect(geometry.restCenter, width, width * PictureAspect)
-    val shrink = Motion.EaseOut.transform(segment(millis, 0f, PictureShrinkMillis))
-    return PictureFrame(lerp(full, label, shrink), 1f - segment(millis, PictureFadeStartMillis, PictureFadeEndMillis))
+    val shrink = Motion.EaseOut.transform(segment(q, PictureShrinkStart, PictureShrinkEnd))
+    return PictureFrame(lerp(full, label, shrink), 1f - segment(q, PictureFadeStart, PictureFadeEnd))
   }
 
   fun nameReveal(
@@ -174,7 +331,7 @@ internal class TakeoverChoreography(
     progress: Float,
   ): Float =
     if (stage == TakeoverStage.Converting) {
-      segment(progress.coerceIn(0f, 1f) * ConvertingMillis, NameStartMillis, NameEndMillis)
+      segment(progress.coerceIn(0f, 1f), NameStart, NameEnd)
     } else {
       1f
     }
@@ -188,11 +345,11 @@ internal class TakeoverChoreography(
     val q = progress.coerceIn(0f, 1f)
     return when (stage) {
       TakeoverStage.Converting -> {
-        val start = StarStartMillis[index]
+        val start = StarStarts[index]
         if (reducedMotion) {
-          if (q * ConvertingMillis >= start) 1f else 0f
+          if (q >= start) 1f else 0f
         } else {
-          SpringCurve(Motion.Pop, ConvertingMillis - start).at(segment(q * ConvertingMillis, start, ConvertingMillis))
+          starPop.at(segment(q, start, start + StarPop))
         }
       }
       TakeoverStage.Seating -> {
@@ -215,57 +372,62 @@ internal class TakeoverChoreography(
   }
 
   private fun convertingCassette(q: Float): CassetteFrame {
-    val scale =
-      if (reducedMotion) {
-        1f
-      } else {
-        mix(ArrivalScale, 1f, pop.at(segment(q * ConvertingMillis, ShellArrivesMillis, ConvertingMillis)))
-      }
-    return CassetteFrame(CassettePose(geometry.restCenter, scale, 0f), 1f, null)
+    val scale = if (reducedMotion) 1f else mix(ArrivalScale, 1f, pop.at(segment(q, 0f, ShellPopEnd)))
+    return CassetteFrame(CassettePose(geometry.restCenter, scale), alpha = 1f, lift = 1f, seated = false)
   }
 
+  /**
+   * The cassette glides to hover over the well, a little larger than it will lie, then drops into
+   * it as its shadow closes, and dips once as it settles on the spindles.
+   */
   private fun seatingCassette(q: Float): CassetteFrame {
     if (reducedMotion) {
       val fadeIn = if (geometry.afterConversion) 1f else segment(q, 0f, ReducedCassetteFadeIn)
       val alpha = minOf(fadeIn, 1f - segment(q, ReducedFadeOutStart, 1f))
-      return CassetteFrame(geometry.restPose(), alpha, null)
+      return CassetteFrame(geometry.restPose(), alpha, lift = 1f, seated = false)
     }
     val start = geometry.startPose()
-    val tilt = TipDegrees * Motion.EaseOut.transform(segment(q, 0f, TipEnd))
-    val travel = Motion.EaseOut.transform(segment(q, TravelStart, TravelEnd))
-    val scale = mix(start.scale, geometry.slotScale, travel)
-    val hoverY = hoverCenterY()
-    val seatedY = seatedCenterY()
-    val enter = clunk.at(segment(q, EnterStart, EnterEnd))
-    val centerY =
-      if (q < EnterStart) {
-        mix(start.center.y, hoverY, travel)
-      } else {
-        mix(hoverY, seatedY, enter)
-      }
-    val centerX = mix(start.center.x, geometry.slot.center.x, travel)
-    val deckOffset = deck(TakeoverStage.Seating, q).offsetY
+    val seated = geometry.seatedPose()
+    val glide = Motion.EaseOut.transform(segment(q, GlideStart, GlideEnd))
+    val drop = easeIn(segment(q, GlideEnd, DropEnd))
+    val settle = sin(PI.toFloat() * segment(q, DropEnd, SettleEnd))
+    val hover = mix(start.scale, seated.scale * HoverScale, glide)
     return CassetteFrame(
-      pose = CassettePose(Offset(centerX, centerY), scale, tilt),
+      pose =
+        CassettePose(
+          center = lerp(start.center, seated.center, glide),
+          scale = mix(hover, seated.scale, drop) - seated.scale * SettleDip * settle,
+        ),
       alpha = 1f,
-      clipBottom = geometry.slot.top + deckOffset,
+      lift = 1f - drop,
+      seated = q >= SettleEnd,
     )
   }
-
-  fun seatedPose(): CassettePose =
-    CassettePose(Offset(geometry.slot.center.x, seatedCenterY()), geometry.slotScale, TipDegrees)
-
-  private fun apparentHalfHeight(): Float =
-    geometry.cassetteHeight * geometry.slotScale * cos(degreesToRadians(TipDegrees)) / 2f
-
-  private fun hoverCenterY(): Float =
-    geometry.slot.top - apparentHalfHeight() - geometry.cassetteHeight * geometry.slotScale * HoverGapFraction
-
-  private fun seatedCenterY(): Float =
-    geometry.slot.top + apparentHalfHeight() + geometry.cassetteHeight * geometry.slotScale * EmbedFraction
 }
 
+private fun easeIn(fraction: Float): Float = fraction * fraction * fraction
+
+private fun easeBoth(fraction: Float): Float =
+  if (fraction < 0.5f) {
+    4f * fraction * fraction * fraction
+  } else {
+    val back = -2f * fraction + 2f
+    1f - back * back * back / 2f
+  }
+
+/**
+ * How far through the step's motion [progress] of its time is, counted in the direction the insert
+ * runs, so an eject step reads the same curves backwards.
+ */
 private fun TakeoverStage.forwardProgress(progress: Float): Float {
   val clamped = progress.coerceIn(0f, 1f)
-  return if (reversed) 1f - clamped else clamped
+  val time = if (reversed) 1f - clamped else clamped
+  return if (forward == TakeoverStage.Threading) threadingMotion(time) else time
 }
+
+private fun threadingMotion(time: Float): Float =
+  if (time <= ThreadingSlowTime) {
+    time / ThreadingSlowTime * ThreadingSlowMotion
+  } else {
+    ThreadingSlowMotion + (time - ThreadingSlowTime) / (1f - ThreadingSlowTime) * (1f - ThreadingSlowMotion)
+  }

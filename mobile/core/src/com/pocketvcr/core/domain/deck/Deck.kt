@@ -54,7 +54,7 @@ enum class DeckButton {
 
 /** A step of the mechanism while a cassette goes in or comes out. */
 enum class MechanismStep {
-  /** The cassette is pulled in and the flap shuts. */
+  /** The cassette is lowered into the well and the lid shuts. */
   Seating,
 
   /** The tape is wrapped round the drum and the television comes up. */
@@ -109,7 +109,10 @@ data class DeckState(
 sealed interface DeckEvent {
   data object Inserted : DeckEvent
 
-  /** The cassette is in and the flap is shut. Threading begins. */
+  /** The cassette has dropped into the well. The lid has yet to shut. */
+  data object Landed : DeckEvent
+
+  /** The cassette is in and the lid is shut. Threading begins. */
   data object Seated : DeckEvent
 
   data object Threaded : DeckEvent

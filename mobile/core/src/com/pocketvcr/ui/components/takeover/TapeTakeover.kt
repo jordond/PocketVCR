@@ -5,6 +5,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.derivedStateOf
@@ -15,11 +16,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
@@ -27,21 +26,27 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.toSize
+import com.pocketvcr.resources.Res
+import com.pocketvcr.resources.takeover_headline
 import com.pocketvcr.ui.components.Cassette
+import com.pocketvcr.ui.components.CassetteReels
 import com.pocketvcr.ui.components.Deck
 import com.pocketvcr.ui.components.DeckKeys
 import com.pocketvcr.ui.components.DeckTape
-import com.pocketvcr.ui.components.deckRestHeight
+import com.pocketvcr.ui.components.deckFixedHeight
+import com.pocketvcr.ui.components.deckWellInset
+import com.pocketvcr.ui.kit.Text
 import com.pocketvcr.ui.theme.Ground
 import com.pocketvcr.ui.theme.Theme
 import com.pocketvcr.ui.theme.colors
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
-private const val CameraDistanceFactor = 12f
+private const val HeadlineYFraction = 0.178f
 
 @Immutable
 private data class OverlayFrame(
@@ -50,20 +55,26 @@ private data class OverlayFrame(
 )
 
 /**
- * The tape insert takeover and its eject, drawn full screen above the real player
- * layout so that the last frame of the sequence is the player itself. It holds no state:
- * the host feeds it the [stage] and how far through that stage the deck is, and removes it when
- * the run ends ([TakeoverStage.following] is null at full progress) or when [onSkip] is called.
+ * The tape insert takeover and its eject, drawn full screen above the real
+ * player layout so that the last frame of the sequence is the player itself. It holds no
+ * state: the host feeds it the [stage] and how far through that stage the deck is, and removes it
+ * when the run ends ([TakeoverStage.following] is null at full progress) or when [onSkip] is called.
  *
  * [progress] runs from 0 to 1 within [stage] and is read only while drawing and laying out.
  * [origin] is the sleeve's bounds on the shelf and [deckBounds] the real deck's bounds, both in
- * root coordinates. Set [afterConversion] to false when the run starts at [TakeoverStage.Seating]
- * for a tape that already exists. Taps call [onSkip] in every stage but [TakeoverStage.Converting].
- * Give it the size of the screen with a modifier.
+ * root coordinates. [deckBounds] is read only while drawing and laying out, so a deck that moves
+ * does not recompose the overlay or its host. Set [afterConversion] to false when the run starts at
+ * [TakeoverStage.Seating] for a tape that already exists. Taps call [onSkip] in every stage but
+ * [TakeoverStage.Converting]. Give it the size of the screen with a modifier.
+ *
+ * [wound] is how much of the tape is in the cassette while step 1 waits for a copy to be made
+ *, from 0 to 1, so the supply reel fills with that wait. Without it the reel winds on over
+ * the step.
  *
  * The overlay draws its own deck over the real one, so it is given what the real one shows:
  * [deckStatus] and [deckKeys]. Its keys cannot be pressed, because the overlay takes every tap.
- * The cassette lands in the slot of that deck, where the deck itself measured it.
+ * The cassette lands in the well of that deck, where the deck itself measured its place. In step 3
+ * the overlay only clears: the television that drops in is the player's own.
  */
 @Composable
 internal fun TapeTakeover(
@@ -71,17 +82,18 @@ internal fun TapeTakeover(
   progress: () -> Float,
   tape: TakeoverTape,
   origin: Rect?,
-  deckBounds: Rect?,
+  deckBounds: () -> Rect?,
   reducedMotion: Boolean,
   onSkip: () -> Unit,
   modifier: Modifier = Modifier,
   afterConversion: Boolean = true,
+  wound: (() -> Float)? = null,
   deckStatus: String? = null,
   deckKeys: DeckKeys? = null,
 ) {
   val frame = remember { mutableStateOf(OverlayFrame(Size.Zero, Offset.Zero)) }
   val metrics = rememberDeckMetrics(keyed = deckKeys != null)
-  var slotInDeck by remember { mutableStateOf<Rect?>(null) }
+  var placeInDeck by remember { mutableStateOf<Rect?>(null) }
   val choreography by
     remember(deckBounds, origin, afterConversion, reducedMotion, metrics) {
       derivedStateOf {
@@ -89,11 +101,11 @@ internal fun TapeTakeover(
           TakeoverGeometry.of(
             container = frame.value.size,
             rootOffset = frame.value.offset,
-            deckBounds = deckBounds,
+            deckBounds = deckBounds(),
             origin = origin,
             afterConversion = afterConversion,
             metrics = metrics,
-            slotInDeck = slotInDeck,
+            placeInDeck = placeInDeck,
           ),
           reducedMotion,
         )
@@ -101,6 +113,7 @@ internal fun TapeTakeover(
     }
   val currentOnSkip by rememberUpdatedState(onSkip)
   val colors = Ground.Takeover.colors
+  val seated by remember(stage) { derivedStateOf { choreography.cassette(stage, progress()).seated } }
 
   Box(
     modifier =
@@ -126,18 +139,19 @@ internal fun TapeTakeover(
       Box(
         Modifier
           .fillMaxSize()
-          .graphicsLayer {
-            translationY = choreography.curtainOffset(stage, progress())
-            alpha = choreography.magentaAlpha(stage, progress())
-          }.background(colors.primary),
+          .graphicsLayer { alpha = choreography.magentaAlpha(stage, progress()) }
+          .background(colors.primary),
       )
-      TakeoverDeck(stage, progress, tape, deckStatus, deckKeys, { choreography }, { slotInDeck = it })
+      TakeoverDeck(stage, progress, tape, seated, deckStatus, deckKeys, { choreography }, { placeInDeck = it })
     }
-    if (stage != TakeoverStage.Threading && stage != TakeoverStage.Unthreading) {
-      TakeoverCassette(stage, progress, tape, { choreography })
+    if (afterConversion && (stage == TakeoverStage.Converting || stage == TakeoverStage.Seating)) {
+      Headline(stage, progress) { choreography }
+    }
+    if (!seated) {
+      TakeoverCassette(stage, progress, tape, wound) { choreography }
     }
     if (stage == TakeoverStage.Converting || stage == TakeoverStage.Seating) {
-      TakeoverDecor(stage, progress, tape, { choreography })
+      TakeoverDecor(stage, progress, tape) { choreography }
     }
   }
 }
@@ -145,11 +159,41 @@ internal fun TapeTakeover(
 @Composable
 private fun rememberDeckMetrics(keyed: Boolean): DeckMetrics {
   val density = LocalDensity.current
-  val height = deckRestHeight(keyed)
+  val fixedHeight = deckFixedHeight(keyed)
+  val wellInset = deckWellInset()
   val sideMargin = Theme.spacing.screenSide
-  return remember(density, height, sideMargin) {
-    with(density) { DeckMetrics(defaultHeight = height.toPx(), defaultSideMargin = sideMargin.toPx()) }
+  return remember(density, fixedHeight, wellInset, sideMargin) {
+    with(density) {
+      DeckMetrics(
+        fixedHeight = fixedHeight.toPx(),
+        wellInset = wellInset.toPx(),
+        defaultSideMargin = sideMargin.toPx(),
+      )
+    }
   }
+}
+
+@Composable
+private fun Headline(
+  stage: TakeoverStage,
+  progress: () -> Float,
+  choreography: () -> TakeoverChoreography,
+) {
+  Text(
+    text = Res.string.takeover_headline,
+    modifier =
+      Modifier
+        .fillMaxWidth()
+        .clearAndSetSemantics {}
+        .graphicsLayer {
+          translationY = choreography().geometry.container.height * HeadlineYFraction
+          alpha = choreography().headlineAlpha(stage, progress())
+        },
+    color = Ground.Takeover.colors.content,
+    style = Theme.typography.display,
+    textAlign = TextAlign.Center,
+    maxLines = 1,
+  )
 }
 
 @Composable
@@ -157,17 +201,29 @@ private fun TakeoverDeck(
   stage: TakeoverStage,
   progress: () -> Float,
   tape: TakeoverTape,
+  seated: Boolean,
   status: String?,
   keys: DeckKeys?,
   choreography: () -> TakeoverChoreography,
-  onSlotBounds: (Rect) -> Unit,
+  onCassetteBounds: (Rect) -> Unit,
 ) {
-  val seated = stage == TakeoverStage.Threading || stage == TakeoverStage.Unthreading
+  val tapeIn by remember(stage) { derivedStateOf { Mechanism.tapeIn(stage, progress()) } }
+  val reels =
+    remember(stage, progress) {
+      CassetteReels(
+        supplyTurns = { Mechanism.supplyTurns(stage, progress()) },
+        takeUpTurns = { Mechanism.takeUpTurns(stage, progress()) },
+      )
+    }
   Deck(
-    readout = stage.readout?.let { stringResource(it) }.orEmpty(),
-    status = status,
+    readout =
+      stage.readout
+        ?.takeIf { tapeIn }
+        ?.let { stringResource(it) }
+        .orEmpty(),
+    status = status.takeIf { tapeIn },
     keys = keys,
-    onSlotBounds = onSlotBounds,
+    onCassetteBounds = onCassetteBounds,
     modifier =
       Modifier
         .clearAndSetSemantics {}
@@ -183,8 +239,8 @@ private fun TakeoverDeck(
           translationY = geometry.deck.top + frame.offsetY
           alpha = frame.alpha
         },
-    tape = if (seated) DeckTape(tape.label, tape.sleeveColor) else null,
-    flap = { choreography().deck(stage, progress()).flap },
+    tape = if (seated) DeckTape(tape.label, tape.sleeveColor, reels = reels) else null,
+    lid = { choreography().deck(stage, progress()).lid },
   )
 }
 
@@ -193,40 +249,41 @@ private fun TakeoverCassette(
   stage: TakeoverStage,
   progress: () -> Float,
   tape: TakeoverTape,
+  wound: (() -> Float)?,
   choreography: () -> TakeoverChoreography,
 ) {
-  Box(
-    Modifier.fillMaxSize().drawWithContent {
-      val clipBottom = choreography().cassette(stage, progress()).clipBottom
-      if (clipBottom == null) {
-        drawContent()
-      } else {
-        clipRect(bottom = clipBottom) { this@drawWithContent.drawContent() }
-      }
-    },
-  ) {
-    Cassette(
-      label = tape.label,
-      sleeveColor = tape.sleeveColor,
-      nameReveal = { choreography().nameReveal(stage, progress()) },
-      modifier =
-        Modifier
-          .layout { measurable, _ ->
-            val width = choreography().geometry.cassetteWidth.roundToInt()
-            val placeable = measurable.measure(Constraints(minWidth = width, maxWidth = width))
-            layout(placeable.width, placeable.height) { placeable.place(IntOffset.Zero) }
-          }.graphicsLayer {
-            val cassette = choreography().cassette(stage, progress())
-            translationX = cassette.pose.center.x - size.width / 2f
-            translationY = cassette.pose.center.y - size.height / 2f
-            scaleX = cassette.pose.scale
-            scaleY = cassette.pose.scale
-            rotationX = cassette.pose.tiltDegrees
-            cameraDistance = CameraDistanceFactor * density
-            alpha = cassette.alpha
-          },
-    )
-  }
+  val reels =
+    remember(stage, progress, wound) {
+      val tapeWound = { wound?.invoke() ?: choreography().wound(stage, progress()) }
+      CassetteReels(
+        wound = tapeWound,
+        supplyTurns = { choreography().windingTurns(tapeWound()) + Mechanism.supplyTurns(stage, progress()) },
+        takeUpTurns = { Mechanism.takeUpTurns(stage, progress()) },
+      )
+    }
+  Cassette(
+    label = tape.label,
+    sleeveColor = tape.sleeveColor,
+    reels = reels,
+    elevation = Theme.elevation.lg,
+    shadowColor = if (stage == TakeoverStage.Converting) Theme.colors.primary else Theme.colors.shadow,
+    lift = { choreography().cassette(stage, progress()).lift },
+    nameReveal = { choreography().nameReveal(stage, progress()) },
+    modifier =
+      Modifier
+        .layout { measurable, _ ->
+          val width = choreography().geometry.cassetteWidth.roundToInt()
+          val placeable = measurable.measure(Constraints(minWidth = width, maxWidth = width))
+          layout(placeable.width, placeable.height) { placeable.place(IntOffset.Zero) }
+        }.graphicsLayer {
+          val cassette = choreography().cassette(stage, progress())
+          translationX = cassette.pose.center.x - size.width / 2f
+          translationY = cassette.pose.center.y - size.height / 2f
+          scaleX = cassette.pose.scale
+          scaleY = cassette.pose.scale
+          alpha = cassette.alpha
+        },
+  )
 }
 
 @Composable

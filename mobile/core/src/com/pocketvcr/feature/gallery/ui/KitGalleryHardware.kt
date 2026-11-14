@@ -32,7 +32,7 @@ import com.pocketvcr.resources.action_play
 import com.pocketvcr.resources.gallery_cassette_label
 import com.pocketvcr.resources.gallery_cassette_played
 import com.pocketvcr.resources.gallery_cassette_winding
-import com.pocketvcr.resources.gallery_deck_flap
+import com.pocketvcr.resources.gallery_deck_lid
 import com.pocketvcr.resources.gallery_deck_loaded
 import com.pocketvcr.resources.gallery_deck_readout_counter
 import com.pocketvcr.resources.gallery_deck_readout_empty
@@ -44,11 +44,8 @@ import com.pocketvcr.resources.gallery_section_cassette
 import com.pocketvcr.resources.gallery_section_deck
 import com.pocketvcr.resources.gallery_section_deck_keys
 import com.pocketvcr.resources.gallery_section_hardware_key
-import com.pocketvcr.resources.gallery_section_knob
+import com.pocketvcr.resources.gallery_section_remote
 import com.pocketvcr.resources.gallery_section_television
-import com.pocketvcr.resources.gallery_television_controls
-import com.pocketvcr.resources.gallery_television_landscape
-import com.pocketvcr.resources.gallery_television_portrait
 import com.pocketvcr.resources.gallery_television_power
 import com.pocketvcr.resources.sleeve_color_picker
 import com.pocketvcr.ui.components.BlueScreen
@@ -59,15 +56,13 @@ import com.pocketvcr.ui.components.DeckKeys
 import com.pocketvcr.ui.components.DeckTape
 import com.pocketvcr.ui.components.HardwareKey
 import com.pocketvcr.ui.components.KeyLight
-import com.pocketvcr.ui.components.Knob
 import com.pocketvcr.ui.components.OsdOverlay
+import com.pocketvcr.ui.components.Remote
+import com.pocketvcr.ui.components.RemoteControls
 import com.pocketvcr.ui.components.Television
-import com.pocketvcr.ui.components.TelevisionArrangement
-import com.pocketvcr.ui.components.TelevisionControls
 import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.kit.Ground
 import com.pocketvcr.ui.kit.IconButton
-import com.pocketvcr.ui.kit.SegmentedControl
 import com.pocketvcr.ui.kit.Slider
 import com.pocketvcr.ui.kit.SwatchPicker
 import com.pocketvcr.ui.kit.Switch
@@ -81,16 +76,9 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val SamplePlayed = 0.35f
+private const val SampleWear = 0.7f
 private const val FullWindMillis = 6000
 private const val TapeMidpoint = 0.5f
-private const val LandscapeSampleAspectRatio = 1.5f
-
-private val TelevisionArrangement.label: StringResource
-  get() =
-    when (this) {
-      TelevisionArrangement.Portrait -> Res.string.gallery_television_portrait
-      TelevisionArrangement.Landscape -> Res.string.gallery_television_landscape
-    }
 
 @Composable
 internal fun HardwareSamples() {
@@ -118,13 +106,13 @@ internal fun HardwareSamples() {
         winding = winding,
         onWindingChange = { winding = it },
       )
-      KnobSamples()
     }
   }
   Ground(Ground.Night, modifier = Modifier.fillMaxWidth()) {
     HardwareColumn {
-      DeckSamples(label = label, sleeve = sleeve, played = { played.value }, winding = winding)
+      DeckSamples(label = label, sleeve = sleeve, played = { played.value })
       HardwareKeySamples()
+      RemoteSamples()
       TelevisionSamples()
     }
   }
@@ -161,7 +149,6 @@ private fun CassetteSamples(
       sleeveColor = sleeve,
       modifier = width.padding(end = Theme.elevation.lg, bottom = Theme.elevation.lg),
       played = { played.value },
-      winding = winding,
       elevation = Theme.elevation.lg,
     )
     Cassette(
@@ -197,11 +184,10 @@ private fun DeckSamples(
   label: String,
   sleeve: SleeveColor,
   played: () -> Float,
-  winding: Boolean,
 ) {
   var loaded by remember { mutableStateOf(true) }
-  var flapShut by remember { mutableStateOf(false) }
-  val flap by animateFloatAsState(if (flapShut) 1f else 0f, Motion.Clunk, label = "DeckFlap")
+  var lidShut by remember { mutableStateOf(true) }
+  val lid by animateFloatAsState(if (lidShut) 1f else 0f, Motion.Clunk, label = "DeckLid")
   val transport = remember { SampleTransport() }
   val keys =
     DeckKeys(
@@ -218,16 +204,16 @@ private fun DeckSamples(
     stringResource(
       if (loaded) Res.string.gallery_deck_readout_counter else Res.string.gallery_deck_readout_empty,
     )
-  val tape = if (loaded) DeckTape(label, sleeve, played = played, winding = winding) else null
+  val tape = if (loaded) DeckTape(label, sleeve, played = played) else null
 
   SampleGroup(Res.string.gallery_section_deck) {
-    Deck(readout = readout, modifier = width, tape = tape, flap = { flap })
+    Deck(readout = readout, modifier = width, tape = tape, lid = { lid })
     SampleRow {
       LabelledControl(Res.string.gallery_deck_loaded) {
         Switch(checked = loaded, onCheckedChange = { loaded = it })
       }
-      LabelledControl(Res.string.gallery_deck_flap) {
-        Switch(checked = flapShut, onCheckedChange = { flapShut = it })
+      LabelledControl(Res.string.gallery_deck_lid) {
+        Switch(checked = lidShut, onCheckedChange = { lidShut = it })
       }
     }
   }
@@ -236,7 +222,7 @@ private fun DeckSamples(
       readout = readout,
       modifier = width,
       tape = tape,
-      flap = { flap },
+      lid = { lid },
       status = stringResource(Res.string.gallery_deck_status).takeIf { loaded },
       keys = keys,
     )
@@ -246,7 +232,7 @@ private fun DeckSamples(
 
 @Composable
 private fun HardwareKeySamples() {
-  val key = Modifier.size(Theme.sizes.deckEjectKey, Theme.sizes.deckKeys)
+  val key = Modifier.size(Theme.sizes.remoteStepKey, Theme.sizes.deckKeyRow + Theme.elevation.sm)
   SampleGroup(Res.string.gallery_section_hardware_key) {
     SampleRow {
       KeyLight.entries.forEach { light ->
@@ -271,13 +257,27 @@ private fun HardwareKeySamples() {
 }
 
 @Composable
-private fun KnobSamples() {
-  var value by remember { mutableStateOf(SamplePlayed) }
-  SampleGroup(Res.string.gallery_section_knob) {
-    Knob(
-      value = value,
-      onValueChange = { value = it },
-      contentDescription = stringResource(Res.string.gallery_section_knob),
+private fun RemoteSamples() {
+  var tracking by remember { mutableStateOf(0f) }
+  var wear by remember { mutableStateOf(SampleWear) }
+  var speed by remember { mutableStateOf(TapeSpeed.SP) }
+  SampleGroup(Res.string.gallery_section_remote) {
+    Remote(
+      controls =
+        RemoteControls(
+          tracking = tracking,
+          wear = wear,
+          tapeSpeed = speed,
+          onTracking = { tracking = it },
+          onWear = { wear = it },
+          onTapeSpeed = { speed = it },
+          onReset = {
+            tracking = 0f
+            wear = SampleWear
+            speed = TapeSpeed.SP
+          },
+        ),
+      modifier = Modifier.fillMaxWidth(),
     )
   }
 }
@@ -285,68 +285,32 @@ private fun KnobSamples() {
 @Composable
 private fun TelevisionSamples() {
   var on by remember { mutableStateOf(true) }
-  var arrangement by remember { mutableStateOf(TelevisionArrangement.Portrait) }
-  var working by remember { mutableStateOf(true) }
-  var tracking by remember { mutableStateOf(0f) }
-  var wear by remember { mutableStateOf(SamplePlayed) }
-  var speed by remember { mutableStateOf(TapeSpeed.SP) }
-  val controls =
-    TelevisionControls(
-      tracking = tracking,
-      wear = wear,
-      tapeSpeed = speed,
-      onTracking = { tracking = it },
-      onWear = { wear = it },
-      onTapeSpeed = { speed = it },
-      enabled = on,
-    ).takeIf { working }
 
   SampleGroup(Res.string.gallery_section_television) {
-    val width = Modifier.widthIn(max = Theme.sizes.dialogMaxWidth).fillMaxWidth()
-    when (arrangement) {
-      TelevisionArrangement.Portrait -> {
-        SampleTelevision(on = on, arrangement = arrangement, controls = controls, modifier = width)
-      }
-      TelevisionArrangement.Landscape -> {
-        Box(width.aspectRatio(LandscapeSampleAspectRatio)) {
-          SampleTelevision(
-            on = on,
-            arrangement = arrangement,
-            controls = controls,
-            modifier = Modifier.fillMaxHeight(),
-          )
-        }
-      }
-    }
+    SampleTelevision(
+      on = on,
+      modifier =
+        Modifier
+          .widthIn(max = Theme.sizes.dialogMaxWidth)
+          .fillMaxWidth()
+          .padding(end = Theme.elevation.lg),
+    )
     SampleRow {
       LabelledControl(Res.string.gallery_television_power) {
         Switch(checked = on, onCheckedChange = { on = it })
       }
-      LabelledControl(Res.string.gallery_television_controls) {
-        Switch(checked = working, onCheckedChange = { working = it })
-      }
     }
-    SegmentedControl(
-      value = arrangement,
-      onValueChange = { arrangement = it },
-      options = TelevisionArrangement.entries,
-      label = { stringResource(it.label) },
-    )
   }
 }
 
 @Composable
 private fun SampleTelevision(
   on: Boolean,
-  arrangement: TelevisionArrangement,
-  controls: TelevisionControls?,
   modifier: Modifier = Modifier,
 ) {
   Television(
     modifier = modifier,
-    arrangement = arrangement,
     on = on,
-    controls = controls,
     overlay = {
       IconButton(
         icon = Icons.Fullscreen,

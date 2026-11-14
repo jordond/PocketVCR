@@ -6,6 +6,7 @@ import com.pocketvcr.core.domain.look.TapeSound
 import com.pocketvcr.core.domain.look.TapeSpeed
 import com.pocketvcr.core.domain.look.VhsLook
 import com.pocketvcr.core.domain.settings.AppSettings
+import com.pocketvcr.ui.components.RemoteSteps
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlin.test.Test
@@ -118,9 +119,10 @@ class PlayerModelLookTest : PlayerModelTestBase() {
 
   @Test
   fun trackingGraph_acrossTheControl_movesTheMarker() {
-    assertEquals("- |.......... +", trackingGraph(-1f))
-    assertEquals("- .....|..... +", trackingGraph(0f))
-    assertEquals("- ..........| +", trackingGraph(1f))
+    assertEquals("- |........ +", trackingGraph(-1f))
+    assertEquals("- ....|.... +", trackingGraph(0f))
+    assertEquals("- .....|... +", trackingGraph(0.25f))
+    assertEquals("- ........| +", trackingGraph(1f))
   }
 
   @Test
@@ -197,5 +199,65 @@ class PlayerModelLookTest : PlayerModelTestBase() {
 
       model.pictureControls(true)
       assertFalse(model.state.value.pictureControls)
+    }
+
+  @Test
+  fun remote_openedOverThePictureControls_putsThemAway() =
+    test {
+      val model = model()
+      model.pictureControls(true)
+
+      model.remote(true)
+
+      assertTrue(model.state.value.remote)
+      assertFalse(model.state.value.pictureControls)
+    }
+
+  @Test
+  fun pictureControls_openedOverTheRemote_putItAway() =
+    test {
+      val model = model()
+      model.remote(true)
+
+      model.pictureControls(true)
+
+      assertTrue(model.state.value.pictureControls)
+      assertFalse(model.state.value.remote)
+    }
+
+  @Test
+  fun remote_enteringFullscreen_isPutAwayAndCannotBeBroughtOut() =
+    test {
+      val model = model()
+      model.remote(true)
+
+      model.fullscreen(true)
+      assertFalse(model.state.value.remote)
+
+      model.remote(true)
+      assertFalse(model.state.value.remote)
+    }
+
+  @Test
+  fun back_withTheRemoteOut_putsItAwayAndKeepsTheTapeIn() =
+    test {
+      val model = model()
+      model.remote(true)
+
+      model.back()
+
+      assertFalse(model.state.value.remote)
+      assertEquals(Transport.Stopped, model.state.value.transport)
+    }
+
+  @Test
+  fun remote_steppingTrackingToItsCentrePosition_sendsCentredTracking() =
+    test {
+      val model = model()
+      model.setTracking(-0.25f)
+
+      model.setTracking(RemoteSteps.stepTracking(model.state.value.look.tracking, up = true))
+
+      assertEquals(VhsLook.CenteredTracking, model.state.value.look.tracking)
     }
 }

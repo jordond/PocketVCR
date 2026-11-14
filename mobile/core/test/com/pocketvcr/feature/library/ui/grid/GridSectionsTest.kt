@@ -50,4 +50,23 @@ class GridSectionsTest {
 
     assertEquals(listOf(null, MonthOf(2024, Month.AUGUST)), sections.map { it.month })
   }
+
+  @Test
+  fun gridSections_withAnotherPage_givesTheSameSectionsAsSortingEveryVideo() {
+    val first = listOf(video("a", "2024-08-20T10:00:00Z"), video("b", "2024-08-02T10:00:00Z"))
+    val all = first + listOf(video("c", "2024-08-01T10:00:00Z"), video("d", null), video("e", "2024-07-30T10:00:00Z"))
+
+    val grown = gridSections(all, TimeZone.UTC, known = gridSections(first, TimeZone.UTC))
+
+    assertEquals(gridSections(all, TimeZone.UTC), grown)
+    assertEquals(listOf(4, 1), grown.map { it.videos.size })
+  }
+
+  @Test
+  fun gridSections_withOtherVideosThanBefore_sortsEveryVideo() {
+    val before = gridSections(listOf(video("a", "2024-08-20T10:00:00Z")), TimeZone.UTC)
+    val now = listOf(video("b", "2024-07-30T10:00:00Z"))
+
+    assertEquals(gridSections(now, TimeZone.UTC), gridSections(now, TimeZone.UTC, known = before))
+  }
 }

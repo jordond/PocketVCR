@@ -12,11 +12,11 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
 private val Timings = DeckTimings()
-private val ConvertingLength = 900.milliseconds
+private val ConvertingLength = 1800.milliseconds
 
 /**
- * The steps of the tape insert takeover and of the eject that reverses it. Each step
- * lasts [length]; the host feeds the overlay a progress from 0 to 1 over that time.
+ * The steps of the tape insert takeover and of the eject that reverses it. Each
+ * step lasts [length]; the host feeds the overlay a progress from 0 to 1 over that time.
  */
 @Immutable
 internal enum class TakeoverStage(

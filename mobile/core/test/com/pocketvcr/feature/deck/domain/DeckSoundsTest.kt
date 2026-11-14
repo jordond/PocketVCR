@@ -15,6 +15,7 @@ class DeckSoundsTest {
       mapOf(
         DeckEvent.Inserted to SoundCue.Play(listOf(DeckSound.CassetteInsert)),
         DeckEvent.Seated to SoundCue.Play(listOf(DeckSound.LoadingMotor, DeckSound.DrumSpinUp)),
+        DeckEvent.Landed to SoundCue.None,
         DeckEvent.Threaded to SoundCue.None,
         DeckEvent.PlayEngaged to SoundCue.Play(listOf(DeckSound.PlayEngage)),
         DeckEvent.Paused to SoundCue.Play(listOf(DeckSound.PauseClick)),

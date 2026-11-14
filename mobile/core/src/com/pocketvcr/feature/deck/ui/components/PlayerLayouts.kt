@@ -1,8 +1,12 @@
 package com.pocketvcr.feature.deck.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,32 +19,38 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.pocketvcr.core.domain.deck.DeckButton
 import com.pocketvcr.core.domain.deck.Transport
 import com.pocketvcr.core.domain.tape.Sleeve
 import com.pocketvcr.feature.deck.ui.PlayerAction
 import com.pocketvcr.feature.deck.ui.activeButton
-import com.pocketvcr.feature.deck.ui.blursReels
 import com.pocketvcr.feature.deck.ui.transportButton
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.action_exit_fullscreen
 import com.pocketvcr.resources.action_picture_controls
+import com.pocketvcr.resources.action_remote
 import com.pocketvcr.resources.player_export
 import com.pocketvcr.ui.components.Deck
 import com.pocketvcr.ui.components.DeckKeys
 import com.pocketvcr.ui.components.DeckTape
-import com.pocketvcr.ui.components.TelevisionArrangement
+import com.pocketvcr.ui.components.Remote
+import com.pocketvcr.ui.components.RemoteControls
 import com.pocketvcr.ui.components.TransportBar
 import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.kit.Button
@@ -48,7 +58,9 @@ import com.pocketvcr.ui.kit.ButtonSize
 import com.pocketvcr.ui.kit.Ground
 import com.pocketvcr.ui.kit.IconButton
 import com.pocketvcr.ui.kit.Tag
+import com.pocketvcr.ui.locals.LocalReducedMotion
 import com.pocketvcr.ui.theme.Ground
+import com.pocketvcr.ui.theme.Motion
 import com.pocketvcr.ui.theme.Theme
 import com.pocketvcr.ui.theme.color
 import dev.stateholder.dispatcher.Dispatcher
@@ -61,7 +73,6 @@ import kotlin.time.Duration
 internal data class Panel(
   val name: String,
   val sleeve: Sleeve,
-  val readout: String,
   /** The deck's own display, which says what the mechanism is doing in place of the counter. */
   val deckReadout: String,
   /** The line above it: the mode and the tape speed, or null with no tape in. */
@@ -70,17 +81,28 @@ internal data class Panel(
   val pending: DeckButton?,
   val loaded: Boolean,
   val exportFraction: Float?,
-  val flap: () -> Float,
+  val mechanism: DeckMechanism,
   val played: () -> Float,
   val runtime: Duration,
   /** Where the deck is on the screen, for the takeover to start from and end at. */
   val onDeckBounds: (Rect) -> Unit,
 )
 
+/** The remote, and whether it is out over the deck. */
+@Immutable
+internal data class RemotePanel(
+  val controls: RemoteControls,
+  val open: Boolean,
+)
+
+/** The television over the deck, with export and the two control buttons under them. A short screen scrolls. */
 @Composable
 internal fun PortraitPlayer(
   tube: Tube,
+  osd: Osd,
   panel: Panel,
+  remote: RemotePanel,
+  arrival: Arrival,
   picture: @Composable (Modifier) -> Unit,
   dispatcher: Dispatcher<PlayerAction>,
 ) {
@@ -92,25 +114,52 @@ internal fun PortraitPlayer(
           .verticalScroll(rememberScrollState())
           .safeDrawingPadding()
           .padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.md),
-      verticalArrangement = Arrangement.spacedBy(Theme.spacing.md),
+      verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
+      horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-      PlayerHeader(panel.name, panel.exportFraction, dispatcher)
+      PlayerHeader(
+        name = panel.name,
+        exportFraction = panel.exportFraction,
+        remoteOpen = remote.open,
+        compact = false,
+        dispatcher = dispatcher,
+        modifier = Modifier.graphicsLayer { alpha = arrival.chromeAlpha() },
+      )
       PlayerTelevision(
         tube = tube,
-        arrangement = TelevisionArrangement.Portrait,
+        osd = osd,
+        arrival = arrival,
         picture = picture,
         dispatcher = dispatcher,
-        modifier = Modifier.fillMaxWidth(),
+        modifier =
+          Modifier
+            .widthIn(max = Theme.sizes.playerTelevisionMax)
+            .fillMaxWidth()
+            .padding(end = Theme.elevation.lg),
       )
-      DeckAndControls(panel, compact = false, dispatcher = dispatcher)
+      DeckAndRemote(
+        panel = panel,
+        remote = remote,
+        arrival = arrival,
+        compact = false,
+        dispatcher = dispatcher,
+        modifier = Modifier.widthIn(max = Theme.sizes.playerTelevisionMax),
+      )
     }
   }
 }
 
+/**
+ * The television at the left, as large as the height allows, and the name, the deck and the
+ * buttons in a column at the right, which scrolls where the screen is too short for it.
+ */
 @Composable
 internal fun LandscapePlayer(
   tube: Tube,
+  osd: Osd,
   panel: Panel,
+  remote: RemotePanel,
+  arrival: Arrival,
   picture: @Composable (Modifier) -> Unit,
   dispatcher: Dispatcher<PlayerAction>,
 ) {
@@ -124,15 +173,15 @@ internal fun LandscapePlayer(
       horizontalArrangement = Arrangement.spacedBy(Theme.spacing.lg),
     ) {
       Box(
-        modifier = Modifier.weight(1f).fillMaxHeight().padding(bottom = Theme.elevation.lg),
+        modifier = Modifier.weight(1f).fillMaxHeight().padding(end = Theme.elevation.lg),
         contentAlignment = Alignment.Center,
       ) {
         PlayerTelevision(
           tube = tube,
-          arrangement = TelevisionArrangement.Landscape,
+          osd = osd,
+          arrival = arrival,
           picture = picture,
           dispatcher = dispatcher,
-          modifier = Modifier.fillMaxHeight(),
         )
       }
       Column(
@@ -141,10 +190,17 @@ internal fun LandscapePlayer(
             .width(Theme.sizes.playerSidePanel)
             .fillMaxHeight()
             .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs, Alignment.CenterVertically),
       ) {
-        PlayerHeader(panel.name, panel.exportFraction, dispatcher)
-        DeckAndControls(panel, compact = true, dispatcher = dispatcher)
+        PlayerHeader(
+          name = panel.name,
+          exportFraction = panel.exportFraction,
+          remoteOpen = remote.open,
+          compact = true,
+          dispatcher = dispatcher,
+          modifier = Modifier.graphicsLayer { alpha = arrival.chromeAlpha() },
+        )
+        DeckAndRemote(panel, remote, arrival, compact = true, dispatcher = dispatcher)
       }
     }
   }
@@ -157,6 +213,7 @@ internal fun LandscapePlayer(
 @Composable
 internal fun FullscreenPlayer(
   tube: Tube,
+  osd: Osd,
   panel: Panel,
   pictureAspect: Float,
   controlsVisible: Boolean,
@@ -166,6 +223,7 @@ internal fun FullscreenPlayer(
   Ground(Ground.Screen, modifier = Modifier.fillMaxSize()) {
     Box(Modifier.align(Alignment.Center).aspectRatio(pictureAspect)) {
       TubePicture(tube, picture)
+      TubeOsd(tube, osd)
     }
     Box(
       Modifier
@@ -185,7 +243,7 @@ internal fun FullscreenPlayer(
           horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
           verticalAlignment = Alignment.CenterVertically,
         ) {
-          DisplayKey(on = tube.displayAlways, onClick = dispatcher.rememberRelay(PlayerAction.Display))
+          DisplayKey(on = osd.displayAlways, onClick = dispatcher.rememberRelay(PlayerAction.Display))
           IconButton(
             icon = Icons.ExitFullscreen,
             contentDescription = stringResource(Res.string.action_exit_fullscreen),
@@ -198,39 +256,107 @@ internal fun FullscreenPlayer(
   }
 }
 
-/** The deck with its working keys, and under it export beside the picture controls. */
+/**
+ * The deck with its working keys over the row of export, the remote button and the picture
+ * controls button. The remote slides up over all of it, and the deck gives way: it fades out and
+ * can be neither pressed nor focused while the remote is out.
+ */
 @Composable
-private fun DeckAndControls(
+private fun DeckAndRemote(
+  panel: Panel,
+  remote: RemotePanel,
+  arrival: Arrival,
+  compact: Boolean,
+  dispatcher: Dispatcher<PlayerAction>,
+  modifier: Modifier = Modifier,
+) {
+  val still = LocalReducedMotion.current
+  val deckAlpha by animateFloatAsState(
+    targetValue = if (remote.open) 0f else 1f,
+    animationSpec = tween(Motion.Slow, easing = Motion.EaseOut),
+    label = "DeckGivesWay",
+  )
+  Box(modifier, contentAlignment = Alignment.TopCenter) {
+    Column(
+      modifier =
+        Modifier
+          .graphicsLayer { alpha = deckAlpha }
+          .focusProperties { canFocus = !remote.open }
+          .then(if (remote.open) Modifier.clearAndSetSemantics {} else Modifier),
+      verticalArrangement = Arrangement.spacedBy(if (compact) Theme.spacing.xs else Theme.spacing.sm),
+    ) {
+      Deck(
+        readout = panel.deckReadout,
+        modifier =
+          Modifier
+            .fillMaxWidth()
+            .padding(end = Theme.elevation.md)
+            .onGloballyPositioned { panel.onDeckBounds(it.boundsInRoot()) },
+        tape =
+          DeckTape(
+            label = panel.name,
+            sleeveColor = panel.sleeve.color,
+            played = panel.played,
+            runtime = panel.runtime,
+            reels = panel.mechanism.reels,
+          ).takeIf { panel.transport != Transport.Empty },
+        lid = panel.mechanism.lid,
+        elevation = Theme.elevation.md,
+        status = panel.deckStatus,
+        keys = rememberDeckKeys(panel, dispatcher),
+      )
+      ControlRow(panel, compact, dispatcher, Modifier.graphicsLayer { alpha = arrival.chromeAlpha() })
+    }
+    AnimatedVisibility(
+      visible = remote.open,
+      enter =
+        if (still) {
+          fadeIn()
+        } else {
+          slideInVertically(tween(Motion.Slow, easing = Motion.EaseOut)) { it } + fadeIn()
+        },
+      exit =
+        if (still) {
+          fadeOut()
+        } else {
+          slideOutVertically(tween(Motion.Slow, easing = Motion.EaseIn)) { it } + fadeOut()
+        },
+    ) {
+      Remote(
+        controls = remote.controls,
+        // The deck under the remote is not to be pressed through the gaps between its keys.
+        modifier = Modifier.fillMaxWidth().pointerInput(Unit) { detectTapGestures { } },
+      )
+    }
+  }
+}
+
+/** Export, and beside it the button that brings out the remote and the picture controls button. */
+@Composable
+private fun ControlRow(
   panel: Panel,
   compact: Boolean,
   dispatcher: Dispatcher<PlayerAction>,
+  modifier: Modifier = Modifier,
 ) {
-  Deck(
-    readout = panel.deckReadout,
-    modifier = Modifier.fillMaxWidth().onGloballyPositioned { panel.onDeckBounds(it.boundsInRoot()) },
-    tape =
-      DeckTape(
-        label = panel.name,
-        sleeveColor = panel.sleeve.color,
-        played = panel.played,
-        runtime = panel.runtime,
-        winding = panel.transport.blursReels,
-      ).takeIf { panel.transport != Transport.Empty },
-    flap = panel.flap,
-    status = panel.deckStatus,
-    keys = rememberDeckKeys(panel, dispatcher),
-  )
   Row(
-    horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
+    modifier = modifier,
+    horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
     verticalAlignment = Alignment.CenterVertically,
   ) {
     Button(
       text = Res.string.player_export,
       onClick = dispatcher.rememberRelay(PlayerAction.Export),
       modifier = Modifier.weight(1f),
-      size = if (compact) ButtonSize.Medium else ButtonSize.Large,
+      size = if (compact) ButtonSize.Small else ButtonSize.Medium,
       enabled = panel.loaded,
       fullWidth = true,
+    )
+    IconButton(
+      icon = Icons.Remote,
+      contentDescription = stringResource(Res.string.action_remote),
+      onClick = dispatcher.rememberRelay(PlayerAction.Remote(true)),
+      enabled = panel.loaded,
     )
     IconButton(
       icon = Icons.PictureControls,

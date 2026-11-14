@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -26,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.toRect
@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.util.lerp
 import com.pocketvcr.resources.Res
-import com.pocketvcr.resources.television_brand
+import com.pocketvcr.resources.hardware_brand
 import com.pocketvcr.ui.kit.Text
 import com.pocketvcr.ui.locals.LocalMotionFrozen
 import com.pocketvcr.ui.theme.Motion
@@ -56,91 +56,95 @@ private const val ScreenAspectRatio = 4f / 3f
 private const val AerialLeanRadians = 0.56f
 private const val AerialBaseGap = 0.5f
 private const val AerialWidth = 1.6f
+private const val SpeakerSlots = 8
+private const val FootInset = 26f / 350f
 
 /** The share of the switch-on time in which the picture is a line growing across the tube. */
 private const val TubeLineShare = 0.35f
 
-enum class TelevisionArrangement {
-  Portrait,
-  Landscape,
-}
-
 /**
- * The television that frames the picture. Its screen is always 4:3.
+ * The television that frames the picture. Its screen is always 4:3. Under the screen is a
+ * slim chin with speaker slots, the name and a power light; it has no controls.
  *
  * [picture] is drawn inside the screen and [overlay] above everything, for controls that sit on
  * the screen. The picture may be a platform video surface, which cannot be clipped or rounded on
  * Android, so the screen's rounded corners and the switch-on effect are drawn over a rectangular
  * picture and never clip it.
  *
- * In [TelevisionArrangement.Portrait] the television takes its height from its width. In
- * [TelevisionArrangement.Landscape] it takes its width from its height, and is shorter than the
- * space it is given where that width would not fit.
- *
- * With [controls] the knobs and the tape speed switch work and are larger and labelled.
- * Without them the television is an ornament with two small knobs and its brand name.
+ * The television takes its height from its width. Where its height is limited, as beside the deck
+ * on a phone on its side, it is as wide as that height allows and no wider.
  */
 @Composable
 fun Television(
   modifier: Modifier = Modifier,
-  arrangement: TelevisionArrangement = TelevisionArrangement.Portrait,
   on: Boolean = true,
-  controls: TelevisionControls? = null,
   overlay: @Composable BoxScope.() -> Unit = {},
   picture: @Composable BoxScope.() -> Unit,
 ) {
   val shape = Theme.shapes.lg
   val outline = Theme.colors.shadow
-  val body =
-    Modifier
-      .offsetShadow(Theme.elevation.lg, shape, Theme.colors.primary)
-      .background(HardwareColors.televisionBody, shape)
-      .border(Theme.borders.bold, outline, shape)
-      .padding(Theme.borders.bold + Theme.spacing.sm)
+  val frame = Theme.borders.bold + Theme.spacing.sm
+  val foot = Theme.sizes.deckFoot
+  val footWidth = Theme.sizes.deckFootWidth
 
-  when (arrangement) {
-    TelevisionArrangement.Portrait -> {
-      Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Aerial()
-        Column(
-          modifier = body,
-          verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
-        ) {
-          Screen(
-            on = on,
-            outline = outline,
-            modifier = Modifier.fillMaxWidth().aspectRatio(ScreenAspectRatio),
-            overlay = overlay,
-            picture = picture,
-          )
-          if (controls == null) ControlStrip(on) else WorkingControlStrip(on, controls)
-        }
-      }
-    }
-    TelevisionArrangement.Landscape -> {
-      val frame = (Theme.borders.bold + Theme.spacing.sm) * 2
-      val strip =
-        if (controls == null) Theme.sizes.televisionStripWide else Theme.sizes.televisionStripWideControls
-      val beside = Theme.spacing.sm + strip
-      Row(
-        modifier = modifier.landscapeTelevision(frame, beside).then(body),
-        horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
-      ) {
-        Screen(
-          on = on,
-          outline = outline,
-          modifier =
-            Modifier
-              .fillMaxHeight()
-              .aspectRatio(ScreenAspectRatio, matchHeightConstraintsFirst = true),
-          overlay = overlay,
-          picture = picture,
-        )
-        if (controls == null) ControlColumn(on) else WorkingControlColumn(on, controls)
-      }
+  Column(
+    modifier = modifier.fitHeight(televisionFixedHeight(), frame * 2),
+    horizontalAlignment = Alignment.CenterHorizontally,
+  ) {
+    Aerial()
+    Column(
+      modifier =
+        Modifier
+          .padding(bottom = foot)
+          .offsetShadow(Theme.elevation.lg, shape, Theme.colors.primary)
+          .drawBehind { drawFeet(foot.toPx(), footWidth.toPx()) }
+          .background(HardwareColors.televisionBody, shape)
+          .border(Theme.borders.bold, outline, shape)
+          .padding(frame),
+      verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
+    ) {
+      Screen(
+        on = on,
+        outline = outline,
+        modifier = Modifier.fillMaxWidth().aspectRatio(ScreenAspectRatio),
+        overlay = overlay,
+        picture = picture,
+      )
+      Chin(on)
     }
   }
 }
+
+/** The part of a television's height that does not grow with its width: everything but the screen. */
+@Composable
+internal fun televisionFixedHeight(): Dp {
+  val frame = Theme.borders.bold + Theme.spacing.sm
+  return aerialHeight() + frame * 2 + Theme.spacing.sm + Theme.sizes.televisionChin + Theme.sizes.deckFoot
+}
+
+@Composable
+private fun aerialHeight(): Dp = Theme.sizes.televisionAerial * cos(AerialLeanRadians)
+
+/**
+ * Narrows a television to the widest it can be in the height it is given: its screen is 4:3, the
+ * [sides] are beside the screen and [fixed] is everything above and below it.
+ */
+private fun Modifier.fitHeight(
+  fixed: Dp,
+  sides: Dp,
+): Modifier =
+  layout { measurable, constraints ->
+    val widest =
+      if (constraints.hasBoundedHeight) {
+        ((constraints.maxHeight - fixed.roundToPx()) * ScreenAspectRatio).toInt() + sides.roundToPx()
+      } else {
+        Constraints.Infinity
+      }
+    val width = minOf(constraints.maxWidth, widest).coerceAtLeast(0)
+    val placeable =
+      measurable.measure(constraints.copy(minWidth = minOf(constraints.minWidth, width), maxWidth = width))
+    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+  }
 
 @Composable
 private fun Screen(
@@ -244,7 +248,7 @@ private fun Aerial() {
 
   Spacer(
     Modifier
-      .size(width = length * AerialWidth, height = length * cos(AerialLeanRadians))
+      .size(width = length * AerialWidth, height = aerialHeight())
       .drawBehind {
         val reach = length.toPx()
         val gap = reach * AerialBaseGap / 2
@@ -263,126 +267,60 @@ private fun Aerial() {
   )
 }
 
+/** The feet show under the body, which is drawn over their upper half. They stand on its shadow. */
+private fun DrawScope.drawFeet(
+  height: Float,
+  width: Float,
+) {
+  listOf(FootInset * size.width, (1f - FootInset) * size.width - width).forEach { left ->
+    drawRoundRect(
+      color = HardwareColors.slot,
+      topLeft = Offset(left, size.height - height),
+      size = Size(width, height * 2),
+      cornerRadius = CornerRadius(height / 2),
+    )
+  }
+}
+
+/** Speaker slots at the left, the name in the middle and the power light at the right. */
 @Composable
-private fun ControlStrip(on: Boolean) {
-  Row(
-    modifier = Modifier.fillMaxWidth().height(Theme.sizes.televisionStrip),
-    horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    Grille(
-      Modifier.size(Theme.sizes.televisionGrille, Theme.sizes.televisionGrilleDepth),
-      vertical = true,
+private fun Chin(on: Boolean) {
+  val bar = Theme.borders.regular
+  val pitch = Theme.spacing.xs
+  Box(Modifier.fillMaxWidth().height(Theme.sizes.televisionChin)) {
+    Spacer(
+      Modifier
+        .align(Alignment.CenterStart)
+        .fillMaxHeight()
+        .width(pitch * SpeakerSlots)
+        .drawBehind {
+          repeat(SpeakerSlots) { index ->
+            drawRoundRect(
+              color = HardwareColors.televisionDetail,
+              topLeft = Offset(index * pitch.toPx(), 0f),
+              size = Size(bar.toPx(), size.height),
+              cornerRadius = CornerRadius(bar.toPx() / 2),
+            )
+          }
+        },
     )
     Text(
-      text = Res.string.television_brand,
-      modifier = Modifier.weight(1f),
-      color = HardwareColors.televisionDetail,
-      style = Theme.typography.tag,
+      text = Res.string.hardware_brand,
+      modifier = Modifier.align(Alignment.Center),
+      color = HardwareColors.powerLightOff,
+      style = Theme.typography.caption,
       textAlign = TextAlign.Center,
       overflow = TextOverflow.Ellipsis,
       maxLines = 1,
     )
-    PowerLight(on)
-    OrnamentKnob()
-    OrnamentKnob()
-  }
-}
-
-/**
- * Sizes a television on its side so that its 4:3 screen, the [frame] around it and what sits
- * [beside] the screen all fit: it is as tall as it is allowed, and shorter where that would make it
- * too wide.
- */
-private fun Modifier.landscapeTelevision(
-  frame: Dp,
-  beside: Dp,
-): Modifier =
-  layout { measurable, constraints ->
-    val framePx = frame.roundToPx()
-    val fixedWidth = framePx + beside.roundToPx()
-    val tallest = constraints.maxHeight
-    val widest = ((constraints.maxWidth - fixedWidth) / ScreenAspectRatio).toInt() + framePx
-    val height = minOf(tallest, widest).coerceAtLeast(framePx)
-    val width = ((height - framePx) * ScreenAspectRatio).toInt() + fixedWidth
-    val placeable = measurable.measure(Constraints.fixed(width, height))
-    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
-  }
-
-@Composable
-private fun ControlColumn(on: Boolean) {
-  Column(
-    modifier = Modifier.fillMaxHeight().width(Theme.sizes.televisionStripWide),
-    verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
-    horizontalAlignment = Alignment.CenterHorizontally,
-  ) {
-    OrnamentKnob()
-    OrnamentKnob()
-    PowerLight(on)
-    Grille(
-      Modifier.weight(1f).width(Theme.sizes.televisionStripWide - Theme.spacing.xs),
-      vertical = false,
+    Spacer(
+      Modifier
+        .align(Alignment.CenterEnd)
+        .size(Theme.sizes.televisionLight)
+        .background(
+          color = if (on) Theme.colors.primary else HardwareColors.powerLightOff,
+          shape = Theme.shapes.circle,
+        ),
     )
-  }
-}
-
-@Composable
-private fun OrnamentKnob() {
-  val shape = Theme.shapes.circle
-  val notch = Theme.borders.thin
-  val rim = Theme.borders.regular
-  Spacer(
-    Modifier
-      .size(Theme.sizes.televisionKnob)
-      .background(HardwareColors.televisionDetail, shape)
-      .border(rim, HardwareColors.televisionDetailOutline, shape)
-      .drawBehind {
-        drawLine(
-          color = HardwareColors.televisionBody,
-          start = center,
-          end = Offset(center.x, rim.toPx() + notch.toPx()),
-          strokeWidth = notch.toPx(),
-          cap = StrokeCap.Round,
-        )
-      },
-  )
-}
-
-@Composable
-internal fun PowerLight(on: Boolean) {
-  Spacer(
-    Modifier
-      .size(Theme.sizes.televisionLight)
-      .background(
-        color = if (on) Theme.colors.primary else HardwareColors.powerLightOff,
-        shape = Theme.shapes.circle,
-      ),
-  )
-}
-
-@Composable
-internal fun Grille(
-  modifier: Modifier,
-  vertical: Boolean,
-) {
-  val bar = Theme.borders.regular
-  val pitch = Theme.spacing.xs
-  Spacer(modifier.drawBehind { drawGrille(bar, pitch, vertical) })
-}
-
-private fun DrawScope.drawGrille(
-  bar: Dp,
-  pitch: Dp,
-  vertical: Boolean,
-) {
-  val length = if (vertical) size.width else size.height
-  var position = 0f
-  while (position + bar.toPx() <= length) {
-    drawRect(
-      color = HardwareColors.televisionDetail,
-      topLeft = if (vertical) Offset(position, 0f) else Offset(0f, position),
-      size = if (vertical) Size(bar.toPx(), size.height) else Size(size.width, bar.toPx()),
-    )
-    position += pitch.toPx()
   }
 }

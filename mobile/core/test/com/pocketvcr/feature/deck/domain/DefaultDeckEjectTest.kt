@@ -2,6 +2,7 @@ package com.pocketvcr.feature.deck.domain
 
 import com.pocketvcr.core.domain.deck.DeckEvent
 import com.pocketvcr.core.domain.deck.DeckSettings
+import com.pocketvcr.core.domain.deck.DeckTimings
 import com.pocketvcr.core.domain.deck.Transport
 import com.pocketvcr.core.domain.look.VhsLook
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -17,11 +18,11 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.milliseconds
 
-private val EjectTotal = 1350.milliseconds
+private val EjectTotal = DeckTimings().run { ejectUnthread + ejectUnseat }
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DefaultDeckEjectTest : DefaultDeckTestBase() {
-  private suspend fun TestScope.ejectTakes1350From(prepare: (Rig) -> Unit) {
+  private suspend fun TestScope.ejectTakesItsTwoPhasesFrom(prepare: (Rig) -> Unit) {
     val rig = loaded(DeckSettings(autoPlay = true))
     settle()
     prepare(rig)
@@ -37,13 +38,13 @@ class DefaultDeckEjectTest : DefaultDeckTestBase() {
   }
 
   @Test
-  fun eject_fromPaused_takes1350() = runTest { ejectTakes1350From { it.deck.pause() } }
+  fun eject_fromPaused_takesItsTwoPhases() = runTest { ejectTakesItsTwoPhasesFrom { it.deck.pause() } }
 
   @Test
-  fun eject_fromCue_takes1350() = runTest { ejectTakes1350From { it.deck.fastForward() } }
+  fun eject_fromCue_takesItsTwoPhases() = runTest { ejectTakesItsTwoPhasesFrom { it.deck.fastForward() } }
 
   @Test
-  fun eject_fromReview_takes1350() = runTest { ejectTakes1350From { it.deck.rewind() } }
+  fun eject_fromReview_takesItsTwoPhases() = runTest { ejectTakesItsTwoPhasesFrom { it.deck.rewind() } }
 
   @Test
   fun eject_midTape_rewindsFirstWithoutATapeStartClunk() =

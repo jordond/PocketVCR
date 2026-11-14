@@ -273,7 +273,9 @@ internal class DefaultDeck(
     become(Transport.Loading, DeckPhase(MechanismStep.Seating, timings.loadSeat))
     emit(DeckEvent.Inserted)
     val loading = scope.async { player.load(command.video, command.look) }
-    delay(timings.loadSeat)
+    delay(timings.loadLand)
+    emit(DeckEvent.Landed)
+    delay(timings.loadSeat - timings.loadLand)
     if (!loading.isCompleted || loading.await() == null) {
       enter(DeckPhase(MechanismStep.Threading, timings.loadThread))
       emit(DeckEvent.Seated)

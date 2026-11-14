@@ -27,8 +27,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.pocketvcr.core.domain.export.ExportState
@@ -360,9 +361,15 @@ private fun FailedShelf(dispatcher: Dispatcher<ShelfAction>) {
   )
 }
 
-/** Where a sleeve was last laid out. It is read when the sleeve is tapped, so it is not state and never redraws. */
+/**
+ * Where a sleeve is laid out. The bounds are worked out when the sleeve is tapped, so scrolling
+ * the shelf costs each sleeve nothing, and it is not state and never redraws.
+ */
 private class SleeveBounds {
-  var rect: Rect? = null
+  var coordinates: LayoutCoordinates? = null
+
+  val rect: Rect?
+    get() = coordinates?.takeIf { it.isAttached }?.boundsInRoot()
 }
 
 @Composable
@@ -374,9 +381,10 @@ private fun TapeGrid(
   zone: TimeZone,
   dispatcher: Dispatcher<ShelfAction>,
 ) {
-  val stickerNew = stringResource(Res.string.shelf_sticker_new)
   val side = Theme.spacing.screenSide
   val underButton = Theme.sizes.controlLarge + Theme.spacing.md + Theme.spacing.xl
+  val ground = Theme.colors.ground
+  val fade = remember(ground) { Brush.verticalGradient(listOf(Color.Transparent, ground)) }
 
   BoxWithConstraints(Modifier.fillMaxSize()) {
     LazyVerticalGrid(
@@ -387,21 +395,13 @@ private fun TapeGrid(
       horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sleeveGap),
     ) {
       items(tapes, key = { tape -> tape.id.value }) { tape ->
-        val made = remember(tape.shotAt, zone) { tape.shotAt.toTapeDate(zone) }
-        val openActions = { dispatcher(ShelfAction.OpenActions(tape.id)) }
-        val bounds = remember { SleeveBounds() }
-        TapeSleeve(
-          modifier = Modifier.onGloballyPositioned { bounds.rect = it.boundsInRoot() },
-          name = tape.name ?: made.date(),
-          secondLine = if (tape.name == null) made.moment() else made.date(),
-          duration = tape.duration.tapeLength(),
-          sleeveColor = tape.sleeve.color,
-          onClick = { dispatcher(ShelfAction.Play(tape.id, bounds.rect)) },
-          onLongClick = openActions,
-          onMoreClick = openActions,
+        ShelfSleeve(
+          tape = tape,
+          picture = pictures[tape.id],
           available = tape.id !in missing,
-          sticker = stickerNew.takeIf { sticker == tape.id },
-          thumbnail = pictures[tape.id]?.let { picture -> { LabelPicture(picture) } },
+          new = sticker == tape.id,
+          zone = zone,
+          dispatcher = dispatcher,
         )
       }
     }
@@ -410,7 +410,7 @@ private fun TapeGrid(
         Modifier
           .align(Alignment.BottomCenter)
           .fillMaxWidth()
-          .background(Brush.verticalGradient(listOf(Color.Transparent, Theme.colors.ground)))
+          .background(fade)
           .padding(start = side, top = Theme.spacing.xl, end = side, bottom = Theme.spacing.md),
     ) {
       Button(
@@ -422,6 +422,37 @@ private fun TapeGrid(
       )
     }
   }
+}
+
+/**
+ * One tape on the shelf. It is its own composable so that a change to another tape, such as its
+ * picture arriving, skips this one.
+ */
+@Composable
+private fun ShelfSleeve(
+  tape: Tape,
+  picture: ImageBitmap?,
+  available: Boolean,
+  new: Boolean,
+  zone: TimeZone,
+  dispatcher: Dispatcher<ShelfAction>,
+) {
+  val made = remember(tape.shotAt, zone) { tape.shotAt.toTapeDate(zone) }
+  val openActions = { dispatcher(ShelfAction.OpenActions(tape.id)) }
+  val bounds = remember { SleeveBounds() }
+  TapeSleeve(
+    modifier = Modifier.onPlaced { bounds.coordinates = it },
+    name = tape.name ?: made.date(),
+    secondLine = if (tape.name == null) made.moment() else made.date(),
+    duration = tape.duration.tapeLength(),
+    sleeveColor = tape.sleeve.color,
+    onClick = { dispatcher(ShelfAction.Play(tape.id, bounds.rect)) },
+    onLongClick = openActions,
+    onMoreClick = openActions,
+    available = available,
+    sticker = if (new) stringResource(Res.string.shelf_sticker_new) else null,
+    thumbnail = picture?.let { { LabelPicture(it) } },
+  )
 }
 
 @Composable

@@ -4,45 +4,54 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import com.pocketvcr.ui.components.cassettePlaceInDeck
+import com.pocketvcr.ui.components.deckHeightFor
 
-private const val CassetteWidthFraction = 0.72f
+private const val CassetteWidthFraction = 0.846f
 private const val CassetteAspect = 103f / 187f
-private const val RestCenterYFraction = 0.4f
-private const val SlotFill = 0.9f
+private const val RestCenterYFraction = 0.474f
 private const val DefaultDeckCenterYFraction = 0.72f
 private const val MinimumOriginScale = 0.1f
 
-/** The measurements of a deck that the overlay draws before the host has said where the real one is, in pixels. */
+/**
+ * The measurements of a deck that the overlay draws before the host has said where the real one
+ * is, in pixels: the part of its height that does not grow with its width, how far its well is
+ * from its sides, and how far the deck is from the sides of the screen.
+ */
 @Immutable
 internal data class DeckMetrics(
-  val defaultHeight: Float,
+  val fixedHeight: Float,
+  val wellInset: Float,
   val defaultSideMargin: Float,
 )
 
 /**
  * Everything the choreography needs to know about the screen, in the overlay's own pixels: its
- * [container] size, where the [deck] and its [slot] are, where the cassette starts when it comes
- * from the shelf ([origin]) and whether the run began with the conversion step.
+ * [container] size, where the [deck] is and the [place] in its well where a cassette lies, where
+ * the cassette starts when it comes from the shelf ([origin]) and whether the run began with the
+ * conversion step.
  */
 @Immutable
 internal data class TakeoverGeometry(
   val container: Size,
   val deck: Rect,
-  val slot: Rect,
+  val place: Rect,
   val origin: Rect?,
   val afterConversion: Boolean,
 ) {
   val cassetteWidth: Float = container.width * CassetteWidthFraction
   val cassetteHeight: Float = cassetteWidth * CassetteAspect
   val restCenter: Offset = Offset(container.width / 2f, container.height * RestCenterYFraction)
-  val slotScale: Float = if (cassetteWidth > 0f) slot.width * SlotFill / cassetteWidth else 1f
+
+  /** The scale at which the cassette is as large as its place in the well. */
+  val seatedScale: Float = if (cassetteWidth > 0f) place.width / cassetteWidth else 1f
 
   companion object {
     /**
      * Converts the bounds the host reports in root coordinates into the overlay's own, which start
      * at [rootOffset]. Without [deckBounds] a deck is centred near the bottom of the screen.
-     * [slotInDeck] is the slot as the deck measured it, inside the deck's own bounds. Until the deck
-     * has been laid out the whole deck stands in for it.
+     * [placeInDeck] is the cassette's place as the deck measured it, inside the deck's own bounds.
+     * Until the deck has been laid out the place is worked out from the deck's proportions.
      */
     fun of(
       container: Size,
@@ -51,19 +60,22 @@ internal data class TakeoverGeometry(
       origin: Rect?,
       afterConversion: Boolean,
       metrics: DeckMetrics,
-      slotInDeck: Rect?,
+      placeInDeck: Rect?,
     ): TakeoverGeometry {
       val deck =
-        deckBounds?.translate(-rootOffset)
-          ?: centeredRect(
+        deckBounds?.translate(-rootOffset) ?: run {
+          val width = (container.width - 2f * metrics.defaultSideMargin).coerceAtLeast(0f)
+          centeredRect(
             center = Offset(container.width / 2f, container.height * DefaultDeckCenterYFraction),
-            width = (container.width - 2f * metrics.defaultSideMargin).coerceAtLeast(0f),
-            height = metrics.defaultHeight,
+            width = width,
+            height = deckHeightFor(width, metrics.fixedHeight, metrics.wellInset),
           )
+        }
+      val place = placeInDeck ?: cassettePlaceInDeck(deck.width, metrics.wellInset)
       return TakeoverGeometry(
         container,
         deck,
-        slotInDeck?.translate(deck.topLeft) ?: deck,
+        place.translate(deck.topLeft),
         origin?.translate(-rootOffset),
         afterConversion,
       )
@@ -81,14 +93,15 @@ internal fun centeredRect(
 internal data class CassettePose(
   val center: Offset,
   val scale: Float,
-  val tiltDegrees: Float,
 )
 
-internal fun TakeoverGeometry.restPose(): CassettePose = CassettePose(restCenter, 1f, 0f)
+internal fun TakeoverGeometry.restPose(): CassettePose = CassettePose(restCenter, 1f)
 
 internal fun TakeoverGeometry.shelfPose(): CassettePose =
   origin?.takeIf { cassetteWidth > 0f }?.let {
-    CassettePose(it.center, (it.width / cassetteWidth).coerceAtLeast(MinimumOriginScale), 0f)
-  } ?: CassettePose(Offset(container.width / 2f, container.height + cassetteHeight), 1f, 0f)
+    CassettePose(it.center, (it.width / cassetteWidth).coerceAtLeast(MinimumOriginScale))
+  } ?: CassettePose(Offset(container.width / 2f, container.height + cassetteHeight), 1f)
 
 internal fun TakeoverGeometry.startPose(): CassettePose = if (afterConversion) restPose() else shelfPose()
+
+internal fun TakeoverGeometry.seatedPose(): CassettePose = CassettePose(place.center, seatedScale)

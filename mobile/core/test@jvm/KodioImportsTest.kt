@@ -5,7 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-private const val SharedModule = "shared"
+private const val SharedModule = "core"
 private const val KodioFilePrefix = "Kodio"
 private const val KodioImport = "import space.kodio"
 

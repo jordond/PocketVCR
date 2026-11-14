@@ -7,7 +7,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -21,11 +24,20 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -35,23 +47,41 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.action_eject
 import com.pocketvcr.resources.deck_description
-import com.pocketvcr.resources.deck_slot_empty
+import com.pocketvcr.resources.deck_well_empty
+import com.pocketvcr.resources.hardware_brand
 import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.kit.Text
 import com.pocketvcr.ui.theme.SleeveColor
 import com.pocketvcr.ui.theme.Theme
 import com.pocketvcr.ui.theme.offsetShadow
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.roundToInt
 import kotlin.time.Duration
 
 private const val WidestReadout = "0:00:00"
-private const val FlapGlintFraction = 0.3f
-private const val PlayKeyWeight = 1.5f
+private const val WindKeyWeight = 50f
+private const val PlayKeyWeight = 74f
+private const val EjectKeyWeight = 44f
+
+/** The well as drawn: 326 by 181, holding a cassette 300 wide at (13, 8). */
+private const val WellAspect = 326f / 181f
+private const val CassetteInWell = 300f / 326f
+private const val CassetteLeftInWell = 13f / 326f
+private const val CassetteTopInWell = 8f / 181f
+private const val SpindleRadius = 10f / 300f
+private const val SpindleCoreRadius = 4f / 300f
+private const val FootInset = 26f / 350f
+
+/** The lid's two glints: the centre and the width of each, in shares of the well's width. */
+private val LidGlints = listOf(77f / 326f to 34f / 326f, 110.5f / 326f to 9f / 326f)
+private const val LidGlintCenterY = 100f / 181f
+private val LidGlintReach = Offset(75f / 326f, -141f / 326f)
 
 @Immutable
 data class DeckTape(
@@ -59,12 +89,12 @@ data class DeckTape(
   val sleeveColor: SleeveColor,
   val played: () -> Float = { 0f },
   val runtime: Duration = TapeReels.StandardRuntime,
-  val winding: Boolean = false,
+  val reels: CassetteReels = CassetteReels.Resting,
 )
 
 /**
- * The working keys of a deck: eject beside the slot, and rewind, play and pause, and fast
- * forward beside the display.
+ * The working keys of a deck: rewind, play and pause, fast forward and eject, in one row
+ * beside the display.
  *
  * [active] is the key of the mode the deck is in, which stays down with its light on. [pending] is
  * a key the deck has not accepted yet, which stays down unlit. [playing] turns the play key into
@@ -85,118 +115,190 @@ data class DeckKeys(
 )
 
 /**
- * The front panel of the VCR: the cassette slot and the display, and with [keys] the deck's own
- * working keys in a second row. Without them it is one row and nothing on it can be
- * pressed, which is how the intro draws it.
+ * The front panel of the VCR: a well under a smoked glass lid, in which the loaded cassette
+ * lies face up with its reels turning, and under it one row with the display and, with [keys], the
+ * deck's own working keys. Without them nothing on it can be pressed, which is how the intro
+ * draws it.
  *
- * [tape] is the cassette in the slot, shown by its spine. [flap] is how far the slot's flap has
- * swung shut, from 0 (open) to 1 (shut), and is read while drawing so the insert sequence can
- * animate it without recomposing. Beside the spine a small window shows the reels, which turn as
- * the tape's [DeckTape.played] moves and blur while [DeckTape.winding].
+ * [tape] is the cassette in the well. [lid] is how far the lid has swung shut from its rear edge,
+ * from 0 (open) to 1 (shut), and is read while drawing so the insert sequence can animate it
+ * without recomposing.
  *
  * [status] is the line a deck with keys writes above its [readout]: the mode and the tape speed.
- * [onSlotBounds] is told where the slot is inside the deck's own bounds, for the takeover, which
- * lands the cassette in it.
+ * [onCassetteBounds] is told where a cassette lies in the well, inside the deck's own bounds, for
+ * the takeover, which lands the cassette there.
  */
 @Composable
 fun Deck(
   readout: String,
   modifier: Modifier = Modifier,
   tape: DeckTape? = null,
-  flap: () -> Float = { 0f },
+  lid: () -> Float = { 0f },
   elevation: Dp = Theme.elevation.none,
   status: String? = null,
   keys: DeckKeys? = null,
-  onSlotBounds: ((Rect) -> Unit)? = null,
+  onCassetteBounds: ((Rect) -> Unit)? = null,
 ) {
   val shape = Theme.shapes.sm
   val outline = Theme.colors.shadow
   val description = stringResource(Res.string.deck_description)
-  val placed = remember { SlotPlacement() }
-  val reportSlot by rememberUpdatedState(onSlotBounds)
-  val report = { placed.bounds()?.let { reportSlot?.invoke(it) } }
-  val slot =
-    Modifier.onGloballyPositioned {
-      placed.slot = it
-      report()
-    }
-  val frame =
-    modifier
-      .onGloballyPositioned {
-        placed.deck = it
+  val placed = remember { CassettePlacement() }
+  val reportCassette by rememberUpdatedState(onCassetteBounds)
+  val report = { placed.bounds()?.let { reportCassette?.invoke(it) } }
+  val foot = Theme.sizes.deckFoot
+  val footWidth = Theme.sizes.deckFootWidth
+  val inset = deckWellInset()
+  val bevel = Theme.borders.thin
+
+  Column(
+    modifier =
+      modifier
+        .padding(bottom = foot)
+        .onGloballyPositioned {
+          placed.deck = it
+          report()
+        }.offsetShadow(elevation, shape, outline)
+        .drawBehind { drawFeet(foot.toPx(), footWidth.toPx()) }
+        .background(HardwareColors.deckFace, shape)
+        .border(Theme.borders.regular, outline, shape)
+        .drawBehind {
+          drawLine(
+            color = HardwareColors.shellDetail,
+            start = Offset(inset.toPx(), inset.toPx() / 2),
+            end = Offset(size.width - inset.toPx(), inset.toPx() / 2),
+            strokeWidth = bevel.toPx() / 2,
+            cap = StrokeCap.Round,
+          )
+        }.padding(inset)
+        .semantics { contentDescription = description },
+    verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
+  ) {
+    Well(
+      tape = tape,
+      lid = lid,
+      onCassettePlaced = {
+        placed.cassette = it
         report()
-      }.offsetShadow(elevation, shape, outline)
-      .background(HardwareColors.deckFace, shape)
-      .border(Theme.borders.regular, outline, shape)
-      .padding(Theme.borders.regular + Theme.spacing.xs)
-      .semantics { contentDescription = description }
-
-  if (keys == null) {
-    Row(
-      modifier = frame,
-      horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      Slot(tape = tape, flap = flap, modifier = slot.weight(1f).height(Theme.sizes.deckSlot))
-      Display(readout)
-    }
-    return
-  }
-
-  Column(modifier = frame, verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
-    Row(
-      horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      Slot(tape = tape, flap = flap, modifier = slot.weight(1f).height(Theme.sizes.deckSlotKeyed))
-      HardwareKey(
-        icon = Icons.Eject,
-        contentDescription = stringResource(Res.string.action_eject),
-        onClick = keys.onEject,
-        modifier = Modifier.size(Theme.sizes.deckEjectKey, Theme.sizes.deckSlotKeyed),
-      )
-    }
+      },
+      modifier = Modifier.fillMaxWidth().aspectRatio(WellAspect),
+    )
     // The order follows the tape, which runs left to right in every language.
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-      Row(
-        modifier = Modifier.height(Theme.sizes.deckKeys),
-        horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
-      ) {
-        Display(readout, status.orEmpty(), Modifier.fillMaxHeight())
-        TransportButton.entries.forEach { button ->
-          DeckKey(
-            button = button,
-            keys = keys,
-            modifier =
-              Modifier
-                .weight(if (button == TransportButton.PlayPause) PlayKeyWeight else 1f)
-                .fillMaxHeight(),
-          )
-        }
+      if (keys == null) {
+        Row { Display(readout) }
+      } else {
+        KeyRow(readout, status.orEmpty(), keys)
       }
     }
+    BrandStrip(lit = tape != null)
   }
 }
 
-/** The height a deck takes when nothing stretches it. */
 @Composable
-internal fun deckRestHeight(keyed: Boolean): Dp {
-  val frame = (Theme.borders.regular + Theme.spacing.xs) * 2
-  return if (keyed) {
-    frame + Theme.sizes.deckSlotKeyed + Theme.spacing.sm + Theme.sizes.deckKeys
-  } else {
-    frame + Theme.sizes.deckSlot
+private fun KeyRow(
+  readout: String,
+  status: String,
+  keys: DeckKeys,
+) {
+  Row(
+    modifier = Modifier.height(Theme.sizes.deckKeyRow + Theme.elevation.sm),
+    horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
+  ) {
+    Display(readout, status, Modifier.fillMaxHeight().padding(bottom = Theme.elevation.sm))
+    TransportButton.entries.forEach { button ->
+      DeckKey(
+        button = button,
+        keys = keys,
+        modifier =
+          Modifier
+            .weight(if (button == TransportButton.PlayPause) PlayKeyWeight else WindKeyWeight)
+            .fillMaxHeight(),
+      )
+    }
+    HardwareKey(
+      icon = Icons.Eject,
+      contentDescription = stringResource(Res.string.action_eject),
+      onClick = keys.onEject,
+      modifier = Modifier.weight(EjectKeyWeight).fillMaxHeight(),
+    )
   }
 }
 
-private class SlotPlacement {
+/** The height a deck of [width] takes when nothing stretches it. */
+@Composable
+internal fun deckRestHeight(
+  width: Dp,
+  keyed: Boolean,
+): Dp = deckFixedHeight(keyed) + (width - deckWellInset() * 2) / WellAspect
+
+/** The part of a deck's height that does not grow with its width: everything but the well. */
+@Composable
+internal fun deckFixedHeight(keyed: Boolean): Dp {
+  val density = LocalDensity.current
+  val row =
+    if (keyed) {
+      Theme.sizes.deckKeyRow + Theme.elevation.sm
+    } else {
+      with(density) {
+        Theme.typography.readout.lineHeight
+          .toDp()
+      } + Theme.spacing.xxs * 2
+    }
+  val brand =
+    with(density) {
+      Theme.typography.caption.lineHeight
+        .toDp()
+    }
+  return deckWellInset() * 2 + Theme.spacing.xs * 2 + row + brand + Theme.sizes.deckFoot
+}
+
+/** How far the well is from the deck's sides. */
+@Composable
+internal fun deckWellInset(): Dp = Theme.borders.regular + Theme.spacing.xs
+
+/** The height of a deck of [width], given its [fixedHeight] and how far its well is from its sides, in pixels. */
+internal fun deckHeightFor(
+  width: Float,
+  fixedHeight: Float,
+  wellInset: Float,
+): Float = fixedHeight + (width - 2f * wellInset).coerceAtLeast(0f) / WellAspect
+
+/** Where a cassette lies inside a deck of [width] whose well is [wellInset] from its sides, in pixels. */
+internal fun cassettePlaceInDeck(
+  width: Float,
+  wellInset: Float,
+): Rect {
+  val well = (width - 2f * wellInset).coerceAtLeast(0f)
+  val cassette = well * CassetteInWell
+  return Rect(
+    offset = Offset(wellInset + well * CassetteLeftInWell, wellInset + well / WellAspect * CassetteTopInWell),
+    size = Size(cassette, cassette / CassetteView.Top.aspectRatio),
+  )
+}
+
+private class CassettePlacement {
   var deck: LayoutCoordinates? = null
-  var slot: LayoutCoordinates? = null
+  var cassette: LayoutCoordinates? = null
 
   fun bounds(): Rect? {
     val deck = deck?.takeIf { it.isAttached } ?: return null
-    val slot = slot?.takeIf { it.isAttached } ?: return null
-    return deck.localBoundingBoxOf(slot, clipBounds = false)
+    val cassette = cassette?.takeIf { it.isAttached } ?: return null
+    return deck.localBoundingBoxOf(cassette, clipBounds = false)
+  }
+}
+
+/** The feet show under the panel, which is drawn over their upper half. They stand on its shadow. */
+private fun DrawScope.drawFeet(
+  height: Float,
+  width: Float,
+) {
+  listOf(FootInset * size.width, (1f - FootInset) * size.width - width).forEach { left ->
+    drawRoundRect(
+      color = HardwareColors.slot,
+      topLeft = Offset(left, size.height - height),
+      size = Size(width, height * 2),
+      cornerRadius = CornerRadius(height / 2),
+    )
   }
 }
 
@@ -232,19 +334,25 @@ private fun DeckKey(
   )
 }
 
+/**
+ * The well the cassette lies in. A cassette's place is laid out whether or not one is there, so
+ * the takeover can be told where to land it.
+ */
 @Composable
-private fun Slot(
+private fun Well(
   tape: DeckTape?,
-  flap: () -> Float,
+  lid: () -> Float,
+  onCassettePlaced: (LayoutCoordinates) -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val edge = Theme.borders.thin
-  val emptyDescription = stringResource(Res.string.deck_slot_empty)
+  val frame = Theme.borders.thin
+  val shape = Theme.shapes.xs
+  val emptyDescription = stringResource(Res.string.deck_well_empty)
 
   Box(
     modifier =
       modifier
-        .clip(Theme.shapes.xs)
+        .clip(shape)
         .background(HardwareColors.slot)
         .then(
           if (tape == null) {
@@ -254,41 +362,106 @@ private fun Slot(
           },
         ).drawWithContent {
           drawContent()
-          val shut = flap().coerceIn(0f, 1f)
-          if (shut > 0f) {
-            val flapHeight = size.height * shut
-            drawRect(HardwareColors.flapGlass, size = Size(size.width, flapHeight))
-            drawRect(HardwareColors.flapGlint, size = Size(size.width, flapHeight * FlapGlintFraction))
-            drawLine(
-              color = HardwareColors.shellDetail,
-              start = Offset(0f, flapHeight - edge.toPx() / 2),
-              end = Offset(size.width, flapHeight - edge.toPx() / 2),
-              strokeWidth = edge.toPx(),
-            )
-          }
+          drawLid(lid().coerceIn(0f, 1f), frame.toPx())
+          drawOutline(
+            outline = shape.createOutline(size, layoutDirection, this),
+            color = HardwareColors.shellDetail,
+            style = Stroke(frame.toPx() * 2),
+          )
         },
-    contentAlignment = Alignment.Center,
   ) {
-    if (tape != null) {
-      Row(
-        modifier = Modifier.padding(Theme.spacing.xxs),
-        horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xxs),
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        ReelWindow(
-          played = tape.played,
-          runtime = tape.runtime,
-          winding = tape.winding,
-          modifier = Modifier.fillMaxHeight(),
-        )
+    Box(
+      Modifier
+        .cassettePlace()
+        .onGloballyPositioned(onCassettePlaced)
+        .then(if (tape == null) Modifier.drawBehind { drawEmptyPlace(frame.toPx()) } else Modifier),
+    ) {
+      if (tape != null) {
         Cassette(
           label = tape.label,
           sleeveColor = tape.sleeveColor,
-          modifier = Modifier.weight(1f),
-          view = CassetteView.Spine,
+          played = tape.played,
+          runtime = tape.runtime,
+          reels = tape.reels,
+          seated = true,
         )
       }
     }
+  }
+}
+
+/** Places a cassette in the well: a little in from the left and from the rear edge. */
+private fun Modifier.cassettePlace(): Modifier =
+  layout { measurable, constraints ->
+    val width = (constraints.maxWidth * CassetteInWell).roundToInt()
+    val height = (width / CassetteView.Top.aspectRatio).roundToInt()
+    val placeable = measurable.measure(Constraints.fixed(width, height))
+    layout(constraints.maxWidth, constraints.maxHeight) {
+      placeable.place(
+        (constraints.maxWidth * CassetteLeftInWell).roundToInt(),
+        (constraints.maxHeight * CassetteTopInWell).roundToInt(),
+      )
+    }
+  }
+
+/** An outline where the cassette goes, and the two spindles that turn its hubs. */
+private fun DrawScope.drawEmptyPlace(stroke: Float) {
+  drawRoundRect(
+    color = HardwareColors.shellRaised,
+    cornerRadius = CornerRadius(CassetteCorner * size.width),
+    style = Stroke(stroke),
+  )
+  CassetteHubs.toList().forEach { hub ->
+    val center = Offset(hub.x * size.width, hub.y * size.height)
+    drawCircle(HardwareColors.hub, SpindleRadius * size.width, center)
+    drawCircle(HardwareColors.slot, SpindleCoreRadius * size.width, center)
+  }
+}
+
+/** The smoked glass lid, hinged at the rear edge, which is the top. [shut] runs from 0 to 1. */
+private fun DrawScope.drawLid(
+  shut: Float,
+  frame: Float,
+) {
+  if (shut <= 0f) return
+  scale(scaleX = 1f, scaleY = shut, pivot = Offset.Zero) {
+    drawRect(HardwareColors.lidSmoke)
+    clipRect {
+      LidGlints.forEach { (center, width) ->
+        val middle = Offset(center * size.width, LidGlintCenterY * size.height)
+        val reach = LidGlintReach * size.width
+        drawLine(
+          color = HardwareColors.lidGlint,
+          start = middle - reach,
+          end = middle + reach,
+          strokeWidth = width * size.width,
+        )
+      }
+    }
+    drawLine(
+      color = HardwareColors.shellDetail,
+      start = Offset(0f, size.height - frame / 2),
+      end = Offset(size.width, size.height - frame / 2),
+      strokeWidth = frame,
+    )
+  }
+}
+
+@Composable
+private fun BrandStrip(lit: Boolean) {
+  Row(verticalAlignment = Alignment.CenterVertically) {
+    Text(
+      text = Res.string.hardware_brand,
+      modifier = Modifier.weight(1f),
+      color = HardwareColors.panelPrint,
+      style = Theme.typography.caption,
+      maxLines = 1,
+    )
+    Spacer(
+      Modifier
+        .size(Theme.sizes.deckLight)
+        .background(if (lit) HardwareColors.displayGlow else HardwareColors.shellDetail, Theme.shapes.circle),
+    )
   }
 }
 
@@ -328,9 +501,8 @@ private fun Display(
   Column(
     modifier =
       modifier
-        .widthIn(min = Theme.sizes.deckDisplayKeyed)
         .background(HardwareColors.displayGround, Theme.shapes.xs)
-        .padding(horizontal = Theme.spacing.xs),
+        .padding(horizontal = Theme.spacing.xxs),
     verticalArrangement = Arrangement.Center,
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {

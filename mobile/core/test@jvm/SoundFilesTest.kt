@@ -14,7 +14,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-private const val SharedModule = "shared"
+private const val SharedModule = "core"
 private const val SampleRate = 44_100
 private const val SoundFileCount = 14
 

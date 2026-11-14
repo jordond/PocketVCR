@@ -73,8 +73,15 @@ tags:
     env:
       SHOWS: Play
 
-# 5. The television's own controls and the picture controls sheet, over the paused picture
-- assertVisible: Tracking
+# 5. The remote and the picture controls sheet, over the paused picture
+- scrollUntilVisible:
+    element: Remote
+- waitForAnimationToEnd
+- tapOn: Remote
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: Tracking
 - assertVisible: Wear
 - runFlow:
     file: ../subflows/assert-segment.yaml
@@ -85,6 +92,7 @@ tags:
     file: ../subflows/assert-segment.yaml
     env:
       SEGMENT: LP
+- tapOn: Put the remote away
 - scrollUntilVisible:
     element: Picture controls
 - waitForAnimationToEnd

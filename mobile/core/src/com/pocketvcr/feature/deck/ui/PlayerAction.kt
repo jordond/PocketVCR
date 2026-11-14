@@ -34,6 +34,11 @@ internal sealed interface PlayerAction {
     val open: Boolean,
   ) : PlayerAction
 
+  /** The remote button beside export, and the button that puts the remote away. */
+  data class Remote(
+    val open: Boolean,
+  ) : PlayerAction
+
   data class SetWear(
     val wear: Float,
   ) : PlayerAction

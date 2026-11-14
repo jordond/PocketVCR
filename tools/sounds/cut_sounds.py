@@ -70,7 +70,7 @@ class Loop:
 
 ONE_SHOTS = [
     # The carriage pulls the cassette in and drops it. A quiet stretch of the motor is cut out so
-    # the clip fits the 1200 ms seating phase.
+    # the clip fits the seating phase, which was 1200 ms when it was cut and is 2400 ms now.
     OneShot("cassette_insert", -6, [("injecting", 0.12, 0.50), ("injecting", 0.70, 1.52)], fade_out_ms=100),
     # Threading, from the clunk that starts it to the clunk that ends it.
     OneShot("loading_motor", -6, [("play_start", 0.74, 2.20)], fade_out_ms=120),
@@ -81,8 +81,9 @@ ONE_SHOTS = [
     OneShot("stop_clunk", -6, [("stop", 0.70, 1.80)], fade_out_ms=200),
     OneShot("tape_end_clunk", -6, [("rewind_stop", 0.35, 0.81)], fade_out_ms=120),
     # The clunk of the button and the start of unthreading, then the carriage lifting the cassette
-    # out. The 1.1 s of unthreading between them is cut so the clip fits the 1350 ms eject.
-    OneShot("eject", -6, [("ejecting", 0.42, 0.90), ("ejecting", 1.96, 2.82)], fade_out_ms=120),
+    # out. The unthreading between them and the end of the lift are cut so the clip fits the 1100 ms
+    # eject.
+    OneShot("eject", -6, [("ejecting", 0.42, 0.90), ("ejecting", 1.96, 2.62)], fade_out_ms=120),
 ]
 
 LOOPS = [
@@ -250,7 +251,7 @@ def report(name, x, path):
 
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
-    default = os.path.join(here, "..", "..", "shared", "composeResources", "files", "sounds")
+    default = os.path.join(here, "..", "..", "mobile", "core", "composeResources", "files", "sounds")
     out_dir = sys.argv[1] if len(sys.argv) > 1 else default
     os.makedirs(out_dir, exist_ok=True)
     sources = Sources(os.path.join(here, "sources"))

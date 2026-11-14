@@ -20,16 +20,24 @@ internal data class GridSection(
   val videos: List<DeviceVideo>,
 )
 
-/** A video without a date stays in the section before it, so it never starts a month. */
+/**
+ * A video without a date stays in the section before it, so it never starts a month.
+ *
+ * [known] is the sections of an earlier list. When [videos] starts with the same videos, as it does
+ * after another page is read, only the videos after them are sorted into months.
+ */
 internal fun gridSections(
   videos: List<DeviceVideo>,
   zone: TimeZone,
+  known: List<GridSection> = emptyList(),
 ): List<GridSection> {
-  val sections = mutableListOf<GridSection>()
-  var key = StartKey
-  var month: MonthOf? = null
-  var run = mutableListOf<DeviceVideo>()
-  videos.forEach { video ->
+  val kept = if (known.startOf(videos)) known else emptyList()
+  val last = kept.lastOrNull()
+  val sections = kept.dropLast(1).toMutableList()
+  var key = last?.key ?: StartKey
+  var month: MonthOf? = last?.month
+  var run = last?.videos.orEmpty().toMutableList()
+  videos.drop(kept.sumOf { it.videos.size }).forEach { video ->
     val local = video.recordedAt?.toLocalDateTime(zone)?.let { MonthOf(it.year, it.month) }
     if (local != null && local != month) {
       if (run.isNotEmpty()) sections += GridSection(key, month, run)
@@ -41,6 +49,14 @@ internal fun gridSections(
   }
   if (run.isNotEmpty()) sections += GridSection(key, month, run)
   return sections
+}
+
+/** Whether these sections hold the first videos of [videos], in order. */
+private fun List<GridSection>.startOf(videos: List<DeviceVideo>): Boolean {
+  var index = 0
+  return all { section ->
+    section.videos.all { video -> videos.getOrNull(index++) === video }
+  }
 }
 
 private const val StartKey = "start"

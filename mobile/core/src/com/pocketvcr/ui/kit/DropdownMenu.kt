@@ -18,21 +18,18 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.dp
 import com.composeunstyled.DropdownMenuPanel
 import com.composeunstyled.UnstyledDropdownMenu
 import com.composeunstyled.UnstyledDropdownMenuItem
@@ -53,8 +50,8 @@ fun DropdownMenu(
   val colors = Theme.colors
   val shape = Theme.shapes.sm
   val elevation = Theme.elevation.sm
-  val density = LocalDensity.current
-  var anchorWidth by remember { mutableStateOf(0.dp) }
+  // Read while the panel is measured, so an anchor that changes size does not recompose the menu.
+  val anchorWidth = remember { mutableIntStateOf(0) }
 
   UnstyledDropdownMenu(
     expanded = expanded,
@@ -74,8 +71,11 @@ fun DropdownMenu(
             modifier =
               Modifier
                 .width(IntrinsicSize.Max)
-                .widthIn(min = anchorWidth)
-                .offsetShadow(elevation, shape, colors.shadow)
+                .layout { measurable, constraints ->
+                  val atLeast = anchorWidth.intValue.coerceIn(constraints.minWidth, constraints.maxWidth)
+                  val placeable = measurable.measure(constraints.copy(minWidth = atLeast))
+                  layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                }.offsetShadow(elevation, shape, colors.shadow)
                 .clip(shape)
                 .background(colors.surface, shape)
                 .border(Theme.borders.regular, colors.outline, shape)
@@ -88,7 +88,7 @@ fun DropdownMenu(
       }
     },
     anchor = {
-      Box(Modifier.onSizeChanged { anchorWidth = with(density) { it.width.toDp() } }) { anchor() }
+      Box(Modifier.onSizeChanged { anchorWidth.intValue = it.width }) { anchor() }
     },
   )
 }

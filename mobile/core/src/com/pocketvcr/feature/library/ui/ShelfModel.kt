@@ -69,7 +69,11 @@ internal class ShelfModel(
     viewModelScope.launch { repository.sweep() }
     viewModelScope.launch { backfillRecordedDates() }
     viewModelScope.launch {
-      exports.state.collect { export -> updateState { it.copy(export = export as? ExportState.Running) } }
+      // The shelf shows whole percent, so a step smaller than one is not worth a new state.
+      exports.state
+        .map { it as? ExportState.Running }
+        .distinctUntilChanged { old, new -> old?.tape == new?.tape && old?.percent == new?.percent }
+        .collect { export -> updateState { it.copy(export = export) } }
     }
     watchLibrary()
     load()
@@ -319,3 +323,8 @@ internal class ShelfModel(
     val SpinnerDelay = 300.milliseconds
   }
 }
+
+private const val PercentOfFraction = 100
+
+private val ExportState.Running.percent: Int
+  get() = (fraction * PercentOfFraction).toInt()

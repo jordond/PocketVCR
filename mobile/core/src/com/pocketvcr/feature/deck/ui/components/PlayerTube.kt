@@ -6,16 +6,21 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -25,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.pocketvcr.core.domain.deck.Settle
 import com.pocketvcr.core.domain.deck.Transport
 import com.pocketvcr.core.domain.look.TapeSpeed
+import com.pocketvcr.core.domain.look.VhsLook
 import com.pocketvcr.feature.deck.ui.PlayerAction
 import com.pocketvcr.feature.deck.ui.osd
 import com.pocketvcr.feature.deck.ui.searchRateLabel
@@ -39,9 +45,9 @@ import com.pocketvcr.ui.components.BlueScreen
 import com.pocketvcr.ui.components.NoiseBarOverlay
 import com.pocketvcr.ui.components.NoiseBars
 import com.pocketvcr.ui.components.OsdOverlay
+import com.pocketvcr.ui.components.RemoteControls
 import com.pocketvcr.ui.components.Television
-import com.pocketvcr.ui.components.TelevisionArrangement
-import com.pocketvcr.ui.components.TelevisionControls
+import com.pocketvcr.ui.components.TubeLoadingBar
 import com.pocketvcr.ui.components.osd
 import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.kit.Button
@@ -55,29 +61,25 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
 
-/** What the television's tube shows. */
+private const val LoadingBarWidth = 0.64f
+
+/**
+ * What the television's tube shows of the picture. It changes with the deck's mode and not with the
+ * counter or the remote's keys, which are in [Osd] and [RemoteControls], so a tick or a press
+ * leaves the picture alone.
+ */
 @Immutable
 internal data class Tube(
   val transport: Transport,
+  /** The tube is switched on. It is off with no tape in, and until the television has landed in the takeover. */
+  val on: Boolean,
   val loaded: Boolean,
   val failed: Boolean,
-  val readout: String,
-  val tapeSpeed: TapeSpeed,
-  val osdVisible: Boolean,
-  /** The DISPLAY key is on. */
-  val displayAlways: Boolean,
-  /** The tape speed shows alone in the corner for a moment. */
-  val speedShown: Boolean,
   /** The deck has shown a frame, so a stopped tape has one to show. */
   val frameShown: Boolean,
-  val searchRate: Float?,
   val settle: Settle?,
   val settleLength: Duration,
   val settleStartedAt: ComparableTimeMark?,
-  val tracking: Float,
-  /** The tracking knob is being turned, so the display shows where it is. */
-  val trackingShown: Boolean,
-  val wear: Float,
   val noise: NoiseBars?,
 ) {
   /**
@@ -103,6 +105,22 @@ internal data class Tube(
     get() = transport == Transport.Playing && showsPicture
 }
 
+/** What the on-screen display writes over the picture. */
+@Immutable
+internal data class Osd(
+  val readout: String,
+  val tapeSpeed: TapeSpeed,
+  val visible: Boolean,
+  /** The DISPLAY key is on. */
+  val displayAlways: Boolean,
+  /** The tape speed shows alone in the corner for a moment. */
+  val speedShown: Boolean,
+  val searchRate: Float?,
+  val tracking: Float,
+  /** Tracking is being changed, so the display shows where it is. */
+  val trackingShown: Boolean,
+)
+
 /**
  * The noise a 2-head deck lays over its picture: the bars that roll off as play locks in, a scramble
  * while the servo re-locks leaving search, the bars of picture search, and the one bar of pause.
@@ -121,39 +139,73 @@ internal fun pictureNoise(
     else -> null
   }
 
+/**
+ * How the television and what is around it arrive as the takeover's last step clears. Each
+ * is read while drawing, so the arrival does not recompose the player.
+ */
+@Immutable
+internal class Arrival(
+  /** How far above its place the television is, in shares of the distance that hides it. */
+  val televisionRaise: () -> Float = { 0f },
+  /** How far the title and the buttons have faded in, from 0 to 1. */
+  val chromeAlpha: () -> Float = { 1f },
+  /** How full the loading bar on the screen is, or null where there is none. */
+  val loadingBar: () -> Float? = { null },
+) {
+  companion object {
+    val Settled = Arrival()
+  }
+}
+
+/** The remote's keys, set to [look] and reporting to [dispatcher]. */
+@Composable
+internal fun rememberRemoteControls(
+  look: VhsLook,
+  enabled: Boolean,
+  dispatcher: Dispatcher<PlayerAction>,
+): RemoteControls =
+  remember(look.tracking, look.wear, look.tapeSpeed, enabled, dispatcher) {
+    RemoteControls(
+      tracking = look.tracking,
+      wear = look.wear,
+      tapeSpeed = look.tapeSpeed,
+      onTracking = { dispatcher(PlayerAction.SetTracking(it)) },
+      onWear = { dispatcher(PlayerAction.SetWear(it)) },
+      onTapeSpeed = { dispatcher(PlayerAction.SetTapeSpeed(it)) },
+      onReset = { dispatcher(PlayerAction.ResetLook) },
+      enabled = enabled,
+    )
+  }
+
 @Composable
 internal fun PlayerTelevision(
   tube: Tube,
-  arrangement: TelevisionArrangement,
+  osd: Osd,
+  arrival: Arrival,
   picture: @Composable (Modifier) -> Unit,
   dispatcher: Dispatcher<PlayerAction>,
   modifier: Modifier = Modifier,
 ) {
-  val controls =
-    remember(tube.tracking, tube.wear, tube.tapeSpeed, tube.loaded, dispatcher) {
-      TelevisionControls(
-        tracking = tube.tracking,
-        wear = tube.wear,
-        tapeSpeed = tube.tapeSpeed,
-        onTracking = { dispatcher(PlayerAction.SetTracking(it)) },
-        onWear = { dispatcher(PlayerAction.SetWear(it)) },
-        onTapeSpeed = { dispatcher(PlayerAction.SetTapeSpeed(it)) },
-        enabled = tube.loaded,
-      )
-    }
+  // How far the television has to rise to be out of sight: from the top of the window to its foot.
+  val foot = remember { mutableFloatStateOf(0f) }
   Television(
-    modifier = modifier,
-    arrangement = arrangement,
-    on = tube.transport != Transport.Empty || tube.failed,
-    controls = controls,
+    modifier =
+      modifier
+        .onGloballyPositioned { foot.floatValue = it.positionInRoot().y + it.size.height }
+        .graphicsLayer { translationY = -arrival.televisionRaise() * foot.floatValue },
+    on = tube.on,
     overlay = {
       if (tube.loaded) {
         Row(
-          modifier = Modifier.align(Alignment.BottomEnd).padding(Theme.spacing.sm),
+          modifier =
+            Modifier
+              .align(Alignment.BottomEnd)
+              .padding(Theme.spacing.sm)
+              .graphicsLayer { alpha = arrival.chromeAlpha() },
           horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
           verticalAlignment = Alignment.CenterVertically,
         ) {
-          DisplayKey(on = tube.displayAlways, onClick = dispatcher.rememberRelay(PlayerAction.Display))
+          DisplayKey(on = osd.displayAlways, onClick = dispatcher.rememberRelay(PlayerAction.Display))
           IconButton(
             icon = Icons.Fullscreen,
             contentDescription = stringResource(Res.string.action_fullscreen),
@@ -164,6 +216,8 @@ internal fun PlayerTelevision(
     },
   ) {
     TubePicture(tube, picture)
+    TubeOsd(tube, osd)
+    TubeLoadingBar(arrival.loadingBar, Modifier.align(Alignment.Center).fillMaxWidth(LoadingBarWidth))
     Box(
       Modifier
         .matchParentSize()
@@ -208,34 +262,46 @@ internal fun BoxScope.TubePicture(
       PictureGlitch(tube.headSwitching, tube.lockingIn, progress, Modifier.matchParentSize())
     }
   }
+}
 
+/** The on-screen display, laid over [TubePicture]. It is apart from it so the counter does not recompose the picture. */
+@Composable
+internal fun BoxScope.TubeOsd(
+  tube: Tube,
+  osd: Osd,
+) {
   val mode = tube.transport.osd
   when {
     tube.failed -> {
       OsdOverlay(Modifier.matchParentSize(), topLeft = stringResource(Res.string.osd_no_signal))
     }
-    tube.trackingShown && tube.showsPicture -> {
+    osd.trackingShown && tube.showsPicture -> {
       OsdOverlay(
         modifier = Modifier.matchParentSize(),
         topLeft = stringResource(Res.string.osd_tracking),
-        belowTopLeft = trackingGraph(tube.tracking),
+        belowTopLeft = trackingGraph(osd.tracking),
       )
     }
-    tube.osdVisible && mode != null -> {
-      val rate = tube.searchRate?.takeIf { tube.transport.searching }?.let(::searchRateLabel)
+    osd.visible && mode != null -> {
+      val rate = osd.searchRate?.takeIf { tube.transport.searching }?.let(::searchRateLabel)
       OsdOverlay(
         modifier = Modifier.matchParentSize(),
         topLeft = if (rate != null) stringResource(rate.first, rate.second) else stringResource(mode),
-        topRight = stringResource(tube.tapeSpeed.osd),
-        bottomLeft = tube.readout,
+        topRight = stringResource(osd.tapeSpeed.osd),
+        bottomLeft = osd.readout,
         centre = tube.transport.windLabel?.let { stringResource(it) },
       )
     }
-    tube.speedShown -> {
-      OsdOverlay(Modifier.matchParentSize(), topRight = stringResource(tube.tapeSpeed.osd))
+    osd.speedShown -> {
+      OsdOverlay(Modifier.matchParentSize(), topRight = stringResource(osd.tapeSpeed.osd))
     }
   }
 }
+
+private class PreviewTelevision(
+  val tube: Tube,
+  val osd: Osd,
+)
 
 private fun previewTube(
   transport: Transport,
@@ -245,32 +311,53 @@ private fun previewTube(
   searchRate: Float? = null,
   settle: Settle? = null,
   trackingShown: Boolean = false,
-) = Tube(
-  transport = transport,
-  loaded = transport != Transport.Empty && transport != Transport.Loading,
-  failed = failed,
-  readout = "0:12:34",
-  tapeSpeed = TapeSpeed.SP,
-  osdVisible = osdVisible,
-  displayAlways = displayAlways,
-  speedShown = false,
-  frameShown = true,
-  searchRate = searchRate,
-  settle = settle,
-  settleLength = Duration.ZERO,
-  settleStartedAt = null,
-  tracking = 0.25f,
-  trackingShown = trackingShown,
-  wear = 0.4f,
-  noise = pictureNoise(transport, searchRate, settle),
+) = PreviewTelevision(
+  tube =
+    Tube(
+      transport = transport,
+      on = transport != Transport.Empty || failed,
+      loaded = transport != Transport.Empty && transport != Transport.Loading,
+      failed = failed,
+      frameShown = true,
+      settle = settle,
+      settleLength = Duration.ZERO,
+      settleStartedAt = null,
+      noise = pictureNoise(transport, searchRate, settle),
+    ),
+  osd =
+    Osd(
+      readout = "0:12:34",
+      tapeSpeed = TapeSpeed.SP,
+      visible = osdVisible,
+      displayAlways = displayAlways,
+      speedShown = false,
+      searchRate = searchRate,
+      tracking = 0.25f,
+      trackingShown = trackingShown,
+    ),
 )
+
+@Composable
+private fun PreviewPlayerTelevision(
+  television: PreviewTelevision,
+  modifier: Modifier,
+) {
+  PlayerTelevision(
+    tube = television.tube,
+    osd = television.osd,
+    arrival = Arrival.Settled,
+    picture = { PreviewPicture(it) },
+    dispatcher = {},
+    modifier = modifier,
+  )
+}
 
 @Composable
 private fun PreviewPicture(modifier: Modifier) {
   Box(modifier.background(Brush.linearGradient(listOf(Color(0xFF2E6F95), Color(0xFFE0A458), Color(0xFF8C2F39)))))
 }
 
-private class TubeProvider : PreviewParameterProvider<Tube> {
+private class TubeProvider : PreviewParameterProvider<PreviewTelevision> {
   override val values =
     sequenceOf(
       previewTube(Transport.Playing, displayAlways = true),
@@ -286,14 +373,11 @@ private class TubeProvider : PreviewParameterProvider<Tube> {
 @Preview
 @Composable
 private fun PlayerTelevisionPreview(
-  @PreviewParameter(TubeProvider::class) tube: Tube,
+  @PreviewParameter(TubeProvider::class) television: PreviewTelevision,
 ) {
   Theme {
-    PlayerTelevision(
-      tube = tube,
-      arrangement = TelevisionArrangement.Portrait,
-      picture = { PreviewPicture(it) },
-      dispatcher = {},
+    PreviewPlayerTelevision(
+      television = television,
       modifier = Modifier.background(Theme.colors.ground).padding(Theme.spacing.md),
     )
   }
@@ -302,14 +386,11 @@ private fun PlayerTelevisionPreview(
 @Preview(widthDp = 640)
 @Composable
 private fun PlayerTelevisionLandscapePreview(
-  @PreviewParameter(TubeProvider::class) tube: Tube,
+  @PreviewParameter(TubeProvider::class) television: PreviewTelevision,
 ) {
   Theme {
-    PlayerTelevision(
-      tube = tube,
-      arrangement = TelevisionArrangement.Landscape,
-      picture = { PreviewPicture(it) },
-      dispatcher = {},
+    PreviewPlayerTelevision(
+      television = television,
       modifier = Modifier.background(Theme.colors.ground).padding(Theme.spacing.md).height(320.dp),
     )
   }

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,7 +58,7 @@ internal fun VideoCell(
   val cloud by produceState(false, video.id) { value = inCloud(video.video) }
   val shape = Theme.shapes.xs
   val length = video.duration.tapeLength()
-  val shot = video.recordedAt?.toTapeDate(zone)?.date()
+  val shot = remember(video.recordedAt, zone) { video.recordedAt?.toTapeDate(zone) }?.date()
   val description =
     listOfNotNull(
       stringResource(Res.string.grid_on_shelf).takeIf { onShelf },

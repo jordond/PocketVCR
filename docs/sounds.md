@@ -32,14 +32,14 @@ needs `ffmpeg`. Spans are in seconds from the start of the source.
 
 | File | Source | Span | Notes |
 |---|---|---|---|
-| `cassette_insert` | [02_INJECTING VHS](https://freesound.org/people/gear_clinkz/sounds/613334/) | 0.12 to 0.50, 0.70 to 1.52 | The carriage pulls the cassette in and drops it. 0.2 s of the motor is cut out to fit the 1200 ms seating phase. |
+| `cassette_insert` | [02_INJECTING VHS](https://freesound.org/people/gear_clinkz/sounds/613334/) | 0.12 to 0.50, 0.70 to 1.52 | The carriage pulls the cassette in and drops it. 0.2 s of the motor is cut out to fit the seating phase, which was 1200 ms when the clip was cut. Seating is 2400 ms now, so the clip ends about halfway through it. |
 | `loading_motor` | [03_PLAY START](https://freesound.org/people/gear_clinkz/sounds/613333/) | 0.74 to 2.20 | Threading, clunk to clunk. |
 | `drum_spin_up` | [03_PLAY START](https://freesound.org/people/gear_clinkz/sounds/613333/) | 2.46 to 3.58 | The hum of the running drum, faded in over 800 ms. The recording has no audible spin-up by itself. |
 | `play_engage` | [03_PLAY START](https://freesound.org/people/gear_clinkz/sounds/613333/) | 4.00 to 4.35 | The last clunk before the picture. |
 | `pause_click` | [05_PAUSE START](https://freesound.org/people/gear_clinkz/sounds/613339/) | 0.172 to 0.31 | Also the frame step. |
 | `stop_clunk` | [14_STOP](https://freesound.org/people/gear_clinkz/sounds/613355/) | 0.70 to 1.80 | The clunk and the first of the unthreading. |
 | `tape_end_clunk` | [17_REWIND STOP](https://freesound.org/people/gear_clinkz/sounds/613352/) | 0.35 to 0.81 | The brake. |
-| `eject` | [21_EJECTING VHS](https://freesound.org/people/gear_clinkz/sounds/613347/) | 0.42 to 0.90, 1.96 to 2.82 | The button's clunk, then the carriage lifting the cassette out. 1.1 s of unthreading is cut out to fit the 1350 ms eject. |
+| `eject` | [21_EJECTING VHS](https://freesound.org/people/gear_clinkz/sounds/613347/) | 0.42 to 0.90, 1.96 to 2.62 | The button's clunk, then the carriage lifting the cassette out. 1.1 s of unthreading and the last 0.2 s of the lift are cut out to fit the 1100 ms eject. The shipped file was shortened from the 1300 ms cut by trimming its end and fading the last 120 ms, not by running the script again. |
 | `search_motor_start` | [11_CUE START](https://freesound.org/people/gear_clinkz/sounds/613350/) | 0.13 to 0.37 | |
 | `search_motor_body` | [12_CUE LOOP](https://freesound.org/people/gear_clinkz/sounds/613349/) | 0.40 to 0.80 | |
 | `search_motor_end` | [13_CUE STOP](https://freesound.org/people/gear_clinkz/sounds/613348/) | 0.20 to 0.70 | Ends on the click that stops the motor. |

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
@@ -49,14 +50,16 @@ internal fun HomeVideoScene(
   val colors = Theme.colors
   val shape = Theme.shapes.sm
   val scene =
-    SceneColors(
-      sky = colors.surface,
-      sun = colors.highlight,
-      backHill = colors.secondary,
-      frontHill = colors.primary,
-      glyphDisc = colors.outline,
-      glyph = colors.ground,
-    )
+    remember(colors) {
+      SceneColors(
+        sky = colors.surface,
+        sun = colors.highlight,
+        backHill = colors.secondary,
+        frontHill = colors.primary,
+        glyphDisc = colors.outline,
+        glyph = colors.ground,
+      )
+    }
   val borderWidth = Theme.borders.regular
   val outline = colors.outline
   Box(

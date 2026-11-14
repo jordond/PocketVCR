@@ -91,3 +91,24 @@ class TapeReelsTest {
     assertTrue(TapeReels.takeUpTurns(0.5f, 60.minutes) > TapeReels.takeUpTurns(0.5f, 3.minutes))
   }
 }
+
+class CassetteLabelTest {
+  @Test
+  fun lineReveal_partWay_writesTheFirstLineBeforeTheSecond() {
+    assertEquals(listOf(50f, 0f), lineReveal(listOf(100f, 60f), 0.3125f))
+    assertEquals(listOf(100f, 20f), lineReveal(listOf(100f, 60f), 0.75f))
+  }
+
+  @Test
+  fun lineReveal_atTheEnds_writesNothingOrEverything() {
+    assertEquals(listOf(0f, 0f), lineReveal(listOf(100f, 60f), 0f))
+    assertEquals(listOf(100f, 60f), lineReveal(listOf(100f, 60f), 1f))
+    assertEquals(listOf(100f, 60f), lineReveal(listOf(100f, 60f), 3f))
+  }
+
+  @Test
+  fun packRadius_ofAnEmptyAndAFullPack_isTheHubAndTheFullRadius() {
+    assertEquals(TapeReels.HubRadiusMm, TapeReels.packRadiusMm(0f), Tolerance)
+    assertEquals(TapeReels.FullRadiusMm, TapeReels.packRadiusMm(1f), Tolerance)
+  }
+}

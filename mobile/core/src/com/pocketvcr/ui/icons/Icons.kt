@@ -161,6 +161,27 @@ object Icons {
     }
   }
 
+  /** A handset with three keys. The keys are wound the other way, so they are holes in it. */
+  val Remote: ImageVector by lazy {
+    icon("Remote") {
+      rect(7f, 2f, 17f, 22f)
+      polygon(10f, 5f, 10f, 8f, 14f, 8f, 14f, 5f)
+      polygon(10f, 11f, 10f, 13f, 14f, 13f, 14f, 11f)
+      polygon(10f, 15f, 10f, 17f, 14f, 17f, 14f, 15f)
+    }
+  }
+
+  val Minus: ImageVector by lazy {
+    icon("Minus") { rect(4f, 10f, 20f, 14f) }
+  }
+
+  val Plus: ImageVector by lazy {
+    icon("Plus") {
+      rect(10f, 4f, 14f, 20f)
+      rect(4f, 10f, 20f, 14f)
+    }
+  }
+
   val Fullscreen: ImageVector by lazy {
     icon("Fullscreen") {
       corners { flipX, flipY ->

@@ -25,6 +25,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -46,6 +47,8 @@ import com.pocketvcr.resources.gallery_takeover_unthreading
 import com.pocketvcr.ui.components.BlueScreen
 import com.pocketvcr.ui.components.Deck
 import com.pocketvcr.ui.components.DeckTape
+import com.pocketvcr.ui.components.Television
+import com.pocketvcr.ui.components.takeover.Mechanism
 import com.pocketvcr.ui.components.takeover.TakeoverStage
 import com.pocketvcr.ui.components.takeover.TakeoverTape
 import com.pocketvcr.ui.components.takeover.TapeTakeover
@@ -65,7 +68,6 @@ import org.jetbrains.compose.resources.stringResource
 private const val PhoneAspectRatio = 0.5f
 private const val PictureWidth = 320
 private const val PictureHeight = 240
-private const val TelevisionAspectRatio = 4f / 3f
 private const val SunRadius = 0.2f
 private const val SunX = 0.7f
 private const val SunY = 0.3f
@@ -118,13 +120,18 @@ internal fun TakeoverSamples() {
             .border(Theme.borders.regular, Theme.colors.outline, Theme.shapes.md)
             .clipToBounds(),
         ) {
-          StandInPlayer(label = label, onDeckBounds = { deckBounds = it })
+          val progress = if (playing) played else ({ scrub })
+          StandInPlayer(
+            label = label,
+            televisionRaise = { Mechanism.televisionRaise(stage, progress(), reduced) },
+            onDeckBounds = { deckBounds = it },
+          )
           TapeTakeover(
             stage = stage,
-            progress = if (playing) played else ({ scrub }),
+            progress = progress,
             tape = TakeoverTape(label = label, sleeveColor = SleeveColor.Magenta, picture = picture),
             origin = null,
-            deckBounds = deckBounds,
+            deckBounds = { deckBounds },
             reducedMotion = reduced,
             afterConversion = !fromShelf,
             onSkip = { playing = false },
@@ -168,19 +175,23 @@ internal fun TakeoverSamples() {
 @Composable
 private fun StandInPlayer(
   label: String,
+  televisionRaise: () -> Float,
   onDeckBounds: (Rect) -> Unit,
 ) {
+  val side = Theme.spacing.screenSide
   Ground(Ground.Night, modifier = Modifier.fillMaxSize()) {
-    Column(
-      modifier = Modifier.fillMaxSize().padding(Theme.spacing.screenSide),
-      verticalArrangement = Arrangement.spacedBy(Theme.spacing.md),
+    Television(
+      Modifier
+        .padding(side)
+        .fillMaxWidth()
+        .graphicsLayer { translationY = -televisionRaise() * (size.height + side.toPx()) },
     ) {
-      BlueScreen(Modifier.fillMaxWidth().aspectRatio(TelevisionAspectRatio))
+      BlueScreen(Modifier.fillMaxSize())
     }
     Deck(
       readout = stringResource(Res.string.gallery_deck_readout_counter),
       tape = DeckTape(label, SleeveColor.Magenta),
-      flap = { 1f },
+      lid = { 1f },
       modifier =
         Modifier
           .align(Alignment.BottomCenter)

@@ -292,11 +292,12 @@ internal fun StepButton(
 /** The cancel question of the progress step, and the failure of the last step. */
 @Composable
 internal fun ExportDialogs(
-  step: Step,
+  confirmCancel: Boolean,
+  failure: MediaError?,
   dispatcher: Dispatcher<ExportAction>,
 ) {
   Dialog(
-    visible = step is Step.Progress && step.confirmCancel,
+    visible = confirmCancel,
     onDismiss = dispatcher.rememberRelay(ExportAction.DismissCancel),
     title = stringResource(Res.string.export_cancel_title),
     body = stringResource(Res.string.export_cancel_body),
@@ -313,10 +314,10 @@ internal fun ExportDialogs(
     )
   }
   Dialog(
-    visible = step is Step.Failed,
+    visible = failure != null,
     onDismiss = dispatcher.rememberRelay(ExportAction.Back),
     title = stringResource(Res.string.export_failed_title),
-    body = (step as? Step.Failed)?.let { stringResource(it.error.reason()) },
+    body = failure?.let { stringResource(it.reason()) },
   ) {
     Button(
       text = Res.string.export_failed_close,

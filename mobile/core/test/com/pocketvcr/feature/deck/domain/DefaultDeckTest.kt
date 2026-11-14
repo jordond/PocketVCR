@@ -47,7 +47,7 @@ class DefaultDeckTest : DefaultDeckTestBase() {
       assertNull(inserting.await())
       assertEquals(Transport.Stopped, rig.transport)
       assertEquals(TapeLength, rig.deck.state.value.duration)
-      assertEquals(listOf(DeckEvent.Inserted, DeckEvent.Seated, DeckEvent.Threaded), rig.events)
+      assertEquals(listOf(DeckEvent.Inserted, DeckEvent.Landed, DeckEvent.Seated, DeckEvent.Threaded), rig.events)
     }
 
   @Test

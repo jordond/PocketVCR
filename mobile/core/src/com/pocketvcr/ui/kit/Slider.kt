@@ -3,7 +3,8 @@ package com.pocketvcr.ui.kit
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -11,8 +12,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.LayoutDirection
 import com.composeunstyled.UnstyledSlider
 import com.pocketvcr.ui.theme.Theme
 
@@ -31,6 +36,7 @@ fun Slider(
   val trackShape = Theme.shapes.pill
   val thumbShape = Theme.shapes.circle
   val outline = if (enabled) colors.outline else colors.contentMuted
+  val fill = if (enabled) colors.secondary else colors.contentMuted
 
   UnstyledSlider(
     value = value,
@@ -58,11 +64,16 @@ fun Slider(
           .clip(trackShape)
           .background(colors.surface),
       ) {
-        Box(
-          Modifier
-            .fillMaxHeight()
-            .fillMaxWidth(state.fraction)
-            .background(if (enabled) colors.secondary else colors.contentMuted),
+        // The fill is drawn, so dragging the thumb redraws the track without recomposing it.
+        Spacer(
+          Modifier.fillMaxSize().drawBehind {
+            val filled = size.width * state.fraction
+            drawRect(
+              color = fill,
+              topLeft = Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - filled else 0f, 0f),
+              size = Size(filled, size.height),
+            )
+          },
         )
         OutlineOverlay(trackShape, color = outline)
       }

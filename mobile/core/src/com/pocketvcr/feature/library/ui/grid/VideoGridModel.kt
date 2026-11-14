@@ -30,6 +30,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
 import kotlin.time.Duration.Companion.milliseconds
 
 /** The video grid (screens.md section 4): the device's videos, paged, and the way from one to a tape. */
@@ -64,6 +65,7 @@ internal class VideoGridModel(
   private var tapesByVideo = emptyMap<VideoKey, TapeId>()
   private var left = false
   private var generation = 0
+  private val zone = TimeZone.currentSystemDefault()
 
   init {
     viewModelScope.launch {
@@ -210,7 +212,12 @@ internal class VideoGridModel(
     total: Int,
   ): State {
     val distinct = videos.distinctBy { it.id }
-    return copy(videos = distinct, total = total, onShelf = shelfOf(distinct))
+    return copy(
+      videos = distinct,
+      sections = gridSections(distinct, zone, known = sections),
+      total = total,
+      onShelf = shelfOf(distinct),
+    )
   }
 
   private fun shelfOf(videos: List<DeviceVideo>): Map<DeviceVideoId, TapeId> =
@@ -226,6 +233,8 @@ internal class VideoGridModel(
     val access: LibraryAccess = LibraryAccess.Full,
     /** Newest first, as many as have been paged in. */
     val videos: List<DeviceVideo> = emptyList(),
+    /** [videos] under their month headings. It is kept here so that the screen does not sort them as it composes. */
+    val sections: List<GridSection> = emptyList(),
     /** How many videos the library holds, of which [videos] are the first. */
     val total: Int = 0,
     /** The videos that are already tapes, and the tape each is. */

@@ -25,8 +25,8 @@ private class StarSpec(
 
 private val StarSpecs =
   listOf(
-    StarSpec(Offset(-0.5f, -0.3f), 0.13f),
-    StarSpec(Offset(0.5f, 0.3f), 0.1f),
+    StarSpec(Offset(-0.4f, -0.38f), 0.085f),
+    StarSpec(Offset(0.42f, 0.41f), 0.06f),
   )
 
 internal fun DrawScope.drawStars(

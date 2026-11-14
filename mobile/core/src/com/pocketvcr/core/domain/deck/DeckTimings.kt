@@ -12,17 +12,19 @@ import kotlin.time.Duration.Companion.seconds
  */
 @Immutable
 data class DeckTimings(
-  /** The cassette is pulled in and the flap shuts. A slow load takes longer and never less. */
-  val loadSeat: Duration = 1200.milliseconds,
-  val loadThread: Duration = 1500.milliseconds,
+  /** The cassette is lowered into the well and the lid shuts. A slow load takes longer and never less. */
+  val loadSeat: Duration = 2400.milliseconds,
+  /** How far into seating the cassette lands in the well, which is felt. The lid shuts after it. */
+  val loadLand: Duration = 1872.milliseconds,
+  val loadThread: Duration = 2175.milliseconds,
   val playStart: Duration = 800.milliseconds,
   val resume: Duration = 300.milliseconds,
   val searchSettle: Duration = 400.milliseconds,
   /** The picture stays unsteady for this long after play starts. */
   val playLockIn: Duration = 1000.milliseconds,
   val stop: Duration = 1200.milliseconds,
-  val ejectUnthread: Duration = 750.milliseconds,
-  val ejectUnseat: Duration = 600.milliseconds,
+  val ejectUnthread: Duration = 600.milliseconds,
+  val ejectUnseat: Duration = 500.milliseconds,
   /** A paused deck stops by itself to spare the tape (vcr-spec rule 4). */
   val pauseTimeout: Duration = 5.minutes,
   /** Winding the whole tape from one end to the other, whatever the video's length. */
