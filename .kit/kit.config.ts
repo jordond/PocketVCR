@@ -37,6 +37,7 @@ export default defineConfig({
       qa: { stages: [['smoke'], ['empty']], fixture: 'shelf' },
       shots: { fixture: 'shelf' }, // defaults: tags ['screenshots'], statusBar, mobile/maestro/screenshots
       'qa-picker': { tags: ['picker'], fixture: false },
+      screens: { tags: ['screens'], fixture: 'shelf' }, // every screen, by hand only
     },
   },
   fixtures: {

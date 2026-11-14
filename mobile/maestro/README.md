@@ -30,6 +30,10 @@ output/       Maestro's logs and failure screenshots; not committed
 | `empty-shelf` | `empty` | `kit qa`, second stage |
 | `shots` | `screenshots` | `kit shots` |
 | `add-video` | `picker` | `kit qa <target> --suite qa-picker`, by hand only |
+| `screens` | `screens` | `kit shots <target> --suite screens`, by hand only |
+
+`screens` takes one screenshot of every screen, sheet and dialog into `output/`. It ends with
+`clearState` too, so it also leaves the app empty.
 
 `empty-shelf` starts with `clearState`, which removes the fixture. Maestro chooses the order of
 the flows in one run, so it is a stage of its own and the last one. `kit qa` leaves the app empty.

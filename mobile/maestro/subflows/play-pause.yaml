@@ -5,8 +5,24 @@ appId: com.pocketvcr
 # name, Pause while the tape plays and Play while it is paused.
 - tapOn:
     id: transport_play
-- extendedWaitUntil:
-    visible:
-      id: transport_play
-      text: ${SHOWS}
-    timeout: 10000
+# On iOS the key carries its own name. On Android the name is a child of the key, so the key is
+# found by that child.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: transport_play
+            text: ${SHOWS}
+          timeout: 10000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: transport_play
+            containsChild:
+              text: ${SHOWS}
+          timeout: 10000
