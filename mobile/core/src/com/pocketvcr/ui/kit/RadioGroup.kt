@@ -7,11 +7,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.composeunstyled.SelectedIndicator
 import com.composeunstyled.UnstyledRadioButton
 import com.composeunstyled.UnstyledRadioGroup
@@ -80,6 +88,29 @@ fun <T> RadioGroup(
           }
         }
       }
+    }
+  }
+}
+
+private class RadioGroupEnabledProvider : PreviewParameterProvider<Boolean> {
+  override val values = sequenceOf(true, false)
+}
+
+@Preview
+@Composable
+private fun RadioGroupPreview(
+  @PreviewParameter(RadioGroupEnabledProvider::class) enabled: Boolean,
+) {
+  Theme {
+    val options = remember { listOf("None", "Play and counter", "Date stamp") }
+    var value by remember { mutableStateOf(options[1]) }
+    Box(Modifier.background(Theme.colors.ground).padding(Theme.spacing.md)) {
+      RadioGroup(
+        value = value,
+        onValueChange = { value = it },
+        options = options,
+        enabled = enabled,
+      ) { it }
     }
   }
 }

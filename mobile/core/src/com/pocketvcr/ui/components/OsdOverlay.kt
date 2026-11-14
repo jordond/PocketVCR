@@ -3,6 +3,9 @@ package com.pocketvcr.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
@@ -13,6 +16,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.TextUnit
 import com.pocketvcr.ui.theme.Theme
 
@@ -92,4 +98,46 @@ private fun DrawScope.drawOsdLine(
 @Composable
 fun BlueScreen(modifier: Modifier = Modifier) {
   Box(modifier.background(HardwareColors.blueScreen))
+}
+
+private class PreviewOsd(
+  val topLeft: String? = null,
+  val belowTopLeft: String? = null,
+  val topRight: String? = null,
+  val bottomLeft: String? = null,
+  val centre: String? = null,
+)
+
+private class OsdProvider : PreviewParameterProvider<PreviewOsd> {
+  override val values =
+    sequenceOf(
+      PreviewOsd(topLeft = "PLAY", topRight = "SP", bottomLeft = "0:12:34"),
+      PreviewOsd(topLeft = "TRACKING", belowTopLeft = "----|+---"),
+      PreviewOsd(topLeft = "STOP", topRight = "SP", bottomLeft = "0:12:34", centre = "REW"),
+      PreviewOsd(topRight = "EP"),
+      PreviewOsd(topLeft = "NO SIGNAL"),
+      PreviewOsd(),
+    )
+}
+
+@Preview(widthDp = 320)
+@Composable
+private fun OsdOverlayPreview(
+  @PreviewParameter(OsdProvider::class) osd: PreviewOsd,
+) {
+  Theme {
+    Box(Modifier.background(Theme.colors.ground).padding(Theme.spacing.md)) {
+      Box(Modifier.fillMaxWidth().aspectRatio(4f / 3f)) {
+        BlueScreen(Modifier.matchParentSize())
+        OsdOverlay(
+          modifier = Modifier.matchParentSize(),
+          topLeft = osd.topLeft,
+          belowTopLeft = osd.belowTopLeft,
+          topRight = osd.topRight,
+          bottomLeft = osd.bottomLeft,
+          centre = osd.centre,
+        )
+      }
+    }
+  }
 }

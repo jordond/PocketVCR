@@ -15,6 +15,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.pocketvcr.ui.kit.Text
 import com.pocketvcr.ui.theme.Theme
 import com.pocketvcr.ui.theme.offsetShadow
@@ -70,6 +73,35 @@ fun Snackbar(
           maxLines = 1,
         )
       }
+    }
+  }
+}
+
+private class PreviewSnackbar(
+  val message: String,
+  val actionLabel: String? = null,
+)
+
+private class SnackbarMessageProvider : PreviewParameterProvider<PreviewSnackbar> {
+  override val values =
+    sequenceOf(
+      PreviewSnackbar("Tape saved"),
+      PreviewSnackbar("Tape thrown out", actionLabel = "Undo"),
+      PreviewSnackbar(
+        "The copy could not be saved because there is not enough room left on this device",
+        actionLabel = "Try again",
+      ),
+    )
+}
+
+@Preview
+@Composable
+private fun SnackbarPreview(
+  @PreviewParameter(SnackbarMessageProvider::class) snackbar: PreviewSnackbar,
+) {
+  Theme {
+    Box(Modifier.background(Theme.colors.ground).padding(Theme.spacing.md)) {
+      Snackbar(message = snackbar.message, actionLabel = snackbar.actionLabel)
     }
   }
 }

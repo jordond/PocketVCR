@@ -1,10 +1,12 @@
 package com.pocketvcr.feature.library.ui.grid.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.grid_month
 import com.pocketvcr.resources.grid_month_april
@@ -59,3 +61,13 @@ private val Month.label: StringResource
       Month.NOVEMBER -> Res.string.grid_month_november
       Month.DECEMBER -> Res.string.grid_month_december
     }
+
+@Preview
+@Composable
+private fun MonthHeadingPreview() {
+  Theme {
+    Box(Modifier.background(Theme.colors.ground).padding(Theme.spacing.md)) {
+      MonthHeading(month = Month.AUGUST, year = 2024)
+    }
+  }
+}

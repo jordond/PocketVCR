@@ -21,6 +21,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.composeunstyled.DialogPanel
 import com.composeunstyled.Scrim
 import com.composeunstyled.UnstyledDialog
@@ -98,6 +101,34 @@ fun Dialog(
             )
           }
         }
+      }
+    }
+  }
+}
+
+private class DialogBodyProvider : PreviewParameterProvider<String?> {
+  override val values =
+    sequenceOf(
+      "The video this tape was recorded from is no longer on this device.",
+      null,
+    )
+}
+
+@Preview
+@Composable
+private fun DialogPreview(
+  @PreviewParameter(DialogBodyProvider::class) body: String?,
+) {
+  Theme {
+    Box(Modifier.fillMaxSize().background(Theme.colors.ground)) {
+      Dialog(
+        visible = true,
+        onDismiss = {},
+        title = "Throw this tape out?",
+        body = body,
+      ) {
+        Button(onClick = {}, variant = ButtonVariant.Outline, size = ButtonSize.Small) { Text("Keep it") }
+        Button(onClick = {}, variant = ButtonVariant.Danger, size = ButtonSize.Small) { Text("Throw it out") }
       }
     }
   }

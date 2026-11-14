@@ -1,15 +1,22 @@
 package com.pocketvcr.feature.deck.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.pocketvcr.core.domain.look.PictureShape
 import com.pocketvcr.core.domain.look.TapeSound
+import com.pocketvcr.core.domain.look.VhsLook
 import com.pocketvcr.feature.deck.ui.PlayerAction
 import com.pocketvcr.feature.deck.ui.label
 import com.pocketvcr.resources.Res
@@ -25,6 +32,7 @@ import com.pocketvcr.ui.kit.SegmentedControl
 import com.pocketvcr.ui.kit.Sheet
 import com.pocketvcr.ui.kit.Switch
 import com.pocketvcr.ui.kit.Text
+import com.pocketvcr.ui.theme.Ground
 import com.pocketvcr.ui.theme.Theme
 import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberRelay
@@ -104,5 +112,31 @@ private fun Control(
   ) {
     Text(label, modifier = Modifier.weight(LabelShare), style = Theme.typography.label)
     Column(Modifier.weight(1f - LabelShare), content = content)
+  }
+}
+
+private class PictureLookProvider : PreviewParameterProvider<VhsLook> {
+  override val values =
+    sequenceOf(
+      VhsLook(),
+      VhsLook(tvGlass = false, shape = PictureShape.FourByThree, sound = TapeSound.Mono),
+    )
+}
+
+@Preview
+@Composable
+private fun PictureControlsSheetPreview(
+  @PreviewParameter(PictureLookProvider::class) look: VhsLook,
+) {
+  Theme(ground = Ground.Night) {
+    Box(Modifier.fillMaxSize().background(Theme.colors.ground)) {
+      PictureControlsSheet(
+        visible = true,
+        tvGlass = look.tvGlass,
+        shape = look.shape,
+        sound = look.sound,
+        dispatcher = {},
+      )
+    }
   }
 }

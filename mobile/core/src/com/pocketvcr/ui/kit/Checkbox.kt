@@ -5,12 +5,16 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.composeunstyled.CheckedIndicator
 import com.composeunstyled.UnstyledCheckbox
 import com.pocketvcr.ui.icons.Icons
@@ -62,6 +66,33 @@ fun Checkbox(
           )
         }
       }
+    }
+  }
+}
+
+private class PreviewCheckbox(
+  val checked: Boolean,
+  val enabled: Boolean = true,
+)
+
+private class CheckboxProvider : PreviewParameterProvider<PreviewCheckbox> {
+  override val values =
+    sequenceOf(
+      PreviewCheckbox(checked = false),
+      PreviewCheckbox(checked = true),
+      PreviewCheckbox(checked = false, enabled = false),
+      PreviewCheckbox(checked = true, enabled = false),
+    )
+}
+
+@Preview
+@Composable
+private fun CheckboxPreview(
+  @PreviewParameter(CheckboxProvider::class) checkbox: PreviewCheckbox,
+) {
+  Theme {
+    Box(Modifier.background(Theme.colors.ground).padding(Theme.spacing.md)) {
+      Checkbox(checked = checkbox.checked, onCheckedChange = {}, enabled = checkbox.enabled)
     }
   }
 }

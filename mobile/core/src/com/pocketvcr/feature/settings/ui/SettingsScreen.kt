@@ -16,8 +16,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.pocketvcr.core.domain.look.TapeSpeed
+import com.pocketvcr.core.domain.settings.AppSettings
 import com.pocketvcr.core.platform.files.rememberVideoLibraryPermission
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.action_back
@@ -357,5 +361,62 @@ private fun StackedRow(
   ) {
     Text(label, style = Theme.typography.bodyLarge)
     control()
+  }
+}
+
+private class PreviewSettings(
+  val settings: AppSettings = AppSettings(),
+  val hardwareAvailable: Boolean = true,
+  val chooseVideosShown: Boolean = false,
+  val clearShelfShown: Boolean = true,
+  val exportRunning: Boolean = false,
+  val confirmingClear: Boolean = false,
+  val version: String? = "1.0.0",
+)
+
+private class SettingsProvider : PreviewParameterProvider<PreviewSettings> {
+  override val values =
+    sequenceOf(
+      PreviewSettings(),
+      PreviewSettings(
+        settings =
+          AppSettings(
+            autoPlay = false,
+            autoRewind = false,
+            tapeSpeed = TapeSpeed.EP,
+            wear = 0.9f,
+            tvGlass = false,
+          ),
+        chooseVideosShown = true,
+        exportRunning = true,
+      ),
+      PreviewSettings(hardwareAvailable = false, clearShelfShown = false, version = null),
+      PreviewSettings(confirmingClear = true),
+    )
+}
+
+@Preview(heightDp = 1200)
+@Composable
+private fun SettingsScreenPreview(
+  @PreviewParameter(SettingsProvider::class) preview: PreviewSettings,
+) {
+  Theme {
+    SettingsScreen(
+      autoPlay = preview.settings.autoPlay,
+      autoRewind = preview.settings.autoRewind,
+      tapeSpeed = preview.settings.tapeSpeed,
+      wear = preview.settings.wear,
+      tvGlass = preview.settings.tvGlass,
+      deckSounds = preview.settings.deckSounds,
+      vibration = preview.settings.vibration,
+      vibrationAvailable = preview.hardwareAvailable,
+      soundAvailable = preview.hardwareAvailable,
+      chooseVideosShown = preview.chooseVideosShown,
+      clearShelfShown = preview.clearShelfShown,
+      exportRunning = preview.exportRunning,
+      confirmingClear = preview.confirmingClear,
+      version = preview.version,
+      dispatcher = {},
+    )
   }
 }

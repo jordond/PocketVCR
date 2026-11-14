@@ -1,12 +1,18 @@
 package com.pocketvcr.feature.deck.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.pocketvcr.feature.deck.ui.PlayerAction
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.action_remote_close
@@ -17,6 +23,7 @@ import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.kit.IconButton
 import com.pocketvcr.ui.kit.Tag
 import com.pocketvcr.ui.kit.Text
+import com.pocketvcr.ui.theme.Ground
 import com.pocketvcr.ui.theme.Theme
 import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberRelay
@@ -67,6 +74,28 @@ internal fun PlayerHeader(
         icon = Icons.Rename,
         contentDescription = stringResource(Res.string.action_rename),
         onClick = dispatcher.rememberRelay(PlayerAction.Rename),
+      )
+    }
+  }
+}
+
+private class ExportFractionProvider : PreviewParameterProvider<Float?> {
+  override val values = sequenceOf(null, 0.4f)
+}
+
+@Preview
+@Composable
+private fun PlayerHeaderPreview(
+  @PreviewParameter(ExportFractionProvider::class) exportFraction: Float?,
+) {
+  Theme(ground = Ground.Night) {
+    Box(Modifier.background(Theme.colors.ground).padding(Theme.spacing.md)) {
+      PlayerHeader(
+        name = "Summer at the lake, 1994",
+        exportFraction = exportFraction,
+        remoteOpen = false,
+        compact = false,
+        dispatcher = {},
       )
     }
   }

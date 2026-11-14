@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -20,6 +21,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
 import com.composeunstyled.Indicator
 import com.composeunstyled.UnstyledProgress
@@ -131,3 +135,29 @@ private fun Modifier.movingStripes(
       x += period
     }
   }
+
+private class ProgressProvider : PreviewParameterProvider<Float> {
+  override val values = sequenceOf(0f, 0.4f, 1f)
+}
+
+@Preview
+@Composable
+private fun ProgressBarPreview(
+  @PreviewParameter(ProgressProvider::class) progress: Float,
+) {
+  Theme {
+    Box(Modifier.background(Theme.colors.ground).padding(Theme.spacing.md)) {
+      ProgressBar(progress = progress)
+    }
+  }
+}
+
+@Preview
+@Composable
+private fun SpinnerPreview() {
+  Theme {
+    Box(Modifier.background(Theme.colors.ground).padding(Theme.spacing.md)) {
+      Spinner()
+    }
+  }
+}

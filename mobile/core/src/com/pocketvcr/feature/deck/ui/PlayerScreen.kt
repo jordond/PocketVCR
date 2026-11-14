@@ -1,5 +1,10 @@
 package com.pocketvcr.feature.deck.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -15,14 +20,21 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.pocketvcr.core.domain.deck.Transport
+import com.pocketvcr.core.domain.look.TapeSpeed
 import com.pocketvcr.core.domain.look.VhsLook
+import com.pocketvcr.core.domain.tape.Sleeve
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.platform.display.HideSystemBarsEffect
 import com.pocketvcr.core.platform.display.LockOrientationEffect
@@ -45,6 +57,7 @@ import com.pocketvcr.feature.deck.ui.components.pictureNoise
 import com.pocketvcr.feature.deck.ui.components.rememberDeckKeys
 import com.pocketvcr.feature.deck.ui.components.rememberDeckMechanism
 import com.pocketvcr.feature.deck.ui.components.rememberRemoteControls
+import com.pocketvcr.feature.deck.ui.components.restingDeckMechanism
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.action_eject
 import com.pocketvcr.resources.deck_readout_empty
@@ -65,8 +78,11 @@ import com.pocketvcr.ui.kit.ButtonVariant
 import com.pocketvcr.ui.kit.Dialog
 import com.pocketvcr.ui.ktx.rememberPhaseProgress
 import com.pocketvcr.ui.locals.LocalAppNavigator
+import com.pocketvcr.ui.locals.LocalMotionFrozen
 import com.pocketvcr.ui.locals.LocalReducedMotion
 import com.pocketvcr.ui.navigation.PlayerEntry
+import com.pocketvcr.ui.theme.Motion
+import com.pocketvcr.ui.theme.Theme
 import com.pocketvcr.ui.theme.color
 import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberDispatcher
@@ -77,6 +93,7 @@ import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 
 private val NoProgress = { 0f }
 
@@ -122,7 +139,7 @@ internal fun PlayerScreen(
     remember(takeover, takeoverProgress) {
       derivedStateOf { takeover == null || Mechanism.televisionOn(takeover, takeoverProgress()) }
     }
-  val waited = state.wait?.fraction
+  val wound = rememberWound(state.wait?.fraction)
 
   LaunchedEffect(model, tape) { model.insert(tape, entry) }
   val zone = remember { TimeZone.currentSystemDefault() }
@@ -242,7 +259,7 @@ internal fun PlayerScreen(
           afterConversion = entry == PlayerEntry.NewTape,
           reducedMotion = reducedMotion,
           deckBounds = deckBoundsProvider,
-          wound = waited?.let { fraction -> { fraction } },
+          wound = wound,
         )
       },
     wait = state.wait,
@@ -255,6 +272,27 @@ internal fun PlayerScreen(
     picture = { modifier -> TapePicture(model.picture, state.shownAspect, modifier, PictureScale.Fit) },
     dispatcher = dispatcher,
   )
+}
+
+/**
+ * How far a wait has got, for the reel it fills, or null with no wait. The wait is reported
+ * in steps, so the reel runs on to each one, and goes straight back when a new wait starts from
+ * nothing. Call the result while drawing.
+ */
+@Composable
+private fun rememberWound(fraction: Float?): (() -> Float)? {
+  val frozen = LocalMotionFrozen.current
+  val wound = remember { Animatable(fraction ?: 0f) }
+  LaunchedEffect(fraction, frozen) {
+    val target = fraction ?: 0f
+    if (frozen || target < wound.value) {
+      wound.snapTo(target)
+    } else {
+      wound.animateTo(target, tween(Motion.Base, easing = LinearEasing))
+    }
+  }
+  val read = remember(wound) { { wound.value } }
+  return read.takeIf { fraction != null }
 }
 
 /** The takeover that covers the player while a tape goes in or comes out. */
@@ -356,4 +394,132 @@ internal fun PlayerScreen(
       onClick = dispatcher.rememberRelay(PlayerAction.Retry),
     )
   }
+}
+
+private class PreviewPlayerScreen(
+  val transport: Transport,
+  val status: String?,
+  val takeover: TakeoverStage? = null,
+  val wait: PlayerWait? = null,
+  val failure: MediaError? = null,
+  val fullscreen: Boolean = false,
+  val pictureControls: Boolean = false,
+) {
+  val loaded = transport != Transport.Empty && transport != Transport.Loading
+  val readout = if (loaded) "0:12:34" else "-:--:--"
+
+  val tube =
+    Tube(
+      transport = transport,
+      on = transport != Transport.Empty || failure != null,
+      loaded = loaded,
+      failed = failure != null,
+      frameShown = true,
+      settle = null,
+      settleLength = Duration.ZERO,
+      settleStartedAt = null,
+      noise = pictureNoise(transport, searchRate = null, settle = null),
+    )
+
+  val osd =
+    Osd(
+      readout = readout,
+      tapeSpeed = TapeSpeed.SP,
+      visible = true,
+      displayAlways = false,
+      speedShown = false,
+      searchRate = null,
+      tracking = 0f,
+      trackingShown = false,
+    )
+
+  val panel =
+    Panel(
+      name = "Summer at the lake, 1994",
+      sleeve = Sleeve.Teal,
+      deckReadout = readout,
+      deckStatus = status,
+      transport = transport,
+      pending = null,
+      loaded = loaded,
+      exportFraction = null,
+      mechanism = restingDeckMechanism(loaded),
+      played = { 0.35f },
+      runtime = 42.minutes,
+      onDeckBounds = {},
+    )
+}
+
+private class PlayerScreenProvider : PreviewParameterProvider<PreviewPlayerScreen> {
+  override val values =
+    sequenceOf(
+      PreviewPlayerScreen(Transport.Playing, status = "PLAY  SP"),
+      PreviewPlayerScreen(Transport.Paused, status = "PAUSE  SP", pictureControls = true),
+      PreviewPlayerScreen(Transport.Playing, status = "PLAY  SP", fullscreen = true),
+      PreviewPlayerScreen(Transport.Empty, status = null),
+      PreviewPlayerScreen(
+        transport = Transport.Loading,
+        status = null,
+        takeover = TakeoverStage.Converting,
+        wait = PlayerWait(PlayerWait.Reason.Copying, fraction = 0.6f),
+      ),
+      PreviewPlayerScreen(Transport.Loading, status = null, takeover = TakeoverStage.Seating),
+      PreviewPlayerScreen(Transport.Stopped, status = "STOP  SP", failure = MediaError.NoSpace),
+    )
+}
+
+@Composable
+private fun PreviewScreen(screen: PreviewPlayerScreen) {
+  Theme {
+    PlayerScreen(
+      tube = screen.tube,
+      osd = screen.osd,
+      panel = screen.panel,
+      look = VhsLook(),
+      remote = false,
+      arrival = Arrival.Settled,
+      takeover =
+        screen.takeover?.let {
+          PlayerTakeover(
+            stage = it,
+            progress = { 0.5f },
+            picture = null,
+            origin = null,
+            afterConversion = it == TakeoverStage.Converting,
+            reducedMotion = false,
+            deckBounds = { null },
+            wound = null,
+          )
+        },
+      wait = screen.wait,
+      failed = screen.failure != null,
+      failure = screen.failure,
+      pictureAspect = 4f / 3f,
+      fullscreen = screen.fullscreen,
+      controlsVisible = true,
+      pictureControls = screen.pictureControls,
+      picture = { modifier ->
+        Box(
+          modifier.background(Brush.linearGradient(listOf(Color(0xFF2E6F95), Color(0xFFE0A458), Color(0xFF8C2F39)))),
+        )
+      },
+      dispatcher = {},
+    )
+  }
+}
+
+@Preview
+@Composable
+private fun PlayerScreenPreview(
+  @PreviewParameter(PlayerScreenProvider::class) screen: PreviewPlayerScreen,
+) {
+  PreviewScreen(screen)
+}
+
+@Preview(widthDp = 800, heightDp = 360)
+@Composable
+private fun PlayerScreenLandscapePreview(
+  @PreviewParameter(PlayerScreenProvider::class) screen: PreviewPlayerScreen,
+) {
+  PreviewScreen(screen)
 }

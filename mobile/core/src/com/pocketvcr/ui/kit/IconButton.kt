@@ -6,6 +6,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -14,7 +15,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.composeunstyled.UnstyledButton
+import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.theme.Theme
 
 @Composable
@@ -58,6 +63,22 @@ fun IconButton(
         contentDescription = contentDescription,
         tint = if (enabled) colors.content else colors.contentMuted,
       )
+    }
+  }
+}
+
+private class IconButtonEnabledProvider : PreviewParameterProvider<Boolean> {
+  override val values = sequenceOf(true, false)
+}
+
+@Preview
+@Composable
+private fun IconButtonPreview(
+  @PreviewParameter(IconButtonEnabledProvider::class) enabled: Boolean,
+) {
+  Theme {
+    Box(Modifier.background(Theme.colors.ground).padding(Theme.spacing.md)) {
+      IconButton(icon = Icons.Settings, contentDescription = "Settings", onClick = {}, enabled = enabled)
     }
   }
 }

@@ -32,6 +32,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.action_more
 import com.pocketvcr.resources.tape_actions
@@ -264,6 +267,47 @@ private fun BoxScope.MoreButton(
         contentDescription = stringResource(Res.string.action_more),
         tint = if (pressed) fill else sleeveColor.content,
         size = Theme.sizes.iconSmall,
+      )
+    }
+  }
+}
+
+private class PreviewSleeve(
+  val name: String,
+  val sleeveColor: SleeveColor,
+  val available: Boolean = true,
+  val sticker: String? = null,
+  val picture: Boolean = false,
+)
+
+private class TapeSleeveProvider : PreviewParameterProvider<PreviewSleeve> {
+  override val values =
+    sequenceOf(
+      PreviewSleeve(name = "Aug 14, 2024", sleeveColor = SleeveColor.Magenta, picture = true),
+      PreviewSleeve(name = "Aug 14, 2024", sleeveColor = SleeveColor.Teal),
+      PreviewSleeve(name = "Grandma's ninetieth birthday at the lake house", sleeveColor = SleeveColor.Yellow),
+      PreviewSleeve(name = "Summer 1994", sleeveColor = SleeveColor.InkSoft, sticker = "New", picture = true),
+      PreviewSleeve(name = "Aug 14, 2024", sleeveColor = SleeveColor.Magenta, available = false, picture = true),
+    )
+}
+
+@Preview(widthDp = 200)
+@Composable
+private fun TapeSleevePreview(
+  @PreviewParameter(TapeSleeveProvider::class) sleeve: PreviewSleeve,
+) {
+  Theme {
+    Box(Modifier.background(Theme.colors.ground).padding(Theme.spacing.lg)) {
+      TapeSleeve(
+        name = sleeve.name,
+        secondLine = "Wednesday evening",
+        duration = "12 min",
+        sleeveColor = sleeve.sleeveColor,
+        onClick = {},
+        available = sleeve.available,
+        sticker = sleeve.sticker,
+        onMoreClick = {},
+        thumbnail = if (sleeve.picture) ({ BlueScreen() }) else null,
       )
     }
   }

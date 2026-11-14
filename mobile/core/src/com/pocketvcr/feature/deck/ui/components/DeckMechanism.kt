@@ -20,6 +20,17 @@ internal class DeckMechanism(
   val reels: CassetteReels,
 )
 
+/** The mechanism at rest: the lid shut and the tape threaded with a tape [loaded], and open without. */
+internal fun restingDeckMechanism(loaded: Boolean): DeckMechanism =
+  DeckMechanism(
+    lid = { if (loaded) 1f else 0f },
+    reels =
+      CassetteReels(
+        supplyTurns = { if (loaded) Mechanism.SupplyTurnsLoaded else 0f },
+        takeUpTurns = { if (loaded) Mechanism.TakeUpTurnsLoaded else 0f },
+      ),
+  )
+
 /**
  * The lid and the spindles of the player's deck. The lid is shut and the tape is
  * threaded whenever a tape is loaded, and both move with the deck's own seating, threading,
@@ -35,14 +46,7 @@ internal fun rememberDeckMechanism(
     val stage = phase?.step?.takeoverStage()
     val loaded = transport != Transport.Empty && transport != Transport.Loading
     if (stage == null) {
-      DeckMechanism(
-        lid = { if (loaded) 1f else 0f },
-        reels =
-          CassetteReels(
-            supplyTurns = { if (loaded) Mechanism.SupplyTurnsLoaded else 0f },
-            takeUpTurns = { if (loaded) Mechanism.TakeUpTurnsLoaded else 0f },
-          ),
-      )
+      restingDeckMechanism(loaded)
     } else {
       DeckMechanism(
         lid = { Mechanism.lid(stage, progress()) },

@@ -1,5 +1,6 @@
 package com.pocketvcr.feature.deck.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -9,6 +10,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.pocketvcr.feature.deck.ui.PlayerAction
 import com.pocketvcr.feature.deck.ui.PlayerWait
 import com.pocketvcr.resources.Res
@@ -64,5 +68,23 @@ internal fun WaitPanel(
         size = ButtonSize.Small,
       )
     }
+  }
+}
+
+private class WaitProvider : PreviewParameterProvider<PlayerWait> {
+  override val values =
+    sequenceOf(
+      PlayerWait(PlayerWait.Reason.Downloading, fraction = 0.35f),
+      PlayerWait(PlayerWait.Reason.Copying, fraction = 0.8f),
+    )
+}
+
+@Preview
+@Composable
+private fun WaitPanelPreview(
+  @PreviewParameter(WaitProvider::class) wait: PlayerWait,
+) {
+  Theme(ground = Ground.Night) {
+    WaitPanel(wait = wait, dispatcher = {}, modifier = Modifier.background(Theme.colors.ground))
   }
 }

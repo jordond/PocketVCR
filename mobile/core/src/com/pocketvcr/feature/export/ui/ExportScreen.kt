@@ -19,17 +19,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.pocketvcr.core.domain.look.PictureShape
+import com.pocketvcr.core.domain.tape.Sleeve
 import com.pocketvcr.core.domain.tape.Tape
 import com.pocketvcr.core.domain.tape.TapeId
+import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.platform.background.rememberNotificationPermission
 import com.pocketvcr.core.platform.display.KeepAwakeEffect
 import com.pocketvcr.core.platform.display.PaleSystemBarIconsEffect
 import com.pocketvcr.core.platform.files.Destination
 import com.pocketvcr.core.platform.files.SaveResult
 import com.pocketvcr.core.platform.files.rememberExportDestination
+import com.pocketvcr.core.platform.media.ExportQuality
+import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.feature.export.ui.components.ExportDialogs
 import com.pocketvcr.feature.export.ui.components.ExportStepContent
 import com.pocketvcr.feature.export.ui.components.StepButton
@@ -68,6 +76,8 @@ import dev.stateholder.extensions.collectAsState
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 
 private const val RecordingTagTiltDegrees = 4f
 
@@ -306,5 +316,72 @@ private fun TapeCassette(
         Unit
       }
     }
+  }
+}
+
+private val PreviewChoices =
+  ExportModel.Choices(ExportQuality.P1080, TextChoice.PlayAndCounter, estimateBytes = 412_000_000L)
+
+private fun previewOptions(
+  enoughSpace: Boolean? = true,
+  anotherTapeExporting: Boolean = false,
+) = ExportModel.Step.Options(
+  quality = ExportQuality.P1080,
+  shape = PictureShape.Original,
+  offered = ExportQuality.entries,
+  text = TextChoice.PlayAndCounter,
+  preview = null,
+  estimateBytes = 412_000_000L,
+  enoughSpace = enoughSpace,
+  anotherTapeExporting = anotherTapeExporting,
+)
+
+private class ExportStepProvider : PreviewParameterProvider<ExportModel.Step> {
+  override val values =
+    sequenceOf(
+      previewOptions(),
+      previewOptions(enoughSpace = false),
+      previewOptions(anotherTapeExporting = true),
+      ExportModel.Step.Progress(
+        fraction = 0.42f,
+        remaining = 3.minutes,
+        confirmCancel = false,
+        choices = PreviewChoices,
+      ),
+      ExportModel.Step.Progress(
+        fraction = 0.42f,
+        remaining = 3.minutes,
+        confirmCancel = true,
+        choices = PreviewChoices,
+      ),
+      ExportModel.Step.Done(
+        output = VideoRef.File("summer-1994.mp4"),
+        name = "summer-1994",
+        choices = PreviewChoices,
+      ),
+      ExportModel.Step.Failed(MediaError.NoSpace),
+    )
+}
+
+@Preview
+@Composable
+private fun ExportScreenPreview(
+  @PreviewParameter(ExportStepProvider::class) step: ExportModel.Step,
+) {
+  Theme {
+    ExportScreen(
+      tape =
+        Tape(
+          id = TapeId("preview"),
+          name = "Summer at the lake, 1994",
+          video = VideoRef.File("summer-1994.mov"),
+          duration = 42.minutes,
+          addedAt = Instant.fromEpochSeconds(775_000_000L),
+          sleeve = Sleeve.Teal,
+        ),
+      step = step,
+      destinations = Destination.entries,
+      dispatcher = {},
+    )
   }
 }

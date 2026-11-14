@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -12,8 +14,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
 import com.composeunstyled.UnstyledButton
+import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.theme.ShadowCast
 import com.pocketvcr.ui.theme.Theme
 
@@ -87,5 +93,57 @@ fun RoundButton(
       tint = if (enabled) colors.contentFor(face) else colors.contentMuted,
       size = iconSize,
     )
+  }
+}
+
+private class PreviewRoundButton(
+  val enabled: Boolean = true,
+  val latched: Boolean = false,
+  val lit: Boolean = false,
+)
+
+private class RoundButtonProvider : PreviewParameterProvider<PreviewRoundButton> {
+  override val values =
+    sequenceOf(
+      PreviewRoundButton(),
+      PreviewRoundButton(latched = true),
+      PreviewRoundButton(latched = true, lit = true),
+      PreviewRoundButton(enabled = false),
+    )
+}
+
+@Preview
+@Composable
+private fun RoundButtonPreview(
+  @PreviewParameter(RoundButtonProvider::class) button: PreviewRoundButton,
+) {
+  Theme {
+    Box(Modifier.background(Theme.colors.ground).padding(Theme.spacing.md)) {
+      RoundButton(
+        icon = Icons.Play,
+        contentDescription = "Play",
+        onClick = {},
+        enabled = button.enabled,
+        latched = button.latched,
+        lit = button.lit,
+      )
+    }
+  }
+}
+
+@Preview
+@Composable
+private fun RoundButtonLargePreview() {
+  Theme {
+    Box(Modifier.background(Theme.colors.ground).padding(Theme.spacing.md)) {
+      RoundButton(
+        icon = Icons.Play,
+        contentDescription = "Play",
+        onClick = {},
+        fill = Theme.colors.highlight,
+        size = Theme.sizes.transportPlay,
+        iconSize = Theme.sizes.iconPlay,
+      )
+    }
   }
 }

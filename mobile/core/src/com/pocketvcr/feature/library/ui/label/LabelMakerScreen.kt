@@ -23,9 +23,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.pocketvcr.core.domain.tape.Sleeve
 import com.pocketvcr.core.domain.tape.Tape
 import com.pocketvcr.core.domain.tape.TapeId
+import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.platform.display.PaleSystemBarIconsEffect
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.action_back
@@ -73,6 +77,8 @@ import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 
 @Composable
 internal fun LabelMakerScreen(
@@ -260,3 +266,52 @@ private val Sleeve.label: StringResource
       Sleeve.Yellow -> Res.string.sleeve_color_yellow
       Sleeve.InkSoft -> Res.string.sleeve_color_ink
     }
+
+private class PreviewLabel(
+  val name: String,
+  val sleeve: Sleeve = Sleeve.Magenta,
+  val loaded: Boolean = true,
+  val keyboardOpen: Boolean = false,
+  val canSave: Boolean = false,
+)
+
+private class LabelMakerProvider : PreviewParameterProvider<PreviewLabel> {
+  override val values =
+    sequenceOf(
+      PreviewLabel(name = ""),
+      PreviewLabel(name = "Beach day", sleeve = Sleeve.Teal, canSave = true),
+      PreviewLabel(name = "Grandma's 80th birthday party", sleeve = Sleeve.Yellow, keyboardOpen = true, canSave = true),
+      PreviewLabel(name = "", loaded = false),
+    )
+}
+
+@Preview
+@Composable
+private fun LabelMakerScreenPreview(
+  @PreviewParameter(LabelMakerProvider::class) label: PreviewLabel,
+) {
+  Theme {
+    LabelMakerScreen(
+      tape =
+        if (label.loaded) {
+          Tape(
+            id = TapeId("tape"),
+            name = label.name.ifEmpty { null },
+            video = VideoRef.Kept("tape.mp4"),
+            duration = 12.minutes,
+            addedAt = Instant.parse("2026-11-13T16:05:00Z"),
+            sleeve = label.sleeve,
+            recordedAt = Instant.parse("1994-07-16T15:30:00Z"),
+          )
+        } else {
+          null
+        },
+      name = label.name,
+      sleeve = label.sleeve,
+      keyboardOpen = label.keyboardOpen,
+      canSave = label.canSave,
+      canUseTheDate = label.loaded,
+      dispatcher = {},
+    )
+  }
+}

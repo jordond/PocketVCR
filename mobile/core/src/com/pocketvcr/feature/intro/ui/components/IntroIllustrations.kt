@@ -1,13 +1,16 @@
 package com.pocketvcr.feature.intro.ui.components
 
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,8 +23,10 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.deck_readout_tape_in
@@ -35,6 +40,7 @@ import com.pocketvcr.ui.components.Television
 import com.pocketvcr.ui.components.deckFixedHeight
 import com.pocketvcr.ui.components.televisionFixedHeight
 import com.pocketvcr.ui.kit.Sticker
+import com.pocketvcr.ui.locals.LocalMotionFrozen
 import com.pocketvcr.ui.theme.Motion
 import com.pocketvcr.ui.theme.SleeveColor
 import com.pocketvcr.ui.theme.Theme
@@ -160,4 +166,32 @@ internal fun TakeItHomeIllustration(
       }
     }
   }
+}
+
+/** Motion is frozen so the illustration is drawn as it ends up, and not at the start of its arrival. */
+@Composable
+private fun PreviewIllustration(illustration: @Composable (Modifier) -> Unit) {
+  Theme {
+    CompositionLocalProvider(LocalMotionFrozen provides true) {
+      illustration(Modifier.background(Theme.colors.ground).padding(Theme.spacing.md).height(320.dp))
+    }
+  }
+}
+
+@Preview
+@Composable
+private fun PickVideoIllustrationPreview() {
+  PreviewIllustration { PickVideoIllustration(active = true, modifier = it) }
+}
+
+@Preview
+@Composable
+private fun PopItInIllustrationPreview() {
+  PreviewIllustration { PopItInIllustration(active = true, modifier = it) }
+}
+
+@Preview
+@Composable
+private fun TakeItHomeIllustrationPreview() {
+  PreviewIllustration { TakeItHomeIllustration(active = true, modifier = it) }
 }

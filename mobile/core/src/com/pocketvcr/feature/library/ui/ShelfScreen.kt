@@ -30,12 +30,17 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.pocketvcr.core.domain.export.ExportState
 import com.pocketvcr.core.domain.tape.ShelfOrder
+import com.pocketvcr.core.domain.tape.Sleeve
 import com.pocketvcr.core.domain.tape.Tape
 import com.pocketvcr.core.domain.tape.TapeId
+import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.platform.files.rememberPhotoSelection
 import com.pocketvcr.core.platform.files.rememberVideoLibraryPermission
 import com.pocketvcr.core.platform.files.rememberVideoPicker
@@ -99,6 +104,9 @@ import dev.stateholder.extensions.collectAsState
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 @Composable
 internal fun ShelfScreen(model: ShelfModel = metroViewModel()) {
@@ -518,4 +526,81 @@ private fun TapeActionsSheet(
 @Composable
 private fun LabelPicture(picture: ImageBitmap) {
   Image(bitmap = picture, contentDescription = null, contentScale = ContentScale.Crop)
+}
+
+private class PreviewShelf(
+  val content: ShelfContent,
+  val tapes: List<Tape> = emptyList(),
+  val actionsFor: Tape? = null,
+  val missing: Set<TapeId> = emptySet(),
+  val asking: Tape? = null,
+  val askingOutside: Boolean = false,
+  val sticker: TapeId? = null,
+  val export: ExportState.Running? = null,
+)
+
+private val PreviewTapeNames = listOf("Beach day", null, "Grandma's 80th", "First steps", null, "School play")
+
+private fun previewTapes(count: Int): List<Tape> =
+  List(count) { index ->
+    Tape(
+      id = TapeId("tape-$index"),
+      name = PreviewTapeNames[index % PreviewTapeNames.size],
+      video = VideoRef.Kept("tape-$index.mp4"),
+      duration = 2.minutes * (index + 1) + 34.seconds,
+      addedAt = Instant.parse("2026-11-13T16:05:00Z"),
+      sleeve = Sleeve.next(index),
+      recordedAt = Instant.parse("1994-07-16T15:30:00Z"),
+    )
+  }
+
+private class ShelfProvider : PreviewParameterProvider<PreviewShelf> {
+  override val values =
+    sequenceOf(
+      PreviewShelf(ShelfContent.Empty),
+      previewTapes(3).let { PreviewShelf(ShelfContent.Tapes, tapes = it, sticker = it.first().id) },
+      previewTapes(12).let {
+        PreviewShelf(
+          content = ShelfContent.Tapes,
+          tapes = it,
+          missing = setOf(it[1].id),
+          export = ExportState.Running(tape = it.first().id, fraction = 0.4f, remaining = null),
+        )
+      },
+      previewTapes(3).let { PreviewShelf(ShelfContent.Tapes, tapes = it, actionsFor = it.first()) },
+      previewTapes(3).let {
+        PreviewShelf(
+          content = ShelfContent.Tapes,
+          tapes = it,
+          missing = setOf(it.first().id),
+          asking = it.first(),
+          askingOutside = true,
+        )
+      },
+      PreviewShelf(ShelfContent.Spinner),
+      PreviewShelf(ShelfContent.Failed),
+    )
+}
+
+@Preview
+@Composable
+private fun ShelfScreenPreview(
+  @PreviewParameter(ShelfProvider::class) shelf: PreviewShelf,
+) {
+  Theme {
+    ShelfScreen(
+      content = shelf.content,
+      tapes = shelf.tapes,
+      pictures = emptyMap(),
+      actionsFor = shelf.actionsFor,
+      order = ShelfOrder.RecentlyPlayed,
+      missing = shelf.missing,
+      asking = shelf.asking,
+      askingOutside = shelf.askingOutside,
+      sticker = shelf.sticker,
+      export = shelf.export,
+      zone = TimeZone.UTC,
+      dispatcher = {},
+    )
+  }
 }

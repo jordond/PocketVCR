@@ -6,10 +6,12 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -21,8 +23,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
 import com.composeunstyled.UnstyledButton
+import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.theme.LocalContentColor
 import com.pocketvcr.ui.theme.LocalTextStyle
 import com.pocketvcr.ui.theme.ShadowCast
@@ -180,4 +186,57 @@ private object ButtonDefaults {
       ButtonSize.Small, ButtonSize.Medium -> Theme.sizes.iconSmall
       ButtonSize.Large -> Theme.sizes.iconMedium
     }
+}
+
+private class PreviewButton(
+  val variant: ButtonVariant,
+  val size: ButtonSize = ButtonSize.Medium,
+  val enabled: Boolean = true,
+  val loading: Boolean = false,
+  val leadingIcon: ImageVector? = null,
+)
+
+private class ButtonProvider : PreviewParameterProvider<PreviewButton> {
+  override val values =
+    sequenceOf(
+      PreviewButton(ButtonVariant.Primary),
+      PreviewButton(ButtonVariant.Highlight, size = ButtonSize.Small),
+      PreviewButton(ButtonVariant.Outline, size = ButtonSize.Large, leadingIcon = Icons.Add),
+      PreviewButton(ButtonVariant.Danger),
+      PreviewButton(ButtonVariant.Primary, enabled = false),
+      PreviewButton(ButtonVariant.Primary, loading = true),
+    )
+}
+
+@Preview
+@Composable
+private fun ButtonPreview(
+  @PreviewParameter(ButtonProvider::class) button: PreviewButton,
+) {
+  Theme {
+    Box(Modifier.background(Theme.colors.ground).padding(Theme.spacing.md)) {
+      Button(
+        onClick = {},
+        variant = button.variant,
+        size = button.size,
+        enabled = button.enabled,
+        loading = button.loading,
+        leadingIcon = button.leadingIcon,
+      ) {
+        Text("Record", maxLines = 1)
+      }
+    }
+  }
+}
+
+@Preview
+@Composable
+private fun ButtonFullWidthPreview() {
+  Theme {
+    Box(Modifier.background(Theme.colors.ground).padding(Theme.spacing.md)) {
+      Button(onClick = {}, size = ButtonSize.Large, fullWidth = true) {
+        Text("Record", maxLines = 1)
+      }
+    }
+  }
 }

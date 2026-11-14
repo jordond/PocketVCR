@@ -1,6 +1,11 @@
 package com.pocketvcr.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -10,7 +15,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.pocketvcr.ui.ktx.rememberLoopPhase
+import com.pocketvcr.ui.theme.Theme
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.min
@@ -211,3 +220,28 @@ internal fun noiseUnit(
   b: Int,
   c: Int,
 ): Float = (noiseHash(a, b, c) and UnitMask).toFloat() / UnitMask
+
+private class NoiseBarsProvider : PreviewParameterProvider<NoiseBars> {
+  override val values =
+    sequenceOf(
+      NoiseBars.Pause,
+      NoiseBars.LockIn,
+      NoiseBars.Scramble,
+      checkNotNull(NoiseBars.search(5f)),
+      checkNotNull(NoiseBars.search(-7f)),
+    )
+}
+
+@Preview(widthDp = 320)
+@Composable
+private fun NoiseBarOverlayPreview(
+  @PreviewParameter(NoiseBarsProvider::class) bars: NoiseBars,
+) {
+  Theme {
+    Box(Modifier.background(Theme.colors.ground).padding(Theme.spacing.md)) {
+      Box(Modifier.fillMaxWidth().aspectRatio(4f / 3f).background(Theme.colors.secondary)) {
+        NoiseBarOverlay(bars, Modifier.matchParentSize())
+      }
+    }
+  }
+}

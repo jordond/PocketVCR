@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
@@ -23,6 +24,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.kit.Icon
 import com.pocketvcr.ui.kit.Text
 import com.pocketvcr.ui.kit.rememberPressProgress
@@ -158,5 +163,43 @@ private fun HardwareKey(
       )
     }
     content()
+  }
+}
+
+private class PreviewKey(
+  val light: KeyLight? = null,
+  val latched: Boolean = false,
+  val enabled: Boolean = true,
+)
+
+private class HardwareKeyProvider : PreviewParameterProvider<PreviewKey> {
+  override val values =
+    sequenceOf(
+      PreviewKey(),
+      PreviewKey(light = KeyLight.Off),
+      PreviewKey(light = KeyLight.On, latched = true),
+      PreviewKey(light = KeyLight.Blinking, latched = true),
+      PreviewKey(light = KeyLight.Off, latched = true),
+      PreviewKey(light = KeyLight.Off, enabled = false),
+    )
+}
+
+@Preview
+@Composable
+private fun HardwareKeyPreview(
+  @PreviewParameter(HardwareKeyProvider::class) key: PreviewKey,
+) {
+  Theme {
+    Box(Modifier.background(HardwareColors.deckFace).padding(Theme.spacing.md)) {
+      HardwareKey(
+        icon = Icons.Play,
+        contentDescription = "Play",
+        onClick = {},
+        modifier = Modifier.size(Theme.sizes.deckKeyRow),
+        light = key.light,
+        latched = key.latched,
+        enabled = key.enabled,
+      )
+    }
   }
 }

@@ -14,6 +14,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,6 +23,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.composeunstyled.TextInput
 import com.composeunstyled.UnstyledTextField
 import com.pocketvcr.ui.theme.Theme
@@ -109,6 +113,44 @@ fun TextField(
     }
     if (error != null) {
       Text(error, color = colors.danger, style = Theme.typography.caption)
+    }
+  }
+}
+
+private class PreviewTextField(
+  val text: String = "",
+  val placeholder: String? = null,
+  val error: String? = null,
+  val variant: TextFieldVariant = TextFieldVariant.Plain,
+  val enabled: Boolean = true,
+)
+
+private class TextFieldProvider : PreviewParameterProvider<PreviewTextField> {
+  override val values =
+    sequenceOf(
+      PreviewTextField(placeholder = "Summer 1994"),
+      PreviewTextField(text = "Birthday party"),
+      PreviewTextField(text = "Birthday party", variant = TextFieldVariant.Hand),
+      PreviewTextField(error = "A tape needs a name"),
+      PreviewTextField(text = "Birthday party", enabled = false),
+    )
+}
+
+@Preview
+@Composable
+private fun TextFieldPreview(
+  @PreviewParameter(TextFieldProvider::class) field: PreviewTextField,
+) {
+  Theme {
+    Box(Modifier.background(Theme.colors.ground).padding(Theme.spacing.md)) {
+      TextField(
+        state = rememberTextFieldState(field.text),
+        label = "Name",
+        placeholder = field.placeholder,
+        error = field.error,
+        variant = field.variant,
+        enabled = field.enabled,
+      )
     }
   }
 }

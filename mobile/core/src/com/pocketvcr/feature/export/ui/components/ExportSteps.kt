@@ -1,9 +1,12 @@
 package com.pocketvcr.feature.export.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -12,8 +15,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.pocketvcr.core.domain.look.PictureShape
+import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.platform.files.Destination
+import com.pocketvcr.core.platform.media.ExportQuality
 import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.feature.export.ui.ExportAction
 import com.pocketvcr.feature.export.ui.ExportModel.Choices
@@ -72,12 +80,15 @@ import com.pocketvcr.ui.kit.SegmentedControl
 import com.pocketvcr.ui.kit.Separator
 import com.pocketvcr.ui.kit.Tag
 import com.pocketvcr.ui.kit.Text
+import com.pocketvcr.ui.theme.Ground
 import com.pocketvcr.ui.theme.Theme
 import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberRelay
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 private const val PercentOfFraction = 100
 private const val PreviewWidthShare = 0.45f
@@ -396,3 +407,75 @@ private fun MediaError.reason() =
     MediaError.Busy -> Res.string.export_failed_busy
     is MediaError.Unknown -> Res.string.export_failed_unknown
   }
+
+private val PreviewChoices = Choices(ExportQuality.P1080, TextChoice.PlayAndCounter, estimateBytes = 412_000_000L)
+
+private fun previewOptions(
+  enoughSpace: Boolean? = true,
+  anotherTapeExporting: Boolean = false,
+) = Step.Options(
+  quality = ExportQuality.P1080,
+  shape = PictureShape.Original,
+  offered = ExportQuality.entries,
+  text = TextChoice.PlayAndCounter,
+  preview = null,
+  estimateBytes = 412_000_000L,
+  enoughSpace = enoughSpace,
+  anotherTapeExporting = anotherTapeExporting,
+)
+
+private class StepProvider : PreviewParameterProvider<Step> {
+  override val values =
+    sequenceOf(
+      previewOptions(),
+      previewOptions(enoughSpace = false),
+      previewOptions(anotherTapeExporting = true),
+      Step.Progress(fraction = 0.42f, remaining = 3.minutes, confirmCancel = false, choices = PreviewChoices),
+      Step.Progress(fraction = 0.97f, remaining = 20.seconds, confirmCancel = false, choices = PreviewChoices),
+      Step.Done(output = VideoRef.File("summer-1994.mp4"), name = "summer-1994", choices = PreviewChoices),
+    )
+}
+
+@Preview
+@Composable
+private fun ExportStepContentPreview(
+  @PreviewParameter(StepProvider::class) step: Step,
+) {
+  Theme(ground = Ground.Night) {
+    ExportStepContent(
+      step = step,
+      destinations = Destination.entries,
+      dispatcher = {},
+      modifier = Modifier.background(Theme.colors.ground).padding(Theme.spacing.md),
+    )
+  }
+}
+
+@Preview
+@Composable
+private fun StepButtonPreview(
+  @PreviewParameter(StepProvider::class) step: Step,
+) {
+  Theme(ground = Ground.Night) {
+    Box(Modifier.background(Theme.colors.ground).padding(Theme.spacing.md)) {
+      StepButton(step = step, dispatcher = {})
+    }
+  }
+}
+
+private class ExportFailureProvider : PreviewParameterProvider<MediaError?> {
+  override val values = sequenceOf(null, MediaError.NoSpace, MediaError.Interrupted)
+}
+
+/** With no failure it shows the cancel question. */
+@Preview
+@Composable
+private fun ExportDialogsPreview(
+  @PreviewParameter(ExportFailureProvider::class) failure: MediaError?,
+) {
+  Theme(ground = Ground.Night) {
+    Box(Modifier.fillMaxSize().background(Theme.colors.ground)) {
+      ExportDialogs(confirmCancel = failure == null, failure = failure, dispatcher = {})
+    }
+  }
+}

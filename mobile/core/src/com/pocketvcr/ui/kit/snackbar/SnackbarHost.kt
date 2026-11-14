@@ -7,6 +7,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.Composable
@@ -15,9 +18,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import com.pocketvcr.ui.theme.Motion
 import com.pocketvcr.ui.theme.Theme
 import kotlinx.coroutines.delay
@@ -90,6 +95,18 @@ fun SnackbarHost(
           state.dismiss()
         },
       )
+    }
+  }
+}
+
+@Preview
+@Composable
+private fun SnackbarHostPreview() {
+  Theme {
+    val state =
+      remember { SnackbarHostState().apply { show(SnackbarMessage("Tape thrown out", actionLabel = "Undo")) } }
+    Box(Modifier.fillMaxWidth().background(Theme.colors.ground), contentAlignment = Alignment.BottomCenter) {
+      SnackbarHost(state)
     }
   }
 }

@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.tooling.preview.Preview
 import com.composeunstyled.DropdownMenuPanel
 import com.composeunstyled.UnstyledDropdownMenu
 import com.composeunstyled.UnstyledDropdownMenuItem
@@ -139,6 +140,42 @@ fun DropdownMenuItem(
         Box(Modifier.size(Theme.sizes.iconSmall)) {
           if (selected) Icon(Icons.Check, tint = contentColor, size = Theme.sizes.iconSmall)
         }
+      }
+    }
+  }
+}
+
+@Preview
+@Composable
+private fun DropdownMenuPreview() {
+  Theme {
+    Box(Modifier.background(Theme.colors.ground).padding(Theme.spacing.md)) {
+      DropdownMenu(
+        expanded = true,
+        onExpandedChange = {},
+        anchor = { IconButton(icon = Icons.More, contentDescription = "More", onClick = {}) },
+      ) {
+        DropdownMenuItem(text = "Rename", onClick = {}, leadingIcon = Icons.Rename)
+        DropdownMenuItem(text = "Share", onClick = {}, leadingIcon = Icons.Share)
+        DropdownMenuItem(text = "Save a copy", onClick = {}, leadingIcon = Icons.Save, enabled = false)
+      }
+    }
+  }
+}
+
+@Preview
+@Composable
+private fun DropdownMenuChoicesPreview() {
+  Theme {
+    Box(Modifier.background(Theme.colors.ground).padding(Theme.spacing.md)) {
+      DropdownMenu(
+        expanded = true,
+        onExpandedChange = {},
+        anchor = { Button(onClick = {}, variant = ButtonVariant.Outline) { Text("Newest first") } },
+      ) {
+        DropdownMenuItem(text = "Newest first", onClick = {}, selected = true)
+        DropdownMenuItem(text = "Oldest first", onClick = {}, selected = false)
+        DropdownMenuItem(text = "By name", onClick = {}, selected = false)
       }
     }
   }

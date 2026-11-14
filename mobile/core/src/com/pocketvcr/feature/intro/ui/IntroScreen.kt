@@ -17,6 +17,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -25,6 +26,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -44,6 +48,7 @@ import com.pocketvcr.ui.kit.ButtonVariant
 import com.pocketvcr.ui.kit.Ground
 import com.pocketvcr.ui.kit.Text
 import com.pocketvcr.ui.locals.LocalAppNavigator
+import com.pocketvcr.ui.locals.LocalMotionFrozen
 import com.pocketvcr.ui.theme.Ground
 import com.pocketvcr.ui.theme.Theme
 import dev.stateholder.dispatcher.Dispatcher
@@ -186,6 +191,41 @@ private fun IntroGroundBox(
       Ground(Ground.Takeover, modifier) {
         Box(Modifier.fillMaxSize().background(Theme.colors.primary), content = content)
       }
+    }
+  }
+}
+
+private class IntroCardProvider : PreviewParameterProvider<IntroCard> {
+  override val values = IntroCard.entries.asSequence()
+}
+
+/** Motion is frozen so each illustration is drawn as it ends up, and not at the start of its arrival. */
+@Preview
+@Composable
+private fun IntroScreenPreview(
+  @PreviewParameter(IntroCardProvider::class) card: IntroCard,
+) {
+  Theme {
+    CompositionLocalProvider(LocalMotionFrozen provides true) {
+      IntroScreen(
+        pagerState = rememberPagerState(initialPage = card.ordinal) { IntroCard.entries.size },
+        dispatcher = {},
+      )
+    }
+  }
+}
+
+@Preview(widthDp = 720, heightDp = 360)
+@Composable
+private fun IntroScreenLandscapePreview(
+  @PreviewParameter(IntroCardProvider::class) card: IntroCard,
+) {
+  Theme {
+    CompositionLocalProvider(LocalMotionFrozen provides true) {
+      IntroScreen(
+        pagerState = rememberPagerState(initialPage = card.ordinal) { IntroCard.entries.size },
+        dispatcher = {},
+      )
     }
   }
 }

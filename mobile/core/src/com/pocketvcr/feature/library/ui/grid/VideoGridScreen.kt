@@ -26,8 +26,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.pocketvcr.core.domain.library.DeviceVideo
 import com.pocketvcr.core.domain.library.DeviceVideoId
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.domain.tape.VideoRef
@@ -74,6 +78,9 @@ import dev.stateholder.extensions.collectAsState
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 @Composable
 internal fun VideoGridScreen(model: VideoGridModel = metroViewModel()) {
@@ -347,3 +354,58 @@ private const val WideColumns = 6
 private const val NearEndItems = 30
 private const val HeadingType = "heading"
 private const val CellType = "cell"
+
+private class PreviewGrid(
+  val content: VideoGridContent,
+  val sharedRow: Boolean = false,
+  val videos: List<DeviceVideo> = emptyList(),
+  val onShelf: Set<Int> = emptySet(),
+  val opening: Int? = null,
+  val adding: Boolean = false,
+)
+
+private fun previewVideos(count: Int): List<DeviceVideo> {
+  val newest = Instant.parse("2026-11-13T16:05:00Z")
+  return List(count) { index ->
+    DeviceVideo(
+      id = DeviceVideoId("video-$index"),
+      video = VideoRef.Uri("content://video/$index"),
+      duration = 45.seconds * (index + 1),
+      recordedAt = newest - 9.days * index,
+    )
+  }
+}
+
+private class VideoGridProvider : PreviewParameterProvider<PreviewGrid> {
+  override val values =
+    sequenceOf(
+      PreviewGrid(VideoGridContent.Videos, videos = previewVideos(20), onShelf = setOf(1, 4)),
+      PreviewGrid(VideoGridContent.Videos, sharedRow = true, videos = previewVideos(5), opening = 2, adding = true),
+      PreviewGrid(VideoGridContent.Videos, videos = previewVideos(5), adding = true),
+      PreviewGrid(VideoGridContent.Spinner),
+      PreviewGrid(VideoGridContent.Empty, sharedRow = true),
+      PreviewGrid(VideoGridContent.Refused),
+      PreviewGrid(VideoGridContent.Failed),
+    )
+}
+
+@Preview
+@Composable
+private fun VideoGridScreenPreview(
+  @PreviewParameter(VideoGridProvider::class) grid: PreviewGrid,
+) {
+  Theme {
+    VideoGridScreen(
+      content = grid.content,
+      sharedRow = grid.sharedRow,
+      sections = gridSections(grid.videos, TimeZone.UTC),
+      onShelf = grid.onShelf.associate { grid.videos[it].id to TapeId("tape-$it") },
+      opening = grid.opening?.let { grid.videos[it].id },
+      adding = grid.adding,
+      thumbnail = { _, _ -> null },
+      inCloud = { false },
+      zone = TimeZone.UTC,
+      dispatcher = {},
+    )
+  }
+}

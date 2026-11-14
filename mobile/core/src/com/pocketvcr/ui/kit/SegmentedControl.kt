@@ -10,7 +10,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -18,6 +22,9 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.composeunstyled.TabList
 import com.composeunstyled.UnstyledTab
 import com.composeunstyled.UnstyledTabGroup
@@ -98,6 +105,29 @@ fun <T> SegmentedControl(
         }
         OutlineOverlay(shape, color = if (enabled) colors.outline else colors.contentMuted)
       }
+    }
+  }
+}
+
+private class SegmentedControlEnabledProvider : PreviewParameterProvider<Boolean> {
+  override val values = sequenceOf(true, false)
+}
+
+@Preview
+@Composable
+private fun SegmentedControlPreview(
+  @PreviewParameter(SegmentedControlEnabledProvider::class) enabled: Boolean,
+) {
+  Theme {
+    val options = remember { listOf("SP", "LP", "EP") }
+    var value by remember { mutableStateOf(options[1]) }
+    Box(Modifier.background(Theme.colors.ground).padding(Theme.spacing.md)) {
+      SegmentedControl(
+        value = value,
+        onValueChange = { value = it },
+        options = options,
+        enabled = enabled,
+      ) { it }
     }
   }
 }

@@ -9,6 +9,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.pocketvcr.ui.theme.Theme
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -51,3 +54,34 @@ fun Tag(
   tiltDegrees = tiltDegrees,
   style = style,
 )
+
+private class PreviewTag(
+  val text: String,
+  val tiltDegrees: Float = 0f,
+  val secondary: Boolean = false,
+)
+
+private class TagProvider : PreviewParameterProvider<PreviewTag> {
+  override val values =
+    sequenceOf(
+      PreviewTag("Preview"),
+      PreviewTag("SP", secondary = true),
+      PreviewTag("Home video", tiltDegrees = -4f),
+    )
+}
+
+@Preview
+@Composable
+private fun TagPreview(
+  @PreviewParameter(TagProvider::class) tag: PreviewTag,
+) {
+  Theme {
+    Box(Modifier.background(Theme.colors.ground).padding(Theme.spacing.md)) {
+      Tag(
+        text = tag.text,
+        color = if (tag.secondary) Theme.colors.secondary else Theme.colors.highlight,
+        tiltDegrees = tag.tiltDegrees,
+      )
+    }
+  }
+}

@@ -1,8 +1,10 @@
 package com.pocketvcr.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,6 +43,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -671,4 +676,57 @@ private fun DrawScope.drawReelWindow(
     )
   }
   drawPath(ring, HardwareColors.shellRaised, style = Stroke(TopUnits.WindowRing))
+}
+
+private class SleeveColorProvider : PreviewParameterProvider<SleeveColor> {
+  override val values = SleeveColor.entries.asSequence()
+}
+
+@Preview(widthDp = 320)
+@Composable
+private fun CassettePreview(
+  @PreviewParameter(SleeveColorProvider::class) sleeveColor: SleeveColor,
+) {
+  Theme {
+    Box(Modifier.background(Theme.colors.ground).padding(Theme.spacing.md)) {
+      Cassette(
+        label = "Summer 1994",
+        sleeveColor = sleeveColor,
+        played = { 0.4f },
+        elevation = Theme.elevation.md,
+      )
+    }
+  }
+}
+
+@Preview(widthDp = 320)
+@Composable
+private fun CassetteRenamePreview() {
+  Theme {
+    Box(Modifier.background(Theme.colors.ground).padding(Theme.spacing.md)) {
+      Cassette(
+        label = "Summer 1994",
+        sleeveColor = SleeveColor.Magenta,
+        elevation = Theme.elevation.md,
+        onLabelClick = {},
+      )
+    }
+  }
+}
+
+@Preview(widthDp = 320)
+@Composable
+private fun CassetteSpinePreview(
+  @PreviewParameter(SleeveColorProvider::class) sleeveColor: SleeveColor,
+) {
+  Theme {
+    Box(Modifier.background(Theme.colors.ground).padding(Theme.spacing.md)) {
+      Cassette(
+        label = "Summer 1994",
+        sleeveColor = sleeveColor,
+        view = CassetteView.Spine,
+        elevation = Theme.elevation.sm,
+      )
+    }
+  }
 }

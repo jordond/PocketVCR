@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -14,6 +15,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.composeunstyled.Thumb
 import com.composeunstyled.Track
 import com.composeunstyled.UnstyledSwitch
@@ -73,6 +77,33 @@ fun Switch(
             .border(Theme.borders.thin, outline, thumbShape),
         animationSpec = tween(Motion.Base, easing = Motion.EaseOut),
       )
+    }
+  }
+}
+
+private class PreviewSwitch(
+  val checked: Boolean,
+  val enabled: Boolean = true,
+)
+
+private class SwitchProvider : PreviewParameterProvider<PreviewSwitch> {
+  override val values =
+    sequenceOf(
+      PreviewSwitch(checked = false),
+      PreviewSwitch(checked = true),
+      PreviewSwitch(checked = false, enabled = false),
+      PreviewSwitch(checked = true, enabled = false),
+    )
+}
+
+@Preview
+@Composable
+private fun SwitchPreview(
+  @PreviewParameter(SwitchProvider::class) switch: PreviewSwitch,
+) {
+  Theme {
+    Box(Modifier.background(Theme.colors.ground).padding(Theme.spacing.md)) {
+      Switch(checked = switch.checked, onCheckedChange = {}, enabled = switch.enabled)
     }
   }
 }

@@ -27,6 +27,9 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.toSize
@@ -41,6 +44,7 @@ import com.pocketvcr.ui.components.deckFixedHeight
 import com.pocketvcr.ui.components.deckWellInset
 import com.pocketvcr.ui.kit.Text
 import com.pocketvcr.ui.theme.Ground
+import com.pocketvcr.ui.theme.SleeveColor
 import com.pocketvcr.ui.theme.Theme
 import com.pocketvcr.ui.theme.colors
 import org.jetbrains.compose.resources.stringResource
@@ -112,6 +116,7 @@ internal fun TapeTakeover(
       }
     }
   val currentOnSkip by rememberUpdatedState(onSkip)
+  val currentStage by rememberUpdatedState(stage)
   val colors = Ground.Takeover.colors
   val seated by remember(stage) { derivedStateOf { choreography.cassette(stage, progress()).seated } }
 
@@ -120,8 +125,8 @@ internal fun TapeTakeover(
       modifier
         .fillMaxSize()
         .onGloballyPositioned { frame.value = OverlayFrame(it.size.toSize(), it.positionInRoot()) }
-        .pointerInput(stage) {
-          detectTapGestures { if (stage != TakeoverStage.Converting) currentOnSkip() }
+        .pointerInput(Unit) {
+          detectTapGestures { if (currentStage != TakeoverStage.Converting) currentOnSkip() }
         },
   ) {
     if (stage.forward == TakeoverStage.Seating && (stage.reversed || !afterConversion)) {
@@ -307,4 +312,47 @@ private fun TakeoverDecor(
       drawStars(current, stage, progress(), fills, colors.outline, width)
     },
   )
+}
+
+private class PreviewTakeover(
+  val stage: TakeoverStage,
+  val progress: Float,
+  val afterConversion: Boolean = true,
+  val reducedMotion: Boolean = false,
+)
+
+private class TakeoverProvider : PreviewParameterProvider<PreviewTakeover> {
+  override val values =
+    sequenceOf(
+      PreviewTakeover(TakeoverStage.Converting, progress = 0.2f),
+      PreviewTakeover(TakeoverStage.Converting, progress = 1f),
+      PreviewTakeover(TakeoverStage.Seating, progress = 0.3f),
+      PreviewTakeover(TakeoverStage.Seating, progress = 0.8f),
+      PreviewTakeover(TakeoverStage.Seating, progress = 0.5f, afterConversion = false),
+      PreviewTakeover(TakeoverStage.Threading, progress = 0.5f),
+      PreviewTakeover(TakeoverStage.Unthreading, progress = 0.5f),
+      PreviewTakeover(TakeoverStage.Unseating, progress = 0.5f),
+      PreviewTakeover(TakeoverStage.Seating, progress = 0.5f, reducedMotion = true),
+    )
+}
+
+@Preview(widthDp = 360, heightDp = 720)
+@Composable
+private fun TapeTakeoverPreview(
+  @PreviewParameter(TakeoverProvider::class) takeover: PreviewTakeover,
+) {
+  Theme {
+    TapeTakeover(
+      stage = takeover.stage,
+      progress = { takeover.progress },
+      tape = TakeoverTape(label = "Summer 1994", sleeveColor = SleeveColor.Teal),
+      origin = null,
+      deckBounds = { null },
+      reducedMotion = takeover.reducedMotion,
+      onSkip = {},
+      afterConversion = takeover.afterConversion,
+      deckStatus = takeover.stage.readout?.let { stringResource(it) },
+      deckKeys = DeckKeys(onCommand = {}, onEject = {}, enabled = false),
+    )
+  }
 }

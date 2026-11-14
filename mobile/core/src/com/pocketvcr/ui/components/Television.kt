@@ -1,6 +1,7 @@
 package com.pocketvcr.ui.components
 
-import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -39,13 +39,18 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.hardware_brand
 import com.pocketvcr.ui.kit.Text
 import com.pocketvcr.ui.locals.LocalMotionFrozen
+import com.pocketvcr.ui.locals.LocalReducedMotion
 import com.pocketvcr.ui.theme.Motion
 import com.pocketvcr.ui.theme.Theme
 import com.pocketvcr.ui.theme.offsetShadow
@@ -154,17 +159,14 @@ private fun Screen(
   overlay: @Composable BoxScope.() -> Unit,
   picture: @Composable BoxScope.() -> Unit,
 ) {
-  val frozen = LocalMotionFrozen.current
-  val power = remember { Animatable(if (on) 1f else 0f) }
-  LaunchedEffect(on, frozen) {
-    val target = if (on) 1f else 0f
-    if (frozen) {
-      power.snapTo(target)
-    } else {
-      power.animateTo(target, tween(Motion.Slow, easing = Motion.EaseOut))
-    }
-  }
-  val lit by remember { derivedStateOf { power.value > 0f } }
+  val still = LocalMotionFrozen.current || LocalReducedMotion.current
+  val power =
+    animateFloatAsState(
+      targetValue = if (on) 1f else 0f,
+      animationSpec = if (still) snap() else tween(Motion.Slow, easing = Motion.EaseOut),
+      label = "TubePower",
+    )
+  val lit by remember(power) { derivedStateOf { power.value > 0f } }
   val shape = Theme.shapes.screen
   val lineHeight = Theme.borders.thin
 
@@ -322,5 +324,39 @@ private fun Chin(on: Boolean) {
           shape = Theme.shapes.circle,
         ),
     )
+  }
+}
+
+private class TelevisionPowerProvider : PreviewParameterProvider<Boolean> {
+  override val values = sequenceOf(true, false)
+}
+
+@Preview
+@Composable
+private fun TelevisionPreview(
+  @PreviewParameter(TelevisionPowerProvider::class) on: Boolean,
+) {
+  Theme {
+    Television(
+      modifier = Modifier.background(Theme.colors.ground).padding(Theme.spacing.md),
+      on = on,
+    ) {
+      BlueScreen(Modifier.matchParentSize())
+    }
+  }
+}
+
+@Preview(widthDp = 640)
+@Composable
+private fun TelevisionLandscapePreview(
+  @PreviewParameter(TelevisionPowerProvider::class) on: Boolean,
+) {
+  Theme {
+    Television(
+      modifier = Modifier.background(Theme.colors.ground).padding(Theme.spacing.md).height(320.dp),
+      on = on,
+    ) {
+      BlueScreen(Modifier.matchParentSize())
+    }
   }
 }

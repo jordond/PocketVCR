@@ -3,8 +3,10 @@ package com.pocketvcr.ui.kit
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -16,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.tooling.preview.Preview
 import com.composeunstyled.DragIndication
 import com.composeunstyled.Scrim
 import com.composeunstyled.Sheet
@@ -91,6 +94,20 @@ fun Sheet(
           )
           content()
         }
+      }
+    }
+  }
+}
+
+/** The sheet slides up from hidden, so a still preview shows it only once the preview is run. */
+@Preview
+@Composable
+private fun SheetPreview() {
+  Theme {
+    Box(Modifier.fillMaxSize().background(Theme.colors.ground)) {
+      Sheet(visible = true, onDismiss = {}) {
+        Text("Picture", style = Theme.typography.title)
+        Text("Tracking and wear are set here.", style = Theme.typography.bodyLarge)
       }
     }
   }

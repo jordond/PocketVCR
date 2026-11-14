@@ -5,7 +5,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.pocketvcr.core.domain.tape.Sleeve
 import com.pocketvcr.core.domain.tape.Tape
+import com.pocketvcr.core.domain.tape.TapeId
+import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.feature.library.ui.ShelfAction
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.shelf_missing_body
@@ -17,9 +23,12 @@ import com.pocketvcr.resources.shelf_missing_title
 import com.pocketvcr.ui.kit.Button
 import com.pocketvcr.ui.kit.ButtonVariant
 import com.pocketvcr.ui.kit.Dialog
+import com.pocketvcr.ui.theme.Theme
 import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberRelay
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 
 /** [outside] is a video that is not among the photos the app may see, so photos can be chosen. */
 @Composable
@@ -57,6 +66,33 @@ internal fun MissingDialog(
     Button(
       text = Res.string.shelf_missing_remove,
       onClick = { shown?.let { dispatcher(ShelfAction.Remove(it.id)) } },
+    )
+  }
+}
+
+/** Whether the missing video is outside the photos the app may see. */
+private class MissingOutsideProvider : PreviewParameterProvider<Boolean> {
+  override val values = sequenceOf(false, true)
+}
+
+@Preview
+@Composable
+private fun MissingDialogPreview(
+  @PreviewParameter(MissingOutsideProvider::class) outside: Boolean,
+) {
+  Theme {
+    MissingDialog(
+      tape =
+        Tape(
+          id = TapeId("tape"),
+          name = "Beach day",
+          video = VideoRef.Asset("asset"),
+          duration = 12.minutes,
+          addedAt = Instant.parse("2026-11-13T16:05:00Z"),
+          sleeve = Sleeve.Magenta,
+        ),
+      outside = outside,
+      dispatcher = {},
     )
   }
 }

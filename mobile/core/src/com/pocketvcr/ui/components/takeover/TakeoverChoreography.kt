@@ -41,7 +41,9 @@ private const val SettleEnd = 0.9f
 private const val SettleDip = 0.015f
 private const val HoverScale = 0.9f / 0.802f
 private const val EngageEnd = 0.95f
-private const val LidStart = 0.85f
+
+/** The lid starts to shut once the cassette lies in the well ([SettleEnd]), so it never shuts under a cassette still drawn over it. */
+private const val LidStart = 0.9f
 private const val TapeInStart = 0.8f
 private const val StarShrinkEnd = 0.1f
 private const val ReducedSeatingFade = 0.5f
@@ -51,10 +53,12 @@ private const val ReducedLidStart = 0.6f
 
 /**
  * Step 3 is drawn at half speed until the loading bar starts: the first 45 percent of its motion
- * takes 1350 ms and the rest 825 ms.
+ * takes 1350 ms and the rest 825 ms. The speed rises over the [ThreadingBlend] of the step's
+ * time that follows that point, so what is moving then does not jerk.
  */
 private const val ThreadingSlowTime = 1350f / 2175f
 private const val ThreadingSlowMotion = 0.45f
+private const val ThreadingBlend = 0.12f
 private const val ThreadingFade = 0.15f
 private const val TelevisionDropEnd = 0.4f
 private const val LoadingBarStart = 0.45f
@@ -425,9 +429,21 @@ private fun TakeoverStage.forwardProgress(progress: Float): Float {
   return if (forward == TakeoverStage.Threading) threadingMotion(time) else time
 }
 
-private fun threadingMotion(time: Float): Float =
-  if (time <= ThreadingSlowTime) {
-    time / ThreadingSlowTime * ThreadingSlowMotion
-  } else {
-    ThreadingSlowMotion + (time - ThreadingSlowTime) / (1f - ThreadingSlowTime) * (1f - ThreadingSlowMotion)
+private fun threadingMotion(time: Float): Float {
+  val slow = ThreadingSlowMotion / ThreadingSlowTime
+  // The speed after the blend, which is what brings the motion to 1 at the end of the step.
+  val fast = (1f - ThreadingSlowMotion - slow * ThreadingBlend / 2f) / (1f - ThreadingSlowTime - ThreadingBlend / 2f)
+  val blendEnd = ThreadingSlowTime + ThreadingBlend
+  return when {
+    time <= ThreadingSlowTime -> {
+      time * slow
+    }
+    time >= blendEnd -> {
+      1f - (1f - time) * fast
+    }
+    else -> {
+      val into = time - ThreadingSlowTime
+      ThreadingSlowMotion + into * slow + (fast - slow) * into * into / (2f * ThreadingBlend)
+    }
   }
+}

@@ -1,8 +1,10 @@
 package com.pocketvcr.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -19,6 +21,9 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.LayoutDirection
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.action_fast_forward
@@ -212,3 +217,40 @@ private val TransportButton.fill: Color
       TransportButton.Rewind, TransportButton.FastForward -> Theme.colors.secondary
       TransportButton.PlayPause -> Theme.colors.highlight
     }
+
+private class PreviewTransport(
+  val active: TransportButton? = null,
+  val pending: TransportButton? = null,
+  val playing: Boolean = false,
+  val enabled: Boolean = true,
+)
+
+private class TransportProvider : PreviewParameterProvider<PreviewTransport> {
+  override val values =
+    sequenceOf(
+      PreviewTransport(),
+      PreviewTransport(active = TransportButton.PlayPause, playing = true),
+      PreviewTransport(active = TransportButton.PlayPause),
+      PreviewTransport(active = TransportButton.Rewind),
+      PreviewTransport(active = TransportButton.PlayPause, pending = TransportButton.FastForward, playing = true),
+      PreviewTransport(enabled = false),
+    )
+}
+
+@Preview
+@Composable
+private fun TransportBarPreview(
+  @PreviewParameter(TransportProvider::class) transport: PreviewTransport,
+) {
+  Theme {
+    Box(Modifier.background(Theme.colors.ground).padding(Theme.spacing.md)) {
+      TransportBar(
+        onCommand = {},
+        active = transport.active,
+        pending = transport.pending,
+        playing = transport.playing,
+        enabled = transport.enabled,
+      )
+    }
+  }
+}

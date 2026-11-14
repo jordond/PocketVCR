@@ -1,8 +1,11 @@
 package com.pocketvcr.feature.intro.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
@@ -14,6 +17,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.pocketvcr.ui.theme.Theme
 
 internal const val SceneAspectRatio = 4f / 3f
@@ -106,3 +111,13 @@ private fun playTriangle(
     lineTo(left, centre.y + half)
     close()
   }
+
+@Preview
+@Composable
+private fun HomeVideoScenePreview() {
+  Theme {
+    Box(Modifier.background(Theme.colors.ground).padding(Theme.spacing.md)) {
+      HomeVideoScene(Modifier.width(240.dp))
+    }
+  }
+}

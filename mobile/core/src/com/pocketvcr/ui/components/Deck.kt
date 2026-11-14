@@ -47,6 +47,9 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -526,4 +529,84 @@ private fun Readout(readout: String) {
     textAlign = TextAlign.Center,
     maxLines = 1,
   )
+}
+
+private class PreviewDeck(
+  val readout: String,
+  val tape: DeckTape? = null,
+  val status: String? = null,
+  val keys: DeckKeys? = null,
+)
+
+private fun previewDeckTape() = DeckTape(label = "Summer 1994", sleeveColor = SleeveColor.Teal, played = { 0.4f })
+
+private fun previewDeckKeys(
+  active: TransportButton? = null,
+  pending: TransportButton? = null,
+  playing: Boolean = false,
+  enabled: Boolean = true,
+) = DeckKeys(
+  onCommand = {},
+  onEject = {},
+  active = active,
+  pending = pending,
+  playing = playing,
+  enabled = enabled,
+)
+
+private class DeckProvider : PreviewParameterProvider<PreviewDeck> {
+  override val values =
+    sequenceOf(
+      PreviewDeck(readout = "-:--:--"),
+      PreviewDeck(readout = "0:00:00", tape = previewDeckTape()),
+      PreviewDeck(readout = "-:--:--", status = "NO TAPE", keys = previewDeckKeys(enabled = false)),
+      PreviewDeck(
+        readout = "0:12:34",
+        tape = previewDeckTape(),
+        status = "PLAY SP",
+        keys = previewDeckKeys(active = TransportButton.PlayPause, playing = true),
+      ),
+      PreviewDeck(
+        readout = "0:12:34",
+        tape = previewDeckTape(),
+        status = "PAUSE SP",
+        keys = previewDeckKeys(active = TransportButton.PlayPause),
+      ),
+      PreviewDeck(
+        readout = "0:08:10",
+        tape = previewDeckTape(),
+        status = "REW",
+        keys = previewDeckKeys(active = TransportButton.Rewind),
+      ),
+      PreviewDeck(
+        readout = "0:12:34",
+        tape = previewDeckTape(),
+        status = "PLAY SP",
+        keys =
+          previewDeckKeys(
+            active = TransportButton.PlayPause,
+            pending = TransportButton.FastForward,
+            playing = true,
+          ),
+      ),
+    )
+}
+
+@Preview
+@Composable
+private fun DeckPreview(
+  @PreviewParameter(DeckProvider::class) deck: PreviewDeck,
+) {
+  Theme {
+    Box(Modifier.background(Theme.colors.ground).padding(Theme.spacing.md)) {
+      Deck(
+        readout = deck.readout,
+        tape = deck.tape,
+        lid = { if (deck.tape == null) 0f else 1f },
+        elevation = Theme.elevation.sm,
+        status = deck.status,
+        keys = deck.keys,
+      )
+    }
+  }
 }

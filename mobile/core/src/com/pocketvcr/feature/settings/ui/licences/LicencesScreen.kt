@@ -13,10 +13,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.pocketvcr.core.domain.licences.Licence
+import com.pocketvcr.core.domain.licences.LicenceId
 import com.pocketvcr.feature.settings.ui.licences.components.LicenceRow
 import com.pocketvcr.feature.settings.ui.licences.components.LicenceTextView
 import com.pocketvcr.feature.settings.ui.licences.components.LicenceUnreadable
@@ -131,5 +135,60 @@ private fun LicenceList(
         LicenceRow(licence, onClick = { dispatcher(LicencesAction.Open(licence.id)) })
       }
     }
+  }
+}
+
+private class PreviewLicences(
+  val loading: Boolean = false,
+  val licences: List<Licence> = emptyList(),
+  val open: LicencesModel.OpenLicence? = null,
+)
+
+private val PreviewLicenceList =
+  listOf(
+    Licence(LicenceId("compose"), "Compose Multiplatform", "Apache License 2.0"),
+    Licence(LicenceId("filmstrip"), "filmstrip", "Apache License 2.0"),
+    Licence(LicenceId("font"), "Space Grotesk", "SIL Open Font License 1.1"),
+  )
+
+private class LicencesProvider : PreviewParameterProvider<PreviewLicences> {
+  override val values =
+    sequenceOf(
+      PreviewLicences(licences = PreviewLicenceList),
+      PreviewLicences(loading = true),
+      PreviewLicences(),
+      PreviewLicences(
+        licences = PreviewLicenceList,
+        open =
+          LicencesModel.OpenLicence.Text(
+            name = "Compose Multiplatform",
+            licenceName = "Apache License 2.0",
+            paragraphs =
+              listOf(
+                "Apache License\nVersion 2.0, January 2004",
+                "Licensed under the Apache License, Version 2.0 (the \"License\"); you may not use this file " +
+                  "except in compliance with the License.",
+              ),
+          ),
+      ),
+      PreviewLicences(
+        licences = PreviewLicenceList,
+        open = LicencesModel.OpenLicence.Unreadable(name = "Space Grotesk", licenceName = "SIL Open Font License 1.1"),
+      ),
+    )
+}
+
+@Preview
+@Composable
+private fun LicencesScreenPreview(
+  @PreviewParameter(LicencesProvider::class) preview: PreviewLicences,
+) {
+  Theme {
+    LicencesScreen(
+      loading = preview.loading,
+      licences = preview.licences,
+      open = preview.open,
+      dispatcher = {},
+    )
   }
 }

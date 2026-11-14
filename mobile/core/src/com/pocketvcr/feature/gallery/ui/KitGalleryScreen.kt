@@ -13,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.action_add
 import com.pocketvcr.resources.action_eject
@@ -293,5 +294,13 @@ private fun TagSamples() {
       )
       Tag(Res.string.gallery_tag_missing, color = Theme.colors.secondary)
     }
+  }
+}
+
+@Preview(heightDp = 2400)
+@Composable
+private fun KitGalleryScreenPreview() {
+  Theme {
+    KitGalleryScreen(onClose = {})
   }
 }
