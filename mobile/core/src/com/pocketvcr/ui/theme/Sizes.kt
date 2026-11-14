@@ -53,6 +53,7 @@ data class Sizes(
   val shelfFourColumns: Dp = 840.dp,
   val gridFourColumns: Dp = 600.dp,
   val gridSixColumns: Dp = 840.dp,
+  val gridTagOverhang: Dp = 6.dp,
 )
 
 internal val DefaultSizes = Sizes()

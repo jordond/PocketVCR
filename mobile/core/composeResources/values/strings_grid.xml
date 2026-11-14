@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="grid_title">Pick a video</string>
+    <string name="grid_tagline">We'll turn it into a VHS tape.</string>
     <string name="grid_browse">Browse</string>
     <string name="grid_shared_note">Showing the videos you have shared</string>
     <string name="grid_choose_more">Choose more</string>

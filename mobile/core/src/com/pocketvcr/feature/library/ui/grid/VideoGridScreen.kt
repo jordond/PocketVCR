@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -54,6 +55,7 @@ import com.pocketvcr.resources.grid_opening
 import com.pocketvcr.resources.grid_refused_body
 import com.pocketvcr.resources.grid_refused_title
 import com.pocketvcr.resources.grid_shared_note
+import com.pocketvcr.resources.grid_tagline
 import com.pocketvcr.resources.grid_title
 import com.pocketvcr.resources.shelf_unreadable
 import com.pocketvcr.ui.icons.Icons
@@ -177,7 +179,7 @@ internal fun VideoGridScreen(
 ) {
   Ground(Ground.Paper, modifier = modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-      Header(dispatcher)
+      Header(tagline = content == VideoGridContent.Videos, dispatcher = dispatcher)
       if (sharedRow) SharedRow(dispatcher)
       Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
         when (content) {
@@ -209,24 +211,35 @@ internal fun VideoGridScreen(
 }
 
 @Composable
-private fun Header(dispatcher: Dispatcher<VideoGridAction>) {
-  Row(
+private fun Header(
+  tagline: Boolean,
+  dispatcher: Dispatcher<VideoGridAction>,
+) {
+  Column(
     modifier = Modifier.fillMaxWidth().padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.md),
-    horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
-    verticalAlignment = Alignment.CenterVertically,
+    verticalArrangement = Arrangement.spacedBy(Theme.spacing.md),
   ) {
-    IconButton(
-      icon = Icons.Back,
-      contentDescription = stringResource(Res.string.action_back),
-      onClick = dispatcher.rememberRelay(VideoGridAction.Back),
-    )
-    Text(Res.string.grid_title, modifier = Modifier.weight(1f), style = Theme.typography.title)
-    Button(
-      text = Res.string.grid_browse,
-      onClick = dispatcher.rememberRelay(VideoGridAction.Browse),
-      variant = ButtonVariant.Outline,
-      size = ButtonSize.Small,
-    )
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+      IconButton(
+        icon = Icons.Back,
+        contentDescription = stringResource(Res.string.action_back),
+        onClick = dispatcher.rememberRelay(VideoGridAction.Back),
+      )
+      Spacer(Modifier.weight(1f))
+      Button(
+        text = Res.string.grid_browse,
+        onClick = dispatcher.rememberRelay(VideoGridAction.Browse),
+        variant = ButtonVariant.Outline,
+        size = ButtonSize.Small,
+      )
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs)) {
+      Text(Res.string.grid_title, style = Theme.typography.screenTitle)
+      // It reads wrongly above "No videos here" and "Photos access is off".
+      if (tagline) {
+        Text(Res.string.grid_tagline, color = Theme.colors.contentMuted, style = Theme.typography.body)
+      }
+    }
   }
 }
 
@@ -307,7 +320,7 @@ private fun VideoGrid(
 ) {
   val state = rememberLazyGridState()
   val side = Theme.spacing.screenSide
-  val gap = Theme.spacing.xxs
+  val gap = Theme.spacing.md
   val density = LocalDensity.current
 
   LaunchedEffect(state, sections) {

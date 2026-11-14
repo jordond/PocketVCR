@@ -5,8 +5,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -50,6 +52,7 @@ import com.pocketvcr.ui.kit.OutlineOverlay
 import com.pocketvcr.ui.kit.Tag
 import com.pocketvcr.ui.theme.SleeveColor
 import com.pocketvcr.ui.theme.Theme
+import com.pocketvcr.ui.theme.offsetShadow
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
@@ -91,52 +94,71 @@ internal fun VideoCell(
       length,
       shot,
     ).joinToString(stringResource(Res.string.grid_description_separator))
+  // The shadow and the On shelf tag draw outside the picture's clip, so the clip is on an inner box.
   Box(
     modifier =
       modifier
         .aspectRatio(1f)
-        .clip(shape)
-        .background(Theme.colors.surface)
-        .onPlaced { place.coordinates = it }
+        // A flat empty cell reads as "the picture has gone".
+        .offsetShadow(if (away) Theme.elevation.none else Theme.elevation.sm, shape, Theme.colors.shadow)
         .clickable(role = Role.Button) { onClick(place.bounds()?.let { CellOrigin(it, print) }) }
         .semantics(mergeDescendants = true) { contentDescription = description },
   ) {
-    if (away) {
-      OutlineOverlay(shape, width = Theme.borders.thin)
-      return@Box
+    // Placed here and not on the outer box, so the taping lifts the picture's own rectangle.
+    Box(
+      Modifier
+        .fillMaxSize()
+        .clip(shape)
+        .background(Theme.colors.surface)
+        .onPlaced { place.coordinates = it },
+    ) {
+      if (!away) CellPicture(picture, cloud, length)
+      OutlineOverlay(shape)
     }
-    picture?.let {
-      Image(bitmap = it, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-    }
-    if (onShelf) {
+    if (onShelf && !away) {
+      val overhang = Theme.sizes.gridTagOverhang
       Tag(
         Res.string.grid_on_shelf,
-        Modifier.align(Alignment.TopStart).padding(Theme.spacing.xxs).clearAndSetSemantics { },
+        Modifier.align(Alignment.TopStart).offset(x = -overhang, y = overhang).clearAndSetSemantics { },
+        tiltDegrees = OnShelfTilt,
       )
     }
-    if (cloud) {
-      val chip = Theme.shapes.xs
-      Box(
-        modifier =
-          Modifier
-            .align(Alignment.TopEnd)
-            .padding(Theme.spacing.xxs)
-            .background(Theme.colors.surface, chip)
-            .border(Theme.borders.thin, Theme.colors.outline, chip)
-            .padding(Theme.spacing.xxs)
-            .clearAndSetSemantics { },
-      ) {
-        Icon(Icons.Cloud, size = Theme.sizes.iconSmall)
-      }
-    }
-    Tag(
-      text = length,
-      modifier = Modifier.align(Alignment.BottomEnd).padding(Theme.spacing.xxs).clearAndSetSemantics { },
-      color = Theme.colors.surface,
-    )
-    OutlineOverlay(shape, width = Theme.borders.thin)
   }
 }
+
+@Composable
+private fun BoxScope.CellPicture(
+  picture: ImageBitmap?,
+  cloud: Boolean,
+  length: String,
+) {
+  picture?.let {
+    Image(bitmap = it, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+  }
+  if (cloud) {
+    val chip = Theme.shapes.xs
+    Box(
+      modifier =
+        Modifier
+          .align(Alignment.TopEnd)
+          .padding(Theme.spacing.xxs)
+          .background(Theme.colors.surface, chip)
+          .border(Theme.borders.thin, Theme.colors.outline, chip)
+          .padding(Theme.spacing.xxs)
+          .clearAndSetSemantics { },
+    ) {
+      Icon(Icons.Cloud, size = Theme.sizes.iconSmall)
+    }
+  }
+  Tag(
+    text = length,
+    modifier = Modifier.align(Alignment.BottomEnd).padding(Theme.spacing.xxs).clearAndSetSemantics { },
+    color = Theme.colors.surface,
+    style = Theme.typography.caption,
+  )
+}
+
+private const val OnShelfTilt = -5f
 
 /** Where a cell is laid out. Its bounds are worked out when it is tapped, so scrolling costs a cell nothing. */
 private class CellPlace {

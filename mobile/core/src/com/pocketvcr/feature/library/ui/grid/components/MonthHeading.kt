@@ -1,10 +1,14 @@
 package com.pocketvcr.feature.library.ui.grid.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.pocketvcr.resources.Res
@@ -27,22 +31,30 @@ import kotlinx.datetime.Month
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** "August 2024" */
+/** "August 2024", then a rule to the end of the row. */
 @Composable
 internal fun MonthHeading(
   month: Month,
   year: Int,
   modifier: Modifier = Modifier,
 ) {
-  Text(
-    text = stringResource(Res.string.grid_month, stringResource(month.label), year),
+  // The background covers the rows that pass under the copy stuck over the grid's top edge.
+  Row(
     modifier =
       modifier
         .fillMaxWidth()
         .background(Theme.colors.ground)
-        .padding(vertical = Theme.spacing.xs),
-    style = Theme.typography.label,
-  )
+        .padding(vertical = Theme.spacing.sm),
+    horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Text(
+      text = stringResource(Res.string.grid_month, stringResource(month.label), year),
+      color = Theme.colors.primaryText,
+      style = Theme.typography.cardTitle,
+    )
+    Box(Modifier.weight(1f).height(Theme.borders.thin).background(Theme.colors.outline))
+  }
 }
 
 private val Month.label: StringResource
