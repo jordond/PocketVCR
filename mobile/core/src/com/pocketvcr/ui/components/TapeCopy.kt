@@ -36,6 +36,8 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
+private const val CounterFieldWidth = 2
+
 /** "Aug 14, 2024" */
 @Composable
 internal fun TapeDate.date(): String = stringResource(Res.string.tape_date, stringResource(month.short), day, year)
@@ -44,6 +46,14 @@ internal fun TapeDate.date(): String = stringResource(Res.string.tape_date, stri
 @Composable
 internal fun TapeDate.moment(): String =
   stringResource(Res.string.tape_moment, stringResource(weekday.label), stringResource(partOfDay.label))
+
+/** The tape counter as a VCR shows it, for example 0:01:24. It is the same in every language. */
+internal fun Duration.toCounter(): String =
+  toComponents { hours, minutes, seconds, _ ->
+    val mm = minutes.toString().padStart(CounterFieldWidth, '0')
+    val ss = seconds.toString().padStart(CounterFieldWidth, '0')
+    "$hours:$mm:$ss"
+  }
 
 /** Whole minutes, or seconds for a tape shorter than one. */
 @Composable

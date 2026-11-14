@@ -120,8 +120,7 @@ data class DeckKeys(
 /**
  * The front panel of the VCR: a well under a smoked glass lid, in which the loaded cassette
  * lies face up with its reels turning, and under it one row with the display and, with [keys], the
- * deck's own working keys. Without them nothing on it can be pressed, which is how the intro
- * draws it.
+ * deck's own working keys. Without them nothing on it can be pressed.
  *
  * [tape] is the cassette in the well. [lid] is how far the lid has swung shut from its rear edge,
  * from 0 (open) to 1 (shut), and is read while drawing so the insert sequence can animate it

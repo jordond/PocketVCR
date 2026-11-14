@@ -26,9 +26,7 @@ import com.pocketvcr.ui.components.TransportButton
 import org.jetbrains.compose.resources.StringResource
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import kotlin.time.Duration
 
-private const val CounterFieldWidth = 2
 private const val TrackingPlaces = 9
 private const val TrackingMarker = '|'
 private const val TrackingPlace = '.'
@@ -106,11 +104,3 @@ internal fun trackingGraph(tracking: Float): String {
   val scale = CharArray(TrackingPlaces) { if (it == marker) TrackingMarker else TrackingPlace }.concatToString()
   return "- $scale +"
 }
-
-/** The tape counter as a VCR shows it, for example 0:01:24. It is the same in every language. */
-internal fun Duration.toCounter(): String =
-  toComponents { hours, minutes, seconds, _ ->
-    val mm = minutes.toString().padStart(CounterFieldWidth, '0')
-    val ss = seconds.toString().padStart(CounterFieldWidth, '0')
-    "$hours:$mm:$ss"
-  }

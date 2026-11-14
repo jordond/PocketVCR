@@ -1,5 +1,7 @@
 package com.pocketvcr.feature.intro.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -7,15 +9,17 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -23,8 +27,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -34,22 +45,27 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.pocketvcr.feature.intro.ui.components.IntroCardBody
+import com.pocketvcr.feature.intro.ui.components.IntroLook
+import com.pocketvcr.feature.intro.ui.components.IntroStage
+import com.pocketvcr.feature.intro.ui.components.IntroTicker
 import com.pocketvcr.feature.intro.ui.components.PageDots
-import com.pocketvcr.feature.intro.ui.components.PickVideoIllustration
-import com.pocketvcr.feature.intro.ui.components.PopItInIllustration
-import com.pocketvcr.feature.intro.ui.components.TakeItHomeIllustration
+import com.pocketvcr.feature.intro.ui.components.look
+import com.pocketvcr.feature.intro.ui.components.rememberArrival
 import com.pocketvcr.feature.intro.ui.components.rememberSkipMotion
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.intro_skip
+import com.pocketvcr.resources.intro_step
 import com.pocketvcr.resources.intro_step_description
 import com.pocketvcr.ui.kit.Button
 import com.pocketvcr.ui.kit.ButtonSize
 import com.pocketvcr.ui.kit.ButtonVariant
 import com.pocketvcr.ui.kit.Ground
+import com.pocketvcr.ui.kit.Tag
 import com.pocketvcr.ui.kit.Text
 import com.pocketvcr.ui.locals.LocalAppNavigator
 import com.pocketvcr.ui.locals.LocalMotionFrozen
 import com.pocketvcr.ui.theme.Ground
+import com.pocketvcr.ui.theme.Motion
 import com.pocketvcr.ui.theme.Theme
 import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberDispatcher
@@ -57,6 +73,9 @@ import dev.stateholder.dispatcher.rememberRelay
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+
+/** How long after the line above it each line of a card's words starts to rise. */
+private const val RiseStagger = 100
 
 @Composable
 internal fun IntroScreen(model: IntroModel = metroViewModel()) {
@@ -112,67 +131,181 @@ private fun IntroPage(
   active: Boolean,
   dispatcher: Dispatcher<IntroAction>,
 ) {
-  IntroGroundBox(card.ground, Modifier.fillMaxSize()) {
-    val magenta = card.ground == IntroGround.Magenta
-    val textColor = if (magenta) Theme.colors.onPrimary else Theme.colors.content
-    val title = stringResource(card.title)
-    val sentence = stringResource(card.sentence)
-    val description =
-      stringResource(Res.string.intro_step_description, page + 1, IntroCard.entries.size, title, sentence)
+  IntroGroundBox(card.ground, Modifier.fillMaxSize().clipToBounds()) {
+    val look = card.look()
+    val side = Modifier.padding(horizontal = Theme.spacing.screenSide)
+    val skip: @Composable () -> Unit = { SkipRow(card, look, dispatcher) }
+    val words: @Composable (Modifier) -> Unit = { IntroWords(card, page, look, active, it) }
+    val dots: @Composable () -> Unit = {
+      PageDots(count = IntroCard.entries.size, selected = page, color = look.text)
+    }
+    val button: @Composable () -> Unit = {
+      Button(
+        text = card.button,
+        onClick = dispatcher.rememberRelay(if (card.canSkip) IntroAction.Next else IntroAction.Finish),
+        variant = look.button,
+        size = ButtonSize.Large,
+        fullWidth = true,
+      )
+    }
 
-    BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
-      val landscape = maxWidth > maxHeight
-      Column(
-        modifier =
-          Modifier
-            .align(Alignment.TopCenter)
-            .fillMaxSize()
-            .padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.md)
-            .widthIn(max = if (landscape) Dp.Unspecified else Theme.sizes.snackbarMaxWidth),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Theme.spacing.md),
-      ) {
+    BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(vertical = Theme.spacing.md)) {
+      if (maxWidth > maxHeight) {
         Row(
-          Modifier.fillMaxWidth().heightIn(min = Theme.sizes.controlSmall),
-          horizontalArrangement = Arrangement.End,
+          modifier = side.fillMaxSize(),
+          horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xl),
         ) {
-          if (card.canSkip) {
-            Button(
-              onClick = dispatcher.rememberRelay(IntroAction.Skip),
-              variant = ButtonVariant.Outline,
-              size = ButtonSize.Small,
+          IntroStage(card, look, active, Modifier.weight(1f).fillMaxHeight())
+          Column(
+            modifier = Modifier.weight(1f).fillMaxHeight(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Theme.spacing.md),
+          ) {
+            skip()
+            Column(
+              modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+              verticalArrangement = Arrangement.Center,
             ) {
-              Text(Res.string.intro_skip, color = textColor, maxLines = 1)
+              words(Modifier)
             }
+            dots()
+            button()
           }
         }
-        IntroCardBody(
-          landscape = landscape,
-          illustration = {
-            when (card) {
-              IntroCard.PickVideo -> PickVideoIllustration(active)
-              IntroCard.PopItIn -> PopItInIllustration(active)
-              IntroCard.TakeItHome -> TakeItHomeIllustration(active)
-            }
-          },
-          words = {
-            Text(title, color = textColor, style = Theme.typography.display, textAlign = TextAlign.Center)
-            Text(sentence, color = textColor, style = Theme.typography.bodyLarge, textAlign = TextAlign.Center)
-          },
-          modifier = Modifier.weight(1f).clearAndSetSemantics { contentDescription = description },
-        )
-        PageDots(count = IntroCard.entries.size, selected = page, color = textColor)
-        Button(
-          text = card.button,
-          onClick = dispatcher.rememberRelay(if (card.canSkip) IntroAction.Next else IntroAction.Finish),
-          variant = if (magenta) ButtonVariant.Highlight else ButtonVariant.Primary,
-          size = ButtonSize.Large,
-          fullWidth = true,
-        )
+      } else {
+        Column(
+          modifier = Modifier.fillMaxSize(),
+          horizontalAlignment = Alignment.CenterHorizontally,
+          verticalArrangement = Arrangement.spacedBy(Theme.spacing.md),
+        ) {
+          Box(side) { skip() }
+          IntroCardBody(
+            illustration = { IntroStage(card, look, active, Modifier.fillMaxSize()) },
+            band = {
+              IntroTicker(stringResource(card.ticker), band = look.tickerBand, color = look.tickerText)
+            },
+            words = { words(side) },
+            modifier = Modifier.weight(1f),
+          )
+          dots()
+          Box(side) { button() }
+        }
       }
     }
   }
 }
+
+@Composable
+private fun SkipRow(
+  card: IntroCard,
+  look: IntroLook,
+  dispatcher: Dispatcher<IntroAction>,
+) {
+  Row(
+    Modifier.fillMaxWidth().heightIn(min = Theme.sizes.controlSmall),
+    horizontalArrangement = Arrangement.End,
+  ) {
+    if (card.canSkip) {
+      Button(
+        onClick = dispatcher.rememberRelay(IntroAction.Skip),
+        variant = ButtonVariant.Outline,
+        size = ButtonSize.Small,
+      ) {
+        Text(Res.string.intro_skip, color = look.text, maxLines = 1)
+      }
+    }
+  }
+}
+
+/** The step, the title and the sentence, which rise into place one after another when the card arrives. */
+@Composable
+private fun IntroWords(
+  card: IntroCard,
+  page: Int,
+  look: IntroLook,
+  active: Boolean,
+  modifier: Modifier = Modifier,
+) {
+  val steps = IntroCard.entries.size
+  val title = stringResource(card.title)
+  val sentence = stringResource(card.sentence)
+  val description = stringResource(Res.string.intro_step_description, page + 1, steps, title, sentence)
+  val shadowOffset = with(LocalDensity.current) { Theme.borders.regular.toPx() }
+  val titleStyle =
+    Theme.typography.display.copy(
+      shadow = Shadow(look.titleShadow, Offset(shadowOffset, shadowOffset), blurRadius = 0f),
+    )
+
+  val rise = Theme.spacing.xl
+
+  Column(
+    modifier = modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description },
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
+  ) {
+    Tag(
+      text = stringResource(Res.string.intro_step, page + 1, steps),
+      modifier = Modifier.rise(rememberRise(active, line = 1), rise),
+      color = look.tag,
+      tiltDegrees = look.tagTilt,
+      outline = Theme.colors.shadow,
+    )
+    BoxWithConstraints(
+      modifier = Modifier.fillMaxWidth().rise(rememberRise(active, line = 2), rise),
+      contentAlignment = Alignment.Center,
+    ) {
+      Text(
+        text = title,
+        color = look.text,
+        style = rememberFittedStyle(title, titleStyle, Theme.typography.title, constraints.maxWidth),
+        textAlign = TextAlign.Center,
+      )
+    }
+    Text(
+      text = sentence,
+      modifier = Modifier.rise(rememberRise(active, line = 3), rise),
+      color = look.text,
+      style = Theme.typography.bodyLarge,
+      textAlign = TextAlign.Center,
+    )
+  }
+}
+
+/**
+ * [style] made smaller where [text] is too wide for [maxWidth] on one line, and no smaller than
+ * [smallest], below which the text wraps.
+ */
+@Composable
+private fun rememberFittedStyle(
+  text: String,
+  style: TextStyle,
+  smallest: TextStyle,
+  maxWidth: Int,
+): TextStyle {
+  val measurer = rememberTextMeasurer()
+  return remember(measurer, text, style, smallest, maxWidth) {
+    val width = measurer.measure(text, style, softWrap = false, maxLines = 1).size.width
+    val least = smallest.fontSize.value / style.fontSize.value
+    val fit = if (width <= 0) 1f else (maxWidth.toFloat() / width).coerceIn(least, 1f)
+    if (fit >= 1f) style else style.copy(fontSize = style.fontSize * fit, lineHeight = style.lineHeight * fit)
+  }
+}
+
+@Composable
+private fun rememberRise(
+  active: Boolean,
+  line: Int,
+): Animatable<Float, *> =
+  rememberArrival(active, tween(Motion.Slow, easing = Motion.EaseOut), delayMillis = line * RiseStagger)
+
+private fun Modifier.rise(
+  arrival: Animatable<Float, *>,
+  distance: Dp,
+): Modifier =
+  graphicsLayer {
+    translationY = (1f - arrival.value) * distance.toPx()
+    alpha = arrival.value
+  }
 
 @Composable
 private fun IntroGroundBox(
@@ -199,8 +332,8 @@ private class IntroCardProvider : PreviewParameterProvider<IntroCard> {
   override val values = IntroCard.entries.asSequence()
 }
 
-/** Motion is frozen so each illustration is drawn as it ends up, and not at the start of its arrival. */
-@Preview
+/** Motion is frozen so each card is drawn as it rests, and not at the start of its arrival. */
+@Preview(widthDp = 390, heightDp = 844)
 @Composable
 private fun IntroScreenPreview(
   @PreviewParameter(IntroCardProvider::class) card: IntroCard,

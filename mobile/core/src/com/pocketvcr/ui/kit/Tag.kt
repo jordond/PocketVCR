@@ -24,6 +24,7 @@ fun Tag(
   contentColor: Color = Theme.colors.contentFor(color),
   tiltDegrees: Float = 0f,
   style: TextStyle = Theme.typography.tag,
+  outline: Color = Theme.colors.outline,
 ) {
   val shape = Theme.shapes.xs
   Box(
@@ -31,7 +32,7 @@ fun Tag(
       modifier
         .rotate(tiltDegrees)
         .background(color, shape)
-        .border(Theme.borders.thin, Theme.colors.outline, shape)
+        .border(Theme.borders.thin, outline, shape)
         .padding(horizontal = Theme.spacing.xs, vertical = Theme.spacing.xxs),
   ) {
     Text(text, color = contentColor, style = style, maxLines = 1)
@@ -46,6 +47,7 @@ fun Tag(
   contentColor: Color = Theme.colors.contentFor(color),
   tiltDegrees: Float = 0f,
   style: TextStyle = Theme.typography.tag,
+  outline: Color = Theme.colors.outline,
 ) = Tag(
   text = stringResource(text),
   modifier = modifier,
@@ -53,6 +55,7 @@ fun Tag(
   contentColor = contentColor,
   tiltDegrees = tiltDegrees,
   style = style,
+  outline = outline,
 )
 
 private class PreviewTag(

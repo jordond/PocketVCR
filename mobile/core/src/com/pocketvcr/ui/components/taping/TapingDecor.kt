@@ -20,6 +20,23 @@ private const val StarPoints = 5
 private const val StarInnerRatio = 0.45f
 private const val QuarterTurn = (PI / 2).toFloat()
 
+internal fun starPath(
+  center: Offset,
+  radius: Float,
+  points: Int = StarPoints,
+  innerRatio: Float = StarInnerRatio,
+): Path =
+  Path().apply {
+    val steps = points * 2
+    for (step in 0 until steps) {
+      val angle = step * PI.toFloat() / points - QuarterTurn
+      val reach = if (step % 2 == 0) radius else radius * innerRatio
+      val point = Offset(center.x + reach * cos(angle), center.y + reach * sin(angle))
+      if (step == 0) moveTo(point.x, point.y) else lineTo(point.x, point.y)
+    }
+    close()
+  }
+
 internal fun DrawScope.drawStar(
   center: Offset,
   radius: Float,
@@ -27,17 +44,7 @@ internal fun DrawScope.drawStar(
   outline: Color,
   outlineWidth: Float,
 ) {
-  val path =
-    Path().apply {
-      val steps = StarPoints * 2
-      for (step in 0 until steps) {
-        val angle = step * PI.toFloat() / StarPoints - QuarterTurn
-        val reach = if (step % 2 == 0) radius else radius * StarInnerRatio
-        val point = Offset(center.x + reach * cos(angle), center.y + reach * sin(angle))
-        if (step == 0) moveTo(point.x, point.y) else lineTo(point.x, point.y)
-      }
-      close()
-    }
+  val path = starPath(center, radius)
   drawPath(path, fill)
   drawPath(path, outline, style = Stroke(outlineWidth))
 }

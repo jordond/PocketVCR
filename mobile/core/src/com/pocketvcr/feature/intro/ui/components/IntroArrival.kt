@@ -4,7 +4,10 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import com.pocketvcr.ui.ktx.rememberLoopPhase
 import com.pocketvcr.ui.locals.LocalMotionFrozen
 import com.pocketvcr.ui.locals.LocalReducedMotion
 import kotlinx.coroutines.delay
@@ -42,3 +45,19 @@ internal fun rememberArrival(
   }
   return arrival
 }
+
+/**
+ * The phase of one of the intro's endless loops, from 0 to 1, on the shared clock. It holds [rest] with reduced motion and while
+ * the clock is frozen, so a still card is drawn the same way every time. Read it in a draw or layer lambda.
+ */
+@Composable
+internal fun rememberIntroLoop(
+  durationMillis: Int,
+  label: String,
+  rest: Float = 0f,
+): State<Float> =
+  if (LocalReducedMotion.current) {
+    remember(rest) { mutableFloatStateOf(rest) }
+  } else {
+    rememberLoopPhase(durationMillis, label, frozenPhase = rest)
+  }

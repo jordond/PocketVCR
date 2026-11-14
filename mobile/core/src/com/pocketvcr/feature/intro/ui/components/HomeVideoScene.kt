@@ -16,6 +16,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -26,12 +27,14 @@ internal const val SceneAspectRatio = 4f / 3f
 private const val SunX = 0.72f
 private const val SunY = 0.3f
 private const val SunRadius = 0.14f
+private const val SunTravel = 0.06f
 private const val BackHillX = 0.2f
 private const val BackHillY = 1.1f
 private const val BackHillRadius = 0.6f
 private const val FrontHillX = 0.85f
 private const val FrontHillY = 1.35f
 private const val FrontHillRadius = 0.75f
+private const val HillTravel = 0.03f
 private const val PlayRadius = 0.2f
 private const val PlayGlyphShare = 0.55f
 private const val PlayGlyphNudge = 0.12f
@@ -46,14 +49,29 @@ private class SceneColors(
   val glyph: Color,
 )
 
+/**
+ * What moves in a [HomeVideoScene] that is playing. [sun] is how far the sun has risen or sunk and
+ * [hills] how far the hills have slid apart, each from -1 to 1, and each is read while drawing.
+ */
+@Immutable
+internal class SceneMotion(
+  val sun: () -> Float = { 0f },
+  val hills: () -> Float = { 0f },
+) {
+  companion object {
+    val Still = SceneMotion()
+  }
+}
+
 /** The home video the intro is about: a sun, two hills and a play glyph, drawn from theme colours. */
 @Composable
 internal fun HomeVideoScene(
   modifier: Modifier = Modifier,
   framed: Boolean = true,
+  shape: Shape = Theme.shapes.sm,
+  motion: SceneMotion = SceneMotion.Still,
 ) {
   val colors = Theme.colors
-  val shape = Theme.shapes.sm
   val scene =
     remember(colors) {
       SceneColors(
@@ -80,15 +98,23 @@ internal fun HomeVideoScene(
             Modifier
           },
         ).clipToBounds()
-        .drawBehind { drawScene(scene) },
+        .drawBehind { drawScene(scene, motion) },
   )
 }
 
-private fun DrawScope.drawScene(colors: SceneColors) {
+private fun DrawScope.drawScene(
+  colors: SceneColors,
+  motion: SceneMotion,
+) {
+  val slide = motion.hills() * HillTravel
   drawRect(colors.sky)
-  drawCircle(colors.sun, radius = size.height * SunRadius, center = at(SunX, SunY))
-  drawCircle(colors.backHill, radius = size.width * BackHillRadius, center = at(BackHillX, BackHillY))
-  drawCircle(colors.frontHill, radius = size.width * FrontHillRadius, center = at(FrontHillX, FrontHillY))
+  drawCircle(
+    color = colors.sun,
+    radius = size.height * SunRadius,
+    center = at(SunX, SunY - motion.sun() * SunTravel),
+  )
+  drawCircle(colors.backHill, radius = size.width * BackHillRadius, center = at(BackHillX - slide, BackHillY))
+  drawCircle(colors.frontHill, radius = size.width * FrontHillRadius, center = at(FrontHillX + slide, FrontHillY))
   val centre = at(0.5f, 0.5f)
   val radius = size.height * PlayRadius
   drawCircle(colors.glyphDisc, radius = radius, center = centre)

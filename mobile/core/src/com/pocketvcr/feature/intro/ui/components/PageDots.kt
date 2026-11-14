@@ -17,6 +17,9 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.pocketvcr.ui.theme.Theme
 
+private const val SelectedWidths = 2.5f
+
+/** One mark for each card: a ring for the others and a filled pill for the card that is showing. */
 @Composable
 internal fun PageDots(
   count: Int,
@@ -24,19 +27,19 @@ internal fun PageDots(
   color: Color,
   modifier: Modifier = Modifier,
 ) {
-  val shape = Theme.shapes.circle
+  val shape = Theme.shapes.pill
+  val dot = Theme.spacing.sm
   Row(
     modifier = modifier.clearAndSetSemantics {},
     horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
     verticalAlignment = Alignment.CenterVertically,
   ) {
     repeat(count) { index ->
-      Box(
-        Modifier
-          .size(Theme.spacing.sm)
-          .border(Theme.borders.thin, color, shape)
-          .background(if (index == selected) color else Color.Transparent, shape),
-      )
+      if (index == selected) {
+        Box(Modifier.size(width = dot * SelectedWidths, height = dot).background(color, shape))
+      } else {
+        Box(Modifier.size(dot).border(Theme.borders.regular, color, shape))
+      }
     }
   }
 }

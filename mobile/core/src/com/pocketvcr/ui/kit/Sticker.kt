@@ -18,11 +18,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.util.lerp
 import com.pocketvcr.ui.locals.LocalMotionFrozen
 import com.pocketvcr.ui.locals.LocalReducedMotion
 import com.pocketvcr.ui.theme.Motion
 import com.pocketvcr.ui.theme.Theme
+import com.pocketvcr.ui.theme.offsetShadow
 
 private const val ArrivalScale = 0.6f
 private const val RestingTiltDegrees = -8f
@@ -41,6 +43,7 @@ fun Sticker(
   contentColor: Color = Theme.colors.contentFor(color),
   tiltDegrees: Float = RestingTiltDegrees,
   size: StickerSize = StickerSize.Regular,
+  elevation: Dp = Theme.elevation.none,
 ) {
   val still = LocalMotionFrozen.current || LocalReducedMotion.current
   val arrival = remember { Animatable(if (still) 1f else 0f) }
@@ -57,7 +60,8 @@ fun Sticker(
           scaleX = scale
           scaleY = scale
           rotationZ = tiltDegrees * arrival.value
-        }.background(color, shape)
+        }.offsetShadow(elevation, shape, Theme.colors.shadow)
+        .background(color, shape)
         .border(
           width = if (small) Theme.borders.thin else Theme.borders.regular,
           color = Theme.colors.outline,
