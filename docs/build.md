@@ -27,7 +27,7 @@ other recipe as documented and unverified until phase 0 of the [roadmap](roadmap
 | `mobile/maestro/` | The Maestro flows that `kit qa` and `kit shots` run. Its `README.md` has the rules for writing a flow. |
 | `mobile/fixtures/` | The `shelf` fixture: six tapes that kit copies into the installed app before a run. Its `README.md` says how to rebuild it. |
 | `brand/studio.json`, `brand/mark.svg` | The store screenshot layout that `kit shots export` renders, and the brand mark. The layout is a draft. The mark is generated. |
-| `brand/app-icons/`, `tools/icons/` | The two masters of the app icons, and the generator and recipes that write every icon file from them: `bun tools/icons/generate.ts`. `brand/README.md` describes them. |
+| `brand/app-icons/`, `.kit/commands/icons.ts` | The two masters and the recipes of the app icons, and the kit command that writes every icon file from them: `kit icons`. `brand/README.md` describes them. |
 | `mobile/fastlane/metadata/`, `mobile/fastlane/screenshots/` | The store listing: text and exported screenshots for the App Store, and both for Google Play under `mobile/fastlane/metadata/android/`. The text is a draft. |
 
 ## Commands

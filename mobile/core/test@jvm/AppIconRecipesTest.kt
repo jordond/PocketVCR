@@ -23,14 +23,14 @@ import kotlin.test.assertEquals
 private const val Rgb = 0xFFFFFF
 
 /**
- * The icon colours exist twice: in `tools/icons/recipes.json` for the generator, and in Kotlin for
+ * The icon colours exist twice: in `brand/app-icons/recipes.json` for the generator, and in Kotlin for
  * the picker's tiles. This holds the picker to what the home screen shows.
  */
 class AppIconRecipesTest {
   private val recipes =
     Json
       .parseToJsonElement(
-        File(repositoryRoot(), "tools/icons/recipes.json").readText(),
+        File(repositoryRoot(), "brand/app-icons/recipes.json").readText(),
       ).jsonObject
   private val defaults = recipes.getValue("defaults").jsonObject
   private val icons = recipes.getValue("icons").jsonArray.map { it.jsonObject }

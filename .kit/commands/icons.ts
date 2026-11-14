@@ -1,5 +1,6 @@
-// Writes every app icon file from the two masters in brand/app-icons and the recipes beside this
-// script. Run it from anywhere: `bun tools/icons/generate.ts`. See brand/README.md.
+// `kit icons` writes every app icon file from the two masters and the recipes in brand/app-icons.
+// See brand/README.md.
+import { defineCommand, ExitCode, KitError } from '@jordond/kit'
 import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -26,8 +27,7 @@ interface Recipes {
   icons: Recipe[]
 }
 
-const ROOT = path.resolve(import.meta.dirname, '../..')
-const MASTERS = path.join(ROOT, 'brand/app-icons')
+const MASTERS = 'brand/app-icons'
 const XCASSETS = 'mobile/ios/src/Assets.xcassets'
 const RES = 'mobile/android/res'
 
@@ -51,7 +51,11 @@ const PNG_STABLE = ['-strip', '-define', 'png:exclude-chunks=date,time'] as cons
 function requireTools(): void {
   const missing = TOOLS.filter((tool) => Bun.which(tool) === null)
   if (missing.length > 0) {
-    throw new Error(`icons needs ${missing.join(', ')} on PATH: brew install librsvg imagemagick webp`)
+    throw new KitError(
+      `kit icons needs ${missing.join(', ')} on PATH`,
+      'brew install librsvg imagemagick webp',
+      ExitCode.precondition,
+    )
   }
 }
 
@@ -165,12 +169,14 @@ ${paths}
 `
 }
 
-async function main(): Promise<void> {
+/** Renders every file and copies it into `root`; with `dryRun` it renders and copies nothing. */
+async function generate(root: string, dryRun: boolean): Promise<{ files: string[]; icons: number }> {
   requireTools()
-  const recipes = JSON.parse(await readFile(path.join(import.meta.dirname, 'recipes.json'), 'utf8')) as Recipes
+  const master = (name: string): Promise<string> => readFile(path.join(root, MASTERS, name), 'utf8')
+  const recipes = JSON.parse(await master('recipes.json')) as Recipes
   const masters: Masters = {
-    colour: parts(await readFile(path.join(MASTERS, 'cassette.svg'), 'utf8')),
-    mono: parts(await readFile(path.join(MASTERS, 'cassette-mono.svg'), 'utf8')),
+    colour: parts(await master('cassette.svg')),
+    mono: parts(await master('cassette-mono.svg')),
   }
   const colours = (variant: Variant): Record<string, string> => ({ ...recipes.defaults, ...variant.colours })
 
@@ -229,15 +235,32 @@ async function main(): Promise<void> {
     if (standard === undefined) throw new Error(`no ${DEFAULT_ID} recipe`)
     await put('brand/mark.svg', svg(style(colours(standard.light)) + masters.colour.defs + masters.colour.art, MARK_VIEWBOX))
 
-    for (const rel of new Set(staged)) {
-      const dst = path.join(ROOT, rel)
-      await mkdir(path.dirname(dst), { recursive: true })
-      await copyFile(path.join(stage, rel), dst)
+    const files = [...new Set(staged)].sort()
+    if (!dryRun) {
+      for (const rel of files) {
+        const dst = path.join(root, rel)
+        await mkdir(path.dirname(dst), { recursive: true })
+        await copyFile(path.join(stage, rel), dst)
+      }
     }
-    console.log(`wrote ${new Set(staged).size} files for ${recipes.icons.length} icons`)
+    return { files, icons: recipes.icons.length }
   } finally {
     await rm(tmp, { recursive: true, force: true })
   }
 }
 
-await main()
+export default defineCommand({
+  description: 'Write every app icon file from the masters and recipes in brand/app-icons',
+  group: 'Develop',
+  examples: 'kit icons\nkit icons --dry-run   # render everything, write nothing',
+  async run(ctx) {
+    if (ctx.root === undefined) throw new KitError('No kit.config.ts found', 'Run `kit icons` inside the repo', ExitCode.config)
+    const { files, icons } = await generate(ctx.root, ctx.flags.dryRun)
+    if (ctx.flags.json) {
+      process.stdout.write(`${JSON.stringify({ icons, files, written: !ctx.flags.dryRun })}\n`)
+      return
+    }
+    const verb = ctx.flags.dryRun ? 'would write' : 'wrote'
+    ctx.log.success(`${verb} ${files.length} files for ${icons} icons`)
+  },
+})

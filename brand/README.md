@@ -15,19 +15,20 @@ file is generated from one master and six recipes, and none is drawn by hand.
   tape's colours so that the file opens in a browser alone. The generator replaces it.
 - `app-icons/cassette-mono.svg` is the silhouette that every icon shares for the iOS tinted icon
   and the Android monochrome layer. It is drawn in `currentColor`, and the generator sets white.
-- `tools/icons/recipes.json` holds the colours. `defaults` are the hardware colours. Each icon
+- `app-icons/recipes.json` holds the colours. `defaults` are the hardware colours. Each icon
   has a `light` and a `dark` variant, each with a `ground` and the colours it changes. A ground
   is one colour, or a list of `[colour, start, end]` bands across the diagonal (Stripes).
 - `mark.svg` is the brand mark: the default icon's cassette alone, in a square. It is generated
   too.
 
 ```sh
-bun tools/icons/generate.ts
+kit icons
 ```
 
-It needs `brew install librsvg imagemagick webp`. Everything is rendered into a temporary folder
-first, so a tool that fails leaves the repository as it was. A run that changes nothing leaves
-no diff.
+The generator is the repo's own kit command, `.kit/commands/icons.ts`. `kit icons --dry-run`
+renders everything and writes nothing. It needs `brew install librsvg imagemagick webp`.
+Everything is rendered into a temporary folder first, so a tool that fails leaves the repository
+as it was. A run that changes nothing leaves no diff.
 
 ### What it writes
 

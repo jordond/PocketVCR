@@ -40,7 +40,7 @@ internal data class GroundBand(
 /**
  * The colours of one icon as the home screen shows it in the light. The icons are the one place a
  * cassette is in print colours. The generator holds the same colours in
- * `tools/icons/recipes.json`, and `AppIconRecipesTest` holds the two together.
+ * `brand/app-icons/recipes.json`, and `AppIconRecipesTest` holds the two together.
  */
 @Immutable
 internal data class AppIconColors(
