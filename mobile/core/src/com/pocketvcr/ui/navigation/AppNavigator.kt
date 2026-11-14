@@ -1,7 +1,6 @@
 package com.pocketvcr.ui.navigation
 
 import androidx.compose.runtime.Stable
-import androidx.compose.ui.geometry.Rect
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
@@ -16,21 +15,22 @@ import com.pocketvcr.feature.library.navigation.ShelfRoute
 import com.pocketvcr.feature.library.navigation.VideoGridRoute
 import com.pocketvcr.feature.settings.navigation.LicencesRoute
 import com.pocketvcr.feature.settings.navigation.SettingsRoute
+import com.pocketvcr.ui.components.SleeveOrigin
 import com.pocketvcr.ui.navigation.PlayerEntry
 
 @Stable
 interface AppNavigator {
   fun back()
 
-  /** [origin] is where the tape's sleeve is on the screen, for the takeover to start from. */
+  /** [origin] is the tape's sleeve as the shelf showed it, for the takeover to pull the tape out of. */
   fun toPlayer(
     tape: TapeId,
     entry: PlayerEntry,
-    origin: Rect? = null,
+    origin: SleeveOrigin? = null,
   )
 
   /** The origin given to [toPlayer], handed over once. It is lost with the process, so a restored player has none. */
-  fun takePlayerOrigin(): Rect?
+  fun takePlayerOrigin(): SleeveOrigin?
 
   fun toVideoGrid()
 
@@ -61,7 +61,7 @@ internal class DefaultAppNavigator(
       }
     }
 
-  private var playerOrigin: Rect? = null
+  private var playerOrigin: SleeveOrigin? = null
 
   /** Never pops the root: the display throws on an empty back stack. */
   override fun back() {
@@ -72,7 +72,7 @@ internal class DefaultAppNavigator(
   override fun toPlayer(
     tape: TapeId,
     entry: PlayerEntry,
-    origin: Rect?,
+    origin: SleeveOrigin?,
   ) {
     if (backStack.lastOrNull() is PlayerRoute) return
     playerOrigin = origin
@@ -80,7 +80,7 @@ internal class DefaultAppNavigator(
     backStack.add(PlayerRoute(tape, entry))
   }
 
-  override fun takePlayerOrigin(): Rect? = playerOrigin.also { playerOrigin = null }
+  override fun takePlayerOrigin(): SleeveOrigin? = playerOrigin.also { playerOrigin = null }
 
   override fun toVideoGrid() = push(VideoGridRoute)
 

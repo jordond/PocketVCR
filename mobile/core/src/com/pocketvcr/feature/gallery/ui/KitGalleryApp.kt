@@ -26,14 +26,26 @@ import com.pocketvcr.resources.gallery_section_sleeves
 import com.pocketvcr.resources.gallery_section_transport_bar
 import com.pocketvcr.resources.gallery_shelf_title
 import com.pocketvcr.resources.gallery_sleeve_actions
+import com.pocketvcr.resources.gallery_sleeve_blank
+import com.pocketvcr.resources.gallery_sleeve_blank_duration
+import com.pocketvcr.resources.gallery_sleeve_blank_second
 import com.pocketvcr.resources.gallery_sleeve_dated_duration
 import com.pocketvcr.resources.gallery_sleeve_dated_second
+import com.pocketvcr.resources.gallery_sleeve_ink
+import com.pocketvcr.resources.gallery_sleeve_ink_duration
+import com.pocketvcr.resources.gallery_sleeve_ink_second
+import com.pocketvcr.resources.gallery_sleeve_long
+import com.pocketvcr.resources.gallery_sleeve_long_duration
+import com.pocketvcr.resources.gallery_sleeve_long_second
 import com.pocketvcr.resources.gallery_sleeve_missing
 import com.pocketvcr.resources.gallery_sleeve_missing_duration
 import com.pocketvcr.resources.gallery_sleeve_missing_second
 import com.pocketvcr.resources.gallery_sleeve_named
 import com.pocketvcr.resources.gallery_sleeve_named_duration
 import com.pocketvcr.resources.gallery_sleeve_named_second
+import com.pocketvcr.resources.gallery_sleeve_new
+import com.pocketvcr.resources.gallery_sleeve_new_duration
+import com.pocketvcr.resources.gallery_sleeve_new_second
 import com.pocketvcr.resources.gallery_sleeve_opened
 import com.pocketvcr.resources.gallery_sleeve_short
 import com.pocketvcr.resources.gallery_sleeve_short_duration
@@ -98,6 +110,7 @@ private data class SampleTape(
   val sleeveColor: SleeveColor,
   val hasPicture: Boolean = true,
   val available: Boolean = true,
+  val new: Boolean = false,
 )
 
 private val SampleTapes =
@@ -119,14 +132,39 @@ private val SampleTapes =
       secondLine = Res.string.gallery_sleeve_short_second,
       duration = Res.string.gallery_sleeve_short_duration,
       sleeveColor = SleeveColor.Yellow,
-      hasPicture = false,
+    ),
+    SampleTape(
+      name = Res.string.gallery_sleeve_ink,
+      secondLine = Res.string.gallery_sleeve_ink_second,
+      duration = Res.string.gallery_sleeve_ink_duration,
+      sleeveColor = SleeveColor.InkSoft,
+    ),
+    SampleTape(
+      name = Res.string.gallery_sleeve_new,
+      secondLine = Res.string.gallery_sleeve_new_second,
+      duration = Res.string.gallery_sleeve_new_duration,
+      sleeveColor = SleeveColor.Teal,
+      new = true,
     ),
     SampleTape(
       name = Res.string.gallery_sleeve_missing,
       secondLine = Res.string.gallery_sleeve_missing_second,
       duration = Res.string.gallery_sleeve_missing_duration,
-      sleeveColor = SleeveColor.InkSoft,
+      sleeveColor = SleeveColor.Magenta,
       available = false,
+    ),
+    SampleTape(
+      name = Res.string.gallery_sleeve_blank,
+      secondLine = Res.string.gallery_sleeve_blank_second,
+      duration = Res.string.gallery_sleeve_blank_duration,
+      sleeveColor = SleeveColor.Magenta,
+      hasPicture = false,
+    ),
+    SampleTape(
+      name = Res.string.gallery_sleeve_long,
+      secondLine = Res.string.gallery_sleeve_long_second,
+      duration = Res.string.gallery_sleeve_long_duration,
+      sleeveColor = SleeveColor.InkSoft,
     ),
   )
 
@@ -147,10 +185,9 @@ private fun SleeveSamples() {
           .padding(top = Theme.spacing.sm, end = Theme.spacing.sm),
       verticalArrangement = Arrangement.spacedBy(Theme.spacing.sleeveGap),
     ) {
-      SampleTapes.chunked(SleeveColumns).forEachIndexed { rowIndex, row ->
+      SampleTapes.chunked(SleeveColumns).forEach { row ->
         Row(horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sleeveGap)) {
-          row.forEachIndexed { columnIndex, tape ->
-            val first = rowIndex == 0 && columnIndex == 0
+          row.forEach { tape ->
             TapeSleeve(
               name = stringResource(tape.name),
               secondLine = stringResource(tape.secondLine),
@@ -159,7 +196,7 @@ private fun SleeveSamples() {
               onClick = { snackbar.show(opened) },
               modifier = Modifier.weight(1f),
               available = tape.available,
-              sticker = sticker.takeIf { first && stickerShown },
+              sticker = sticker.takeIf { tape.new && stickerShown },
               onLongClick = { snackbar.show(actions) },
               onMoreClick = { snackbar.show(actions) },
               thumbnail = if (tape.hasPicture) ({ SamplePicture() }) else null,

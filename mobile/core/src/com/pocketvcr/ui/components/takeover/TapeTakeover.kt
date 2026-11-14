@@ -1,5 +1,6 @@
 package com.pocketvcr.ui.components.takeover
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -21,6 +23,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -33,6 +36,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.toSize
+import androidx.compose.ui.zIndex
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.takeover_headline
 import com.pocketvcr.ui.components.Cassette
@@ -40,10 +44,16 @@ import com.pocketvcr.ui.components.CassetteReels
 import com.pocketvcr.ui.components.Deck
 import com.pocketvcr.ui.components.DeckKeys
 import com.pocketvcr.ui.components.DeckTape
+import com.pocketvcr.ui.components.PrintedSleeve
+import com.pocketvcr.ui.components.SleeveLayout
+import com.pocketvcr.ui.components.SleeveOrigin
+import com.pocketvcr.ui.components.SleevePrint
 import com.pocketvcr.ui.components.deckFixedHeight
 import com.pocketvcr.ui.components.deckWellInset
+import com.pocketvcr.ui.components.rememberSleeveMeasures
 import com.pocketvcr.ui.kit.Text
 import com.pocketvcr.ui.theme.Ground
+import com.pocketvcr.ui.theme.LocalColors
 import com.pocketvcr.ui.theme.SleeveColor
 import com.pocketvcr.ui.theme.Theme
 import com.pocketvcr.ui.theme.colors
@@ -65,11 +75,15 @@ private data class OverlayFrame(
  * when the run ends ([TakeoverStage.following] is null at full progress) or when [onSkip] is called.
  *
  * [progress] runs from 0 to 1 within [stage] and is read only while drawing and laying out.
- * [origin] is the sleeve's bounds on the shelf and [deckBounds] the real deck's bounds, both in
- * root coordinates. [deckBounds] is read only while drawing and laying out, so a deck that moves
- * does not recompose the overlay or its host. Set [afterConversion] to false when the run starts at
- * [TakeoverStage.Seating] for a tape that already exists. Taps call [onSkip] in every stage but
- * [TakeoverStage.Converting]. Give it the size of the screen with a modifier.
+ * [origin] is the sleeve the tape was taken from on the shelf and [deckBounds] the real deck's
+ * bounds, both in root coordinates. [deckBounds] is read only while drawing and laying out, so a
+ * deck that moves does not recompose the overlay or its host. Set [afterConversion] to false when
+ * the run starts at [TakeoverStage.Seating] for a tape that already exists. Taps call [onSkip] in
+ * every stage but [TakeoverStage.Converting]. Give it the size of the screen with a modifier.
+ *
+ * With an [origin] the overlay draws a copy of that sleeve where the shelf had it, and the first
+ * part of Seating pulls the cassette out of it before the sleeve drops away. The eject puts
+ * the cassette back the same way. Reduced motion draws no sleeve.
  *
  * [wound] is how much of the tape is in the cassette while step 1 waits for a copy to be made
  *, from 0 to 1, so the supply reel fills with that wait. Without it the reel winds on over
@@ -85,7 +99,7 @@ internal fun TapeTakeover(
   stage: TakeoverStage,
   progress: () -> Float,
   tape: TakeoverTape,
-  origin: Rect?,
+  origin: SleeveOrigin?,
   deckBounds: () -> Rect?,
   reducedMotion: Boolean,
   onSkip: () -> Unit,
@@ -119,6 +133,7 @@ internal fun TapeTakeover(
   val currentStage by rememberUpdatedState(stage)
   val colors = Ground.Takeover.colors
   val seated by remember(stage) { derivedStateOf { choreography.cassette(stage, progress()).seated } }
+  val sleeveCovers by remember(stage) { derivedStateOf { choreography.sleeve(stage, progress())?.covers } }
 
   Box(
     modifier =
@@ -151,6 +166,9 @@ internal fun TapeTakeover(
     }
     if (afterConversion && (stage == TakeoverStage.Converting || stage == TakeoverStage.Seating)) {
       Headline(stage, progress) { choreography }
+    }
+    sleeveCovers?.let { covers ->
+      if (origin != null) TakeoverSleeve(stage, progress, origin.print, covers) { choreography }
     }
     if (!seated) {
       TakeoverCassette(stage, progress, tape, wound) { choreography }
@@ -249,6 +267,50 @@ private fun TakeoverDeck(
   )
 }
 
+/**
+ * The copy of the sleeve on the shelf. It is in the shelf's colours whatever ground the player is
+ * on, and is over the cassette only while it [covers] part of it.
+ */
+@Composable
+private fun TakeoverSleeve(
+  stage: TakeoverStage,
+  progress: () -> Float,
+  print: SleevePrint,
+  covers: Boolean,
+  choreography: () -> TakeoverChoreography,
+) {
+  val picture = print.picture
+  CompositionLocalProvider(LocalColors provides Ground.Paper.colors) {
+    PrintedSleeve(
+      name = print.name,
+      secondLine = print.secondLine,
+      duration = print.duration,
+      sleeveColor = print.sleeveColor,
+      modifier =
+        Modifier
+          .zIndex(if (covers) 1f else 0f)
+          .clearAndSetSemantics {}
+          .layout { measurable, _ ->
+            val sleeve = choreography().geometry.sleeve?.sleeve ?: Rect.Zero
+            val placeable =
+              measurable.measure(Constraints.fixed(sleeve.width.roundToInt(), sleeve.height.roundToInt()))
+            layout(placeable.width, placeable.height) { placeable.place(IntOffset.Zero) }
+          }.graphicsLayer {
+            val current = choreography()
+            val sleeve = current.geometry.sleeve?.sleeve ?: return@graphicsLayer
+            translationX = sleeve.left
+            translationY = sleeve.top + (current.sleeve(stage, progress())?.offsetY ?: 0f)
+          },
+      thumbnail =
+        if (picture != null) {
+          { Image(bitmap = picture, contentDescription = null, contentScale = ContentScale.Crop) }
+        } else {
+          null
+        },
+    )
+  }
+}
+
 @Composable
 private fun TakeoverCassette(
   stage: TakeoverStage,
@@ -273,6 +335,7 @@ private fun TakeoverCassette(
     elevation = Theme.elevation.lg,
     shadowColor = if (stage == TakeoverStage.Converting) Theme.colors.primary else Theme.colors.shadow,
     lift = { choreography().cassette(stage, progress()).lift },
+    turned = { choreography().cassette(stage, progress()).pose.rotation },
     nameReveal = { choreography().nameReveal(stage, progress()) },
     modifier =
       Modifier
@@ -286,6 +349,7 @@ private fun TakeoverCassette(
           translationY = cassette.pose.center.y - size.height / 2f
           scaleX = cassette.pose.scale
           scaleY = cassette.pose.scale
+          rotationZ = cassette.pose.rotation
           alpha = cassette.alpha
         },
   )
@@ -319,6 +383,7 @@ private class PreviewTakeover(
   val progress: Float,
   val afterConversion: Boolean = true,
   val reducedMotion: Boolean = false,
+  val fromSleeve: Boolean = false,
 )
 
 private class TakeoverProvider : PreviewParameterProvider<PreviewTakeover> {
@@ -329,6 +394,10 @@ private class TakeoverProvider : PreviewParameterProvider<PreviewTakeover> {
       PreviewTakeover(TakeoverStage.Seating, progress = 0.3f),
       PreviewTakeover(TakeoverStage.Seating, progress = 0.8f),
       PreviewTakeover(TakeoverStage.Seating, progress = 0.5f, afterConversion = false),
+      PreviewTakeover(TakeoverStage.Seating, progress = 0f, afterConversion = false, fromSleeve = true),
+      PreviewTakeover(TakeoverStage.Seating, progress = 0.1f, afterConversion = false, fromSleeve = true),
+      PreviewTakeover(TakeoverStage.Seating, progress = 0.22f, afterConversion = false, fromSleeve = true),
+      PreviewTakeover(TakeoverStage.Unseating, progress = 0.95f, afterConversion = false, fromSleeve = true),
       PreviewTakeover(TakeoverStage.Threading, progress = 0.5f),
       PreviewTakeover(TakeoverStage.Unthreading, progress = 0.5f),
       PreviewTakeover(TakeoverStage.Unseating, progress = 0.5f),
@@ -342,11 +411,14 @@ private fun TapeTakeoverPreview(
   @PreviewParameter(TakeoverProvider::class) takeover: PreviewTakeover,
 ) {
   Theme {
+    val measures = rememberSleeveMeasures()
+    val cell = with(LocalDensity.current) { Offset(Theme.spacing.screenSide.toPx(), Theme.sizes.remoteWidth.toPx()) }
+    val print = SleevePrint("Summer 1994", "Jul 16, 1994", "12 min", SleeveColor.Teal, picture = null)
     TapeTakeover(
       stage = takeover.stage,
       progress = { takeover.progress },
       tape = TakeoverTape(label = "Summer 1994", sleeveColor = SleeveColor.Teal),
-      origin = null,
+      origin = if (takeover.fromSleeve) SleeveLayout.of(cell.y / 2f, measures).origin(cell, print) else null,
       deckBounds = { null },
       reducedMotion = takeover.reducedMotion,
       onSkip = {},

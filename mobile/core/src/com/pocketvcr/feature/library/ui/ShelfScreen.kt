@@ -22,14 +22,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
@@ -69,9 +68,14 @@ import com.pocketvcr.resources.tape_action_remove
 import com.pocketvcr.resources.tape_action_remove_note
 import com.pocketvcr.resources.tape_action_rename
 import com.pocketvcr.ui.components.ExportTag
+import com.pocketvcr.ui.components.SleeveLayout
+import com.pocketvcr.ui.components.SleeveMeasures
+import com.pocketvcr.ui.components.SleeveOrigin
+import com.pocketvcr.ui.components.SleevePrint
 import com.pocketvcr.ui.components.TapeSleeve
 import com.pocketvcr.ui.components.date
 import com.pocketvcr.ui.components.moment
+import com.pocketvcr.ui.components.rememberSleeveMeasures
 import com.pocketvcr.ui.components.tapeLength
 import com.pocketvcr.ui.components.toTapeDate
 import com.pocketvcr.ui.icons.Icons
@@ -117,7 +121,7 @@ internal fun ShelfScreen(model: ShelfModel = metroViewModel()) {
   val photoSelection = rememberPhotoSelection(model::recheck)
   val snackbars = remember { SnackbarHostState() }
   val zone = remember { TimeZone.currentSystemDefault() }
-  var playOrigin by remember { mutableStateOf<Rect?>(null) }
+  var tapped by remember { mutableStateOf<TappedSleeve?>(null) }
   val removed = stringResource(Res.string.shelf_removed)
   val undo = stringResource(Res.string.shelf_removed_undo)
   val unreadable = stringResource(Res.string.shelf_unreadable)
@@ -130,8 +134,9 @@ internal fun ShelfScreen(model: ShelfModel = metroViewModel()) {
   HandleEvents(model) { event ->
     when (event) {
       is ShelfModel.Event.Play -> {
-        navigator.toPlayer(event.tape, event.entry, playOrigin.takeIf { event.entry == PlayerEntry.FromShelf })
-        playOrigin = null
+        val origin = tapped?.takeIf { it.tape == event.tape && event.entry == PlayerEntry.FromShelf }?.origin
+        navigator.toPlayer(event.tape, event.entry, origin)
+        tapped = null
       }
       ShelfModel.Event.OpenGrid -> {
         navigator.toVideoGrid()
@@ -169,7 +174,7 @@ internal fun ShelfScreen(model: ShelfModel = metroViewModel()) {
           navigator.toKitGallery()
         }
         is ShelfAction.Play -> {
-          playOrigin = action.origin
+          tapped = action.origin?.let { TappedSleeve(action.id, it) }
           model.play(action.id)
         }
         is ShelfAction.OpenActions -> {
@@ -369,15 +374,27 @@ private fun FailedShelf(dispatcher: Dispatcher<ShelfAction>) {
   )
 }
 
+/** The sleeve that was tapped last, kept until the player opens for its tape. */
+private class TappedSleeve(
+  val tape: TapeId,
+  val origin: SleeveOrigin,
+)
+
 /**
- * Where a sleeve is laid out. The bounds are worked out when the sleeve is tapped, so scrolling
- * the shelf costs each sleeve nothing, and it is not state and never redraws.
+ * Where a sleeve is laid out. Its origin is worked out when the sleeve is tapped, so scrolling the
+ * shelf costs each sleeve nothing, and it is not state and never redraws.
  */
-private class SleeveBounds {
+private class SleevePlace {
   var coordinates: LayoutCoordinates? = null
 
-  val rect: Rect?
-    get() = coordinates?.takeIf { it.isAttached }?.boundsInRoot()
+  /** The position is not clipped to the screen, so a sleeve that is partly scrolled away keeps its size. */
+  fun origin(
+    measures: SleeveMeasures,
+    print: SleevePrint,
+  ): SleeveOrigin? =
+    coordinates?.takeIf { it.isAttached }?.let {
+      SleeveLayout.of(it.size.width.toFloat(), measures).origin(it.positionInRoot(), print)
+    }
 }
 
 @Composable
@@ -447,14 +464,23 @@ private fun ShelfSleeve(
 ) {
   val made = remember(tape.shotAt, zone) { tape.shotAt.toTapeDate(zone) }
   val openActions = { dispatcher(ShelfAction.OpenActions(tape.id)) }
-  val bounds = remember { SleeveBounds() }
+  val place = remember { SleevePlace() }
+  val measures = rememberSleeveMeasures()
+  val print =
+    SleevePrint(
+      name = tape.name ?: made.date(),
+      secondLine = if (tape.name == null) made.moment() else made.date(),
+      duration = tape.duration.tapeLength(),
+      sleeveColor = tape.sleeve.color,
+      picture = picture,
+    )
   TapeSleeve(
-    modifier = Modifier.onPlaced { bounds.coordinates = it },
-    name = tape.name ?: made.date(),
-    secondLine = if (tape.name == null) made.moment() else made.date(),
-    duration = tape.duration.tapeLength(),
-    sleeveColor = tape.sleeve.color,
-    onClick = { dispatcher(ShelfAction.Play(tape.id, bounds.rect)) },
+    modifier = Modifier.onPlaced { place.coordinates = it },
+    name = print.name,
+    secondLine = print.secondLine,
+    duration = print.duration,
+    sleeveColor = print.sleeveColor,
+    onClick = { dispatcher(ShelfAction.Play(tape.id, place.origin(measures, print))) },
     onLongClick = openActions,
     onMoreClick = openActions,
     available = available,

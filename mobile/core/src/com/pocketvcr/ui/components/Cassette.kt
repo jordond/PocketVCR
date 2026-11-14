@@ -63,8 +63,13 @@ import com.pocketvcr.ui.theme.Theme
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.roundToInt
+import kotlin.math.sin
 import kotlin.time.Duration
+
+private const val HalfTurnDegrees = 180f
 
 enum class CassetteView(
   internal val aspectRatio: Float,
@@ -104,8 +109,10 @@ class CassetteReels(
  *
  * [seated] is for a cassette in the deck's well, whose outline is lighter so that it reads against
  * the well. [lift] scales the offset shadow of [elevation] and is read while drawing, for a
- * cassette that is lowered onto something. [nameReveal] is how much of the name has been written on
- * the face label, from 0 to 1, line by line, and is read while drawing.
+ * cassette that is lowered onto something. [turned] is the degrees its caller has turned the top
+ * view by, read while drawing, so that the shadow still falls down and to the right. [nameReveal] is
+ * how much of the name has been written on the face label, from 0 to 1, line by line, and is read
+ * while drawing.
  *
  * With [onLabelClick] the face label of the top view is a button that renames the tape, and shows
  * the rename glyph at its right.
@@ -123,6 +130,7 @@ fun Cassette(
   elevation: Dp = Theme.elevation.none,
   shadowColor: Color = Theme.colors.primary,
   lift: () -> Float = { 1f },
+  turned: () -> Float = { 0f },
   nameReveal: () -> Float = { 1f },
   onLabelClick: (() -> Unit)? = null,
 ) {
@@ -168,6 +176,7 @@ fun Cassette(
               shadowOffset = elevation.toPx(),
               shadowColor = shadowColor,
               lift = lift,
+              turned = turned,
               tape = TapeInView(played, runtime, reels, motion, clock, still),
               nameReveal = nameReveal,
               renameGlyph = renameGlyph,
@@ -231,8 +240,12 @@ private class TapeInView(
   }
 }
 
+/** The colour of the thin line beside a stripe in this colour: yellow, or magenta beside yellow. */
+internal val SleeveColor.accent: SleeveColor
+  get() = if (this == SleeveColor.Yellow) SleeveColor.Magenta else SleeveColor.Yellow
+
 internal val SleeveColor.stripeAccent: Color
-  get() = if (this == SleeveColor.Yellow) SleeveColor.Magenta.fill else SleeveColor.Yellow.fill
+  get() = accent.fill
 
 internal fun CacheDrawScope.measureLine(
   measurer: TextMeasurer,
@@ -304,6 +317,19 @@ internal fun lineReveal(
   return widths.map { width ->
     (written - before).coerceIn(0f, width).also { before += width }
   }
+}
+
+/**
+ * Where a shadow [raised] pixels down and to the right on the screen is, in the coordinates of a
+ * cassette that has been turned by [degrees].
+ */
+internal fun shadowCast(
+  raised: Float,
+  degrees: Float,
+): Offset {
+  if (degrees == 0f) return Offset(raised, raised)
+  val back = -degrees * (PI.toFloat() / HalfTurnDegrees)
+  return Offset(raised * (cos(back) - sin(back)), raised * (sin(back) + cos(back)))
 }
 
 /** The face label of the top view as fractions of the cassette's width and height. */
@@ -464,6 +490,7 @@ private fun CacheDrawScope.drawTopView(
   shadowOffset: Float,
   shadowColor: Color,
   lift: () -> Float,
+  turned: () -> Float,
   tape: TapeInView,
   nameReveal: () -> Float,
   renameGlyph: VectorPainter?,
@@ -485,7 +512,8 @@ private fun CacheDrawScope.drawTopView(
   return onDrawBehind {
     val raised = shadowOffset * lift().coerceIn(0f, 1f)
     if (raised > 0f) {
-      translate(raised, raised) {
+      val cast = shadowCast(raised, turned())
+      translate(cast.x, cast.y) {
         scale(unit, unit, pivot = Offset.Zero) { drawPath(art.shadow, shadowColor) }
       }
     }

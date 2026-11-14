@@ -12,7 +12,10 @@ import com.pocketvcr.feature.library.navigation.ShelfRoute
 import com.pocketvcr.feature.library.navigation.VideoGridRoute
 import com.pocketvcr.feature.settings.navigation.LicencesRoute
 import com.pocketvcr.feature.settings.navigation.SettingsRoute
+import com.pocketvcr.ui.components.SleeveOrigin
+import com.pocketvcr.ui.components.SleevePrint
 import com.pocketvcr.ui.navigation.PlayerEntry
+import com.pocketvcr.ui.theme.SleeveColor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -132,7 +135,12 @@ class DefaultAppNavigatorTest {
 
   @Test
   fun takePlayerOrigin_afterToPlayer_handsTheOriginOverOnce() {
-    val origin = Rect(1f, 2f, 3f, 4f)
+    val origin =
+      SleeveOrigin(
+        sleeve = Rect(1f, 2f, 3f, 4f),
+        cassette = Rect(2f, 2f, 5f, 4f),
+        print = SleevePrint("Aug 14, 2024", "Wednesday evening", "2 min", SleeveColor.Teal, picture = null),
+      )
     navigator.toPlayer(Tape, PlayerEntry.FromShelf, origin)
 
     assertEquals(origin, navigator.takePlayerOrigin())

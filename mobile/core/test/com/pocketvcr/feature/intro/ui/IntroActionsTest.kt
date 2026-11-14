@@ -1,10 +1,10 @@
 package com.pocketvcr.feature.intro.ui
 
-import androidx.compose.ui.geometry.Rect
 import androidx.lifecycle.viewModelScope
 import com.pocketvcr.core.domain.settings.AppSettings
 import com.pocketvcr.core.domain.settings.FakeSettingsRepository
 import com.pocketvcr.core.domain.tape.TapeId
+import com.pocketvcr.ui.components.SleeveOrigin
 import com.pocketvcr.ui.navigation.AppNavigator
 import com.pocketvcr.ui.navigation.PlayerEntry
 import kotlinx.coroutines.Dispatchers
@@ -33,10 +33,10 @@ private class FakeAppNavigator : AppNavigator {
   override fun toPlayer(
     tape: TapeId,
     entry: PlayerEntry,
-    origin: Rect?,
+    origin: SleeveOrigin?,
   ) = Unit
 
-  override fun takePlayerOrigin(): Rect? = null
+  override fun takePlayerOrigin(): SleeveOrigin? = null
 
   override fun toVideoGrid() = Unit
 

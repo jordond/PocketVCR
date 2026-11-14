@@ -66,6 +66,7 @@ import com.pocketvcr.resources.player_error_no_space
 import com.pocketvcr.resources.player_error_retry
 import com.pocketvcr.resources.player_error_title
 import com.pocketvcr.resources.player_untitled
+import com.pocketvcr.ui.components.SleeveOrigin
 import com.pocketvcr.ui.components.date
 import com.pocketvcr.ui.components.osd
 import com.pocketvcr.ui.components.takeover.Mechanism
@@ -303,8 +304,8 @@ internal data class PlayerTakeover(
   val progress: () -> Float,
   /** The picture on the sleeve, for the conversion step of a new tape. */
   val picture: ImageBitmap?,
-  /** The sleeve's bounds on the shelf, in root coordinates. */
-  val origin: Rect?,
+  /** The sleeve the tape was taken from on the shelf, in root coordinates. */
+  val origin: SleeveOrigin?,
   val afterConversion: Boolean,
   val reducedMotion: Boolean,
   /** The real deck's bounds, in root coordinates. Call it while laying out or drawing. */

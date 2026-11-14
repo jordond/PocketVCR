@@ -34,7 +34,10 @@ private const val ReducedPictureFadeOut = 0.7f
 
 private const val SeatingFade = 0.12f
 private const val DeckEntranceEnd = 0.3f
+
+/** Until here the tape is pulled out of its sleeve, when it has one. Otherwise the cassette waits. */
 private const val GlideStart = 0.1f
+private const val SleeveDropEnd = 0.3f
 private const val GlideEnd = 0.6f
 private const val DropEnd = 0.78f
 private const val SettleEnd = 0.9f
@@ -83,6 +86,15 @@ internal data class CassetteFrame(
   val lift: Float,
   /** The cassette lies in the well, where the deck draws it under its lid. */
   val seated: Boolean,
+)
+
+/** The copy of the sleeve that the tape is pulled out of. */
+@Immutable
+internal data class SleeveFrame(
+  /** How far below its place on the shelf the sleeve has dropped, in pixels. */
+  val offsetY: Float,
+  /** Part of the cassette is still in the sleeve, which is drawn over it. */
+  val covers: Boolean,
 )
 
 @Immutable
@@ -300,6 +312,24 @@ internal class TakeoverChoreography(
     }
   }
 
+  /**
+   * The sleeve a tape from the shelf is pulled out of: it stays where the shelf had it while
+   * the tape slides out, then drops off the bottom of the screen. Null where no sleeve is drawn,
+   * which is everywhere but that part of Seating, and always with [reducedMotion] or no origin.
+   */
+  fun sleeve(
+    stage: TakeoverStage,
+    progress: Float,
+  ): SleeveFrame? {
+    val origin = geometry.sleeve ?: return null
+    if (reducedMotion || stage.forward != TakeoverStage.Seating) return null
+    val q = stage.forwardProgress(progress)
+    if (q >= SleeveDropEnd) return null
+    val drop = Motion.EaseIn.transform(segment(q, GlideStart, SleeveDropEnd))
+    val fall = (geometry.container.height - origin.sleeve.top).coerceAtLeast(0f)
+    return SleeveFrame(offsetY = drop * fall, covers = q < GlideStart)
+  }
+
   /** How much of the tape has been wound into the cassette that step 1 is making, from 0 to 1. */
   fun wound(
     stage: TakeoverStage,
@@ -381,8 +411,9 @@ internal class TakeoverChoreography(
   }
 
   /**
-   * The cassette glides to hover over the well, a little larger than it will lie, then drops into
-   * it as its shadow closes, and dips once as it settles on the spindles.
+   * A cassette from the shelf first slides out of its sleeve, on end, as its shadow opens. Then the
+   * cassette glides to hover over the well, a little larger than it will lie and turning flat on
+   * the way, drops into it as its shadow closes, and dips once as it settles on the spindles.
    */
   private fun seatingCassette(q: Float): CassetteFrame {
     if (reducedMotion) {
@@ -392,6 +423,7 @@ internal class TakeoverChoreography(
     }
     val start = geometry.startPose()
     val seated = geometry.seatedPose()
+    val pull = Motion.EaseOut.transform(segment(q, 0f, GlideStart))
     val glide = Motion.EaseOut.transform(segment(q, GlideStart, GlideEnd))
     val drop = easeIn(segment(q, GlideEnd, DropEnd))
     val settle = sin(PI.toFloat() * segment(q, DropEnd, SettleEnd))
@@ -399,11 +431,12 @@ internal class TakeoverChoreography(
     return CassetteFrame(
       pose =
         CassettePose(
-          center = lerp(start.center, seated.center, glide),
+          center = lerp(start.center + geometry.pullOut * pull, seated.center, glide),
           scale = mix(hover, seated.scale, drop) - seated.scale * SettleDip * settle,
+          rotation = mix(start.rotation, 0f, glide),
         ),
       alpha = 1f,
-      lift = 1f - drop,
+      lift = (if (geometry.sleeve != null) pull else 1f) * (1f - drop),
       seated = q >= SettleEnd,
     )
   }

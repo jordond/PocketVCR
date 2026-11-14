@@ -1,0 +1,87 @@
+package com.pocketvcr.ui.components
+
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ImageBitmap
+import com.pocketvcr.ui.theme.SleeveColor
+
+private const val SleeveWidthInCell = 0.76f
+private const val SleeveHeightInCell = 1.446f
+private const val NotchRadiusInCell = 16f / 166f
+
+/** The radius of the thumb notch as a fraction of the sleeve's width. */
+internal const val SleeveNotchInSleeve: Float = NotchRadiusInCell / SleeveWidthInCell
+
+/** The theme's measures that a sleeve is laid out with, in pixels. */
+@Immutable
+internal data class SleeveMeasures(
+  val shadow: Float,
+  val cassetteInset: Float,
+)
+
+/**
+ * Where a sleeve and the cassette in it are in a shelf cell, in pixels from the cell's top left.
+ * The cassette stands on end with its door edge to the right, so its rect is taller than it is
+ * wide, and most of it is under the sleeve.
+ */
+@Immutable
+internal data class SleeveLayout(
+  val cell: Size,
+  val sleeve: Rect,
+  val cassette: Rect,
+) {
+  /** How far the cassette slides to the right before none of it is under the sleeve. */
+  val hidden: Float
+    get() = sleeve.right - cassette.left
+
+  /** Where the cassette is when [pull] of it has been pulled out, from 0 to 1. */
+  fun cassetteAt(pull: Float): Rect = cassette.translate(hidden * pull.coerceIn(0f, 1f), 0f)
+
+  /** This sleeve as the takeover's start, for a cell whose top left is at [position] in the root. */
+  fun origin(
+    position: Offset,
+    print: SleevePrint,
+  ): SleeveOrigin = SleeveOrigin(sleeve.translate(position), cassette.translate(position), print)
+
+  companion object {
+    fun of(
+      cellWidth: Float,
+      measures: SleeveMeasures,
+    ): SleeveLayout {
+      val sleeve = Rect(Offset.Zero, Size(cellWidth * SleeveWidthInCell, cellWidth * SleeveHeightInCell))
+      val long = (sleeve.height - 2f * measures.cassetteInset).coerceAtLeast(0f)
+      val short = long / CassetteView.Top.aspectRatio
+      return SleeveLayout(
+        cell = Size(cellWidth, sleeve.height + measures.shadow),
+        sleeve = sleeve,
+        cassette = Rect(Offset(cellWidth - short, measures.cassetteInset), Size(short, long)),
+      )
+    }
+  }
+}
+
+/** What is printed on a sleeve, as the shelf showed it. */
+@Immutable
+data class SleevePrint(
+  val name: String,
+  val secondLine: String,
+  val duration: String,
+  val sleeveColor: SleeveColor,
+  val picture: ImageBitmap?,
+)
+
+/**
+ * The sleeve a tape was taken from: where the [sleeve] and the [cassette] in it were on the screen,
+ * in root coordinates, and its [print]. The takeover draws a copy of it and pulls the tape out.
+ */
+@Immutable
+data class SleeveOrigin(
+  val sleeve: Rect,
+  val cassette: Rect,
+  val print: SleevePrint,
+) {
+  fun translate(offset: Offset): SleeveOrigin =
+    copy(sleeve = sleeve.translate(offset), cassette = cassette.translate(offset))
+}

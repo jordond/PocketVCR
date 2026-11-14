@@ -3,8 +3,14 @@ package com.pocketvcr.ui.components.takeover
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import com.pocketvcr.ui.components.CassetteOnEndDegrees
+import com.pocketvcr.ui.components.SleeveLayout
+import com.pocketvcr.ui.components.SleeveMeasures
+import com.pocketvcr.ui.components.SleeveOrigin
+import com.pocketvcr.ui.components.SleevePrint
 import com.pocketvcr.ui.components.deckHeightFor
 import com.pocketvcr.ui.theme.Motion
+import com.pocketvcr.ui.theme.SleeveColor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -18,12 +24,22 @@ private val Metrics = DeckMetrics(fixedHeight = 110f, wellInset = 11f, defaultSi
 private val PlaceInDeck = Rect(24f, 19f, 324f, 184f)
 private val Container = Size(400f, 800f)
 private val DeckBounds = Rect(20f, 480f, 380f, 770f)
-private val Origin = Rect(40f, 100f, 140f, 220f)
+private val Origin =
+  SleeveLayout
+    .of(cellWidth = 166f, measures = SleeveMeasures(shadow = 5f, cassetteInset = 8f))
+    .origin(
+      position = Offset(40f, 100f),
+      print = SleevePrint("Aug 14, 2024", "Wednesday evening", "2 min", SleeveColor.Teal, picture = null),
+    )
+
+/** The share of Seating that pulls the tape out of its sleeve: 240 of its 2400 ms. */
+private const val PullEnd = 0.1f
+private const val GlideEnd = 0.6f
 
 private fun choreography(
   reduced: Boolean = false,
   afterConversion: Boolean = true,
-  origin: Rect? = null,
+  origin: SleeveOrigin? = null,
   deckBounds: Rect? = DeckBounds,
   placeInDeck: Rect? = PlaceInDeck,
 ) = TakeoverChoreography(
@@ -51,6 +67,18 @@ private fun assertPoseEquals(
   assertEquals(expected.center.x, actual.center.x, Tolerance)
   assertEquals(expected.center.y, actual.center.y, Tolerance)
   assertEquals(expected.scale, actual.scale, Tolerance)
+  assertEquals(expected.rotation, actual.rotation, Tolerance)
+}
+
+/** The bounds on the screen of a cassette in [pose], which is on end or flat. */
+private fun TakeoverChoreography.bounds(pose: CassettePose): Rect {
+  val long = geometry.cassetteWidth * pose.scale
+  val short = geometry.cassetteHeight * pose.scale
+  return if (pose.rotation == 0f) {
+    centeredRect(pose.center, long, short)
+  } else {
+    centeredRect(pose.center, short, long)
+  }
 }
 
 class TakeoverChoreographyTest {
@@ -92,13 +120,89 @@ class TakeoverChoreographyTest {
   }
 
   @Test
-  fun seatingFromTheShelf_startsAtTheOrigin() {
+  fun seatingFromTheShelf_startsOnEndWhereTheCassetteIsInItsSleeve() {
     val c = choreography(afterConversion = false, origin = Origin)
-    val start = c.cassette(TakeoverStage.Seating, 0f).pose
-    assertEquals(Origin.center.x, start.center.x, Tolerance)
-    assertEquals(Origin.center.y, start.center.y, Tolerance)
+    val start = c.cassette(TakeoverStage.Seating, 0f)
+    assertEquals(CassetteOnEndDegrees, start.pose.rotation)
+    assertEquals(Origin.cassette.center.x, start.pose.center.x, Tolerance)
+    assertEquals(Origin.cassette.center.y, start.pose.center.y, Tolerance)
+    assertEquals(Origin.cassette.height, c.geometry.cassetteWidth * start.pose.scale, Tolerance)
+    assertEquals(Origin.cassette.width, c.geometry.cassetteHeight * start.pose.scale, Tolerance)
+    assertEquals(0f, start.lift, Tolerance)
     assertEquals(0f, c.yellowAlpha(TakeoverStage.Seating))
     assertEquals(0f, c.headlineAlpha(TakeoverStage.Seating, 0f))
+  }
+
+  @Test
+  fun seatingFromTheShelf_pullsTheCassetteClearOfItsSleeveBeforeItGlides() {
+    val c = choreography(afterConversion = false, origin = Origin)
+    val halfway = c.cassette(TakeoverStage.Seating, PullEnd / 2f).pose
+    assertTrue(c.bounds(halfway).left < Origin.sleeve.right)
+    assertEquals(Origin.cassette.center.y, halfway.center.y, Tolerance)
+    assertEquals(CassetteOnEndDegrees, halfway.rotation)
+
+    val pulled = c.cassette(TakeoverStage.Seating, PullEnd)
+    assertEquals(Origin.sleeve.right, c.bounds(pulled.pose).left, Tolerance)
+    assertEquals(Origin.cassette.center.y, pulled.pose.center.y, Tolerance)
+    assertEquals(CassetteOnEndDegrees, pulled.pose.rotation)
+    assertEquals(1f, pulled.lift, Tolerance)
+
+    val lefts = (0..10).map { c.bounds(c.cassette(TakeoverStage.Seating, PullEnd * it / 10f).pose).left }
+    assertTrue(lefts.zipWithNext().all { (before, after) -> after >= before })
+  }
+
+  @Test
+  fun seatingFromTheShelf_turnsTheCassetteFlatByTheTimeItHoversOverTheWell() {
+    val c = choreography(afterConversion = false, origin = Origin)
+    val rotations = Samples.map { c.cassette(TakeoverStage.Seating, it).pose.rotation }
+    assertTrue(rotations.zipWithNext().all { (before, after) -> after >= before })
+    val hovering = c.cassette(TakeoverStage.Seating, GlideEnd).pose
+    val seated = c.geometry.seatedPose()
+    assertEquals(0f, hovering.rotation, Tolerance)
+    assertEquals(seated.center.x, hovering.center.x, Tolerance)
+    assertEquals(0f, c.cassette(TakeoverStage.Seating, 1f).pose.rotation)
+    assertEquals(0f, c.cassette(TakeoverStage.Threading, 0.5f).pose.rotation)
+  }
+
+  @Test
+  fun sleeve_staysPutWhileTheTapeIsPulled_thenDropsOffTheScreen() {
+    val c = choreography(afterConversion = false, origin = Origin)
+    assertEquals(SleeveFrame(offsetY = 0f, covers = true), c.sleeve(TakeoverStage.Seating, 0f))
+    assertEquals(SleeveFrame(offsetY = 0f, covers = true), c.sleeve(TakeoverStage.Seating, PullEnd * 0.9f))
+    assertEquals(false, c.sleeve(TakeoverStage.Seating, PullEnd)?.covers)
+
+    val drops = (2..5).map { c.sleeve(TakeoverStage.Seating, it / 20f)?.offsetY ?: Float.MAX_VALUE }
+    assertTrue(drops.zipWithNext().all { (before, after) -> after >= before })
+    // The leave curve is slow to start, so most of the fall is in the last of it.
+    val late = c.sleeve(TakeoverStage.Seating, 0.29f)?.offsetY ?: 0f
+    val fall = Container.height - Origin.sleeve.top
+    assertTrue(late > fall / 2f && late < fall)
+    assertNull(c.sleeve(TakeoverStage.Seating, 0.3f))
+    assertNull(c.sleeve(TakeoverStage.Seating, GlideEnd))
+    assertNull(c.sleeve(TakeoverStage.Threading, 0f))
+    assertNull(c.sleeve(TakeoverStage.Unthreading, 1f))
+  }
+
+  @Test
+  fun sleeve_isDrawnOnlyForATapeFromTheShelfThatMoves() {
+    assertNull(choreography(afterConversion = false).sleeve(TakeoverStage.Seating, 0f))
+    assertNull(choreography(afterConversion = true, origin = Origin).sleeve(TakeoverStage.Seating, 0f))
+    assertNull(choreography(reduced = true, afterConversion = false, origin = Origin).sleeve(TakeoverStage.Seating, 0f))
+    assertNull(choreography(afterConversion = false, origin = Origin).sleeve(TakeoverStage.Converting, 0f))
+  }
+
+  @Test
+  fun ejectToTheShelf_endsWhereTheInsertBegan() {
+    val c = choreography(afterConversion = false, origin = Origin)
+    assertEquals(c.cassette(TakeoverStage.Seating, 0f), c.cassette(TakeoverStage.Unseating, 1f))
+    assertEquals(c.sleeve(TakeoverStage.Seating, 0f), c.sleeve(TakeoverStage.Unseating, 1f))
+    assertEquals(c.deck(TakeoverStage.Seating, 0f), c.deck(TakeoverStage.Unseating, 1f))
+  }
+
+  @Test
+  fun reducedMotionFromTheShelf_hasNoPullAndNoTurn() {
+    val c = choreography(reduced = true, afterConversion = false, origin = Origin)
+    Samples.forEach { assertPoseEquals(c.geometry.restPose(), c.cassette(TakeoverStage.Seating, it).pose) }
   }
 
   @Test
@@ -107,6 +211,9 @@ class TakeoverChoreographyTest {
     val start = c.cassette(TakeoverStage.Seating, 0f).pose
     assertEquals(Container.width / 2f, start.center.x, Tolerance)
     assertTrue(start.center.y - c.geometry.cassetteHeight / 2f >= Container.height)
+    assertEquals(0f, start.rotation)
+    assertEquals(start, c.cassette(TakeoverStage.Seating, PullEnd).pose)
+    assertEquals(1f, c.cassette(TakeoverStage.Seating, 0f).lift, Tolerance)
   }
 
   @Test
@@ -361,7 +468,9 @@ class TakeoverChoreographyTest {
     assertEquals(DeckBounds.left - 10f, geometry.deck.left, Tolerance)
     assertEquals(DeckBounds.top - 30f, geometry.deck.top, Tolerance)
     assertEquals(DeckBounds.top - 30f + PlaceInDeck.top, geometry.place.top, Tolerance)
-    assertEquals(Origin.top - 30f, geometry.origin?.top ?: 0f, Tolerance)
+    assertEquals(Origin.sleeve.top - 30f, geometry.origin?.sleeve?.top ?: 0f, Tolerance)
+    assertEquals(Origin.cassette.left - 10f, geometry.origin?.cassette?.left ?: 0f, Tolerance)
+    assertEquals(Origin.print, geometry.origin?.print)
   }
 
   @Test

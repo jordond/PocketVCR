@@ -1,9 +1,9 @@
 package com.pocketvcr.feature.library.ui
 
 import androidx.compose.runtime.Immutable
-import androidx.compose.ui.geometry.Rect
 import com.pocketvcr.core.domain.tape.ShelfOrder
 import com.pocketvcr.core.domain.tape.TapeId
+import com.pocketvcr.ui.components.SleeveOrigin
 
 @Immutable
 internal sealed interface ShelfAction {
@@ -13,10 +13,10 @@ internal sealed interface ShelfAction {
 
   data object OpenGallery : ShelfAction
 
-  /** [origin] is where the tape's sleeve is on the screen, when it was tapped. */
+  /** [origin] is the tape's sleeve as it was on the screen when it was tapped. */
   data class Play(
     val id: TapeId,
-    val origin: Rect? = null,
+    val origin: SleeveOrigin? = null,
   ) : ShelfAction
 
   data class OpenActions(

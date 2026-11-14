@@ -85,7 +85,7 @@
     <string name="sleeve_color_teal">Teal</string>
     <string name="sleeve_color_yellow">Yellow</string>
     <string name="sleeve_color_ink">Ink</string>
-    <string name="sleeve_color_picker">Sleeve colour</string>
+    <string name="sleeve_color_picker">Tape colour</string>
     <string name="action_rewind">Rewind</string>
     <string name="action_play">Play</string>
     <string name="action_fast_forward">Fast forward</string>
@@ -152,6 +152,18 @@
     <string name="gallery_sleeve_missing">Mar 2, 2023</string>
     <string name="gallery_sleeve_missing_second">Thursday afternoon</string>
     <string name="gallery_sleeve_missing_duration">11 min</string>
+    <string name="gallery_sleeve_ink">Nana at 80</string>
+    <string name="gallery_sleeve_ink_second">Oct 21, 2023</string>
+    <string name="gallery_sleeve_ink_duration">12 min</string>
+    <string name="gallery_sleeve_new">Road trip</string>
+    <string name="gallery_sleeve_new_second">Sep 1, 2024</string>
+    <string name="gallery_sleeve_new_duration">9 min</string>
+    <string name="gallery_sleeve_blank">First steps</string>
+    <string name="gallery_sleeve_blank_second">May 9, 2022</string>
+    <string name="gallery_sleeve_blank_duration">1 min</string>
+    <string name="gallery_sleeve_long">Grandma and grandpa anniversary</string>
+    <string name="gallery_sleeve_long_second">Jun 18, 2022</string>
+    <string name="gallery_sleeve_long_duration">14 min</string>
     <string name="gallery_sleeve_sticker">Sticker</string>
     <string name="gallery_sleeve_opened">Tape picked</string>
     <string name="gallery_sleeve_actions">Tape actions opened</string>
