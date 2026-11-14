@@ -13,20 +13,28 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.tooling.preview.Preview
@@ -75,6 +83,7 @@ import com.pocketvcr.ui.components.SleevePrint
 import com.pocketvcr.ui.components.TapeSleeve
 import com.pocketvcr.ui.components.date
 import com.pocketvcr.ui.components.moment
+import com.pocketvcr.ui.components.rememberShelfGrid
 import com.pocketvcr.ui.components.rememberSleeveMeasures
 import com.pocketvcr.ui.components.tapeLength
 import com.pocketvcr.ui.components.toTapeDate
@@ -96,6 +105,7 @@ import com.pocketvcr.ui.kit.snackbar.SnackbarHostState
 import com.pocketvcr.ui.kit.snackbar.SnackbarMessage
 import com.pocketvcr.ui.kit.snackbar.SnackbarProvider
 import com.pocketvcr.ui.locals.LocalAppNavigator
+import com.pocketvcr.ui.locals.LocalReducedMotion
 import com.pocketvcr.ui.navigation.PlayerEntry
 import com.pocketvcr.ui.theme.Ground
 import com.pocketvcr.ui.theme.Theme
@@ -106,6 +116,7 @@ import dev.stateholder.dispatcher.rememberRelay
 import dev.stateholder.extensions.HandleEvents
 import dev.stateholder.extensions.collectAsState
 import dev.zacsweers.metrox.viewmodel.metroViewModel
+import kotlinx.coroutines.flow.first
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration.Companion.minutes
@@ -121,6 +132,8 @@ internal fun ShelfScreen(model: ShelfModel = metroViewModel()) {
   val photoSelection = rememberPhotoSelection(model::recheck)
   val snackbars = remember { SnackbarHostState() }
   val zone = remember { TimeZone.currentSystemDefault() }
+  val taping = navigator.taping
+  val reducedMotion = LocalReducedMotion.current
   var tapped by remember { mutableStateOf<TappedSleeve?>(null) }
   val removed = stringResource(Res.string.shelf_removed)
   val undo = stringResource(Res.string.shelf_removed_undo)
@@ -134,7 +147,7 @@ internal fun ShelfScreen(model: ShelfModel = metroViewModel()) {
   HandleEvents(model) { event ->
     when (event) {
       is ShelfModel.Event.Play -> {
-        val origin = tapped?.takeIf { it.tape == event.tape && event.entry == PlayerEntry.FromShelf }?.origin
+        val origin = tapped?.takeIf { it.tape == event.tape }?.origin
         navigator.toPlayer(event.tape, event.entry, origin)
         tapped = null
       }
@@ -175,7 +188,15 @@ internal fun ShelfScreen(model: ShelfModel = metroViewModel()) {
         }
         is ShelfAction.Play -> {
           tapped = action.origin?.let { TappedSleeve(action.id, it) }
-          model.play(action.id)
+          model.play(action.id, action.entry)
+        }
+        is ShelfAction.Arrived -> {
+          val incoming = model.state.value.incoming
+          if (!taping.showing && incoming?.tape == action.id && incoming.ready) {
+            taping.begin(action.origin.print, cell = null, tape = action.id)
+            model.shelved()
+          }
+          taping.land(action.id, action.origin)
         }
         is ShelfAction.OpenActions -> {
           model.openActions(action.id)
@@ -209,6 +230,43 @@ internal fun ShelfScreen(model: ShelfModel = metroViewModel()) {
       }
     }
 
+  val requested = taping.requested
+  LaunchedEffect(requested) {
+    if (requested != null) {
+      model.shelve(requested)
+      taping.accept()
+    }
+  }
+
+  val finished = taping.run?.takeIf { it.finished }
+  LaunchedEffect(finished) {
+    if (finished != null) {
+      finished.tape?.let { dispatcher(ShelfAction.Play(it, finished.landing, PlayerEntry.NewTape)) }
+      taping.clear()
+    }
+  }
+
+  val run = taping.run?.takeIf { !it.finished }
+  val landing = run?.tape
+  val waiting = state.incoming?.tape ?: requested
+  val arrival =
+    when {
+      run != null && landing != null -> {
+        ShelfArrival(
+          landing,
+          concealed = !run.stage.onShelf(reducedMotion),
+          reports = true,
+          picture = run.print.picture,
+        )
+      }
+      waiting != null -> {
+        ShelfArrival(waiting, concealed = true, reports = state.incoming?.ready == true, picture = null)
+      }
+      else -> {
+        null
+      }
+    }
+
   SnackbarProvider(modifier = Modifier.fillMaxSize(), state = snackbars) {
     ShelfScreen(
       content =
@@ -228,6 +286,7 @@ internal fun ShelfScreen(model: ShelfModel = metroViewModel()) {
       askingOutside = state.asking?.id in state.outside,
       sticker = state.sticker,
       export = state.export,
+      arrival = arrival,
       zone = zone,
       dispatcher = dispatcher,
     )
@@ -237,7 +296,23 @@ internal fun ShelfScreen(model: ShelfModel = metroViewModel()) {
 /** What fills the shelf under its header (screens.md section 3, "States"). */
 internal enum class ShelfContent { Blank, Spinner, Empty, Tapes, Failed }
 
-/** The shelf: the stored tapes in their [order], with stickers and the missing state. */
+/**
+ * A new [tape] that is on its way to the shelf. Its sleeve is [concealed] until the taping
+ * has landed on it, and [reports] where it is laid out once the taping needs to know. Until the
+ * tape plays its sleeve shows the [picture] the taping carried, so the two do not differ.
+ */
+@Immutable
+internal data class ShelfArrival(
+  val tape: TapeId,
+  val concealed: Boolean,
+  val reports: Boolean,
+  val picture: ImageBitmap?,
+)
+
+/**
+ * The shelf: the stored tapes in their [order], with stickers and the missing state. The slot of a
+ * tape in [arrival] is scrolled into view.
+ */
 @Composable
 internal fun ShelfScreen(
   content: ShelfContent,
@@ -250,6 +325,7 @@ internal fun ShelfScreen(
   askingOutside: Boolean,
   sticker: TapeId?,
   export: ExportState.Running?,
+  arrival: ShelfArrival?,
   zone: TimeZone,
   dispatcher: Dispatcher<ShelfAction>,
   modifier: Modifier = Modifier,
@@ -263,7 +339,7 @@ internal fun ShelfScreen(
           ShelfContent.Blank -> Unit
           ShelfContent.Spinner -> Spinner(contentDescription = stringResource(Res.string.shelf_loading))
           ShelfContent.Empty -> EmptyShelf(dispatcher)
-          ShelfContent.Tapes -> TapeGrid(tapes, pictures, missing, sticker, zone, dispatcher)
+          ShelfContent.Tapes -> TapeGrid(tapes, pictures, missing, sticker, arrival, zone, dispatcher)
           ShelfContent.Failed -> FailedShelf(dispatcher)
         }
       }
@@ -403,17 +479,28 @@ private fun TapeGrid(
   pictures: Map<TapeId, ImageBitmap>,
   missing: Set<TapeId>,
   sticker: TapeId?,
+  arrival: ShelfArrival?,
   zone: TimeZone,
   dispatcher: Dispatcher<ShelfAction>,
 ) {
+  val gridState = rememberLazyGridState()
+  val slot = remember(arrival?.tape, tapes) { tapes.indexOfFirst { it.id == arrival?.tape } }
+  LaunchedEffect(gridState, slot) {
+    if (slot < 0) return@LaunchedEffect
+    snapshotFlow { gridState.layoutInfo.totalItemsCount }.first { it > slot }
+    if (!gridState.showsWhole(slot)) gridState.scrollToItem(slot)
+  }
   val side = Theme.spacing.screenSide
   val underButton = Theme.sizes.controlLarge + Theme.spacing.md + Theme.spacing.xl
   val ground = Theme.colors.ground
   val fade = remember(ground) { Brush.verticalGradient(listOf(Color.Transparent, ground)) }
 
+  val grid = rememberShelfGrid()
+
   BoxWithConstraints(Modifier.fillMaxSize()) {
     LazyVerticalGrid(
-      columns = GridCells.Fixed(shelfColumns(maxWidth)),
+      columns = GridCells.Fixed(grid.columns(constraints.maxWidth.toFloat())),
+      state = gridState,
       modifier = Modifier.fillMaxSize(),
       contentPadding = PaddingValues(start = side, top = Theme.spacing.xs, end = side, bottom = underButton),
       verticalArrangement = Arrangement.spacedBy(Theme.spacing.sleeveGap),
@@ -425,6 +512,7 @@ private fun TapeGrid(
           picture = pictures[tape.id],
           available = tape.id !in missing,
           new = sticker == tape.id,
+          arrival = arrival?.takeIf { it.tape == tape.id },
           zone = zone,
           dispatcher = dispatcher,
         )
@@ -449,9 +537,16 @@ private fun TapeGrid(
   }
 }
 
+/** Whether the whole of item [index] is on the screen, above the content padding that the add button covers. */
+private fun LazyGridState.showsWhole(index: Int): Boolean {
+  val info = layoutInfo
+  val item = info.visibleItemsInfo.firstOrNull { it.index == index } ?: return false
+  return item.offset.y >= 0 && item.offset.y + item.size.height <= info.viewportEndOffset - info.afterContentPadding
+}
+
 /**
  * One tape on the shelf. It is its own composable so that a change to another tape, such as its
- * picture arriving, skips this one.
+ * picture arriving, skips this one. A tape that is on its way to the shelf has an [arrival].
  */
 @Composable
 private fun ShelfSleeve(
@@ -459,47 +554,45 @@ private fun ShelfSleeve(
   picture: ImageBitmap?,
   available: Boolean,
   new: Boolean,
+  arrival: ShelfArrival?,
   zone: TimeZone,
   dispatcher: Dispatcher<ShelfAction>,
 ) {
   val made = remember(tape.shotAt, zone) { tape.shotAt.toTapeDate(zone) }
-  val openActions = { dispatcher(ShelfAction.OpenActions(tape.id)) }
+  val concealed = arrival?.concealed == true
+  val openActions = { if (!concealed) dispatcher(ShelfAction.OpenActions(tape.id)) }
   val place = remember { SleevePlace() }
   val measures = rememberSleeveMeasures()
+  val shown = arrival?.picture ?: picture
   val print =
     SleevePrint(
       name = tape.name ?: made.date(),
       secondLine = if (tape.name == null) made.moment() else made.date(),
       duration = tape.duration.tapeLength(),
       sleeveColor = tape.sleeve.color,
-      picture = picture,
+      picture = shown,
     )
+  val report = { place.origin(measures, print)?.let { dispatcher(ShelfAction.Arrived(tape.id, it)) } }
+  // The print can change with nothing moving, which no layout callback reports.
+  if (arrival?.reports == true) SideEffect { report() }
   TapeSleeve(
-    modifier = Modifier.onPlaced { place.coordinates = it },
+    modifier =
+      Modifier
+        .onPlaced { place.coordinates = it }
+        .then(if (arrival?.reports == true) Modifier.onGloballyPositioned { report() } else Modifier)
+        .graphicsLayer { alpha = if (concealed) 0f else 1f },
     name = print.name,
     secondLine = print.secondLine,
     duration = print.duration,
     sleeveColor = print.sleeveColor,
-    onClick = { dispatcher(ShelfAction.Play(tape.id, place.origin(measures, print))) },
+    onClick = { if (!concealed) dispatcher(ShelfAction.Play(tape.id, place.origin(measures, print))) },
     onLongClick = openActions,
     onMoreClick = openActions,
     available = available,
-    sticker = if (new) stringResource(Res.string.shelf_sticker_new) else null,
-    thumbnail = picture?.let { { LabelPicture(it) } },
+    sticker = if (new && !concealed) stringResource(Res.string.shelf_sticker_new) else null,
+    thumbnail = shown?.let { { LabelPicture(it) } },
   )
 }
-
-@Composable
-private fun shelfColumns(width: Dp): Int =
-  when {
-    width >= Theme.sizes.shelfFourColumns -> WideColumns
-    width >= Theme.sizes.shelfThreeColumns -> MediumColumns
-    else -> NarrowColumns
-  }
-
-private const val NarrowColumns = 2
-private const val MediumColumns = 3
-private const val WideColumns = 4
 
 @Composable
 private fun TapeActionsSheet(
@@ -625,6 +718,7 @@ private fun ShelfScreenPreview(
       askingOutside = shelf.askingOutside,
       sticker = shelf.sticker,
       export = shelf.export,
+      arrival = null,
       zone = TimeZone.UTC,
       dispatcher = {},
     )

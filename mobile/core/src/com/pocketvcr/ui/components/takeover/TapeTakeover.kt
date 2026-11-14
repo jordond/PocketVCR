@@ -60,8 +60,6 @@ import com.pocketvcr.ui.theme.colors
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
-private const val HeadlineYFraction = 0.178f
-
 @Immutable
 private data class OverlayFrame(
   val size: Size,
@@ -77,17 +75,16 @@ private data class OverlayFrame(
  * [progress] runs from 0 to 1 within [stage] and is read only while drawing and laying out.
  * [origin] is the sleeve the tape was taken from on the shelf and [deckBounds] the real deck's
  * bounds, both in root coordinates. [deckBounds] is read only while drawing and laying out, so a
- * deck that moves does not recompose the overlay or its host. Set [afterConversion] to false when
- * the run starts at [TakeoverStage.Seating] for a tape that already exists. Taps call [onSkip] in
- * every stage but [TakeoverStage.Converting]. Give it the size of the screen with a modifier.
+ * deck that moves does not recompose the overlay or its host. Taps call [onSkip]. Give it the size
+ * of the screen with a modifier.
  *
  * With an [origin] the overlay draws a copy of that sleeve where the shelf had it, and the first
  * part of Seating pulls the cassette out of it before the sleeve drops away. The eject puts
- * the cassette back the same way. Reduced motion draws no sleeve.
+ * the cassette back the same way. Reduced motion draws no sleeve. Without one the cassette comes
+ * up from below the screen.
  *
- * [wound] is how much of the tape is in the cassette while step 1 waits for a copy to be made
- *, from 0 to 1, so the supply reel fills with that wait. Without it the reel winds on over
- * the step.
+ * [wound] is how much of the tape is in the cassette while Seating waits for a copy to be made or
+ * a download to finish, from 0 to 1, so the supply reel fills with that wait.
  *
  * The overlay draws its own deck over the real one, so it is given what the real one shows:
  * [deckStatus] and [deckKeys]. Its keys cannot be pressed, because the overlay takes every tap.
@@ -104,7 +101,6 @@ internal fun TapeTakeover(
   reducedMotion: Boolean,
   onSkip: () -> Unit,
   modifier: Modifier = Modifier,
-  afterConversion: Boolean = true,
   wound: (() -> Float)? = null,
   deckStatus: String? = null,
   deckKeys: DeckKeys? = null,
@@ -113,7 +109,7 @@ internal fun TapeTakeover(
   val metrics = rememberDeckMetrics(keyed = deckKeys != null)
   var placeInDeck by remember { mutableStateOf<Rect?>(null) }
   val choreography by
-    remember(deckBounds, origin, afterConversion, reducedMotion, metrics) {
+    remember(deckBounds, origin, reducedMotion, metrics) {
       derivedStateOf {
         TakeoverChoreography(
           TakeoverGeometry.of(
@@ -121,7 +117,6 @@ internal fun TapeTakeover(
             rootOffset = frame.value.offset,
             deckBounds = deckBounds(),
             origin = origin,
-            afterConversion = afterConversion,
             metrics = metrics,
             placeInDeck = placeInDeck,
           ),
@@ -130,7 +125,6 @@ internal fun TapeTakeover(
       }
     }
   val currentOnSkip by rememberUpdatedState(onSkip)
-  val currentStage by rememberUpdatedState(stage)
   val colors = Ground.Takeover.colors
   val seated by remember(stage) { derivedStateOf { choreography.cassette(stage, progress()).seated } }
   val sleeveCovers by remember(stage) { derivedStateOf { choreography.sleeve(stage, progress())?.covers } }
@@ -140,41 +134,23 @@ internal fun TapeTakeover(
       modifier
         .fillMaxSize()
         .onGloballyPositioned { frame.value = OverlayFrame(it.size.toSize(), it.positionInRoot()) }
-        .pointerInput(Unit) {
-          detectTapGestures { if (currentStage != TakeoverStage.Converting) currentOnSkip() }
-        },
+        .pointerInput(Unit) { detectTapGestures { currentOnSkip() } },
   ) {
-    if (stage.forward == TakeoverStage.Seating && (stage.reversed || !afterConversion)) {
+    if (stage.forward == TakeoverStage.Seating) {
       Box(Modifier.fillMaxSize().background(Ground.Paper.colors.ground))
     }
-    if (afterConversion && (stage == TakeoverStage.Converting || stage == TakeoverStage.Seating)) {
-      Box(
-        Modifier
-          .fillMaxSize()
-          .graphicsLayer { alpha = choreography.yellowAlpha(stage) }
-          .background(colors.ground),
-      )
-    }
-    if (stage != TakeoverStage.Converting) {
-      Box(
-        Modifier
-          .fillMaxSize()
-          .graphicsLayer { alpha = choreography.magentaAlpha(stage, progress()) }
-          .background(colors.primary),
-      )
-      TakeoverDeck(stage, progress, tape, seated, deckStatus, deckKeys, { choreography }, { placeInDeck = it })
-    }
-    if (afterConversion && (stage == TakeoverStage.Converting || stage == TakeoverStage.Seating)) {
-      Headline(stage, progress) { choreography }
-    }
+    Box(
+      Modifier
+        .fillMaxSize()
+        .graphicsLayer { alpha = choreography.magentaAlpha(stage, progress()) }
+        .background(colors.primary),
+    )
+    TakeoverDeck(stage, progress, tape, seated, deckStatus, deckKeys, { choreography }, { placeInDeck = it })
     sleeveCovers?.let { covers ->
       if (origin != null) TakeoverSleeve(stage, progress, origin.print, covers) { choreography }
     }
     if (!seated) {
       TakeoverCassette(stage, progress, tape, wound) { choreography }
-    }
-    if (stage == TakeoverStage.Converting || stage == TakeoverStage.Seating) {
-      TakeoverDecor(stage, progress, tape) { choreography }
     }
   }
 }
@@ -194,29 +170,6 @@ private fun rememberDeckMetrics(keyed: Boolean): DeckMetrics {
       )
     }
   }
-}
-
-@Composable
-private fun Headline(
-  stage: TakeoverStage,
-  progress: () -> Float,
-  choreography: () -> TakeoverChoreography,
-) {
-  Text(
-    text = Res.string.takeover_headline,
-    modifier =
-      Modifier
-        .fillMaxWidth()
-        .clearAndSetSemantics {}
-        .graphicsLayer {
-          translationY = choreography().geometry.container.height * HeadlineYFraction
-          alpha = choreography().headlineAlpha(stage, progress())
-        },
-    color = Ground.Takeover.colors.content,
-    style = Theme.typography.display,
-    textAlign = TextAlign.Center,
-    maxLines = 1,
-  )
 }
 
 @Composable
@@ -321,10 +274,10 @@ private fun TakeoverCassette(
 ) {
   val reels =
     remember(stage, progress, wound) {
-      val tapeWound = { wound?.invoke() ?: choreography().wound(stage, progress()) }
+      val tapeWound = { wound?.invoke() ?: 1f }
       CassetteReels(
         wound = tapeWound,
-        supplyTurns = { choreography().windingTurns(tapeWound()) + Mechanism.supplyTurns(stage, progress()) },
+        supplyTurns = { Mechanism.windingTurns(tapeWound()) + Mechanism.supplyTurns(stage, progress()) },
         takeUpTurns = { Mechanism.takeUpTurns(stage, progress()) },
       )
     }
@@ -333,10 +286,9 @@ private fun TakeoverCassette(
     sleeveColor = tape.sleeveColor,
     reels = reels,
     elevation = Theme.elevation.lg,
-    shadowColor = if (stage == TakeoverStage.Converting) Theme.colors.primary else Theme.colors.shadow,
+    shadowColor = Theme.colors.shadow,
     lift = { choreography().cassette(stage, progress()).lift },
     turned = { choreography().cassette(stage, progress()).pose.rotation },
-    nameReveal = { choreography().nameReveal(stage, progress()) },
     modifier =
       Modifier
         .layout { measurable, _ ->
@@ -355,33 +307,9 @@ private fun TakeoverCassette(
   )
 }
 
-@Composable
-private fun TakeoverDecor(
-  stage: TakeoverStage,
-  progress: () -> Float,
-  tape: TakeoverTape,
-  choreography: () -> TakeoverChoreography,
-) {
-  val colors = Ground.Takeover.colors
-  val fills = remember(colors) { listOf(colors.primary, colors.secondary) }
-  val picture = tape.picture
-  val outlineWidth = Theme.borders.thin
-  Spacer(
-    Modifier.fillMaxSize().drawBehind {
-      val current = choreography()
-      val width = outlineWidth.toPx()
-      if (picture != null && stage == TakeoverStage.Converting) {
-        drawPicture(picture, current.picture(stage, progress()), colors.outline, width)
-      }
-      drawStars(current, stage, progress(), fills, colors.outline, width)
-    },
-  )
-}
-
 private class PreviewTakeover(
   val stage: TakeoverStage,
   val progress: Float,
-  val afterConversion: Boolean = true,
   val reducedMotion: Boolean = false,
   val fromSleeve: Boolean = false,
 )
@@ -389,15 +317,12 @@ private class PreviewTakeover(
 private class TakeoverProvider : PreviewParameterProvider<PreviewTakeover> {
   override val values =
     sequenceOf(
-      PreviewTakeover(TakeoverStage.Converting, progress = 0.2f),
-      PreviewTakeover(TakeoverStage.Converting, progress = 1f),
       PreviewTakeover(TakeoverStage.Seating, progress = 0.3f),
       PreviewTakeover(TakeoverStage.Seating, progress = 0.8f),
-      PreviewTakeover(TakeoverStage.Seating, progress = 0.5f, afterConversion = false),
-      PreviewTakeover(TakeoverStage.Seating, progress = 0f, afterConversion = false, fromSleeve = true),
-      PreviewTakeover(TakeoverStage.Seating, progress = 0.1f, afterConversion = false, fromSleeve = true),
-      PreviewTakeover(TakeoverStage.Seating, progress = 0.22f, afterConversion = false, fromSleeve = true),
-      PreviewTakeover(TakeoverStage.Unseating, progress = 0.95f, afterConversion = false, fromSleeve = true),
+      PreviewTakeover(TakeoverStage.Seating, progress = 0f, fromSleeve = true),
+      PreviewTakeover(TakeoverStage.Seating, progress = 0.1f, fromSleeve = true),
+      PreviewTakeover(TakeoverStage.Seating, progress = 0.22f, fromSleeve = true),
+      PreviewTakeover(TakeoverStage.Unseating, progress = 0.95f, fromSleeve = true),
       PreviewTakeover(TakeoverStage.Threading, progress = 0.5f),
       PreviewTakeover(TakeoverStage.Unthreading, progress = 0.5f),
       PreviewTakeover(TakeoverStage.Unseating, progress = 0.5f),
@@ -422,7 +347,6 @@ private fun TapeTakeoverPreview(
       deckBounds = { null },
       reducedMotion = takeover.reducedMotion,
       onSkip = {},
-      afterConversion = takeover.afterConversion,
       deckStatus = takeover.stage.readout?.let { stringResource(it) },
       deckKeys = DeckKeys(onCommand = {}, onEject = {}, enabled = false),
     )

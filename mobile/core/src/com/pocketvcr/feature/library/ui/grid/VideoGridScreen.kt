@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.pocketvcr.core.domain.library.DeviceVideo
 import com.pocketvcr.core.domain.library.DeviceVideoId
+import com.pocketvcr.core.domain.tape.Sleeve
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.platform.files.rememberVideoLibraryPermission
@@ -70,6 +71,7 @@ import com.pocketvcr.ui.kit.snackbar.SnackbarProvider
 import com.pocketvcr.ui.locals.LocalAppNavigator
 import com.pocketvcr.ui.theme.Ground
 import com.pocketvcr.ui.theme.Theme
+import com.pocketvcr.ui.theme.color
 import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberDispatcher
 import dev.stateholder.dispatcher.rememberRelay
@@ -99,21 +101,44 @@ internal fun VideoGridScreen(model: VideoGridModel = metroViewModel()) {
 
   HandleEvents(model) { event ->
     when (event) {
-      is VideoGridModel.Event.Play -> navigator.toPlayer(event.tape, event.entry)
-      VideoGridModel.Event.Unreadable -> snackbars.show(SnackbarMessage(text = unreadable))
+      is VideoGridModel.Event.Play -> {
+        navigator.taping.clear()
+        navigator.toPlayer(event.tape, event.entry)
+      }
+      is VideoGridModel.Event.Taped -> {
+        navigator.shelveNewTape(event.tape)
+      }
+      VideoGridModel.Event.Unreadable -> {
+        navigator.taping.rewind()
+        snackbars.show(SnackbarMessage(text = unreadable))
+      }
     }
   }
 
   val dispatcher =
     rememberDispatcher<VideoGridAction> { action ->
       when (action) {
-        VideoGridAction.Back -> navigator.back()
-        VideoGridAction.Browse -> picker.pick()
-        VideoGridAction.ChooseMore -> permission.chooseMore()
-        VideoGridAction.OpenSettings -> permission.openSettings()
-        is VideoGridAction.Open -> model.open(action.id)
-        VideoGridAction.NearEnd -> model.nearEnd()
-        VideoGridAction.Retry -> model.retry()
+        VideoGridAction.Back -> {
+          navigator.back()
+        }
+        VideoGridAction.Browse -> {
+          picker.pick()
+        }
+        VideoGridAction.ChooseMore -> {
+          permission.chooseMore()
+        }
+        VideoGridAction.OpenSettings -> {
+          permission.openSettings()
+        }
+        is VideoGridAction.Open -> {
+          if (model.open(action.id)) action.origin?.let { navigator.taping.begin(it.print, it.bounds) }
+        }
+        VideoGridAction.NearEnd -> {
+          model.nearEnd()
+        }
+        VideoGridAction.Retry -> {
+          model.retry()
+        }
       }
     }
 
@@ -125,6 +150,7 @@ internal fun VideoGridScreen(model: VideoGridModel = metroViewModel()) {
       onShelf = state.onShelf,
       opening = state.opening,
       adding = state.adding,
+      nextSleeve = state.nextSleeve,
       thumbnail = model.thumbnail,
       inCloud = model.inCloud,
       zone = zone,
@@ -142,6 +168,7 @@ internal fun VideoGridScreen(
   onShelf: Map<DeviceVideoId, TapeId>,
   opening: DeviceVideoId?,
   adding: Boolean,
+  nextSleeve: Sleeve,
   thumbnail: suspend (DeviceVideoId, Int) -> ImageBitmap?,
   inCloud: suspend (VideoRef) -> Boolean,
   zone: TimeZone,
@@ -161,7 +188,7 @@ internal fun VideoGridScreen(
             Spinner(contentDescription = stringResource(Res.string.grid_loading))
           }
           VideoGridContent.Videos -> {
-            VideoGrid(sections, onShelf, opening, thumbnail, inCloud, zone, dispatcher)
+            VideoGrid(sections, onShelf, opening, nextSleeve, thumbnail, inCloud, zone, dispatcher)
             if (adding && opening == null) {
               Spinner(contentDescription = stringResource(Res.string.grid_opening))
             }
@@ -272,6 +299,7 @@ private fun VideoGrid(
   sections: List<GridSection>,
   onShelf: Map<DeviceVideoId, TapeId>,
   opening: DeviceVideoId?,
+  nextSleeve: Sleeve,
   thumbnail: suspend (DeviceVideoId, Int) -> ImageBitmap?,
   inCloud: suspend (VideoRef) -> Boolean,
   zone: TimeZone,
@@ -315,12 +343,13 @@ private fun VideoGrid(
           VideoCell(
             video = video,
             onShelf = video.id in onShelf,
-            opening = video.id == opening,
+            away = video.id == opening,
+            sleeveColor = nextSleeve.color,
             zone = zone,
             thumbnailPx = thumbnailPx,
             thumbnail = thumbnail,
             inCloud = inCloud,
-            onClick = { dispatcher(VideoGridAction.Open(video.id)) },
+            onClick = { dispatcher(VideoGridAction.Open(video.id, it)) },
           )
         }
       }
@@ -402,6 +431,7 @@ private fun VideoGridScreenPreview(
       onShelf = grid.onShelf.associate { grid.videos[it].id to TapeId("tape-$it") },
       opening = grid.opening?.let { grid.videos[it].id },
       adding = grid.adding,
+      nextSleeve = Sleeve.Magenta,
       thumbnail = { _, _ -> null },
       inCloud = { false },
       zone = TimeZone.UTC,

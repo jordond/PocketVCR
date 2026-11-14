@@ -225,18 +225,30 @@ internal class VideoGridModelTest {
     }
 
   @Test
-  fun open_newVideo_addsTapeAndPlays() =
+  fun open_newVideo_addsTapeAndSendsItToTheShelf() =
     test {
       fake.videos = videos(3)
       val model = model()
       val events = eventsOf(model)
 
-      model.open(DeviceVideoId("v0"))
+      assertTrue(model.open(DeviceVideoId("v0")))
       assertEquals(DeviceVideoId("v0"), model.state.value.opening)
       runCurrent()
 
       assertEquals(listOf(fake.videos[0].video), addTape.added)
-      assertEquals(listOf<Event>(Event.Play(added.id, PlayerEntry.NewTape)), events)
+      assertEquals(listOf<Event>(Event.Taped(added.id)), events)
+    }
+
+  @Test
+  fun nextSleeve_followsTheNumberOfTapesOnTheShelf() =
+    test {
+      val model = model()
+      assertEquals(Sleeve.next(0), model.state.value.nextSleeve)
+
+      repository.add(VideoRef.Uri("content://videos/9"), 1.minutes)
+      runCurrent()
+
+      assertEquals(Sleeve.next(1), model.state.value.nextSleeve)
     }
 
   @Test

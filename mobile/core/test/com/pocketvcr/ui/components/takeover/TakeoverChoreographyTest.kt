@@ -38,12 +38,11 @@ private const val GlideEnd = 0.6f
 
 private fun choreography(
   reduced: Boolean = false,
-  afterConversion: Boolean = true,
   origin: SleeveOrigin? = null,
   deckBounds: Rect? = DeckBounds,
   placeInDeck: Rect? = PlaceInDeck,
 ) = TakeoverChoreography(
-  TakeoverGeometry.of(Container, Offset.Zero, deckBounds, origin, afterConversion, Metrics, placeInDeck),
+  TakeoverGeometry.of(Container, Offset.Zero, deckBounds, origin, Metrics, placeInDeck),
   reduced,
 )
 
@@ -111,17 +110,8 @@ class TakeoverChoreographyTest {
   }
 
   @Test
-  fun convertingEnd_matchesSeatingStart() {
-    val c = choreography()
-    assertPoseEquals(c.cassette(TakeoverStage.Converting, 1f).pose, c.cassette(TakeoverStage.Seating, 0f).pose)
-    assertEquals(c.starScale(0, TakeoverStage.Converting, 1f), c.starScale(0, TakeoverStage.Seating, 0f))
-    assertEquals(c.yellowAlpha(TakeoverStage.Converting), c.yellowAlpha(TakeoverStage.Seating))
-    assertEquals(c.headlineAlpha(TakeoverStage.Converting, 1f), c.headlineAlpha(TakeoverStage.Seating, 0f))
-  }
-
-  @Test
   fun seatingFromTheShelf_startsOnEndWhereTheCassetteIsInItsSleeve() {
-    val c = choreography(afterConversion = false, origin = Origin)
+    val c = choreography(origin = Origin)
     val start = c.cassette(TakeoverStage.Seating, 0f)
     assertEquals(CassetteOnEndDegrees, start.pose.rotation)
     assertEquals(Origin.cassette.center.x, start.pose.center.x, Tolerance)
@@ -129,13 +119,11 @@ class TakeoverChoreographyTest {
     assertEquals(Origin.cassette.height, c.geometry.cassetteWidth * start.pose.scale, Tolerance)
     assertEquals(Origin.cassette.width, c.geometry.cassetteHeight * start.pose.scale, Tolerance)
     assertEquals(0f, start.lift, Tolerance)
-    assertEquals(0f, c.yellowAlpha(TakeoverStage.Seating))
-    assertEquals(0f, c.headlineAlpha(TakeoverStage.Seating, 0f))
   }
 
   @Test
   fun seatingFromTheShelf_pullsTheCassetteClearOfItsSleeveBeforeItGlides() {
-    val c = choreography(afterConversion = false, origin = Origin)
+    val c = choreography(origin = Origin)
     val halfway = c.cassette(TakeoverStage.Seating, PullEnd / 2f).pose
     assertTrue(c.bounds(halfway).left < Origin.sleeve.right)
     assertEquals(Origin.cassette.center.y, halfway.center.y, Tolerance)
@@ -153,7 +141,7 @@ class TakeoverChoreographyTest {
 
   @Test
   fun seatingFromTheShelf_turnsTheCassetteFlatByTheTimeItHoversOverTheWell() {
-    val c = choreography(afterConversion = false, origin = Origin)
+    val c = choreography(origin = Origin)
     val rotations = Samples.map { c.cassette(TakeoverStage.Seating, it).pose.rotation }
     assertTrue(rotations.zipWithNext().all { (before, after) -> after >= before })
     val hovering = c.cassette(TakeoverStage.Seating, GlideEnd).pose
@@ -166,7 +154,7 @@ class TakeoverChoreographyTest {
 
   @Test
   fun sleeve_staysPutWhileTheTapeIsPulled_thenDropsOffTheScreen() {
-    val c = choreography(afterConversion = false, origin = Origin)
+    val c = choreography(origin = Origin)
     assertEquals(SleeveFrame(offsetY = 0f, covers = true), c.sleeve(TakeoverStage.Seating, 0f))
     assertEquals(SleeveFrame(offsetY = 0f, covers = true), c.sleeve(TakeoverStage.Seating, PullEnd * 0.9f))
     assertEquals(false, c.sleeve(TakeoverStage.Seating, PullEnd)?.covers)
@@ -185,15 +173,13 @@ class TakeoverChoreographyTest {
 
   @Test
   fun sleeve_isDrawnOnlyForATapeFromTheShelfThatMoves() {
-    assertNull(choreography(afterConversion = false).sleeve(TakeoverStage.Seating, 0f))
-    assertNull(choreography(afterConversion = true, origin = Origin).sleeve(TakeoverStage.Seating, 0f))
-    assertNull(choreography(reduced = true, afterConversion = false, origin = Origin).sleeve(TakeoverStage.Seating, 0f))
-    assertNull(choreography(afterConversion = false, origin = Origin).sleeve(TakeoverStage.Converting, 0f))
+    assertNull(choreography().sleeve(TakeoverStage.Seating, 0f))
+    assertNull(choreography(reduced = true, origin = Origin).sleeve(TakeoverStage.Seating, 0f))
   }
 
   @Test
   fun ejectToTheShelf_endsWhereTheInsertBegan() {
-    val c = choreography(afterConversion = false, origin = Origin)
+    val c = choreography(origin = Origin)
     assertEquals(c.cassette(TakeoverStage.Seating, 0f), c.cassette(TakeoverStage.Unseating, 1f))
     assertEquals(c.sleeve(TakeoverStage.Seating, 0f), c.sleeve(TakeoverStage.Unseating, 1f))
     assertEquals(c.deck(TakeoverStage.Seating, 0f), c.deck(TakeoverStage.Unseating, 1f))
@@ -201,13 +187,13 @@ class TakeoverChoreographyTest {
 
   @Test
   fun reducedMotionFromTheShelf_hasNoPullAndNoTurn() {
-    val c = choreography(reduced = true, afterConversion = false, origin = Origin)
+    val c = choreography(reduced = true, origin = Origin)
     Samples.forEach { assertPoseEquals(c.geometry.restPose(), c.cassette(TakeoverStage.Seating, it).pose) }
   }
 
   @Test
   fun seatingWithoutAnOrigin_startsBelowTheBottomCentre() {
-    val c = choreography(afterConversion = false)
+    val c = choreography()
     val start = c.cassette(TakeoverStage.Seating, 0f).pose
     assertEquals(Container.width / 2f, start.center.x, Tolerance)
     assertTrue(start.center.y - c.geometry.cassetteHeight / 2f >= Container.height)
@@ -277,7 +263,6 @@ class TakeoverChoreographyTest {
         assertFalse(c.cassette(stage, it).seated)
       }
     }
-    Samples.forEach { assertPoseEquals(rest, c.cassette(TakeoverStage.Converting, it).pose) }
   }
 
   @Test
@@ -292,7 +277,6 @@ class TakeoverChoreographyTest {
     assertEquals(0f, c.magentaAlpha(TakeoverStage.Threading, 1f), Tolerance)
     assertEquals(0f, c.magentaAlpha(TakeoverStage.Unthreading, 0f), Tolerance)
     assertEquals(1f, c.magentaAlpha(TakeoverStage.Unthreading, 1f), Tolerance)
-    assertEquals(1f, c.wound(TakeoverStage.Converting, 0f))
   }
 
   @Test
@@ -308,56 +292,10 @@ class TakeoverChoreographyTest {
   }
 
   @Test
-  fun converting_pictureShrinksOntoTheLabelThenFadesWhileTheNameIsWritten() {
-    val c = choreography()
-    val start = c.picture(TakeoverStage.Converting, 0f)
-    val end = c.picture(TakeoverStage.Converting, 1f)
-    assertTrue(start.rect.width > end.rect.width)
-    assertEquals(0f, end.alpha)
-    assertEquals(0f, c.nameReveal(TakeoverStage.Converting, 0.56f))
-    assertEquals(1f, c.nameReveal(TakeoverStage.Converting, 0.89f), Tolerance)
-    assertEquals(1f, c.nameReveal(TakeoverStage.Seating, 0f))
-  }
-
-  @Test
-  fun converting_shellOvershootsWithPopAndSettlesAtRest() {
-    val c = choreography()
-    val scales = Samples.map { c.cassette(TakeoverStage.Converting, it).pose.scale }
-    assertTrue(scales.any { it > 1f })
-    assertEquals(1f, scales.last(), Tolerance)
-    assertEquals(1f, c.cassette(TakeoverStage.Converting, 0.39f).pose.scale, Tolerance)
-  }
-
-  @Test
-  fun converting_supplyReelWindsOnWhileItsHubTurnsOneAndAHalfTimes() {
-    val c = choreography()
-    assertEquals(0f, c.wound(TakeoverStage.Converting, 0.33f))
-    assertEquals(1f, c.wound(TakeoverStage.Converting, 0.94f), Tolerance)
-    val wound = Samples.map { c.wound(TakeoverStage.Converting, it) }
-    assertTrue(wound.zipWithNext().all { (before, after) -> after >= before })
-    assertEquals(0f, c.windingTurns(0f), Tolerance)
-    assertEquals(-1.5f, c.windingTurns(1f), Tolerance)
-    assertEquals(1f, c.wound(TakeoverStage.Seating, 0f))
-  }
-
-  @Test
-  fun converting_headlineIsUpByAThirdOfTheStepAndLeavesAsSeatingStarts() {
-    val c = choreography()
-    assertEquals(0f, c.headlineAlpha(TakeoverStage.Converting, 0.1f))
-    assertEquals(1f, c.headlineAlpha(TakeoverStage.Converting, 0.33f), Tolerance)
-    assertEquals(0f, c.headlineAlpha(TakeoverStage.Seating, 0.1f), Tolerance)
-    assertEquals(0f, c.headlineAlpha(TakeoverStage.Threading, 0.5f))
-  }
-
-  @Test
-  fun converting_starsPopAndThenShrinkAwayInSeating() {
-    val c = choreography()
-    assertEquals(0f, c.starScale(0, TakeoverStage.Converting, 0.6f))
-    assertEquals(0f, c.starScale(1, TakeoverStage.Converting, 0.77f))
-    assertEquals(1f, c.starScale(0, TakeoverStage.Converting, 1f))
-    assertEquals(1f, c.starScale(1, TakeoverStage.Converting, 1f))
-    assertEquals(0f, c.starScale(0, TakeoverStage.Seating, 1f), Tolerance)
-    assertEquals(0f, c.starScale(0, TakeoverStage.Threading, 0.5f))
+  fun mechanism_supplyHubTurnsOneAndAHalfTimesAsATapeIsWoundOn() {
+    assertEquals(0f, Mechanism.windingTurns(0f), Tolerance)
+    assertEquals(-1.5f, Mechanism.windingTurns(1f), Tolerance)
+    assertEquals(-1.5f, Mechanism.windingTurns(4f), Tolerance)
   }
 
   @Test
@@ -464,7 +402,7 @@ class TakeoverChoreographyTest {
 
   @Test
   fun boundsInRoot_areConvertedToTheOverlaysOwnCoordinates() {
-    val geometry = TakeoverGeometry.of(Container, Offset(10f, 30f), DeckBounds, Origin, true, Metrics, PlaceInDeck)
+    val geometry = TakeoverGeometry.of(Container, Offset(10f, 30f), DeckBounds, Origin, Metrics, PlaceInDeck)
     assertEquals(DeckBounds.left - 10f, geometry.deck.left, Tolerance)
     assertEquals(DeckBounds.top - 30f, geometry.deck.top, Tolerance)
     assertEquals(DeckBounds.top - 30f + PlaceInDeck.top, geometry.place.top, Tolerance)
@@ -475,7 +413,6 @@ class TakeoverChoreographyTest {
 
   @Test
   fun stages_followInOrderAndEndTheRun() {
-    assertEquals(TakeoverStage.Seating, TakeoverStage.Converting.following)
     assertEquals(TakeoverStage.Threading, TakeoverStage.Seating.following)
     assertEquals(null, TakeoverStage.Threading.following)
     assertEquals(TakeoverStage.Unseating, TakeoverStage.Unthreading.following)
@@ -484,7 +421,6 @@ class TakeoverChoreographyTest {
 
   @Test
   fun stages_lastAsLongAsTheOwnerSettled() {
-    assertEquals(1800.milliseconds, TakeoverStage.Converting.length)
     assertEquals(2400.milliseconds, TakeoverStage.Seating.length)
     assertEquals(2175.milliseconds, TakeoverStage.Threading.length)
     assertEquals(600.milliseconds, TakeoverStage.Unthreading.length)

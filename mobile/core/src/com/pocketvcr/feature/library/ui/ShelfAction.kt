@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import com.pocketvcr.core.domain.tape.ShelfOrder
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.ui.components.SleeveOrigin
+import com.pocketvcr.ui.navigation.PlayerEntry
 
 @Immutable
 internal sealed interface ShelfAction {
@@ -13,10 +14,20 @@ internal sealed interface ShelfAction {
 
   data object OpenGallery : ShelfAction
 
-  /** [origin] is the tape's sleeve as it was on the screen when it was tapped. */
+  /**
+   * [origin] is the tape's sleeve as it was on the screen when it was tapped, or when a new tape
+   * landed on it, which is played as [PlayerEntry.NewTape].
+   */
   data class Play(
     val id: TapeId,
     val origin: SleeveOrigin? = null,
+    val entry: PlayerEntry = PlayerEntry.FromShelf,
+  ) : ShelfAction
+
+  /** The sleeve of a tape that is on its way to the shelf has been laid out at [origin]. */
+  data class Arrived(
+    val id: TapeId,
+    val origin: SleeveOrigin,
   ) : ShelfAction
 
   data class OpenActions(

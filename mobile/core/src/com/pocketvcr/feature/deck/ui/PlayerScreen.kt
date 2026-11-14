@@ -105,7 +105,7 @@ internal fun PlayerScreen(
   model: PlayerModel = metroViewModel(),
 ) {
   val navigator = LocalAppNavigator.current
-  remember(model) { model.begin(entry) }
+  remember(model) { model.begin() }
   val state by model.collectAsState()
   val played = model.played.collectAsState()
   val playedFraction = remember(played) { { played.value } }
@@ -255,9 +255,7 @@ internal fun PlayerScreen(
         PlayerTakeover(
           stage = it,
           progress = takeoverProgress,
-          picture = state.picture,
           origin = origin,
-          afterConversion = entry == PlayerEntry.NewTape,
           reducedMotion = reducedMotion,
           deckBounds = deckBoundsProvider,
           wound = wound,
@@ -302,15 +300,12 @@ internal data class PlayerTakeover(
   val stage: TakeoverStage,
   /** How far through [stage] the deck is, from 0 to 1. Call it while drawing. */
   val progress: () -> Float,
-  /** The picture on the sleeve, for the conversion step of a new tape. */
-  val picture: ImageBitmap?,
   /** The sleeve the tape was taken from on the shelf, in root coordinates. */
   val origin: SleeveOrigin?,
-  val afterConversion: Boolean,
   val reducedMotion: Boolean,
   /** The real deck's bounds, in root coordinates. Call it while laying out or drawing. */
   val deckBounds: () -> Rect?,
-  /** How far the wait the conversion step holds for has got, which fills the supply reel, or null with no wait. */
+  /** How far the wait that Seating holds for has got, which fills the supply reel, or null with no wait. */
   val wound: (() -> Float)?,
 )
 
@@ -357,12 +352,11 @@ internal fun PlayerScreen(
       TapeTakeover(
         stage = takeover.stage,
         progress = takeover.progress,
-        tape = TakeoverTape(panel.name, panel.sleeve.color, takeover.picture),
+        tape = TakeoverTape(panel.name, panel.sleeve.color),
         origin = takeover.origin,
         deckBounds = takeover.deckBounds,
         reducedMotion = takeover.reducedMotion,
         onSkip = dispatcher.rememberRelay(PlayerAction.SkipTakeover),
-        afterConversion = takeover.afterConversion,
         wound = takeover.wound,
         deckStatus = panel.deckStatus,
         deckKeys = rememberDeckKeys(panel, dispatcher),
@@ -461,7 +455,7 @@ private class PlayerScreenProvider : PreviewParameterProvider<PreviewPlayerScree
       PreviewPlayerScreen(
         transport = Transport.Loading,
         status = null,
-        takeover = TakeoverStage.Converting,
+        takeover = TakeoverStage.Seating,
         wait = PlayerWait(PlayerWait.Reason.Copying, fraction = 0.6f),
       ),
       PreviewPlayerScreen(Transport.Loading, status = null, takeover = TakeoverStage.Seating),
@@ -484,9 +478,7 @@ private fun PreviewScreen(screen: PreviewPlayerScreen) {
           PlayerTakeover(
             stage = it,
             progress = { 0.5f },
-            picture = null,
             origin = null,
-            afterConversion = it == TakeoverStage.Converting,
             reducedMotion = false,
             deckBounds = { null },
             wound = null,

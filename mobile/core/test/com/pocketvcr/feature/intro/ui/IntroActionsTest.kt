@@ -7,6 +7,7 @@ import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.ui.components.SleeveOrigin
 import com.pocketvcr.ui.navigation.AppNavigator
 import com.pocketvcr.ui.navigation.PlayerEntry
+import com.pocketvcr.ui.navigation.TapingSession
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -37,6 +38,10 @@ private class FakeAppNavigator : AppNavigator {
   ) = Unit
 
   override fun takePlayerOrigin(): SleeveOrigin? = null
+
+  override val taping = TapingSession()
+
+  override fun shelveNewTape(tape: TapeId) = Unit
 
   override fun toVideoGrid() = Unit
 

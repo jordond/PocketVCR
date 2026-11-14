@@ -10,6 +10,7 @@ import com.pocketvcr.core.domain.library.DeviceVideoId
 import com.pocketvcr.core.domain.library.LibraryAccess
 import com.pocketvcr.core.domain.tape.AddTape
 import com.pocketvcr.core.domain.tape.AddTapeOutcome
+import com.pocketvcr.core.domain.tape.Sleeve
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.domain.tape.TapeRepository
 import com.pocketvcr.core.domain.tape.VideoRef
@@ -73,7 +74,7 @@ internal class VideoGridModel(
         .catch { }
         .collect { tapes ->
           tapesByVideo = tapes.associate { identity.key(it.video) to it.id }
-          updateState { it.copy(onShelf = shelfOf(it.videos)) }
+          updateState { it.copy(onShelf = shelfOf(it.videos), nextSleeve = Sleeve.next(tapes.size)) }
         }
     }
     viewModelScope.launch { library.settledChanges().collect { reload() } }
@@ -119,18 +120,22 @@ internal class VideoGridModel(
 
   private fun isLoading() = loading?.isActive == true
 
-  /** Plays the tape that is already on the shelf for the video, or makes one. */
-  fun open(id: DeviceVideoId) {
+  /**
+   * Plays the tape that is already on the shelf for the video, or makes one. It is true when
+   * a tape is being made, which is when the screen starts taping the video.
+   */
+  fun open(id: DeviceVideoId): Boolean {
     val state = state.value
-    if (state.adding) return
-    val video = state.videos.firstOrNull { it.id == id } ?: return
+    if (state.adding) return false
+    val video = state.videos.firstOrNull { it.id == id } ?: return false
     val existing = state.onShelf[id]
     if (existing != null) {
       emit(Event.Play(existing, PlayerEntry.FromShelf))
-      return
+      return false
     }
     updateState { it.copy(adding = true, opening = id) }
     addAndPlay(video.video)
+    return true
   }
 
   /** A video chosen with the system picker takes the same way as one chosen here. */
@@ -145,7 +150,7 @@ internal class VideoGridModel(
       val event =
         try {
           when (val outcome = addTape(video)) {
-            is AddTapeOutcome.Added -> Event.Play(outcome.tape.id, PlayerEntry.NewTape)
+            is AddTapeOutcome.Added -> Event.Taped(outcome.tape.id)
             is AddTapeOutcome.Existing -> Event.Play(outcome.tape.id, PlayerEntry.FromShelf)
             AddTapeOutcome.Unreadable -> Event.Unreadable
           }
@@ -241,8 +246,10 @@ internal class VideoGridModel(
     val onShelf: Map<DeviceVideoId, TapeId> = emptyMap(),
     /** A tape is being made, from a cell or from the picker. */
     val adding: Boolean = false,
-    /** The cell's video, when the tape is being made from one. */
+    /** The cell's video, when the tape is being made from one. Its picture is away, on the sleeve. */
     val opening: DeviceVideoId? = null,
+    /** The sleeve the next tape gets, for the sleeve that is printed before the tape is made. */
+    val nextSleeve: Sleeve = Sleeve.next(0),
   ) {
     val content: VideoGridContent
       get() =
@@ -264,6 +271,11 @@ internal class VideoGridModel(
     data class Play(
       val tape: TapeId,
       val entry: PlayerEntry,
+    ) : Event
+
+    /** A tape was made for the video, and goes onto the shelf before it plays. */
+    data class Taped(
+      val tape: TapeId,
     ) : Event
 
     data object Unreadable : Event

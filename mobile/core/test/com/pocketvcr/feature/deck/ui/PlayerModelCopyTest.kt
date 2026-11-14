@@ -23,18 +23,13 @@ private val Large =
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PlayerModelCopyTest : PlayerModelTestBase() {
-  private fun TestScope.finishConversion() {
-    advanceTimeBy(TakeoverStage.Converting.length)
-    runCurrent()
-  }
-
   private fun stepped(): Channel<ExportProgress> = Channel<ExportProgress>(Channel.UNLIMITED).also { copies.live = it }
 
   @Test
   fun insert_videoUpTo1080p_playsTheVideoAndMakesNoCopy() =
     test {
       model(entry = PlayerEntry.NewTape)
-      finishConversion()
+      runCurrent()
 
       assertEquals(listOf<VideoRef>(Video), deck.inserted)
       assertTrue(copies.made.isEmpty())
@@ -46,7 +41,7 @@ class PlayerModelCopyTest : PlayerModelTestBase() {
       prober.outcome = Large
 
       val model = model(entry = PlayerEntry.NewTape)
-      finishConversion()
+      runCurrent()
 
       assertEquals(listOf(stored.id), copies.made)
       assertEquals(listOf(copies.copyOf(stored.id)), deck.inserted)
@@ -54,7 +49,7 @@ class PlayerModelCopyTest : PlayerModelTestBase() {
     }
 
   @Test
-  fun insert_largerVideo_showsTheProgressAndHoldsTheConversionUntilTheCopyIsMade() =
+  fun insert_largerVideo_showsTheProgressAndHoldsTheFirstStepUntilTheCopyIsMade() =
     test {
       prober.outcome = Large
       val copy = stepped()
@@ -63,9 +58,9 @@ class PlayerModelCopyTest : PlayerModelTestBase() {
       assertEquals(PlayerWait(PlayerWait.Reason.Copying, 0f), model.state.value.wait)
 
       copy.send(ExportProgress.Running(fraction = 0.4f, remaining = null))
-      finishConversion()
+      runCurrent()
       assertEquals(PlayerWait(PlayerWait.Reason.Copying, 0.4f), model.state.value.wait)
-      assertEquals(TakeoverStage.Converting, model.state.value.takeover)
+      assertEquals(TakeoverStage.Seating, model.state.value.takeover)
       assertTrue(deck.inserted.isEmpty())
 
       copy.send(ExportProgress.Finished(copies.copyOf(stored.id)))
@@ -114,7 +109,7 @@ class PlayerModelCopyTest : PlayerModelTestBase() {
       val tape = stored
 
       model.cancelWait()
-      finishConversion()
+      runCurrent()
 
       assertTrue(repository.current.isEmpty())
       assertEquals(listOf(tape), repository.discarded)
@@ -173,7 +168,7 @@ class PlayerModelCopyTest : PlayerModelTestBase() {
       copies.script = listOf(ExportProgress.Failed(MediaError.NoSpace))
 
       val model = model(entry = PlayerEntry.NewTape)
-      finishConversion()
+      runCurrent()
 
       assertTrue(model.state.value.failed)
       assertEquals(MediaError.NoSpace, model.state.value.failure)
@@ -187,7 +182,7 @@ class PlayerModelCopyTest : PlayerModelTestBase() {
       prober.outcome = Large
       copies.script = listOf(ExportProgress.Failed(MediaError.NoSpace))
       val model = model(entry = PlayerEntry.NewTape)
-      finishConversion()
+      runCurrent()
       val tape = stored
 
       model.eject()

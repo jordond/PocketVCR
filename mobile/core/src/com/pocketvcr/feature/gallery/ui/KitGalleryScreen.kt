@@ -94,6 +94,7 @@ internal fun KitGalleryScreen(
         )
         HardwareSamples()
         TakeoverSamples()
+        TapingSamples()
         AppComponentSamples()
         GallerySection(Res.string.gallery_paper_title)
         Ground(Ground.Night, modifier = Modifier.fillMaxWidth()) {

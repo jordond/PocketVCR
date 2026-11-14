@@ -27,6 +27,16 @@ internal fun mix(
   fraction: Float,
 ): Float = start + (end - start) * fraction
 
+internal fun easeIn(fraction: Float): Float = fraction * fraction * fraction
+
+internal fun easeBoth(fraction: Float): Float =
+  if (fraction < 0.5f) {
+    4f * fraction * fraction * fraction
+  } else {
+    val back = -2f * fraction + 2f
+    1f - back * back * back / 2f
+  }
+
 /**
  * A spring's step response as a function of how much of a fixed [durationMillis] has passed, so a
  * clock-driven progress can overshoot and settle like [spec] without running an animation. The

@@ -34,8 +34,6 @@ import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.gallery_cassette_label
 import com.pocketvcr.resources.gallery_deck_readout_counter
 import com.pocketvcr.resources.gallery_section_takeover
-import com.pocketvcr.resources.gallery_takeover_converting
-import com.pocketvcr.resources.gallery_takeover_from_shelf
 import com.pocketvcr.resources.gallery_takeover_play
 import com.pocketvcr.resources.gallery_takeover_progress
 import com.pocketvcr.resources.gallery_takeover_reduced
@@ -66,17 +64,10 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val PhoneAspectRatio = 0.5f
-private const val PictureWidth = 320
-private const val PictureHeight = 240
-private const val SunRadius = 0.2f
-private const val SunX = 0.7f
-private const val SunY = 0.3f
-private const val HorizonY = 0.65f
 
 private val TakeoverStage.label: StringResource
   get() =
     when (this) {
-      TakeoverStage.Converting -> Res.string.gallery_takeover_converting
       TakeoverStage.Seating -> Res.string.gallery_takeover_seating
       TakeoverStage.Threading -> Res.string.gallery_takeover_threading
       TakeoverStage.Unthreading -> Res.string.gallery_takeover_unthreading
@@ -85,15 +76,13 @@ private val TakeoverStage.label: StringResource
 
 @Composable
 internal fun TakeoverSamples() {
-  var stage by remember { mutableStateOf(TakeoverStage.Converting) }
+  var stage by remember { mutableStateOf(TakeoverStage.Seating) }
   var scrub by remember { mutableFloatStateOf(0f) }
   var playing by remember { mutableStateOf(false) }
   var reduced by remember { mutableStateOf(false) }
-  var fromShelf by remember { mutableStateOf(false) }
   var deckBounds by remember { mutableStateOf<Rect?>(null) }
   val played = rememberPhaseProgress(key = stage to playing, length = stage.length)
   val label = stringResource(Res.string.gallery_cassette_label)
-  val picture = rememberSamplePicture()
 
   LaunchedEffect(playing, stage) {
     if (playing) {
@@ -129,11 +118,10 @@ internal fun TakeoverSamples() {
           TapeTakeover(
             stage = stage,
             progress = progress,
-            tape = TakeoverTape(label = label, sleeveColor = SleeveColor.Magenta, picture = picture),
+            tape = TakeoverTape(label = label, sleeveColor = SleeveColor.Magenta),
             origin = null,
             deckBounds = { deckBounds },
             reducedMotion = reduced,
-            afterConversion = !fromShelf,
             onSkip = { playing = false },
           )
         }
@@ -156,9 +144,6 @@ internal fun TakeoverSamples() {
         SampleRow {
           LabelledControl(Res.string.gallery_takeover_reduced) {
             Switch(checked = reduced, onCheckedChange = { reduced = it })
-          }
-          LabelledControl(Res.string.gallery_takeover_from_shelf) {
-            Switch(checked = fromShelf, onCheckedChange = { fromShelf = it })
           }
         }
         Button(
@@ -199,27 +184,5 @@ private fun StandInPlayer(
           .fillMaxWidth()
           .onGloballyPositioned { onDeckBounds(it.boundsInRoot()) },
     )
-  }
-}
-
-@Composable
-private fun rememberSamplePicture(): ImageBitmap {
-  val density = LocalDensity.current
-  val sky = Theme.colors.secondary
-  val sun = Theme.colors.highlight
-  val land = Theme.colors.primary
-  return remember(density, sky, sun, land) {
-    ImageBitmap(PictureWidth, PictureHeight).also { bitmap ->
-      CanvasDrawScope().draw(
-        density,
-        LayoutDirection.Ltr,
-        Canvas(bitmap),
-        Size(PictureWidth.toFloat(), PictureHeight.toFloat()),
-      ) {
-        drawRect(sky)
-        drawCircle(sun, radius = size.height * SunRadius, center = Offset(size.width * SunX, size.height * SunY))
-        drawRect(land, topLeft = Offset(0f, size.height * HorizonY))
-      }
-    }
   }
 }

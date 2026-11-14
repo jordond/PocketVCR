@@ -37,27 +37,18 @@ class PlayerModelTakeoverTest : PlayerModelTestBase() {
   }
 
   @Test
-  fun insert_newTape_showsConvertingAndInsertsOnlyAfterTheConversion() =
+  fun insert_newTape_insertsAtOnceLikeATapeFromTheShelf() =
     test {
       val model = model(entry = PlayerEntry.NewTape)
 
-      assertEquals(TakeoverStage.Converting, model.state.value.takeover)
-      advanceTimeBy(TakeoverStage.Converting.length - Tick)
-      runCurrent()
-      assertTrue(deck.inserted.isEmpty())
-      assertEquals(TakeoverStage.Converting, model.state.value.takeover)
-
-      advanceTimeBy(Tick)
-      runCurrent()
       assertEquals(listOf<VideoRef>(Video), deck.inserted)
+      assertNull(model.state.value.takeover)
     }
 
   @Test
-  fun insert_newTape_handsOverToTheDeckPhaseAfterTheConversion() =
+  fun insert_newTape_followsTheDeckPhaseFromSeating() =
     test {
       val model = model(entry = PlayerEntry.NewTape)
-      advanceTimeBy(TakeoverStage.Converting.length)
-      runCurrent()
 
       phase(Transport.Loading, MechanismStep.Seating)
 
@@ -65,18 +56,7 @@ class PlayerModelTakeoverTest : PlayerModelTestBase() {
     }
 
   @Test
-  fun insert_newTape_loadsTheSleevePictureForTheConversion() =
-    test {
-      val picture = BlankImageBitmap()
-      labels.picture = picture
-
-      val model = model(entry = PlayerEntry.NewTape)
-
-      assertSame(picture, model.state.value.picture)
-    }
-
-  @Test
-  fun insert_tapeFromTheShelf_insertsAtOnceWithoutConverting() =
+  fun insert_tapeFromTheShelf_insertsAtOnce() =
     test {
       val model = model()
 
@@ -85,25 +65,15 @@ class PlayerModelTakeoverTest : PlayerModelTestBase() {
     }
 
   @Test
-  fun begin_tapeFromTheShelf_coversTheFirstFrameWithSeatingBeforeAnythingLoads() =
+  fun begin_coversTheFirstFrameWithSeatingBeforeAnythingLoads() =
     test {
       val model = newModel()
 
-      model.begin(PlayerEntry.FromShelf)
+      model.begin()
 
       assertEquals(TakeoverStage.Seating, model.state.value.takeover)
       assertNotNull(model.state.value.takeoverStartedAt)
       assertTrue(deck.inserted.isEmpty())
-    }
-
-  @Test
-  fun begin_newTape_coversTheFirstFrameWithConverting() =
-    test {
-      val model = newModel()
-
-      model.begin(PlayerEntry.NewTape)
-
-      assertEquals(TakeoverStage.Converting, model.state.value.takeover)
     }
 
   @Test
@@ -149,17 +119,17 @@ class PlayerModelTakeoverTest : PlayerModelTestBase() {
     }
 
   @Test
-  fun eject_whileConverting_neverInsertsAndStaysCovered() =
+  fun eject_beforeTheLoadHasRun_neverInsertsAndStaysCovered() =
     test {
-      val model = model(entry = PlayerEntry.NewTape)
+      val model = newModel()
+      model.insert(repository.add(Video, TapeLength).id, PlayerEntry.NewTape)
 
       model.eject()
-      advanceTimeBy(TakeoverStage.Converting.length * 2)
       runCurrent()
 
       assertTrue(deck.inserted.isEmpty())
       assertTrue(player.closed)
-      assertEquals(TakeoverStage.Converting, model.state.value.takeover)
+      assertEquals(TakeoverStage.Seating, model.state.value.takeover)
     }
 
   @Test
@@ -221,20 +191,6 @@ class PlayerModelTakeoverTest : PlayerModelTestBase() {
     }
 
   @Test
-  fun skipTakeover_whileConverting_isIgnored() =
-    test {
-      val model = model(entry = PlayerEntry.NewTape)
-
-      model.skipTakeover()
-      assertEquals(TakeoverStage.Converting, model.state.value.takeover)
-      advanceTimeBy(TakeoverStage.Converting.length)
-      runCurrent()
-      phase(Transport.Loading, MechanismStep.Seating)
-
-      assertEquals(TakeoverStage.Seating, model.state.value.takeover)
-    }
-
-  @Test
   fun skipTakeover_duringEject_isIgnored() =
     test {
       val model = model()
@@ -251,8 +207,6 @@ class PlayerModelTakeoverTest : PlayerModelTestBase() {
       prober.outcome = ProbeOutcome.Unplayable(MediaError.Unsupported)
 
       val model = model(entry = PlayerEntry.NewTape)
-      advanceTimeBy(TakeoverStage.Converting.length)
-      runCurrent()
 
       assertTrue(model.state.value.failed)
       assertNull(model.state.value.takeover)

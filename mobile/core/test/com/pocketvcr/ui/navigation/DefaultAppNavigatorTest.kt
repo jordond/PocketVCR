@@ -14,6 +14,7 @@ import com.pocketvcr.feature.settings.navigation.LicencesRoute
 import com.pocketvcr.feature.settings.navigation.SettingsRoute
 import com.pocketvcr.ui.components.SleeveOrigin
 import com.pocketvcr.ui.components.SleevePrint
+import com.pocketvcr.ui.components.taping.TapingStage
 import com.pocketvcr.ui.navigation.PlayerEntry
 import com.pocketvcr.ui.theme.SleeveColor
 import kotlin.test.Test
@@ -22,6 +23,7 @@ import kotlin.test.assertNull
 
 private val Tape = TapeId("tape-1")
 private val OtherTape = TapeId("tape-2")
+private val Print = SleevePrint("Aug 14, 2024", "Wednesday evening", "2 min", SleeveColor.Teal, picture = null)
 
 class DefaultAppNavigatorTest {
   private val backStack = NavBackStack<NavKey>(ShelfRoute)
@@ -153,6 +155,54 @@ class DefaultAppNavigatorTest {
 
     assertEquals(listOf(ShelfRoute, PlayerRoute(Tape, PlayerEntry.NewTape)), backStack.toList())
     assertNull(navigator.takePlayerOrigin())
+  }
+
+  @Test
+  fun shelveNewTape_fromTheGridWhileTaping_leavesTheShelfOnTopAndNamesTheTape() {
+    navigator.toVideoGrid()
+    navigator.taping.begin(Print, cell = Rect(0f, 0f, 10f, 10f))
+
+    navigator.shelveNewTape(Tape)
+
+    assertEquals(listOf<NavKey>(ShelfRoute), backStack.toList())
+    assertEquals(Tape, navigator.taping.run?.tape)
+    assertNull(navigator.taping.requested)
+  }
+
+  @Test
+  fun shelveNewTape_withNoTapingGoing_asksTheShelfToTapeIt() {
+    navigator.toVideoGrid()
+
+    navigator.shelveNewTape(Tape)
+
+    assertEquals(listOf<NavKey>(ShelfRoute), backStack.toList())
+    assertNull(navigator.taping.run)
+    assertEquals(Tape, navigator.taping.requested)
+  }
+
+  @Test
+  fun back_whileTheTapeIsBeingMade_staysOnTheGrid() {
+    navigator.toVideoGrid()
+    navigator.taping.begin(Print, cell = null)
+
+    navigator.back()
+
+    assertEquals(listOf(ShelfRoute, VideoGridRoute), backStack.toList())
+    assertEquals(TapingStage.Printing, navigator.taping.run?.stage)
+  }
+
+  @Test
+  fun back_onceTheTapeIsMade_skipsToItOnTheShelf() {
+    navigator.toVideoGrid()
+    navigator.taping.begin(Print, cell = null)
+    navigator.taping.stageEnded(TapingStage.Printing)
+    navigator.taping.stageEnded(TapingStage.Rolling)
+    navigator.shelveNewTape(Tape)
+
+    navigator.back()
+
+    assertEquals(listOf<NavKey>(ShelfRoute), backStack.toList())
+    assertEquals(true, navigator.taping.run?.finished)
   }
 
   @Test

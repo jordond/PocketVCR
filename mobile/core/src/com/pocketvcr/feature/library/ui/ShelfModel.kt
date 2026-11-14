@@ -65,6 +65,9 @@ internal class ShelfModel(
   private var requesting = false
   private var watching: Job? = null
 
+  /** A picked video is being made into a tape, so a tape that appears now is that one. */
+  private var expecting = false
+
   init {
     viewModelScope.launch { repository.sweep() }
     viewModelScope.launch { backfillRecordedDates() }
@@ -98,15 +101,53 @@ internal class ShelfModel(
     }
   }
 
-  /** Puts [video] on the shelf and plays it. A video that cannot be read is not kept. */
+  /**
+   * Puts [video] on the shelf, where the screen tapes it and then plays it. A video that is
+   * already a tape plays at once, and one that cannot be read is not kept.
+   */
   fun add(video: VideoRef) {
     viewModelScope.launch {
-      when (val outcome = addTape(video)) {
-        is AddTapeOutcome.Added -> emit(Event.Play(outcome.tape.id, PlayerEntry.NewTape))
-        is AddTapeOutcome.Existing -> emit(Event.Play(outcome.tape.id, PlayerEntry.FromShelf))
-        AddTapeOutcome.Unreadable -> emit(Event.Unreadable)
+      expecting = true
+      val outcome =
+        try {
+          addTape(video)
+        } finally {
+          expecting = false
+        }
+      when (outcome) {
+        is AddTapeOutcome.Added -> {
+          shelve(outcome.tape.id)
+        }
+        is AddTapeOutcome.Existing -> {
+          updateState { it.copy(incoming = null) }
+          emit(Event.Play(outcome.tape.id, PlayerEntry.FromShelf))
+        }
+        AddTapeOutcome.Unreadable -> {
+          updateState { it.copy(incoming = null) }
+          emit(Event.Unreadable)
+        }
       }
     }
+  }
+
+  /**
+   * A tape that was just made is to be taped onto the shelf. Its sleeve is not shown until then,
+   * and the taping starts once its picture is ready or cannot be made.
+   */
+  fun shelve(id: TapeId) {
+    if (state.value.incoming?.let { it.tape == id && it.ready } == true) return
+    updateState { it.copy(incoming = Incoming(id)) }
+    viewModelScope.launch {
+      val tape = state.first { shelf -> shelf.tapes.any { it.id == id } }.tapes.first { it.id == id }
+      picture(listOf(tape))
+      picturing[id]?.join()
+      updateState { if (it.incoming?.tape == id) it.copy(incoming = Incoming(id, ready = true)) else it }
+    }
+  }
+
+  /** The taping of the incoming tape has begun, which shows and hides its sleeve from here. */
+  fun shelved() {
+    updateState { it.copy(incoming = null) }
   }
 
   /** Whether "Add a video" may ask for access now. It may not while an earlier ask has not been answered. */
@@ -157,14 +198,17 @@ internal class ShelfModel(
     updateState { it.copy(asking = null) }
   }
 
-  fun play(id: TapeId) {
+  fun play(
+    id: TapeId,
+    entry: PlayerEntry = PlayerEntry.FromShelf,
+  ) {
     val tape = tape(id) ?: return
     closeActions()
     if (id in state.value.missing) {
       updateState { it.copy(asking = tape) }
       return
     }
-    emit(Event.Play(tape.id))
+    emit(Event.Play(tape.id, entry))
   }
 
   fun openActions(id: TapeId) {
@@ -228,11 +272,14 @@ internal class ShelfModel(
           .catch { updateState { it.copy(phase = Phase.Failed) } }
           .collect { (order, tapes) ->
             updateState { state ->
+              val known = state.tapes.mapTo(mutableSetOf()) { it.id }
+              val made = tapes.firstOrNull { it.id !in known }?.takeIf { expecting && state.phase == Phase.Loaded }
               state.copy(
                 phase = Phase.Loaded,
                 order = order,
                 tapes = tapes,
                 actionsFor = state.actionsFor?.let { open -> tapes.firstOrNull { it.id == open.id } },
+                incoming = state.incoming ?: made?.let { Incoming(it.id) },
               )
             }
             picture(tapes)
@@ -294,6 +341,8 @@ internal class ShelfModel(
     val actionsFor: Tape? = null,
     /** An export that is running, for any tape. */
     val export: ExportState.Running? = null,
+    /** A tape that was just made and has yet to be taped onto the shelf. */
+    val incoming: Incoming? = null,
   ) {
     val spinner: Boolean
       get() = phase == Phase.Loading && slow
@@ -301,6 +350,13 @@ internal class ShelfModel(
     val sticker: TapeId?
       get() = stickerOn(tapes, missing)
   }
+
+  /** A new [tape] whose sleeve is not shown yet. It is [ready] to be taped once its picture is. */
+  @Immutable
+  internal data class Incoming(
+    val tape: TapeId,
+    val ready: Boolean = false,
+  )
 
   internal sealed interface Event {
     data class Play(

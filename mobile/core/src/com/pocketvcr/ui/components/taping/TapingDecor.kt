@@ -1,6 +1,8 @@
-package com.pocketvcr.ui.components.takeover
+package com.pocketvcr.ui.components.taping
 
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -18,41 +20,7 @@ private const val StarPoints = 5
 private const val StarInnerRatio = 0.45f
 private const val QuarterTurn = (PI / 2).toFloat()
 
-private class StarSpec(
-  val offset: Offset,
-  val radiusFraction: Float,
-)
-
-private val StarSpecs =
-  listOf(
-    StarSpec(Offset(-0.4f, -0.38f), 0.085f),
-    StarSpec(Offset(0.42f, 0.41f), 0.06f),
-  )
-
-internal fun DrawScope.drawStars(
-  choreography: TakeoverChoreography,
-  stage: TakeoverStage,
-  progress: Float,
-  fills: List<Color>,
-  outline: Color,
-  outlineWidth: Float,
-) {
-  val geometry = choreography.geometry
-  StarSpecs.forEachIndexed { index, spec ->
-    val scale = choreography.starScale(index, stage, progress)
-    if (scale > 0f) {
-      drawStar(
-        center = geometry.restCenter + spec.offset * geometry.cassetteWidth,
-        radius = spec.radiusFraction * geometry.cassetteWidth * scale,
-        fill = fills[index % fills.size],
-        outline = outline,
-        outlineWidth = outlineWidth,
-      )
-    }
-  }
-}
-
-private fun DrawScope.drawStar(
+internal fun DrawScope.drawStar(
   center: Offset,
   radius: Float,
   fill: Color,
@@ -73,6 +41,12 @@ private fun DrawScope.drawStar(
   drawPath(path, fill)
   drawPath(path, outline, style = Stroke(outlineWidth))
 }
+
+@Immutable
+internal data class PictureFrame(
+  val rect: Rect,
+  val alpha: Float,
+)
 
 internal fun DrawScope.drawPicture(
   image: ImageBitmap,

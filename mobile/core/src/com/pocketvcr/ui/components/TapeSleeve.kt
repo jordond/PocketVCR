@@ -41,6 +41,8 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -193,7 +195,9 @@ fun TapeSleeve(
 /**
  * The sleeve of a [TapeSleeve] alone, on its shadow, with nothing in it and nothing to press. It
  * fills the size it is given, which is the sleeve's and not the cell's ([SleeveLayout.sleeve]). The
- * takeover draws this while the tape is pulled out of it.
+ * takeover draws this while the tape is pulled out of it, and the taping while the tape is
+ * put into it. [onWindowBounds] is told where the picture window is, in pixels from the
+ * sleeve's top left, whatever the sleeve is scaled by.
  */
 @Composable
 internal fun PrintedSleeve(
@@ -202,6 +206,7 @@ internal fun PrintedSleeve(
   duration: String,
   sleeveColor: SleeveColor,
   modifier: Modifier = Modifier,
+  onWindowBounds: ((Rect) -> Unit)? = null,
   thumbnail: (@Composable () -> Unit)? = null,
 ) {
   SleeveFace(
@@ -214,6 +219,7 @@ internal fun PrintedSleeve(
     sticker = null,
     more = More.Glyph,
     thumbnail = thumbnail,
+    onWindowBounds = onWindowBounds,
     modifier = modifier.offsetShadow(Theme.elevation.md, rememberSleeveShape(), Theme.colors.shadow),
   )
 }
@@ -304,9 +310,11 @@ private fun SleeveFace(
   more: More,
   thumbnail: (@Composable () -> Unit)?,
   modifier: Modifier = Modifier,
+  onWindowBounds: ((Rect) -> Unit)? = null,
 ) {
   val colors = Theme.colors
   val shape = rememberSleeveShape()
+  val probe = remember { WindowProbe() }
   val inset = Theme.borders.regular + Theme.spacing.xs
   val gap = Theme.spacing.xxs
   val sides = Modifier.padding(horizontal = inset)
@@ -317,14 +325,37 @@ private fun SleeveFace(
         modifier =
           Modifier
             .fillMaxSize()
-            .clip(shape)
+            .then(
+              if (onWindowBounds != null) {
+                Modifier.onGloballyPositioned {
+                  probe.face = it
+                  probe.bounds()?.let(onWindowBounds)
+                }
+              } else {
+                Modifier
+              },
+            ).clip(shape)
             .background(colors.surface)
             .padding(vertical = inset),
         verticalArrangement = remember(gap) { TagAtBottom(gap) },
       ) {
         SmallPrint(sides)
         // The window gives up height before the lines under it do, on a sleeve too small for all of it.
-        Thumbnail(available = available, content = thumbnail, modifier = sides.weight(1f, fill = false))
+        Thumbnail(
+          available = available,
+          content = thumbnail,
+          modifier =
+            sides.weight(1f, fill = false).then(
+              if (onWindowBounds != null) {
+                Modifier.onGloballyPositioned {
+                  probe.window = it
+                  probe.bounds()?.let(onWindowBounds)
+                }
+              } else {
+                Modifier
+              },
+            ),
+        )
         Stripe(sleeveColor = sleeveColor, available = available)
         Titles(name = name, secondLine = secondLine, modifier = sides)
         Box(Modifier.padding(start = inset, end = if (more == More.None) inset else Theme.sizes.touchTarget)) {
@@ -349,6 +380,18 @@ private fun SleeveFace(
         )
       }
     }
+  }
+}
+
+/** Finds the picture window in the sleeve's face once both have been placed, in either order. */
+private class WindowProbe {
+  var face: LayoutCoordinates? = null
+  var window: LayoutCoordinates? = null
+
+  fun bounds(): Rect? {
+    val outer = face?.takeIf { it.isAttached } ?: return null
+    val inner = window?.takeIf { it.isAttached } ?: return null
+    return outer.localBoundingBoxOf(inner, clipBounds = false)
   }
 }
 

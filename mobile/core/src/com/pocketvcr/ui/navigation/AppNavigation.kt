@@ -1,5 +1,6 @@
 package com.pocketvcr.ui.navigation
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -51,17 +52,20 @@ private fun NavigationHost(
   val navigator = remember(backStack, navigations) { DefaultAppNavigator(backStack, navigations) }
 
   CompositionLocalProvider(LocalAppNavigator provides navigator) {
-    NavDisplay(
-      backStack = backStack,
-      modifier = modifier,
-      onBack = navigator::back,
-      entryDecorators =
-        listOf(
-          rememberSaveableStateHolderNavEntryDecorator(),
-          rememberViewModelStoreNavEntryDecorator(),
-        ),
-      entryProvider = navigator.entries,
-    )
+    Box(modifier) {
+      NavDisplay(
+        backStack = backStack,
+        modifier = Modifier.fillMaxSize(),
+        onBack = navigator::back,
+        entryDecorators =
+          listOf(
+            rememberSaveableStateHolderNavEntryDecorator(),
+            rememberViewModelStoreNavEntryDecorator(),
+          ),
+        entryProvider = navigator.entries,
+      )
+      TapingHost(navigator.taping)
+    }
   }
 }
 

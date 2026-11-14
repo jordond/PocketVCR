@@ -49,7 +49,6 @@ abstract class PlayerModelTestBase {
   internal val prober = FakeVideoProber(Playable)
   internal val settings = FakeSettingsRepository()
   internal val repository = FakeTapeRepository()
-  internal val labels = FakeLabelPictures()
   internal val copies = FakeTapeCopies()
   internal val downloads = FakeVideoDownloads()
 
@@ -69,7 +68,7 @@ abstract class PlayerModelTestBase {
   internal fun TestScope.newModel(): PlayerModel =
     PlayerModel(prober, {
       DeckSession(deck, player)
-    }, settings, repository, this, { seed }, exports, feedback, labels, copies, downloads, clock)
+    }, settings, repository, this, { seed }, exports, feedback, copies, downloads, clock)
 
   /** The tape has [look] unless it is null, which is a tape never played. */
   internal suspend fun TestScope.model(

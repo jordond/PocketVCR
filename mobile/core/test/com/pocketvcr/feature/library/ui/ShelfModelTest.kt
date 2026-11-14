@@ -136,7 +136,7 @@ internal class ShelfModelTest : ShelfModelTestBase() {
     }
 
   @Test
-  fun add_aPlayableVideo_storesItWithItsLengthAndPlaysIt() =
+  fun add_aPlayableVideo_storesItWithItsLengthAndHoldsItForTheTaping() =
     test {
       val model = model()
       val events = eventsOf(model)
@@ -150,7 +150,8 @@ internal class ShelfModelTest : ShelfModelTestBase() {
       assertEquals(video, tape.video)
       assertEquals(length, tape.duration)
       assertNull(tape.name)
-      assertEquals(listOf<Event>(Event.Play(tape.id, PlayerEntry.NewTape)), events)
+      assertEquals(ShelfModel.Incoming(tape.id, ready = true), model.state.value.incoming)
+      assertTrue(events.isEmpty())
     }
 
   @Test

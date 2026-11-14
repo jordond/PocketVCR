@@ -1,7 +1,6 @@
 package com.pocketvcr.ui.components.takeover
 
 import androidx.compose.runtime.Immutable
-import androidx.compose.ui.graphics.ImageBitmap
 import com.pocketvcr.core.domain.deck.DeckTimings
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.deck_readout_eject
@@ -9,20 +8,18 @@ import com.pocketvcr.resources.deck_readout_tape_in
 import com.pocketvcr.ui.theme.SleeveColor
 import org.jetbrains.compose.resources.StringResource
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
 
 private val Timings = DeckTimings()
-private val ConvertingLength = 1800.milliseconds
 
 /**
  * The steps of the tape insert takeover and of the eject that reverses it. Each
- * step lasts [length]; the host feeds the overlay a progress from 0 to 1 over that time.
+ * step lasts [length]; the host feeds the overlay a progress from 0 to 1 over that time. A new tape
+ * is made before the player opens, so the insert starts at [Seating] for every tape.
  */
 @Immutable
 internal enum class TakeoverStage(
   val length: Duration,
 ) {
-  Converting(ConvertingLength),
   Seating(Timings.loadSeat),
   Threading(Timings.loadThread),
   Unthreading(Timings.ejectUnthread),
@@ -33,7 +30,6 @@ internal enum class TakeoverStage(
   val following: TakeoverStage?
     get() =
       when (this) {
-        Converting -> Seating
         Seating -> Threading
         Unthreading -> Unseating
         Threading, Unseating -> null
@@ -43,7 +39,6 @@ internal enum class TakeoverStage(
   val readout: StringResource?
     get() =
       when (this) {
-        Converting -> null
         Seating, Threading -> Res.string.deck_readout_tape_in
         Unthreading, Unseating -> Res.string.deck_readout_eject
       }
@@ -65,5 +60,4 @@ internal enum class TakeoverStage(
 internal data class TakeoverTape(
   val label: String,
   val sleeveColor: SleeveColor,
-  val picture: ImageBitmap? = null,
 )

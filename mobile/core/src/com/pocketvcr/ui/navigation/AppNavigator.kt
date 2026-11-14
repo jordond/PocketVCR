@@ -32,6 +32,12 @@ interface AppNavigator {
   /** The origin given to [toPlayer], handed over once. It is lost with the process, so a restored player has none. */
   fun takePlayerOrigin(): SleeveOrigin?
 
+  /** The taping of a new tape, which is drawn above every screen. */
+  val taping: TapingSession
+
+  /** Leaves the video grid for the shelf, where the new [tape] is put before it plays. */
+  fun shelveNewTape(tape: TapeId)
+
   fun toVideoGrid()
 
   fun toLabelMaker(tape: TapeId)
@@ -63,8 +69,17 @@ internal class DefaultAppNavigator(
 
   private var playerOrigin: SleeveOrigin? = null
 
-  /** Never pops the root: the display throws on an empty back stack. */
+  override val taping = TapingSession()
+
+  /**
+   * Never pops the root: the display throws on an empty back stack. While a tape is being made
+   * nothing goes back, and once it has been made going back skips to it on the shelf.
+   */
   override fun back() {
+    if (taping.showing) {
+      taping.skip()
+      return
+    }
     if (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
   }
 
@@ -81,6 +96,11 @@ internal class DefaultAppNavigator(
   }
 
   override fun takePlayerOrigin(): SleeveOrigin? = playerOrigin.also { playerOrigin = null }
+
+  override fun shelveNewTape(tape: TapeId) {
+    if (backStack.lastOrNull() == VideoGridRoute) backStack.removeAt(backStack.lastIndex)
+    taping.taped(tape)
+  }
 
   override fun toVideoGrid() = push(VideoGridRoute)
 

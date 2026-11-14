@@ -16,8 +16,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -26,39 +30,49 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import com.pocketvcr.core.domain.library.DeviceVideo
 import com.pocketvcr.core.domain.library.DeviceVideoId
 import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.feature.library.ui.grid.CellOrigin
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.grid_description_separator
 import com.pocketvcr.resources.grid_in_cloud
 import com.pocketvcr.resources.grid_on_shelf
-import com.pocketvcr.resources.grid_opening
+import com.pocketvcr.ui.components.SleevePrint
 import com.pocketvcr.ui.components.date
+import com.pocketvcr.ui.components.moment
 import com.pocketvcr.ui.components.tapeLength
 import com.pocketvcr.ui.components.toTapeDate
 import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.kit.Icon
 import com.pocketvcr.ui.kit.OutlineOverlay
-import com.pocketvcr.ui.kit.Spinner
 import com.pocketvcr.ui.kit.Tag
+import com.pocketvcr.ui.theme.SleeveColor
 import com.pocketvcr.ui.theme.Theme
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
-/** A square thumbnail. It asks for its picture when it is first composed, so only the cells on screen load one. */
+/**
+ * A square thumbnail. It asks for its picture when it is first composed, so only the cells on screen load one.
+ *
+ * A tap reports where the cell is and what the video's sleeve will say, in [sleeveColor], so the
+ * taping can lift the picture out of it. While the picture is [away] the cell is empty.
+ */
 @Composable
 internal fun VideoCell(
   video: DeviceVideo,
   onShelf: Boolean,
-  opening: Boolean,
+  away: Boolean,
+  sleeveColor: SleeveColor,
   zone: TimeZone,
   thumbnailPx: Int,
   thumbnail: suspend (DeviceVideoId, Int) -> ImageBitmap?,
   inCloud: suspend (VideoRef) -> Boolean,
-  onClick: () -> Unit,
+  onClick: (CellOrigin?) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val picture by produceState<ImageBitmap?>(null, video.id, thumbnailPx) { value = thumbnail(video.id, thumbnailPx) }
@@ -66,6 +80,10 @@ internal fun VideoCell(
   val shape = Theme.shapes.xs
   val length = video.duration.tapeLength()
   val shot = remember(video.recordedAt, zone) { video.recordedAt?.toTapeDate(zone) }?.date()
+  // A tape with no recorded date is dated when it is added, which is now.
+  val made = remember(video.recordedAt, zone) { (video.recordedAt ?: Clock.System.now()).toTapeDate(zone) }
+  val print = SleevePrint(made.date(), made.moment(), length, sleeveColor, picture)
+  val place = remember { CellPlace() }
   val description =
     listOfNotNull(
       stringResource(Res.string.grid_on_shelf).takeIf { onShelf },
@@ -79,9 +97,14 @@ internal fun VideoCell(
         .aspectRatio(1f)
         .clip(shape)
         .background(Theme.colors.surface)
-        .clickable(role = Role.Button, onClick = onClick)
+        .onPlaced { place.coordinates = it }
+        .clickable(role = Role.Button) { onClick(place.bounds()?.let { CellOrigin(it, print) }) }
         .semantics(mergeDescendants = true) { contentDescription = description },
   ) {
+    if (away) {
+      OutlineOverlay(shape, width = Theme.borders.thin)
+      return@Box
+    }
     picture?.let {
       Image(bitmap = it, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
     }
@@ -111,18 +134,21 @@ internal fun VideoCell(
       modifier = Modifier.align(Alignment.BottomEnd).padding(Theme.spacing.xxs).clearAndSetSemantics { },
       color = Theme.colors.surface,
     )
-    if (opening) {
-      Box(Modifier.fillMaxSize().background(Theme.colors.scrim), contentAlignment = Alignment.Center) {
-        Spinner(contentDescription = stringResource(Res.string.grid_opening))
-      }
-    }
     OutlineOverlay(shape, width = Theme.borders.thin)
   }
 }
 
+/** Where a cell is laid out. Its bounds are worked out when it is tapped, so scrolling costs a cell nothing. */
+private class CellPlace {
+  var coordinates: LayoutCoordinates? = null
+
+  /** The bounds are not clipped to the screen, so a cell that is partly scrolled away keeps its size. */
+  fun bounds(): Rect? = coordinates?.takeIf { it.isAttached }?.let { Rect(it.positionInRoot(), it.size.toSize()) }
+}
+
 private class PreviewCell(
   val onShelf: Boolean = false,
-  val opening: Boolean = false,
+  val away: Boolean = false,
   val inCloud: Boolean = false,
 )
 
@@ -133,7 +159,7 @@ private class VideoCellProvider : PreviewParameterProvider<PreviewCell> {
       PreviewCell(onShelf = true),
       PreviewCell(inCloud = true),
       PreviewCell(onShelf = true, inCloud = true),
-      PreviewCell(opening = true),
+      PreviewCell(away = true),
     )
 }
 
@@ -153,7 +179,8 @@ private fun VideoCellPreview(
             recordedAt = Instant.parse("1994-07-16T15:30:00Z"),
           ),
         onShelf = cell.onShelf,
-        opening = cell.opening,
+        away = cell.away,
+        sleeveColor = SleeveColor.Magenta,
         zone = TimeZone.UTC,
         thumbnailPx = 0,
         thumbnail = { _, _ -> null },

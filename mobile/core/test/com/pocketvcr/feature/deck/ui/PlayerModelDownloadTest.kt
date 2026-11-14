@@ -20,11 +20,6 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PlayerModelDownloadTest : PlayerModelTestBase() {
-  private fun TestScope.finishConversion() {
-    advanceTimeBy(TakeoverStage.Converting.length)
-    runCurrent()
-  }
-
   private fun inCloud(): Channel<DownloadProgress> {
     downloads.pending[Video] = PendingVideo(TapeLength)
     return Channel<DownloadProgress>(Channel.UNLIMITED).also { downloads.live = it }
@@ -34,7 +29,7 @@ class PlayerModelDownloadTest : PlayerModelTestBase() {
   fun insert_videoOnTheDevice_downloadsNothing() =
     test {
       val model = model(entry = PlayerEntry.NewTape)
-      finishConversion()
+      runCurrent()
 
       assertTrue(downloads.downloaded.isEmpty())
       assertNull(model.state.value.wait)
@@ -47,10 +42,10 @@ class PlayerModelDownloadTest : PlayerModelTestBase() {
 
       val model = model(entry = PlayerEntry.NewTape)
       download.send(DownloadProgress.Running(0.25f))
-      finishConversion()
+      runCurrent()
 
       assertEquals(PlayerWait(PlayerWait.Reason.Downloading, 0.25f), model.state.value.wait)
-      assertEquals(TakeoverStage.Converting, model.state.value.takeover)
+      assertEquals(TakeoverStage.Seating, model.state.value.takeover)
       assertTrue(prober.probed.isEmpty())
       assertTrue(deck.inserted.isEmpty())
 
@@ -70,7 +65,7 @@ class PlayerModelDownloadTest : PlayerModelTestBase() {
       downloads.pending[Video] = PendingVideo(TapeLength)
 
       model(entry = PlayerEntry.NewTape)
-      finishConversion()
+      runCurrent()
 
       assertEquals(listOf<VideoRef>(Video), downloads.downloaded)
       assertEquals(listOf(copies.copyOf(stored.id)), deck.inserted)
@@ -83,7 +78,7 @@ class PlayerModelDownloadTest : PlayerModelTestBase() {
       downloads.script = listOf(DownloadProgress.Failed)
 
       val model = model(entry = PlayerEntry.NewTape)
-      finishConversion()
+      runCurrent()
 
       assertTrue(model.state.value.failed)
       assertTrue(deck.inserted.isEmpty())
@@ -96,7 +91,7 @@ class PlayerModelDownloadTest : PlayerModelTestBase() {
       val model = model(entry = PlayerEntry.NewTape)
 
       model.cancelWait()
-      finishConversion()
+      runCurrent()
 
       assertEquals(0, downloads.running)
       assertTrue(repository.current.isEmpty())

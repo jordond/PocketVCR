@@ -9,8 +9,9 @@ import com.pocketvcr.ui.components.SleeveOrigin
 import com.pocketvcr.ui.components.cassettePlaceInDeck
 import com.pocketvcr.ui.components.deckHeightFor
 
-private const val CassetteWidthFraction = 0.846f
-private const val CassetteAspect = 103f / 187f
+/** The width of the cassette that the takeover and the taping lay out, as a share of the screen's width. */
+internal const val CassetteWidthFraction: Float = 0.846f
+internal const val CassetteAspect: Float = 103f / 187f
 private const val RestCenterYFraction = 0.474f
 private const val DefaultDeckCenterYFraction = 0.72f
 private const val MinimumOriginScale = 0.1f
@@ -29,9 +30,8 @@ internal data class DeckMetrics(
 
 /**
  * Everything the choreography needs to know about the screen, in the overlay's own pixels: its
- * [container] size, where the [deck] is and the [place] in its well where a cassette lies, where
- * sleeve the cassette is pulled out of when it comes from the shelf ([origin]) and whether the run
- * began with the conversion step.
+ * [container] size, where the [deck] is and the [place] in its well where a cassette lies, and the
+ * sleeve on the shelf that the cassette is pulled out of ([origin]).
  */
 @Immutable
 internal data class TakeoverGeometry(
@@ -39,7 +39,6 @@ internal data class TakeoverGeometry(
   val deck: Rect,
   val place: Rect,
   val origin: SleeveOrigin?,
-  val afterConversion: Boolean,
 ) {
   val cassetteWidth: Float = container.width * CassetteWidthFraction
   val cassetteHeight: Float = cassetteWidth * CassetteAspect
@@ -48,8 +47,8 @@ internal data class TakeoverGeometry(
   /** The scale at which the cassette is as large as its place in the well. */
   val seatedScale: Float = if (cassetteWidth > 0f) place.width / cassetteWidth else 1f
 
-  /** The sleeve the tape is pulled out of, which only a tape that comes from the shelf has. */
-  val sleeve: SleeveOrigin? = origin.takeIf { !afterConversion && cassetteWidth > 0f }
+  /** The sleeve the tape is pulled out of. */
+  val sleeve: SleeveOrigin? = origin.takeIf { cassetteWidth > 0f }
 
   /** How far the cassette slides before none of it is under its sleeve. */
   val pullOut: Offset = sleeve?.let { Offset(it.sleeve.right - it.cassette.left, 0f) } ?: Offset.Zero
@@ -66,7 +65,6 @@ internal data class TakeoverGeometry(
       rootOffset: Offset,
       deckBounds: Rect?,
       origin: SleeveOrigin?,
-      afterConversion: Boolean,
       metrics: DeckMetrics,
       placeInDeck: Rect?,
     ): TakeoverGeometry {
@@ -85,7 +83,6 @@ internal data class TakeoverGeometry(
         deck,
         place.translate(deck.topLeft),
         origin?.translate(-rootOffset),
-        afterConversion,
       )
     }
   }
@@ -105,6 +102,7 @@ internal data class CassettePose(
   val rotation: Float = 0f,
 )
 
+/** Where the cassette is with reduced motion, which does not move it. */
 internal fun TakeoverGeometry.restPose(): CassettePose = CassettePose(restCenter, 1f)
 
 /**
@@ -112,14 +110,15 @@ internal fun TakeoverGeometry.restPose(): CassettePose = CassettePose(restCenter
  * cassette. With no origin it lies flat below the bottom of the screen.
  */
 internal fun TakeoverGeometry.shelfPose(): CassettePose =
-  origin?.takeIf { cassetteWidth > 0f }?.let {
-    CassettePose(
-      center = it.cassette.center,
-      scale = (it.cassette.height / cassetteWidth).coerceAtLeast(MinimumOriginScale),
-      rotation = CassetteOnEndDegrees,
-    )
-  } ?: CassettePose(Offset(container.width / 2f, container.height + cassetteHeight), 1f)
+  origin?.takeIf { cassetteWidth > 0f }?.sleevedPose(cassetteWidth)
+    ?: CassettePose(Offset(container.width / 2f, container.height + cassetteHeight), 1f)
 
-internal fun TakeoverGeometry.startPose(): CassettePose = if (afterConversion) restPose() else shelfPose()
+/** The cassette in this sleeve, for an overlay whose cassette is [cassetteWidth] wide at scale 1. */
+internal fun SleeveOrigin.sleevedPose(cassetteWidth: Float): CassettePose =
+  CassettePose(
+    center = cassette.center,
+    scale = (cassette.height / cassetteWidth).coerceAtLeast(MinimumOriginScale),
+    rotation = CassetteOnEndDegrees,
+  )
 
 internal fun TakeoverGeometry.seatedPose(): CassettePose = CassettePose(place.center, seatedScale)

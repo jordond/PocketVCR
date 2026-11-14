@@ -30,7 +30,6 @@ import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.platform.files.DownloadProgress
 import com.pocketvcr.core.platform.files.VideoDownloads
 import com.pocketvcr.core.platform.media.ExportProgress
-import com.pocketvcr.core.platform.media.LabelPictures
 import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.core.platform.media.ProbeOutcome
 import com.pocketvcr.core.platform.media.TapeCopies
@@ -82,7 +81,6 @@ internal class PlayerModel(
   private val seeds: SeedSource,
   private val exports: ExportSession,
   private val feedback: DeckFeedback,
-  private val labels: LabelPictures,
   private val copies: TapeCopies,
   private val downloads: VideoDownloads,
   private val timeSource: TimeSource.WithComparableMarks,
@@ -163,10 +161,10 @@ internal class PlayerModel(
   }
 
   /** Covers the player from its first frame, before the tape is known. The screen calls it as it composes. */
-  fun begin(entry: PlayerEntry) {
+  fun begin() {
     if (began) return
     began = true
-    gate.begin(entry)
+    gate.begin()
     updateState { it.withTakeover() }
   }
 
@@ -178,11 +176,10 @@ internal class PlayerModel(
     id: TapeId,
     entry: PlayerEntry = PlayerEntry.FromShelf,
   ) {
-    begin(entry)
+    begin()
     if (inserted) return
     inserted = true
     this.entry = entry
-    val converting = entry == PlayerEntry.NewTape
     viewModelScope.launch {
       val tape = repository.tape(id).first()
       if (tape == null) {
@@ -196,8 +193,7 @@ internal class PlayerModel(
       if (tape.look == null) looks.save(id, look)
       updateState { it.copy(look = look, name = tape.name, madeAt = tape.shotAt, sleeve = tape.sleeve) }
       video = tape.video
-      load(tape.video, converting)
-      if (converting) launch { labels.picture(tape)?.let { picture -> updateState { it.copy(picture = picture) } } }
+      load(tape.video)
       // The look is the Model's from here on, so a later emission only renames the tape.
       repository.tape(id).collect { current ->
         if (current != null) updateState { it.copy(name = current.name, sleeve = current.sleeve) }
@@ -437,19 +433,14 @@ internal class PlayerModel(
     emit(Event.Ejected)
   }
 
-  private fun load(
-    video: VideoRef,
-    converting: Boolean = false,
-  ) {
+  private fun load(video: VideoRef) {
     if (leaving) return
     feedback.resume()
     loadJob =
       viewModelScope.launch {
-        val conversion = if (converting) launch { delay(TakeoverStage.Converting.length) } else null
         val info = if (downloaded(video)) (prober.probe(video) as? ProbeOutcome.Playable)?.info else null
         info?.aspectRatio?.let { ratio -> updateState { it.copy(pictureAspect = ratio) } }
         val played = if (info != null) played(video, info) else Played.Failed(MediaError.Unreadable)
-        conversion?.join()
         if (leaving) return@launch
         val error = if (played is Played.Ready) deck.insert(played.video, state.value.look) else null
         deckTookTape = played is Played.Ready && error == null
@@ -620,8 +611,6 @@ internal class PlayerModel(
     val takeover: TakeoverStage? = null,
     /** When the takeover's current step began, which the overlay's progress counts from. */
     val takeoverStartedAt: ComparableTimeMark? = null,
-    /** The picture on the sleeve, for the conversion step of a new tape. */
-    val picture: ImageBitmap? = null,
   ) {
     /** The width of the picture as it is shown over its height: a cropped picture is the television's shape. */
     val shownAspect: Float
