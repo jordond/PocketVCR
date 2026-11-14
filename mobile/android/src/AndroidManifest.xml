@@ -22,18 +22,87 @@
             android:allowBackup="true"
             android:icon="@mipmap/ic_launcher"
             android:label="@string/app_name"
-            android:roundIcon="@mipmap/ic_launcher_round"
             android:supportsRtl="true"
             android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity
                 android:exported="true"
-                android:name=".MainActivity">
+                android:name=".MainActivity"/>
+
+        <!-- The launcher entries, one per AppIcon. LAUNCHER must never return to .MainActivity (two
+             icons), and a shipped alias must never be removed or renamed: Android remembers which one
+             is enabled across updates, and losing it leaves the app with no launcher entry. -->
+        <activity-alias
+                android:name=".IconRental"
+                android:enabled="true"
+                android:exported="true"
+                android:icon="@mipmap/ic_launcher"
+                android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
 
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-        </activity>
+        </activity-alias>
+        <activity-alias
+                android:name=".IconBlankTape"
+                android:enabled="false"
+                android:exported="true"
+                android:icon="@mipmap/ic_launcher_blank_tape"
+                android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+                android:name=".IconStripes"
+                android:enabled="false"
+                android:exported="true"
+                android:icon="@mipmap/ic_launcher_stripes"
+                android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+                android:name=".IconLateNight"
+                android:enabled="false"
+                android:exported="true"
+                android:icon="@mipmap/ic_launcher_late_night"
+                android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+                android:name=".IconBlueScreen"
+                android:enabled="false"
+                android:exported="true"
+                android:icon="@mipmap/ic_launcher_blue_screen"
+                android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+                android:name=".IconStaffPick"
+                android:enabled="false"
+                android:exported="true"
+                android:icon="@mipmap/ic_launcher_staff_pick"
+                android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
 
         <service
                 android:name="androidx.work.impl.foreground.SystemForegroundService"

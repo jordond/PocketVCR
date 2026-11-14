@@ -20,13 +20,16 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.pocketvcr.core.domain.appicon.AppIcon
 import com.pocketvcr.core.domain.look.TapeSpeed
 import com.pocketvcr.core.domain.settings.AppSettings
 import com.pocketvcr.core.platform.files.rememberVideoLibraryPermission
+import com.pocketvcr.feature.settings.ui.appicon.label
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.action_back
 import com.pocketvcr.resources.picture_wear_fresh
 import com.pocketvcr.resources.picture_wear_worn
+import com.pocketvcr.resources.settings_app_icon
 import com.pocketvcr.resources.settings_auto_play
 import com.pocketvcr.resources.settings_auto_rewind
 import com.pocketvcr.resources.settings_auto_rewind_note
@@ -39,6 +42,7 @@ import com.pocketvcr.resources.settings_clear_shelf_title
 import com.pocketvcr.resources.settings_deck_sounds
 import com.pocketvcr.resources.settings_group_about
 import com.pocketvcr.resources.settings_group_deck
+import com.pocketvcr.resources.settings_group_look
 import com.pocketvcr.resources.settings_group_new_tapes
 import com.pocketvcr.resources.settings_group_videos
 import com.pocketvcr.resources.settings_licences
@@ -84,6 +88,7 @@ internal fun SettingsScreen(model: SettingsModel = metroViewModel()) {
 
   LifecycleResumeEffect(model) {
     model.refreshAccess()
+    model.refreshAppIcon()
     onPauseOrDispose {}
   }
 
@@ -104,6 +109,7 @@ internal fun SettingsScreen(model: SettingsModel = metroViewModel()) {
     exportRunning = state.exportRunning,
     confirmingClear = state.confirmingClear,
     version = state.version?.value,
+    appIcon = state.appIcon,
     dispatcher = dispatcher,
   )
 }
@@ -124,6 +130,7 @@ internal fun SettingsScreen(
   exportRunning: Boolean,
   confirmingClear: Boolean,
   version: String?,
+  appIcon: AppIcon?,
   dispatcher: Dispatcher<SettingsAction>,
   modifier: Modifier = Modifier,
 ) {
@@ -224,6 +231,15 @@ internal fun SettingsScreen(
           }
         }
       }
+      if (appIcon != null) {
+        Group(Res.string.settings_group_look) {
+          ValueRow(
+            label = Res.string.settings_app_icon,
+            value = stringResource(appIcon.label),
+            onClick = { dispatcher(SettingsAction.ShowAppIcon) },
+          )
+        }
+      }
       Group(Res.string.settings_group_about) {
         if (version != null) {
           ValueRow(Res.string.settings_version, version)
@@ -301,9 +317,14 @@ private fun ActionRow(
 private fun ValueRow(
   label: StringResource,
   value: String,
+  onClick: (() -> Unit)? = null,
 ) {
   Row(
-    modifier = Modifier.fillMaxWidth().padding(Theme.spacing.md),
+    modifier =
+      Modifier
+        .fillMaxWidth()
+        .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+        .padding(Theme.spacing.md),
     horizontalArrangement = Arrangement.spacedBy(Theme.spacing.md),
     verticalAlignment = Alignment.CenterVertically,
   ) {
@@ -372,6 +393,7 @@ private class PreviewSettings(
   val exportRunning: Boolean = false,
   val confirmingClear: Boolean = false,
   val version: String? = "1.0.0",
+  val appIcon: AppIcon? = AppIcon.Rental,
 )
 
 private class SettingsProvider : PreviewParameterProvider<PreviewSettings> {
@@ -390,7 +412,7 @@ private class SettingsProvider : PreviewParameterProvider<PreviewSettings> {
         chooseVideosShown = true,
         exportRunning = true,
       ),
-      PreviewSettings(hardwareAvailable = false, clearShelfShown = false, version = null),
+      PreviewSettings(hardwareAvailable = false, clearShelfShown = false, version = null, appIcon = null),
       PreviewSettings(confirmingClear = true),
     )
 }
@@ -416,6 +438,7 @@ private fun SettingsScreenPreview(
       exportRunning = preview.exportRunning,
       confirmingClear = preview.confirmingClear,
       version = preview.version,
+      appIcon = preview.appIcon,
       dispatcher = {},
     )
   }

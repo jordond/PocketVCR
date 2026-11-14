@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.appicon.AppIcon
 import com.pocketvcr.core.domain.export.ExportSession
 import com.pocketvcr.core.domain.export.ExportState
 import com.pocketvcr.core.domain.library.LibraryAccess
@@ -13,6 +14,7 @@ import com.pocketvcr.core.domain.settings.SettingsRepository
 import com.pocketvcr.core.domain.tape.TapeRepository
 import com.pocketvcr.core.platform.app.AppInfo
 import com.pocketvcr.core.platform.app.AppVersion
+import com.pocketvcr.core.platform.appicon.AppIconSwitcher
 import com.pocketvcr.core.platform.files.VideoLibrary
 import com.pocketvcr.core.platform.haptics.Haptics
 import com.pocketvcr.core.platform.sound.SoundEffects
@@ -39,6 +41,7 @@ internal class SettingsModel(
   private val tapes: TapeRepository,
   exports: ExportSession,
   appInfo: AppInfo,
+  private val appIcons: AppIconSwitcher,
 ) : StateViewModel<SettingsModel.State>(
     State(
       repository.settings.value,
@@ -57,9 +60,19 @@ internal class SettingsModel(
     }
     tapes.tapes.mergeState { state, shelf -> state.copy(shelfHasTapes = shelf.isNotEmpty()) }
     exports.state.mergeState { state, export -> state.copy(exportRunning = export is ExportState.Running) }
+    refreshAppIcon()
   }
 
   fun refreshAccess() = updateState { it.copy(chooseVideosShown = library.access() == LibraryAccess.Limited) }
+
+  /** The system holds the icon and the picker changes it, so it is read again whenever the screen comes back. */
+  fun refreshAppIcon() {
+    if (!appIcons.isSupported) return
+    viewModelScope.launch {
+      val icon = runCatching { appIcons.current() }.getOrNull() ?: return@launch
+      updateState { it.copy(appIcon = icon) }
+    }
+  }
 
   fun askToClearShelf() = updateState { if (it.exportRunning) it else it.copy(confirmingClear = true) }
 
@@ -120,5 +133,7 @@ internal class SettingsModel(
     val exportRunning: Boolean = false,
     val confirmingClear: Boolean = false,
     val version: AppVersion? = null,
+    /** Null where the icon cannot change, and until the system has said which one is showing. */
+    val appIcon: AppIcon? = null,
   )
 }

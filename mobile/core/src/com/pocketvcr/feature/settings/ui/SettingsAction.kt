@@ -48,6 +48,8 @@ internal sealed interface SettingsAction {
   data object ShowIntro : SettingsAction
 
   data object ShowLicences : SettingsAction
+
+  data object ShowAppIcon : SettingsAction
 }
 
 internal fun SettingsAction.perform(
@@ -70,5 +72,6 @@ internal fun SettingsAction.perform(
     SettingsAction.KeepShelf -> model.keepShelf()
     SettingsAction.ShowIntro -> navigator.toIntro()
     SettingsAction.ShowLicences -> navigator.toLicences()
+    SettingsAction.ShowAppIcon -> navigator.toAppIcon()
   }
 }

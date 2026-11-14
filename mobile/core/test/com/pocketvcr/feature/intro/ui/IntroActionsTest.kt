@@ -56,6 +56,8 @@ private class FakeAppNavigator : AppNavigator {
   override fun toIntro() = Unit
 
   override fun toLicences() = Unit
+
+  override fun toAppIcon() = Unit
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)

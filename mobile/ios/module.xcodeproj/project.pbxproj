@@ -146,6 +146,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = C0A1B2C3D4E5F60718293A4B /* Config.xcconfig */;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon-BlankTape AppIcon-Stripes AppIcon-LateNight AppIcon-BlueScreen AppIcon-StaffPick";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
@@ -174,6 +175,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = C0A1B2C3D4E5F60718293A4B /* Config.xcconfig */;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon-BlankTape AppIcon-Stripes AppIcon-LateNight AppIcon-BlueScreen AppIcon-StaffPick";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";

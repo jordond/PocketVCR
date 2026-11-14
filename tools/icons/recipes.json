@@ -1,0 +1,217 @@
+{
+  "defaults": {
+    "shell": "#1d1d21",
+    "raised": "#2d2d34",
+    "detail": "#3d3d46",
+    "emboss": "#55555f",
+    "seam": "#000000",
+    "slot": "#060607",
+    "pack": "#4a342a",
+    "packEdge": "#2e201a",
+    "hub": "#f1efe9",
+    "label": "#f6efdc",
+    "marker": "#1c2a6b",
+    "stripe": "#d6006f",
+    "accent": "#ffd400"
+  },
+  "icons": [
+    {
+      "id": "rental",
+      "name": "Rental",
+      "alias": "IconRental",
+      "ios": null,
+      "light": {
+        "ground": "#2ec4c9",
+        "colours": {
+          "shell": "#d6006f",
+          "raised": "#b3005c",
+          "detail": "#b3005c",
+          "emboss": "#ff5fa8",
+          "seam": "#1b1b3a",
+          "slot": "#1b1b3a",
+          "pack": "#ffd400",
+          "packEdge": "#1b1b3a",
+          "stripe": "#007f86",
+          "accent": "#ffd400",
+          "outline": "#1b1b3a",
+          "shadow": "#1b1b3a"
+        }
+      },
+      "dark": {
+        "ground": "#1b1b3a",
+        "colours": {
+          "shell": "#d6006f",
+          "raised": "#b3005c",
+          "detail": "#b3005c",
+          "emboss": "#ff5fa8",
+          "seam": "#1b1b3a",
+          "slot": "#1b1b3a",
+          "pack": "#ffd400",
+          "packEdge": "#1b1b3a",
+          "stripe": "#007f86",
+          "accent": "#ffd400",
+          "outline": "#f6efdc",
+          "shadow": "#2ec4c9"
+        }
+      }
+    },
+    {
+      "id": "blank_tape",
+      "name": "BlankTape",
+      "alias": "IconBlankTape",
+      "ios": "AppIcon-BlankTape",
+      "light": {
+        "ground": "#ffd400",
+        "colours": { "stripe": "#007f86", "accent": "#d6006f", "outline": "#0c0c22", "shadow": "#d6006f" }
+      },
+      "dark": {
+        "ground": "#1b1b3a",
+        "colours": { "stripe": "#007f86", "accent": "#ffd400", "outline": "#f6efdc", "shadow": "#d6006f" }
+      }
+    },
+    {
+      "id": "stripes",
+      "name": "Stripes",
+      "alias": "IconStripes",
+      "ios": "AppIcon-Stripes",
+      "light": {
+        "ground": [
+          ["#f6efdc", 0, 0.24],
+          ["#ffd400", 0.24, 0.41],
+          ["#d6006f", 0.41, 0.59],
+          ["#2ec4c9", 0.59, 0.76],
+          ["#1b1b3a", 0.76, 1]
+        ],
+        "colours": { "outline": "#0c0c22", "shadow": "#0c0c22" }
+      },
+      "dark": {
+        "ground": [
+          ["#1b1b3a", 0, 0.3],
+          ["#ffd400", 0.3, 0.43],
+          ["#d6006f", 0.43, 0.57],
+          ["#2ec4c9", 0.57, 0.7],
+          ["#1b1b3a", 0.7, 1]
+        ],
+        "colours": { "outline": "#f6efdc", "shadow": "#0c0c22" }
+      }
+    },
+    {
+      "id": "late_night",
+      "name": "LateNight",
+      "alias": "IconLateNight",
+      "ios": "AppIcon-LateNight",
+      "light": {
+        "ground": "#34346a",
+        "colours": {
+          "shell": "#2ec4c9",
+          "raised": "#007f86",
+          "detail": "#007f86",
+          "emboss": "#f6efdc",
+          "seam": "#0c0c22",
+          "slot": "#0c0c22",
+          "pack": "#d6006f",
+          "packEdge": "#0c0c22",
+          "stripe": "#d6006f",
+          "accent": "#ffd400",
+          "outline": "#f6efdc",
+          "shadow": "#d6006f"
+        }
+      },
+      "dark": {
+        "ground": "#1b1b3a",
+        "colours": {
+          "shell": "#2ec4c9",
+          "raised": "#007f86",
+          "detail": "#007f86",
+          "emboss": "#f6efdc",
+          "seam": "#0c0c22",
+          "slot": "#0c0c22",
+          "pack": "#d6006f",
+          "packEdge": "#0c0c22",
+          "stripe": "#d6006f",
+          "accent": "#ffd400",
+          "outline": "#f6efdc",
+          "shadow": "#d6006f"
+        }
+      }
+    },
+    {
+      "id": "blue_screen",
+      "name": "BlueScreen",
+      "alias": "IconBlueScreen",
+      "ios": "AppIcon-BlueScreen",
+      "light": {
+        "ground": "#1414b8",
+        "colours": {
+          "shell": "#f6efdc",
+          "raised": "#ffffff",
+          "detail": "#b9b6cf",
+          "emboss": "#5a5a78",
+          "seam": "#1b1b3a",
+          "slot": "#1b1b3a",
+          "label": "#ffffff",
+          "stripe": "#1414b8",
+          "accent": "#d6006f",
+          "outline": "#0c0c22",
+          "shadow": "#000000"
+        }
+      },
+      "dark": {
+        "ground": "#0c0c22",
+        "colours": {
+          "shell": "#f6efdc",
+          "raised": "#ffffff",
+          "detail": "#b9b6cf",
+          "emboss": "#5a5a78",
+          "seam": "#1b1b3a",
+          "slot": "#1b1b3a",
+          "label": "#ffffff",
+          "stripe": "#1414b8",
+          "accent": "#d6006f",
+          "outline": "#1b1b3a",
+          "shadow": "#1414b8"
+        }
+      }
+    },
+    {
+      "id": "staff_pick",
+      "name": "StaffPick",
+      "alias": "IconStaffPick",
+      "ios": "AppIcon-StaffPick",
+      "light": {
+        "ground": "#d6006f",
+        "colours": {
+          "shell": "#ffd400",
+          "raised": "#e6bd00",
+          "detail": "#c9a500",
+          "emboss": "#1b1b3a",
+          "seam": "#1b1b3a",
+          "slot": "#1b1b3a",
+          "pack": "#2ec4c9",
+          "packEdge": "#1b1b3a",
+          "stripe": "#d6006f",
+          "accent": "#007f86",
+          "outline": "#1b1b3a",
+          "shadow": "#1b1b3a"
+        }
+      },
+      "dark": {
+        "ground": "#1b1b3a",
+        "colours": {
+          "shell": "#ffd400",
+          "raised": "#e6bd00",
+          "detail": "#c9a500",
+          "emboss": "#1b1b3a",
+          "seam": "#1b1b3a",
+          "slot": "#1b1b3a",
+          "pack": "#2ec4c9",
+          "packEdge": "#1b1b3a",
+          "stripe": "#d6006f",
+          "accent": "#007f86",
+          "outline": "#f6efdc",
+          "shadow": "#d6006f"
+        }
+      }
+    }
+  ]
+}

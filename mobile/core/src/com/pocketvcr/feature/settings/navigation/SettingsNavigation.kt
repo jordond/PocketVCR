@@ -4,6 +4,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.feature.settings.ui.SettingsScreen
+import com.pocketvcr.feature.settings.ui.appicon.AppIconScreen
 import com.pocketvcr.feature.settings.ui.licences.LicencesScreen
 import com.pocketvcr.ui.navigation.AppNavigator
 import com.pocketvcr.ui.navigation.FeatureNavigation
@@ -21,6 +22,7 @@ internal class SettingsNavigation : FeatureNavigation {
       polymorphic(NavKey::class) {
         subclass(SettingsRoute::class)
         subclass(LicencesRoute::class)
+        subclass(AppIconRoute::class)
       }
     }
 
@@ -30,6 +32,9 @@ internal class SettingsNavigation : FeatureNavigation {
     }
     entry<LicencesRoute> {
       LicencesScreen()
+    }
+    entry<AppIconRoute> {
+      AppIconScreen()
     }
   }
 }

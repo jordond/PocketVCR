@@ -3,6 +3,7 @@ package com.pocketvcr.feature.settings.ui
 import androidx.lifecycle.viewModelScope
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
+import com.pocketvcr.core.domain.appicon.AppIcon
 import com.pocketvcr.core.domain.export.ExportState
 import com.pocketvcr.core.domain.export.FakeExportSession
 import com.pocketvcr.core.domain.library.LibraryAccess
@@ -15,12 +16,14 @@ import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.platform.app.AppVersion
 import com.pocketvcr.core.platform.app.FakeAppInfo
+import com.pocketvcr.core.platform.appicon.FakeAppIconSwitcher
 import com.pocketvcr.core.platform.files.FakeVideoLibrary
 import com.pocketvcr.core.platform.files.VideoLibraryPermission
 import com.pocketvcr.core.platform.haptics.FakeHaptics
 import com.pocketvcr.core.platform.sound.FakeSoundEffects
 import com.pocketvcr.feature.intro.navigation.IntroRoute
 import com.pocketvcr.feature.library.navigation.ShelfRoute
+import com.pocketvcr.feature.settings.navigation.AppIconRoute
 import com.pocketvcr.feature.settings.navigation.LicencesRoute
 import com.pocketvcr.ui.navigation.DefaultAppNavigator
 import kotlinx.coroutines.Dispatchers
@@ -56,6 +59,7 @@ class SettingsModelTest {
   private val shelf = FakeTapeRepository()
   private val exports = FakeExportSession()
   private var appInfo = FakeAppInfo()
+  private var appIcons = FakeAppIconSwitcher()
   private val backStack = NavBackStack<NavKey>(ShelfRoute)
   private val navigator = DefaultAppNavigator(backStack)
   private val permission = FakePermission()
@@ -69,7 +73,7 @@ class SettingsModelTest {
   private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
 
   private fun TestScope.model(repository: SettingsRepository = this@SettingsModelTest.repository): SettingsModel =
-    SettingsModel(repository, haptics, sounds, library, shelf, exports, appInfo).also { runCurrent() }
+    SettingsModel(repository, haptics, sounds, library, shelf, exports, appInfo, appIcons).also { runCurrent() }
 
   @Test
   fun state_whenOpened_showsTheStoredSettings() =
@@ -412,6 +416,42 @@ class SettingsModelTest {
 
       assertEquals(listOf(ShelfRoute, IntroRoute), backStack.toList())
       assertTrue(repository.settings.value.introSeen)
+    }
+
+  @Test
+  fun state_whereTheIconCanChange_showsTheIconInUse() =
+    test {
+      appIcons = FakeAppIconSwitcher(showing = AppIcon.Stripes)
+
+      assertEquals(AppIcon.Stripes, model().state.value.appIcon)
+    }
+
+  @Test
+  fun state_whereTheIconCannotChange_hidesTheAppIconRow() =
+    test {
+      appIcons = FakeAppIconSwitcher(isSupported = false)
+
+      assertNull(model().state.value.appIcon)
+    }
+
+  @Test
+  fun refreshAppIcon_afterThePickerChangedIt_showsTheNewIcon() =
+    test {
+      val model = model()
+
+      appIcons.showing = AppIcon.LateNight
+      model.refreshAppIcon()
+      runCurrent()
+
+      assertEquals(AppIcon.LateNight, model.state.value.appIcon)
+    }
+
+  @Test
+  fun appIcon_tapped_opensThePicker() =
+    test {
+      SettingsAction.ShowAppIcon.perform(model(), navigator, permission)
+
+      assertEquals(listOf(ShelfRoute, AppIconRoute), backStack.toList())
     }
 
   @Test

@@ -1,0 +1,59 @@
+# Brand
+
+`studio.json` is the store screenshot layout that `kit shots export` renders. The rest of this
+folder is the app icon.
+
+## App icons
+
+The app ships six home-screen icons (D156 in [decisions.md](../docs/decisions.md)). Every icon
+file is generated from one master and six recipes, and none is drawn by hand.
+
+- `app-icons/cassette.svg` is the colour master: the cassette of `Cassette.kt`'s top view on its
+  374 by 206 grid, with a 7 unit outline, an offset shadow and a squiggle for the name. Each part
+  has a class named after its role (`shell`, `raised`, `stripe`, and so on). A class fills its
+  part, and the same name with `-line` strokes it. The `<style>` block in the file holds Blank
+  tape's colours so that the file opens in a browser alone. The generator replaces it.
+- `app-icons/cassette-mono.svg` is the silhouette that every icon shares for the iOS tinted icon
+  and the Android monochrome layer. It is drawn in `currentColor`, and the generator sets white.
+- `tools/icons/recipes.json` holds the colours. `defaults` are the hardware colours. Each icon
+  has a `light` and a `dark` variant, each with a `ground` and the colours it changes. A ground
+  is one colour, or a list of `[colour, start, end]` bands across the diagonal (Stripes).
+- `mark.svg` is the brand mark: the default icon's cassette alone, in a square. It is generated
+  too.
+
+```sh
+bun tools/icons/generate.ts
+```
+
+It needs `brew install librsvg imagemagick webp`. Everything is rendered into a temporary folder
+first, so a tool that fails leaves the repository as it was. A run that changes nothing leaves
+no diff.
+
+### What it writes
+
+| Where | What |
+|---|---|
+| `mobile/ios/src/Assets.xcassets/<name>.appiconset/` | Three 1024 px images and `Contents.json`, keyed by `luminosity`: any (the light variant), dark and tinted. Light and dark are opaque. Tinted is the white silhouette on transparent. `<name>` is `AppIcon` for the default and `AppIcon-<Name>` for the others. |
+| `mobile/android/res/mipmap-<density>/<launcher>_foreground.webp` | The cassette in the light variant's colours on transparent, at 108, 162, 216, 324 and 432 px. `<launcher>` is `ic_launcher` for the default and `ic_launcher_<id>` for the others. |
+| `mobile/android/res/mipmap-<density>/ic_launcher_monochrome.webp` | The silhouette, which every adaptive icon names. |
+| `mobile/android/res/mipmap-anydpi-v26/<launcher>.xml` | The adaptive icon: background, foreground and monochrome. |
+| `mobile/android/res/values/<launcher>_background.xml` | The ground colour. Stripes has `drawable/ic_launcher_stripes_background.xml` instead, a vector with one path for each band. |
+| `brand/mark.svg` | The mark. |
+
+On Android an icon does not change with the system theme: every ground is the light variant's.
+
+### Sizes
+
+On the 1024 px iOS canvas the cassette is 710 px wide, and it sits left of centre by half its
+shadow so that the cassette and the shadow together are centred. On Android the same drawing is
+scaled to 0.4933 about the centre of the 108 dp canvas, which is 0.74 of the 72 dp a launcher's
+mask shows and keeps the art inside the 66 dp safe zone.
+
+### Adding or changing an icon
+
+A shipped icon's id, Android alias and iOS name are permanent. To change colours, edit
+`recipes.json`, edit `AppIcon.colors` in `AppIconArt.kt` to match, and run the generator. To add
+an icon, also add it to the `AppIcon` enum, the manifest's aliases, both build configurations'
+`ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES` in `project.pbxproj`, and the shipped list in
+`AppIconRegistryTest`. `AppIconRegistryTest` and `AppIconRecipesTest` fail until all of them
+agree.

@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-8 -8 404 236" width="404" height="236">
+<style>
+.shadow{fill:#d6006f}
+.shell{fill:#1d1d21}
+.raised{fill:#2d2d34}.raised-line{stroke:#2d2d34}
+.detail-line{stroke:#3d3d46}
+.emboss{fill:#55555f}
+.seam-line{stroke:#000000}
+.slot{fill:#060607}
+.pack{fill:#4a342a}
+.packEdge{fill:#2e201a}
+.hub{fill:#f1efe9}.hub-line{stroke:#f1efe9}
+.label{fill:#f6efdc}
+.marker-line{stroke:#1c2a6b}
+.stripe{fill:#007f86}
+.accent{fill:#d6006f}
+.outline-line{stroke:#0c0c22}
+</style>
+<defs>
+<clipPath id="supply"><path d="M40 40 H91 a5 5 0 0 1 5 5 V129 a5 5 0 0 1 -5 5 H40 a28 28 0 0 1 -28 -28 V68 a28 28 0 0 1 28 -28 Z"/></clipPath>
+<clipPath id="take-up"><path d="M283 40 H334 a28 28 0 0 1 28 28 V106 a28 28 0 0 1 -28 28 H283 a5 5 0 0 1 -5 -5 V45 a5 5 0 0 1 5 -5 Z"/></clipPath>
+</defs>
+<g id="cassette">
+<rect class="shadow" x="14" y="14" width="374" height="206" rx="15"/>
+<rect class="shell" width="374" height="206" rx="13"/>
+<path class="raised-line" d="M16 9 H358" fill="none" stroke-width="2" stroke-linecap="round"/>
+<path class="detail-line" d="M15 142 H359 M15 147 H359 M15 152 H359 M15 157 H359 M15 162 H359" fill="none" stroke-width="2" stroke-linecap="round"/>
+<path class="raised" d="M4 168 H370 V194 a8 8 0 0 1 -8 8 H12 a8 8 0 0 1 -8 -8 Z"/>
+<path class="seam-line" d="M4 168 H370" fill="none" stroke-width="2"/>
+<path class="detail-line" d="M16 174.75 H358" fill="none" stroke-width="1.5" stroke-linecap="round"/>
+<polygon class="emboss" points="187,198 175,180 199,180"/>
+<rect class="label" x="108" y="40" width="158" height="94" rx="3"/>
+<rect class="stripe" x="108" y="53" width="158" height="1.5"/>
+<path class="marker-line" d="M122 76 q8 -13 16 0 t16 0 t16 0 t16 0 t16 0 t16 0" fill="none" stroke-width="4.5" stroke-linecap="round"/>
+<path class="marker-line" d="M122 96 q8 -13 16 0 t16 0 t16 0" fill="none" stroke-width="4.5" stroke-linecap="round"/>
+<rect class="accent" x="108" y="112" width="158" height="4"/>
+<path class="stripe" d="M108 116 H266 V131 a3 3 0 0 1 -3 3 H111 a3 3 0 0 1 -3 -3 Z"/>
+<path class="slot" d="M40 40 H91 a5 5 0 0 1 5 5 V129 a5 5 0 0 1 -5 5 H40 a28 28 0 0 1 -28 -28 V68 a28 28 0 0 1 28 -28 Z"/>
+<g clip-path="url(#supply)">
+<circle class="packEdge" cx="80" cy="87" r="54.2"/>
+<circle class="pack" cx="80" cy="87" r="52.7"/>
+<circle class="hub" cx="80" cy="87" r="19"/>
+<circle class="slot" cx="80" cy="87" r="8.5"/>
+<path class="hub-line" d="M19.75 84 v6 M24.75 84 v6 M29.75 84 v6 M34.75 84 v6" fill="none" stroke-width="1.5"/>
+</g>
+<path class="raised-line" d="M40 40 H91 a5 5 0 0 1 5 5 V129 a5 5 0 0 1 -5 5 H40 a28 28 0 0 1 -28 -28 V68 a28 28 0 0 1 28 -28 Z" fill="none" stroke-width="2"/>
+<path class="slot" d="M283 40 H334 a28 28 0 0 1 28 28 V106 a28 28 0 0 1 -28 28 H283 a5 5 0 0 1 -5 -5 V45 a5 5 0 0 1 5 -5 Z"/>
+<g clip-path="url(#take-up)">
+<circle class="packEdge" cx="294" cy="87" r="46"/>
+<circle class="pack" cx="294" cy="87" r="44.5"/>
+<circle class="hub" cx="294" cy="87" r="19"/>
+<circle class="slot" cx="294" cy="87" r="8.5"/>
+<path class="hub-line" d="M339.25 84 v6 M344.25 84 v6 M349.25 84 v6 M354.25 84 v6" fill="none" stroke-width="1.5"/>
+</g>
+<path class="raised-line" d="M283 40 H334 a28 28 0 0 1 28 28 V106 a28 28 0 0 1 -28 28 H283 a5 5 0 0 1 -5 -5 V45 a5 5 0 0 1 5 -5 Z" fill="none" stroke-width="2"/>
+<rect class="outline-line" width="374" height="206" rx="13" fill="none" stroke-width="7"/>
+</g>
+</svg>

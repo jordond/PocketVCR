@@ -13,6 +13,7 @@ import com.pocketvcr.feature.intro.navigation.IntroRoute
 import com.pocketvcr.feature.library.navigation.LabelMakerRoute
 import com.pocketvcr.feature.library.navigation.ShelfRoute
 import com.pocketvcr.feature.library.navigation.VideoGridRoute
+import com.pocketvcr.feature.settings.navigation.AppIconRoute
 import com.pocketvcr.feature.settings.navigation.LicencesRoute
 import com.pocketvcr.feature.settings.navigation.SettingsRoute
 import com.pocketvcr.ui.components.SleeveOrigin
@@ -54,6 +55,8 @@ interface AppNavigator {
   fun leaveIntro()
 
   fun toLicences()
+
+  fun toAppIcon()
 }
 
 internal class DefaultAppNavigator(
@@ -124,6 +127,8 @@ internal class DefaultAppNavigator(
   }
 
   override fun toLicences() = push(LicencesRoute)
+
+  override fun toAppIcon() = push(AppIconRoute)
 
   private fun push(route: NavKey) {
     if (backStack.lastOrNull() != route) backStack.add(route)

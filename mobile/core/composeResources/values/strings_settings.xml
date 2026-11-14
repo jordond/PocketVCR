@@ -10,4 +10,22 @@
     <string name="settings_version">Version</string>
     <string name="settings_show_intro">Show the intro again</string>
     <string name="settings_licences">Licences</string>
+    <string name="settings_group_look">Look</string>
+    <string name="settings_app_icon">App icon</string>
+    <string name="app_icon_title">App icon</string>
+    <string name="app_icon_body">Pick the icon for your home screen.</string>
+    <string name="app_icon_rental">Rental</string>
+    <string name="app_icon_blank_tape">Blank tape</string>
+    <string name="app_icon_stripes">Stripes</string>
+    <string name="app_icon_late_night">Late night</string>
+    <string name="app_icon_blue_screen">Blue screen</string>
+    <string name="app_icon_staff_pick">Staff pick</string>
+    <string name="app_icon_in_use">In use</string>
+    <string name="app_icon_apply">Use this icon</string>
+    <string name="app_icon_failed">The icon did not change. Try again.</string>
+    <string name="app_icon_warning_title">The app will close</string>
+    <string name="app_icon_warning_body">Android closes PocketVCR to change its icon. Tap the new icon to open it again.</string>
+    <string name="app_icon_warning_shortcut">Your home screen may lose its shortcut.</string>
+    <string name="app_icon_warning_change">Change icon</string>
+    <string name="app_icon_warning_keep">Not now</string>
 </resources>

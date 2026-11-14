@@ -13,6 +13,7 @@ import com.pocketvcr.feature.library.navigation.LabelMakerRoute
 import com.pocketvcr.feature.library.navigation.LibraryNavigation
 import com.pocketvcr.feature.library.navigation.ShelfRoute
 import com.pocketvcr.feature.library.navigation.VideoGridRoute
+import com.pocketvcr.feature.settings.navigation.AppIconRoute
 import com.pocketvcr.feature.settings.navigation.LicencesRoute
 import com.pocketvcr.feature.settings.navigation.SettingsNavigation
 import com.pocketvcr.feature.settings.navigation.SettingsRoute
@@ -47,6 +48,7 @@ class RouteSerializationTest {
         KitGalleryRoute,
         SettingsRoute,
         LicencesRoute,
+        AppIconRoute,
         IntroRoute,
         PlayerRoute(TapeId("tape-1")),
         PlayerRoute(TapeId("tape-2"), PlayerEntry.NewTape),

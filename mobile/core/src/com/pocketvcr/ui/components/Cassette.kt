@@ -349,8 +349,8 @@ internal val CassetteHubs: Pair<Offset, Offset> =
 /** The radius of the corner of the top view, as a fraction of the cassette's width. */
 internal const val CassetteCorner: Float = TopUnits.Corner / TopUnits.Width
 
-/** The top view is laid out on a grid of two units per millimetre: 374 by 206. */
-private object TopUnits {
+/** The top view is laid out on a grid of two units per millimetre: 374 by 206. The app icons are drawn on it too. */
+internal object TopUnits {
   const val Width = 374f
   const val Height = 206f
   const val Corner = 13f
@@ -416,7 +416,7 @@ private object TopUnits {
   val DoorArrow = listOf(Offset(187f, 198f), Offset(175f, 180f), Offset(199f, 180f))
 }
 
-private class TopArt {
+internal class TopArt {
   val shadow: Path =
     Path().apply {
       addRoundRect(

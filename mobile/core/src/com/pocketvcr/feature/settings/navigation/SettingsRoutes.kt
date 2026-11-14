@@ -8,3 +8,6 @@ internal data object SettingsRoute : NavKey
 
 @Serializable
 internal data object LicencesRoute : NavKey
+
+@Serializable
+internal data object AppIconRoute : NavKey
