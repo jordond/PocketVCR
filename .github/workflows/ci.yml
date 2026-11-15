@@ -27,7 +27,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: jordond/kit/.github/actions/setup@227fe55c11385a45ea2e81fa60af65f3674eceda # v0.9.0
+      - uses: jordond/kit/.github/actions/setup@2654c0a2f52ebc70fe2925e8b3a3a172303bff22 # v0.10.0
         with:
           mise: true
       # The site has a job of its own, which installs its packages first.
@@ -38,7 +38,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: jordond/kit/.github/actions/setup@227fe55c11385a45ea2e81fa60af65f3674eceda # v0.9.0
+      - uses: jordond/kit/.github/actions/setup@2654c0a2f52ebc70fe2925e8b3a3a172303bff22 # v0.10.0
         with:
           mise: true
       - run: bun install --cwd site --frozen-lockfile
@@ -51,7 +51,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: jordond/kit/.github/actions/setup@227fe55c11385a45ea2e81fa60af65f3674eceda # v0.9.0
+      - uses: jordond/kit/.github/actions/setup@2654c0a2f52ebc70fe2925e8b3a3a172303bff22 # v0.10.0
       # The wrapper downloads its own JRE and the toolchain its JDK; only the caches need restoring.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
