@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="segment_members_only">%1$s, members only</string>
+
+    <string name="card_art_title">Membership card</string>
+    <string name="card_art_description_since">Membership card, member since %1$s</string>
+    <string name="card_art_since_label">Member since</string>
+    <string name="card_art_never_expires">Never expires</string>
+    <string name="card_art_paid_once">Paid once</string>
+
+    <string name="gallery_section_store">The store</string>
+    <string name="gallery_store_locked">Locked choices</string>
+    <string name="gallery_store_card">The card</string>
+    <string name="gallery_store_rows">Rows and tiles</string>
+    <string name="gallery_quality_480">480p</string>
+    <string name="gallery_quality_720">720p</string>
+    <string name="gallery_quality_1080">1080p</string>
+    <string name="gallery_shape_original">Original</string>
+    <string name="gallery_shape_four_three">4:3</string>
+    <string name="gallery_shape_square">1:1</string>
+    <string name="gallery_shape_vertical">9:16</string>
+    <string name="gallery_store_price">USD 4.99</string>
+    <string name="gallery_store_yours">Yours</string>
+    <string name="gallery_store_card_since">Nov 2026</string>
+    <string name="gallery_store_card_line">Unlimited shelf, 1080p, no watermark</string>
+    <string name="gallery_store_category">Decks</string>
+    <string name="gallery_store_category_count">4 packs</string>
+    <string name="gallery_store_pack">Deck: The Rec Room</string>
+    <string name="gallery_store_pack_line">A 1978 console TV, top-loader and remote.</string>
+</resources>

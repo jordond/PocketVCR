@@ -1,5 +1,7 @@
 package com.pocketvcr.ui.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -18,30 +20,43 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -53,6 +68,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.util.lerp
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.action_eject
 import com.pocketvcr.resources.deck_description
@@ -60,11 +76,17 @@ import com.pocketvcr.resources.deck_well_empty
 import com.pocketvcr.resources.hardware_brand
 import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.kit.Text
+import com.pocketvcr.ui.ktx.rememberLoopPhase
+import com.pocketvcr.ui.locals.LocalMotionFrozen
+import com.pocketvcr.ui.locals.LocalReducedMotion
+import com.pocketvcr.ui.theme.Motion
 import com.pocketvcr.ui.theme.SleeveColor
 import com.pocketvcr.ui.theme.Theme
 import com.pocketvcr.ui.theme.offsetShadow
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.PI
 import kotlin.math.roundToInt
+import kotlin.math.sin
 import kotlin.time.Duration
 
 private const val WidestReadout = "0:00:00"
@@ -80,6 +102,22 @@ private const val CassetteTopInWell = 8f / 181f
 private const val SpindleRadius = 10f / 300f
 private const val SpindleCoreRadius = 4f / 300f
 private const val FootInset = 26f / 350f
+private const val FlapHeight = 0.24f
+private const val FlapLifted = 0.3f
+private const val ShutterSlats = 9
+private const val ScrewRadius = 0.22f
+private const val CameraControlHeight = 1.6f
+private const val ZoomRockerWidth = 2.4f
+private const val MeterSegments = 8
+private const val MeterWidth = 7f
+private const val MeterGap = 0.2f
+private const val MeterSegmentFill = 0.7f
+private const val MeterOffset = 0.37f
+private const val MeterRipple = 3f
+private const val MeterRest = 0.55f
+private const val MeterSwing = 0.25f
+private const val MeterJitter = 0.15f
+private const val DrumCount = 4
 
 /** The lid's two glints: the centre and the width of each, in shares of the well's width. */
 private val LidGlints = listOf(77f / 326f to 34f / 326f, 110.5f / 326f to 9f / 326f)
@@ -141,6 +179,7 @@ fun Deck(
   keys: DeckKeys? = null,
   onCassetteBounds: ((Rect) -> Unit)? = null,
 ) {
+  val skin = LocalHardwareSet.current.deck
   val shape = Theme.shapes.sm
   val outline = Theme.colors.shadow
   val description = stringResource(Res.string.deck_description)
@@ -160,17 +199,19 @@ fun Deck(
           placed.deck = it
           report()
         }.offsetShadow(elevation, shape, outline)
-        .drawBehind { drawFeet(foot.toPx(), footWidth.toPx()) }
-        .background(HardwareColors.deckFace, shape)
+        .drawBehind { if (skin.feet) drawFeet(foot.toPx(), footWidth.toPx()) }
+        .background(skin.face, shape)
+        .drawBehind { skin.cheeks?.let { drawCheeks(it, inset.toPx() / 2, shape) } }
         .border(Theme.borders.regular, outline, shape)
         .drawBehind {
           drawLine(
-            color = HardwareColors.shellDetail,
+            color = skin.bevel,
             start = Offset(inset.toPx(), inset.toPx() / 2),
             end = Offset(size.width - inset.toPx(), inset.toPx() / 2),
             strokeWidth = bevel.toPx() / 2,
             cap = StrokeCap.Round,
           )
+          if (skin.screws) drawScrews(inset.toPx(), skin.wellFrame)
         }.padding(inset)
         .semantics { contentDescription = description },
     verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
@@ -178,6 +219,7 @@ fun Deck(
     Well(
       tape = tape,
       lid = lid,
+      skin = skin,
       onCassettePlaced = {
         placed.cassette = it
         report()
@@ -185,14 +227,17 @@ fun Deck(
       modifier = Modifier.fillMaxWidth().aspectRatio(WellAspect),
     )
     // The order follows the tape, which runs left to right in every language.
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+    CompositionLocalProvider(
+      LocalLayoutDirection provides LayoutDirection.Ltr,
+      LocalKeySkin provides skin.keys,
+    ) {
       if (keys == null) {
-        Row { Display(readout) }
+        Row { Display(readout, skin) }
       } else {
-        KeyRow(readout, status.orEmpty(), keys)
+        KeyRow(readout, status.orEmpty(), keys, skin)
       }
     }
-    BrandStrip(lit = tape != null)
+    BrandStrip(lit = tape != null, playing = keys?.active == TransportButton.PlayPause && keys.playing, skin = skin)
   }
 }
 
@@ -201,16 +246,18 @@ private fun KeyRow(
   readout: String,
   status: String,
   keys: DeckKeys,
+  skin: DeckSkin,
 ) {
   Row(
     modifier = Modifier.height(Theme.sizes.deckKeyRow + Theme.elevation.sm),
     horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
   ) {
-    Display(readout, status, Modifier.fillMaxHeight().padding(bottom = Theme.elevation.sm))
+    Display(readout, status, skin, Modifier.fillMaxHeight().padding(bottom = Theme.elevation.sm))
     TransportButton.entries.forEach { button ->
       DeckKey(
         button = button,
         keys = keys,
+        skin = if (button == TransportButton.PlayPause) skin.playKeys else skin.keys,
         modifier =
           Modifier
             .weight(if (button == TransportButton.PlayPause) PlayKeyWeight else WindKeyWeight)
@@ -308,6 +355,7 @@ private fun DrawScope.drawFeet(
 private fun DeckKey(
   button: TransportButton,
   keys: DeckKeys,
+  skin: KeySkin,
   modifier: Modifier = Modifier,
 ) {
   val interactionSource = remember { MutableInteractionSource() }
@@ -332,6 +380,7 @@ private fun DeckKey(
     latched = active || button == keys.pending,
     enabled = keys.enabled,
     iconModifier = if (running && button.holdable) runningIconMotion(button, keys.playing) else Modifier,
+    skin = skin,
     interactionSource = interactionSource,
   )
 }
@@ -344,11 +393,13 @@ private fun DeckKey(
 private fun Well(
   tape: DeckTape?,
   lid: () -> Float,
+  skin: DeckSkin,
   onCassettePlaced: (LayoutCoordinates) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val frame = Theme.borders.thin
   val shape = Theme.shapes.xs
+  val rise = Theme.spacing.sm
   val emptyDescription = stringResource(Res.string.deck_well_empty)
 
   Box(
@@ -363,11 +414,17 @@ private fun Well(
             Modifier
           },
         ).drawWithContent {
-          drawContent()
-          drawLid(lid().coerceIn(0f, 1f), frame.toPx())
+          val shut = lid().coerceIn(0f, 1f)
+          // A carriage rests popped up and comes down as its lid shuts. Only the drawing moves, so
+          // the cassette's place is where the takeover is told it is.
+          val lift = if (skin.cover == WellCover.Carriage) rise.toPx() * (1f - shut) else 0f
+          translate(top = -lift) {
+            this@drawWithContent.drawContent()
+            drawCover(skin, shut, frame.toPx())
+          }
           drawOutline(
             outline = shape.createOutline(size, layoutDirection, this),
-            color = HardwareColors.shellDetail,
+            color = skin.wellFrame,
             style = Stroke(frame.toPx() * 2),
           )
         },
@@ -420,10 +477,55 @@ private fun DrawScope.drawEmptyPlace(stroke: Float) {
   }
 }
 
+/** What covers the well, [shut] from 0 to 1. Each kind opens its own way, which is how the cassette goes in. */
+private fun DrawScope.drawCover(
+  skin: DeckSkin,
+  shut: Float,
+  frame: Float,
+) {
+  when (skin.cover) {
+    WellCover.Lid, WellCover.Carriage -> {
+      drawLid(shut, frame, skin.wellFrame)
+    }
+    WellCover.Door -> {
+      if (shut > 0f) {
+        scale(scaleX = shut, scaleY = 1f, pivot = Offset.Zero) {
+          drawRect(HardwareColors.lidSmoke)
+          drawLine(
+            color = skin.wellFrame,
+            start = Offset(size.width - frame / 2, 0f),
+            end = Offset(size.width - frame / 2, size.height),
+            strokeWidth = frame,
+          )
+        }
+      }
+    }
+    WellCover.Flap -> {
+      drawRect(HardwareColors.lidSmoke)
+      val flap = size.height * FlapHeight * lerp(FlapLifted, 1f, shut)
+      drawRect(skin.coverPanel, size = Size(size.width, flap))
+      drawLine(skin.wellFrame, Offset(0f, flap), Offset(size.width, flap), strokeWidth = frame)
+    }
+    WellCover.Shutter -> {
+      clipRect {
+        translate(top = -size.height * (1f - shut)) {
+          drawRect(HardwareColors.lidSmoke)
+          val pitch = size.height / ShutterSlats
+          repeat(ShutterSlats) { slat ->
+            val y = pitch * (slat + 1) - frame / 2
+            drawLine(skin.wellFrame, Offset(0f, y), Offset(size.width, y), strokeWidth = frame)
+          }
+        }
+      }
+    }
+  }
+}
+
 /** The smoked glass lid, hinged at the rear edge, which is the top. [shut] runs from 0 to 1. */
 private fun DrawScope.drawLid(
   shut: Float,
   frame: Float,
+  edge: Color,
 ) {
   if (shut <= 0f) return
   scale(scaleX = 1f, scaleY = shut, pivot = Offset.Zero) {
@@ -441,7 +543,7 @@ private fun DrawScope.drawLid(
       }
     }
     drawLine(
-      color = HardwareColors.shellDetail,
+      color = edge,
       start = Offset(0f, size.height - frame / 2),
       end = Offset(size.width, size.height - frame / 2),
       strokeWidth = frame,
@@ -449,22 +551,121 @@ private fun DrawScope.drawLid(
   }
 }
 
+/** A strip down each side of the face, inside its rounded corners. */
+private fun DrawScope.drawCheeks(
+  color: Color,
+  width: Float,
+  shape: Shape,
+) {
+  val face = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawCheeks)) }
+  clipPath(face) {
+    drawRect(color, size = Size(width, size.height))
+    drawRect(color, topLeft = Offset(size.width - width, 0f), size = Size(width, size.height))
+  }
+}
+
+/** A screw in each corner of the face, as a rack unit has. */
+private fun DrawScope.drawScrews(
+  inset: Float,
+  color: Color,
+) {
+  val radius = inset * ScrewRadius
+  listOf(inset / 2, size.width - inset / 2).forEach { x ->
+    listOf(inset / 2, size.height - inset / 2).forEach { y -> drawCircle(color, radius, Offset(x, y)) }
+  }
+}
+
 @Composable
-private fun BrandStrip(lit: Boolean) {
-  Row(verticalAlignment = Alignment.CenterVertically) {
+private fun BrandStrip(
+  lit: Boolean,
+  playing: Boolean,
+  skin: DeckSkin,
+) {
+  Row(
+    horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
     Text(
       text = Res.string.hardware_brand,
       modifier = Modifier.weight(1f),
-      color = HardwareColors.panelPrint,
+      color = skin.print,
       style = Theme.typography.caption,
       maxLines = 1,
     )
+    when (skin.strip) {
+      DeckStrip.Plain -> Unit
+      DeckStrip.Camera -> CameraControls(skin)
+      DeckStrip.Meters -> LevelMeters(playing, skin)
+    }
     Spacer(
       Modifier
         .size(Theme.sizes.deckLight)
-        .background(if (lit) HardwareColors.displayGlow else HardwareColors.shellDetail, Theme.shapes.circle),
+        .background(if (lit) skin.lightOn else skin.lightOff, Theme.shapes.circle),
     )
   }
+}
+
+/** A camcorder's record button and zoom rocker. They are part of the drawing and are not pressed. */
+@Composable
+private fun CameraControls(skin: DeckSkin) {
+  val height = Theme.sizes.deckLight * CameraControlHeight
+  Spacer(
+    Modifier
+      .size(width = height * ZoomRockerWidth, height = height)
+      .background(skin.keys.cap, Theme.shapes.pill)
+      .border(Theme.borders.thin, skin.keys.outline, Theme.shapes.pill),
+  )
+  Spacer(
+    Modifier
+      .size(height)
+      .background(HardwareColors.lampRed, Theme.shapes.circle)
+      .border(Theme.borders.thin, skin.keys.outline, Theme.shapes.circle),
+  )
+}
+
+/**
+ * Two level meters, which move while the tape plays and lie at zero otherwise. They follow the
+ * shared clock and not the sound, which the deck does not measure.
+ */
+@Composable
+private fun LevelMeters(
+  playing: Boolean,
+  skin: DeckSkin,
+) {
+  val phase = rememberLoopPhase(Motion.BlinkLoop, label = "LevelMeters")
+  val height = Theme.sizes.deckLight
+  Spacer(
+    Modifier
+      .size(width = height * MeterWidth, height = height * 2)
+      .drawBehind {
+        val gap = size.height * MeterGap
+        val bar = (size.height - gap) / 2
+        val segment = size.width / MeterSegments
+        repeat(2) { meter ->
+          val level = if (playing) meterLevel(phase.value, meter) else 0
+          repeat(MeterSegments) { index ->
+            drawRect(
+              color = if (index < level) skin.lightOn else skin.lightOff,
+              topLeft = Offset(index * segment, meter * (bar + gap)),
+              size = Size(segment * MeterSegmentFill, bar),
+            )
+          }
+        }
+      },
+  )
+}
+
+/** How many segments of a meter are lit at [phase] of the loop. The two meters are out of step. */
+private fun meterLevel(
+  phase: Float,
+  meter: Int,
+): Int {
+  val wave = sin((phase + meter * MeterOffset) * 2f * PI.toFloat())
+  val ripple = sin((phase * MeterRipple + meter) * 2f * PI.toFloat())
+  return (MeterSegments * (MeterRest + MeterSwing * wave + MeterJitter * ripple)).roundToInt().coerceIn(
+    0,
+    MeterSegments,
+  )
 }
 
 @Composable
@@ -483,14 +684,17 @@ private fun rememberReadoutMinimumWidth(): Dp {
 }
 
 @Composable
-private fun Display(readout: String) {
+private fun Display(
+  readout: String,
+  skin: DeckSkin,
+) {
   Box(
     modifier =
       Modifier
-        .background(HardwareColors.displayGround, Theme.shapes.xs)
+        .background(skin.displayGround, Theme.shapes.xs)
         .padding(horizontal = Theme.spacing.xs, vertical = Theme.spacing.xxs),
   ) {
-    Readout(readout)
+    Readout(readout, skin)
   }
 }
 
@@ -498,36 +702,112 @@ private fun Display(readout: String) {
 private fun Display(
   readout: String,
   status: String,
+  skin: DeckSkin,
   modifier: Modifier = Modifier,
 ) {
   Column(
     modifier =
       modifier
-        .background(HardwareColors.displayGround, Theme.shapes.xs)
+        .background(skin.displayGround, Theme.shapes.xs)
         .padding(horizontal = Theme.spacing.xxs),
     verticalArrangement = Arrangement.Center,
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
     Text(
       text = status,
-      color = HardwareColors.displayGlow,
+      color = skin.displayGlow,
       style = Theme.typography.readoutSmall,
       maxLines = 1,
     )
-    Readout(readout)
+    Readout(readout, skin)
   }
 }
 
 @Composable
-private fun Readout(readout: String) {
-  Text(
-    text = readout,
-    modifier = Modifier.widthIn(min = rememberReadoutMinimumWidth()),
-    color = HardwareColors.displayGlow,
-    style = Theme.typography.readout,
-    textAlign = TextAlign.Center,
-    maxLines = 1,
-  )
+private fun Readout(
+  readout: String,
+  skin: DeckSkin,
+) {
+  val width = Modifier.widthIn(min = rememberReadoutMinimumWidth())
+  when (skin.counter) {
+    CounterStyle.Digits -> {
+      Text(
+        text = readout,
+        modifier = width,
+        color = skin.displayGlow,
+        style = Theme.typography.readout,
+        textAlign = TextAlign.Center,
+        maxLines = 1,
+      )
+    }
+    CounterStyle.Drums -> {
+      Drums(readout, skin, width)
+    }
+  }
+}
+
+/**
+ * A mechanical counter: the last four figures of [readout], each on a drum that rolls to its next
+ * figure. A drum turns when its figure changes, which is when the drum to its right passes nine.
+ * The readout is still what is announced.
+ */
+@Composable
+private fun Drums(
+  readout: String,
+  skin: DeckSkin,
+  modifier: Modifier = Modifier,
+) {
+  val figures = remember(readout) { readout.filter(Char::isDigit).takeLast(DrumCount).padStart(DrumCount, '0') }
+  Row(
+    modifier = modifier.semantics { contentDescription = readout },
+    horizontalArrangement = Arrangement.spacedBy(Theme.borders.thin, Alignment.CenterHorizontally),
+  ) {
+    figures.forEach { figure -> Drum(figure, skin) }
+  }
+}
+
+@Composable
+private fun Drum(
+  figure: Char,
+  skin: DeckSkin,
+) {
+  val still = LocalMotionFrozen.current || LocalReducedMotion.current
+  val turn = remember { Animatable(1f) }
+  var shown by remember { mutableStateOf(figure) }
+  var leaving by remember { mutableStateOf(figure) }
+  LaunchedEffect(figure) {
+    if (figure == shown) return@LaunchedEffect
+    leaving = shown
+    shown = figure
+    if (still) {
+      turn.snapTo(1f)
+    } else {
+      turn.snapTo(0f)
+      turn.animateTo(1f, tween(Motion.Fast, easing = Motion.EaseOut))
+    }
+  }
+  Box(
+    Modifier
+      .background(skin.displayGlow, Theme.shapes.xs)
+      .padding(horizontal = Theme.borders.thin)
+      .clipToBounds()
+      .clearAndSetSemantics {},
+  ) {
+    Text(
+      text = leaving.toString(),
+      modifier = Modifier.graphicsLayer { translationY = -size.height * turn.value },
+      color = skin.displayGround,
+      style = Theme.typography.readout,
+      maxLines = 1,
+    )
+    Text(
+      text = shown.toString(),
+      modifier = Modifier.graphicsLayer { translationY = size.height * (1f - turn.value) },
+      color = skin.displayGround,
+      style = Theme.typography.readout,
+      maxLines = 1,
+    )
+  }
 }
 
 private class PreviewDeck(

@@ -71,6 +71,7 @@ import com.pocketvcr.ui.kit.snackbar.SnackbarHostState
 import com.pocketvcr.ui.kit.snackbar.SnackbarMessage
 import com.pocketvcr.ui.kit.snackbar.SnackbarProvider
 import com.pocketvcr.ui.locals.LocalAppNavigator
+import com.pocketvcr.ui.locals.LocalGate
 import com.pocketvcr.ui.theme.Ground
 import com.pocketvcr.ui.theme.Theme
 import com.pocketvcr.ui.theme.color
@@ -101,6 +102,7 @@ internal fun VideoGridScreen(model: VideoGridModel = metroViewModel()) {
     onPauseOrDispose { model.leave() }
   }
 
+  val openGate = LocalGate.current
   HandleEvents(model) { event ->
     when (event) {
       is VideoGridModel.Event.Play -> {
@@ -113,6 +115,10 @@ internal fun VideoGridScreen(model: VideoGridModel = metroViewModel()) {
       VideoGridModel.Event.Unreadable -> {
         navigator.taping.rewind()
         snackbars.show(SnackbarMessage(text = unreadable))
+      }
+      is VideoGridModel.Event.OpenGate -> {
+        navigator.taping.rewind()
+        openGate(event.gate)
       }
     }
   }

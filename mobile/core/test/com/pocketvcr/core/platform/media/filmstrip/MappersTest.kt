@@ -1,10 +1,20 @@
 package com.pocketvcr.core.platform.media.filmstrip
 
 import com.pocketvcr.core.domain.look.PictureShape
+import com.pocketvcr.core.domain.look.TapeFormat
 import com.pocketvcr.core.domain.look.TapeSound
 import com.pocketvcr.core.domain.look.TapeSpeed
 import com.pocketvcr.core.domain.look.VhsLook
 import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.platform.media.OnScreenText
+import dev.jordond.filmstrip.effect.EffectSpec
+import dev.jordond.filmstrip.effects.color.Saturation
+import dev.jordond.filmstrip.effects.filters.camcorder.Camcorder
+import dev.jordond.filmstrip.effects.filters.camcorder.ClockStyle
+import dev.jordond.filmstrip.effects.filters.camcorder.DateStyle
+import dev.jordond.filmstrip.effects.filters.camcorder.OsdCorner
+import dev.jordond.filmstrip.effects.filters.camcorder.OsdElement
+import dev.jordond.filmstrip.effects.filters.camcorder.TransportMode
 import dev.jordond.filmstrip.effects.filters.crt.Crt
 import dev.jordond.filmstrip.effects.filters.tape.TapeAudio
 import dev.jordond.filmstrip.effects.filters.tape.Wobble
@@ -13,12 +23,14 @@ import dev.jordond.filmstrip.effects.filters.vhs.Vhs
 import dev.jordond.filmstrip.effects.geometry.Crop
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
+import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 import dev.jordond.filmstrip.effects.filters.vhs.TapeSpeed as FilmstripTapeSpeed
 
 class MappersTest {
@@ -73,6 +85,24 @@ class MappersTest {
     assertEquals(2, effects.size)
     assertEquals(4f / 3f, (effects.first() as Crop).aspect.value)
     assertTrue(effects.last() is Vhs)
+  }
+
+  @Test
+  fun toEffects_eachCroppedShape_cropsToItsRatio() {
+    val crops =
+      PictureShape.entries.associateWith { shape ->
+        (VhsLook(shape = shape).toEffects().first() as? Crop)?.aspect?.value
+      }
+
+    assertEquals(
+      mapOf(
+        PictureShape.Original to null,
+        PictureShape.FourByThree to 4f / 3f,
+        PictureShape.Square to 1f,
+        PictureShape.Vertical to 9f / 16f,
+      ),
+      crops,
+    )
   }
 
   @Test
@@ -167,5 +197,86 @@ class MappersTest {
   @Test
   fun toMediaSink_kept_hasNone() {
     assertNull(VideoRef.Kept("a.mp4").toMediaSink())
+  }
+
+  private fun tapeOf(effects: List<EffectSpec>) = effects.filterIsInstance<Vhs>().single()
+
+  @Test
+  fun toEffects_everyFormatButVhs_gradesThePictureAndShowsLessOfTheWear() {
+    TapeFormat.entries.filter { it != TapeFormat.Vhs }.forEach { format ->
+      val effects = VhsLook(wear = 1f, tvGlass = false, format = format).toEffects()
+
+      assertTrue(tapeOf(effects).intensity < 1f, "$format")
+      assertTrue(effects.size > 1, "$format")
+      assertEquals(effects.last(), tapeOf(effects), "$format")
+    }
+  }
+
+  @Test
+  fun toEffects_vhs_isTheTapeAloneAtTheLooksWear() {
+    val effects = VhsLook(wear = 0.6f, tvGlass = false, format = TapeFormat.Vhs).toEffects()
+
+    assertEquals(0.6f, tapeOf(effects).intensity)
+    assertEquals(1, effects.size)
+  }
+
+  @Test
+  fun toEffects_cctv_isGrey() {
+    val effects = VhsLook(format = TapeFormat.Cctv).toEffects()
+
+    assertEquals(0f, effects.filterIsInstance<Saturation>().single().factor)
+  }
+
+  private fun ownText(format: TapeFormat): List<OsdElement> =
+    VhsLook(format = format)
+      .toEffects(OnScreenText.PlayAndCounter)
+      .filterIsInstance<Camcorder>()
+      .single()
+      .elements
+
+  @Test
+  fun toEffects_withPlayAndCounter_writesEachFormatsOwnText() {
+    assertEquals(listOf(OsdElement.Transport(TransportMode.Play), OsdElement.Counter()), ownText(TapeFormat.Vhs))
+    assertEquals(
+      listOf(OsdElement.Label("BETA", OsdCorner.TopLeft), OsdElement.Counter()),
+      ownText(TapeFormat.Betamax),
+    )
+    assertEquals(listOf(OsdElement.Rec(), OsdElement.Counter()), ownText(TapeFormat.Hi8))
+    assertEquals(
+      listOf(OsdElement.Label("CAM 01", OsdCorner.TopLeft), OsdElement.Counter(withFrames = true)),
+      ownText(TapeFormat.Cctv),
+    )
+    assertEquals(
+      listOf(OsdElement.Label("LIVE", OsdCorner.TopLeft), OsdElement.Label("CH 03", OsdCorner.TopRight)),
+      ownText(TapeFormat.Broadcast),
+    )
+  }
+
+  @Test
+  fun toEffects_withADateStamp_stampsASecurityTapeYearFirstIn24Hours() {
+    fun stamp(format: TapeFormat) =
+      VhsLook(format = format)
+        .toEffects(OnScreenText.DateStamp(Instant.fromEpochMilliseconds(0)))
+        .filterIsInstance<Camcorder>()
+        .single()
+        .elements
+
+    assertEquals(
+      listOf(OsdElement.Date(DateStyle.YearMonthDay), OsdElement.Clock(ClockStyle.TwentyFourHour)),
+      stamp(TapeFormat.Cctv),
+    )
+    assertEquals(listOf(OsdElement.Date(), OsdElement.Clock()), stamp(TapeFormat.Hi8))
+  }
+
+  @Test
+  fun vhsLook_storedBeforeFormats_isVhs() {
+    val before =
+      """{"wear":0.4,"tapeSpeed":"LP","tvGlass":false,"tracking":0.0,""" +
+        """"shape":"Original","seed":7,"sound":"Mono"}"""
+
+    val look = Json.decodeFromString(VhsLook.serializer(), before)
+
+    assertEquals(TapeFormat.Vhs, look.format)
+    assertEquals(look, Json.decodeFromString(VhsLook.serializer(), Json.encodeToString(VhsLook.serializer(), look)))
   }
 }

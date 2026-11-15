@@ -2,6 +2,7 @@ package com.pocketvcr.feature.library.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -37,12 +39,18 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.pocketvcr.core.domain.export.ExportState
+import com.pocketvcr.core.domain.store.StoreItem
 import com.pocketvcr.core.domain.tape.ShelfOrder
 import com.pocketvcr.core.domain.tape.Sleeve
 import com.pocketvcr.core.domain.tape.Tape
@@ -54,12 +62,18 @@ import com.pocketvcr.core.platform.files.rememberVideoPicker
 import com.pocketvcr.feature.library.ui.components.MissingDialog
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.action_settings
+import com.pocketvcr.resources.picture_members_only
+import com.pocketvcr.resources.purchase_arrived
+import com.pocketvcr.resources.purchase_arrived_action
+import com.pocketvcr.resources.purchase_arrived_pack
 import com.pocketvcr.resources.shelf_add
 import com.pocketvcr.resources.shelf_empty_body
 import com.pocketvcr.resources.shelf_empty_title
 import com.pocketvcr.resources.shelf_failed_body
 import com.pocketvcr.resources.shelf_failed_retry
 import com.pocketvcr.resources.shelf_failed_title
+import com.pocketvcr.resources.shelf_guest_count
+import com.pocketvcr.resources.shelf_guest_count_description
 import com.pocketvcr.resources.shelf_kit_gallery
 import com.pocketvcr.resources.shelf_loading
 import com.pocketvcr.resources.shelf_order_date_shot
@@ -76,6 +90,7 @@ import com.pocketvcr.resources.tape_action_remove
 import com.pocketvcr.resources.tape_action_remove_note
 import com.pocketvcr.resources.tape_action_rename
 import com.pocketvcr.ui.components.ExportTag
+import com.pocketvcr.ui.components.MemberChip
 import com.pocketvcr.ui.components.SleeveLayout
 import com.pocketvcr.ui.components.SleeveMeasures
 import com.pocketvcr.ui.components.SleeveOrigin
@@ -105,6 +120,7 @@ import com.pocketvcr.ui.kit.snackbar.SnackbarHostState
 import com.pocketvcr.ui.kit.snackbar.SnackbarMessage
 import com.pocketvcr.ui.kit.snackbar.SnackbarProvider
 import com.pocketvcr.ui.locals.LocalAppNavigator
+import com.pocketvcr.ui.locals.LocalGate
 import com.pocketvcr.ui.locals.LocalReducedMotion
 import com.pocketvcr.ui.navigation.PlayerEntry
 import com.pocketvcr.ui.theme.Ground
@@ -138,6 +154,10 @@ internal fun ShelfScreen(model: ShelfModel = metroViewModel()) {
   val removed = stringResource(Res.string.shelf_removed)
   val undo = stringResource(Res.string.shelf_removed_undo)
   val unreadable = stringResource(Res.string.shelf_unreadable)
+  val arrived = stringResource(Res.string.purchase_arrived)
+  val packArrived = stringResource(Res.string.purchase_arrived_pack)
+  val seeIt = stringResource(Res.string.purchase_arrived_action)
+  val openGate = LocalGate.current
 
   LifecycleResumeEffect(model) {
     model.resume()
@@ -159,6 +179,20 @@ internal fun ShelfScreen(model: ShelfModel = metroViewModel()) {
       }
       ShelfModel.Event.Unreadable -> {
         snackbars.show(SnackbarMessage(text = unreadable))
+      }
+      is ShelfModel.Event.OpenGate -> {
+        openGate(event.gate)
+      }
+      is ShelfModel.Event.Arrived -> {
+        val isPack = event.item is StoreItem.OfPack
+        snackbars.show(
+          SnackbarMessage(
+            text = if (isPack) packArrived else arrived,
+            actionLabel = seeIt,
+            onAction = if (isPack) navigator::toStore else navigator::toCard,
+            duration = SnackbarDuration.Long,
+          ),
+        )
       }
       is ShelfModel.Event.Removed -> {
         snackbars.show(
@@ -185,6 +219,9 @@ internal fun ShelfScreen(model: ShelfModel = metroViewModel()) {
         }
         ShelfAction.OpenGallery -> {
           navigator.toKitGallery()
+        }
+        ShelfAction.OpenStore -> {
+          navigator.toStore()
         }
         is ShelfAction.Play -> {
           tapped = action.origin?.let { TappedSleeve(action.id, it) }
@@ -287,6 +324,8 @@ internal fun ShelfScreen(model: ShelfModel = metroViewModel()) {
       sticker = state.sticker,
       export = state.export,
       arrival = arrival,
+      guestCount = state.guestCount,
+      full = state.full,
       zone = zone,
       dispatcher = dispatcher,
     )
@@ -326,6 +365,8 @@ internal fun ShelfScreen(
   sticker: TapeId?,
   export: ExportState.Running?,
   arrival: ShelfArrival?,
+  guestCount: ShelfModel.GuestCount?,
+  full: Boolean,
   zone: TimeZone,
   dispatcher: Dispatcher<ShelfAction>,
   modifier: Modifier = Modifier,
@@ -333,13 +374,13 @@ internal fun ShelfScreen(
   Ground(Ground.Paper, modifier = modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
       Header(export, dispatcher)
-      if (content == ShelfContent.Tapes) SortControl(order, dispatcher)
+      if (content == ShelfContent.Tapes) SortControl(order, guestCount, dispatcher)
       Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
         when (content) {
           ShelfContent.Blank -> Unit
           ShelfContent.Spinner -> Spinner(contentDescription = stringResource(Res.string.shelf_loading))
           ShelfContent.Empty -> EmptyShelf(dispatcher)
-          ShelfContent.Tapes -> TapeGrid(tapes, pictures, missing, sticker, arrival, zone, dispatcher)
+          ShelfContent.Tapes -> TapeGrid(tapes, pictures, missing, sticker, arrival, full, zone, dispatcher)
           ShelfContent.Failed -> FailedShelf(dispatcher)
         }
       }
@@ -374,10 +415,15 @@ private fun Header(
 @Composable
 private fun SortControl(
   order: ShelfOrder,
+  guestCount: ShelfModel.GuestCount?,
   dispatcher: Dispatcher<ShelfAction>,
 ) {
   var expanded by remember { mutableStateOf(false) }
-  Box(Modifier.padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.xs)) {
+  Row(
+    modifier = Modifier.fillMaxWidth().padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.xs),
+    horizontalArrangement = Arrangement.SpaceBetween,
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
     DropdownMenu(
       expanded = expanded,
       onExpandedChange = { expanded = it },
@@ -401,6 +447,29 @@ private fun SortControl(
         )
       }
     }
+    if (guestCount != null) GuestCountLink(guestCount, dispatcher.rememberRelay(ShelfAction.OpenStore))
+  }
+}
+
+/** How much of a guest's shelf is used, with the lock chip. It leads to the store. */
+@Composable
+private fun GuestCountLink(
+  count: ShelfModel.GuestCount,
+  onClick: () -> Unit,
+) {
+  val text = stringResource(Res.string.shelf_guest_count, count.tapes, count.limit)
+  val description = stringResource(Res.string.shelf_guest_count_description, text, count.limit)
+  Row(
+    modifier =
+      Modifier
+        .heightIn(min = Theme.sizes.controlSmall)
+        .clickable(role = Role.Button, onClick = onClick)
+        .clearAndSetSemantics { contentDescription = description },
+    horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Text(text, style = Theme.typography.label)
+    MemberChip()
   }
 }
 
@@ -480,6 +549,7 @@ private fun TapeGrid(
   missing: Set<TapeId>,
   sticker: TapeId?,
   arrival: ShelfArrival?,
+  full: Boolean,
   zone: TimeZone,
   dispatcher: Dispatcher<ShelfAction>,
 ) {
@@ -526,12 +596,15 @@ private fun TapeGrid(
           .background(fade)
           .padding(start = side, top = Theme.spacing.xl, end = side, bottom = Theme.spacing.md),
     ) {
+      val membersOnly = stringResource(Res.string.picture_members_only)
       Button(
         text = Res.string.shelf_add,
         onClick = dispatcher.rememberRelay(ShelfAction.AddVideo),
+        modifier = if (full) Modifier.semantics { stateDescription = membersOnly } else Modifier,
         size = ButtonSize.Large,
         fullWidth = true,
         leadingIcon = Icons.Add,
+        trailing = if (full) ({ MemberChip() }) else null,
       )
     }
   }
@@ -571,6 +644,8 @@ private fun ShelfSleeve(
       duration = tape.duration.tapeLength(),
       sleeveColor = tape.sleeve.color,
       picture = shown,
+      style = tape.sleeveStyle,
+      stickers = tape.stickers,
     )
   val report = { place.origin(measures, print)?.let { dispatcher(ShelfAction.Arrived(tape.id, it)) } }
   // The print can change with nothing moving, which no layout callback reports.
@@ -585,6 +660,8 @@ private fun ShelfSleeve(
     secondLine = print.secondLine,
     duration = print.duration,
     sleeveColor = print.sleeveColor,
+    style = print.style,
+    stickers = print.stickers,
     onClick = { if (!concealed) dispatcher(ShelfAction.Play(tape.id, place.origin(measures, print))) },
     onLongClick = openActions,
     onMoreClick = openActions,
@@ -656,6 +733,7 @@ private class PreviewShelf(
   val askingOutside: Boolean = false,
   val sticker: TapeId? = null,
   val export: ExportState.Running? = null,
+  val guestCount: ShelfModel.GuestCount? = null,
 )
 
 private val PreviewTapeNames = listOf("Beach day", null, "Grandma's 80th", "First steps", null, "School play")
@@ -696,6 +774,8 @@ private class ShelfProvider : PreviewParameterProvider<PreviewShelf> {
           askingOutside = true,
         )
       },
+      PreviewShelf(ShelfContent.Tapes, tapes = previewTapes(5), guestCount = ShelfModel.GuestCount(5, 6)),
+      PreviewShelf(ShelfContent.Tapes, tapes = previewTapes(6), guestCount = ShelfModel.GuestCount(6, 6)),
       PreviewShelf(ShelfContent.Spinner),
       PreviewShelf(ShelfContent.Failed),
     )
@@ -719,6 +799,8 @@ private fun ShelfScreenPreview(
       sticker = shelf.sticker,
       export = shelf.export,
       arrival = null,
+      guestCount = shelf.guestCount,
+      full = shelf.guestCount?.let { it.tapes >= it.limit } == true,
       zone = TimeZone.UTC,
       dispatcher = {},
     )

@@ -65,6 +65,7 @@ import com.pocketvcr.ui.kit.snackbar.SnackbarHostState
 import com.pocketvcr.ui.kit.snackbar.SnackbarMessage
 import com.pocketvcr.ui.kit.snackbar.SnackbarProvider
 import com.pocketvcr.ui.locals.LocalAppNavigator
+import com.pocketvcr.ui.locals.LocalGate
 import com.pocketvcr.ui.theme.Ground
 import com.pocketvcr.ui.theme.Theme
 import com.pocketvcr.ui.theme.color
@@ -106,11 +107,13 @@ internal fun ExportScreen(
       failed = stringResource(Res.string.export_save_failed),
     )
 
+  val openGate = LocalGate.current
   HandleEvents(model) { event ->
     when (event) {
       ExportModel.Event.Close -> navigator.back()
       is ExportModel.Event.Rename -> navigator.toLabelMaker(event.tape)
       is ExportModel.Event.Saved -> snackbars.show(SnackbarMessage(messages.of(event.destination, event.result)))
+      is ExportModel.Event.OpenGate -> openGate(event.gate)
     }
   }
 
@@ -128,6 +131,9 @@ internal fun ExportScreen(
         }
         is ExportAction.SetOnScreenText -> {
           model.setText(action.text)
+        }
+        ExportAction.AskAboutWatermark -> {
+          model.askAboutWatermark()
         }
         ExportAction.Start -> {
           askNotifications()
@@ -329,6 +335,8 @@ private fun previewOptions(
   quality = ExportQuality.P1080,
   shape = PictureShape.Original,
   offered = ExportQuality.entries,
+  locked = emptySet(),
+  watermarked = false,
   text = TextChoice.PlayAndCounter,
   preview = null,
   estimateBytes = 412_000_000L,

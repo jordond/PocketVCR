@@ -1,0 +1,91 @@
+package com.pocketvcr.core.domain.membership
+
+import androidx.compose.runtime.Immutable
+import com.pocketvcr.core.domain.store.Ownership
+import com.pocketvcr.core.domain.store.Pack
+import com.pocketvcr.core.domain.store.StoreItem
+import com.pocketvcr.core.domain.store.owns
+import com.pocketvcr.core.platform.billing.BillingFailure
+import com.pocketvcr.core.platform.billing.DisplayPrice
+import com.pocketvcr.core.platform.billing.PurchaseResult
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.datetime.LocalDate
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/** What the customer has bought, as this device remembers it. */
+@Immutable
+@Serializable
+data class Standing(
+  // Stored under the name it had when the card was the only thing sold.
+  @SerialName("isMember") val hasCard: Boolean = false,
+  /** The day the card or the store was bought. It outlives a refund, which costs nothing. */
+  val memberSince: LocalDate? = null,
+  val ownership: Ownership = Ownership(),
+  /** What the store took an order for and has not been paid for yet. */
+  val holds: Set<StoreItem> = emptySet(),
+) {
+  /** The one check every gate makes. Own the Store includes the card. */
+  val isMember: Boolean get() = hasCard || ownership.ownsTheStore
+
+  /** The store took an order for the card and has not been paid yet. */
+  val pending: Boolean get() = StoreItem.Card in holds
+
+  fun owns(pack: Pack): Boolean = ownership.owns(pack)
+
+  /** Whether the customer has [item] already, so that it is not sold to them again. */
+  fun has(item: StoreItem): Boolean =
+    when (item) {
+      StoreItem.Card -> isMember
+      StoreItem.OwnTheStore -> ownership.ownsTheStore
+      is StoreItem.OfPack -> owns(item.pack)
+    }
+}
+
+/** What is on sale and for how much. An item the store does not offer has no price. */
+@Immutable
+data class StorePrices(
+  private val byItem: Map<StoreItem, DisplayPrice> = emptyMap(),
+) {
+  operator fun get(item: StoreItem): DisplayPrice? = byItem[item]
+}
+
+sealed interface RestoreOutcome {
+  /** [items] is everything this account holds, which is never empty. */
+  data class Restored(
+    val items: Set<StoreItem>,
+  ) : RestoreOutcome
+
+  /** The store answered, and this account has bought nothing. */
+  data object NothingToRestore : RestoreOutcome
+
+  data class Failed(
+    val failure: BillingFailure,
+  ) : RestoreOutcome
+}
+
+/** The store's repository: the card, Own the Store and the packs. */
+interface MembershipRepository {
+  /** False where nothing can be bought, which is desktop and web. */
+  val storeOpen: Boolean
+
+  /** The packs the store lists: the included ones, and the sold ones whose content is built. */
+  val stocked: Set<Pack>
+
+  /** The standing now. It is a guest's until the stored one has been read. */
+  val standing: StateFlow<Standing>
+
+  /**
+   * An order that was on hold came through, with nobody waiting on [buy] to hear of it. It is
+   * not replayed, so a collector that starts later does not hear of an earlier one.
+   */
+  val arrivals: Flow<StoreItem>
+
+  /** Null when the store did not answer. */
+  suspend fun prices(): StorePrices?
+
+  suspend fun buy(item: StoreItem): PurchaseResult
+
+  suspend fun restore(): RestoreOutcome
+}

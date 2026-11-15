@@ -14,6 +14,8 @@ internal sealed interface ShelfAction {
 
   data object OpenGallery : ShelfAction
 
+  data object OpenStore : ShelfAction
+
   /**
    * [origin] is the tape's sleeve as it was on the screen when it was tapped, or when a new tape
    * landed on it, which is played as [PlayerEntry.NewTape].

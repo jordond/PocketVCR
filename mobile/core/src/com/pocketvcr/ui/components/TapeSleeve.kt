@@ -54,6 +54,8 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import com.pocketvcr.core.domain.tape.LabelSticker
+import com.pocketvcr.core.domain.tape.SleeveStyle
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.action_more
 import com.pocketvcr.resources.cassette_tape_length
@@ -81,6 +83,9 @@ import kotlin.math.roundToInt
 private const val ThumbnailAspectRatio = 4f / 3f
 private const val NameMaxLines = 2
 private const val StickerTiltDegrees = 12f
+private const val StickerOnSleeveScale = 0.8f
+private const val FirstStickerTilt = -8f
+private const val SecondStickerTilt = 7f
 private const val ScanLinePitchInBorders = 2f
 private const val ScanLineWidthInBorders = 0.5f
 
@@ -108,6 +113,9 @@ private val NoPull = { 0f }
  * appears. [onLongClick] and [onMoreClick] both open the tape's actions; the more button shows only
  * when [onMoreClick] is given. [pull] is how far the cassette has been pulled out of the sleeve,
  * from 0 to 1, and is read while drawing.
+ *
+ * [style] prints the sleeve in a genre's colours, of which [sleeveColor] picks one of four, and
+ * [stickers] are stuck on the corners of its picture.
  */
 @Composable
 fun TapeSleeve(
@@ -122,6 +130,8 @@ fun TapeSleeve(
   onLongClick: (() -> Unit)? = null,
   onMoreClick: (() -> Unit)? = null,
   pull: () -> Float = NoPull,
+  style: SleeveStyle = SleeveStyle.Plain,
+  stickers: List<LabelSticker> = emptyList(),
   thumbnail: (@Composable () -> Unit)? = null,
 ) {
   val interactionSource = remember { MutableInteractionSource() }
@@ -143,6 +153,8 @@ fun TapeSleeve(
         focused = focused,
         sticker = sticker,
         more = if (onMoreClick != null) More.Button(onMoreClick) else More.None,
+        style = style,
+        stickers = stickers,
         thumbnail = thumbnail,
         modifier =
           Modifier.pressIntoShadow(
@@ -206,6 +218,8 @@ internal fun PrintedSleeve(
   duration: String,
   sleeveColor: SleeveColor,
   modifier: Modifier = Modifier,
+  style: SleeveStyle = SleeveStyle.Plain,
+  stickers: List<LabelSticker> = emptyList(),
   onWindowBounds: ((Rect) -> Unit)? = null,
   thumbnail: (@Composable () -> Unit)? = null,
 ) {
@@ -218,6 +232,8 @@ internal fun PrintedSleeve(
     focused = false,
     sticker = null,
     more = More.Glyph,
+    style = style,
+    stickers = stickers,
     thumbnail = thumbnail,
     onWindowBounds = onWindowBounds,
     modifier = modifier.offsetShadow(Theme.elevation.md, rememberSleeveShape(), Theme.colors.shadow),
@@ -308,18 +324,23 @@ private fun SleeveFace(
   focused: Boolean,
   sticker: String?,
   more: More,
+  style: SleeveStyle,
+  stickers: List<LabelSticker>,
   thumbnail: (@Composable () -> Unit)?,
   modifier: Modifier = Modifier,
   onWindowBounds: ((Rect) -> Unit)? = null,
 ) {
   val colors = Theme.colors
+  val ink = remember(style, sleeveColor) { style.ink(sleeveColor) }
+  val content = ink?.ink ?: colors.content
+  val muted = ink?.mute ?: colors.contentMuted
   val shape = rememberSleeveShape()
   val probe = remember { WindowProbe() }
   val inset = Theme.borders.regular + Theme.spacing.xs
   val gap = Theme.spacing.xxs
   val sides = Modifier.padding(horizontal = inset)
 
-  CompositionLocalProvider(LocalContentColor provides colors.content) {
+  CompositionLocalProvider(LocalContentColor provides content) {
     Box(modifier) {
       Column(
         modifier =
@@ -335,14 +356,16 @@ private fun SleeveFace(
                 Modifier
               },
             ).clip(shape)
-            .background(colors.surface)
+            .background(ink?.body ?: colors.surface)
             .padding(vertical = inset),
         verticalArrangement = remember(gap) { TagAtBottom(gap) },
       ) {
-        SmallPrint(sides)
+        SmallPrint(length = ink?.print ?: content, speed = muted, modifier = sides)
         // The window gives up height before the lines under it do, on a sleeve too small for all of it.
         Thumbnail(
           available = available,
+          ink = ink,
+          stickers = stickers,
           content = thumbnail,
           modifier =
             sides.weight(1f, fill = false).then(
@@ -356,8 +379,14 @@ private fun SleeveFace(
               },
             ),
         )
-        Stripe(sleeveColor = sleeveColor, available = available)
-        Titles(name = name, secondLine = secondLine, modifier = sides)
+        if (ink ==
+          null
+        ) {
+          Stripe(sleeveColor = sleeveColor, available = available)
+        } else {
+          Band(ink = ink, available = available)
+        }
+        Titles(name = name, secondLine = secondLine, muted = muted, modifier = sides)
         Box(Modifier.padding(start = inset, end = if (more == More.None) inset else Theme.sizes.touchTarget)) {
           Tag(
             text = if (available) duration else stringResource(Res.string.tape_missing),
@@ -367,7 +396,11 @@ private fun SleeveFace(
         }
       }
       OutlineOverlay(shape = shape, color = if (focused) colors.focusRing else colors.outline)
-      if (more != More.None) MoreButton((more as? More.Button)?.onClick)
+      if (more !=
+        More.None
+      ) {
+        MoreButton(content = content, body = ink?.body ?: colors.surface, onClick = (more as? More.Button)?.onClick)
+      }
       if (sticker != null) {
         Sticker(
           text = sticker,
@@ -397,7 +430,11 @@ private class WindowProbe {
 
 /** The tape length and speed that a blank tape's sleeve has printed on it. They are decoration. */
 @Composable
-private fun SmallPrint(modifier: Modifier = Modifier) {
+private fun SmallPrint(
+  length: Color,
+  speed: Color,
+  modifier: Modifier = Modifier,
+) {
   Row(
     modifier = modifier.fillMaxWidth().clearAndSetSemantics {},
     horizontalArrangement = Arrangement.SpaceBetween,
@@ -405,37 +442,74 @@ private fun SmallPrint(modifier: Modifier = Modifier) {
     Text(
       text = Res.string.cassette_tape_length,
       modifier = Modifier.alignByBaseline(),
+      color = length,
       style = Theme.typography.tag,
       maxLines = 1,
     )
     Text(
       text = Res.string.cassette_tape_speed,
       modifier = Modifier.alignByBaseline(),
-      color = Theme.colors.contentMuted,
+      color = speed,
       style = Theme.typography.caption,
       maxLines = 1,
     )
   }
 }
 
+/** The picture window. A genre tints the picture, and the tape's [stickers] sit on its corners. */
 @Composable
 private fun Thumbnail(
   available: Boolean,
+  ink: SleeveInk?,
+  stickers: List<LabelSticker>,
   content: (@Composable () -> Unit)?,
   modifier: Modifier = Modifier,
 ) {
-  Box(
-    modifier =
-      modifier
-        .fillMaxWidth()
-        .aspectRatio(ThumbnailAspectRatio)
-        .then(
-          if (available) Modifier else Modifier.graphicsLayer { colorFilter = Desaturate },
-        ),
-    propagateMinConstraints = true,
+  val filter = if (available) ink?.picture else Desaturate
+  Box(modifier.fillMaxWidth().aspectRatio(ThumbnailAspectRatio)) {
+    Box(
+      modifier =
+        Modifier
+          .matchParentSize()
+          .then(if (filter == null) Modifier else Modifier.graphicsLayer { colorFilter = filter }),
+      propagateMinConstraints = true,
+    ) {
+      if (content != null) content() else BlankPicture()
+    }
+    OutlineOverlay(shape = RectangleShape, color = ink?.frame ?: Theme.colors.outline, width = Theme.borders.thin)
+    stickers.take(LabelSticker.MostOnATape).forEachIndexed { index, sticker ->
+      val first = index == 0
+      LabelStickerDot(
+        sticker = sticker,
+        modifier =
+          Modifier
+            .align(if (first) Alignment.TopStart else Alignment.BottomEnd)
+            .offset(
+              x = if (first) -Theme.spacing.xs else Theme.spacing.xs,
+              y = if (first) -Theme.spacing.xxs else Theme.spacing.xs,
+            ).graphicsLayer {
+              scaleX = StickerOnSleeveScale
+              scaleY = StickerOnSleeveScale
+              rotationZ = if (first) FirstStickerTilt else SecondStickerTilt
+            },
+      )
+    }
+  }
+}
+
+/** A genre's band in place of the plain stripe, and as high: its pattern over a line in its accent, between two rules. */
+@Composable
+private fun Band(
+  ink: SleeveInk,
+  available: Boolean,
+) {
+  Column(
+    Modifier.fillMaxWidth().then(if (available) Modifier else Modifier.graphicsLayer { colorFilter = Desaturate }),
   ) {
-    if (content != null) content() else BlankPicture()
-    OutlineOverlay(shape = RectangleShape, width = Theme.borders.thin)
+    Band(ink.frame, Theme.borders.thin)
+    Box(Modifier.fillMaxWidth().height(Theme.spacing.sm).drawBehind { drawSleeveBand(ink.band) })
+    Band(ink.accent, Theme.spacing.sm / 2)
+    Band(ink.frame, Theme.borders.thin)
   }
 }
 
@@ -489,6 +563,7 @@ private fun Band(
 private fun Titles(
   name: String,
   secondLine: String,
+  muted: Color,
   modifier: Modifier = Modifier,
 ) {
   Column(modifier) {
@@ -500,7 +575,7 @@ private fun Titles(
     )
     Text(
       text = secondLine,
-      color = Theme.colors.contentMuted,
+      color = muted,
       style = Theme.typography.caption,
       overflow = TextOverflow.Ellipsis,
       maxLines = 1,
@@ -508,13 +583,16 @@ private fun Titles(
   }
 }
 
-/** Without [onClick] it is only the glyph, and is not announced. */
+/** Without [onClick] it is only the glyph, and is not announced. [content] and [body] are the sleeve's ink and paper. */
 @Composable
-private fun BoxScope.MoreButton(onClick: (() -> Unit)?) {
+private fun BoxScope.MoreButton(
+  content: Color,
+  body: Color,
+  onClick: (() -> Unit)?,
+) {
   val interactionSource = remember { MutableInteractionSource() }
   val pressed by interactionSource.collectIsPressedAsState()
   val shape = Theme.shapes.circle
-  val content = Theme.colors.content
 
   Box(
     modifier =
@@ -546,7 +624,7 @@ private fun BoxScope.MoreButton(onClick: (() -> Unit)?) {
       Icon(
         icon = Icons.More,
         contentDescription = stringResource(Res.string.action_more),
-        tint = if (pressed) Theme.colors.surface else content,
+        tint = if (pressed) body else content,
         size = Theme.sizes.iconSmall,
       )
     }

@@ -1,5 +1,6 @@
 package com.pocketvcr.core.platform.sound
 
+import com.pocketvcr.core.domain.settings.SoundSet
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -265,5 +266,82 @@ class DefaultSoundEffectsTest {
       effects.prepare()
 
       assertEquals(DeckSound.entries.size, output.voices.size)
+    }
+
+  @Test
+  fun prepare_withNoSetChosen_loadsTheRentals() =
+    runTest {
+      effects().prepare()
+
+      assertEquals(setOf(SoundSet.Rental), samples.read.toSet())
+    }
+
+  @Test
+  fun use_beforePrepare_loadsOnlyThatSet() =
+    runTest {
+      val effects = effects()
+
+      effects.use(SoundSet.Camcorder)
+      assertTrue(samples.read.isEmpty())
+      effects.prepare()
+
+      assertEquals(setOf(SoundSet.Camcorder), samples.read.toSet())
+    }
+
+  @Test
+  fun use_anotherSetAfterPrepare_loadsItAndPlaysItsVoices() =
+    runTest {
+      val effects = effects()
+      effects.prepare()
+      val before = output.voices.toList()
+
+      effects.use(SoundSet.EditBay)
+      effects.play(DeckSound.Eject)
+      runCurrent()
+
+      assertEquals(SoundSet.EditBay, samples.read.last())
+      assertEquals(DeckSound.entries.size * 2, output.voices.size)
+      assertTrue(before.all { it.starts == 0 })
+      assertEquals(1, output.voices.drop(before.size).sumOf { it.starts })
+    }
+
+  @Test
+  fun use_theSetInUse_loadsNothingMore() =
+    runTest {
+      val effects = effects()
+      effects.prepare()
+      val read = samples.read.size
+
+      effects.use(SoundSet.Rental)
+
+      assertEquals(read, samples.read.size)
+    }
+
+  @Test
+  fun audition_ofALoop_playsItsStartItsBodyAFewTimesAndItsEnd() =
+    runTest {
+      val effects = effects()
+
+      effects.audition(SoundSet.Combo, SoundSample.Wind)
+      runCurrent()
+
+      val voice = output.voices.single()
+      assertEquals(1, voice.starts)
+      assertEquals(FakeLoopStart.size + FakeLoopBody.size * 3 + FakeLoopEnd.size, voice.clip.samples.size)
+      assertEquals(setOf(SoundSet.Combo), samples.read.toSet())
+    }
+
+  @Test
+  fun audition_ofASecondSample_stopsTheFirst() =
+    runTest {
+      val effects = effects()
+
+      effects.audition(SoundSet.Combo, SoundSample.TapeIn)
+      runCurrent()
+      effects.audition(SoundSet.Combo, SoundSample.Eject)
+      runCurrent()
+
+      assertEquals(listOf(1, 0), output.voices.map { it.stops })
+      assertEquals(listOf(1, 1), output.voices.map { it.starts })
     }
 }

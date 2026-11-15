@@ -8,6 +8,11 @@ import com.pocketvcr.core.domain.export.ExportState
 import com.pocketvcr.core.domain.export.FakeExportSession
 import com.pocketvcr.core.domain.library.LibraryAccess
 import com.pocketvcr.core.domain.look.TapeSpeed
+import com.pocketvcr.core.domain.membership.FakeMembershipRepository
+import com.pocketvcr.core.domain.membership.RestoreFlow
+import com.pocketvcr.core.domain.membership.RestoreNotice
+import com.pocketvcr.core.domain.membership.RestoreOutcome
+import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.settings.AppSettings
 import com.pocketvcr.core.domain.settings.FakeSettingsRepository
 import com.pocketvcr.core.domain.settings.SettingsRepository
@@ -17,6 +22,7 @@ import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.platform.app.AppVersion
 import com.pocketvcr.core.platform.app.FakeAppInfo
 import com.pocketvcr.core.platform.appicon.FakeAppIconSwitcher
+import com.pocketvcr.core.platform.billing.BillingFailure
 import com.pocketvcr.core.platform.files.FakeVideoLibrary
 import com.pocketvcr.core.platform.files.VideoLibraryPermission
 import com.pocketvcr.core.platform.haptics.FakeHaptics
@@ -60,6 +66,7 @@ class SettingsModelTest {
   private val exports = FakeExportSession()
   private var appInfo = FakeAppInfo()
   private var appIcons = FakeAppIconSwitcher()
+  private var membership = FakeMembershipRepository()
   private val backStack = NavBackStack<NavKey>(ShelfRoute)
   private val navigator = DefaultAppNavigator(backStack)
   private val permission = FakePermission()
@@ -73,7 +80,18 @@ class SettingsModelTest {
   private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
 
   private fun TestScope.model(repository: SettingsRepository = this@SettingsModelTest.repository): SettingsModel =
-    SettingsModel(repository, haptics, sounds, library, shelf, exports, appInfo, appIcons).also { runCurrent() }
+    SettingsModel(
+      repository,
+      haptics,
+      sounds,
+      library,
+      shelf,
+      exports,
+      appInfo,
+      appIcons,
+      membership,
+      RestoreFlow(membership),
+    ).also { runCurrent() }
 
   @Test
   fun state_whenOpened_showsTheStoredSettings() =
@@ -460,6 +478,101 @@ class SettingsModelTest {
       SettingsAction.ShowLicences.perform(model(), navigator, permission)
 
       assertEquals(listOf(ShelfRoute, LicencesRoute), backStack.toList())
+    }
+
+  @Test
+  fun store_whereTheCardIsSold_showsTheStanding() =
+    test {
+      assertEquals(SettingsModel.StoreRowState(Standing()), model().state.value.store)
+    }
+
+  @Test
+  fun store_whereNothingIsSold_isHidden() =
+    test {
+      membership = FakeMembershipRepository(storeOpen = false)
+
+      assertNull(model().state.value.store)
+    }
+
+  @Test
+  fun store_afterJoining_showsTheMemberAndTheDate() =
+    test {
+      val model = model()
+
+      membership.arrive()
+      runCurrent()
+
+      assertEquals(
+        Standing(hasCard = true, memberSince = FakeMembershipRepository.JoinDate),
+        model.state.value.store
+          ?.standing,
+      )
+    }
+
+  @Test
+  fun restore_restored_emitsRestored() =
+    test {
+      membership.restoreOutcome = FakeMembershipRepository.CardRestored
+      val model = model()
+
+      model.restore()
+      runCurrent()
+
+      assertEquals(listOf<SettingsModel.Event>(SettingsModel.Event.Restored), model.events.value.toList())
+      assertNull(
+        model.state.value.store
+          ?.restore
+          ?.notice,
+      )
+    }
+
+  @Test
+  fun restore_nothingToRestore_showsTheNoticeUntilItIsDismissed() =
+    test {
+      val model = model()
+
+      model.restore()
+      runCurrent()
+      assertEquals(
+        RestoreNotice.NothingToRestore,
+        model.state.value.store
+          ?.restore
+          ?.notice,
+      )
+
+      model.dismissRestoreNotice()
+      runCurrent()
+
+      assertNull(
+        model.state.value.store
+          ?.restore
+          ?.notice,
+      )
+    }
+
+  @Test
+  fun restore_failed_showsWhy() =
+    test {
+      membership.restoreOutcome = RestoreOutcome.Failed(BillingFailure.Network)
+      val model = model()
+
+      model.restore()
+      runCurrent()
+
+      assertEquals(
+        RestoreNotice.Failed(BillingFailure.Network),
+        model.state.value.store
+          ?.restore
+          ?.notice,
+      )
+    }
+
+  @Test
+  fun state_whenOpened_doesNotAskTheStoreToRestore() =
+    test {
+      model()
+
+      assertEquals(0, membership.restores)
     }
 }
 

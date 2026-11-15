@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 120" width="740" height="120">
+<!-- The watermark on guest copies, drawn at a type size of 100 units. Scale so that the type size is 6.4 percent of the
+     picture's short side (31 px at 480p, 46 px at 720p), and place it 4 percent of the short side from the bottom and the left.
+     White over a black copy offset by a tenth of the type size. Font: Share Tech Mono. No translucency. -->
+<defs>
+<path id="cassette" fill-rule="evenodd" d="M13 0H361a13 13 0 0 1 13 13V193a13 13 0 0 1-13 13H13a13 13 0 0 1-13-13V13A13 13 0 0 1 13 0ZM108 40h158v68H108ZM40 40H91a5 5 0 0 1 5 5V129a5 5 0 0 1-5 5H40a28 28 0 0 1-28-28V68a28 28 0 0 1 28-28ZM283 40H334a28 28 0 0 1 28 28V106a28 28 0 0 1-28 28H283a5 5 0 0 1-5-5V45a5 5 0 0 1 5-5ZM101 87a21 21 0 1 0-42 0a21 21 0 1 0 42 0ZM89 87a9 9 0 1 0-18 0a9 9 0 1 0 18 0ZM315 87a21 21 0 1 0-42 0a21 21 0 1 0 42 0ZM303 87a9 9 0 1 0-18 0a9 9 0 1 0 18 0ZM0 166h374v5H0Z"/>
+</defs>
+<g fill="#000000" transform="translate(10 10)">
+<use href="#cassette" transform="translate(0 0) scale(0.508)"/>
+<text x="225" y="88" font-family="'Share Tech Mono', ui-monospace, monospace" font-size="100">POCKETVCR</text>
+</g>
+<g fill="#ffffff">
+<use href="#cassette" transform="translate(0 0) scale(0.508)"/>
+<text x="225" y="88" font-family="'Share Tech Mono', ui-monospace, monospace" font-size="100">POCKETVCR</text>
+</g>
+</svg>

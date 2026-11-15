@@ -4,6 +4,7 @@ import com.pocketvcr.core.domain.deck.DeckSettings
 import com.pocketvcr.core.domain.look.PictureShape
 import com.pocketvcr.core.domain.look.TapeSpeed
 import com.pocketvcr.core.domain.look.VhsLook
+import com.pocketvcr.core.domain.store.Pack
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -97,5 +98,29 @@ class AppSettingsTest {
     val read = Json.decodeFromString(AppSettings.serializer(), Json.encodeToString(AppSettings.serializer(), settings))
 
     assertEquals(settings, read)
+  }
+
+  @Test
+  fun sounds_matchingTheDeck_areTheDecksOwnWhereTheirPackIsOwned() {
+    val settings = AppSettings(deckStyle = DeckStyle.Combo)
+
+    assertEquals(SoundSet.Combo, settings.sounds { it == Pack.ComboSounds })
+    assertEquals(SoundSet.Rental, settings.sounds { false })
+  }
+
+  @Test
+  fun sounds_thatWereChosen_areTheOnesWhateverTheDeckAndAfterARefund() {
+    val settings = AppSettings(deckStyle = DeckStyle.Combo, soundSet = SoundSet.EditBay)
+
+    assertEquals(SoundSet.EditBay, settings.sounds { true })
+    assertEquals(SoundSet.EditBay, settings.sounds { false })
+  }
+
+  @Test
+  fun json_writtenBeforeDecksAndSounds_readsAsTheRentalMatchingTheDeck() {
+    val settings = Json.decodeFromString(AppSettings.serializer(), """{"autoPlay":false}""")
+
+    assertEquals(DeckStyle.Rental, settings.deckStyle)
+    assertEquals(null, settings.soundSet)
   }
 }

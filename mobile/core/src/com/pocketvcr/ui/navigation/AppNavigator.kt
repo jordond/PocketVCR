@@ -5,6 +5,9 @@ import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
+import com.pocketvcr.core.domain.store.Pack
+import com.pocketvcr.core.domain.store.PackKind
+import com.pocketvcr.core.domain.store.StoreItem
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.feature.deck.navigation.PlayerRoute
 import com.pocketvcr.feature.export.navigation.ExportRoute
@@ -13,7 +16,14 @@ import com.pocketvcr.feature.intro.navigation.IntroRoute
 import com.pocketvcr.feature.library.navigation.LabelMakerRoute
 import com.pocketvcr.feature.library.navigation.ShelfRoute
 import com.pocketvcr.feature.library.navigation.VideoGridRoute
+import com.pocketvcr.feature.membership.navigation.CardRoute
+import com.pocketvcr.feature.membership.navigation.CategoryRoute
+import com.pocketvcr.feature.membership.navigation.JoinedRoute
+import com.pocketvcr.feature.membership.navigation.OwnStoreRoute
+import com.pocketvcr.feature.membership.navigation.PackRoute
+import com.pocketvcr.feature.membership.navigation.StoreRoute
 import com.pocketvcr.feature.settings.navigation.AppIconRoute
+import com.pocketvcr.feature.settings.navigation.DeckRoute
 import com.pocketvcr.feature.settings.navigation.LicencesRoute
 import com.pocketvcr.feature.settings.navigation.SettingsRoute
 import com.pocketvcr.ui.components.SleeveOrigin
@@ -57,6 +67,22 @@ interface AppNavigator {
   fun toLicences()
 
   fun toAppIcon()
+
+  /** The deck chooser, in Settings under Look. */
+  fun toDeck()
+
+  fun toStore()
+
+  fun toCard()
+
+  fun toCategory(kind: PackKind)
+
+  fun toPack(pack: Pack)
+
+  fun toOwnStore()
+
+  /** The takeover that follows a purchase of [item], over the screen it was bought on. */
+  fun toJoined(item: StoreItem)
 }
 
 internal class DefaultAppNavigator(
@@ -129,6 +155,20 @@ internal class DefaultAppNavigator(
   override fun toLicences() = push(LicencesRoute)
 
   override fun toAppIcon() = push(AppIconRoute)
+
+  override fun toDeck() = push(DeckRoute)
+
+  override fun toStore() = push(StoreRoute)
+
+  override fun toCard() = push(CardRoute)
+
+  override fun toCategory(kind: PackKind) = push(CategoryRoute(kind))
+
+  override fun toPack(pack: Pack) = push(PackRoute(pack))
+
+  override fun toOwnStore() = push(OwnStoreRoute)
+
+  override fun toJoined(item: StoreItem) = push(JoinedRoute(item))
 
   private fun push(route: NavKey) {
     if (backStack.lastOrNull() != route) backStack.add(route)

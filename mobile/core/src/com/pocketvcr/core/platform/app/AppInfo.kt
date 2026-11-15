@@ -19,6 +19,9 @@ interface AppInfo {
 
   /** Null where the platform cannot say, which is desktop and web. */
   val version: AppVersion?
+
+  /** True in a build made for development, where the switches of the kit gallery work. */
+  val isDebugBuild: Boolean
 }
 
 internal expect fun platformAppInfo(): AppInfo
@@ -35,4 +38,5 @@ internal class UnknownAppInfo(
   override val platform: AppPlatform,
 ) : AppInfo {
   override val version: AppVersion? = null
+  override val isDebugBuild: Boolean get() = debugBuild
 }

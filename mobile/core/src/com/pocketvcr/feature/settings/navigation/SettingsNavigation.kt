@@ -5,6 +5,7 @@ import androidx.navigation3.runtime.NavKey
 import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.feature.settings.ui.SettingsScreen
 import com.pocketvcr.feature.settings.ui.appicon.AppIconScreen
+import com.pocketvcr.feature.settings.ui.deck.DeckScreen
 import com.pocketvcr.feature.settings.ui.licences.LicencesScreen
 import com.pocketvcr.ui.navigation.AppNavigator
 import com.pocketvcr.ui.navigation.FeatureNavigation
@@ -23,6 +24,7 @@ internal class SettingsNavigation : FeatureNavigation {
         subclass(SettingsRoute::class)
         subclass(LicencesRoute::class)
         subclass(AppIconRoute::class)
+        subclass(DeckRoute::class)
       }
     }
 
@@ -35,6 +37,9 @@ internal class SettingsNavigation : FeatureNavigation {
     }
     entry<AppIconRoute> {
       AppIconScreen()
+    }
+    entry<DeckRoute> {
+      DeckScreen()
     }
   }
 }

@@ -7,6 +7,7 @@ product:
 
 aliases:
   - nonWeb: [android, iosArm64, iosSimulatorArm64, jvm]
+  - mobile: [android, iosArm64, iosSimulatorArm64]
 
 dependencies:
   - $compose.runtime
@@ -57,6 +58,9 @@ dependencies:
 dependencies@nonWeb:
   - $libs.sqlite.bundled
 
+dependencies@mobile:
+  - $libs.purchases.core
+
 test-dependencies:
   - $libs.kotlinx.coroutines.test
   # stateholder exposes its event list as a PersistentList, which a test of a Model reads.
@@ -94,3 +98,30 @@ settings:
 settings@android:
   android:
     minSdk: 26
+
+settings@iosSimulatorArm64:
+  kotlin:
+    # purchases-kmp carries RevenueCat's Swift code. Xcode links the Swift runtime into the app,
+    # but the Kotlin/Native test binary is linked without it, so name where it lives. The first
+    # path assumes Xcode is installed at /Applications/Xcode.app.
+    freeCompilerArgs:
+      - -linker-option
+      - -L/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator
+      - -linker-option
+      - -L/usr/lib/swift
+      - -linker-option
+      - -rpath
+      - -linker-option
+      - /usr/lib/swift
+
+settings@iosArm64:
+  kotlin:
+    freeCompilerArgs:
+      - -linker-option
+      - -L/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos
+      - -linker-option
+      - -L/usr/lib/swift
+      - -linker-option
+      - -rpath
+      - -linker-option
+      - /usr/lib/swift

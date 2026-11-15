@@ -50,6 +50,14 @@ internal sealed interface SettingsAction {
   data object ShowLicences : SettingsAction
 
   data object ShowAppIcon : SettingsAction
+
+  data object ShowDeck : SettingsAction
+
+  data object OpenStore : SettingsAction
+
+  data object Restore : SettingsAction
+
+  data object DismissRestoreNotice : SettingsAction
 }
 
 internal fun SettingsAction.perform(
@@ -73,5 +81,9 @@ internal fun SettingsAction.perform(
     SettingsAction.ShowIntro -> navigator.toIntro()
     SettingsAction.ShowLicences -> navigator.toLicences()
     SettingsAction.ShowAppIcon -> navigator.toAppIcon()
+    SettingsAction.ShowDeck -> navigator.toDeck()
+    SettingsAction.OpenStore -> navigator.toStore()
+    SettingsAction.Restore -> model.restore()
+    SettingsAction.DismissRestoreNotice -> model.dismissRestoreNotice()
   }
 }

@@ -10,6 +10,11 @@ import com.pocketvcr.core.domain.export.ExportSession
 import com.pocketvcr.core.domain.export.ExportState
 import com.pocketvcr.core.domain.look.PictureShape
 import com.pocketvcr.core.domain.look.VhsLook
+import com.pocketvcr.core.domain.membership.Gate
+import com.pocketvcr.core.domain.membership.MembershipRepository
+import com.pocketvcr.core.domain.membership.Standing
+import com.pocketvcr.core.domain.membership.allows
+import com.pocketvcr.core.domain.membership.watermarked
 import com.pocketvcr.core.domain.settings.SettingsRepository
 import com.pocketvcr.core.domain.tape.Tape
 import com.pocketvcr.core.domain.tape.TapeId
@@ -59,9 +64,14 @@ internal class ExportModel(
   private val session: ExportSession,
   private val previewer: ExportPreviewer,
   private val thumbnailer: VideoThumbnailer,
-) : UiStateViewModel<ExportModel.State, ExportModel.Event>(State()) {
+  private val membership: MembershipRepository,
+) : UiStateViewModel<ExportModel.State, ExportModel.Event>(State(standing = membership.standing.value)) {
   private var opened: TapeId? = null
   private var estimating: Job? = null
+  private var previewing: Job? = null
+
+  /** The quality a guest tapped and could not have, which is selected if they then get the card. */
+  private var wanted: ExportQuality? = null
   private var saving = false
   private var left = false
   private val previews = mutableListOf<Thumbnail>()
@@ -70,6 +80,27 @@ internal class ExportModel(
     session.state.mergeState { state, export ->
       state.copy(export = export, confirmCancel = state.confirmCancel && export is ExportState.Running)
     }
+    viewModelScope.launch { membership.standing.collect(::follow) }
+  }
+
+  /**
+   * The standing can change while the screen is open, by a purchase from the members-only sheet.
+   * The locks follow it, the quality that was wanted is taken, and the previews are made again
+   * with or without the watermark.
+   */
+  private fun follow(standing: Standing) {
+    val before = state.value
+    if (before.standing == standing) return
+    val quality =
+      wanted?.takeIf { it in before.offered && standing.allows(it) }
+        ?: before.quality.takeIf(standing::allows)
+        ?: before.offered.lastOrNull(standing::allows)
+        ?: before.quality
+    wanted = null
+    updateState { it.copy(standing = standing, quality = quality) }
+    if (before.tape == null) return
+    if (quality != before.quality) estimate()
+    if (standing.watermarked != before.standing.watermarked) renderPreviews()
   }
 
   fun open(id: TapeId) {
@@ -90,25 +121,37 @@ internal class ExportModel(
           tape = tape,
           look = look,
           offered = offered,
-          quality = asked?.quality ?: offered.last(),
+          quality = asked?.quality ?: offered.lastOrNull(it.standing::allows) ?: offered.last(),
           text = asked?.text?.toChoice() ?: it.text,
         )
       }
       estimate()
-      launch { preview(tape, look) }
+      renderPreviews()
       // The label maker renames the tape while this screen is under it.
       tapes.filterNotNull().collect { latest -> updateState { it.copy(tape = latest) } }
     }
+  }
+
+  private fun renderPreviews() {
+    val tape = state.value.tape ?: return
+    val look = state.value.look ?: return
+    previewing?.cancel()
+    updateState { it.copy(previews = emptyMap(), plainPreview = null) }
+    previews.forEach(Thumbnail::close)
+    previews.clear()
+    previewing = viewModelScope.launch { preview(tape, look, state.value.standing.watermarked) }
   }
 
   /** Every choice is rendered when the screen opens, so the preview follows the choice at once. */
   private suspend fun preview(
     tape: Tape,
     look: VhsLook,
+    watermark: Boolean,
   ) {
     val first = state.value.text
     (listOf(first) + TextChoice.entries.filter { it != first }).forEach { choice ->
-      val outcome = previewer.frame(tape.video, look, choice.toOnScreenText(tape), tape.labelMoment, PreviewHeightPx)
+      val outcome =
+        previewer.frame(tape.video, look, choice.toOnScreenText(tape), watermark, tape.labelMoment, PreviewHeightPx)
       if (outcome is ThumbnailOutcome.Made) {
         previews += outcome.thumbnail
         updateState { it.copy(previews = it.previews + (choice to outcome.thumbnail.image)) }
@@ -171,8 +214,18 @@ internal class ExportModel(
 
   fun setQuality(quality: ExportQuality) {
     if (quality !in state.value.offered) return
+    if (quality in state.value.locked) {
+      wanted = quality
+      emit(Event.OpenGate(Gate.Quality))
+      return
+    }
+    wanted = null
     updateState { it.copy(quality = quality) }
     estimate()
+  }
+
+  fun askAboutWatermark() {
+    if (state.value.standing.watermarked) emit(Event.OpenGate(Gate.Watermark))
   }
 
   fun setText(text: TextChoice) {
@@ -201,6 +254,7 @@ internal class ExportModel(
       look = state.look ?: return null,
       quality = state.quality,
       text = state.onScreenText(tape),
+      watermark = state.standing.watermarked,
     )
   }
 
@@ -251,6 +305,10 @@ internal class ExportModel(
       val quality: ExportQuality,
       val shape: PictureShape,
       val offered: List<ExportQuality>,
+      /** The offered qualities that are the card's, which are shown and cannot be chosen. */
+      val locked: Set<ExportQuality>,
+      /** A guest's copy has the watermark, which the options say. */
+      val watermarked: Boolean,
       val text: TextChoice,
       /** The copy's picture with [text] on it, or the video's thumbnail when that cannot be rendered. Null until one arrives. */
       val preview: ImageBitmap?,
@@ -308,7 +366,11 @@ internal class ExportModel(
     val freeBytes: Long? = null,
     val export: ExportState = ExportState.Idle,
     val confirmCancel: Boolean = false,
+    val standing: Standing = Standing(),
   ) {
+    val locked: Set<ExportQuality>
+      get() = offered.filterNotTo(mutableSetOf(), standing::allows)
+
     val step: Step
       get() {
         val mine = tape?.id
@@ -328,6 +390,8 @@ internal class ExportModel(
               quality = quality,
               shape = look?.shape ?: PictureShape.Original,
               offered = offered,
+              locked = locked,
+              watermarked = standing.watermarked,
               text = text,
               preview = previews[text] ?: plainPreview,
               estimateBytes = estimate,
@@ -349,6 +413,10 @@ internal class ExportModel(
     data class Saved(
       val destination: Destination,
       val result: SaveResult,
+    ) : Event
+
+    data class OpenGate(
+      val gate: Gate,
     ) : Event
   }
 }

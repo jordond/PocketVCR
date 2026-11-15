@@ -9,6 +9,8 @@ import com.pocketvcr.core.domain.deck.FakeDeckFeedback
 import com.pocketvcr.core.domain.deck.Transport
 import com.pocketvcr.core.domain.export.FakeExportSession
 import com.pocketvcr.core.domain.look.VhsLook
+import com.pocketvcr.core.domain.membership.FakeMembershipRepository
+import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.settings.FakeSettingsRepository
 import com.pocketvcr.core.domain.tape.FakeTapeRepository
 import com.pocketvcr.core.domain.tape.Tape
@@ -61,6 +63,7 @@ abstract class PlayerModelTestBase {
   internal fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
 
   internal val exports = FakeExportSession()
+  internal val membership = FakeMembershipRepository(Standing(hasCard = true))
   internal val feedback = FakeDeckFeedback()
   internal var seed = 1984
   internal val clock = TestTimeSource()
@@ -68,7 +71,7 @@ abstract class PlayerModelTestBase {
   internal fun TestScope.newModel(): PlayerModel =
     PlayerModel(prober, {
       DeckSession(deck, player)
-    }, settings, repository, this, { seed }, exports, feedback, copies, downloads, clock)
+    }, settings, repository, this, { seed }, exports, feedback, copies, downloads, clock, membership)
 
   /** The tape has [look] unless it is null, which is a tape never played. */
   internal suspend fun TestScope.model(

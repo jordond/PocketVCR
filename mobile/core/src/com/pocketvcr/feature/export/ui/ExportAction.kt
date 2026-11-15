@@ -19,6 +19,9 @@ internal sealed interface ExportAction {
     val text: TextChoice,
   ) : ExportAction
 
+  /** A guest tapped the row that says their copy has the watermark. */
+  data object AskAboutWatermark : ExportAction
+
   data object Start : ExportAction
 
   data object AskCancel : ExportAction

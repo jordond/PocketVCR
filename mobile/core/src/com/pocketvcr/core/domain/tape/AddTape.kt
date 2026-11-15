@@ -18,4 +18,7 @@ sealed interface AddTapeOutcome {
 
   /** The video could not be read, so nothing was stored. */
   data object Unreadable : AddTapeOutcome
+
+  /** A guest's shelf has no room for another tape, so nothing was stored. */
+  data object ShelfFull : AddTapeOutcome
 }

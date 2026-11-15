@@ -21,6 +21,7 @@ okio = "3.17.0"
 room = "3.0.3"
 sqlite = "2.7.1"
 androidx-work = "2.12.0"
+purchases-kmp = "4.1.0"
 
 [libraries]
 logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "logback" }
@@ -67,6 +68,7 @@ androidx-datastore-core = { module = "androidx.datastore:datastore-core", versio
 androidx-datastore-core-okio = { module = "androidx.datastore:datastore-core-okio", version.ref = "androidx-datastore" }
 androidx-work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "androidx-work" }
 okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
+purchases-core = { module = "com.revenuecat.purchases:purchases-kmp-core", version.ref = "purchases-kmp" }
 kermit = { module = "co.touchlab:kermit", version = "2.2.0" }
 kodio-core = { module = "dev.jordond.kodio:core", version = "0.1.5-jordond.2" }
 slf4j-api = { module = "org.slf4j:slf4j-api", version = "2.0.17" }

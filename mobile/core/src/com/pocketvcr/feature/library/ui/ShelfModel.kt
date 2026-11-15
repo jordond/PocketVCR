@@ -8,7 +8,13 @@ import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.core.domain.export.ExportSession
 import com.pocketvcr.core.domain.export.ExportState
 import com.pocketvcr.core.domain.library.LibraryAccess
+import com.pocketvcr.core.domain.membership.Gate
+import com.pocketvcr.core.domain.membership.GuestLimits
+import com.pocketvcr.core.domain.membership.MembershipRepository
+import com.pocketvcr.core.domain.membership.Standing
+import com.pocketvcr.core.domain.membership.canAddTape
 import com.pocketvcr.core.domain.settings.SettingsRepository
+import com.pocketvcr.core.domain.store.StoreItem
 import com.pocketvcr.core.domain.tape.AddTape
 import com.pocketvcr.core.domain.tape.AddTapeOutcome
 import com.pocketvcr.core.domain.tape.ShelfOrder
@@ -54,7 +60,10 @@ internal class ShelfModel(
   private val exports: ExportSession,
   private val reader: RecordedDateReader,
   private val library: VideoLibrary,
-) : UiStateViewModel<ShelfModel.State, ShelfModel.Event>(State()) {
+  private val membership: MembershipRepository,
+) : UiStateViewModel<ShelfModel.State, ShelfModel.Event>(
+    State(standing = membership.standing.value, storeOpen = membership.storeOpen),
+  ) {
   private var loading: Job? = null
   private val picturing = mutableMapOf<TapeId, Job>()
 
@@ -78,6 +87,9 @@ internal class ShelfModel(
         .distinctUntilChanged { old, new -> old?.tape == new?.tape && old?.percent == new?.percent }
         .collect { export -> updateState { it.copy(export = export) } }
     }
+    membership.standing.mergeState { state, standing -> state.copy(standing = standing) }
+    // Collected here and not on the player, so the news never arrives over a tape that is playing.
+    viewModelScope.launch { membership.arrivals.collect { emit(Event.Arrived(it)) } }
     watchLibrary()
     load()
   }
@@ -126,6 +138,10 @@ internal class ShelfModel(
           updateState { it.copy(incoming = null) }
           emit(Event.Unreadable)
         }
+        AddTapeOutcome.ShelfFull -> {
+          updateState { it.copy(incoming = null) }
+          emit(Event.OpenGate(Gate.Shelf))
+        }
       }
     }
   }
@@ -150,9 +166,17 @@ internal class ShelfModel(
     updateState { it.copy(incoming = null) }
   }
 
-  /** Whether "Add a video" may ask for access now. It may not while an earlier ask has not been answered. */
+  /**
+   * Whether "Add a video" may ask for access now. It may not while an earlier ask has not been
+   * answered, or on a guest's full shelf, where the guest is told before picking a video and not
+   * after.
+   */
   fun beginAddVideo(): Boolean {
     if (requesting) return false
+    if (state.value.full) {
+      emit(Event.OpenGate(Gate.Shelf))
+      return false
+    }
     requesting = true
     return true
   }
@@ -343,12 +367,37 @@ internal class ShelfModel(
     val export: ExportState.Running? = null,
     /** A tape that was just made and has yet to be taped onto the shelf. */
     val incoming: Incoming? = null,
+    val standing: Standing = Standing(),
+    val storeOpen: Boolean = false,
   ) {
+    /** A guest's shelf with no room for another tape. A shelf over the limit keeps its tapes. */
+    val full: Boolean
+      get() = phase == Phase.Loaded && !standing.canAddTape(tapes.size)
+
+    /**
+     * How much of a guest's shelf is used, said once it is most of the way there. It leads to the
+     * store, so it is absent where nothing is sold.
+     */
+    val guestCount: GuestCount?
+      get() =
+        GuestCount(tapes.size, GuestLimits.ShelfTapes)
+          .takeIf { storeOpen && !standing.isMember && it.tapes >= GuestCount.ShownFrom }
+
     val spinner: Boolean
       get() = phase == Phase.Loading && slow
 
     val sticker: TapeId?
       get() = stickerOn(tapes, missing)
+  }
+
+  @Immutable
+  internal data class GuestCount(
+    val tapes: Int,
+    val limit: Int,
+  ) {
+    companion object {
+      const val ShownFrom = 4
+    }
   }
 
   /** A new [tape] whose sleeve is not shown yet. It is [ready] to be taped once its picture is. */
@@ -372,6 +421,15 @@ internal class ShelfModel(
 
     data class Removed(
       val tape: Tape,
+    ) : Event
+
+    data class OpenGate(
+      val gate: Gate,
+    ) : Event
+
+    /** An order that was on hold came through. */
+    data class Arrived(
+      val item: StoreItem,
     ) : Event
   }
 

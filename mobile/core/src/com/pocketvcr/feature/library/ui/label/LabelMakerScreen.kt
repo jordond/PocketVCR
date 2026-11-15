@@ -1,6 +1,9 @@
 package com.pocketvcr.feature.library.ui.label
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -10,6 +13,8 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
@@ -23,13 +28,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.pocketvcr.core.domain.store.PackChoice
+import com.pocketvcr.core.domain.tape.LabelSticker
 import com.pocketvcr.core.domain.tape.Sleeve
+import com.pocketvcr.core.domain.tape.SleeveStyle
 import com.pocketvcr.core.domain.tape.Tape
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.platform.billing.DisplayPrice
 import com.pocketvcr.core.platform.display.PaleSystemBarIconsEffect
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.action_back
@@ -38,6 +48,17 @@ import com.pocketvcr.resources.label_field
 import com.pocketvcr.resources.label_made
 import com.pocketvcr.resources.label_sleeve
 import com.pocketvcr.resources.label_stick_it_on
+import com.pocketvcr.resources.label_stickers
+import com.pocketvcr.resources.label_stickers_hint
+import com.pocketvcr.resources.label_style
+import com.pocketvcr.resources.label_style_action
+import com.pocketvcr.resources.label_style_description
+import com.pocketvcr.resources.label_style_horror
+import com.pocketvcr.resources.label_style_plain
+import com.pocketvcr.resources.label_style_priced
+import com.pocketvcr.resources.label_style_unpriced
+import com.pocketvcr.resources.label_style_wedding
+import com.pocketvcr.resources.label_style_workout
 import com.pocketvcr.resources.label_tag
 import com.pocketvcr.resources.label_title
 import com.pocketvcr.resources.label_use_the_date
@@ -47,6 +68,8 @@ import com.pocketvcr.resources.sleeve_color_teal
 import com.pocketvcr.resources.sleeve_color_yellow
 import com.pocketvcr.ui.components.Cassette
 import com.pocketvcr.ui.components.CassetteView
+import com.pocketvcr.ui.components.LabelStickerDot
+import com.pocketvcr.ui.components.SleeveSwatch
 import com.pocketvcr.ui.components.date
 import com.pocketvcr.ui.components.tapeLength
 import com.pocketvcr.ui.components.toTapeDate
@@ -97,6 +120,7 @@ internal fun LabelMakerScreen(
     when (event) {
       LabelMakerModel.Event.Saved, LabelMakerModel.Event.Close -> navigator.back()
       LabelMakerModel.Event.Failed -> snackbars.show(SnackbarMessage(text = failed))
+      is LabelMakerModel.Event.OpenPack -> navigator.toPack(event.pack)
     }
   }
 
@@ -106,6 +130,8 @@ internal fun LabelMakerScreen(
         LabelMakerAction.Back -> navigator.back()
         is LabelMakerAction.SetName -> model.setName(action.name)
         is LabelMakerAction.SetSleeve -> model.setSleeve(action.sleeve)
+        is LabelMakerAction.SetStyle -> model.setStyle(action.style)
+        is LabelMakerAction.ToggleSticker -> model.toggleSticker(action.sticker)
         LabelMakerAction.StickItOn -> model.save()
         LabelMakerAction.UseTheDate -> model.useTheDate()
       }
@@ -120,6 +146,10 @@ internal fun LabelMakerScreen(
       tape = state.tape,
       name = state.name,
       sleeve = state.sleeve,
+      style = state.style,
+      styles = state.styles,
+      stickers = state.stickers,
+      tray = state.tray,
       keyboardOpen = keyboardOpen,
       canSave = state.changed && !state.saving,
       canUseTheDate = state.loaded && !state.saving,
@@ -138,6 +168,10 @@ internal fun LabelMakerScreen(
   tape: Tape?,
   name: String,
   sleeve: Sleeve,
+  style: SleeveStyle,
+  styles: List<PackChoice<SleeveStyle>>,
+  stickers: List<LabelSticker>,
+  tray: List<LabelSticker>,
   keyboardOpen: Boolean,
   canSave: Boolean,
   canUseTheDate: Boolean,
@@ -205,6 +239,9 @@ internal fun LabelMakerScreen(
             contentDescription = stringResource(Res.string.label_sleeve),
           )
         }
+        // The plain style alone is no choice, so the row shows once there is another to pick or to buy.
+        if (styles.size > 1) StylePicker(style = style, sleeve = sleeve, styles = styles, dispatcher = dispatcher)
+        if (tray.isNotEmpty()) StickerTray(stickers = stickers, tray = tray, dispatcher = dispatcher)
       }
       Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
         Button(
@@ -256,6 +293,84 @@ private fun NameField(
   )
 }
 
+/** The sleeve styles in a row that scrolls. One that is not owned has its price and opens its pack's page. */
+@Composable
+private fun StylePicker(
+  style: SleeveStyle,
+  sleeve: Sleeve,
+  styles: List<PackChoice<SleeveStyle>>,
+  dispatcher: Dispatcher<LabelMakerAction>,
+) {
+  Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
+    Text(Res.string.label_style, style = Theme.typography.caption)
+    Row(
+      modifier = Modifier.horizontalScroll(rememberScrollState()).selectableGroup(),
+      horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
+    ) {
+      styles.forEach { choice ->
+        val name = stringResource(choice.value.label)
+        SleeveSwatch(
+          style = choice.value,
+          color = sleeve.color,
+          name = name,
+          description =
+            when {
+              choice.usable -> stringResource(Res.string.label_style_description, name)
+              choice.price != null -> stringResource(Res.string.label_style_priced, name, choice.price.formatted)
+              else -> stringResource(Res.string.label_style_unpriced, name)
+            },
+          selected = choice.value == style,
+          onClick = { dispatcher(LabelMakerAction.SetStyle(choice.value)) },
+          price = choice.price?.formatted,
+        )
+      }
+    }
+  }
+}
+
+@Composable
+private fun StickerTray(
+  stickers: List<LabelSticker>,
+  tray: List<LabelSticker>,
+  dispatcher: Dispatcher<LabelMakerAction>,
+) {
+  Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
+    Text(Res.string.label_stickers, style = Theme.typography.caption)
+    Row(
+      modifier = Modifier.horizontalScroll(rememberScrollState()),
+      horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
+    ) {
+      tray.forEach { sticker ->
+        val on = sticker in stickers
+        val ring = Theme.shapes.circle
+        Box(
+          Modifier
+            .toggleable(value = on, role = Role.Checkbox) { dispatcher(LabelMakerAction.ToggleSticker(sticker)) }
+            .then(if (on) Modifier.border(Theme.borders.regular, Theme.colors.focusRing, ring) else Modifier)
+            .padding(Theme.borders.regular + Theme.spacing.xxs),
+        ) {
+          LabelStickerDot(sticker)
+        }
+      }
+    }
+    Text(
+      stringResource(Res.string.label_stickers_hint, LabelSticker.MostOnATape),
+      color = Theme.colors.contentMuted,
+      style = Theme.typography.caption,
+    )
+  }
+}
+
+private val SleeveStyle.label: StringResource
+  get() =
+    when (this) {
+      SleeveStyle.Plain -> Res.string.label_style_plain
+      SleeveStyle.Horror -> Res.string.label_style_horror
+      SleeveStyle.Action -> Res.string.label_style_action
+      SleeveStyle.Workout -> Res.string.label_style_workout
+      SleeveStyle.Wedding -> Res.string.label_style_wedding
+    }
+
 private const val CassetteTiltDegrees = 3f
 
 private val Sleeve.label: StringResource
@@ -273,7 +388,19 @@ private class PreviewLabel(
   val loaded: Boolean = true,
   val keyboardOpen: Boolean = false,
   val canSave: Boolean = false,
+  val style: SleeveStyle = SleeveStyle.Plain,
+  val stickers: List<LabelSticker> = emptyList(),
 )
+
+/** A guest sees the plain sleeve, the one genre they own, and the rest for sale. */
+private val PreviewStyles =
+  SleeveStyle.entries.map { style ->
+    PackChoice(
+      value = style,
+      usable = style <= SleeveStyle.Horror,
+      price = DisplayPrice("$0.99").takeIf { style > SleeveStyle.Horror },
+    )
+  }
 
 private class LabelMakerProvider : PreviewParameterProvider<PreviewLabel> {
   override val values =
@@ -282,6 +409,12 @@ private class LabelMakerProvider : PreviewParameterProvider<PreviewLabel> {
       PreviewLabel(name = "Beach day", sleeve = Sleeve.Teal, canSave = true),
       PreviewLabel(name = "Grandma's 80th birthday party", sleeve = Sleeve.Yellow, keyboardOpen = true, canSave = true),
       PreviewLabel(name = "", loaded = false),
+      PreviewLabel(
+        name = "Cabin, night 2",
+        style = SleeveStyle.Horror,
+        stickers = listOf(LabelSticker.LightsOff),
+        canSave = true,
+      ),
     )
 }
 
@@ -308,6 +441,10 @@ private fun LabelMakerScreenPreview(
         },
       name = label.name,
       sleeve = label.sleeve,
+      style = label.style,
+      styles = PreviewStyles,
+      stickers = label.stickers,
+      tray = LabelSticker.of(SleeveStyle.Horror),
       keyboardOpen = label.keyboardOpen,
       canSave = label.canSave,
       canUseTheDate = label.loaded,

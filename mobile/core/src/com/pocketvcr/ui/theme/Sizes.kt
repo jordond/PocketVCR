@@ -2,6 +2,7 @@ package com.pocketvcr.ui.theme
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 
 @Immutable
@@ -55,6 +56,15 @@ data class Sizes(
   val gridFourColumns: Dp = 600.dp,
   val gridSixColumns: Dp = 840.dp,
   val gridTagOverhang: Dp = 6.dp,
+  val memberChip: DpSize = DpSize(28.dp, 22.dp),
+  val memberChipGlyph: Dp = 16.dp,
+  val storeThumb: Dp = 66.dp,
+  val cardHero: Dp = 300.dp,
+  val cardRow: Dp = 96.dp,
+  val packPreview: Dp = 200.dp,
+  val hardwarePreview: Dp = 260.dp,
+  val sleeveSwatch: DpSize = DpSize(62.dp, 88.dp),
+  val sleeveSample: Dp = 150.dp,
 )
 
 internal val DefaultSizes = Sizes()

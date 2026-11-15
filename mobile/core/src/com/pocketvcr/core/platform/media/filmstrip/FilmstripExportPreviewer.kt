@@ -18,15 +18,19 @@ internal class FilmstripExportPreviewer(
   private val frames: FrameRenderer,
   private val compositions: CompositionFactory,
   private val sources: VideoSourceResolver,
+  private val watermarks: Watermarks,
 ) : ExportPreviewer {
   override suspend fun frame(
     video: VideoRef,
     look: VhsLook,
     text: OnScreenText,
+    watermark: Boolean,
     at: Duration,
     heightPx: Int,
   ): ThumbnailOutcome {
     val source = sources.resolve(video) ?: return ThumbnailOutcome.Failed(MediaError.Unreadable)
-    return frames.frame(compositions.create(source, look, text), at, heightPx).toThumbnailOutcome()
+    val overlay = if (watermark) watermarks.overlay(video, look) else null
+    if (watermark && overlay == null) return ThumbnailOutcome.Failed(MediaError.Unreadable)
+    return frames.frame(compositions.create(source, look, text, overlay), at, heightPx).toThumbnailOutcome()
   }
 }

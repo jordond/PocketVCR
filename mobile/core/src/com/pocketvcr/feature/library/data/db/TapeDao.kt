@@ -16,11 +16,15 @@ internal interface TapeDao {
   @Upsert
   suspend fun upsert(tape: TapeEntity)
 
-  @Query("UPDATE tape SET name = :name, sleeve = :sleeve WHERE id = :id")
+  @Query(
+    "UPDATE tape SET name = :name, sleeve = :sleeve, sleeveStyle = :sleeveStyle, stickers = :stickers WHERE id = :id",
+  )
   suspend fun relabel(
     id: String,
     name: String?,
     sleeve: String,
+    sleeveStyle: String,
+    stickers: String?,
   )
 
   @Query("UPDATE tape SET recordedAt = :recordedAt WHERE id = :id")

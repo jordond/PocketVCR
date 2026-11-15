@@ -220,6 +220,8 @@
     <string name="picture_shape">Picture shape</string>
     <string name="picture_shape_original">Original</string>
     <string name="picture_shape_4_3">4:3</string>
+    <string name="picture_shape_square">1:1</string>
+    <string name="picture_shape_vertical">9:16</string>
     <string name="picture_tape_speed">Tape speed</string>
     <string name="picture_wear">Wear</string>
     <string name="picture_wear_fresh">Fresh</string>

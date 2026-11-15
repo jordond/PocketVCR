@@ -11,3 +11,6 @@ internal data object LicencesRoute : NavKey
 
 @Serializable
 internal data object AppIconRoute : NavKey
+
+@Serializable
+internal data object DeckRoute : NavKey

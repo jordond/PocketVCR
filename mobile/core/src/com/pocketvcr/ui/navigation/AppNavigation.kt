@@ -14,6 +14,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
+import com.pocketvcr.feature.membership.ui.gate.GateHost
 import com.pocketvcr.ui.kit.Ground
 import com.pocketvcr.ui.locals.LocalAppNavigator
 import com.pocketvcr.ui.theme.Ground
@@ -53,17 +54,19 @@ private fun NavigationHost(
 
   CompositionLocalProvider(LocalAppNavigator provides navigator) {
     Box(modifier) {
-      NavDisplay(
-        backStack = backStack,
-        modifier = Modifier.fillMaxSize(),
-        onBack = navigator::back,
-        entryDecorators =
-          listOf(
-            rememberSaveableStateHolderNavEntryDecorator(),
-            rememberViewModelStoreNavEntryDecorator(),
-          ),
-        entryProvider = navigator.entries,
-      )
+      GateHost {
+        NavDisplay(
+          backStack = backStack,
+          modifier = Modifier.fillMaxSize(),
+          onBack = navigator::back,
+          entryDecorators =
+            listOf(
+              rememberSaveableStateHolderNavEntryDecorator(),
+              rememberViewModelStoreNavEntryDecorator(),
+            ),
+          entryProvider = navigator.entries,
+        )
+      }
       TapingHost(navigator.taping)
     }
   }

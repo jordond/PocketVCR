@@ -3,6 +3,9 @@ package com.pocketvcr.ui.navigation
 import androidx.compose.ui.geometry.Rect
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
+import com.pocketvcr.core.domain.store.Pack
+import com.pocketvcr.core.domain.store.PackKind
+import com.pocketvcr.core.domain.store.StoreItem
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.feature.deck.navigation.PlayerRoute
 import com.pocketvcr.feature.gallery.navigation.KitGalleryRoute
@@ -10,6 +13,11 @@ import com.pocketvcr.feature.intro.navigation.IntroRoute
 import com.pocketvcr.feature.library.navigation.LabelMakerRoute
 import com.pocketvcr.feature.library.navigation.ShelfRoute
 import com.pocketvcr.feature.library.navigation.VideoGridRoute
+import com.pocketvcr.feature.membership.navigation.CategoryRoute
+import com.pocketvcr.feature.membership.navigation.JoinedRoute
+import com.pocketvcr.feature.membership.navigation.OwnStoreRoute
+import com.pocketvcr.feature.membership.navigation.PackRoute
+import com.pocketvcr.feature.membership.navigation.StoreRoute
 import com.pocketvcr.feature.settings.navigation.AppIconRoute
 import com.pocketvcr.feature.settings.navigation.LicencesRoute
 import com.pocketvcr.feature.settings.navigation.SettingsRoute
@@ -67,6 +75,33 @@ class DefaultAppNavigatorTest {
     navigator.toLabelMaker(Tape)
 
     assertEquals(listOf(ShelfRoute, PlayerRoute(Tape), LabelMakerRoute(Tape)), backStack.toList())
+  }
+
+  @Test
+  fun toPack_throughTheStore_pushesTheCategoryThenThePackThenItsTakeover() {
+    navigator.toStore()
+    navigator.toCategory(PackKind.Decks)
+    navigator.toPack(Pack.RecRoom)
+    navigator.toJoined(StoreItem.OfPack(Pack.RecRoom))
+
+    assertEquals(
+      listOf(
+        ShelfRoute,
+        StoreRoute,
+        CategoryRoute(PackKind.Decks),
+        PackRoute(Pack.RecRoom),
+        JoinedRoute(StoreItem.OfPack(Pack.RecRoom)),
+      ),
+      backStack.toList(),
+    )
+  }
+
+  @Test
+  fun toOwnStore_twice_pushesItOnce() {
+    navigator.toOwnStore()
+    navigator.toOwnStore()
+
+    assertEquals(listOf(ShelfRoute, OwnStoreRoute), backStack.toList())
   }
 
   @Test

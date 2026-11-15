@@ -2,6 +2,7 @@ package com.pocketvcr.feature.deck.ui
 
 import androidx.compose.runtime.Immutable
 import com.pocketvcr.core.domain.look.PictureShape
+import com.pocketvcr.core.domain.look.TapeFormat
 import com.pocketvcr.core.domain.look.TapeSound
 import com.pocketvcr.core.domain.look.TapeSpeed
 import com.pocketvcr.ui.components.TransportButton
@@ -57,6 +58,10 @@ internal sealed interface PlayerAction {
 
   data class SetShape(
     val shape: PictureShape,
+  ) : PlayerAction
+
+  data class SetFormat(
+    val format: TapeFormat,
   ) : PlayerAction
 
   data class SetTvGlass(

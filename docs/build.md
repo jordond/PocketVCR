@@ -113,8 +113,23 @@ Verified on 2026-11-11 with toolchain 0.13.0: one alias, `nonWeb`, with a `src@n
 holds an `actual` for an `expect` in `src/`, beside a second `actual` in `src@wasmJs/`. It compiles
 for Android, iOS, JVM and Wasm.
 
-Not confirmed: whether a platform may belong to two overlapping aliases that both have source
-folders.
+Verified on 2026-11-14 with toolchain 0.13.0: a platform may belong to two overlapping aliases
+that both have source folders. `android` and the iOS targets are in `nonWeb` and in `mobile`.
+
+### RevenueCat (`purchases-kmp`)
+
+Verified on 2026-11-14 with `purchases-kmp-core` 4.1.0:
+
+- It publishes Android, iOS and watchOS only, so it is a `dependencies@mobile` entry and its code
+  lives in `src@mobile/`. Desktop and web get an implementation of ours that sells nothing.
+- From 3.0 the iOS artifact carries RevenueCat's Swift code. Nothing is added to the Xcode
+  project: no Swift package and no `PurchasesHybridCommon`.
+- The app links as it is, because Xcode supplies the Swift runtime. The Kotlin/Native test binary
+  does not, and fails with undefined `swiftCompatibility56` and `swiftCompatibilityConcurrency`
+  symbols. `settings@iosSimulatorArm64` and `settings@iosArm64` in `mobile/core/module.yaml` pass
+  the library paths with `-linker-option`. The paths assume Xcode at `/Applications/Xcode.app`.
+- Android needs `launchMode` `standard` or `singleTop` on the activity, and
+  `androidx.startup.InitializationProvider` left in the manifest.
 
 ### A third-party compiler plugin (Metro)
 

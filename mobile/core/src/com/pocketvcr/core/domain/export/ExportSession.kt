@@ -39,6 +39,8 @@ data class ExportRequest(
   val look: VhsLook,
   val quality: ExportQuality,
   val text: OnScreenText,
+  /** A guest's copy carries the watermark. */
+  val watermark: Boolean,
 )
 
 @Immutable

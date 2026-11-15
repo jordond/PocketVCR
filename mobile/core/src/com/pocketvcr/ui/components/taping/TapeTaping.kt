@@ -241,6 +241,8 @@ private fun TapingSleeve(
       secondLine = print.secondLine,
       duration = print.duration,
       sleeveColor = print.sleeveColor,
+      style = print.style,
+      stickers = print.stickers,
       modifier =
         Modifier
           .clearAndSetSemantics {}

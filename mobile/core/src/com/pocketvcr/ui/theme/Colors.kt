@@ -78,3 +78,26 @@ internal val NightColors =
 internal val TakeoverColors = PaperColors.copy(ground = Palette.yellow)
 
 internal val ScreenColors = NightColors.copy(ground = Palette.black)
+
+internal val DeckTakeoverColors =
+  NightColors.copy(
+    ground = Palette.tealDeep,
+    contentMuted = Palette.paper,
+    surface = Palette.ink,
+    secondary = Palette.yellow,
+  )
+
+internal val FormatTakeoverColors = NightColors.copy(ground = Palette.inkSoft, surface = Palette.ink)
+
+internal val SleeveTakeoverColors = PaperColors.copy(ground = Palette.tealLight, contentMuted = Palette.ink)
+
+internal val SoundTakeoverColors =
+  NightColors.copy(
+    ground = Palette.magenta,
+    content = Palette.white,
+    contentMuted = Palette.white,
+    surface = Palette.magentaDeep,
+    primary = Palette.yellow,
+    onPrimary = Palette.ink,
+    primaryText = Palette.yellow,
+  )

@@ -8,6 +8,10 @@ import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.core.domain.appicon.AppIcon
 import com.pocketvcr.core.domain.export.ExportSession
 import com.pocketvcr.core.domain.export.ExportState
+import com.pocketvcr.core.domain.membership.Gate
+import com.pocketvcr.core.domain.membership.MembershipRepository
+import com.pocketvcr.core.domain.membership.Standing
+import com.pocketvcr.core.domain.membership.allows
 import com.pocketvcr.core.platform.appicon.AppIconSwitcher
 import dev.stateholder.extensions.viewmodel.UiStateViewModel
 import dev.zacsweers.metro.ContributesIntoMap
@@ -30,10 +34,12 @@ private val Log = Logger.withTag("AppIcon")
 internal class AppIconModel(
   private val switcher: AppIconSwitcher,
   exports: ExportSession,
+  membership: MembershipRepository,
 ) : UiStateViewModel<AppIconModel.State, AppIconModel.Event>(
-    State(mayDropHomeShortcut = switcher.mayDropHomeShortcut),
+    State(mayDropHomeShortcut = switcher.mayDropHomeShortcut, standing = membership.standing.value),
   ) {
   init {
+    membership.standing.mergeState { state, standing -> state.copy(standing = standing) }
     exports.state.mergeState { state, export -> state.copy(exportRunning = export is ExportState.Running) }
     viewModelScope.launch { readCurrent() }
   }
@@ -44,6 +50,10 @@ internal class AppIconModel(
   /** A failed read of [AppIconSwitcher.closesApp] warns anyway: a close that was not announced reads as a crash. */
   fun apply() {
     val icon = state.value.takeIf { it.applyEnabled && !it.busy }?.selected ?: return
+    if (icon in state.value.locked) {
+      emit(Event.OpenGate(Gate.Icons))
+      return
+    }
     updateState { it.copy(busy = true) }
     viewModelScope.launch {
       val closesApp = attempt("Asking whether the switch closes the app", otherwise = true) { switcher.closesApp(icon) }
@@ -59,7 +69,7 @@ internal class AppIconModel(
     val snapshot = state.value
     val icon = snapshot.warning ?: return
     updateState { it.copy(warning = null) }
-    if (snapshot.exportRunning || snapshot.busy) return
+    if (snapshot.exportRunning || snapshot.busy || icon in snapshot.locked) return
     updateState { it.copy(busy = true) }
     viewModelScope.launch { switchTo(icon) }
   }
@@ -103,15 +113,26 @@ internal class AppIconModel(
     /** The icon whose switch waits for the user to accept that the app closes. */
     val warning: AppIcon? = null,
     val mayDropHomeShortcut: Boolean = false,
+    val standing: Standing = Standing(),
   ) {
     val checked: AppIcon? = selected ?: current
     val applyShown: Boolean = selected != null
 
+    /** The icons that are the card's. A guest can pick one to look at it, and not use it. */
+    val locked: Set<AppIcon> = AppIcon.entries.filterNotTo(mutableSetOf(), standing::allows)
+
+    /** The picked icon is the card's, so the button leads to the card and switches nothing. */
+    val selectedLocked: Boolean = selected in locked
+
     /** Closing the app would lose a running export, as clearing the shelf would. */
-    val applyEnabled: Boolean = applyShown && !exportRunning
+    val applyEnabled: Boolean = applyShown && (selectedLocked || !exportRunning)
   }
 
   internal sealed interface Event {
     data object Failed : Event
+
+    data class OpenGate(
+      val gate: Gate,
+    ) : Event
   }
 }

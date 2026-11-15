@@ -10,13 +10,32 @@ enum class TapeSpeed {
   EP,
 }
 
+/** A picture's width over its height, in whole numbers. */
+@Immutable
+data class PictureRatio(
+  val width: Int,
+  val height: Int,
+) {
+  val aspect: Float get() = width.toFloat() / height
+}
+
+/**
+ * The names are stored with a tape's look, so they are permanent. [crop] is null for the shape
+ * that leaves the picture alone.
+ */
 @Serializable
-enum class PictureShape {
+enum class PictureShape(
+  val crop: PictureRatio?,
+) {
   /** The video's own shape, fitted inside the television with bars. */
-  Original,
+  Original(crop = null),
 
   /** Cropped to fill a 4:3 television. */
-  FourByThree,
+  FourByThree(PictureRatio(4, 3)),
+
+  /** Cropped to the shapes clips are shared in. On the television they are fitted with bars. */
+  Square(PictureRatio(1, 1)),
+  Vertical(PictureRatio(9, 16)),
 }
 
 /** What the tape's sound is folded to: two channels, or the one a linear track holds. */
@@ -39,6 +58,7 @@ data class VhsLook(
   val shape: PictureShape = PictureShape.Original,
   val seed: Int = DefaultSeed,
   val sound: TapeSound = TapeSound.Stereo,
+  val format: TapeFormat = TapeFormat.Vhs,
 ) {
   init {
     require(wear in 0f..1f) { "wear is $wear, outside 0 to 1" }

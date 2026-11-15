@@ -47,6 +47,7 @@ export default defineConfig({
       shots: { fixture: 'shelf' }, // defaults: tags ['screenshots'], statusBar, mobile/maestro/screenshots
       'qa-picker': { tags: ['picker'], fixture: false },
       screens: { tags: ['screens'], fixture: 'shelf' }, // every screen, by hand only
+      'qa-store': { tags: ['store'], fixture: 'shelf' }, // the store as a guest, by hand only
     },
   },
   fixtures: {
@@ -54,6 +55,8 @@ export default defineConfig({
     files: [
       { from: 'tapes.db', ios: 'Documents/databases/', android: 'databases/', sqlite: true },
       { from: 'settings.json', ios: 'Documents/store/', android: 'files/store/' },
+      { from: 'membership.json', ios: 'Documents/store/', android: 'files/store/' },
+      { from: 'membership_override.json', ios: 'Documents/store/', android: 'files/store/' },
       { from: 'videos/', ios: 'Library/Application Support/videos/', android: 'files/videos/' },
       { from: 'labels/', ios: 'Library/Caches/labels/', android: 'cache/labels/' },
     ],

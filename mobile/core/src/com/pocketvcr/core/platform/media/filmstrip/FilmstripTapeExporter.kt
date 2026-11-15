@@ -31,6 +31,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 private const val UnnamedOutput = "the export has no output file"
 private const val UnwritableOutput = "the export has nowhere to write"
+private const val NoWatermark = "the watermark could not be read"
 
 @ContributesBinding(AppScope::class)
 @Inject
@@ -38,6 +39,7 @@ internal class FilmstripTapeExporter(
   private val filmstrip: Filmstrip,
   private val compositions: CompositionFactory,
   private val sources: VideoSourceResolver,
+  private val watermarks: Watermarks,
 ) : TapeExporter {
   /** filmstrip queues a second export behind the first. The app refuses it, so one is never hidden. */
   private val running = Mutex()
@@ -47,6 +49,7 @@ internal class FilmstripTapeExporter(
     look: VhsLook,
     quality: ExportQuality,
     text: OnScreenText,
+    watermark: Boolean,
     output: VideoRef,
   ): Flow<ExportProgress> =
     flow {
@@ -55,7 +58,12 @@ internal class FilmstripTapeExporter(
         return@flow
       }
       try {
-        write(video, output, exportSpec(quality.heightPx)) { compositions.create(it, look, text) }
+        val overlay = if (watermark) watermarks.overlay(video, look) else null
+        if (watermark && overlay == null) {
+          emit(ExportProgress.Failed(MediaError.Unknown(NoWatermark)))
+          return@flow
+        }
+        write(video, output, exportSpec(quality.heightPx)) { compositions.create(it, look, text, overlay) }
       } finally {
         running.unlock()
       }

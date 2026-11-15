@@ -6,7 +6,9 @@ import androidx.sqlite.execSQL
 import com.pocketvcr.core.domain.look.PictureShape
 import com.pocketvcr.core.domain.look.TapeSpeed
 import com.pocketvcr.core.domain.look.VhsLook
+import com.pocketvcr.core.domain.tape.LabelSticker
 import com.pocketvcr.core.domain.tape.Sleeve
+import com.pocketvcr.core.domain.tape.SleeveStyle
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.platform.files.FakeVideoIdentity
@@ -125,7 +127,7 @@ class RoomTapeRepositoryTest {
     runTest {
       val tape = repository.add(VideoRef.File("1"), Length)
 
-      repository.relabel(tape.id, "Wedding", Sleeve.InkSoft)
+      repository.relabel(tape.id, "Wedding", Sleeve.InkSoft, SleeveStyle.Plain, emptyList())
 
       assertEquals(listOf(tape.copy(name = "Wedding", sleeve = Sleeve.InkSoft)), repository.tapes.first())
     }
@@ -146,7 +148,7 @@ class RoomTapeRepositoryTest {
     runTest {
       val older = repository.add(VideoRef.File("1"), Length)
       val newer = repository.add(VideoRef.File("2"), Length)
-      repository.relabel(older.id, "Wedding", older.sleeve)
+      repository.relabel(older.id, "Wedding", older.sleeve, SleeveStyle.Plain, emptyList())
       val named = older.copy(name = "Wedding")
       repository.remove(older.id)
 
@@ -234,9 +236,9 @@ class RoomTapeRepositoryTest {
   fun relabel_withNullName_putsTheTapeBackToItsDate() =
     runTest {
       val tape = repository.add(VideoRef.File("1"), Length)
-      repository.relabel(tape.id, "Wedding", tape.sleeve)
+      repository.relabel(tape.id, "Wedding", tape.sleeve, SleeveStyle.Plain, emptyList())
 
-      repository.relabel(tape.id, null, tape.sleeve)
+      repository.relabel(tape.id, null, tape.sleeve, SleeveStyle.Plain, emptyList())
 
       assertNull(repository.tape(tape.id).first()!!.name)
     }
@@ -333,7 +335,7 @@ class RoomTapeRepositoryTest {
       val tape = repository.add(VideoRef.File("1"), Length)
       val other = repository.add(VideoRef.File("2"), Length)
 
-      repository.relabel(tape.id, tape.name, Sleeve.InkSoft)
+      repository.relabel(tape.id, tape.name, Sleeve.InkSoft, SleeveStyle.Plain, emptyList())
 
       assertEquals(Sleeve.InkSoft, repository.tape(tape.id).first()?.sleeve)
       assertEquals(other.sleeve, repository.tape(other.id).first()?.sleeve)
@@ -445,6 +447,72 @@ class RoomTapeRepositoryTest {
       assertEquals(Sleeve.Magenta, tapes.single().sleeve)
       assertEquals(Instant.fromEpochMilliseconds(7), tapes.single().lastPlayedAt)
     }
+
+  @Test
+  fun database_openedFromVersionFour_keepsItsTapesWithAPlainSleeveAndNoStickers() =
+    runTest {
+      val file = File.createTempFile("tapes", ".db")
+      val video = """{"type":"com.pocketvcr.core.domain.tape.VideoRef.File","path":"/old.mp4"}"""
+      val connection = BundledSQLiteDriver().open(file.absolutePath)
+      try {
+        connection.execSQL(
+          "CREATE TABLE IF NOT EXISTS `tape` (`id` TEXT NOT NULL, `name` TEXT, `video` TEXT NOT NULL, " +
+            "`durationMillis` INTEGER NOT NULL, `addedAt` INTEGER NOT NULL, `look` TEXT, `lastPlayedAt` INTEGER, " +
+            "`sleeve` TEXT, `recordedAt` INTEGER, PRIMARY KEY(`id`))",
+        )
+        connection.execSQL("INSERT INTO tape VALUES ('old', 'Old', '$video', 1000, 5, NULL, 7, 'Teal', NULL)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
+        connection.execSQL(
+          "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'acb9deccae964e82fb82e6b2fe9cc85f')",
+        )
+        connection.execSQL("PRAGMA user_version = 4")
+      } finally {
+        connection.close()
+      }
+      val migrated =
+        Room
+          .databaseBuilder<TapeDatabase>(name = file.absolutePath)
+          .setDriver(BundledSQLiteDriver())
+          .build()
+      val migratedRepository =
+        RoomTapeRepository(migrated.tapes(), access, labels, SteppingClock(), FakeVideoIdentity(), copies)
+
+      val before = migratedRepository.tapes.first().single()
+      migratedRepository.relabel(before.id, "Old", Sleeve.Teal, SleeveStyle.Horror, listOf(LabelSticker.Scary))
+      val after = migratedRepository.tapes.first().single()
+      migrated.close()
+      file.delete()
+
+      assertEquals(Sleeve.Teal, before.sleeve)
+      assertEquals(SleeveStyle.Plain, before.sleeveStyle)
+      assertEquals(emptyList(), before.stickers)
+      assertEquals(SleeveStyle.Horror, after.sleeveStyle)
+      assertEquals(listOf(LabelSticker.Scary), after.stickers)
+    }
+
+  @Test
+  fun relabel_withAStyleAndStickers_storesThem() =
+    runTest {
+      val tape = repository.add(VideoRef.File("1"), Length)
+      val stickers = listOf(LabelSticker.JustMarried, LabelSticker.FirstDance)
+
+      repository.relabel(tape.id, "Wedding", tape.sleeve, SleeveStyle.Wedding, stickers)
+
+      assertEquals(
+        listOf(tape.copy(name = "Wedding", sleeveStyle = SleeveStyle.Wedding, stickers = stickers)),
+        repository.tapes.first(),
+      )
+    }
+
+  @Test
+  fun toTape_withAStyleOrAStickerThatIsNoLongerOne_fallsBackAndKeepsTheRest() {
+    val row = entity("some-tape", look = null).copy(sleeveStyle = "Western", stickers = "Scary,Yeehaw,Boom,Uncut")
+
+    val tape = row.toTape()
+
+    assertEquals(SleeveStyle.Plain, tape?.sleeveStyle)
+    assertEquals(listOf(LabelSticker.Scary, LabelSticker.Boom), tape?.stickers)
+  }
 
   private fun entity(
     id: String,

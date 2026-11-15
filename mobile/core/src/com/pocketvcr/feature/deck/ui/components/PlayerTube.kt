@@ -29,6 +29,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import com.pocketvcr.core.domain.deck.Settle
 import com.pocketvcr.core.domain.deck.Transport
+import com.pocketvcr.core.domain.look.TapeFormat
 import com.pocketvcr.core.domain.look.TapeSpeed
 import com.pocketvcr.core.domain.look.VhsLook
 import com.pocketvcr.feature.deck.ui.PlayerAction
@@ -38,6 +39,10 @@ import com.pocketvcr.feature.deck.ui.trackingGraph
 import com.pocketvcr.feature.deck.ui.windLabel
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.action_fullscreen
+import com.pocketvcr.resources.osd_format_betamax
+import com.pocketvcr.resources.osd_format_broadcast
+import com.pocketvcr.resources.osd_format_cctv
+import com.pocketvcr.resources.osd_format_hi8
 import com.pocketvcr.resources.osd_no_signal
 import com.pocketvcr.resources.osd_tracking
 import com.pocketvcr.resources.player_display
@@ -57,6 +62,7 @@ import com.pocketvcr.ui.kit.IconButton
 import com.pocketvcr.ui.theme.Theme
 import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberRelay
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
@@ -110,6 +116,8 @@ internal data class Tube(
 internal data class Osd(
   val readout: String,
   val tapeSpeed: TapeSpeed,
+  /** The kind of tape, which writes its own word under the transport's. */
+  val format: TapeFormat,
   val visible: Boolean,
   /** The DISPLAY key is on. */
   val displayAlways: Boolean,
@@ -189,6 +197,7 @@ internal fun PlayerTelevision(
   // How far the television has to rise to be out of sight: from the top of the window to its foot.
   val foot = remember { mutableFloatStateOf(0f) }
   Television(
+    playing = tube.transport == Transport.Playing,
     modifier =
       modifier
         .onGloballyPositioned { foot.floatValue = it.positionInRoot().y + it.size.height }
@@ -287,6 +296,7 @@ internal fun BoxScope.TubeOsd(
       OsdOverlay(
         modifier = Modifier.matchParentSize(),
         topLeft = if (rate != null) stringResource(rate.first, rate.second) else stringResource(mode),
+        belowTopLeft = osd.format.osd?.let { stringResource(it) },
         topRight = stringResource(osd.tapeSpeed.osd),
         bottomLeft = osd.readout,
         centre = tube.transport.windLabel?.let { stringResource(it) },
@@ -328,6 +338,7 @@ private fun previewTube(
     Osd(
       readout = "0:12:34",
       tapeSpeed = TapeSpeed.SP,
+      format = TapeFormat.Vhs,
       visible = osdVisible,
       displayAlways = displayAlways,
       speedShown = false,
@@ -395,3 +406,14 @@ private fun PlayerTelevisionLandscapePreview(
     )
   }
 }
+
+/** The word a format writes on the picture. The house format writes none: the deck's own display is its text. */
+private val TapeFormat.osd: StringResource?
+  get() =
+    when (this) {
+      TapeFormat.Vhs -> null
+      TapeFormat.Betamax -> Res.string.osd_format_betamax
+      TapeFormat.Hi8 -> Res.string.osd_format_hi8
+      TapeFormat.Cctv -> Res.string.osd_format_cctv
+      TapeFormat.Broadcast -> Res.string.osd_format_broadcast
+    }

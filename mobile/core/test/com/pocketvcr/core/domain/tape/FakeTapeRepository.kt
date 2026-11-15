@@ -61,9 +61,11 @@ class FakeTapeRepository(
     id: TapeId,
     name: String?,
     sleeve: Sleeve,
+    style: SleeveStyle,
+    stickers: List<LabelSticker>,
   ) {
     relabelFailure?.let { throw it }
-    change(id) { it.copy(name = name, sleeve = sleeve) }
+    change(id) { it.copy(name = name, sleeve = sleeve, sleeveStyle = style, stickers = stickers) }
   }
 
   /** When set, [relabel] fails with it. */

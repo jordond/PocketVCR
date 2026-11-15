@@ -1,6 +1,8 @@
 package com.pocketvcr.di
 
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.membership.MembershipRepository
+import com.pocketvcr.core.domain.settings.SettingsRepository
 import com.pocketvcr.core.platform.motion.ReducedMotion
 import com.pocketvcr.core.platform.sound.SoundEffects
 import com.pocketvcr.ui.navigation.FeatureNavigation
@@ -15,6 +17,8 @@ internal interface AppGraph : ViewModelGraph {
   val navigations: Set<FeatureNavigation>
   val reducedMotion: ReducedMotion
   val soundEffects: SoundEffects
+  val settings: SettingsRepository
+  val membership: MembershipRepository
 }
 
 private val sharedAppGraph: AppGraph by lazy { createGraph<AppGraph>() }

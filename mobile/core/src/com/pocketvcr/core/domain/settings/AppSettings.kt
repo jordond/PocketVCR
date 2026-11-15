@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import com.pocketvcr.core.domain.deck.DeckSettings
 import com.pocketvcr.core.domain.look.TapeSpeed
 import com.pocketvcr.core.domain.look.VhsLook
+import com.pocketvcr.core.domain.store.Pack
 import com.pocketvcr.core.domain.tape.ShelfOrder
 import kotlinx.serialization.Serializable
 
@@ -28,7 +29,18 @@ data class AppSettings(
   val introSeen: Boolean = false,
   /** The DISPLAY key: the player's on-screen display stays up and does not hide after a few seconds. */
   val osdAlwaysOn: Boolean = false,
+  val deckStyle: DeckStyle = DeckStyle.Rental,
+  /** The sounds that were chosen, or null to match the deck. */
+  val soundSet: SoundSet? = null,
 ) {
+  /**
+   * The sounds the deck makes now. A set that was chosen is the one, and stays the one after a
+   * refund until another is chosen. Matching the deck plays the deck's own sounds where
+   * [owns] has their pack, and the Rental's otherwise.
+   */
+  fun sounds(owns: (Pack) -> Boolean): SoundSet =
+    soundSet ?: deckStyle.sounds.takeIf { owns(it.pack) } ?: SoundSet.Rental
+
   val deck: DeckSettings
     get() = DeckSettings(autoPlay = autoPlay, autoRewind = autoRewind)
 

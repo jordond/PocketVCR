@@ -3,6 +3,8 @@ package com.pocketvcr.feature.library.ui
 import androidx.compose.ui.unit.IntSize
 import com.pocketvcr.core.domain.export.FakeExportSession
 import com.pocketvcr.core.domain.library.LibraryAccess
+import com.pocketvcr.core.domain.membership.FakeMembershipRepository
+import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.settings.FakeSettingsRepository
 import com.pocketvcr.core.domain.tape.FakeTapeRepository
 import com.pocketvcr.core.domain.tape.VideoInfo
@@ -47,7 +49,9 @@ internal abstract class ShelfModelTestBase {
   internal val settings = FakeSettingsRepository()
   internal val reader = FakeRecordedDateReader()
   internal val library = FakeVideoLibrary(access = LibraryAccess.PickerOnly)
-  internal val addTape = DefaultAddTape(repository, prober, reader, FakeVideoIdentity(), FakeVideoDownloads())
+  internal val membership = FakeMembershipRepository(Standing(hasCard = true))
+  internal val addTape =
+    DefaultAddTape(repository, prober, reader, FakeVideoIdentity(), FakeVideoDownloads(), membership)
 
   @BeforeTest
   fun setUp() = Dispatchers.setMain(dispatcher)
@@ -58,7 +62,7 @@ internal abstract class ShelfModelTestBase {
   internal fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
 
   internal fun TestScope.model(): ShelfModel =
-    ShelfModel(repository, addTape, labels, access, settings, exports, reader, library).also {
+    ShelfModel(repository, addTape, labels, access, settings, exports, reader, library, membership).also {
       runCurrent()
     }
 

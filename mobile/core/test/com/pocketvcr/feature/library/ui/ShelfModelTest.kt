@@ -1,12 +1,19 @@
 package com.pocketvcr.feature.library.ui
 
 import com.pocketvcr.core.domain.export.ExportState
+import com.pocketvcr.core.domain.membership.FakeMembershipRepository
+import com.pocketvcr.core.domain.membership.Gate
+import com.pocketvcr.core.domain.membership.GuestLimits
+import com.pocketvcr.core.domain.membership.Standing
+import com.pocketvcr.core.domain.store.StoreItem
 import com.pocketvcr.core.domain.tape.ShelfOrder
 import com.pocketvcr.core.domain.tape.TapeId
+import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.platform.media.BlankImageBitmap
 import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.core.platform.media.ProbeOutcome
 import com.pocketvcr.feature.library.ui.ShelfModel.Event
+import com.pocketvcr.feature.library.ui.ShelfModel.GuestCount
 import com.pocketvcr.feature.library.ui.ShelfModel.Phase
 import com.pocketvcr.ui.navigation.PlayerEntry
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -347,5 +354,144 @@ internal class ShelfModelTest : ShelfModelTestBase() {
       runCurrent()
 
       assertNull(model.state.value.actionsFor)
+    }
+
+  private suspend fun shelve(count: Int) = repeat(count) { repository.add(VideoRef.File("tape-$it.mp4"), length) }
+
+  private fun guest() {
+    membership.standing.value = Standing()
+  }
+
+  @Test
+  fun guestCount_guestBelowFourTapes_isNotShown() =
+    test {
+      guest()
+      shelve(GuestCount.ShownFrom - 1)
+
+      assertNull(model().state.value.guestCount)
+    }
+
+  @Test
+  fun guestCount_guestFromTheFourthTape_isShownAsItIs() =
+    test {
+      guest()
+      shelve(GuestCount.ShownFrom)
+
+      val state = model().state.value
+
+      assertEquals(GuestCount(GuestCount.ShownFrom, GuestLimits.ShelfTapes), state.guestCount)
+      assertFalse(state.full)
+    }
+
+  @Test
+  fun guestCount_guestOverTheLimitAfterARefund_readsAsItIs() =
+    test {
+      guest()
+      shelve(9)
+
+      val state = model().state.value
+
+      assertEquals(GuestCount(9, GuestLimits.ShelfTapes), state.guestCount)
+      assertEquals(9, state.tapes.size)
+      assertTrue(state.full)
+    }
+
+  @Test
+  fun guestCount_member_isNotShown() =
+    test {
+      shelve(9)
+
+      val state = model().state.value
+
+      assertNull(state.guestCount)
+      assertFalse(state.full)
+    }
+
+  @Test
+  fun guestCount_whereNothingIsSold_isNotShown() =
+    test {
+      val closed = FakeMembershipRepository(storeOpen = false)
+      shelve(5)
+
+      val model =
+        ShelfModel(
+          repository,
+          addTape,
+          labels,
+          access,
+          settings,
+          exports,
+          reader,
+          library,
+          closed,
+        ).also { runCurrent() }
+
+      assertNull(model.state.value.guestCount)
+    }
+
+  @Test
+  fun beginAddVideo_guestWithAFullShelf_opensTheGateAndAsksForNothing() =
+    test {
+      guest()
+      shelve(GuestLimits.ShelfTapes)
+      val model = model()
+      val events = eventsOf(model)
+
+      assertFalse(model.beginAddVideo())
+      runCurrent()
+
+      assertEquals(listOf<Event>(Event.OpenGate(Gate.Shelf)), events)
+    }
+
+  @Test
+  fun beginAddVideo_guestWithRoom_mayAsk() =
+    test {
+      guest()
+      shelve(GuestLimits.ShelfTapes - 1)
+
+      assertTrue(model().beginAddVideo())
+    }
+
+  @Test
+  fun beginAddVideo_afterJoiningWhileTheShelfIsOpen_mayAsk() =
+    test {
+      guest()
+      shelve(GuestLimits.ShelfTapes)
+      val model = model()
+
+      membership.standing.value = Standing(hasCard = true)
+      runCurrent()
+
+      assertFalse(model.state.value.full)
+      assertTrue(model.beginAddVideo())
+    }
+
+  @Test
+  fun add_guestWithAFullShelf_opensTheGateAndAddsNoTape() =
+    test {
+      guest()
+      shelve(GuestLimits.ShelfTapes)
+      val model = model()
+      val events = eventsOf(model)
+
+      model.add(video)
+      runCurrent()
+
+      assertEquals(listOf<Event>(Event.OpenGate(Gate.Shelf)), events)
+      assertEquals(GuestLimits.ShelfTapes, repository.current.size)
+      assertNull(model.state.value.incoming)
+    }
+
+  @Test
+  fun arrival_anOrderOnHoldComesThrough_saysSo() =
+    test {
+      guest()
+      val model = model()
+      val events = eventsOf(model)
+
+      membership.arrive()
+      runCurrent()
+
+      assertEquals(listOf<Event>(Event.Arrived(StoreItem.Card)), events)
     }
 }

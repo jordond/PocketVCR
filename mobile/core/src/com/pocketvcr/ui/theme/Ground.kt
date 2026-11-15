@@ -8,6 +8,12 @@ enum class Ground {
   Night,
   Takeover,
   Screen,
+
+  /** The takeover that follows a pack's purchase, one ground per kind of pack. */
+  DeckTakeover,
+  FormatTakeover,
+  SleeveTakeover,
+  SoundTakeover,
 }
 
 val Ground.colors: Colors
@@ -17,6 +23,10 @@ val Ground.colors: Colors
       Ground.Night -> NightColors
       Ground.Takeover -> TakeoverColors
       Ground.Screen -> ScreenColors
+      Ground.DeckTakeover -> DeckTakeoverColors
+      Ground.FormatTakeover -> FormatTakeoverColors
+      Ground.SleeveTakeover -> SleeveTakeoverColors
+      Ground.SoundTakeover -> SoundTakeoverColors
     }
 
 val LocalGround: ProvidableCompositionLocal<Ground> = staticCompositionLocalOf { Ground.Paper }

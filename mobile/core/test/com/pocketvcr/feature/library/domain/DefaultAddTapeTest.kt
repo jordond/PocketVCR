@@ -1,6 +1,9 @@
 package com.pocketvcr.feature.library.domain
 
 import androidx.compose.ui.unit.IntSize
+import com.pocketvcr.core.domain.membership.FakeMembershipRepository
+import com.pocketvcr.core.domain.membership.GuestLimits
+import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.tape.AddTapeOutcome
 import com.pocketvcr.core.domain.tape.FakeTapeRepository
 import com.pocketvcr.core.domain.tape.VideoInfo
@@ -30,7 +33,45 @@ class DefaultAddTapeTest {
   private val reader = FakeRecordedDateReader(date = shot)
   private val identity = FakeVideoIdentity()
   private val downloads = FakeVideoDownloads()
-  private val addTape = DefaultAddTape(repository, prober, reader, identity, downloads)
+  private val membership = FakeMembershipRepository()
+  private val addTape = DefaultAddTape(repository, prober, reader, identity, downloads, membership)
+
+  private suspend fun fillAGuestsShelf() =
+    repeat(GuestLimits.ShelfTapes) { repository.add(VideoRef.File("tape-$it.mp4"), length, recordedAt = null) }
+
+  @Test
+  fun addTape_guestWithRoomOnTheShelf_addsTheTape() =
+    runTest {
+      repeat(GuestLimits.ShelfTapes - 1) { repository.add(VideoRef.File("tape-$it.mp4"), length, recordedAt = null) }
+
+      assertIs<AddTapeOutcome.Added>(addTape(video))
+    }
+
+  @Test
+  fun addTape_guestWithAFullShelf_storesNothing() =
+    runTest {
+      fillAGuestsShelf()
+
+      assertEquals(AddTapeOutcome.ShelfFull, addTape(video))
+      assertEquals(GuestLimits.ShelfTapes, repository.current.size)
+    }
+
+  @Test
+  fun addTape_guestWithAFullShelfAndAVideoAlreadyOnIt_isTheExistingTape() =
+    runTest {
+      fillAGuestsShelf()
+
+      assertIs<AddTapeOutcome.Existing>(addTape(VideoRef.File("tape-0.mp4")))
+    }
+
+  @Test
+  fun addTape_memberWithMoreThanAGuestsShelf_addsTheTape() =
+    runTest {
+      fillAGuestsShelf()
+      membership.standing.value = Standing(hasCard = true)
+
+      assertIs<AddTapeOutcome.Added>(addTape(video))
+    }
 
   @Test
   fun addTape_videoNotOnTheDevice_storesItUnreadWithTheLengthItIsKnownBy() =

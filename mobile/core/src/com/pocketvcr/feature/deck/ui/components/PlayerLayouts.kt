@@ -45,6 +45,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.pocketvcr.core.domain.deck.DeckButton
 import com.pocketvcr.core.domain.deck.Transport
+import com.pocketvcr.core.domain.look.TapeFormat
 import com.pocketvcr.core.domain.look.TapeSpeed
 import com.pocketvcr.core.domain.look.VhsLook
 import com.pocketvcr.core.domain.tape.Sleeve
@@ -456,6 +457,7 @@ private fun previewPlayer(
       Osd(
         readout = readout,
         tapeSpeed = TapeSpeed.SP,
+        format = TapeFormat.Vhs,
         visible = true,
         displayAlways = false,
         speedShown = false,

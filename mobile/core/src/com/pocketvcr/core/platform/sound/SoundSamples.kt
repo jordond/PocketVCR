@@ -1,19 +1,35 @@
 package com.pocketvcr.core.platform.sound
 
+import com.pocketvcr.core.domain.settings.SoundSet
 import com.pocketvcr.resources.Res
 
 internal enum class LoopSegment { Start, Body, End }
 
 internal interface SoundSamples {
-  /** Null when the sample is missing or unreadable. */
-  suspend fun clip(sound: DeckSound): PcmClip?
+  /** Null when the sample is missing or unreadable. A sample [set] does not have is the Rental's. */
+  suspend fun clip(
+    sound: DeckSound,
+    set: SoundSet,
+  ): PcmClip?
 
-  /** Null when the sample is missing or unreadable. */
+  /** Null when the sample is missing or unreadable. A sample [set] does not have is the Rental's. */
   suspend fun clip(
     loop: DeckLoop,
     segment: LoopSegment,
+    set: SoundSet,
   ): PcmClip?
 }
+
+/** Where a set's samples are, under the sounds directory. The Rental's are in that directory itself. */
+internal val SoundSet.directory: String?
+  get() =
+    when (this) {
+      SoundSet.Rental -> null
+      SoundSet.TopLoader -> "top_loader"
+      SoundSet.Combo -> "combo"
+      SoundSet.Camcorder -> "camcorder"
+      SoundSet.EditBay -> "edit_bay"
+    }
 
 private const val SoundsDirectory = "files/sounds"
 
@@ -55,12 +71,21 @@ internal val SoundFileNames: List<String> =
     DeckLoop.entries.flatMap { loop -> LoopSegment.entries.map { loop.fileName(it) } }
 
 internal object ResourceSoundSamples : SoundSamples {
-  override suspend fun clip(sound: DeckSound): PcmClip? = read(sound.fileName)
+  override suspend fun clip(
+    sound: DeckSound,
+    set: SoundSet,
+  ): PcmClip? = read(sound.fileName, set)
 
   override suspend fun clip(
     loop: DeckLoop,
     segment: LoopSegment,
-  ): PcmClip? = read(loop.fileName(segment))
+    set: SoundSet,
+  ): PcmClip? = read(loop.fileName(segment), set)
+
+  private suspend fun read(
+    name: String,
+    set: SoundSet,
+  ): PcmClip? = set.directory?.let { read("$it/$name") } ?: read(name)
 
   private suspend fun read(name: String): PcmClip? {
     val bytes = attempt("read the sample $name.wav") { Res.readBytes("$SoundsDirectory/$name.wav") } ?: return null

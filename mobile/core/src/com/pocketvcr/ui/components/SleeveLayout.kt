@@ -5,11 +5,16 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
+import com.pocketvcr.core.domain.tape.LabelSticker
+import com.pocketvcr.core.domain.tape.SleeveStyle
 import com.pocketvcr.ui.theme.SleeveColor
 
 private const val SleeveWidthInCell = 0.76f
 private const val SleeveHeightInCell = 1.446f
 private const val NotchRadiusInCell = 16f / 166f
+
+/** How many times its width a sleeve is high. */
+internal const val SleeveHeightForWidth: Float = SleeveHeightInCell / SleeveWidthInCell
 
 /** The radius of the thumb notch as a fraction of the sleeve's width. */
 internal const val SleeveNotchInSleeve: Float = NotchRadiusInCell / SleeveWidthInCell
@@ -70,6 +75,8 @@ data class SleevePrint(
   val duration: String,
   val sleeveColor: SleeveColor,
   val picture: ImageBitmap?,
+  val style: SleeveStyle = SleeveStyle.Plain,
+  val stickers: List<LabelSticker> = emptyList(),
 )
 
 /**

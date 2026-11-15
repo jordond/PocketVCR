@@ -7,6 +7,7 @@ internal actual fun platformAppInfo(): AppInfo = AndroidAppInfo
 
 internal object AndroidAppInfo : AppInfo {
   override val platform: AppPlatform = AppPlatform.Android
+  override val isDebugBuild: Boolean get() = debugBuild
 
   override val version: AppVersion? by lazy {
     runCatching {

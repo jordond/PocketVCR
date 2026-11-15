@@ -5,7 +5,7 @@
 // The fixture stores each video as VideoRef.Kept, which is what iOS plays. Android has nothing that
 // opens a Kept video, so there each one becomes a VideoRef.File at the place kit copies the clip to.
 import { Database } from 'bun:sqlite'
-import { existsSync } from 'node:fs'
+import { existsSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const AndroidVideos = '/data/user/0/com.pocketvcr/files/videos/'
@@ -18,6 +18,13 @@ if (!dir) {
   console.error('prepare.ts: KIT_FIXTURE_DIR is not set. kit runs this script when it loads a fixture; it is not run by hand.')
   process.exit(1)
 }
+// The store's flow needs a guest, and the committed shelf is a member's. Both files stay, since
+// kit copies every file the fixture lists.
+if (process.env.PVCR_GUEST === '1') {
+  writeFileSync(join(dir, 'membership.json'), JSON.stringify({}))
+  writeFileSync(join(dir, 'membership_override.json'), JSON.stringify({ standing: { isMember: false } }))
+}
+
 const path = join(dir, 'tapes.db')
 if (process.env.KIT_PLATFORM !== 'android' || !existsSync(path)) process.exit(0)
 

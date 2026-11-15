@@ -1,6 +1,8 @@
 package com.pocketvcr.feature.library.domain
 
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.membership.MembershipRepository
+import com.pocketvcr.core.domain.membership.canAddTape
 import com.pocketvcr.core.domain.tape.AddTape
 import com.pocketvcr.core.domain.tape.AddTapeOutcome
 import com.pocketvcr.core.domain.tape.Tape
@@ -25,13 +27,18 @@ internal class DefaultAddTape(
   private val reader: RecordedDateReader,
   private val identity: VideoIdentity,
   private val downloads: VideoDownloads,
+  private val membership: MembershipRepository,
 ) : AddTape {
   /**
    * A video that is not on the device becomes a tape unread, so the takeover can show its
    * download. The player finds out whether it plays, and drops the tape when it does not.
+   * The shelf's limit is checked here, after the tape that is already there, so it holds for the
+   * picker and the grid alike and a tape on a full shelf still plays.
    */
   override suspend fun invoke(video: VideoRef): AddTapeOutcome {
-    existing(video)?.let { return AddTapeOutcome.Existing(it) }
+    val shelf = repository.tapes.first()
+    existing(video, shelf)?.let { return AddTapeOutcome.Existing(it) }
+    if (!membership.standing.value.canAddTape(shelf.size)) return AddTapeOutcome.ShelfFull
     val duration = downloads.pending(video)?.duration ?: probedDuration(video) ?: return AddTapeOutcome.Unreadable
     return AddTapeOutcome.Added(repository.add(video, duration, reader.recordedAtOrNull(video)))
   }
@@ -39,11 +46,14 @@ internal class DefaultAddTape(
   private suspend fun probedDuration(video: VideoRef): Duration? =
     (prober.probe(video) as? ProbeOutcome.Playable)?.info?.duration
 
-  private suspend fun existing(video: VideoRef): Tape? =
+  private suspend fun existing(
+    video: VideoRef,
+    shelf: List<Tape>,
+  ): Tape? =
     if (video is VideoRef.Kept) {
       null
     } else {
       val key = identity.key(video)
-      repository.tapes.first().firstOrNull { identity.key(it.video) == key }
+      shelf.firstOrNull { identity.key(it.video) == key }
     }
 }

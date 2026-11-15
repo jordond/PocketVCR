@@ -28,6 +28,8 @@ interface TapeRepository {
     id: TapeId,
     name: String?,
     sleeve: Sleeve,
+    style: SleeveStyle,
+    stickers: List<LabelSticker>,
   )
 
   suspend fun setRecordedAt(

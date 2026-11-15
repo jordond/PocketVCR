@@ -456,7 +456,7 @@ internal class TopArt {
 }
 
 /** A D-shaped reel window: rounded towards the cassette's side and nearly square towards its label. */
-private fun window(
+internal fun window(
   rect: Rect,
   outerAtLeft: Boolean,
   grow: Float,

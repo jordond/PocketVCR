@@ -4,6 +4,7 @@ import com.pocketvcr.core.domain.library.DeviceVideo
 import com.pocketvcr.core.domain.library.DeviceVideoId
 import com.pocketvcr.core.domain.library.LibraryAccess
 import com.pocketvcr.core.domain.library.VideoPage
+import com.pocketvcr.core.domain.membership.Gate
 import com.pocketvcr.core.domain.tape.AddTape
 import com.pocketvcr.core.domain.tape.AddTapeOutcome
 import com.pocketvcr.core.domain.tape.FakeAddTape
@@ -591,6 +592,19 @@ internal class VideoGridModelTest {
       runCurrent()
 
       assertNull(model.state.value.opening)
+      assertFalse(model.state.value.adding)
+    }
+
+  @Test
+  fun add_aGuestsShelfIsFull_opensTheShelfGate() =
+    test {
+      val model = model(FakeAddTape { AddTapeOutcome.ShelfFull })
+      val events = eventsOf(model)
+
+      model.add(VideoRef.Uri("content://videos/0"))
+      runCurrent()
+
+      assertEquals(listOf<Event>(Event.OpenGate(Gate.Shelf)), events)
       assertFalse(model.state.value.adding)
     }
 }

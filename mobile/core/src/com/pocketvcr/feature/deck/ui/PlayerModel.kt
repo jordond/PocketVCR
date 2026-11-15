@@ -17,10 +17,20 @@ import com.pocketvcr.core.domain.export.ExportSession
 import com.pocketvcr.core.domain.export.ExportState
 import com.pocketvcr.core.domain.look.PictureShape
 import com.pocketvcr.core.domain.look.SeedSource
+import com.pocketvcr.core.domain.look.TapeFormat
 import com.pocketvcr.core.domain.look.TapeSound
 import com.pocketvcr.core.domain.look.TapeSpeed
 import com.pocketvcr.core.domain.look.VhsLook
+import com.pocketvcr.core.domain.membership.Gate
+import com.pocketvcr.core.domain.membership.MembershipRepository
+import com.pocketvcr.core.domain.membership.Standing
+import com.pocketvcr.core.domain.membership.StorePrices
+import com.pocketvcr.core.domain.membership.allows
 import com.pocketvcr.core.domain.settings.SettingsRepository
+import com.pocketvcr.core.domain.store.Pack
+import com.pocketvcr.core.domain.store.PackChoice
+import com.pocketvcr.core.domain.store.packChoices
+import com.pocketvcr.core.domain.store.selling
 import com.pocketvcr.core.domain.tape.Sleeve
 import com.pocketvcr.core.domain.tape.Tape
 import com.pocketvcr.core.domain.tape.TapeId
@@ -84,10 +94,17 @@ internal class PlayerModel(
   private val copies: TapeCopies,
   private val downloads: VideoDownloads,
   private val timeSource: TimeSource.WithComparableMarks,
+  private val membership: MembershipRepository,
 ) : UiStateViewModel<PlayerModel.State, PlayerModel.Event>(
-    State(look = settings.settings.value.defaultLook(), osdAlways = settings.settings.value.osdAlwaysOn),
+    State(
+      look = settings.settings.value.defaultLook(),
+      osdAlways = settings.settings.value.osdAlwaysOn,
+      standing = membership.standing.value,
+      selling = membership.selling,
+    ),
   ) {
   private val session = sessions.open(viewModelScope)
+  private var pricing: Job? = null
   private val deck = session.deck
   private var video: VideoRef? = null
   private var began = false
@@ -120,6 +137,10 @@ internal class PlayerModel(
       .map { it.played }
       .distinctUntilChanged()
       .stateIn(viewModelScope, SharingStarted.Eagerly, 0f)
+
+  init {
+    membership.standing.mergeState { state, standing -> state.copy(standing = standing) }
+  }
 
   init {
     exports.state.mergeState { state, export ->
@@ -253,6 +274,17 @@ internal class PlayerModel(
       val shown = open && !it.fullscreen
       it.copy(pictureControls = shown, remote = it.remote && !shown)
     }
+    if (state.value.pictureControls) loadPrices()
+  }
+
+  /** The prices on the formats that are sold, asked for once, when the controls first open. */
+  private fun loadPrices() {
+    if (pricing != null || !membership.storeOpen) return
+    pricing =
+      viewModelScope.launch {
+        val prices = membership.prices()
+        updateState { it.copy(prices = prices) }
+      }
   }
 
   /** The remote covers the deck, so it and the picture controls are never out together. */
@@ -288,8 +320,25 @@ internal class PlayerModel(
       }
   }
 
+  /** The gate's sheet takes the place of the picture controls, since the two are never up together. */
   fun setShape(shape: PictureShape) {
+    if (shape in state.value.lockedShapes) {
+      pictureControls(false)
+      emit(Event.OpenGate(Gate.Shape))
+      return
+    }
     changeLook { it.copy(shape = shape) }
+  }
+
+  /** A format that is not owned is not put on the tape: its pack's page is where it is seen. */
+  fun setFormat(format: TapeFormat) {
+    val choice = state.value.formats.firstOrNull { it.value == format } ?: return
+    if (choice.usable) {
+      changeLook { it.copy(format = format) }
+    } else {
+      pictureControls(false)
+      leaveFor(Event.OpenPack(format.pack))
+    }
   }
 
   fun setSound(sound: TapeSound) {
@@ -300,10 +349,17 @@ internal class PlayerModel(
     changeLook { it.copy(tvGlass = on) }
   }
 
-  /** Back to the look settings give a new tape. The seed stays, so the tape keeps its own noise. */
+  /**
+   * Back to the look settings give a new tape. The seed stays, so the tape keeps its own noise,
+   * and so does the format, which is the kind of tape and not a setting of it.
+   */
   fun resetLook() {
     val speed = state.value.look.tapeSpeed
-    changeLook { settings.settings.value.defaultLook(seed = it.seed) }
+    changeLook {
+      settings.settings.value
+        .defaultLook(seed = it.seed)
+        .copy(format = it.format)
+    }
     if (state.value.look.tapeSpeed != speed) flashSpeed()
   }
 
@@ -611,10 +667,24 @@ internal class PlayerModel(
     val takeover: TakeoverStage? = null,
     /** When the takeover's current step began, which the overlay's progress counts from. */
     val takeoverStartedAt: ComparableTimeMark? = null,
+    val standing: Standing = Standing(),
+    val selling: Set<Pack> = emptySet(),
+    val prices: StorePrices? = null,
   ) {
-    /** The width of the picture as it is shown over its height: a cropped picture is the television's shape. */
+    /** The formats to pick from. One that is not usable opens its pack's page. */
+    val formats: List<PackChoice<TapeFormat>>
+      get() = packChoices(TapeFormat.entries, TapeFormat::pack, look.format, standing, selling, prices)
+
+    /**
+     * The shapes that are the card's. The shape the tape already has is never one of them, so a
+     * tape that was cropped before a refund keeps its shape.
+     */
+    val lockedShapes: Set<PictureShape>
+      get() = PictureShape.entries.filterTo(mutableSetOf()) { !standing.allows(it) && it != look.shape }
+
+    /** The width of the picture as it is shown over its height: a cropped picture is the shape it was cropped to. */
     val shownAspect: Float
-      get() = if (look.shape == PictureShape.FourByThree) TelevisionAspect else pictureAspect
+      get() = look.shape.crop?.aspect ?: pictureAspect
 
     val osdShown: Boolean
       get() = osdVisible || (osdAlways && transport != Transport.Empty)
@@ -639,6 +709,14 @@ internal class PlayerModel(
 
     data class OpenExport(
       val tape: TapeId,
+    ) : Event
+
+    data class OpenGate(
+      val gate: Gate,
+    ) : Event
+
+    data class OpenPack(
+      val pack: Pack,
     ) : Event
   }
 

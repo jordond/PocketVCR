@@ -72,6 +72,14 @@ class DataStoreStoreFactoryTest {
     }
 
   @Test
+  fun data_whenTheFileHasARemovedField_keepsTheRest() =
+    runTest {
+      write("""{"autoPlay":false,"removedSetting":3}""")
+
+      assertEquals(AppSettings(autoPlay = false), launch().data.first())
+    }
+
+  @Test
   fun update_afterAnUnreadableFile_storesTheChangeToTheDefault() =
     runTest {
       write("not json")

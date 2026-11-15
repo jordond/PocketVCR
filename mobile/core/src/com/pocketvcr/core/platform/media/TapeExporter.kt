@@ -53,13 +53,15 @@ interface TapeExporter {
    * Exports to [output] while the flow is collected, ending in [ExportProgress.Finished] or
    * [ExportProgress.Failed]. Finished carries what was actually written: on the web that is a
    * `blob:` URL the caller owns, whatever [output] asked for. Cancelling the collector cancels the
-   * export. A second export while one runs fails with [MediaError.Busy].
+   * export. A second export while one runs fails with [MediaError.Busy]. A [watermark] is drawn
+   * over everything else.
    */
   fun export(
     video: VideoRef,
     look: VhsLook,
     quality: ExportQuality,
     text: OnScreenText,
+    watermark: Boolean,
     output: VideoRef,
   ): Flow<ExportProgress>
 

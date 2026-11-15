@@ -41,6 +41,8 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -52,6 +54,7 @@ import com.pocketvcr.resources.action_back
 import com.pocketvcr.resources.app_icon_apply
 import com.pocketvcr.resources.app_icon_body
 import com.pocketvcr.resources.app_icon_failed
+import com.pocketvcr.resources.app_icon_get_card
 import com.pocketvcr.resources.app_icon_in_use
 import com.pocketvcr.resources.app_icon_title
 import com.pocketvcr.resources.app_icon_warning_body
@@ -59,8 +62,10 @@ import com.pocketvcr.resources.app_icon_warning_change
 import com.pocketvcr.resources.app_icon_warning_keep
 import com.pocketvcr.resources.app_icon_warning_shortcut
 import com.pocketvcr.resources.app_icon_warning_title
+import com.pocketvcr.resources.picture_members_only
 import com.pocketvcr.resources.settings_clear_shelf_running
 import com.pocketvcr.ui.components.AppIconArt
+import com.pocketvcr.ui.components.MemberChip
 import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.kit.Button
 import com.pocketvcr.ui.kit.ButtonVariant
@@ -76,6 +81,7 @@ import com.pocketvcr.ui.kit.snackbar.SnackbarHostState
 import com.pocketvcr.ui.kit.snackbar.SnackbarMessage
 import com.pocketvcr.ui.kit.snackbar.SnackbarProvider
 import com.pocketvcr.ui.locals.LocalAppNavigator
+import com.pocketvcr.ui.locals.LocalGate
 import com.pocketvcr.ui.locals.LocalMotionFrozen
 import com.pocketvcr.ui.locals.LocalReducedMotion
 import com.pocketvcr.ui.theme.Ground
@@ -101,9 +107,11 @@ internal fun AppIconScreen(model: AppIconModel = metroViewModel()) {
   val snackbars = remember { SnackbarHostState() }
   val failed = stringResource(Res.string.app_icon_failed)
 
+  val openGate = LocalGate.current
   HandleEvents(model) { event ->
     when (event) {
       AppIconModel.Event.Failed -> snackbars.show(SnackbarMessage(text = failed))
+      is AppIconModel.Event.OpenGate -> openGate(event.gate)
     }
   }
 
@@ -126,7 +134,9 @@ internal fun AppIconScreen(model: AppIconModel = metroViewModel()) {
       // A taping closes with the app too, and it is drawn above this screen.
       applyEnabled = state.applyEnabled && !navigator.taping.showing,
       busy = state.busy,
-      exportRunning = state.exportRunning,
+      exportRunning = state.exportRunning && !state.selectedLocked,
+      locked = state.locked,
+      selectedLocked = state.selectedLocked,
       warning = state.warning,
       mayDropHomeShortcut = state.mayDropHomeShortcut,
       dispatcher = dispatcher,
@@ -142,6 +152,8 @@ internal fun AppIconScreen(
   applyEnabled: Boolean,
   busy: Boolean,
   exportRunning: Boolean,
+  locked: Set<AppIcon>,
+  selectedLocked: Boolean,
   warning: AppIcon?,
   mayDropHomeShortcut: Boolean,
   dispatcher: Dispatcher<AppIconAction>,
@@ -180,6 +192,7 @@ internal fun AppIconScreen(
                 icon = icon,
                 checked = icon == checked,
                 inUse = icon == current,
+                locked = icon in locked,
                 onClick = { dispatcher(AppIconAction.Select(icon)) },
                 modifier = Modifier.weight(1f),
               )
@@ -203,7 +216,7 @@ internal fun AppIconScreen(
             slideOutVertically(tween(Motion.Base, easing = Motion.EaseIn)) { it } + fadeOut(tween(Motion.Base))
           },
       ) {
-        ApplyBar(applyEnabled, busy, exportRunning, dispatcher)
+        ApplyBar(applyEnabled, busy, exportRunning, selectedLocked, dispatcher)
       }
     }
   }
@@ -215,6 +228,7 @@ private fun ApplyBar(
   enabled: Boolean,
   busy: Boolean,
   exportRunning: Boolean,
+  selectedLocked: Boolean,
   dispatcher: Dispatcher<AppIconAction>,
 ) {
   Column(
@@ -226,11 +240,12 @@ private fun ApplyBar(
       Text(Res.string.settings_clear_shelf_running, color = Theme.colors.contentMuted, style = Theme.typography.caption)
     }
     Button(
-      text = Res.string.app_icon_apply,
+      text = if (selectedLocked) Res.string.app_icon_get_card else Res.string.app_icon_apply,
       onClick = dispatcher.rememberRelay(AppIconAction.Apply),
       enabled = enabled,
       loading = busy,
       fullWidth = true,
+      trailing = if (selectedLocked) ({ MemberChip() }) else null,
     )
   }
 }
@@ -270,10 +285,12 @@ private fun IconTile(
   icon: AppIcon,
   checked: Boolean,
   inUse: Boolean,
+  locked: Boolean,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val interactionSource = remember { MutableInteractionSource() }
+  val membersOnly = stringResource(Res.string.picture_members_only)
   val press = rememberPressProgress(interactionSource, latched = checked)
   val shape = Theme.shapes.lg
   val still = LocalReducedMotion.current || LocalMotionFrozen.current
@@ -290,13 +307,14 @@ private fun IconTile(
     )
   Column(
     modifier =
-      modifier.selectable(
-        selected = checked,
-        interactionSource = interactionSource,
-        indication = null,
-        role = Role.RadioButton,
-        onClick = onClick,
-      ),
+      modifier
+        .selectable(
+          selected = checked,
+          interactionSource = interactionSource,
+          indication = null,
+          role = Role.RadioButton,
+          onClick = onClick,
+        ).then(if (locked) Modifier.semantics { stateDescription = membersOnly } else Modifier),
     verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
@@ -315,6 +333,9 @@ private fun IconTile(
       ) {
         AppIconArt(icon, Modifier.matchParentSize())
         OutlineOverlay(shape)
+      }
+      if (locked) {
+        MemberChip(Modifier.align(Alignment.TopStart).offset(x = -Theme.spacing.xs, y = -Theme.spacing.xs))
       }
       androidx.compose.animation.AnimatedVisibility(
         visible = inUse,
@@ -372,6 +393,7 @@ private class PreviewAppIcon(
   val selected: AppIcon? = null,
   val exportRunning: Boolean = false,
   val warning: Boolean = false,
+  val guest: Boolean = false,
 )
 
 private class AppIconProvider : PreviewParameterProvider<PreviewAppIcon> {
@@ -382,6 +404,8 @@ private class AppIconProvider : PreviewParameterProvider<PreviewAppIcon> {
         PreviewAppIcon(current = AppIcon.Rental, selected = AppIcon.LateNight, exportRunning = true),
         PreviewAppIcon(current = AppIcon.Rental, selected = AppIcon.StaffPick, warning = true),
         PreviewAppIcon(current = null),
+        PreviewAppIcon(current = AppIcon.Rental, guest = true),
+        PreviewAppIcon(current = AppIcon.Rental, selected = AppIcon.Stripes, guest = true),
       )
 }
 
@@ -398,6 +422,8 @@ private fun AppIconScreenPreview(
       applyEnabled = preview.selected != null && !preview.exportRunning,
       busy = false,
       exportRunning = preview.exportRunning,
+      locked = if (preview.guest) AppIcon.entries.filterTo(mutableSetOf()) { it != AppIcon.Default } else emptySet(),
+      selectedLocked = preview.guest && preview.selected != null,
       warning = preview.selected.takeIf { preview.warning },
       mayDropHomeShortcut = true,
       dispatcher = {},

@@ -31,6 +31,11 @@ output/       Maestro's logs and failure screenshots; not committed
 | `shots` | `screenshots` | `kit shots` |
 | `add-video` | `picker` | `kit qa <target> --suite qa-picker`, by hand only |
 | `screens` | `screens` | `kit shots <target> --suite screens`, by hand only |
+| `store` | `store` | `PVCR_GUEST=1 kit qa <target> --suite qa-store`, by hand only |
+
+`store` walks the store as a guest in a debug build and stops short of buying. The fixture is a
+member's, so the other flows meet no gate, and `PVCR_GUEST=1` turns it into a guest's. It has not
+been run yet: its words are from the strings and not from a device.
 
 `screens` takes one screenshot of every screen, sheet and dialog into `output/`. It ends with
 `clearState` too, so it also leaves the app empty.

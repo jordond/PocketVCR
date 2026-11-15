@@ -64,7 +64,7 @@ internal fun Duration.tapeLength(): String =
     stringResource(Res.string.tape_duration_minutes, inWholeMinutes.toInt())
   }
 
-private val Month.short: StringResource
+internal val Month.short: StringResource
   get() =
     when (this) {
       Month.JANUARY -> Res.string.month_short_january

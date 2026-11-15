@@ -171,6 +171,20 @@ object Icons {
     }
   }
 
+  /** The card's glyph: a slab with the strip cut out of it, and the signature panel left in the strip. */
+  val Card: ImageVector by lazy {
+    icon("Card") {
+      rect(2f, 5f, 22f, 19f)
+      polygon(4f, 11f, 4f, 17f, 20f, 17f, 20f, 11f)
+      rect(6f, 13f, 13f, 15f)
+    }
+  }
+
+  /** The disclosure chevron of a settings row, pointing at the end. */
+  val Chevron: ImageVector by lazy {
+    icon("Chevron") { polygon(15f, 3f, 18f, 6f, 12f, 12f, 18f, 18f, 15f, 21f, 6f, 12f, flipX = true) }
+  }
+
   val Minus: ImageVector by lazy {
     icon("Minus") { rect(4f, 10f, 20f, 14f) }
   }

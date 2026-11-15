@@ -9,6 +9,10 @@ import com.pocketvcr.core.domain.export.ExportSession
 import com.pocketvcr.core.domain.export.ExportState
 import com.pocketvcr.core.domain.library.LibraryAccess
 import com.pocketvcr.core.domain.look.TapeSpeed
+import com.pocketvcr.core.domain.membership.MembershipRepository
+import com.pocketvcr.core.domain.membership.RestoreFlow
+import com.pocketvcr.core.domain.membership.RestoreState
+import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.settings.AppSettings
 import com.pocketvcr.core.domain.settings.SettingsRepository
 import com.pocketvcr.core.domain.tape.TapeRepository
@@ -18,7 +22,7 @@ import com.pocketvcr.core.platform.appicon.AppIconSwitcher
 import com.pocketvcr.core.platform.files.VideoLibrary
 import com.pocketvcr.core.platform.haptics.Haptics
 import com.pocketvcr.core.platform.sound.SoundEffects
-import dev.stateholder.extensions.viewmodel.StateViewModel
+import dev.stateholder.extensions.viewmodel.UiStateViewModel
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
@@ -42,13 +46,16 @@ internal class SettingsModel(
   exports: ExportSession,
   appInfo: AppInfo,
   private val appIcons: AppIconSwitcher,
-) : StateViewModel<SettingsModel.State>(
+  membership: MembershipRepository,
+  private val restoreFlow: RestoreFlow,
+) : UiStateViewModel<SettingsModel.State, SettingsModel.Event>(
     State(
       repository.settings.value,
       vibrationAvailable = haptics.available,
       soundAvailable = sounds.available,
       chooseVideosShown = library.access() == LibraryAccess.Limited,
       version = appInfo.version,
+      store = StoreRowState(membership.standing.value).takeIf { membership.storeOpen },
     ),
   ) {
   private var wearWrite: Job? = null
@@ -61,7 +68,18 @@ internal class SettingsModel(
     tapes.tapes.mergeState { state, shelf -> state.copy(shelfHasTapes = shelf.isNotEmpty()) }
     exports.state.mergeState { state, export -> state.copy(exportRunning = export is ExportState.Running) }
     refreshAppIcon()
+    membership.standing.mergeState { state, standing ->
+      state.copy(store = state.store?.copy(standing = standing))
+    }
+    restoreFlow.state.mergeState { state, restore -> state.copy(store = state.store?.copy(restore = restore)) }
   }
+
+  /** The store is asked only here, when the customer asks. */
+  fun restore() {
+    viewModelScope.launch { if (restoreFlow.restore()) emit(Event.Restored) }
+  }
+
+  fun dismissRestoreNotice() = restoreFlow.dismiss()
 
   fun refreshAccess() = updateState { it.copy(chooseVideosShown = library.access() == LibraryAccess.Limited) }
 
@@ -135,5 +153,17 @@ internal class SettingsModel(
     val version: AppVersion? = null,
     /** Null where the icon cannot change, and until the system has said which one is showing. */
     val appIcon: AppIcon? = null,
+    /** Null where nothing is sold, which hides the store's group. */
+    val store: StoreRowState? = null,
   )
+
+  @Immutable
+  internal data class StoreRowState(
+    val standing: Standing,
+    val restore: RestoreState = RestoreState(),
+  )
+
+  internal sealed interface Event {
+    data object Restored : Event
+  }
 }

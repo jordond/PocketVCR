@@ -58,6 +58,7 @@ class FakeExportPreviewer(
     val text: OnScreenText,
     val at: Duration,
     val heightPx: Int,
+    val watermark: Boolean = false,
   )
 
   val requests = mutableListOf<Request>()
@@ -69,10 +70,11 @@ class FakeExportPreviewer(
     video: VideoRef,
     look: VhsLook,
     text: OnScreenText,
+    watermark: Boolean,
     at: Duration,
     heightPx: Int,
   ): ThumbnailOutcome {
-    requests += Request(video, look, text, at, heightPx)
+    requests += Request(video, look, text, at, heightPx, watermark)
     if (!draws) return ThumbnailOutcome.Failed(MediaError.Unreadable)
     return ThumbnailOutcome.Made(Thumbnail(BlankImageBitmap()) { closed++ })
   }
@@ -89,6 +91,7 @@ class FakeTapeExporter(
     val quality: ExportQuality,
     val text: OnScreenText,
     val output: VideoRef,
+    val watermark: Boolean = false,
   )
 
   data class EstimateRequest(
@@ -116,9 +119,10 @@ class FakeTapeExporter(
     look: VhsLook,
     quality: ExportQuality,
     text: OnScreenText,
+    watermark: Boolean,
     output: VideoRef,
   ): Flow<ExportProgress> {
-    requests += Request(video, look, quality, text, output)
+    requests += Request(video, look, quality, text, output, watermark)
     return live ?: script.asFlow()
   }
 

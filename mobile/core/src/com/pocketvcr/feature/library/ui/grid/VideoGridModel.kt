@@ -8,6 +8,7 @@ import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.core.domain.library.DeviceVideo
 import com.pocketvcr.core.domain.library.DeviceVideoId
 import com.pocketvcr.core.domain.library.LibraryAccess
+import com.pocketvcr.core.domain.membership.Gate
 import com.pocketvcr.core.domain.tape.AddTape
 import com.pocketvcr.core.domain.tape.AddTapeOutcome
 import com.pocketvcr.core.domain.tape.Sleeve
@@ -153,6 +154,7 @@ internal class VideoGridModel(
             is AddTapeOutcome.Added -> Event.Taped(outcome.tape.id)
             is AddTapeOutcome.Existing -> Event.Play(outcome.tape.id, PlayerEntry.FromShelf)
             AddTapeOutcome.Unreadable -> Event.Unreadable
+            AddTapeOutcome.ShelfFull -> Event.OpenGate(Gate.Shelf)
           }
         } finally {
           updateState { it.copy(adding = false, opening = null) }
@@ -279,6 +281,10 @@ internal class VideoGridModel(
     ) : Event
 
     data object Unreadable : Event
+
+    data class OpenGate(
+      val gate: Gate,
+    ) : Event
   }
 
   companion object {

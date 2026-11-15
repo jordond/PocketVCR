@@ -3,6 +3,9 @@ package com.pocketvcr.feature.settings.ui.appicon
 import com.pocketvcr.core.domain.appicon.AppIcon
 import com.pocketvcr.core.domain.export.ExportState
 import com.pocketvcr.core.domain.export.FakeExportSession
+import com.pocketvcr.core.domain.membership.FakeMembershipRepository
+import com.pocketvcr.core.domain.membership.Gate
+import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.platform.appicon.FakeAppIconSwitcher
 import kotlinx.coroutines.Dispatchers
@@ -27,6 +30,7 @@ class AppIconModelTest {
   private val dispatcher = StandardTestDispatcher()
   private var switcher = FakeAppIconSwitcher()
   private val exports = FakeExportSession()
+  private val membership = FakeMembershipRepository(Standing(hasCard = true))
 
   @BeforeTest
   fun setUp() = Dispatchers.setMain(dispatcher)
@@ -36,7 +40,7 @@ class AppIconModelTest {
 
   private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
 
-  private fun TestScope.model(): AppIconModel = AppIconModel(switcher, exports).also { runCurrent() }
+  private fun TestScope.model(): AppIconModel = AppIconModel(switcher, exports, membership).also { runCurrent() }
 
   private fun TestScope.eventsOf(model: AppIconModel): List<AppIconModel.Event> {
     val events = mutableListOf<AppIconModel.Event>()
@@ -205,5 +209,95 @@ class AppIconModelTest {
       switcher = FakeAppIconSwitcher(mayDropHomeShortcut = true)
 
       assertTrue(model().state.value.mayDropHomeShortcut)
+    }
+
+  @Test
+  fun locked_forAGuest_isEveryIconButRental() =
+    test {
+      membership.standing.value = Standing()
+
+      assertEquals(AppIcon.entries.toSet() - AppIcon.Rental, model().state.value.locked)
+    }
+
+  @Test
+  fun locked_forAMember_isEmpty() =
+    test {
+      assertTrue(
+        model()
+          .state.value.locked
+          .isEmpty(),
+      )
+    }
+
+  @Test
+  fun select_aLockedIcon_selectsItAndOffersTheCard() =
+    test {
+      membership.standing.value = Standing()
+      val model = model()
+
+      model.select(AppIcon.Stripes)
+
+      assertEquals(AppIcon.Stripes, model.state.value.checked)
+      assertTrue(model.state.value.selectedLocked)
+      assertTrue(model.state.value.applyEnabled)
+    }
+
+  @Test
+  fun apply_aLockedIcon_opensTheGateAndSwitchesNothing() =
+    test {
+      membership.standing.value = Standing()
+      val model = model()
+      val events = eventsOf(model)
+      model.select(AppIcon.Stripes)
+
+      model.apply()
+      runCurrent()
+
+      assertEquals(listOf<AppIconModel.Event>(AppIconModel.Event.OpenGate(Gate.Icons)), events)
+      assertTrue(switcher.switches.isEmpty())
+      assertFalse(model.state.value.busy)
+    }
+
+  @Test
+  fun apply_aLockedIconWhileAnExportRuns_stillOpensTheGate() =
+    test {
+      membership.standing.value = Standing()
+      exports.current.value = running()
+      val model = model()
+      val events = eventsOf(model)
+      model.select(AppIcon.Stripes)
+
+      model.apply()
+      runCurrent()
+
+      assertEquals(listOf<AppIconModel.Event>(AppIconModel.Event.OpenGate(Gate.Icons)), events)
+    }
+
+  @Test
+  fun apply_afterJoiningWithALockedIconPicked_switchesToIt() =
+    test {
+      membership.standing.value = Standing()
+      val model = model()
+      model.select(AppIcon.Stripes)
+
+      membership.standing.value = Standing(hasCard = true)
+      runCurrent()
+      model.apply()
+      runCurrent()
+
+      assertFalse(model.state.value.selectedLocked)
+      assertEquals(listOf(AppIcon.Stripes), switcher.switches)
+    }
+
+  @Test
+  fun state_aGuestUsingALockedIconAfterARefund_keepsItInUse() =
+    test {
+      membership.standing.value = Standing()
+      switcher = FakeAppIconSwitcher(showing = AppIcon.LateNight)
+
+      val state = model().state.value
+
+      assertEquals(AppIcon.LateNight, state.current)
+      assertTrue(switcher.switches.isEmpty())
     }
 }

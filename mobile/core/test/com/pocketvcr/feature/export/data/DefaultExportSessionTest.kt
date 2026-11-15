@@ -35,6 +35,7 @@ private val Request =
     look = VhsLook(),
     quality = ExportQuality.P720,
     text = OnScreenText.Off,
+    watermark = false,
   )
 private val Output: VideoRef = VideoRef.File("holiday.mp4")
 
@@ -255,6 +256,7 @@ private object ThrowingExporter : TapeExporter {
     look: VhsLook,
     quality: ExportQuality,
     text: OnScreenText,
+    watermark: Boolean,
     output: VideoRef,
   ): Flow<ExportProgress> = flow { throw IllegalStateException("encoder") }
 

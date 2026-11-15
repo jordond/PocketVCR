@@ -19,6 +19,9 @@ import okio.BufferedSink
 import okio.BufferedSource
 import okio.IOException
 
+/** A field that a later version removed is skipped, so the rest of the stored value is kept. */
+private val StoredJson = Json { ignoreUnknownKeys = true }
+
 internal class DataStoreStore<T>(
   private val dataStore: DataStore<T>,
   default: T,
@@ -37,7 +40,7 @@ internal class JsonOkioSerializer<T>(
 ) : OkioSerializer<T> {
   override suspend fun readFrom(source: BufferedSource): T =
     try {
-      Json.decodeFromString(serializer, source.readUtf8())
+      StoredJson.decodeFromString(serializer, source.readUtf8())
     } catch (e: SerializationException) {
       throw CorruptionException("Stored value does not match ${serializer.descriptor.serialName}", e)
     }
@@ -46,7 +49,7 @@ internal class JsonOkioSerializer<T>(
     t: T,
     sink: BufferedSink,
   ) {
-    sink.writeUtf8(Json.encodeToString(serializer, t))
+    sink.writeUtf8(StoredJson.encodeToString(serializer, t))
   }
 }
 

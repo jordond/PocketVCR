@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// Builds mobile/fixtures/shelf/tapes.db and mobile/fixtures/shelf/settings.json. Run from anywhere: bun mobile/fixtures/build.ts
+// Builds mobile/fixtures/shelf/tapes.db, settings.json and the two membership files. Run from anywhere: bun mobile/fixtures/build.ts
 //
 // The database is made from the newest Room schema in mobile/core/schemas, so it is the file Room would
 // have made itself. The rows are fixed: running this twice gives the same shelf.
@@ -103,4 +103,11 @@ try {
 }
 
 writeFileSync(join(shelf, 'settings.json'), JSON.stringify(settings))
+
+// The shelf belongs to a member, so the flows are not stopped by a gate. A release build keeps the
+// stored standing, since it has no store to contradict it. A debug build asks the Test Store, which
+// answers that nothing was bought, so there the development override is what holds.
+const member = { isMember: true, memberSince: '2026-11-14' }
+writeFileSync(join(shelf, 'membership.json'), JSON.stringify(member))
+writeFileSync(join(shelf, 'membership_override.json'), JSON.stringify({ standing: member }))
 console.log(`shelf: ${tapes.length} tapes, schema version ${schema.version}`)

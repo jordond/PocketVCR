@@ -4,6 +4,7 @@ import com.pocketvcr.core.domain.look.VhsLook
 import com.pocketvcr.core.platform.media.OnScreenText
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.compositionOf
+import dev.jordond.filmstrip.effects.overlay.ImageOverlay
 import dev.jordond.filmstrip.media.MediaSource
 import dev.zacsweers.metro.Inject
 
@@ -14,10 +15,11 @@ internal class CompositionFactory {
     source: MediaSource,
     look: VhsLook,
     text: OnScreenText = OnScreenText.Off,
+    watermark: ImageOverlay? = null,
   ): Composition =
     compositionOf {
       clip(source)
-      effects { addAll(look.toEffects(text)) }
+      effects { addAll(look.toEffects(text, watermark)) }
       audioEffects { addAll(look.toAudioEffects()) }
     }
 

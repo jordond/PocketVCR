@@ -3,6 +3,9 @@ package com.pocketvcr.feature.intro.ui
 import androidx.lifecycle.viewModelScope
 import com.pocketvcr.core.domain.settings.AppSettings
 import com.pocketvcr.core.domain.settings.FakeSettingsRepository
+import com.pocketvcr.core.domain.store.Pack
+import com.pocketvcr.core.domain.store.PackKind
+import com.pocketvcr.core.domain.store.StoreItem
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.ui.components.SleeveOrigin
 import com.pocketvcr.ui.navigation.AppNavigator
@@ -58,6 +61,20 @@ private class FakeAppNavigator : AppNavigator {
   override fun toLicences() = Unit
 
   override fun toAppIcon() = Unit
+
+  override fun toDeck() = Unit
+
+  override fun toStore() = Unit
+
+  override fun toCard() = Unit
+
+  override fun toCategory(kind: PackKind) = Unit
+
+  override fun toPack(pack: Pack) = Unit
+
+  override fun toOwnStore() = Unit
+
+  override fun toJoined(item: StoreItem) = Unit
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)

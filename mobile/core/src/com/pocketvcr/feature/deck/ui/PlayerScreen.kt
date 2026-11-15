@@ -32,8 +32,11 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.pocketvcr.core.domain.deck.Transport
+import com.pocketvcr.core.domain.look.PictureShape
+import com.pocketvcr.core.domain.look.TapeFormat
 import com.pocketvcr.core.domain.look.TapeSpeed
 import com.pocketvcr.core.domain.look.VhsLook
+import com.pocketvcr.core.domain.store.PackChoice
 import com.pocketvcr.core.domain.tape.Sleeve
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.platform.display.HideSystemBarsEffect
@@ -80,6 +83,7 @@ import com.pocketvcr.ui.kit.ButtonVariant
 import com.pocketvcr.ui.kit.Dialog
 import com.pocketvcr.ui.ktx.rememberPhaseProgress
 import com.pocketvcr.ui.locals.LocalAppNavigator
+import com.pocketvcr.ui.locals.LocalGate
 import com.pocketvcr.ui.locals.LocalMotionFrozen
 import com.pocketvcr.ui.locals.LocalReducedMotion
 import com.pocketvcr.ui.navigation.PlayerEntry
@@ -146,11 +150,14 @@ internal fun PlayerScreen(
   LaunchedEffect(model, tape) { model.insert(tape, entry) }
   val zone = remember { TimeZone.currentSystemDefault() }
 
+  val openGate = LocalGate.current
   HandleEvents(model) { event ->
     when (event) {
       PlayerModel.Event.Ejected -> navigator.back()
       is PlayerModel.Event.OpenLabelMaker -> navigator.toLabelMaker(event.tape)
       is PlayerModel.Event.OpenExport -> navigator.toExport(event.tape)
+      is PlayerModel.Event.OpenGate -> openGate(event.gate)
+      is PlayerModel.Event.OpenPack -> navigator.toPack(event.pack)
     }
   }
   LifecycleEventEffect(Lifecycle.Event.ON_STOP) { model.background() }
@@ -185,6 +192,7 @@ internal fun PlayerScreen(
         is PlayerAction.SetTapeSpeed -> model.setTapeSpeed(action.speed)
         is PlayerAction.SetTracking -> model.setTracking(action.tracking)
         is PlayerAction.SetShape -> model.setShape(action.shape)
+        is PlayerAction.SetFormat -> model.setFormat(action.format)
         is PlayerAction.SetSound -> model.setSound(action.sound)
         is PlayerAction.SetTvGlass -> model.setTvGlass(action.on)
         PlayerAction.ResetLook -> model.resetLook()
@@ -219,6 +227,7 @@ internal fun PlayerScreen(
       Osd(
         readout = readout,
         tapeSpeed = state.look.tapeSpeed,
+        format = state.look.format,
         visible = state.osdShown,
         displayAlways = state.osdAlways,
         speedShown = state.speedShown,
@@ -249,6 +258,8 @@ internal fun PlayerScreen(
         onDeckBounds = onDeckBounds,
       ),
     look = state.look,
+    lockedShapes = state.lockedShapes,
+    formats = state.formats,
     remote = state.remote,
     arrival = arrival,
     takeover =
@@ -322,6 +333,8 @@ internal fun PlayerScreen(
   osd: Osd,
   panel: Panel,
   look: VhsLook,
+  lockedShapes: Set<PictureShape>,
+  formats: List<PackChoice<TapeFormat>>,
   remote: Boolean,
   arrival: Arrival,
   takeover: PlayerTakeover?,
@@ -370,6 +383,9 @@ internal fun PlayerScreen(
     visible = pictureControls,
     tvGlass = look.tvGlass,
     shape = look.shape,
+    lockedShapes = lockedShapes,
+    format = look.format,
+    formats = formats,
     sound = look.sound,
     dispatcher = dispatcher,
   )
@@ -421,6 +437,7 @@ private class PreviewPlayerScreen(
     Osd(
       readout = readout,
       tapeSpeed = TapeSpeed.SP,
+      format = TapeFormat.Vhs,
       visible = true,
       displayAlways = false,
       speedShown = false,
@@ -472,6 +489,8 @@ private fun PreviewScreen(screen: PreviewPlayerScreen) {
       osd = screen.osd,
       panel = screen.panel,
       look = VhsLook(),
+      lockedShapes = emptySet(),
+      formats = listOf(PackChoice(TapeFormat.Vhs, usable = true)),
       remote = false,
       arrival = Arrival.Settled,
       takeover =

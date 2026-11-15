@@ -110,7 +110,7 @@ internal class DefaultExportSession(
     val output = files.newOutput(request.name)
     kept = output
     exporter
-      .export(request.video, request.look, request.quality, request.text, output)
+      .export(request.video, request.look, request.quality, request.text, request.watermark, output)
       .collect { progress ->
         currentCoroutineContext().ensureActive()
         when (progress) {

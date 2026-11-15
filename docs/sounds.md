@@ -27,8 +27,9 @@ Every clip comes from one pack, so the deck sounds like one machine.
 
 ## The cuts
 
-`python3 tools/sounds/cut_sounds.py` downloads the sources, cuts them and writes the 14 files. It
-needs `ffmpeg`. Spans are in seconds from the start of the source.
+`python3 tools/sounds/cut_sounds.py rental` downloads the sources, cuts them and writes the 14
+files. It needs `ffmpeg`. Spans are in seconds from the start of the source. With no pack named the
+script cuts the sound packs too (see "Sound packs" below).
 
 | File | Source | Span | Notes |
 |---|---|---|---|
@@ -70,3 +71,132 @@ All 14 files come to about 830 KB.
 - The two joins inside `cassette_insert` and `eject`.
 - `loading_motor` and `drum_spin_up` play together. Both come from the same recording, a second
   apart.
+
+## Sound packs
+
+The four sound packs are cut from recordings. They are the same 14 files as the
+Rental's, in a directory of the pack's name under `files/sounds`, cut and processed by the same
+script: `python3 tools/sounds/cut_sounds.py top_loader combo camcorder edit_bay`. A file a pack does
+not have is read from the Rental's, so a pack never plays nothing.
+
+**Status: cut, not listened to.** Every span below was chosen from the level envelope of its
+recording alone, read against what its uploader says it is a recording of: where the level steps
+up for a clunk, and where it sits steady for a motor. Nobody has heard any of them. A span named
+for a mode ("the rewind") is a guess at what the machine was doing. The sources are quiet, so the
+gain that brings a clip to its level also brings up the room. Each pack needs the same check by
+ear as the Rental's, and its packs should not be sold before it.
+
+Every source but the Top-loader's is CC0. The licence line on each sound's page was read on
+2026-11-15, and each links to `creativecommons.org/publicdomain/zero/1.0/`. The files are
+Freesound's high quality previews, checked against a SHA-256 hash, as the Rental's are. The
+Top-loader's source carries the Public Domain Mark, which the owner accepted.
+
+### Combo
+
+One take of a Panasonic DMR-EZ37VK, a DVD and VHS combo recorder from the 2000s:
+[VCR Panasonic DMR-EZ37VK foley](https://freesound.org/people/tullisdr/sounds/676888/) by tullisdr,
+169.7 s, "Play, Stop, FF, Rewind, etc.". It is one machine, and a combo, though not a 1990s
+television with a deck in it.
+
+| File | Span | Why there |
+|---|---|---|
+| `cassette_insert` | 31.98 to 33.40 | The start of the loudest stretch of the first half, taken for the tape going in. |
+| `loading_motor` | 33.60 to 35.20 | The rest of that stretch. |
+| `drum_spin_up` | 36.04 to 37.04 | The second that follows it, faded in. |
+| `play_engage` | 37.50 to 37.85 | A click before the long quiet stretch that is taken for play. |
+| `pause_click` | 83.26 to 83.48 | A click after it. |
+| `stop_clunk` | 85.42 to 86.74 | |
+| `tape_end_clunk` | 135.38 to 136.00 | What follows the long steady stretch. |
+| `eject` | 162.86 to 164.00 | One of the two loudest events of the take, near its end. |
+| `search_motor` | 117.82 to 118.06, 125.00 to 125.40, 132.94 to 133.34 | A steady stretch at a low level. |
+| `wind_whine` | 98.00 to 98.30, 101.50 to 101.90, 102.36 to 102.74 | A stretch that climbs for eight seconds and holds. |
+
+### Camcorder
+
+Two machines. The tape going in and coming out are a VHS camcorder recorded close, from the pack
+[Camcorder Mechanical Sounds - Normal Distance](https://freesound.org/people/collacot/packs/38956/)
+by collacot: [insert_tape_in_camcorder](https://freesound.org/people/collacot/sounds/697931/) and
+[eject1](https://freesound.org/people/collacot/sounds/697927/). The mechanism and the motor are one
+take of a Sony CCD-TR55E Video8 camcorder at work,
+[Sony CCD-TR55E Video8 Camcorder](https://freesound.org/people/StefanoPTesta/sounds/447887/) by
+StefanoPTesta, 250.8 s.
+
+| File | Source | Span | Why there |
+|---|---|---|---|
+| `cassette_insert` | insert | 0.60 to 1.90 | Both events of the clip. |
+| `loading_motor` | working | 8.44 to 10.00 | The start of the take's loudest stretch. |
+| `drum_spin_up` | working | 88.00 to 89.20 | The start of the first long steady stretch, faded in. |
+| `play_engage` | working | 85.90 to 86.35 | The click before it. |
+| `pause_click` | working | 13.54 to 13.80 | |
+| `stop_clunk` | working | 180.05 to 181.40 | The two clicks after it ends. |
+| `tape_end_clunk` | working | 242.20 to 242.80 | What ends the second long steady stretch. |
+| `eject` | eject | 1.00 to 1.46, 6.70 to 7.40 | The button, then the door. The five seconds between are cut. |
+| `search_motor` | working | 86.96 to 87.20, 100.00 to 100.40, 179.16 to 179.56 | The first long steady stretch. |
+| `wind_whine` | working | 184.70 to 185.00, 200.00 to 200.40, 241.46 to 241.86 | The second, which is 8 dB louder. |
+
+Whether a zoom motor or a record beep is in either recording is not known, so the pack's words do
+not promise them.
+
+### Edit bay
+
+A Sony DVW-500 Digital Betacam deck recorded with a microphone inside it, in clips that run on from
+one another: the DVW500 series by blaukreuz,
+[0102 threading](https://freesound.org/people/blaukreuz/sounds/91987/),
+[0103 capstan lock](https://freesound.org/people/blaukreuz/sounds/91988/),
+[0104 fast forward](https://freesound.org/people/blaukreuz/sounds/91989/),
+[0105 stop, unthread](https://freesound.org/people/blaukreuz/sounds/91990/),
+[0106 thread, shuttle, stop](https://freesound.org/people/blaukreuz/sounds/91991/),
+[0108 jog, shuttle, stop](https://freesound.org/people/blaukreuz/sounds/91993/) and
+[0109 unthread, eject](https://freesound.org/people/blaukreuz/sounds/91994/). The cassette going in
+is a Sony DVW-M2000P of the same family,
+[cassette intake](https://freesound.org/people/LukaCafuka/sounds/845360/) by LukaCafuka. The deck
+hums at a steady level under everything, so every clip has it.
+
+| File | Source | Span |
+|---|---|---|
+| `cassette_insert` | intake | 3.80 to 5.20 |
+| `loading_motor` | threading | 0.30 to 2.20 |
+| `drum_spin_up` | thread, shuttle, stop | 0.00 to 1.20, the hum coming up |
+| `play_engage` | thread, shuttle, stop | 4.70 to 5.05 |
+| `pause_click` | capstan lock | 0.05 to 0.20 |
+| `stop_clunk` | stop, unthread | 0.02 to 1.00 |
+| `tape_end_clunk` | stop, unthread | 2.06 to 2.46 |
+| `eject` | unthread, eject | 3.60 to 4.72 |
+| `search_motor` | jog, shuttle, stop | 11.86 to 12.10, 16.00 to 16.40, 23.00 to 23.40 |
+| `wind_whine` | fast forward; thread, shuttle, stop | 0.00 to 0.30 and 8.00 to 8.40; 12.20 to 12.70 |
+
+### Top-loader
+
+One take of a Sony Betamax recorder:
+[Sony Betamax Operating Sounds](https://archive.org/details/sony-betamax-operating-sounds-d.-d.-teoli-jr.)
+by D. D. Teoli Jr. on the Internet Archive, 50.2 s, "Tape insertion, fast forward, rewinding and
+ejection sounds". The file is the item's original, a 128 kbit/s MP3, checked against a SHA-256
+hash.
+
+- Licence: the item's licence is `creativecommons.org/publicdomain/mark/1.0/`, read from its
+  metadata on 2026-11-15. The Public Domain Mark is a label its uploader put on the recording to
+  say it is free of copyright. It is not a dedication, as CC0 is, so it rests on the uploader's
+  word. The owner accepted that on 2026-11-15. It asks for no attribution.
+- No CC0 recording of a top-loading video recorder was found. The item names no model, so whether
+  this machine loads from the top is not known, and the pack's words promise keys, clunks and a
+  motor and no lid. It is a Betamax and not a VHS recorder.
+- The same uploader's "Sony Betamax Tape Insertion & Ejection Sounds" is not used: its loudest
+  clunk reaches full scale, and one take keeps the pack to one session.
+
+| File | Span | Why there |
+|---|---|---|
+| `cassette_insert` | 0.95 to 2.42 | The first two clunks of the take. |
+| `loading_motor` | 4.45 to 5.88 | The motor that follows, up to the clunk that ends it. |
+| `drum_spin_up` | 9.60 to 10.80 | The start of the first steady stretch, the quietest of three, faded in. |
+| `play_engage` | 8.62 to 8.97 | The key before it. |
+| `pause_click` | 27.17 to 27.32 | A click between two of the stretches. |
+| `stop_clunk` | 15.72 to 16.20 | What ends the first steady stretch. |
+| `tape_end_clunk` | 38.52 to 38.90 | What ends the third. |
+| `eject` | 42.90 to 43.08, 47.58 to 48.44 | The key, then the last second of the tape coming out. The four seconds between are cut. |
+| `search_motor` | 18.96 to 19.20, 21.00 to 21.40, 24.16 to 24.66 | The second steady stretch, 12 dB over the first. Ends on the clunk that stops it. |
+| `wind_whine` | 28.90 to 29.20, 33.00 to 33.40, 38.14 to 38.52 | The third, which climbs for three seconds and holds 5 dB over the second. |
+
+The uploader names fast forward and rewind and no play, so the first stretch may not be play, and
+which of the other two is which is a guess.
+
+The four packs come to about 3.4 MB.

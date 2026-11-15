@@ -20,6 +20,8 @@ import com.pocketvcr.resources.osd_wind_forward
 import com.pocketvcr.resources.osd_wind_reverse
 import com.pocketvcr.resources.picture_shape_4_3
 import com.pocketvcr.resources.picture_shape_original
+import com.pocketvcr.resources.picture_shape_square
+import com.pocketvcr.resources.picture_shape_vertical
 import com.pocketvcr.resources.picture_sound_mono
 import com.pocketvcr.resources.picture_sound_stereo
 import com.pocketvcr.ui.components.TransportButton
@@ -53,6 +55,8 @@ internal val PictureShape.label: StringResource
     when (this) {
       PictureShape.Original -> Res.string.picture_shape_original
       PictureShape.FourByThree -> Res.string.picture_shape_4_3
+      PictureShape.Square -> Res.string.picture_shape_square
+      PictureShape.Vertical -> Res.string.picture_shape_vertical
     }
 
 internal val TapeSound.label: StringResource

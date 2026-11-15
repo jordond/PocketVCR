@@ -3,6 +3,10 @@ package com.pocketvcr.feature.export.ui
 import androidx.compose.ui.unit.IntSize
 import com.pocketvcr.core.domain.export.ExportState
 import com.pocketvcr.core.domain.export.FakeExportSession
+import com.pocketvcr.core.domain.membership.FakeMembershipRepository
+import com.pocketvcr.core.domain.membership.Gate
+import com.pocketvcr.core.domain.membership.GuestLimits
+import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.settings.FakeSettingsRepository
 import com.pocketvcr.core.domain.tape.FakeTapeRepository
 import com.pocketvcr.core.domain.tape.TapeId
@@ -36,6 +40,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -58,6 +63,7 @@ class ExportModelTest {
   private val session = FakeExportSession()
   private val previewer = FakeExportPreviewer()
   private val thumbnailer = FakeVideoThumbnailer()
+  private val membership = FakeMembershipRepository(Standing(hasCard = true))
   private var free: Long? = null
 
   @BeforeTest
@@ -81,6 +87,7 @@ class ExportModelTest {
       session,
       previewer,
       thumbnailer,
+      membership,
     ).also {
       it.open(id)
       runCurrent()
@@ -185,6 +192,7 @@ class ExportModelTest {
           session,
           previewer,
           thumbnailer,
+          membership,
         )
       val events = eventsOf(model)
 
@@ -339,5 +347,157 @@ class ExportModelTest {
 
       assertEquals(ExportQuality.P480, progress.choices.quality)
       assertEquals(TextChoice.PlayAndCounter, progress.choices.text)
+    }
+
+  private fun guest() {
+    membership.standing.value = Standing()
+  }
+
+  @Test
+  fun quality_forAGuest_locks1080pAndStartsAtTheLargestThatIsOpen() =
+    test {
+      guest()
+
+      val options = model().options()
+
+      assertEquals(ExportQuality.entries, options.offered)
+      assertEquals(setOf(ExportQuality.P1080), options.locked)
+      assertEquals(GuestLimits.MaxQuality, options.quality)
+      assertTrue(options.watermarked)
+    }
+
+  @Test
+  fun quality_forAGuestWithASmallVideo_locksNothing() =
+    test {
+      guest()
+      prober.outcome = playable(480)
+
+      val options = model().options()
+
+      assertTrue(options.locked.isEmpty())
+      assertEquals(ExportQuality.P480, options.quality)
+    }
+
+  @Test
+  fun quality_forAMember_locksNothingAndHasNoWatermark() =
+    test {
+      val options = model().options()
+
+      assertTrue(options.locked.isEmpty())
+      assertEquals(ExportQuality.P1080, options.quality)
+      assertFalse(options.watermarked)
+    }
+
+  @Test
+  fun setQuality_aLockedOne_opensTheGateAndChangesNothing() =
+    test {
+      guest()
+      val model = model()
+      val events = eventsOf(model)
+      val estimates = exporter.estimates.size
+
+      model.setQuality(ExportQuality.P1080)
+      runCurrent()
+
+      assertEquals(listOf<Event>(Event.OpenGate(Gate.Quality)), events)
+      assertEquals(GuestLimits.MaxQuality, model.options().quality)
+      assertEquals(estimates, exporter.estimates.size)
+    }
+
+  @Test
+  fun askAboutWatermark_forAGuest_opensTheGate() =
+    test {
+      guest()
+      val model = model()
+      val events = eventsOf(model)
+
+      model.askAboutWatermark()
+      runCurrent()
+
+      assertEquals(listOf<Event>(Event.OpenGate(Gate.Watermark)), events)
+    }
+
+  @Test
+  fun start_forAGuest_asksForAWatermarkedCopyAtTheOpenQuality() =
+    test {
+      guest()
+      val model = model()
+
+      model.start()
+
+      val request = session.started.single()
+      assertTrue(request.watermark)
+      assertEquals(GuestLimits.MaxQuality, request.quality)
+    }
+
+  @Test
+  fun start_forAMember_asksForACleanCopy() =
+    test {
+      val model = model()
+
+      model.start()
+
+      assertFalse(session.started.single().watermark)
+    }
+
+  @Test
+  fun preview_forAGuest_isRenderedWithTheWatermark() =
+    test {
+      guest()
+      previewer.draws = true
+
+      model()
+
+      assertTrue(previewer.requests.all { it.watermark })
+    }
+
+  @Test
+  fun joining_whileTheScreenIsOpen_unlocksTakesTheWantedQualityAndRendersCleanPreviews() =
+    test {
+      guest()
+      previewer.draws = true
+      val model = model()
+      model.setQuality(ExportQuality.P1080)
+      runCurrent()
+      val rendered = previewer.requests.size
+
+      membership.standing.value = Standing(hasCard = true)
+      runCurrent()
+
+      val options = model.options()
+      assertTrue(options.locked.isEmpty())
+      assertFalse(options.watermarked)
+      assertEquals(ExportQuality.P1080, options.quality)
+      assertEquals(ExportQuality.P1080, exporter.estimates.last().quality)
+      val again = previewer.requests.drop(rendered)
+      assertEquals(TextChoice.entries.size, again.size)
+      assertTrue(again.none { it.watermark })
+      assertNotNull(options.preview)
+    }
+
+  @Test
+  fun joining_withoutHavingAskedFor1080p_keepsTheQualityChosen() =
+    test {
+      guest()
+      val model = model()
+      model.setQuality(ExportQuality.P480)
+      runCurrent()
+
+      membership.standing.value = Standing(hasCard = true)
+      runCurrent()
+
+      assertEquals(ExportQuality.P480, model.options().quality)
+    }
+
+  @Test
+  fun aRefund_whileTheScreenIsOpen_dropsToTheLargestOpenQuality() =
+    test {
+      val model = model()
+
+      guest()
+      runCurrent()
+
+      assertEquals(GuestLimits.MaxQuality, model.options().quality)
+      assertEquals(setOf(ExportQuality.P1080), model.options().locked)
     }
 }

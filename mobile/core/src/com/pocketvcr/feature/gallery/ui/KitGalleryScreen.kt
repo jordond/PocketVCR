@@ -1,6 +1,7 @@
 package com.pocketvcr.feature.gallery.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -82,6 +83,7 @@ private const val TagTiltRight = 2f
 internal fun KitGalleryScreen(
   onClose: () -> Unit,
   modifier: Modifier = Modifier,
+  standing: (@Composable () -> Unit)? = null,
 ) {
   SnackbarProvider(modifier = modifier.fillMaxSize()) {
     Ground(Ground.Paper, modifier = Modifier.fillMaxSize()) {
@@ -92,6 +94,9 @@ internal fun KitGalleryScreen(
           modifier = Modifier.padding(Theme.spacing.screenSide),
           fullWidth = true,
         )
+        if (standing != null) {
+          Box(Modifier.padding(horizontal = Theme.spacing.screenSide)) { standing() }
+        }
         HardwareSamples()
         TakeoverSamples()
         TapingSamples()
@@ -123,6 +128,7 @@ private fun GallerySection(title: StringResource) {
     ToggleSamples()
     SliderSamples()
     SegmentedSamples()
+    StoreSamples()
     SwatchSamples()
     ProgressSamples()
     OverlaySamples()

@@ -20,4 +20,8 @@ internal data class TapeEntity(
   val sleeve: String? = null,
   /** Milliseconds since the epoch, null when the recording day is not known. */
   val recordedAt: Long? = null,
+  /** A [com.pocketvcr.core.domain.tape.SleeveStyle] name, null for a tape stored before sleeve packs. */
+  val sleeveStyle: String? = null,
+  /** [com.pocketvcr.core.domain.tape.LabelSticker] names joined by commas, null for none. */
+  val stickers: String? = null,
 )

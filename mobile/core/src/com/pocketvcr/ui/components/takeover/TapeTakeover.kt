@@ -239,6 +239,8 @@ private fun TakeoverSleeve(
       secondLine = print.secondLine,
       duration = print.duration,
       sleeveColor = print.sleeveColor,
+      style = print.style,
+      stickers = print.stickers,
       modifier =
         Modifier
           .zIndex(if (covers) 1f else 0f)

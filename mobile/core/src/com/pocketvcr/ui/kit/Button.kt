@@ -58,6 +58,7 @@ fun Button(
   loading: Boolean = false,
   fullWidth: Boolean = false,
   leadingIcon: ImageVector? = null,
+  trailing: (@Composable () -> Unit)? = null,
   content: @Composable () -> Unit,
 ) {
   val interactionSource = remember { MutableInteractionSource() }
@@ -124,6 +125,7 @@ fun Button(
           Icon(leadingIcon, size = ButtonDefaults.iconSize(size))
         }
         content()
+        trailing?.invoke()
       }
       if (loading) {
         Spinner(size = ButtonDefaults.iconSize(size))
@@ -143,6 +145,7 @@ fun Button(
   loading: Boolean = false,
   fullWidth: Boolean = false,
   leadingIcon: ImageVector? = null,
+  trailing: (@Composable () -> Unit)? = null,
 ) = Button(
   onClick = onClick,
   modifier = modifier,
@@ -152,6 +155,7 @@ fun Button(
   loading = loading,
   fullWidth = fullWidth,
   leadingIcon = leadingIcon,
+  trailing = trailing,
 ) {
   Text(text, maxLines = 1)
 }
@@ -224,6 +228,22 @@ private fun ButtonPreview(
         leadingIcon = button.leadingIcon,
       ) {
         Text("Record", maxLines = 1)
+      }
+    }
+  }
+}
+
+@Preview
+@Composable
+private fun ButtonTrailingPreview() {
+  Theme {
+    Box(Modifier.background(Theme.colors.ground).padding(Theme.spacing.md)) {
+      Button(
+        onClick = {},
+        size = ButtonSize.Large,
+        trailing = { Icon(Icons.Chevron, size = ButtonDefaults.iconSize(ButtonSize.Large)) },
+      ) {
+        Text("Add a video", maxLines = 1)
       }
     }
   }

@@ -1,5 +1,7 @@
 package com.pocketvcr.core.platform.sound
 
+import com.pocketvcr.core.domain.settings.SoundSet
+
 enum class DeckSound {
   CassetteInsert,
   LoadingMotor,
@@ -15,6 +17,17 @@ enum class DeckSound {
 enum class DeckLoop {
   SearchMotor,
   WindWhine,
+}
+
+/** What a deck does that a customer can ask to hear, each made of the sounds the deck plays for it. */
+enum class SoundSample {
+  TapeIn,
+  Play,
+  Pause,
+  Search,
+  Wind,
+  Stop,
+  Eject,
 }
 
 interface SoundEffects {
@@ -38,6 +51,18 @@ interface SoundEffects {
 
   /** Stops every sound and loop at once. */
   fun silence()
+
+  /**
+   * Makes [set] the sounds the deck plays, in place of the ones in use. It does nothing when [set]
+   * is already in use, and before [prepare] it only says which set to load.
+   */
+  suspend fun use(set: SoundSet)
+
+  /** Plays [sample] of [set] once, without changing the set in use, ending one that is still sounding. */
+  fun audition(
+    set: SoundSet,
+    sample: SoundSample,
+  )
 }
 
 internal object NoSoundEffects : SoundEffects {
@@ -55,4 +80,11 @@ internal object NoSoundEffects : SoundEffects {
   ) = Unit
 
   override fun silence() = Unit
+
+  override suspend fun use(set: SoundSet) = Unit
+
+  override fun audition(
+    set: SoundSet,
+    sample: SoundSample,
+  ) = Unit
 }

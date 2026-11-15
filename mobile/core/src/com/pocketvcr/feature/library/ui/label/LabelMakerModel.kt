@@ -4,10 +4,20 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.membership.MembershipRepository
+import com.pocketvcr.core.domain.membership.Standing
+import com.pocketvcr.core.domain.membership.StorePrices
+import com.pocketvcr.core.domain.store.Pack
+import com.pocketvcr.core.domain.store.PackChoice
+import com.pocketvcr.core.domain.store.packChoices
+import com.pocketvcr.core.domain.store.selling
+import com.pocketvcr.core.domain.tape.LabelSticker
 import com.pocketvcr.core.domain.tape.Sleeve
+import com.pocketvcr.core.domain.tape.SleeveStyle
 import com.pocketvcr.core.domain.tape.Tape
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.domain.tape.TapeRepository
+import com.pocketvcr.core.platform.billing.DisplayPrice
 import dev.stateholder.extensions.viewmodel.UiStateViewModel
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -22,8 +32,21 @@ import kotlinx.coroutines.launch
 @ViewModelKey
 internal class LabelMakerModel(
   private val repository: TapeRepository,
-) : UiStateViewModel<LabelMakerModel.State, LabelMakerModel.Event>(State()) {
+  private val membership: MembershipRepository,
+) : UiStateViewModel<LabelMakerModel.State, LabelMakerModel.Event>(
+    State(standing = membership.standing.value, selling = membership.selling),
+  ) {
   private var opened = false
+
+  init {
+    membership.standing.mergeState { state, standing -> state.copy(standing = standing) }
+    if (membership.storeOpen) {
+      viewModelScope.launch {
+        val prices = membership.prices()
+        updateState { it.copy(prices = prices) }
+      }
+    }
+  }
 
   /** Starts on the tape [id]. Only the first call has an effect. */
   fun open(id: TapeId) {
@@ -41,6 +64,8 @@ internal class LabelMakerModel(
                 tape = tape,
                 name = tape.name.orEmpty(),
                 sleeve = tape.sleeve,
+                style = tape.sleeveStyle,
+                stickers = tape.stickers,
               )
             }
           }
@@ -59,6 +84,28 @@ internal class LabelMakerModel(
     updateState { it.copy(sleeve = sleeve) }
   }
 
+  /** A style that is not owned is not put on the tape: its pack's page is where it is seen. */
+  fun setStyle(style: SleeveStyle) {
+    val choice = state.value.styles.firstOrNull { it.value == style } ?: return
+    if (choice.usable) updateState { it.copy(style = style) } else emit(Event.OpenPack(style.pack))
+  }
+
+  /** A sticker that is on comes off. One more than a sleeve holds takes the place of the oldest. */
+  fun toggleSticker(sticker: LabelSticker) {
+    if (sticker !in state.value.tray) return
+    updateState { state ->
+      val stickers =
+        if (sticker in
+          state.stickers
+        ) {
+          state.stickers - sticker
+        } else {
+          (state.stickers + sticker).takeLast(LabelSticker.MostOnATape)
+        }
+      state.copy(stickers = stickers)
+    }
+  }
+
   fun save() {
     if (state.value.changed) {
       store(
@@ -74,11 +121,13 @@ internal class LabelMakerModel(
   private fun store(name: String?) {
     val tape = state.value.tape ?: return
     val sleeve = state.value.sleeve
+    val style = state.value.style
+    val stickers = state.value.stickers
     if (state.value.saving) return
     updateState { it.copy(saving = true) }
     viewModelScope.launch {
       try {
-        repository.relabel(tape.id, name, sleeve)
+        repository.relabel(tape.id, name, sleeve, style, stickers)
         emit(Event.Saved)
       } catch (cancelled: CancellationException) {
         throw cancelled
@@ -96,13 +145,33 @@ internal class LabelMakerModel(
     val tape: Tape? = null,
     val name: String = "",
     val sleeve: Sleeve = Sleeve.Magenta,
+    val style: SleeveStyle = SleeveStyle.Plain,
+    val stickers: List<LabelSticker> = emptyList(),
     val saving: Boolean = false,
+    val standing: Standing = Standing(),
+    val selling: Set<Pack> = emptySet(),
+    val prices: StorePrices? = null,
   ) {
+    /** The styles to pick from. One that is not usable opens its pack's page. */
+    val styles: List<PackChoice<SleeveStyle>> =
+      packChoices(SleeveStyle.entries, SleeveStyle::pack, tape?.sleeveStyle, standing, selling, prices)
+
+    /** The stickers to pick from: those of the packs that are owned, and those the tape has. */
+    val tray: List<LabelSticker> =
+      LabelSticker.entries.filter { standing.owns(it.style.pack) || it in tape?.stickers.orEmpty() }
+
     val loaded: Boolean
       get() = tape != null
 
     val changed: Boolean
-      get() = tape != null && (name.trim() != tape.name.orEmpty() || sleeve != tape.sleeve)
+      get() =
+        tape != null &&
+          (
+            name.trim() != tape.name.orEmpty() ||
+              sleeve != tape.sleeve ||
+              style != tape.sleeveStyle ||
+              stickers != tape.stickers
+          )
   }
 
   internal sealed interface Event {
@@ -111,6 +180,10 @@ internal class LabelMakerModel(
     data object Failed : Event
 
     data object Close : Event
+
+    data class OpenPack(
+      val pack: Pack,
+    ) : Event
   }
 
   companion object {

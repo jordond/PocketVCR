@@ -1,6 +1,7 @@
 package com.pocketvcr.feature.export.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
@@ -68,7 +70,10 @@ import com.pocketvcr.resources.export_text
 import com.pocketvcr.resources.export_text_date
 import com.pocketvcr.resources.export_text_none
 import com.pocketvcr.resources.export_text_play
+import com.pocketvcr.resources.export_watermark
+import com.pocketvcr.resources.export_watermark_on
 import com.pocketvcr.ui.TestTags
+import com.pocketvcr.ui.components.MemberChip
 import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.kit.Button
 import com.pocketvcr.ui.kit.ButtonSize
@@ -142,10 +147,24 @@ private fun OptionsContent(
       onValueChange = { dispatcher(ExportAction.SetQuality(it)) },
       options = step.offered,
       modifier = Modifier.fillMaxWidth(),
+      locked = step.locked,
+      onLockedClick = { dispatcher(ExportAction.SetQuality(it)) },
+      trailing = { if (it in step.locked) MemberChip() },
       label = { stringResource(Res.string.export_quality_option, it.heightPx) },
     )
   }
   Column {
+    if (step.watermarked) {
+      OptionRow(Res.string.export_watermark, onClick = dispatcher.rememberRelay(ExportAction.AskAboutWatermark)) {
+        Row(
+          horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Text(Res.string.export_watermark_on)
+          MemberChip()
+        }
+      }
+    }
     OptionRow(Res.string.export_picture) {
       Text(
         if (step.shape ==
@@ -360,11 +379,16 @@ private fun Labelled(
 @Composable
 private fun OptionRow(
   label: StringResource,
+  onClick: (() -> Unit)? = null,
   value: @Composable () -> Unit,
 ) {
   Separator(color = Theme.colors.surface)
   Row(
-    modifier = Modifier.fillMaxWidth().padding(vertical = Theme.spacing.xs),
+    modifier =
+      Modifier
+        .fillMaxWidth()
+        .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+        .padding(vertical = Theme.spacing.xs),
     horizontalArrangement = Arrangement.spacedBy(Theme.spacing.md),
   ) {
     Text(label, modifier = Modifier.weight(1f), style = Theme.typography.label)
@@ -413,10 +437,13 @@ private val PreviewChoices = Choices(ExportQuality.P1080, TextChoice.PlayAndCoun
 private fun previewOptions(
   enoughSpace: Boolean? = true,
   anotherTapeExporting: Boolean = false,
+  locked: Set<ExportQuality> = emptySet(),
 ) = Step.Options(
-  quality = ExportQuality.P1080,
+  quality = if (locked.isEmpty()) ExportQuality.P1080 else ExportQuality.P720,
   shape = PictureShape.Original,
   offered = ExportQuality.entries,
+  locked = locked,
+  watermarked = locked.isNotEmpty(),
   text = TextChoice.PlayAndCounter,
   preview = null,
   estimateBytes = 412_000_000L,
@@ -429,6 +456,7 @@ private class StepProvider : PreviewParameterProvider<Step> {
     sequenceOf(
       previewOptions(),
       previewOptions(enoughSpace = false),
+      previewOptions(locked = setOf(ExportQuality.P1080)),
       previewOptions(anotherTapeExporting = true),
       Step.Progress(fraction = 0.42f, remaining = 3.minutes, confirmCancel = false, choices = PreviewChoices),
       Step.Progress(fraction = 0.97f, remaining = 20.seconds, confirmCancel = false, choices = PreviewChoices),

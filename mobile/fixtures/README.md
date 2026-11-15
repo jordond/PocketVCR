@@ -10,6 +10,7 @@ before a Maestro run, so every run starts from the same shelf. The `fixtures` bl
 |---|---|
 | `shelf/tapes.db` | The Room database, schema version 3, with six tapes |
 | `shelf/settings.json` | The app's settings at their defaults, with the intro marked seen so that a flow starts on the shelf |
+| `shelf/membership.json`, `shelf/membership_override.json` | A member's standing, stored and as the development override, so no flow is stopped by a gate. With `PVCR_GUEST=1` set, `prepare.ts` makes both a guest's, for the `store` flow |
 | `shelf/videos/*.mp4` | The six clips the tapes play |
 | `shelf/labels/*.jpg` | The six label pictures, one for each tape, named by tape id |
 

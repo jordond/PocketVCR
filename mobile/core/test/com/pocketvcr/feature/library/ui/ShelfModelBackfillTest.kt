@@ -1,6 +1,7 @@
 package com.pocketvcr.feature.library.ui
 
 import com.pocketvcr.core.domain.export.FakeExportSession
+import com.pocketvcr.core.domain.membership.FakeMembershipRepository
 import com.pocketvcr.core.domain.settings.AppSettings
 import com.pocketvcr.core.domain.settings.FakeSettingsRepository
 import com.pocketvcr.core.domain.tape.FakeAddTape
@@ -70,6 +71,7 @@ class ShelfModelBackfillTest {
       FakeExportSession(),
       reader,
       FakeVideoLibrary(),
+      FakeMembershipRepository(),
     )
     runCurrent()
   }

@@ -2,7 +2,9 @@ package com.pocketvcr.feature.library.data
 
 import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.core.domain.look.VhsLook
+import com.pocketvcr.core.domain.tape.LabelSticker
 import com.pocketvcr.core.domain.tape.Sleeve
+import com.pocketvcr.core.domain.tape.SleeveStyle
 import com.pocketvcr.core.domain.tape.Tape
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.domain.tape.TapeRepository
@@ -43,7 +45,9 @@ internal class UnkeptTapeRepository : TapeRepository {
     id: TapeId,
     name: String?,
     sleeve: Sleeve,
-  ) = change(id) { it.copy(name = name, sleeve = sleeve) }
+    style: SleeveStyle,
+    stickers: List<LabelSticker>,
+  ) = change(id) { it.copy(name = name, sleeve = sleeve, sleeveStyle = style, stickers = stickers) }
 
   override suspend fun setRecordedAt(
     id: TapeId,

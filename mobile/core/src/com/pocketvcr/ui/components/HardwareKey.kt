@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -27,6 +28,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.unit.dp
 import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.kit.Icon
 import com.pocketvcr.ui.kit.Text
@@ -41,6 +43,32 @@ enum class KeyLight {
   /** The deck is holding the key's mode, as in pause. */
   Blinking,
 }
+
+private const val SquareKeyCorner = 1f
+private const val PianoKeyFoot = 5f
+
+/** The outline of a key's cap. A piano key is square at the rear and round at the front. */
+@Composable
+internal fun KeyShape.outline(): Shape =
+  when (this) {
+    KeyShape.Soft -> {
+      Theme.shapes.xs
+    }
+    KeyShape.Pill -> {
+      Theme.shapes.pill
+    }
+    KeyShape.Square -> {
+      RoundedCornerShape(SquareKeyCorner.dp)
+    }
+    KeyShape.Piano -> {
+      RoundedCornerShape(
+        topStart = 0.dp,
+        topEnd = 0.dp,
+        bottomEnd = PianoKeyFoot.dp,
+        bottomStart = PianoKeyFoot.dp,
+      )
+    }
+  }
 
 /**
  * A key on the deck's front panel or on the remote. It is hardware, so it is drawn in
@@ -61,6 +89,7 @@ fun HardwareKey(
   latched: Boolean = false,
   enabled: Boolean = true,
   iconModifier: Modifier = Modifier,
+  skin: KeySkin = LocalKeySkin.current,
   interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
   HardwareKey(
@@ -69,13 +98,14 @@ fun HardwareKey(
     light = light,
     latched = latched,
     enabled = enabled,
+    skin = skin,
     interactionSource = interactionSource,
   ) {
     Icon(
       icon = icon,
       contentDescription = contentDescription,
       modifier = iconModifier,
-      tint = if (enabled) HardwareColors.hub else HardwareColors.shellEmboss,
+      tint = if (enabled) skin.ink else skin.inkOff,
     )
   }
 }
@@ -89,7 +119,8 @@ fun HardwareKey(
   light: KeyLight? = null,
   latched: Boolean = false,
   enabled: Boolean = true,
-  shape: Shape = Theme.shapes.xs,
+  skin: KeySkin = LocalKeySkin.current,
+  shape: Shape = skin.shape.outline(),
   interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
   HardwareKey(
@@ -98,12 +129,13 @@ fun HardwareKey(
     light = light,
     latched = latched,
     enabled = enabled,
+    skin = skin,
     shape = shape,
     interactionSource = interactionSource,
   ) {
     Text(
       text = text,
-      color = if (enabled) HardwareColors.hub else HardwareColors.shellEmboss,
+      color = if (enabled) skin.ink else skin.inkOff,
       style = Theme.typography.label,
       maxLines = 1,
     )
@@ -117,29 +149,32 @@ private fun HardwareKey(
   light: KeyLight?,
   latched: Boolean,
   enabled: Boolean,
+  skin: KeySkin,
   interactionSource: MutableInteractionSource,
-  shape: Shape = Theme.shapes.xs,
+  shape: Shape = skin.shape.outline(),
   content: @Composable () -> Unit,
 ) {
   val focused by interactionSource.collectIsFocusedAsState()
   val press = rememberPressProgress(interactionSource, latched)
-  val travel = Theme.elevation.sm
+  // The lip is as deep as the Rental's whatever the travel, so every set's keys are the same height.
+  val lip = Theme.elevation.sm
+  val travel = lip * skin.travel.coerceAtMost(1f)
   val blink = if (light == KeyLight.Blinking) rememberPausedBlink() else null
 
   Column(
     modifier =
       modifier
-        .padding(bottom = travel)
+        .padding(bottom = lip)
         .drawBehind {
-          val lip = shape.createOutline(size, layoutDirection, this)
-          translate(top = travel.toPx()) { drawOutline(lip, HardwareColors.slot) }
+          val under = shape.createOutline(size, layoutDirection, this)
+          translate(top = lip.toPx()) { drawOutline(under, skin.lip) }
         }.graphicsLayer { translationY = travel.toPx() * press.value }
         .drawBehind {
           val cap = shape.createOutline(size, layoutDirection, this)
-          drawOutline(cap, lerp(HardwareColors.shellRaised, HardwareColors.shellDetail, press.value.coerceIn(0f, 1f)))
+          drawOutline(cap, lerp(skin.cap, skin.capPressed, press.value.coerceIn(0f, 1f)))
         }.border(
           width = Theme.borders.thin,
-          color = if (focused) Theme.colors.focusRing else HardwareColors.shellOutline,
+          color = if (focused) Theme.colors.focusRing else skin.outline,
           shape = shape,
         ).clickable(
           interactionSource = interactionSource,
@@ -157,7 +192,7 @@ private fun HardwareKey(
           .size(width = Theme.sizes.hardwareKeyLight, height = Theme.borders.regular)
           .graphicsLayer { alpha = blink?.invoke() ?: 1f }
           .background(
-            color = if (light == KeyLight.Off || !enabled) HardwareColors.shellDetail else HardwareColors.displayGlow,
+            color = if (light == KeyLight.Off || !enabled) skin.lightOff else skin.lightOn,
             shape = Theme.shapes.pill,
           ),
       )

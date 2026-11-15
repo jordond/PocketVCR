@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -153,6 +154,7 @@ fun Remote(
   controls: RemoteControls,
   modifier: Modifier = Modifier,
 ) {
+  val skin = LocalHardwareSet.current.remote
   val shape = Theme.shapes.lg
   val description = stringResource(Res.string.remote_description)
   var touched by remember { mutableStateOf(RemoteControl.Tracking) }
@@ -174,12 +176,12 @@ fun Remote(
     modifier =
       modifier
         .widthIn(max = Theme.sizes.remoteWidth)
-        .background(HardwareColors.deckFace, shape)
-        .border(Theme.borders.regular, HardwareColors.shellOutline, shape)
+        .background(skin.body, shape)
+        .border(Theme.borders.regular, skin.outline, shape)
         .drawBehind {
           val corner = bevelInset.toPx()
           drawLine(
-            color = HardwareColors.shellDetail,
+            color = skin.detail,
             start = Offset(corner, bevel.toPx() * 2),
             end = Offset(size.width - corner, bevel.toPx() * 2),
             strokeWidth = bevel.toPx() / 2,
@@ -189,54 +191,57 @@ fun Remote(
         .semantics { contentDescription = description },
     verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
   ) {
-    Emitter(flash = { flash.value })
-    Lcd(touched, controls)
-    StepRow(
-      label = Res.string.picture_tracking,
-      less = Res.string.remote_tracking_down,
-      more = Res.string.remote_tracking_up,
-      enabled = controls.enabled,
-      onStep = { up ->
-        press(RemoteControl.Tracking)
-        controls.onTracking(RemoteSteps.stepTracking(controls.tracking, up))
-      },
-    ) {
-      TrackingMeter(RemoteSteps.trackingPosition(controls.tracking))
-    }
-    StepRow(
-      label = Res.string.picture_wear,
-      less = Res.string.remote_wear_less,
-      more = Res.string.remote_wear_more,
-      enabled = controls.enabled,
-      onStep = { up ->
-        press(RemoteControl.Wear)
-        controls.onWear(RemoteSteps.stepWear(controls.wear, up))
-      },
-    ) {
-      WearMeter(RemoteSteps.wearPosition(controls.wear))
-    }
-    SpeedKeys(controls) { speed ->
-      press(RemoteControl.Speed)
-      controls.onTapeSpeed(speed)
-    }
-    Row(verticalAlignment = Alignment.Bottom) {
-      HardwareKey(
-        text = stringResource(Res.string.remote_reset),
-        onClick = {
-          press(RemoteControl.Tracking)
-          controls.onReset()
-        },
-        modifier = Modifier.size(Theme.sizes.remoteStepKey + Theme.spacing.xs, Theme.sizes.touchTarget),
+    CompositionLocalProvider(LocalKeySkin provides skin.keys) {
+      Emitter(flash = { flash.value })
+      Lcd(touched, controls)
+      StepRow(
+        label = Res.string.picture_tracking,
+        less = Res.string.remote_tracking_down,
+        more = Res.string.remote_tracking_up,
         enabled = controls.enabled,
-        shape = Theme.shapes.pill,
-      )
-      Spacer(Modifier.weight(1f))
-      Text(
-        text = Res.string.hardware_brand,
-        color = HardwareColors.panelPrint,
-        style = Theme.typography.caption,
-        maxLines = 1,
-      )
+        onStep = { up ->
+          press(RemoteControl.Tracking)
+          controls.onTracking(RemoteSteps.stepTracking(controls.tracking, up))
+        },
+      ) {
+        TrackingMeter(RemoteSteps.trackingPosition(controls.tracking))
+      }
+      StepRow(
+        label = Res.string.picture_wear,
+        less = Res.string.remote_wear_less,
+        more = Res.string.remote_wear_more,
+        enabled = controls.enabled,
+        onStep = { up ->
+          press(RemoteControl.Wear)
+          controls.onWear(RemoteSteps.stepWear(controls.wear, up))
+        },
+      ) {
+        WearMeter(RemoteSteps.wearPosition(controls.wear))
+      }
+      SpeedKeys(controls) { speed ->
+        press(RemoteControl.Speed)
+        controls.onTapeSpeed(speed)
+      }
+      Row(verticalAlignment = Alignment.Bottom) {
+        HardwareKey(
+          text = stringResource(Res.string.remote_reset),
+          onClick = {
+            press(RemoteControl.Tracking)
+            controls.onReset()
+          },
+          modifier = Modifier.size(Theme.sizes.remoteStepKey + Theme.spacing.xs, Theme.sizes.touchTarget),
+          enabled = controls.enabled,
+          skin = skin.resetKeys,
+          shape = Theme.shapes.pill,
+        )
+        Spacer(Modifier.weight(1f))
+        Text(
+          text = Res.string.hardware_brand,
+          color = skin.print,
+          style = Theme.typography.caption,
+          maxLines = 1,
+        )
+      }
     }
   }
 }
@@ -244,6 +249,7 @@ fun Remote(
 /** The window the signal leaves by, and the light beside it that flashes on a press. */
 @Composable
 private fun Emitter(flash: () -> Float) {
+  val skin = LocalHardwareSet.current.remote
   Row(
     modifier = Modifier.fillMaxWidth(),
     horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs, Alignment.CenterHorizontally),
@@ -258,7 +264,7 @@ private fun Emitter(flash: () -> Float) {
     Spacer(
       Modifier.size(Theme.sizes.deckLight).drawBehind {
         val fade = ((flash() - LedHold) / (1f - LedHold)).coerceIn(0f, 1f)
-        drawCircle(lerp(HardwareColors.remoteLed, HardwareColors.shellDetail, fade))
+        drawCircle(lerp(skin.led, skin.detail, fade))
       },
     )
   }
@@ -269,6 +275,7 @@ private fun Lcd(
   touched: RemoteControl,
   controls: RemoteControls,
 ) {
+  val skin = LocalHardwareSet.current.remote
   val name =
     when (touched) {
       RemoteControl.Tracking -> Res.string.remote_lcd_tracking
@@ -293,14 +300,14 @@ private fun Lcd(
       Modifier
         .fillMaxWidth()
         .height(Theme.sizes.remoteLcd)
-        .background(HardwareColors.displayGround, Theme.shapes.xs)
+        .background(skin.displayGround, Theme.shapes.xs)
         .padding(horizontal = Theme.spacing.sm)
         .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
     horizontalArrangement = Arrangement.SpaceBetween,
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    Text(name, color = HardwareColors.displayGlow, style = Theme.typography.readout, maxLines = 1)
-    Text(value, color = HardwareColors.displayGlow, style = Theme.typography.readout, maxLines = 1)
+    Text(name, color = skin.displayGlow, style = Theme.typography.readout, maxLines = 1)
+    Text(value, color = skin.displayGlow, style = Theme.typography.readout, maxLines = 1)
   }
 }
 
@@ -314,7 +321,7 @@ private fun StepRow(
   meter: @Composable () -> Unit,
 ) {
   Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs)) {
-    Text(label, color = HardwareColors.hub, style = Theme.typography.caption, maxLines = 1)
+    Text(label, color = LocalHardwareSet.current.remote.label, style = Theme.typography.caption, maxLines = 1)
     Row(
       modifier = Modifier.height(Theme.sizes.touchTarget + Theme.elevation.sm),
       horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
@@ -358,6 +365,7 @@ private fun StepKey(
     onClick = { if (!hold.consumeClick()) onStep(up) },
     modifier = Modifier.width(Theme.sizes.remoteStepKey).height(Theme.sizes.touchTarget + Theme.elevation.sm),
     enabled = enabled,
+    skin = LocalHardwareSet.current.remote.stepKeys,
     interactionSource = interactionSource,
   )
 }
@@ -396,12 +404,13 @@ private fun Segment(
   lit: Boolean,
   tall: Boolean,
 ) {
+  val skin = LocalHardwareSet.current.remote
   Spacer(
     Modifier
       .size(
         width = Theme.sizes.remoteMeterSegment,
         height = if (tall) Theme.sizes.remoteMeterMark else Theme.spacing.xs,
-      ).background(if (lit) HardwareColors.displayGlow else HardwareColors.shellDetail, Theme.shapes.pill),
+      ).background(if (lit) skin.meterOn else skin.meterOff, Theme.shapes.pill),
   )
 }
 
@@ -411,8 +420,9 @@ private fun SpeedKeys(
   onPick: (TapeSpeed) -> Unit,
 ) {
   val description = stringResource(Res.string.picture_tape_speed)
+  val skin = LocalHardwareSet.current.remote
   Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs)) {
-    Text(Res.string.picture_tape_speed, color = HardwareColors.hub, style = Theme.typography.caption, maxLines = 1)
+    Text(Res.string.picture_tape_speed, color = skin.label, style = Theme.typography.caption, maxLines = 1)
     Row(
       modifier =
         Modifier
@@ -434,6 +444,7 @@ private fun SpeedKeys(
           light = if (chosen) KeyLight.On else KeyLight.Off,
           latched = chosen,
           enabled = controls.enabled,
+          skin = skin.speedKeys,
         )
       }
     }
