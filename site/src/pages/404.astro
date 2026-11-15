@@ -1,0 +1,47 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro'
+import { site } from '../site'
+---
+
+<BaseLayout title={`Page not found | ${site.name}`} description="This page is not on the tape." noindex>
+  <div class="lost">
+    <h1>Nothing on <span>this tape.</span></h1>
+    <p>That page is not here. It may have been taped over.</p>
+    <a href="/">Rewind to the start</a>
+  </div>
+</BaseLayout>
+
+<style>
+  .lost {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+    padding-block: 40px;
+  }
+
+  h1 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(38px, 28.34px + 2.476vw, 64px);
+    line-height: 1.04;
+  }
+
+  h1 span {
+    color: var(--magenta);
+  }
+
+  p {
+    font-size: clamp(17px, 15.89px + 0.286vw, 20px);
+    line-height: 1.4;
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+    font-weight: 700;
+    font-size: 18px;
+  }
+</style>

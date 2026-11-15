@@ -1,0 +1,61 @@
+---
+import { legal, site } from '../site'
+---
+
+<footer>
+  <div>
+    <span>© 2026 {site.name}</span>
+    <nav aria-label="Footer">
+      {legal.pages.map((page) => <a href={page.href}>{page.label}</a>)}
+      <a href={`mailto:${site.contactEmail}`}>Contact</a>
+    </nav>
+  </div>
+</footer>
+
+<style>
+  footer {
+    background: var(--ink);
+    color: var(--footer-text);
+  }
+
+  div {
+    max-width: var(--page-max);
+    margin: 0 auto;
+    padding: 12px var(--page-pad);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 24px;
+    font-size: 14px;
+    line-height: 18px;
+    font-weight: 700;
+  }
+
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 20px;
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+    color: var(--cream);
+  }
+
+  a:hover {
+    color: var(--pink);
+  }
+
+  a:focus-visible {
+    outline-color: var(--cream);
+  }
+
+  @media (min-width: 720px) {
+    div {
+      padding-block: 20px;
+    }
+  }
+</style>

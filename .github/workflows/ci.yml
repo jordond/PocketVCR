@@ -30,7 +30,21 @@ jobs:
       - uses: jordond/kit/.github/actions/setup@227fe55c11385a45ea2e81fa60af65f3674eceda # v0.9.0
         with:
           mise: true
-      - run: kit lint
+      # The site has a job of its own, which installs its packages first.
+      - run: kit lint app
+
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: jordond/kit/.github/actions/setup@227fe55c11385a45ea2e81fa60af65f3674eceda # v0.9.0
+        with:
+          mise: true
+      - run: bun install --cwd site --frozen-lockfile
+      - run: kit check site
+      # Builds the site, then reads what it built.
+      - run: kit test site
 
   test:
     runs-on: ubuntu-latest

@@ -1,0 +1,171 @@
+---
+import Legal from '../components/Legal.astro'
+import { site } from '../site'
+
+const privacy = `mailto:${site.privacyEmail}`
+---
+
+<Legal
+  href={site.privacyUrl}
+  description="What PocketVCR does with your data: your videos and tapes stay on your phone, and two services handle purchases and crash reports."
+>
+  <ul slot="short">
+    <li>Your videos, tapes and labels stay on your phone. We never see them.</li>
+    <li>There are no accounts, no ads and no tracking.</li>
+    <li>Two services get a little data: RevenueCat for purchases, and Sentry for crash reports, which you can turn off.</li>
+  </ul>
+
+  <h2>Who we are</h2>
+  <p>
+    {site.name} is an app for iOS and Android, made and run by {site.name}, a sole proprietorship in Ontario, Canada.
+    In this policy, "we" and "us" mean that business.
+  </p>
+  <p>
+    The owner of the business is its privacy officer, the person answerable for how your information is handled. Reach
+    them at <a href={privacy}>{site.privacyEmail}</a>. We give the legal name and mailing address of the business on
+    request.
+  </p>
+
+  <h2>What stays on your phone</h2>
+  <p>{site.name} has no server of ours behind it and no account to sign in to. These things are kept on your device only:</p>
+  <ul>
+    <li>
+      <strong>Your videos.</strong> The app reads the videos you pick from your photo library. It does not upload them
+      or copy them anywhere off your phone.
+    </li>
+    <li><strong>Your tapes.</strong> The shelf, each tape's label and artwork, and where each tape was stopped.</li>
+    <li><strong>Your settings.</strong> Sounds, looks, the app icon you chose and similar choices.</li>
+    <li>
+      <strong>Your copies.</strong> A finished tape is saved to your photo library. Where it goes after that is up to
+      you.
+    </li>
+  </ul>
+  <p>We cannot see, read or recover any of this. Removing the app removes everything it stored.</p>
+
+  <h2>Purchases</h2>
+  <p>
+    Purchases in the app are paid for through Apple's App Store or Google Play. They take the payment. We never
+    receive your name, your email address or your card details.
+  </p>
+  <p>
+    We use <a href="https://www.revenuecat.com/privacy">RevenueCat</a> to know what a copy of the app has bought, so
+    that the app can unlock it and restore it later. RevenueCat receives:
+  </p>
+  <ul>
+    <li>a random ID made for your copy of the app, which is not tied to your name or your store account;</li>
+    <li>what you bought and when, with the receipt or purchase token from the store;</li>
+    <li>your device type, operating system version and app version;</li>
+    <li>the country, language and currency of your store;</li>
+    <li>when the app last got in touch, and, as with any internet request, the IP address it came from.</li>
+  </ul>
+
+  <h2>Crash reports and logs</h2>
+  <p>
+    When the app crashes or something in it fails, it sends a report to <a href="https://sentry.io/privacy/">Sentry</a>{' '}
+    so we can find and fix the fault. A report holds:
+  </p>
+  <ul>
+    <li>your device model, operating system version and app version;</li>
+    <li>what the app was doing when it failed: the error, where in the code it happened, and recent log lines;</li>
+    <li>the same random ID as above, so that repeated faults on one device can be counted as one;</li>
+    <li>the time it happened.</li>
+  </ul>
+  <p>
+    A report does not hold your videos, any picture from them, or the text on your tape labels. Sentry is set not to
+    store the IP address a report came from.
+  </p>
+  <p>
+    <strong>You can turn this off.</strong> The Crash reports switch in the app's Settings stops the app sending
+    reports and logs. Nothing else in the app changes.
+  </p>
+
+  <h2>What we do not do</h2>
+  <ul>
+    <li>We do not sell, rent or share your information for advertising.</li>
+    <li>The app has no ads, no advertising ID and no analytics that follow what you do.</li>
+    <li>The app does not use your location, contacts, camera or microphone.</li>
+    <li>We do not build a profile of you, and no decision about you is made by a machine.</li>
+  </ul>
+
+  <h2>Permissions the app asks for</h2>
+  <ul>
+    <li>
+      <strong>Photos and videos.</strong> To show your videos so you can pick one, to open a tape's video again later,
+      and to save a finished copy. On both platforms you can give access to chosen videos only.
+    </li>
+    <li><strong>Notifications.</strong> To tell you how a copy is getting on and when it is done.</li>
+  </ul>
+  <p>You can change either in your phone's settings at any time.</p>
+
+  <h2>Why we are allowed to use it</h2>
+  <ul>
+    <li>
+      <strong>Purchase records</strong> are needed to give you what you paid for. Where European or United Kingdom law
+      applies, this is the performance of a contract with you.
+    </li>
+    <li>
+      <strong>Crash reports</strong> rest on our legitimate interest in keeping the app working, and on your consent
+      where the law asks for it. You withdraw that consent with the switch in Settings.
+    </li>
+  </ul>
+
+  <h2>Where it is kept, and for how long</h2>
+  <p>
+    RevenueCat and Sentry both store this data in the United States, and act only on our instructions under data
+    processing agreements. Information held in the United States is subject to its laws and can be reached by its
+    courts and authorities.
+  </p>
+  <ul>
+    <li><strong>Crash reports and logs</strong> are deleted 30 days after they arrive.</li>
+    <li>
+      <strong>Purchase records</strong> are kept for as long as they are needed to honour your purchases, or until you
+      ask us to delete them.
+    </li>
+    <li><strong>Email you send us</strong> is kept for as long as it takes to deal with it and to show that we did.</li>
+  </ul>
+
+  <h2>Your rights</h2>
+  <p>
+    Wherever you live, you can ask us what we hold about your copy of the app, ask for a copy of it, ask us to correct
+    it or delete it, and object to our use of it. We do not charge for this and we answer within 30 days.
+  </p>
+  <div class="callout">
+    <p>
+      Email <a href={privacy}>{site.privacyEmail}</a> and include the Support ID shown in the app's Settings. It is the
+      only way we can tell your records from anyone else's. <a href={site.deletionUrl}>How to delete your data</a> has
+      the steps.
+    </p>
+  </div>
+  <p>If you are not satisfied with our answer, you can complain to the regulator where you live:</p>
+  <ul>
+    <li>in Canada, the <a href="https://www.priv.gc.ca/">Office of the Privacy Commissioner of Canada</a>;</li>
+    <li>in Quebec, the <a href="https://www.cai.gouv.qc.ca/">Commission d'accès à l'information</a>;</li>
+    <li>in the European Union or the United Kingdom, your data protection authority;</li>
+    <li>in the United States, your state's attorney general.</li>
+  </ul>
+
+  <h2>Children</h2>
+  <p>
+    {site.name} is not directed at children under 13, and we do not knowingly collect personal information from them.
+    If you believe a child has sent us personal information, email <a href={privacy}>{site.privacyEmail}</a> and we
+    will delete it.
+  </p>
+
+  <h2>This website</h2>
+  <p>
+    This site sets no cookies, runs no scripts and has no analytics. It is served by Cloudflare, which handles your IP
+    address and the details of each request in order to deliver the page and keep the site secure.
+  </p>
+
+  <h2>Changes to this policy</h2>
+  <p>
+    When this policy changes, the new version is published here with a new date at the top. If a change affects what
+    leaves your phone, the app will tell you before it takes effect.
+  </p>
+
+  <h2>Contact</h2>
+  <p>
+    Privacy questions and requests: <a href={privacy}>{site.privacyEmail}</a>. Anything else:{' '}
+    <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>.
+  </p>
+</Legal>

@@ -1,0 +1,60 @@
+---
+interface Props {
+  href: string
+  store: 'apple' | 'google'
+}
+
+const { href, store } = Astro.props
+---
+
+<a class:list={['button', store]} href={href}><slot /></a>
+
+<style>
+  .button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 60px;
+    padding: 0 24px;
+    color: #ffffff;
+    border: 3px solid var(--ink);
+    border-radius: 999px;
+    box-shadow: 4px 4px 0 var(--ink);
+    font-family: var(--font-display);
+    font-size: 18px;
+    line-height: 22px;
+    text-decoration: none;
+  }
+
+  .button:hover {
+    color: #ffffff;
+  }
+
+  .button:active {
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+
+  .apple {
+    background: var(--magenta);
+  }
+
+  .apple:hover {
+    background: var(--magenta-deep);
+  }
+
+  .google {
+    background: var(--teal);
+  }
+
+  .google:hover {
+    background: #006a70;
+  }
+
+  @media (min-width: 720px) {
+    .button {
+      display: inline-flex;
+      padding: 0 32px;
+    }
+  }
+</style>

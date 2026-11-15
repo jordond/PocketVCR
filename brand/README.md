@@ -1,7 +1,8 @@
 # Brand
 
-`studio.json` is the store screenshot layout that `kit shots export` renders. The rest of this
-folder is the app icon.
+`studio.json` is the store screenshot layout that `kit shots export` renders. `og.html` is the
+site's link preview image, which `kit og` renders to `site/public/og.png` at 1200 by 630. The rest
+of this folder is the app icon.
 
 ## App icons
 
@@ -13,6 +14,11 @@ file is generated from one master and six recipes, and none is drawn by hand.
   has a class named after its role (`shell`, `raised`, `stripe`, and so on). A class fills its
   part, and the same name with `-line` strokes it. The `<style>` block in the file holds Blank
   tape's colours so that the file opens in a browser alone. The generator replaces it.
+- `app-icons/cassette-small.svg` is the small cut, for the site's browser tab icon. At 16 px the
+  colour master's outline is a third of a pixel and its squiggles, ribs and hub ticks turn to
+  noise. The small cut keeps the shell, the two reel windows with their tape packs and hubs, and
+  the label as a flat block, with a 22 unit outline and no shadow, so the cassette fills the
+  width of its square. It uses the same class names, so a recipe's colours apply.
 - `app-icons/cassette-mono.svg` is the silhouette that every icon shares for the iOS tinted icon
   and the Android monochrome layer. It is drawn in `currentColor`, and the generator sets white.
 - `app-icons/recipes.json` holds the colours. `defaults` are the hardware colours. Each icon
@@ -40,6 +46,9 @@ as it was. A run that changes nothing leaves no diff.
 | `mobile/android/res/mipmap-anydpi-v26/<launcher>.xml` | The adaptive icon: background, foreground and monochrome. |
 | `mobile/android/res/values/<launcher>_background.xml` | The ground colour. Stripes has `drawable/ic_launcher_stripes_background.xml` instead, a vector with one path for each band. |
 | `brand/mark.svg` | The mark. |
+| `site/public/favicon.svg`, `favicon.ico` | The small cut in the default icon's colours, on transparent. The `.ico` holds 16, 32 and 48 px. |
+| `site/public/icon-192.png`, `icon-512.png` | The mark, on transparent. |
+| `site/public/apple-touch-icon.png` (180 px), `icon-192-maskable.png`, `icon-512-maskable.png` | The default app icon on its ground, opaque and full bleed: iOS fills a transparent touch icon with black, and a maskable icon is cropped by the launcher. |
 
 On Android an icon does not change with the system theme: every ground is the light variant's.
 

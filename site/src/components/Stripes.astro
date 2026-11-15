@@ -1,0 +1,48 @@
+---
+interface Props {
+  /** Each stripe's height in px: `[narrow, wide]`, either side of the 720px breakpoint. */
+  height: [narrow: number, wide: number]
+  /** Stacked bands with an ink rule between them. Without it, five blocks side by side. */
+  bordered?: boolean
+}
+
+const { height, bordered = false } = Astro.props
+const colours = ['magenta', 'pink', 'yellow', 'cream', 'teal']
+---
+
+<div
+  class:list={['stripes', { bordered }]}
+  style={`--stripe: ${height[0]}px; --stripe-wide: ${height[1]}px`}
+  aria-hidden="true"
+>
+  {colours.map((colour) => <div style={`background: var(--${colour})`} />)}
+</div>
+
+<style>
+  .stripes {
+    display: flex;
+    border-bottom: 4px solid var(--ink);
+  }
+
+  .stripes > div {
+    flex: 1 1 0;
+    height: var(--stripe);
+  }
+
+  .bordered {
+    flex-direction: column;
+    border-top: 4px solid var(--ink);
+    border-bottom: 0;
+  }
+
+  .bordered > div {
+    flex: none;
+    border-bottom: 4px solid var(--ink);
+  }
+
+  @media (min-width: 720px) {
+    .stripes > div {
+      height: var(--stripe-wide);
+    }
+  }
+</style>

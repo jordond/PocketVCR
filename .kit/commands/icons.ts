@@ -1,4 +1,5 @@
-// `kit icons` writes every app icon file from the two masters and the recipes in brand/app-icons.
+// `kit icons` writes every app icon file, and the site's icons, from the masters and the recipes in
+// brand/app-icons.
 // See brand/README.md.
 import { defineCommand, ExitCode, KitError } from '@jordond/kit'
 import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
@@ -30,6 +31,7 @@ interface Recipes {
 const MASTERS = 'brand/app-icons'
 const XCASSETS = 'mobile/ios/src/Assets.xcassets'
 const RES = 'mobile/android/res'
+const SITE = 'site/public'
 
 const CANVAS = 1024
 /** The cassette is 710 px wide on the iOS canvas, set left of centre by half its shadow. */
@@ -43,6 +45,9 @@ const DENSITIES = { mdpi: 108, hdpi: 162, xhdpi: 216, xxhdpi: 324, xxxhdpi: 432 
 const DEFAULT_ID = 'rental'
 /** The mark is the default icon's cassette alone, in a square that holds its shadow. */
 const MARK_VIEWBOX = '-7.75 -91.75 400 400'
+/** The small cut has no shadow, so its square is the cassette's width plus the outline. */
+const SMALL_VIEWBOX = '-11 -95 396 396'
+const ICO_SIZES = [16, 32, 48] as const
 
 const TOOLS = ['rsvg-convert', 'magick', 'cwebp'] as const
 // Without these every run stamps a new date into the PNG, and a run that changes nothing dirties git.
@@ -97,6 +102,7 @@ const svg = (body: string, viewBox = `0 0 ${CANVAS} ${CANVAS}`): string =>
 interface Masters {
   colour: { defs: string; art: string }
   mono: { defs: string; art: string }
+  small: { defs: string; art: string }
 }
 
 function colourSvg(masters: Masters, colours: Record<string, string>, place: string, ground?: Ground): string {
@@ -177,6 +183,7 @@ async function generate(root: string, dryRun: boolean): Promise<{ files: string[
   const masters: Masters = {
     colour: parts(await master('cassette.svg')),
     mono: parts(await master('cassette-mono.svg')),
+    small: parts(await master('cassette-small.svg')),
   }
   const colours = (variant: Variant): Record<string, string> => ({ ...recipes.defaults, ...variant.colours })
 
@@ -198,10 +205,15 @@ async function generate(root: string, dryRun: boolean): Promise<{ files: string[
     await run(['rsvg-convert', '-w', String(px), '-h', String(px), `${base}.svg`, '-o', `${base}.png`])
     return `${base}.png`
   }
-  const opaquePng = async (source: string, rel: string): Promise<void> =>
-    run(['magick', await raster(source, CANVAS), '-alpha', 'off', ...PNG_STABLE, `PNG24:${await at(rel)}`])
-  const alphaPng = async (source: string, rel: string): Promise<void> =>
-    run(['magick', await raster(source, CANVAS), ...PNG_STABLE, `PNG32:${await at(rel)}`])
+  const opaquePng = async (source: string, rel: string, px: number = CANVAS): Promise<void> =>
+    run(['magick', await raster(source, px), '-alpha', 'off', ...PNG_STABLE, `PNG24:${await at(rel)}`])
+  const alphaPng = async (source: string, rel: string, px: number = CANVAS): Promise<void> =>
+    run(['magick', await raster(source, px), ...PNG_STABLE, `PNG32:${await at(rel)}`])
+  const ico = async (source: string, rel: string): Promise<void> => {
+    const sizes: string[] = []
+    for (const px of ICO_SIZES) sizes.push(await raster(source, px))
+    await run(['magick', ...sizes, '-strip', await at(rel)])
+  }
   const webp = async (source: string, px: number, rel: string): Promise<void> =>
     run(['cwebp', '-quiet', '-lossless', '-z', '9', await raster(source, px), '-o', await at(rel)])
 
@@ -233,7 +245,21 @@ async function generate(root: string, dryRun: boolean): Promise<{ files: string[
 
     const standard = recipes.icons.find((recipe) => recipe.id === DEFAULT_ID)
     if (standard === undefined) throw new Error(`no ${DEFAULT_ID} recipe`)
-    await put('brand/mark.svg', svg(style(colours(standard.light)) + masters.colour.defs + masters.colour.art, MARK_VIEWBOX))
+    const mark = svg(style(colours(standard.light)) + masters.colour.defs + masters.colour.art, MARK_VIEWBOX)
+    await put('brand/mark.svg', mark)
+
+    // The site's icons. A browser tab gets the small cut, which still reads at 16 px. A home screen
+    // gets the app's own icon, because iOS fills a transparent touch icon with black and a maskable
+    // icon must be full bleed.
+    const small = svg(style(colours(standard.light)) + masters.small.defs + masters.small.art, SMALL_VIEWBOX)
+    const appIcon = colourSvg(masters, colours(standard.light), FULL, standard.light.ground)
+    await put(`${SITE}/favicon.svg`, small)
+    await ico(small, `${SITE}/favicon.ico`)
+    await alphaPng(mark, `${SITE}/icon-192.png`, 192)
+    await alphaPng(mark, `${SITE}/icon-512.png`, 512)
+    await opaquePng(appIcon, `${SITE}/apple-touch-icon.png`, 180)
+    await opaquePng(appIcon, `${SITE}/icon-192-maskable.png`, 192)
+    await opaquePng(appIcon, `${SITE}/icon-512-maskable.png`, 512)
 
     const files = [...new Set(staged)].sort()
     if (!dryRun) {
@@ -250,7 +276,7 @@ async function generate(root: string, dryRun: boolean): Promise<{ files: string[
 }
 
 export default defineCommand({
-  description: 'Write every app icon file from the masters and recipes in brand/app-icons',
+  description: "Write every app icon file and the site's icons from the masters and recipes in brand/app-icons",
   group: 'Develop',
   examples: 'kit icons\nkit icons --dry-run   # render everything, write nothing',
   async run(ctx) {

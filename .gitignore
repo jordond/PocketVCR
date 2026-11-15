@@ -7,6 +7,10 @@
 **/xcshareddata/WorkspaceSettings.xcsettings
 xcuserdata
 node_modules/
+site/dist/
+site/.astro/
+site/.wrangler/
+site/comment.md
 .env
 mobile/maestro/output/
 mobile/maestro/screenshots/

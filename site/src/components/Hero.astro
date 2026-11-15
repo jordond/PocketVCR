@@ -1,0 +1,67 @@
+---
+import { site } from '../site'
+import StoreButton from './StoreButton.astro'
+---
+
+<div class="hero">
+  <h1>Your videos, <span>on tape.</span></h1>
+  <p>{site.description}</p>
+  <div class="stores">
+    <StoreButton href={site.appStoreUrl} store="apple">App Store</StoreButton>
+    <StoreButton href={site.playStoreUrl} store="google">Google Play</StoreButton>
+  </div>
+</div>
+
+<style>
+  .hero {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  h1 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    /* 38px on a 390px screen, 64px at 1440px. */
+    font-size: clamp(38px, 28.34px + 2.476vw, 64px);
+    line-height: 1.04;
+    overflow-wrap: break-word;
+  }
+
+  h1 span {
+    color: var(--magenta);
+    /* The magenta phrase breaks as one piece on a narrow screen. */
+    white-space: nowrap;
+  }
+
+  p {
+    max-width: 480px;
+    /* 17px on a 390px screen, 20px at 1440px. */
+    font-size: clamp(17px, 15.89px + 0.286vw, 20px);
+    line-height: 1.4;
+  }
+
+  .stores {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    /* Room for the buttons' offset shadow. */
+    padding: 4px 4px 0 0;
+  }
+
+  @media (min-width: 720px) {
+    .hero {
+      flex: 1.15 1 460px;
+      align-items: flex-start;
+      gap: 24px;
+    }
+
+    .stores {
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding: 8px 0 0;
+    }
+  }
+</style>

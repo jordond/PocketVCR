@@ -1,0 +1,55 @@
+---
+import mark from '../assets/mark-cassette.svg'
+import { site } from '../site'
+---
+
+<div class="bar">
+  <a class="brand" href="/">
+    <img src={mark.src} alt="" width="64" height="37" />
+    <span>{site.name}</span>
+  </a>
+</div>
+
+<style>
+  .bar {
+    max-width: var(--page-max);
+    margin: 0 auto;
+    padding: 12px var(--page-pad) 0;
+    display: flex;
+    align-items: center;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    color: var(--ink);
+    text-decoration: none;
+    font-family: var(--font-display);
+    font-size: 18px;
+    line-height: 20px;
+  }
+
+  .brand img {
+    width: 52px;
+    height: 30px;
+  }
+
+  @media (min-width: 720px) {
+    .bar {
+      padding-top: 24px;
+    }
+
+    .brand {
+      gap: 12px;
+      font-size: 22px;
+      line-height: 24px;
+    }
+
+    .brand img {
+      width: 64px;
+      height: 37px;
+    }
+  }
+</style>

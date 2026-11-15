@@ -1,0 +1,93 @@
+---
+import { Font } from 'astro:assets'
+import { SEO } from 'astro-seo'
+import Footer from '../components/Footer.astro'
+import SiteHeader from '../components/SiteHeader.astro'
+import Stripes from '../components/Stripes.astro'
+import { site } from '../site'
+import '../styles/global.css'
+
+interface Props {
+  title?: string
+  description?: string
+  noindex?: boolean
+}
+
+const { title = site.title, description = site.description, noindex = false } = Astro.props
+
+// `build.format: 'file'` puts the file name in the path (`/index.html`); the served URL has none.
+const canonical = new URL(Astro.url.pathname.replace(/(index)?\.html$/, ''), site.url).href
+const ogImage = new URL(site.ogImage, site.url).href
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content={site.themeColor} />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+
+    <!-- The headline is the largest paint, so only its face is preloaded. -->
+    <Font cssVariable="--font-display" preload />
+    <Font cssVariable="--font-body" />
+    <Font cssVariable="--font-mono" />
+
+    <SEO
+      title={title}
+      description={description}
+      canonical={canonical}
+      noindex={noindex}
+      nofollow={noindex}
+      openGraph={{
+        basic: { title, type: 'website', image: ogImage, url: canonical },
+        optional: { description, siteName: site.name, locale: site.locale },
+        image: { alt: site.ogImageAlt, width: 1200, height: 630 },
+      }}
+      twitter={{ card: 'summary_large_image', title, description, image: ogImage, imageAlt: site.ogImageAlt }}
+    />
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip-link" href="#top">Skip to content</a>
+    <Stripes height={[12, 14]} />
+    <header>
+      <SiteHeader />
+      <main id="top">
+        <slot />
+      </main>
+    </header>
+    <Stripes height={[16, 24]} bordered />
+    <Footer />
+  </body>
+</html>
+
+<style>
+  /* Clips the rotated stripe band, so the page never scrolls sideways. */
+  header {
+    overflow: hidden;
+  }
+
+  main {
+    max-width: var(--page-max);
+    margin: 0 auto;
+    padding: 32px var(--page-pad) 56px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  @media (min-width: 720px) {
+    main {
+      padding-block: 64px 104px;
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 72px;
+    }
+  }
+</style>

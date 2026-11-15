@@ -1,0 +1,176 @@
+---
+import Legal from '../components/Legal.astro'
+import { site } from '../site'
+
+const contact = `mailto:${site.contactEmail}`
+---
+
+<Legal
+  href={site.termsUrl}
+  description="The terms for using PocketVCR: the licence, one-time purchases and refunds, your videos, and what we are responsible for."
+>
+  <ul slot="short">
+    <li>The app is free to use. Extras are one-time purchases. There are no subscriptions.</li>
+    <li>Your videos are yours, and so is what you do with them.</li>
+    <li>We work to keep the app running well, and it comes without a guarantee.</li>
+  </ul>
+
+  <h2>The agreement</h2>
+  <p>
+    These terms are an agreement between you and {site.name}, a sole proprietorship in Ontario, Canada ("we", "us").
+    They cover the {site.name} app and this website. By installing or using the app you accept them. If you do not
+    accept them, do not use the app.
+  </p>
+  <p>
+    You must be at least 13 to use the app. If you are under the age of majority where you live, you need a parent's
+    or guardian's permission, and theirs for any purchase.
+  </p>
+
+  <h2>Your licence</h2>
+  <p>
+    We give you a personal, non-exclusive, non-transferable licence, which we can withdraw if you break these terms,
+    to install and use the app on devices you own or control, for your own non-commercial use. The app is licensed to
+    you, not sold.
+  </p>
+  <p>
+    The store you got the app from has rules of its own, which also apply: Apple's{' '}
+    <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">Licensed Application End User License Agreement</a>{' '}
+    for a copy from the App Store, and the{' '}
+    <a href="https://play.google.com/about/play-terms/">Google Play Terms of Service</a> for a copy from Google Play.
+  </p>
+
+  <h2>Your videos</h2>
+  <p>
+    Your videos, tapes and copies belong to you. They stay on your device and we claim no rights in them. The{' '}
+    <a href={site.privacyUrl}>privacy policy</a> says what does leave your device.
+  </p>
+  <p>
+    You are responsible for what you put on a tape and for what you share. Use only videos you have the right to use,
+    and follow the rules of wherever you post a copy.
+  </p>
+  <p>
+    The app does not back anything up. Your original videos stay in your photo library, and tapes and labels are lost
+    if the app is removed.
+  </p>
+
+  <h2>Purchases</h2>
+  <ul>
+    <li>
+      The app is free to install. Some features and extras are unlocked by a one-time purchase. Nothing renews and
+      nothing is billed again.
+    </li>
+    <li>
+      A tip is a thank-you. It unlocks no feature.
+    </li>
+    <li>
+      Prices are shown in the app before you buy and may include tax. We can change prices and what is on sale. A
+      change does not affect what you have already bought.
+    </li>
+    <li>
+      Apple or Google takes the payment, under their terms. A purchase belongs to the store account that made it. Use
+      Restore purchases in the app to get it back on a new device or after reinstalling.
+    </li>
+  </ul>
+
+  <h2>Refunds</h2>
+  <p>
+    Refunds are decided by the store that took the payment, under its own policy. We cannot issue one ourselves.
+  </p>
+  <ul>
+    <li>App Store: <a href="https://reportaproblem.apple.com/">reportaproblem.apple.com</a></li>
+    <li>
+      Google Play:{' '}
+      <a href="https://support.google.com/googleplay/answer/2479637">request a refund from Google Play</a>
+    </li>
+  </ul>
+  <p>If a purchase did not unlock what it should have, email <a href={contact}>{site.contactEmail}</a> and we will put it right.</p>
+
+  <h2>What you may not do</h2>
+  <ul>
+    <li>Copy, sell, rent or sublicense the app.</li>
+    <li>Take it apart, reverse engineer it or change it, except where the law says you may.</li>
+    <li>Get around a purchase, or unlock paid features without paying.</li>
+    <li>Use it to break the law or anyone else's rights.</li>
+    <li>Remove the {site.name} name or mark from the app, or pass the app off as your own.</li>
+  </ul>
+
+  <h2>What is ours</h2>
+  <p>
+    The app, its design, its artwork and sounds, and the {site.name} name and logo belong to us or to those who
+    license them to us. These terms give you no right to them beyond the licence above. The open source software the
+    app uses is listed, with its licences, in the app's Settings.
+  </p>
+
+  <h2>Changes to the app</h2>
+  <p>
+    We may add, change or remove features, and we may stop offering the app. We will not take away something you paid
+    for while the app is still offered, unless the law or a store's rules require it.
+  </p>
+
+  <h2>No warranty</h2>
+  <p>
+    To the extent the law allows, the app is provided as it is and as available, with no warranty of any kind,
+    express or implied. We do not promise that it will be free of faults, that it will work on every device, or that
+    a copy it makes will be accepted everywhere you want to post it.
+  </p>
+
+  <h2>Limit of liability</h2>
+  <p>
+    To the extent the law allows, we are not liable for indirect, incidental or consequential loss, or for lost data,
+    lost videos or lost profit, that comes from using the app or being unable to use it. Our total liability to you is
+    limited to the larger of what you paid us for the app in the 12 months before the claim and 20 Canadian dollars.
+  </p>
+  <div class="callout">
+    <p>
+      Nothing in these terms takes away a right the law gives you as a consumer that cannot be waived by agreement,
+      including under Ontario's Consumer Protection Act and Quebec's Consumer Protection Act. Where such a law applies,
+      the two sections above apply only as far as it allows.
+    </p>
+  </div>
+
+  <h2>If you got the app from the App Store</h2>
+  <ul>
+    <li>These terms are between you and us, not Apple. We, not Apple, are responsible for the app and its content.</li>
+    <li>Apple has no obligation to provide maintenance or support for the app.</li>
+    <li>
+      If the app fails to meet a warranty that applies, you may tell Apple, and Apple will refund what you paid for
+      the app. Apple has no other warranty obligation for it.
+    </li>
+    <li>
+      We, not Apple, are responsible for claims about the app, including product liability, legal compliance, consumer
+      protection and privacy claims, and claims that it infringes someone's intellectual property.
+    </li>
+    <li>
+      You confirm that you are not in a country under a United States government embargo and are not on a United
+      States government list of prohibited or restricted parties.
+    </li>
+    <li>
+      Apple and its subsidiaries are third-party beneficiaries of these terms and may enforce them against you.
+    </li>
+  </ul>
+
+  <h2>Ending the agreement</h2>
+  <p>
+    You can end this agreement at any time by removing the app. Your licence ends if you break these terms. The
+    sections on what is ours, warranty, liability and governing law continue after it ends.
+  </p>
+
+  <h2>Governing law</h2>
+  <p>
+    These terms are governed by the laws of Ontario and the laws of Canada that apply there, and disputes go to the
+    courts of Ontario. If you are a consumer, this does not take away the protection of the mandatory laws of the place
+    you live, or your right to bring a claim in its courts where those laws give you one.
+  </p>
+
+  <h2>Changes to these terms</h2>
+  <p>
+    When these terms change, the new version is published here with a new date at the top. If a change matters to
+    what you have bought or what you may do, the app will tell you. Using the app after a change means you accept it.
+  </p>
+
+  <h2>Contact</h2>
+  <p>
+    Questions about these terms and requests for support: <a href={contact}>{site.contactEmail}</a>. We give the legal
+    name and mailing address of the business on request.
+  </p>
+</Legal>

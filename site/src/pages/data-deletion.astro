@@ -1,0 +1,76 @@
+---
+import Legal from '../components/Legal.astro'
+import { site } from '../site'
+
+const request = `mailto:${site.privacyEmail}?subject=${encodeURIComponent(`Delete my ${site.name} data`)}`
+---
+
+<Legal
+  href={site.deletionUrl}
+  description="How to delete your PocketVCR data: what to remove on your phone, and how to ask us to delete purchase records and crash reports."
+>
+  <ul slot="short">
+    <li>Almost everything is on your phone. Remove the app and it is gone.</li>
+    <li>For purchase records and crash reports, email us your Support ID.</li>
+    <li>We delete them within 30 days and tell you when it is done.</li>
+  </ul>
+
+  <h2>What is on your phone</h2>
+  <p>
+    {site.name} has no accounts and no server of ours. Your tapes, labels and settings exist only on your device, so
+    you delete them yourself:
+  </p>
+  <ul>
+    <li><strong>One tape:</strong> remove it from the shelf. The original video stays in your photo library.</li>
+    <li><strong>Everything:</strong> remove the app. All that it stored goes with it.</li>
+    <li>
+      <strong>Copies you made:</strong> these are ordinary videos in your photo library. Delete them there, and
+      wherever you shared them.
+    </li>
+  </ul>
+
+  <h2>What is kept elsewhere</h2>
+  <p>Two kinds of record are held outside your phone, both under a random ID and not under your name:</p>
+  <ul>
+    <li><strong>Purchase records</strong>, held by RevenueCat, if you bought something or restored a purchase.</li>
+    <li>
+      <strong>Crash reports and logs</strong>, held by Sentry, if the app failed while Crash reports was on. These are
+      deleted after 30 days whether you ask or not.
+    </li>
+  </ul>
+  <p>The <a href={site.privacyUrl}>privacy policy</a> lists exactly what each one holds.</p>
+
+  <h2>Ask us to delete it</h2>
+  <ol>
+    <li>Open {site.name} and go to Settings.</li>
+    <li>Find your Support ID and copy it.</li>
+    <li>
+      Email it to <a href={request}>{site.privacyEmail}</a> and say you want your data deleted.
+    </li>
+  </ol>
+  <div class="callout">
+    <p>
+      <a href={request}>{site.privacyEmail}</a>
+    </p>
+    <p>
+      Include your Support ID. Without it we cannot tell your records from anyone else's, because we do not have your
+      name or email address on file.
+    </p>
+  </div>
+  <p>
+    You do not need the app installed to ask. If you removed it before copying the ID, tell us and we will explain
+    what can still be done.
+  </p>
+
+  <h2>What happens next</h2>
+  <ul>
+    <li>We delete the purchase record and any crash reports under your Support ID within 30 days.</li>
+    <li>We reply to your email to confirm it is done.</li>
+    <li>We keep your email only for as long as it takes to deal with the request and to show that we did.</li>
+  </ul>
+
+  <h2>Contact</h2>
+  <p>
+    Questions about your data: <a href={`mailto:${site.privacyEmail}`}>{site.privacyEmail}</a>.
+  </p>
+</Legal>

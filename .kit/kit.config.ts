@@ -10,6 +10,15 @@ export default defineConfig({
   },
   targets: {
     app: { kind: 'kotlin', dir: '.', dev: './kotlin run -m desktop' },
+    site: {
+      kind: 'astro',
+      dir: 'site',
+      paths: ['brand/app-icons', 'brand/og.html'],
+      // The kind's default lint is `astro check` alone; the script runs it and then `vp lint`.
+      lint: 'bun run lint',
+      format: 'bun run format',
+      test: 'bun run test',
+    },
   },
   release: {
     fastlaneDir: 'mobile',
@@ -58,5 +67,7 @@ export default defineConfig({
       { family: 'Rubik', file: 'mobile/core/composeResources/font/rubik.ttf', weight: '300 900' },
     ],
     brand: { mark: 'brand/mark.svg', wordmark: 'PocketVCR', color: '#1B1B3A', font: 'Bungee' },
+    // The site's Open Graph image at twice its size. `kit og` renders it and scales it down.
+    pages: [{ name: 'og', file: 'brand/og.html', width: 2400, height: 1260, scale: 2, background: '#ffd400' }],
   },
 })

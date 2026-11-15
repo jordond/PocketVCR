@@ -1,0 +1,304 @@
+---
+import { Picture } from 'astro:assets'
+import cassette from '../assets/cassette-hw.svg'
+import tape from '../assets/tape-lake.jpg'
+import Sticker from './Sticker.astro'
+import Stripes from './Stripes.astro'
+---
+
+<div class="stage">
+  <div class="set">
+    <div class="band"><Stripes height={[30, 40]} bordered /></div>
+    <svg class="antenna" aria-hidden="true" viewBox="0 0 160 60">
+      <path d="M80 58 L22 6 M80 58 L132 4" fill="none" stroke="#1b1b3a" stroke-width="4" stroke-linecap="round"></path>
+      <circle cx="22" cy="6" r="5" fill="#1b1b3a"></circle>
+      <circle cx="132" cy="4" r="5" fill="#1b1b3a"></circle>
+      <path d="M60 60 a20 14 0 0 1 40 0 z" fill="#1b1b3a"></path>
+    </svg>
+    <div class="body">
+      <div class="screen">
+        <Picture
+          src={tape}
+          formats={['avif', 'webp']}
+          width={480}
+          height={360}
+          loading="eager"
+          fetchpriority="high"
+          decoding="async"
+          alt="A lake below a wooded hill, playing with the look of a VHS recording"
+        />
+        <span class="osd play">PLAY</span>
+        <span class="osd counter">SP 0:01:24</span>
+      </div>
+      <div class="deck" aria-hidden="true">
+        <div class="vents"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="knob up"><i></i></div>
+        <div class="knob side"><i></i></div>
+        <div class="led"></div>
+      </div>
+    </div>
+    <img
+      class="cassette"
+      src={cassette.src}
+      width="404"
+      height="236"
+      alt="A VHS cassette with a handwritten label"
+    />
+    <Sticker />
+  </div>
+</div>
+
+<style>
+  .stage {
+    min-width: 0;
+    margin-top: 24px;
+    display: flex;
+    justify-content: center;
+  }
+
+  .set {
+    position: relative;
+    width: 100%;
+    max-width: 520px;
+    /* Room for the body's offset shadow. */
+    padding: 8px 8px 0 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* The header's `overflow: hidden` clips what runs past the page. */
+  .band {
+    position: absolute;
+    top: 54%;
+    left: -30%;
+    width: 160%;
+    transform: translateY(-50%) rotate(-10deg);
+  }
+
+  .antenna {
+    position: relative;
+    width: 128px;
+    height: 48px;
+    margin-bottom: -4px;
+  }
+
+  .body {
+    position: relative;
+    width: 100%;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    background: var(--cream);
+    border: 4px solid var(--ink);
+    border-radius: 26px;
+    box-shadow: 8px 8px 0 var(--ink);
+  }
+
+  .screen {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    background: var(--screen);
+    border: 4px solid var(--ink);
+    border-radius: 22px;
+  }
+
+  .screen :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .osd {
+    position: absolute;
+    color: #ffffff;
+    font-family: var(--font-mono);
+    font-weight: 400;
+    font-size: 20px;
+    line-height: 22px;
+    text-shadow: 2px 2px 0 #000000;
+  }
+
+  .play {
+    top: 12px;
+    left: 16px;
+  }
+
+  .counter {
+    bottom: 12px;
+    right: 16px;
+  }
+
+  /* One deck: a row under the screen here, a column beside it on a wide page. */
+  .deck {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 6px 2px;
+  }
+
+  .deck i {
+    display: block;
+    background: var(--ink);
+  }
+
+  .vents {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .vents i {
+    height: 4px;
+    border-radius: 2px;
+  }
+
+  .vents i:nth-child(n + 5) {
+    display: none;
+  }
+
+  .led {
+    order: 1;
+    width: 12px;
+    height: 12px;
+    background: var(--magenta);
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+  }
+
+  .knob {
+    order: 2;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    background: #ffffff;
+    border: 3px solid var(--ink);
+    border-radius: 50%;
+  }
+
+  .up {
+    justify-content: center;
+  }
+
+  .up i {
+    width: 4px;
+    height: 11px;
+  }
+
+  .side {
+    align-items: center;
+  }
+
+  .side i {
+    width: 11px;
+    height: 4px;
+  }
+
+  .cassette {
+    position: relative;
+    align-self: flex-start;
+    width: 210px;
+    max-width: 70%;
+    height: auto;
+    margin-top: -18px;
+    margin-left: -6px;
+  }
+
+  @media (min-width: 720px) {
+    .stage {
+      flex: 1 1 420px;
+      margin-top: 0;
+    }
+
+    .set {
+      padding: 0;
+    }
+
+    .band {
+      top: 60%;
+      left: 30%;
+      width: 300%;
+      transform-origin: 0 50%;
+    }
+
+    .antenna {
+      width: 160px;
+      height: 60px;
+    }
+
+    .body {
+      flex-direction: row;
+      gap: 20px;
+      padding: 20px;
+    }
+
+    .screen {
+      flex: 1 1 0;
+      width: auto;
+      min-width: 0;
+    }
+
+    .osd {
+      font-size: 24px;
+      line-height: 26px;
+    }
+
+    .play {
+      top: 14px;
+      left: 18px;
+    }
+
+    .counter {
+      bottom: 14px;
+      right: 18px;
+    }
+
+    .deck {
+      flex: none;
+      width: 72px;
+      flex-direction: column;
+      gap: 18px;
+      padding: 8px 0 0;
+    }
+
+    .vents {
+      flex: none;
+      width: 100%;
+      gap: 6px;
+    }
+
+    .vents i:nth-child(n + 5) {
+      display: block;
+    }
+
+    .led {
+      order: 3;
+      width: 14px;
+      height: 14px;
+    }
+
+    .knob {
+      width: 44px;
+      height: 44px;
+    }
+
+    .up i {
+      height: 14px;
+    }
+
+    .side i {
+      width: 14px;
+    }
+
+    .cassette {
+      width: 300px;
+      margin-top: -56px;
+      margin-left: -36px;
+    }
+  }
+</style>

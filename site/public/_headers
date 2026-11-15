@@ -1,0 +1,17 @@
+# Cloudflare Workers Static Assets honours this file; a static build has no server to set headers
+# from. 'unsafe-inline' covers the styles Astro inlines. The page ships no script, so script-src
+# stays strict.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+  X-Frame-Options: DENY
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'self'; form-action 'none'; frame-ancestors 'none'
+
+# A pull request's preview is the same page on another host. It stays out of search results.
+https://*.workers.dev/*
+  X-Robots-Tag: noindex
+
+# Astro names these files by content hash.
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable

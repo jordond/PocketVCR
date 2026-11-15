@@ -1,0 +1,77 @@
+:root {
+  --ink: #1b1b3a;
+  --magenta: #d6006f;
+  --magenta-deep: #b3005c;
+  --pink: #ff5fa8;
+  --yellow: #ffd400;
+  --cream: #f6efdc;
+  --teal: #007f86;
+  --screen: #1414b8;
+  --footer-text: #b9b6cf;
+
+  /* 20px on a 390px screen, 40px at 1440px. */
+  --page-pad: clamp(20px, 12.57px + 1.905vw, 40px);
+  --page-max: 1200px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--yellow);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+h1,
+p {
+  margin: 0;
+}
+
+img,
+picture,
+svg {
+  display: block;
+}
+
+a {
+  color: var(--ink);
+}
+
+a:hover {
+  color: var(--magenta-deep);
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.skip-link {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 10;
+  padding: 12px 16px;
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  font-weight: 700;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus-visible {
+  transform: none;
+}

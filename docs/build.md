@@ -333,8 +333,9 @@ functions and its property-naming and filename rules off.
 ktlint is pinned in `mise.toml`. Install it with `mise install`, or `brew install ktlint` for the
 same version. `lefthook.yml` runs `kit lint --staged --fix` before each commit, on the staged Kotlin
 files only: install lefthook (`brew install lefthook`) and run `lefthook install` once per clone.
-`kit doctor` reports a missing ktlint, mise or hook. The `ci` workflow runs `kit lint`, then the JVM
+`kit doctor` reports a missing ktlint, mise or hook. The `ci` workflow runs `kit lint app`, then the JVM
 and Android tests and a JVM, Android and Wasm build, on Linux. iOS is only compiled by `distribute`.
+The site is a second kit target with its own checks and its own CI job: see [The site](#the-site).
 `kit lint` checks the syntax of the Maestro flows only where Maestro is installed, and CI does not
 install it, so the flows are syntax-checked locally only.
 
@@ -446,6 +447,89 @@ There is no QA job in CI. The flows are run by hand.
 
 **Tools.** `kit doctor` checks Maestro, a Java runtime for it and Chrome. `mobile/fixtures/prepare.ts`
 needs bun, and `mobile/fixtures/build.ts` needs `ffprobe`.
+
+## The site
+
+`site/` is the site for pocketvcr.com: a static landing page and three legal pages
+, built with
+[Astro](https://astro.build) and served by Cloudflare Workers Static Assets. It is the kit target
+`site`. `mobile/web` is the app compiled to Wasm and is not part of it.
+
+`site/` is a bun package of its own, with its own `bun.lock`, as `.kit/` is. Run
+`bun install --cwd site` once.
+
+| Task | Command |
+|---|---|
+| Serve it locally | `kit dev site` |
+| Type check the `.astro` files and lint the rest | `kit check site` |
+| Format | `kit format site` |
+| Build it, then test what was built | `kit test site` |
+| Deploy | `kit deploy site` (`--dry-run` prints the command) |
+| Favicons | `kit icons` |
+| Link preview image | `kit og` |
+| Screenshots, as the pull request preview takes them | `bun run screenshots` in `site/`, after a build |
+
+- Two tools share the files by type. Astro builds the site and `astro check` type checks the
+  `.astro` files. Vite+ (`vp`) lints, formats and tests the `.ts`, `.mjs`, `.css` and `.json`
+  files, with the settings in `site/vite.config.ts`; oxlint and oxfmt cannot parse `.astro`.
+  Astro builds with its own copy of Vite and does not read that file.
+- `site/src/site.ts` holds the name, the URL, the title, the description, the store links, the
+  two email addresses and the list of legal pages with the date they were last updated. The pages,
+  their metadata, the JSON-LD, the footer and `llms.txt` all read it. The store buttons point at
+  `#` until those URLs exist: going live is a change to that file.
+- The legal pages are `privacy.astro`, `terms.astro` and `data-deletion.astro`, each wrapped in
+  `components/Legal.astro`, which draws the title, the date, the short version and the numbered
+  sections. Change `legal.updated` in `site.ts` whenever their text changes.
+- The page ships no JavaScript and loads nothing from another host. The fonts are downloaded from
+  Fontsource when the site is built and are served from the site. `site/public/_headers` sets the
+  security headers, with a Content-Security-Policy that allows the site itself and nothing else.
+- `site/test/build.test.ts` reads `site/dist` after a build: one `<h1>`, the canonical URL, the
+  Open Graph image, JSON-LD that parses, no script, a sitemap with the home page and the legal pages, each legal
+  page's heading, date and links, `robots.txt`,
+  `llms.txt`, and every icon the page and the manifest name.
+- `kit icons` writes the files in `site/public` that are icons (`brand/README.md`). `kit og`
+  renders `brand/og.html` to `site/public/og.png` with headless Chrome, through the `og` page in
+  `shots.pages`, and needs Chrome and `magick`. Both outputs are committed, so a build needs
+  neither tool. A second run of either leaves no diff.
+- The `site` job in `ci.yml` installs the site's packages and runs `kit check site` and
+  `kit test site`. CI never deploys to pocketvcr.com.
+
+### Previews on pull requests
+
+`.github/workflows/site-preview.yml` runs on a pull request that changes a file under `site/`, and
+on no other. It builds the site, takes a desktop and a phone screenshot of the home page, the
+404 page and the legal pages with Playwright (`site/scripts/preview.ts`), uploads the build as a Worker version with
+the preview alias `pr-<number>`, and keeps one comment on the pull request up to date with the
+preview's URL and the screenshots. The screenshots are written into `dist/__screenshots__/`
+before the upload, so the preview serves them and the comment links to them. They are a picture
+to look at: nothing compares them with a baseline.
+
+A preview takes no traffic from pocketvcr.com. `wrangler versions upload` adds a version and only
+`wrangler deploy` changes what the domain serves. `site/public/_headers` marks every `workers.dev`
+host `noindex`.
+
+It needs two repository secrets, `CLOUDFLARE_API_TOKEN` (the "Edit Cloudflare Workers" template
+is enough) and `CLOUDFLARE_ACCOUNT_ID`, and a `workers.dev` subdomain on the account. It does not
+need the pocketvcr.com zone. Not confirmed: whether the first upload creates the Worker
+`pocketvcr-site` when it does not exist yet. If the first run fails on that, run
+`kit deploy site` once, which needs the zone, or remove `routes` for that one deploy. A pull
+request from a fork gets no preview, because it has no secrets.
+
+`bun run screenshots` in `site/`, after a build, takes the same screenshots locally
+(`bunx playwright install chromium` once).
+
+### Deploying
+
+`site/wrangler.jsonc` names the Worker `pocketvcr-site` and the custom domains `pocketvcr.com` and
+`www.pocketvcr.com`. Before the first deploy, pocketvcr.com must be a zone on the Cloudflare
+account, and `wrangler login` (or `CLOUDFLARE_API_TOKEN`) must be done; put the `account_id` in
+`wrangler.jsonc` once it is known. Add a redirect rule from `www` to the apex in the dashboard.
+There is no staging environment. kit's `--preview`, `kit open` and `kit logs` are for `worker`
+targets and do not apply.
+
+After a deploy, check: the headers with `curl -I https://pocketvcr.com`; that `/robots.txt`,
+`/sitemap-index.xml`, `/llms.txt`, `/favicon.ico` and `/og.png` return 200; that an unknown path
+returns the 404 page with status 404; and the link preview in iMessage and Slack.
 
 ## If the toolchain blocks the project
 

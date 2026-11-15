@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-11 -95 396 396" width="396" height="396">
+<style>
+.shell{fill:#1d1d21}
+.slot{fill:#060607}
+.pack{fill:#4a342a}
+.hub{fill:#f1efe9}
+.label{fill:#f6efdc}
+.outline-line{stroke:#0c0c22}
+</style>
+<defs>
+<clipPath id="supply"><path d="M40 40 H91 a5 5 0 0 1 5 5 V129 a5 5 0 0 1 -5 5 H40 a28 28 0 0 1 -28 -28 V68 a28 28 0 0 1 28 -28 Z"/></clipPath>
+<clipPath id="take-up"><path d="M283 40 H334 a28 28 0 0 1 28 28 V106 a28 28 0 0 1 -28 28 H283 a5 5 0 0 1 -5 -5 V45 a5 5 0 0 1 5 -5 Z"/></clipPath>
+</defs>
+<g id="cassette">
+<rect class="shell" width="374" height="206" rx="13"/>
+<rect class="label" x="108" y="40" width="158" height="94" rx="3"/>
+<path class="slot" d="M40 40 H91 a5 5 0 0 1 5 5 V129 a5 5 0 0 1 -5 5 H40 a28 28 0 0 1 -28 -28 V68 a28 28 0 0 1 28 -28 Z"/>
+<g clip-path="url(#supply)">
+<circle class="pack" cx="80" cy="87" r="54.2"/>
+<circle class="hub" cx="80" cy="87" r="19"/>
+</g>
+<path class="slot" d="M283 40 H334 a28 28 0 0 1 28 28 V106 a28 28 0 0 1 -28 28 H283 a5 5 0 0 1 -5 -5 V45 a5 5 0 0 1 5 -5 Z"/>
+<g clip-path="url(#take-up)">
+<circle class="pack" cx="294" cy="87" r="46"/>
+<circle class="hub" cx="294" cy="87" r="19"/>
+</g>
+<rect class="outline-line" width="374" height="206" rx="13" fill="none" stroke-width="22"/>
+</g>
+</svg>
