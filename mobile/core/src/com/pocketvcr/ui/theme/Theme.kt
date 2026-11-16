@@ -5,6 +5,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
+import com.pocketvcr.ui.locals.LocalWindowClass
+import com.pocketvcr.ui.locals.WindowClass
 
 object Theme {
   val ground: Ground
@@ -40,12 +42,17 @@ object Theme {
     get() = LocalElevation.current
 }
 
+/**
+ * [window] is the class of the window the content is laid out in. The side margin and the
+ * widest dialog follow it, and a preview passes one to show the layout of a window it is not in.
+ */
 @Composable
 fun Theme(
   ground: Ground = Ground.Paper,
+  window: WindowClass = LocalWindowClass.current,
   shapes: Shapes = DefaultShapes,
-  spacing: Spacing = DefaultSpacing,
-  sizes: Sizes = DefaultSizes,
+  spacing: Spacing = DefaultSpacing.forWindow(window),
+  sizes: Sizes = DefaultSizes.forWindow(window),
   borders: Borders = DefaultBorders,
   elevation: Elevation = DefaultElevation,
   content: @Composable () -> Unit,
@@ -54,6 +61,7 @@ fun Theme(
   val typography = provideTypography()
 
   CompositionLocalProvider(
+    LocalWindowClass provides window,
     LocalGround provides ground,
     LocalColors provides colors,
     LocalTypography provides typography,

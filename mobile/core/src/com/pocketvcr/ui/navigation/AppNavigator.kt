@@ -98,18 +98,34 @@ internal class DefaultAppNavigator(
 
   private var playerOrigin: SleeveOrigin? = null
 
+  /** The window has room for Settings and Licences side by side. */
+  private var twoPane = false
+
+  /**
+   * The host says whether the window has two panes. With two, Settings is never alone: its end
+   * pane shows Licences, which is added to a Settings that is already on top.
+   */
+  fun windowChanged(twoPane: Boolean) {
+    this.twoPane = twoPane
+    if (twoPane && backStack.lastOrNull() == SettingsRoute) backStack.add(LicencesRoute)
+  }
+
   override val taping = TapingSession()
 
   /**
    * Never pops the root: the display throws on an empty back stack. While a tape is being made
-   * nothing goes back, and once it has been made going back skips to it on the shelf.
+   * nothing goes back, and once it has been made going back skips to it on the shelf. Settings and
+   * Licences side by side are one screen, so one step back leaves both.
    */
   override fun back() {
     if (taping.showing) {
       taping.skip()
       return
     }
-    if (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
+    if (backStack.size <= 1) return
+    val both = besideSettings() && backStack.size > 2
+    backStack.removeAt(backStack.lastIndex)
+    if (both) backStack.removeAt(backStack.lastIndex)
   }
 
   /** Only one tape is in the deck at a time, so a player is never opened over a player. From the video grid it takes the grid's place, so that eject returns to the shelf. */
@@ -139,7 +155,15 @@ internal class DefaultAppNavigator(
 
   override fun toKitGallery() = push(KitGalleryRoute)
 
-  override fun toSettings() = push(SettingsRoute)
+  override fun toSettings() {
+    if (backStack.lastOrNull() == SettingsRoute || besideSettings()) return
+    backStack.add(SettingsRoute)
+    if (twoPane) backStack.add(LicencesRoute)
+  }
+
+  /** Licences is on top with Settings under it, which with two panes are side by side. */
+  private fun besideSettings(): Boolean =
+    twoPane && backStack.lastOrNull() == LicencesRoute && backStack.getOrNull(backStack.lastIndex - 1) == SettingsRoute
 
   override fun toIntro() = push(IntroRoute)
 

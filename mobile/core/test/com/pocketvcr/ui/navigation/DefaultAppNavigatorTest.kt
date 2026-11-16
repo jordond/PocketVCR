@@ -121,6 +121,67 @@ class DefaultAppNavigatorTest {
   }
 
   @Test
+  fun toSettings_withTwoPanes_opensLicencesBesideIt() {
+    navigator.windowChanged(twoPane = true)
+
+    navigator.toSettings()
+    navigator.toSettings()
+
+    assertEquals(listOf(ShelfRoute, SettingsRoute, LicencesRoute), backStack.toList())
+  }
+
+  @Test
+  fun back_fromSettingsAndLicencesSideBySide_leavesBoth() {
+    navigator.windowChanged(twoPane = true)
+    navigator.toSettings()
+
+    navigator.back()
+
+    assertEquals(listOf<NavKey>(ShelfRoute), backStack.toList())
+  }
+
+  @Test
+  fun back_fromLicencesWithOnePane_returnsToSettings() {
+    navigator.toSettings()
+    navigator.toLicences()
+
+    navigator.back()
+
+    assertEquals(listOf(ShelfRoute, SettingsRoute), backStack.toList())
+  }
+
+  @Test
+  fun windowChanged_gainsASecondPaneOnSettings_opensLicencesBesideIt() {
+    navigator.toSettings()
+
+    navigator.windowChanged(twoPane = true)
+
+    assertEquals(listOf(ShelfRoute, SettingsRoute, LicencesRoute), backStack.toList())
+  }
+
+  @Test
+  fun windowChanged_losesItsSecondPane_keepsLicencesOverSettings() {
+    navigator.windowChanged(twoPane = true)
+    navigator.toSettings()
+
+    navigator.windowChanged(twoPane = false)
+    navigator.back()
+
+    assertEquals(listOf(ShelfRoute, SettingsRoute), backStack.toList())
+  }
+
+  @Test
+  fun toAppIcon_fromTheTwoPanes_goesOverBothAndComesBackToThem() {
+    navigator.windowChanged(twoPane = true)
+    navigator.toSettings()
+
+    navigator.toAppIcon()
+    navigator.back()
+
+    assertEquals(listOf(ShelfRoute, SettingsRoute, LicencesRoute), backStack.toList())
+  }
+
+  @Test
   fun leaveIntro_introIsRoot_replacesItWithShelf() {
     val introBackStack = NavBackStack<NavKey>(IntroRoute)
 

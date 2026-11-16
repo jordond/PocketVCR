@@ -111,6 +111,14 @@ internal object SpdxLicences {
       lgplSpdx("LGPL-2.1-or-later", "GNU Lesser General Public License 2.1 or later", "lgpl-2.1.txt", "2.1", true),
       lgplSpdx("LGPL-2.1-only", "GNU Lesser General Public License 2.1", "lgpl-2.1.txt", "2.1", false),
       lgplSpdx("LGPL-2.0-or-later", "GNU Library General Public License 2 or later", "lgpl-2.0.txt", "2", true),
+      // Not an open-source licence and not in the SPDX list: the terms Google's Play libraries are distributed under.
+      spdx(
+        "LicenseRef-Android-SDK",
+        "Android Software Development Kit License",
+        "android-sdk.txt",
+        false,
+        """android software development kit licen[sc]e|developer\.android\.com/studio/terms""",
+      ),
     )
 
   fun byId(id: String): Spdx? = all.firstOrNull { it.id == id }

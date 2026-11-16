@@ -6,9 +6,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import com.pocketvcr.ui.theme.Theme
 
-private const val NarrowColumns = 2
-private const val MediumColumns = 3
-private const val WideColumns = 4
+private const val FewestColumns = 2
 
 /**
  * The theme's measures that the shelf lays its sleeves out with, in pixels. The taping overlay
@@ -18,15 +16,10 @@ private const val WideColumns = 4
 internal data class ShelfGrid(
   val side: Float,
   val gap: Float,
-  val threeColumns: Float,
-  val fourColumns: Float,
+  val cellMin: Float,
 ) {
-  fun columns(width: Float): Int =
-    when {
-      width >= fourColumns -> WideColumns
-      width >= threeColumns -> MediumColumns
-      else -> NarrowColumns
-    }
+  /** As many columns as fit in [width] with no cell narrower than [cellMin], and never fewer than two. */
+  fun columns(width: Float): Int = adaptiveColumns(width, side, gap, cellMin, FewestColumns)
 
   /** The width of one cell of a shelf that is [width] wide. */
   fun cellWidth(width: Float): Float {
@@ -35,14 +28,28 @@ internal data class ShelfGrid(
   }
 }
 
+/**
+ * How many columns of at least [cellMin] fit in [width], between margins of [side] and with [gap]
+ * between them, and never fewer than [fewest].
+ */
+internal fun adaptiveColumns(
+  width: Float,
+  side: Float,
+  gap: Float,
+  cellMin: Float,
+  fewest: Int,
+): Int {
+  if (cellMin + gap <= 0f) return fewest
+  return ((width - 2f * side + gap) / (cellMin + gap)).toInt().coerceAtLeast(fewest)
+}
+
 @Composable
 internal fun rememberShelfGrid(): ShelfGrid {
   val density = LocalDensity.current
   val side = Theme.spacing.screenSide
   val gap = Theme.spacing.sleeveGap
-  val threeColumns = Theme.sizes.shelfThreeColumns
-  val fourColumns = Theme.sizes.shelfFourColumns
-  return remember(density, side, gap, threeColumns, fourColumns) {
-    with(density) { ShelfGrid(side.toPx(), gap.toPx(), threeColumns.toPx(), fourColumns.toPx()) }
+  val cellMin = Theme.sizes.shelfCellMin
+  return remember(density, side, gap, cellMin) {
+    with(density) { ShelfGrid(side.toPx(), gap.toPx(), cellMin.toPx()) }
   }
 }

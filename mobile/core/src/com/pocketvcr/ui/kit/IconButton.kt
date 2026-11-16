@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -33,6 +34,7 @@ fun IconButton(
   val interactionSource = remember { MutableInteractionSource() }
   val focused by interactionSource.collectIsFocusedAsState()
   val pressed by interactionSource.collectIsPressedAsState()
+  val hovered by interactionSource.collectIsHoveredAsState()
 
   val colors = Theme.colors
   val shape = Theme.shapes.circle
@@ -54,7 +56,7 @@ fun IconButton(
       modifier =
         Modifier
           .size(Theme.sizes.controlSmall)
-          .background(if (pressed) colors.surface else Color.Transparent, shape)
+          .background(if (pressed || hovered) colors.surface else Color.Transparent, shape)
           .border(Theme.borders.regular, outline, shape),
       contentAlignment = Alignment.Center,
     ) {

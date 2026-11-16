@@ -161,12 +161,18 @@ private fun rememberDeckMetrics(keyed: Boolean): DeckMetrics {
   val fixedHeight = deckFixedHeight(keyed)
   val wellInset = deckWellInset()
   val sideMargin = Theme.spacing.screenSide
-  return remember(density, fixedHeight, wellInset, sideMargin) {
+  val foot = Theme.sizes.deckFoot
+  val wideMin = Theme.sizes.deckWideMin
+  val cassetteMax = Theme.sizes.takeoverCassetteMax
+  return remember(density, keyed, fixedHeight, wellInset, sideMargin, foot, wideMin, cassetteMax) {
     with(density) {
       DeckMetrics(
         fixedHeight = fixedHeight.toPx(),
         wellInset = wellInset.toPx(),
         defaultSideMargin = sideMargin.toPx(),
+        foot = foot.toPx(),
+        wideMin = if (keyed) wideMin.toPx() else Float.POSITIVE_INFINITY,
+        cassetteMax = cassetteMax.toPx(),
       )
     }
   }

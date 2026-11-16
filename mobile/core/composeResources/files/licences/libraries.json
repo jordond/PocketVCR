@@ -1,6 +1,42 @@
 {
   "libraries": [
     {
+      "id": "fragment",
+      "name": "Android Support Library fragment",
+      "version": "1.1.0",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "id": "loader",
+      "name": "Android Support Library loader",
+      "version": "1.0.0",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "http://developer.android.com/tools/extras/support-library.html",
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "id": "viewpager",
+      "name": "Android Support Library View Pager",
+      "version": "1.0.0",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "http://developer.android.com/tools/extras/support-library.html",
+      "platforms": [
+        "android"
+      ]
+    },
+    {
       "id": "androidx-annotation",
       "name": "AndroidX Annotation",
       "version": "1.11.0",
@@ -83,11 +119,7 @@
       "licence": "Apache-2.0",
       "licenceName": "Apache License 2.0",
       "text": "apache-2.0.txt",
-      "url": "https://developer.android.com/jetpack/androidx",
-      "platforms": [
-        "android",
-        "ios"
-      ]
+      "url": "https://developer.android.com/jetpack/androidx"
     },
     {
       "id": "atomicfu",
@@ -147,7 +179,7 @@
       "licence": "Apache-2.0",
       "licenceName": "Apache License 2.0",
       "text": "apache-2.0.txt",
-      "url": "https://developer.android.com/jetpack/androidx/releases/compose-animation#1.12.1"
+      "url": "https://github.com/JetBrains/compose-multiplatform"
     },
     {
       "id": "compose-unstyled",
@@ -215,6 +247,18 @@
       "url": "https://github.com/jordond/filmstrip"
     },
     {
+      "id": "firebase-encoders",
+      "name": "Firebase Encoders",
+      "version": "18.0.0",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": null,
+      "platforms": [
+        "android"
+      ]
+    },
+    {
       "id": "freetype",
       "name": "FreeType",
       "version": null,
@@ -225,6 +269,54 @@
       "platforms": [
         "desktop",
         "web"
+      ]
+    },
+    {
+      "id": "google-datatransport",
+      "name": "Google DataTransport",
+      "version": "3.1.8",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": null,
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "id": "google-play-billing",
+      "name": "Google Play Billing Library",
+      "version": "9.1.0",
+      "licence": "LicenseRef-Android-SDK",
+      "licenceName": "Android Software Development Kit License",
+      "text": "android-sdk.txt",
+      "url": null,
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "id": "google-play-services",
+      "name": "Google Play services",
+      "version": "19.0.0",
+      "licence": "LicenseRef-Android-SDK",
+      "licenceName": "Android Software Development Kit License",
+      "text": "android-sdk.txt",
+      "url": null,
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "id": "gson",
+      "name": "Gson",
+      "version": "2.10.1",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/google/gson",
+      "platforms": [
+        "android"
       ]
     },
     {
@@ -275,6 +367,18 @@
       "licenceName": "Apache License 2.0",
       "text": "apache-2.0.txt",
       "url": "https://github.com/google/j2objc",
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "id": "javax-inject",
+      "name": "javax.inject",
+      "version": "1",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "http://code.google.com/p/atinject/",
       "platforms": [
         "android"
       ]
@@ -667,6 +771,31 @@
       "url": "https://github.com/drewhamilton/Poko"
     },
     {
+      "id": "revenuecat-purchases-android",
+      "name": "RevenueCat Purchases for Android",
+      "version": "11.0.1",
+      "licence": "MIT",
+      "licenceName": "MIT License",
+      "text": "mit-revenuecat-purchases-android.txt",
+      "url": "https://github.com/RevenueCat/purchases-android",
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "id": "revenuecat-purchases-kmp",
+      "name": "RevenueCat Purchases KMP",
+      "version": "4.1.0",
+      "licence": "MIT",
+      "licenceName": "MIT License",
+      "text": "mit-revenuecat-purchases-kmp.txt",
+      "url": "https://github.com/RevenueCat/purchases-kmp",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    {
       "id": "room",
       "name": "Room",
       "version": "3.0.3",
@@ -768,6 +897,27 @@
       "licenceName": "MIT License",
       "text": "mit-stateholder.txt",
       "url": "https://github.com/jordond/state-holder"
+    },
+    {
+      "id": "tink",
+      "name": "Tink Cryptography API for Android",
+      "version": "1.10.0",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "http://github.com/tink-crypto/tink-java",
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "id": "window-core",
+      "name": "WindowManager Core",
+      "version": "1.5.0",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/JetBrains/compose-jb"
     },
     {
       "id": "wuffs",

@@ -111,7 +111,7 @@ private val NoPull = { 0f }
  *
  * [sticker] is the text of a small sticker on the sleeve's top corner, which pops in when it
  * appears. [onLongClick] and [onMoreClick] both open the tape's actions; the more button shows only
- * when [onMoreClick] is given. [pull] is how far the cassette has been pulled out of the sleeve,
+ * when [onMoreClick] is given, and takes [moreModifier]. [pull] is how far the cassette has been pulled out of the sleeve,
  * from 0 to 1, and is read while drawing.
  *
  * [style] prints the sleeve in a genre's colours, of which [sleeveColor] picks one of four, and
@@ -129,6 +129,7 @@ fun TapeSleeve(
   sticker: String? = null,
   onLongClick: (() -> Unit)? = null,
   onMoreClick: (() -> Unit)? = null,
+  moreModifier: Modifier = Modifier,
   pull: () -> Float = NoPull,
   style: SleeveStyle = SleeveStyle.Plain,
   stickers: List<LabelSticker> = emptyList(),
@@ -152,7 +153,7 @@ fun TapeSleeve(
         available = available,
         focused = focused,
         sticker = sticker,
-        more = if (onMoreClick != null) More.Button(onMoreClick) else More.None,
+        more = if (onMoreClick != null) More.Button(onMoreClick, moreModifier) else More.None,
         style = style,
         stickers = stickers,
         thumbnail = thumbnail,
@@ -287,6 +288,7 @@ private sealed interface More {
 
   data class Button(
     val onClick: () -> Unit,
+    val modifier: Modifier,
   ) : More
 }
 
@@ -396,10 +398,14 @@ private fun SleeveFace(
         }
       }
       OutlineOverlay(shape = shape, color = if (focused) colors.focusRing else colors.outline)
-      if (more !=
-        More.None
-      ) {
-        MoreButton(content = content, body = ink?.body ?: colors.surface, onClick = (more as? More.Button)?.onClick)
+      if (more != More.None) {
+        val button = more as? More.Button
+        MoreButton(
+          content = content,
+          body = ink?.body ?: colors.surface,
+          onClick = button?.onClick,
+          modifier = button?.modifier ?: Modifier,
+        )
       }
       if (sticker != null) {
         Sticker(
@@ -589,6 +595,7 @@ private fun BoxScope.MoreButton(
   content: Color,
   body: Color,
   onClick: (() -> Unit)?,
+  modifier: Modifier = Modifier,
 ) {
   val interactionSource = remember { MutableInteractionSource() }
   val pressed by interactionSource.collectIsPressedAsState()
@@ -596,7 +603,7 @@ private fun BoxScope.MoreButton(
 
   Box(
     modifier =
-      Modifier
+      modifier
         .align(Alignment.BottomEnd)
         .size(Theme.sizes.touchTarget)
         .clip(shape)

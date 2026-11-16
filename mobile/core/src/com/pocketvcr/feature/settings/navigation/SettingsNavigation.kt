@@ -9,6 +9,7 @@ import com.pocketvcr.feature.settings.ui.deck.DeckScreen
 import com.pocketvcr.feature.settings.ui.licences.LicencesScreen
 import com.pocketvcr.ui.navigation.AppNavigator
 import com.pocketvcr.ui.navigation.FeatureNavigation
+import com.pocketvcr.ui.navigation.SplitPaneMetadata
 import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
 import kotlinx.serialization.modules.SerializersModule
@@ -29,10 +30,10 @@ internal class SettingsNavigation : FeatureNavigation {
     }
 
   override fun EntryProviderScope<NavKey>.registerEntries(navigator: AppNavigator) {
-    entry<SettingsRoute> {
+    entry<SettingsRoute>(metadata = SplitPaneMetadata.master()) {
       SettingsScreen()
     }
-    entry<LicencesRoute> {
+    entry<LicencesRoute>(metadata = SplitPaneMetadata.detail(LicencesRoute)) {
       LicencesScreen()
     }
     entry<AppIconRoute> {

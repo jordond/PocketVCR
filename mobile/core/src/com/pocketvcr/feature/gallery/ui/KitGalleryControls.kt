@@ -34,6 +34,7 @@ import com.pocketvcr.resources.gallery_menu_fullscreen
 import com.pocketvcr.resources.gallery_menu_rename
 import com.pocketvcr.resources.gallery_overlay_dialog
 import com.pocketvcr.resources.gallery_overlay_menu
+import com.pocketvcr.resources.gallery_overlay_panel
 import com.pocketvcr.resources.gallery_overlay_sheet
 import com.pocketvcr.resources.gallery_overlay_snackbar
 import com.pocketvcr.resources.gallery_progress_copy
@@ -70,6 +71,7 @@ import com.pocketvcr.resources.sleeve_color_picker
 import com.pocketvcr.resources.sleeve_color_teal
 import com.pocketvcr.resources.sleeve_color_yellow
 import com.pocketvcr.ui.icons.Icons
+import com.pocketvcr.ui.kit.AnchoredPanel
 import com.pocketvcr.ui.kit.Button
 import com.pocketvcr.ui.kit.ButtonSize
 import com.pocketvcr.ui.kit.ButtonVariant
@@ -90,6 +92,8 @@ import com.pocketvcr.ui.kit.Switch
 import com.pocketvcr.ui.kit.Text
 import com.pocketvcr.ui.kit.TextField
 import com.pocketvcr.ui.kit.TextFieldVariant
+import com.pocketvcr.ui.kit.panelAnchor
+import com.pocketvcr.ui.kit.rememberPanelAnchor
 import com.pocketvcr.ui.kit.snackbar.LocalSnackbarProvider
 import com.pocketvcr.ui.theme.SleeveColor
 import com.pocketvcr.ui.theme.Theme
@@ -264,6 +268,8 @@ internal fun ProgressSamples() {
 internal fun OverlaySamples() {
   SampleGroup(Res.string.gallery_section_overlays) {
     var sheetOpen by remember { mutableStateOf(false) }
+    var panelOpen by remember { mutableStateOf(false) }
+    val panelAnchor = rememberPanelAnchor()
     var dialogOpen by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     val snackbar = LocalSnackbarProvider.current
@@ -274,6 +280,13 @@ internal fun OverlaySamples() {
       Button(
         Res.string.gallery_overlay_sheet,
         onClick = { sheetOpen = true },
+        variant = ButtonVariant.Outline,
+        size = ButtonSize.Small,
+      )
+      Button(
+        Res.string.gallery_overlay_panel,
+        onClick = { panelOpen = true },
+        modifier = Modifier.panelAnchor(panelAnchor),
         variant = ButtonVariant.Outline,
         size = ButtonSize.Small,
       )
@@ -326,6 +339,19 @@ internal fun OverlaySamples() {
         Button(
           Res.string.gallery_sheet_done,
           onClick = { sheetOpen = false },
+          modifier = Modifier.padding(bottom = Theme.elevation.sm),
+          fullWidth = true,
+        )
+      }
+    }
+
+    AnchoredPanel(visible = panelOpen, onDismiss = { panelOpen = false }, anchor = panelAnchor.bounds) {
+      Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.md)) {
+        Text(Res.string.gallery_sheet_title, style = Theme.typography.title)
+        Text(Res.string.gallery_sheet_body, style = Theme.typography.bodyLarge)
+        Button(
+          Res.string.gallery_sheet_done,
+          onClick = { panelOpen = false },
           modifier = Modifier.padding(bottom = Theme.elevation.sm),
           fullWidth = true,
         )

@@ -7,11 +7,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
@@ -32,6 +35,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.unit.Dp
 import com.pocketvcr.core.domain.store.PackChoice
 import com.pocketvcr.core.domain.tape.LabelSticker
 import com.pocketvcr.core.domain.tape.Sleeve
@@ -88,6 +92,8 @@ import com.pocketvcr.ui.kit.snackbar.SnackbarHostState
 import com.pocketvcr.ui.kit.snackbar.SnackbarMessage
 import com.pocketvcr.ui.kit.snackbar.SnackbarProvider
 import com.pocketvcr.ui.locals.LocalAppNavigator
+import com.pocketvcr.ui.locals.LocalWindowClass
+import com.pocketvcr.ui.locals.WindowClass
 import com.pocketvcr.ui.theme.Ground
 import com.pocketvcr.ui.theme.Theme
 import com.pocketvcr.ui.theme.color
@@ -161,7 +167,8 @@ internal fun LabelMakerScreen(
 /**
  * The label maker (screens.md section 8): a cassette that shows the label as it will look, the name
  * field, the sleeve colour, saving both and going back to the date. The cassette shrinks to its
- * spine while the keyboard is open.
+ * spine while the keyboard is open. A window with two panes has the cassette in the first and the
+ * form in the second, and a large window with one holds the column to the widest a form is.
  */
 @Composable
 internal fun LabelMakerScreen(
@@ -179,88 +186,165 @@ internal fun LabelMakerScreen(
   modifier: Modifier = Modifier,
 ) {
   val zone = remember { TimeZone.currentSystemDefault() }
+  val window = LocalWindowClass.current
+  val shot = tape?.let { remember(it.shotAt, zone) { it.shotAt.toTapeDate(zone) }.date() }
+  val label = name.trim().ifEmpty { shot.orEmpty() }
+  val form: @Composable () -> Unit = {
+    if (tape != null && shot != null) {
+      LabelForm(tape, name, shot, sleeve, dispatcher)
+      // The plain style alone is no choice, so the row shows once there is another to pick or to buy.
+      if (styles.size > 1) StylePicker(style = style, sleeve = sleeve, styles = styles, dispatcher = dispatcher)
+      if (tray.isNotEmpty()) StickerTray(stickers = stickers, tray = tray, dispatcher = dispatcher)
+    }
+    LabelButtons(canSave, canUseTheDate, dispatcher)
+  }
   Ground(Ground.Night, modifier = modifier.fillMaxSize()) {
-    Column(
-      modifier =
-        Modifier
-          .verticalScroll(rememberScrollState())
-          .safeDrawingPadding()
-          .padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.md),
-      verticalArrangement = Arrangement.spacedBy(Theme.spacing.xl),
-    ) {
-      Row(
-        horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
+    if (window.twoPane) {
+      Column(
+        modifier =
+          Modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
+            .padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.md),
+        verticalArrangement = Arrangement.spacedBy(Theme.spacing.md),
       ) {
-        IconButton(
-          icon = Icons.Back,
-          contentDescription = stringResource(Res.string.action_back),
-          onClick = dispatcher.rememberRelay(LabelMakerAction.Back),
-        )
-        Tag(Res.string.label_tag)
-      }
-      Text(Res.string.label_title, style = Theme.typography.screenTitle)
-      if (tape != null) {
-        val shot = remember(tape.shotAt, zone) { tape.shotAt.toTapeDate(zone) }.date()
-        if (keyboardOpen) {
-          Cassette(
-            label = name.trim().ifEmpty { shot },
-            sleeveColor = sleeve.color,
-            modifier = Modifier.fillMaxWidth(),
-            view = CassetteView.Spine,
-          )
-        } else {
-          Cassette(
-            label = name.trim().ifEmpty { shot },
-            sleeveColor = sleeve.color,
+        LabelHeader(dispatcher)
+        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(Theme.sizes.paneSpacer)) {
+          Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+            // The keyboard covers neither pane's top, so the cassette keeps its face.
+            if (tape != null) {
+              LabelCassette(label, sleeve, spine = false, Modifier.widthIn(max = Theme.sizes.labelCassetteMax))
+            }
+          }
+          Column(
             modifier =
               Modifier
-                .fillMaxWidth()
-                .padding(end = Theme.elevation.lg, bottom = Theme.elevation.lg)
-                .rotate(CassetteTiltDegrees),
-            elevation = Theme.elevation.lg,
-            shadowColor = Theme.colors.primary,
-          )
+                .width(Theme.sizes.paneWidth)
+                .fillMaxHeight()
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(Theme.spacing.xl, Alignment.CenterVertically),
+          ) {
+            Text(Res.string.label_title, style = Theme.typography.screenTitle)
+            form()
+          }
         }
-        NameField(name = name, placeholder = shot, dispatcher = dispatcher)
-        Text(
-          stringResource(Res.string.label_made, shot, tape.duration.tapeLength()),
-          color = Theme.colors.contentMuted,
-          style = Theme.typography.caption,
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
-          Text(Res.string.label_sleeve, style = Theme.typography.caption)
-          SwatchPicker(
-            value = sleeve,
-            onValueChange = { dispatcher(LabelMakerAction.SetSleeve(it)) },
-            options = Sleeve.entries,
-            swatchColor = { it.color.fill },
-            swatchDescription = { stringResource(it.label) },
-            contentDescription = stringResource(Res.string.label_sleeve),
-          )
-        }
-        // The plain style alone is no choice, so the row shows once there is another to pick or to buy.
-        if (styles.size > 1) StylePicker(style = style, sleeve = sleeve, styles = styles, dispatcher = dispatcher)
-        if (tray.isNotEmpty()) StickerTray(stickers = stickers, tray = tray, dispatcher = dispatcher)
       }
-      Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
-        Button(
-          text = Res.string.label_stick_it_on,
-          onClick = dispatcher.rememberRelay(LabelMakerAction.StickItOn),
-          modifier = Modifier.fillMaxWidth(),
-          variant = ButtonVariant.Highlight,
-          size = ButtonSize.Large,
-          enabled = canSave,
-        )
-        Button(
-          text = Res.string.label_use_the_date,
-          onClick = dispatcher.rememberRelay(LabelMakerAction.UseTheDate),
-          modifier = Modifier.fillMaxWidth(),
-          variant = ButtonVariant.Outline,
-          enabled = canUseTheDate,
-        )
+    } else {
+      val widest = if (window.large) Theme.sizes.formMaxWidth + Theme.spacing.screenSide * 2 else Dp.Unspecified
+      Column(
+        modifier =
+          Modifier
+            .align(Alignment.TopCenter)
+            .widthIn(max = widest)
+            .verticalScroll(rememberScrollState())
+            .safeDrawingPadding()
+            .padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.md),
+        verticalArrangement = Arrangement.spacedBy(Theme.spacing.xl),
+      ) {
+        LabelHeader(dispatcher)
+        Text(Res.string.label_title, style = Theme.typography.screenTitle)
+        if (tape != null) LabelCassette(label, sleeve, spine = keyboardOpen)
+        form()
       }
     }
+  }
+}
+
+@Composable
+private fun LabelHeader(dispatcher: Dispatcher<LabelMakerAction>) {
+  Row(
+    horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    IconButton(
+      icon = Icons.Back,
+      contentDescription = stringResource(Res.string.action_back),
+      onClick = dispatcher.rememberRelay(LabelMakerAction.Back),
+    )
+    Tag(Res.string.label_tag)
+  }
+}
+
+/** The cassette with the label as it will look. Its [spine] is what is left of it while the keyboard is open on a phone. */
+@Composable
+private fun LabelCassette(
+  label: String,
+  sleeve: Sleeve,
+  spine: Boolean,
+  modifier: Modifier = Modifier,
+) {
+  if (spine) {
+    Cassette(
+      label = label,
+      sleeveColor = sleeve.color,
+      modifier = modifier.fillMaxWidth(),
+      view = CassetteView.Spine,
+    )
+  } else {
+    Cassette(
+      label = label,
+      sleeveColor = sleeve.color,
+      modifier =
+        modifier
+          .fillMaxWidth()
+          .padding(end = Theme.elevation.lg, bottom = Theme.elevation.lg)
+          .rotate(CassetteTiltDegrees),
+      elevation = Theme.elevation.lg,
+      shadowColor = Theme.colors.primary,
+    )
+  }
+}
+
+/** The name field, when the video was shot, and the sleeve colour. Each is a child of the column it is called in. */
+@Composable
+private fun LabelForm(
+  tape: Tape,
+  name: String,
+  shot: String,
+  sleeve: Sleeve,
+  dispatcher: Dispatcher<LabelMakerAction>,
+) {
+  NameField(name = name, placeholder = shot, dispatcher = dispatcher)
+  Text(
+    stringResource(Res.string.label_made, shot, tape.duration.tapeLength()),
+    color = Theme.colors.contentMuted,
+    style = Theme.typography.caption,
+  )
+  Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
+    Text(Res.string.label_sleeve, style = Theme.typography.caption)
+    SwatchPicker(
+      value = sleeve,
+      onValueChange = { dispatcher(LabelMakerAction.SetSleeve(it)) },
+      options = Sleeve.entries,
+      swatchColor = { it.color.fill },
+      swatchDescription = { stringResource(it.label) },
+      contentDescription = stringResource(Res.string.label_sleeve),
+    )
+  }
+}
+
+@Composable
+private fun LabelButtons(
+  canSave: Boolean,
+  canUseTheDate: Boolean,
+  dispatcher: Dispatcher<LabelMakerAction>,
+) {
+  Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
+    Button(
+      text = Res.string.label_stick_it_on,
+      onClick = dispatcher.rememberRelay(LabelMakerAction.StickItOn),
+      modifier = Modifier.fillMaxWidth(),
+      variant = ButtonVariant.Highlight,
+      size = ButtonSize.Large,
+      enabled = canSave,
+    )
+    Button(
+      text = Res.string.label_use_the_date,
+      onClick = dispatcher.rememberRelay(LabelMakerAction.UseTheDate),
+      modifier = Modifier.fillMaxWidth(),
+      variant = ButtonVariant.Outline,
+      enabled = canUseTheDate,
+    )
   }
 }
 
@@ -423,7 +507,31 @@ private class LabelMakerProvider : PreviewParameterProvider<PreviewLabel> {
 private fun LabelMakerScreenPreview(
   @PreviewParameter(LabelMakerProvider::class) label: PreviewLabel,
 ) {
-  Theme {
+  PreviewScreen(label, WindowClass())
+}
+
+@Preview(widthDp = 820, heightDp = 1180)
+@Composable
+private fun LabelMakerScreenMediumPreview(
+  @PreviewParameter(LabelMakerProvider::class) label: PreviewLabel,
+) {
+  PreviewScreen(label, WindowClass.of(widthDp = 820f, heightDp = 1180f))
+}
+
+@Preview(widthDp = 1280, heightDp = 800)
+@Composable
+private fun LabelMakerScreenExpandedPreview(
+  @PreviewParameter(LabelMakerProvider::class) label: PreviewLabel,
+) {
+  PreviewScreen(label, WindowClass.of(widthDp = 1280f, heightDp = 800f))
+}
+
+@Composable
+private fun PreviewScreen(
+  label: PreviewLabel,
+  window: WindowClass,
+) {
+  Theme(window = window) {
     LabelMakerScreen(
       tape =
         if (label.loaded) {

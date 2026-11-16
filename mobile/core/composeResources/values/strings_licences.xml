@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="licences_title">Licences</string>
+    <string name="licences_back_to_list">Back to the list</string>
     <string name="licences_empty">No licences to show.</string>
     <string name="licences_unreadable">This licence could not be read.</string>
 </resources>

@@ -13,19 +13,26 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.navigationevent.NavigationEventInfo
@@ -49,16 +56,20 @@ import com.pocketvcr.core.platform.media.TapePicture
 import com.pocketvcr.feature.deck.ui.components.Arrival
 import com.pocketvcr.feature.deck.ui.components.FullscreenPlayer
 import com.pocketvcr.feature.deck.ui.components.LandscapePlayer
+import com.pocketvcr.feature.deck.ui.components.MediumPlayer
 import com.pocketvcr.feature.deck.ui.components.Osd
 import com.pocketvcr.feature.deck.ui.components.Panel
 import com.pocketvcr.feature.deck.ui.components.PictureControlsSheet
+import com.pocketvcr.feature.deck.ui.components.PlayerParts
 import com.pocketvcr.feature.deck.ui.components.PortraitPlayer
 import com.pocketvcr.feature.deck.ui.components.RemotePanel
+import com.pocketvcr.feature.deck.ui.components.TabletopPlayer
 import com.pocketvcr.feature.deck.ui.components.Tube
 import com.pocketvcr.feature.deck.ui.components.WaitPanel
 import com.pocketvcr.feature.deck.ui.components.pictureNoise
 import com.pocketvcr.feature.deck.ui.components.rememberDeckKeys
 import com.pocketvcr.feature.deck.ui.components.rememberDeckMechanism
+import com.pocketvcr.feature.deck.ui.components.rememberPlayerParts
 import com.pocketvcr.feature.deck.ui.components.rememberRemoteControls
 import com.pocketvcr.feature.deck.ui.components.restingDeckMechanism
 import com.pocketvcr.resources.Res
@@ -81,11 +92,16 @@ import com.pocketvcr.ui.components.toTapeDate
 import com.pocketvcr.ui.kit.Button
 import com.pocketvcr.ui.kit.ButtonVariant
 import com.pocketvcr.ui.kit.Dialog
+import com.pocketvcr.ui.kit.PanelAnchor
+import com.pocketvcr.ui.kit.rememberPanelAnchor
 import com.pocketvcr.ui.ktx.rememberPhaseProgress
 import com.pocketvcr.ui.locals.LocalAppNavigator
 import com.pocketvcr.ui.locals.LocalGate
 import com.pocketvcr.ui.locals.LocalMotionFrozen
 import com.pocketvcr.ui.locals.LocalReducedMotion
+import com.pocketvcr.ui.locals.LocalWindowClass
+import com.pocketvcr.ui.locals.WindowClass
+import com.pocketvcr.ui.locals.WindowPosture
 import com.pocketvcr.ui.navigation.PlayerEntry
 import com.pocketvcr.ui.theme.Motion
 import com.pocketvcr.ui.theme.Theme
@@ -350,33 +366,28 @@ internal fun PlayerScreen(
   modifier: Modifier = Modifier,
 ) {
   val remotePanel = RemotePanel(rememberRemoteControls(look, enabled = tube.loaded, dispatcher = dispatcher), remote)
+  val window = LocalWindowClass.current
+  val controls = rememberPanelAnchor()
 
-  // The picture is one node that moves between the layouts, so changing layout does not rebuild
-  // the platform surface under it.
-  val currentPicture by rememberUpdatedState(picture)
-  val movingPicture = remember { movableContentOf<Modifier> { currentPicture(it) } }
-
-  BoxWithConstraints(modifier.fillMaxSize()) {
-    when {
-      fullscreen -> FullscreenPlayer(tube, osd, panel, pictureAspect, controlsVisible, movingPicture, dispatcher)
-      maxWidth > maxHeight -> LandscapePlayer(tube, osd, panel, remotePanel, arrival, movingPicture, dispatcher)
-      else -> PortraitPlayer(tube, osd, panel, remotePanel, arrival, movingPicture, dispatcher)
-    }
-    if (takeover != null) {
-      TapeTakeover(
-        stage = takeover.stage,
-        progress = takeover.progress,
-        tape = TakeoverTape(panel.name, panel.sleeve.color),
-        origin = takeover.origin,
-        deckBounds = takeover.deckBounds,
-        reducedMotion = takeover.reducedMotion,
-        onSkip = dispatcher.rememberRelay(PlayerAction.SkipTakeover),
-        wound = takeover.wound,
-        deckStatus = panel.deckStatus,
-        deckKeys = rememberDeckKeys(panel, dispatcher),
-      )
-    }
-    if (wait != null) WaitPanel(wait, dispatcher, Modifier.align(Alignment.BottomCenter))
+  run {
+    val parts = rememberPlayerParts(tube, osd, panel, arrival, picture, dispatcher)
+    PlayerLayouts(
+      tube = tube,
+      osd = osd,
+      panel = panel,
+      remote = remotePanel,
+      arrival = arrival,
+      takeover = takeover,
+      wait = wait,
+      pictureAspect = pictureAspect,
+      fullscreen = fullscreen,
+      controlsVisible = controlsVisible,
+      window = window,
+      parts = parts,
+      controls = controls,
+      dispatcher = dispatcher,
+      modifier = modifier,
+    )
   }
 
   PictureControlsSheet(
@@ -387,6 +398,7 @@ internal fun PlayerScreen(
     format = look.format,
     formats = formats,
     sound = look.sound,
+    anchor = controls,
     dispatcher = dispatcher,
   )
 
@@ -405,6 +417,92 @@ internal fun PlayerScreen(
       text = Res.string.player_error_retry,
       onClick = dispatcher.rememberRelay(PlayerAction.Retry),
     )
+  }
+}
+
+/** The layout the [window] calls for, under the takeover and the wait panel. */
+@Composable
+private fun PlayerLayouts(
+  tube: Tube,
+  osd: Osd,
+  panel: Panel,
+  remote: RemotePanel,
+  arrival: Arrival,
+  takeover: PlayerTakeover?,
+  wait: PlayerWait?,
+  pictureAspect: Float,
+  fullscreen: Boolean,
+  controlsVisible: Boolean,
+  window: WindowClass,
+  parts: PlayerParts,
+  controls: PanelAnchor,
+  dispatcher: Dispatcher<PlayerAction>,
+  modifier: Modifier = Modifier,
+) {
+  // The player holds the focus until a control takes it, so the keys of a hardware keyboard reach it.
+  // A focused control sees a key first, so Space on a focused button presses that button.
+  val focus = remember { FocusRequester() }
+  LaunchedEffect(focus) { focus.requestFocus() }
+  BoxWithConstraints(
+    modifier
+      .fillMaxSize()
+      .focusRequester(focus)
+      .focusTarget()
+      .onKeyEvent { event ->
+        val action =
+          playerShortcut(event.key, tube.loaded, fullscreen, remote.open).takeIf { event.type == KeyEventType.KeyDown }
+        if (action != null) dispatcher(action)
+        action != null
+      },
+  ) {
+    val layout = playerLayout(fullscreen, window, widerThanTall = maxWidth > maxHeight)
+    parts.layout = layout
+    when (layout) {
+      PlayerLayout.Fullscreen -> {
+        FullscreenPlayer(tube, osd, panel, pictureAspect, controlsVisible, parts.picture, dispatcher)
+      }
+      PlayerLayout.Tabletop -> {
+        TabletopPlayer(
+          tube = tube,
+          osd = osd,
+          panel = panel,
+          remote = remote,
+          arrival = arrival,
+          pictureAspect = pictureAspect,
+          fold = window.fold ?: Rect.Zero,
+          parts = parts,
+          controls = controls,
+          dispatcher = dispatcher,
+        )
+      }
+      PlayerLayout.TwoPane -> {
+        LandscapePlayer(panel, remote, arrival, parts, controls, wide = true, dispatcher = dispatcher)
+      }
+      PlayerLayout.Medium -> {
+        MediumPlayer(panel, remote, arrival, parts, controls, dispatcher)
+      }
+      PlayerLayout.Landscape -> {
+        LandscapePlayer(panel, remote, arrival, parts, controls, wide = false, dispatcher = dispatcher)
+      }
+      PlayerLayout.Portrait -> {
+        PortraitPlayer(panel, remote, arrival, parts, controls, dispatcher)
+      }
+    }
+    if (takeover != null) {
+      TapeTakeover(
+        stage = takeover.stage,
+        progress = takeover.progress,
+        tape = TakeoverTape(panel.name, panel.sleeve.color),
+        origin = takeover.origin,
+        deckBounds = takeover.deckBounds,
+        reducedMotion = takeover.reducedMotion,
+        onSkip = dispatcher.rememberRelay(PlayerAction.SkipTakeover),
+        wound = takeover.wound,
+        deckStatus = panel.deckStatus,
+        deckKeys = rememberDeckKeys(panel, dispatcher),
+      )
+    }
+    if (wait != null) WaitPanel(wait, dispatcher, Modifier.align(Alignment.BottomCenter))
   }
 }
 
@@ -482,8 +580,11 @@ private class PlayerScreenProvider : PreviewParameterProvider<PreviewPlayerScree
 }
 
 @Composable
-private fun PreviewScreen(screen: PreviewPlayerScreen) {
-  Theme {
+private fun PreviewScreen(
+  screen: PreviewPlayerScreen,
+  window: WindowClass = WindowClass(),
+) {
+  Theme(window = window) {
     PlayerScreen(
       tube = screen.tube,
       osd = screen.osd,
@@ -535,4 +636,29 @@ private fun PlayerScreenLandscapePreview(
   @PreviewParameter(PlayerScreenProvider::class) screen: PreviewPlayerScreen,
 ) {
   PreviewScreen(screen)
+}
+
+@Preview(widthDp = 820, heightDp = 1180)
+@Composable
+private fun PlayerScreenMediumPreview(
+  @PreviewParameter(PlayerScreenProvider::class) screen: PreviewPlayerScreen,
+) {
+  PreviewScreen(screen, WindowClass.of(widthDp = 820f, heightDp = 1180f))
+}
+
+@Preview(widthDp = 1280, heightDp = 800)
+@Composable
+private fun PlayerScreenExpandedPreview(
+  @PreviewParameter(PlayerScreenProvider::class) screen: PreviewPlayerScreen,
+) {
+  PreviewScreen(screen, WindowClass.of(widthDp = 1280f, heightDp = 800f))
+}
+
+@Preview(widthDp = 841, heightDp = 701)
+@Composable
+private fun PlayerScreenTabletopPreview(
+  @PreviewParameter(PlayerScreenProvider::class) screen: PreviewPlayerScreen,
+) {
+  val fold = with(LocalDensity.current) { Rect(0f, 342.dp.toPx(), 841.dp.toPx(), 359.dp.toPx()) }
+  PreviewScreen(screen, WindowClass.of(widthDp = 841f, heightDp = 701f, posture = WindowPosture.Tabletop, fold = fold))
 }

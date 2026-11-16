@@ -4,11 +4,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -22,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.unit.Dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
@@ -39,6 +42,7 @@ import com.pocketvcr.core.platform.files.rememberExportDestination
 import com.pocketvcr.core.platform.media.ExportQuality
 import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.feature.export.ui.components.ExportDialogs
+import com.pocketvcr.feature.export.ui.components.ExportPreview
 import com.pocketvcr.feature.export.ui.components.ExportStepContent
 import com.pocketvcr.feature.export.ui.components.StepButton
 import com.pocketvcr.resources.Res
@@ -66,6 +70,8 @@ import com.pocketvcr.ui.kit.snackbar.SnackbarMessage
 import com.pocketvcr.ui.kit.snackbar.SnackbarProvider
 import com.pocketvcr.ui.locals.LocalAppNavigator
 import com.pocketvcr.ui.locals.LocalGate
+import com.pocketvcr.ui.locals.LocalWindowClass
+import com.pocketvcr.ui.locals.WindowClass
 import com.pocketvcr.ui.theme.Ground
 import com.pocketvcr.ui.theme.Theme
 import com.pocketvcr.ui.theme.color
@@ -216,6 +222,7 @@ internal fun ExportScreen(
   // The reels read the fraction while drawing, so a step of progress does not recompose the cassette.
   val currentStep by rememberUpdatedState(step)
   val played = remember { { (currentStep as? ExportModel.Step.Progress)?.fraction ?: 0f } }
+  val window = LocalWindowClass.current
   Ground(Ground.Night, modifier = modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
       Row(
@@ -230,35 +237,104 @@ internal fun ExportScreen(
         )
         Text(step.title(), style = Theme.typography.title)
       }
-      Column(
-        modifier =
-          Modifier
-            .weight(1f)
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = Theme.spacing.screenSide),
-        verticalArrangement = Arrangement.spacedBy(Theme.spacing.xl),
-        horizontalAlignment = Alignment.CenterHorizontally,
-      ) {
-        TapeCassette(tape, step.mark(), played, dispatcher)
-        ExportStepContent(
+      if (window.twoPane) {
+        ExportPanes(tape, step, destinations, played, dispatcher, Modifier.weight(1f))
+      } else {
+        Column(
+          modifier =
+            Modifier
+              .weight(1f)
+              .fillMaxWidth()
+              .verticalScroll(rememberScrollState())
+              .padding(horizontal = Theme.spacing.screenSide),
+          verticalArrangement = Arrangement.spacedBy(Theme.spacing.xl),
+          horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+          TapeCassette(tape, step.mark(), played, dispatcher, Theme.sizes.dialogMaxWidth)
+          ExportStepContent(
+            step = step,
+            destinations = destinations,
+            dispatcher = dispatcher,
+            modifier = Modifier.widthIn(max = Theme.sizes.dialogMaxWidth).fillMaxWidth(),
+          )
+        }
+        StepButton(
           step = step,
-          destinations = destinations,
           dispatcher = dispatcher,
-          modifier = Modifier.widthIn(max = Theme.sizes.dialogMaxWidth).fillMaxWidth(),
+          modifier =
+            Modifier
+              .align(Alignment.CenterHorizontally)
+              .widthIn(max = if (window.large) Theme.sizes.dialogMaxWidth else Dp.Unspecified)
+              .fillMaxWidth()
+              .padding(Theme.spacing.screenSide),
         )
       }
-      StepButton(
-        step = step,
-        dispatcher = dispatcher,
-        modifier = Modifier.fillMaxWidth().padding(Theme.spacing.screenSide),
-      )
     }
     ExportDialogs(
       confirmCancel = step is ExportModel.Step.Progress && step.confirmCancel,
       failure = (step as? ExportModel.Step.Failed)?.error,
       dispatcher = dispatcher,
     )
+  }
+}
+
+/**
+ * The two panes of an expanded window. The first has what the copy is of: the preview with
+ * the tape under it while the copy is set up, and the tape alone, as the main object with its tag
+ * or sticker, once it is being made. The second has the step's choices and its buttons.
+ */
+@Composable
+private fun ExportPanes(
+  tape: Tape,
+  step: ExportModel.Step,
+  destinations: List<Destination>,
+  played: () -> Float,
+  dispatcher: Dispatcher<ExportAction>,
+  modifier: Modifier = Modifier,
+) {
+  val options = step as? ExportModel.Step.Options
+  Row(
+    modifier = modifier.fillMaxWidth().padding(horizontal = Theme.spacing.screenSide),
+    horizontalArrangement = Arrangement.spacedBy(Theme.sizes.paneSpacer),
+  ) {
+    Column(
+      modifier = Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
+      verticalArrangement = Arrangement.spacedBy(Theme.spacing.xl, Alignment.CenterVertically),
+      horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+      if (options != null) {
+        ExportPreview(options.preview, Modifier.widthIn(max = Theme.sizes.exportPreviewMax).fillMaxWidth())
+      }
+      TapeCassette(
+        tape = tape,
+        mark = step.mark(),
+        played = played,
+        dispatcher = dispatcher,
+        widest = if (options != null) Theme.sizes.exportTapeBeside else Theme.sizes.exportPreviewMax,
+      )
+    }
+    Column(
+      modifier =
+        Modifier
+          .width(Theme.sizes.paneWidth)
+          .fillMaxHeight()
+          .verticalScroll(rememberScrollState())
+          .padding(vertical = Theme.spacing.md),
+      verticalArrangement = Arrangement.spacedBy(Theme.spacing.xl, Alignment.CenterVertically),
+    ) {
+      ExportStepContent(
+        step = step,
+        destinations = destinations,
+        dispatcher = dispatcher,
+        modifier = Modifier.fillMaxWidth(),
+        preview = false,
+      )
+      StepButton(
+        step,
+        dispatcher,
+        Modifier.fillMaxWidth().padding(end = Theme.elevation.sm, bottom = Theme.elevation.sm),
+      )
+    }
   }
 }
 
@@ -286,11 +362,12 @@ private fun TapeCassette(
   mark: CassetteMark,
   played: () -> Float,
   dispatcher: Dispatcher<ExportAction>,
+  widest: Dp,
 ) {
   val rename = dispatcher.rememberRelay(ExportAction.Rename)
   Box(
     Modifier
-      .widthIn(max = Theme.sizes.dialogMaxWidth)
+      .widthIn(max = widest)
       .fillMaxWidth()
       .padding(end = Theme.elevation.lg, bottom = Theme.elevation.lg),
   ) {
@@ -376,7 +453,31 @@ private class ExportStepProvider : PreviewParameterProvider<ExportModel.Step> {
 private fun ExportScreenPreview(
   @PreviewParameter(ExportStepProvider::class) step: ExportModel.Step,
 ) {
-  Theme {
+  PreviewScreen(step, WindowClass())
+}
+
+@Preview(widthDp = 820, heightDp = 1180)
+@Composable
+private fun ExportScreenMediumPreview(
+  @PreviewParameter(ExportStepProvider::class) step: ExportModel.Step,
+) {
+  PreviewScreen(step, WindowClass.of(widthDp = 820f, heightDp = 1180f))
+}
+
+@Preview(widthDp = 1280, heightDp = 800)
+@Composable
+private fun ExportScreenExpandedPreview(
+  @PreviewParameter(ExportStepProvider::class) step: ExportModel.Step,
+) {
+  PreviewScreen(step, WindowClass.of(widthDp = 1280f, heightDp = 800f))
+}
+
+@Composable
+private fun PreviewScreen(
+  step: ExportModel.Step,
+  window: WindowClass,
+) {
+  Theme(window = window) {
     ExportScreen(
       tape =
         Tape(

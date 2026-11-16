@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="intro_pick_title">Pick a video</string>
-    <string name="intro_pick_sentence">Any video on your phone becomes a tape.</string>
+    <string name="intro_pick_sentence">Any video on this device becomes a tape.</string>
     <string name="intro_pick_ticker">Be kind // Rewind //</string>
     <string name="intro_pick_sticker">Any video!</string>
     <string name="intro_pop_title">Pop it in</string>

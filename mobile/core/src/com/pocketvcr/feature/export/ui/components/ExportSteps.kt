@@ -102,17 +102,21 @@ private const val MegabytesPerGigabyte = 1_000L
 private const val TenthsPerWhole = 10L
 private const val SecondsPerMinute = 60L
 
-/** The content of the step, which sits straight on the ground. */
+/**
+ * The content of the step, which sits straight on the ground. Without [preview] the options
+ * leave the preview out, for a layout that shows it somewhere else.
+ */
 @Composable
 internal fun ExportStepContent(
   step: Step,
   destinations: List<Destination>,
   dispatcher: Dispatcher<ExportAction>,
   modifier: Modifier = Modifier,
+  preview: Boolean = true,
 ) {
   Column(modifier, verticalArrangement = Arrangement.spacedBy(Theme.spacing.lg)) {
     when (step) {
-      is Step.Options -> OptionsContent(step, dispatcher)
+      is Step.Options -> OptionsContent(step, preview, dispatcher)
       is Step.Progress -> ProgressContent(step)
       is Step.Done -> DoneContent(step, destinations, dispatcher)
       is Step.Failed -> Unit
@@ -123,6 +127,7 @@ internal fun ExportStepContent(
 @Composable
 private fun OptionsContent(
   step: Step.Options,
+  preview: Boolean,
   dispatcher: Dispatcher<ExportAction>,
 ) {
   Labelled(Res.string.export_text) {
@@ -130,12 +135,12 @@ private fun OptionsContent(
       horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      ExportPreview(step.preview, Modifier.weight(PreviewWidthShare))
+      if (preview) ExportPreview(step.preview, Modifier.weight(PreviewWidthShare))
       RadioGroup(
         value = step.text,
         onValueChange = { dispatcher(ExportAction.SetOnScreenText(it)) },
         options = TextChoice.entries,
-        modifier = Modifier.weight(1f - PreviewWidthShare),
+        modifier = Modifier.weight(if (preview) 1f - PreviewWidthShare else 1f),
         contentDescription = stringResource(Res.string.export_text),
         label = { stringResource(it.label()) },
       )

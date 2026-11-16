@@ -103,6 +103,7 @@ import com.pocketvcr.ui.components.rememberSleeveMeasures
 import com.pocketvcr.ui.components.tapeLength
 import com.pocketvcr.ui.components.toTapeDate
 import com.pocketvcr.ui.icons.Icons
+import com.pocketvcr.ui.kit.AdaptiveSheet
 import com.pocketvcr.ui.kit.Button
 import com.pocketvcr.ui.kit.ButtonSize
 import com.pocketvcr.ui.kit.ButtonVariant
@@ -112,9 +113,10 @@ import com.pocketvcr.ui.kit.DropdownMenuItem
 import com.pocketvcr.ui.kit.EmptyState
 import com.pocketvcr.ui.kit.Ground
 import com.pocketvcr.ui.kit.IconButton
-import com.pocketvcr.ui.kit.Sheet
+import com.pocketvcr.ui.kit.PanelAnchor
 import com.pocketvcr.ui.kit.Spinner
 import com.pocketvcr.ui.kit.Text
+import com.pocketvcr.ui.kit.rememberPanelAnchor
 import com.pocketvcr.ui.kit.snackbar.SnackbarDuration
 import com.pocketvcr.ui.kit.snackbar.SnackbarHostState
 import com.pocketvcr.ui.kit.snackbar.SnackbarMessage
@@ -122,6 +124,8 @@ import com.pocketvcr.ui.kit.snackbar.SnackbarProvider
 import com.pocketvcr.ui.locals.LocalAppNavigator
 import com.pocketvcr.ui.locals.LocalGate
 import com.pocketvcr.ui.locals.LocalReducedMotion
+import com.pocketvcr.ui.locals.LocalWindowClass
+import com.pocketvcr.ui.locals.WindowClass
 import com.pocketvcr.ui.navigation.PlayerEntry
 import com.pocketvcr.ui.theme.Ground
 import com.pocketvcr.ui.theme.Theme
@@ -371,28 +375,49 @@ internal fun ShelfScreen(
   dispatcher: Dispatcher<ShelfAction>,
   modifier: Modifier = Modifier,
 ) {
+  val large = LocalWindowClass.current.large
+  val sorted = order.takeIf { content == ShelfContent.Tapes }
+  val anchor = rememberPanelAnchor()
   Ground(Ground.Paper, modifier = modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-      Header(export, dispatcher)
-      if (content == ShelfContent.Tapes) SortControl(order, guestCount, dispatcher)
+      Header(export, sorted.takeIf { large }, guestCount.takeIf { large && sorted != null }, dispatcher)
+      if (sorted != null && !large) {
+        Row(
+          modifier =
+            Modifier
+              .fillMaxWidth()
+              .padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.xs),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          SortControl(sorted, dispatcher)
+          if (guestCount != null) GuestCountLink(guestCount, dispatcher.rememberRelay(ShelfAction.OpenStore))
+        }
+      }
       Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
         when (content) {
           ShelfContent.Blank -> Unit
           ShelfContent.Spinner -> Spinner(contentDescription = stringResource(Res.string.shelf_loading))
           ShelfContent.Empty -> EmptyShelf(dispatcher)
-          ShelfContent.Tapes -> TapeGrid(tapes, pictures, missing, sticker, arrival, full, zone, dispatcher)
+          ShelfContent.Tapes -> TapeGrid(tapes, pictures, missing, sticker, arrival, full, zone, anchor, dispatcher)
           ShelfContent.Failed -> FailedShelf(dispatcher)
         }
       }
     }
-    TapeActionsSheet(actionsFor, zone, dispatcher)
+    TapeActionsSheet(actionsFor, zone, anchor, dispatcher)
     MissingDialog(asking, askingOutside, dispatcher)
   }
 }
 
+/**
+ * [order] is the shelf's order where the sort control is in the title row, which is on a large
+ * window, and [guestCount] is beside it there.
+ */
 @Composable
 private fun Header(
   export: ExportState.Running?,
+  order: ShelfOrder?,
+  guestCount: ShelfModel.GuestCount?,
   dispatcher: Dispatcher<ShelfAction>,
 ) {
   Row(
@@ -404,6 +429,8 @@ private fun Header(
     if (export != null) {
       ExportTag(fraction = export.fraction, onClick = { dispatcher(ShelfAction.Export(export.tape)) })
     }
+    if (guestCount != null) GuestCountLink(guestCount, dispatcher.rememberRelay(ShelfAction.OpenStore))
+    if (order != null) SortControl(order, dispatcher)
     IconButton(
       icon = Icons.Settings,
       contentDescription = stringResource(Res.string.action_settings),
@@ -415,15 +442,11 @@ private fun Header(
 @Composable
 private fun SortControl(
   order: ShelfOrder,
-  guestCount: ShelfModel.GuestCount?,
   dispatcher: Dispatcher<ShelfAction>,
+  modifier: Modifier = Modifier,
 ) {
   var expanded by remember { mutableStateOf(false) }
-  Row(
-    modifier = Modifier.fillMaxWidth().padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.xs),
-    horizontalArrangement = Arrangement.SpaceBetween,
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
+  Box(modifier) {
     DropdownMenu(
       expanded = expanded,
       onExpandedChange = { expanded = it },
@@ -447,7 +470,6 @@ private fun SortControl(
         )
       }
     }
-    if (guestCount != null) GuestCountLink(guestCount, dispatcher.rememberRelay(ShelfAction.OpenStore))
   }
 }
 
@@ -531,6 +553,7 @@ private class TappedSleeve(
  */
 private class SleevePlace {
   var coordinates: LayoutCoordinates? = null
+  var more: LayoutCoordinates? = null
 
   /** The position is not clipped to the screen, so a sleeve that is partly scrolled away keeps its size. */
   fun origin(
@@ -551,6 +574,7 @@ private fun TapeGrid(
   arrival: ShelfArrival?,
   full: Boolean,
   zone: TimeZone,
+  actionsAnchor: PanelAnchor,
   dispatcher: Dispatcher<ShelfAction>,
 ) {
   val gridState = rememberLazyGridState()
@@ -584,10 +608,13 @@ private fun TapeGrid(
           new = sticker == tape.id,
           arrival = arrival?.takeIf { it.tape == tape.id },
           zone = zone,
+          actionsAnchor = actionsAnchor,
           dispatcher = dispatcher,
         )
       }
     }
+    // A button across a large window is a bar, so there it is as wide as its label, in the end corner.
+    val large = LocalWindowClass.current.large
     Box(
       modifier =
         Modifier
@@ -595,6 +622,7 @@ private fun TapeGrid(
           .fillMaxWidth()
           .background(fade)
           .padding(start = side, top = Theme.spacing.xl, end = side, bottom = Theme.spacing.md),
+      contentAlignment = Alignment.BottomEnd,
     ) {
       val membersOnly = stringResource(Res.string.picture_members_only)
       Button(
@@ -602,7 +630,7 @@ private fun TapeGrid(
         onClick = dispatcher.rememberRelay(ShelfAction.AddVideo),
         modifier = if (full) Modifier.semantics { stateDescription = membersOnly } else Modifier,
         size = ButtonSize.Large,
-        fullWidth = true,
+        fullWidth = !large,
         leadingIcon = Icons.Add,
         trailing = if (full) ({ MemberChip() }) else null,
       )
@@ -629,12 +657,18 @@ private fun ShelfSleeve(
   new: Boolean,
   arrival: ShelfArrival?,
   zone: TimeZone,
+  actionsAnchor: PanelAnchor,
   dispatcher: Dispatcher<ShelfAction>,
 ) {
   val made = remember(tape.shotAt, zone) { tape.shotAt.toTapeDate(zone) }
   val concealed = arrival?.concealed == true
-  val openActions = { if (!concealed) dispatcher(ShelfAction.OpenActions(tape.id)) }
   val place = remember { SleevePlace() }
+  val openActions = {
+    if (!concealed) {
+      actionsAnchor.anchorTo(place.more)
+      dispatcher(ShelfAction.OpenActions(tape.id))
+    }
+  }
   val measures = rememberSleeveMeasures()
   val shown = arrival?.picture ?: picture
   val print =
@@ -665,6 +699,7 @@ private fun ShelfSleeve(
     onClick = { if (!concealed) dispatcher(ShelfAction.Play(tape.id, place.origin(measures, print))) },
     onLongClick = openActions,
     onMoreClick = openActions,
+    moreModifier = Modifier.onPlaced { place.more = it },
     available = available,
     sticker = if (new && !concealed) stringResource(Res.string.shelf_sticker_new) else null,
     thumbnail = shown?.let { { LabelPicture(it) } },
@@ -675,14 +710,19 @@ private fun ShelfSleeve(
 private fun TapeActionsSheet(
   tape: Tape?,
   zone: TimeZone,
+  anchor: PanelAnchor,
   dispatcher: Dispatcher<ShelfAction>,
 ) {
   // The sheet keeps showing the tape it was opened for while it slides away.
   var shown by remember { mutableStateOf(tape) }
   if (tape != null) shown = tape
 
-  Sheet(visible = tape != null, onDismiss = dispatcher.rememberRelay(ShelfAction.CloseActions)) {
-    val current = shown ?: return@Sheet
+  AdaptiveSheet(
+    visible = tape != null,
+    onDismiss = dispatcher.rememberRelay(ShelfAction.CloseActions),
+    anchor = anchor.bounds,
+  ) {
+    val current = shown ?: return@AdaptiveSheet
     Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
       Text(current.name ?: current.shotAt.toTapeDate(zone).date(), style = Theme.typography.title)
       Button(
@@ -781,12 +821,12 @@ private class ShelfProvider : PreviewParameterProvider<PreviewShelf> {
     )
 }
 
-@Preview
 @Composable
-private fun ShelfScreenPreview(
-  @PreviewParameter(ShelfProvider::class) shelf: PreviewShelf,
+private fun PreviewScreen(
+  shelf: PreviewShelf,
+  window: WindowClass,
 ) {
-  Theme {
+  Theme(window = window) {
     ShelfScreen(
       content = shelf.content,
       tapes = shelf.tapes,
@@ -805,4 +845,28 @@ private fun ShelfScreenPreview(
       dispatcher = {},
     )
   }
+}
+
+@Preview
+@Composable
+private fun ShelfScreenPreview(
+  @PreviewParameter(ShelfProvider::class) shelf: PreviewShelf,
+) {
+  PreviewScreen(shelf, WindowClass())
+}
+
+@Preview(widthDp = 820, heightDp = 1180)
+@Composable
+private fun ShelfScreenMediumPreview(
+  @PreviewParameter(ShelfProvider::class) shelf: PreviewShelf,
+) {
+  PreviewScreen(shelf, WindowClass.of(widthDp = 820f, heightDp = 1180f))
+}
+
+@Preview(widthDp = 1280, heightDp = 800)
+@Composable
+private fun ShelfScreenExpandedPreview(
+  @PreviewParameter(ShelfProvider::class) shelf: PreviewShelf,
+) {
+  PreviewScreen(shelf, WindowClass.of(widthDp = 1280f, heightDp = 800f))
 }

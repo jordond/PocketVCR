@@ -16,6 +16,7 @@ import com.pocketvcr.ui.components.hardware
 import com.pocketvcr.ui.ktx.MotionClockProvider
 import com.pocketvcr.ui.locals.LocalMotionFrozen
 import com.pocketvcr.ui.locals.LocalReducedMotion
+import com.pocketvcr.ui.locals.rememberWindowClass
 import com.pocketvcr.ui.navigation.AppNavigation
 import com.pocketvcr.ui.theme.Theme
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
@@ -55,7 +56,7 @@ fun App(
     LocalHardwareSet provides settings.deckStyle.hardware,
   ) {
     MotionClockProvider {
-      Theme {
+      Theme(window = rememberWindowClass()) {
         AppNavigation(navigations = navigations, startRoute = ShelfRoute, modifier = modifier)
       }
     }

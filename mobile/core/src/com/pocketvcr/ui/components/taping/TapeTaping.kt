@@ -114,8 +114,9 @@ internal fun TapeTaping(
   var window by remember { mutableStateOf<Rect?>(null) }
   val measures = rememberSleeveMeasures()
   val grid = rememberShelfGrid()
+  val cassetteMax = with(LocalDensity.current) { Theme.sizes.takeoverCassetteMax.toPx() }
   val choreography by
-    remember(cell, landing, reducedMotion, measures, grid) {
+    remember(cell, landing, reducedMotion, measures, grid, cassetteMax) {
       derivedStateOf {
         val container = frame.value.size
         TapingChoreography(
@@ -126,6 +127,7 @@ internal fun TapeTaping(
             window = window,
             cell = cell,
             landing = landing(),
+            cassetteMax = cassetteMax,
           ),
           reducedMotion,
         )
@@ -306,13 +308,13 @@ private fun DrawScope.drawStars(
   outline: Color,
   outlineWidth: Float,
 ) {
-  val container = choreography.geometry.container
+  val geometry = choreography.geometry
   StarSpecs.forEachIndexed { index, spec ->
     val scale = choreography.starScale(index, stage, progress)
     if (scale > 0f) {
       drawStar(
-        center = Offset(spec.center.x * container.width, spec.center.y * container.height),
-        radius = spec.radius * container.width * scale,
+        center = Offset(geometry.acrossStage(spec.center.x), spec.center.y * geometry.container.height),
+        radius = spec.radius * geometry.stageWidth * scale,
         fill = fills[index % fills.size],
         outline = outline,
         outlineWidth = outlineWidth,

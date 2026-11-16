@@ -1,9 +1,10 @@
 package com.pocketvcr.ui.navigation
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -17,6 +18,7 @@ import androidx.savedstate.serialization.SavedStateConfiguration
 import com.pocketvcr.feature.membership.ui.gate.GateHost
 import com.pocketvcr.ui.kit.Ground
 import com.pocketvcr.ui.locals.LocalAppNavigator
+import com.pocketvcr.ui.locals.LocalWindowClass
 import com.pocketvcr.ui.theme.Ground
 import kotlinx.serialization.modules.SerializersModule
 
@@ -51,9 +53,14 @@ private fun NavigationHost(
     }
   val backStack = rememberNavBackStack(config, startRoute)
   val navigator = remember(backStack, navigations) { DefaultAppNavigator(backStack, navigations) }
+  val twoPane = LocalWindowClass.current.twoPane
+  val scenes = remember(twoPane) { listOf(SplitPaneStrategy(twoPane)) }
+  LaunchedEffect(navigator, twoPane) { navigator.windowChanged(twoPane) }
 
   CompositionLocalProvider(LocalAppNavigator provides navigator) {
-    Box(modifier) {
+    // An entry that is in the scene before and the scene after, as Settings is when the window
+    // gains or loses its second pane, travels to its new bounds in this scope.
+    SharedTransitionLayout(modifier) {
       GateHost {
         NavDisplay(
           backStack = backStack,
@@ -64,6 +71,8 @@ private fun NavigationHost(
               rememberSaveableStateHolderNavEntryDecorator(),
               rememberViewModelStoreNavEntryDecorator(),
             ),
+          sceneStrategies = scenes,
+          sharedTransitionScope = this,
           entryProvider = navigator.entries,
         )
       }

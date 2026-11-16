@@ -47,6 +47,7 @@ export default defineConfig({
       shots: { fixture: 'shelf' }, // defaults: tags ['screenshots'], statusBar, mobile/maestro/screenshots
       'qa-picker': { tags: ['picker'], fixture: false },
       screens: { tags: ['screens'], fixture: 'shelf' }, // every screen, by hand only
+      'screens-wide': { tags: ['screens-wide'], fixture: 'shelf' }, // the two-pane layouts, on a tablet on its side
       'qa-store': { tags: ['store'], fixture: 'shelf' }, // the store as a guest, by hand only
     },
   },

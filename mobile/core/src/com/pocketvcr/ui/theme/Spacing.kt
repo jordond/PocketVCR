@@ -3,6 +3,8 @@ package com.pocketvcr.ui.theme
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.pocketvcr.ui.locals.WindowClass
+import com.pocketvcr.ui.locals.WindowWidth
 
 @Immutable
 data class Spacing(
@@ -19,3 +21,11 @@ data class Spacing(
 )
 
 internal val DefaultSpacing = Spacing()
+
+/** The spacing for a window of this class: the side margin grows with a large window's width. */
+internal fun Spacing.forWindow(window: WindowClass): Spacing =
+  when {
+    !window.large -> this
+    window.width == WindowWidth.Expanded -> copy(screenSide = xxl)
+    else -> copy(screenSide = xl)
+  }

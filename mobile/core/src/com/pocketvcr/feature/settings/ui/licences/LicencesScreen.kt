@@ -5,8 +5,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
@@ -16,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.unit.Dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
@@ -26,6 +29,7 @@ import com.pocketvcr.feature.settings.ui.licences.components.LicenceTextView
 import com.pocketvcr.feature.settings.ui.licences.components.LicenceUnreadable
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.action_back
+import com.pocketvcr.resources.licences_back_to_list
 import com.pocketvcr.resources.licences_empty
 import com.pocketvcr.resources.licences_title
 import com.pocketvcr.ui.icons.Icons
@@ -37,6 +41,8 @@ import com.pocketvcr.ui.kit.Spinner
 import com.pocketvcr.ui.kit.Surface
 import com.pocketvcr.ui.kit.Text
 import com.pocketvcr.ui.locals.LocalAppNavigator
+import com.pocketvcr.ui.navigation.LocalSplitPane
+import com.pocketvcr.ui.navigation.paneSides
 import com.pocketvcr.ui.theme.Ground
 import com.pocketvcr.ui.theme.Theme
 import dev.stateholder.dispatcher.Dispatcher
@@ -73,6 +79,11 @@ internal fun LicencesScreen(model: LicencesModel = metroViewModel()) {
   )
 }
 
+/**
+ * Beside Settings in a window with two panes it is that screen's second half: its heading
+ * is a section's, and it has a back button only while a licence's text is open, which is all there
+ * is to go back from. Leaving is the Settings pane's back button.
+ */
 @Composable
 internal fun LicencesScreen(
   loading: Boolean,
@@ -81,25 +92,36 @@ internal fun LicencesScreen(
   dispatcher: Dispatcher<LicencesAction>,
   modifier: Modifier = Modifier,
 ) {
+  val beside = LocalSplitPane.current != null
   Ground(Ground.Paper, modifier = modifier.fillMaxSize()) {
     Column(
       modifier =
         Modifier
+          .widthIn(max = if (beside) Theme.sizes.readingMaxWidth else Dp.Unspecified)
           .fillMaxSize()
           .safeDrawingPadding()
-          .padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.md),
+          .paneSides()
+          .padding(vertical = Theme.spacing.md),
       verticalArrangement = Arrangement.spacedBy(Theme.spacing.xl),
     ) {
       Row(
+        modifier = Modifier.heightIn(min = Theme.sizes.touchTarget),
         horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        IconButton(
-          icon = Icons.Back,
-          contentDescription = stringResource(Res.string.action_back),
-          onClick = dispatcher.rememberRelay(LicencesAction.Back),
+        if (!beside || open != null) {
+          IconButton(
+            icon = Icons.Back,
+            // Beside Settings there are two back buttons on the screen, which must not read alike.
+            contentDescription =
+              stringResource(if (beside) Res.string.licences_back_to_list else Res.string.action_back),
+            onClick = dispatcher.rememberRelay(LicencesAction.Back),
+          )
+        }
+        Text(
+          Res.string.licences_title,
+          style = if (beside) Theme.typography.title else Theme.typography.screenTitle,
         )
-        Text(Res.string.licences_title, style = Theme.typography.screenTitle)
       }
       when (open) {
         is LicencesModel.OpenLicence.Text -> LicenceTextView(open.name, open.licenceName, open.paragraphs)

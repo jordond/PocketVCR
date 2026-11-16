@@ -101,7 +101,7 @@ tags:
 - runFlow:
     file: ../subflows/settle.yaml
     env:
-      SETTLED: ".*AndroidX Arch Core.*"
+      SETTLED: ".*AndroidX Collection.*"
 - tapOn: Back
 
 # Settings, its end. Back is then half off the top (README, "Taps that lie").

@@ -12,6 +12,7 @@ kotlinx-coroutines = "1.11.0"
 kotlinx-collections-immutable = "0.4.0"
 kotlinx-datetime = "0.7.1-0.6.x-compat"
 compose-unstyled = "2.10.2"
+compose-adaptive = "1.3.0"
 filmstrip = "0.2.2"
 filekit = "0.17.0"
 stateholder = "3.1.0"
@@ -35,7 +36,8 @@ kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-t
 kotlinx-collections-immutable = { module = "org.jetbrains.kotlinx:kotlinx-collections-immutable", version.ref = "kotlinx-collections-immutable" }
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
 kotlinx-coroutines-swing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", version.ref = "kotlinx-coroutines" }
-composeunstyled-button = { module = "com.composables:composeunstyled-button", version.ref = "compose-unstyled" }
+compose-adaptive = { module = "org.jetbrains.compose.material3.adaptive:adaptive", version.ref = "compose-adaptive" }
+composeunstyled-button ={ module = "com.composables:composeunstyled-button", version.ref = "compose-unstyled" }
 composeunstyled-icon = { module = "com.composables:composeunstyled-icon", version.ref = "compose-unstyled" }
 composeunstyled-text-field = { module = "com.composables:composeunstyled-text-field", version.ref = "compose-unstyled" }
 composeunstyled-toggle-switch = { module = "com.composables:composeunstyled-toggle-switch", version.ref = "compose-unstyled" }

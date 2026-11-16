@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
@@ -64,6 +66,7 @@ import com.pocketvcr.ui.kit.Tag
 import com.pocketvcr.ui.kit.Text
 import com.pocketvcr.ui.locals.LocalAppNavigator
 import com.pocketvcr.ui.locals.LocalMotionFrozen
+import com.pocketvcr.ui.locals.LocalWindowClass
 import com.pocketvcr.ui.theme.Ground
 import com.pocketvcr.ui.theme.Motion
 import com.pocketvcr.ui.theme.Theme
@@ -133,6 +136,7 @@ private fun IntroPage(
 ) {
   IntroGroundBox(card.ground, Modifier.fillMaxSize().clipToBounds()) {
     val look = card.look()
+    val window = LocalWindowClass.current
     val side = Modifier.padding(horizontal = Theme.spacing.screenSide)
     val skip: @Composable () -> Unit = { SkipRow(card, look, dispatcher) }
     val words: @Composable (Modifier) -> Unit = { IntroWords(card, page, look, active, it) }
@@ -143,6 +147,8 @@ private fun IntroPage(
       Button(
         text = card.button,
         onClick = dispatcher.rememberRelay(if (card.canSkip) IntroAction.Next else IntroAction.Finish),
+        // No button spans a large window.
+        modifier = if (window.large) Modifier.width(Theme.sizes.buttonMaxWidth) else Modifier,
         variant = look.button,
         size = ButtonSize.Large,
         fullWidth = true,
@@ -150,7 +156,9 @@ private fun IntroPage(
     }
 
     BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(vertical = Theme.spacing.md)) {
-      if (maxWidth > maxHeight) {
+      // The halves are for a window with two panes and for a phone on its side. A large window
+      // with one pane keeps the card upright whatever its shape.
+      if (window.twoPane || (!window.large && maxWidth > maxHeight)) {
         Row(
           modifier = side.fillMaxSize(),
           horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xl),
@@ -184,7 +192,7 @@ private fun IntroPage(
             band = {
               IntroTicker(stringResource(card.ticker), band = look.tickerBand, color = look.tickerText)
             },
-            words = { words(side) },
+            words = { words(if (window.large) side.widthIn(max = Theme.sizes.snackbarMaxWidth) else side) },
             modifier = Modifier.weight(1f),
           )
           dots()

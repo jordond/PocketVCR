@@ -21,6 +21,8 @@ dependencies:
   - $libs.androidx.navigationevent.compose
   - $libs.androidx.navigation3.ui
   - $libs.androidx.lifecycle.viewmodel.navigation3
+  # The window's size class and fold posture only. It holds no Material components.
+  - $libs.compose.adaptive
   - $libs.composeunstyled.button
   - $libs.composeunstyled.icon
   - $libs.composeunstyled.text.field

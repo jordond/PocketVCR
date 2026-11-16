@@ -1,5 +1,6 @@
 package com.pocketvcr.feature.settings.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -18,9 +20,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.pocketvcr.core.domain.appicon.AppIcon
 import com.pocketvcr.core.domain.look.TapeSpeed
@@ -31,6 +36,7 @@ import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.settings.AppSettings
 import com.pocketvcr.core.domain.settings.DeckStyle
 import com.pocketvcr.core.platform.files.rememberVideoLibraryPermission
+import com.pocketvcr.feature.settings.navigation.LicencesRoute
 import com.pocketvcr.feature.settings.ui.appicon.label
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.action_back
@@ -96,6 +102,8 @@ import com.pocketvcr.ui.kit.snackbar.SnackbarHostState
 import com.pocketvcr.ui.kit.snackbar.SnackbarMessage
 import com.pocketvcr.ui.kit.snackbar.SnackbarProvider
 import com.pocketvcr.ui.locals.LocalAppNavigator
+import com.pocketvcr.ui.navigation.LocalSplitPane
+import com.pocketvcr.ui.navigation.paneSides
 import com.pocketvcr.ui.theme.Ground
 import com.pocketvcr.ui.theme.Theme
 import dev.stateholder.dispatcher.Dispatcher
@@ -150,11 +158,17 @@ internal fun SettingsScreen(model: SettingsModel = metroViewModel()) {
       version = state.version?.value,
       appIcon = state.appIcon,
       store = state.store,
+      licencesShown = LocalSplitPane.current?.detail == LicencesRoute,
       dispatcher = dispatcher,
     )
   }
 }
 
+/**
+ * On a large window the column stops at the widest a form is and is centred. Beside Licences in a
+ * window with two panes it fills its pane, and [licencesShown] marks the row whose pane that is
+ *.
+ */
 @Composable
 internal fun SettingsScreen(
   autoPlay: Boolean,
@@ -174,16 +188,22 @@ internal fun SettingsScreen(
   version: String?,
   appIcon: AppIcon?,
   store: SettingsModel.StoreRowState?,
+  licencesShown: Boolean,
   dispatcher: Dispatcher<SettingsAction>,
   modifier: Modifier = Modifier,
 ) {
+  val alone = LocalSplitPane.current == null
+  val widest = if (alone) Theme.sizes.formMaxWidth + Theme.spacing.screenSide * 2 else Dp.Unspecified
   Ground(Ground.Paper, modifier = modifier.fillMaxSize()) {
     Column(
       modifier =
         Modifier
+          .align(Alignment.TopCenter)
+          .widthIn(max = widest)
           .verticalScroll(rememberScrollState())
           .safeDrawingPadding()
-          .padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.md),
+          .paneSides()
+          .padding(vertical = Theme.spacing.md),
       verticalArrangement = Arrangement.spacedBy(Theme.spacing.xl),
     ) {
       Row(
@@ -308,7 +328,11 @@ internal fun SettingsScreen(
         }
         ActionRow(Res.string.settings_show_intro, onClick = { dispatcher(SettingsAction.ShowIntro) })
         Separator()
-        ActionRow(Res.string.settings_licences, onClick = { dispatcher(SettingsAction.ShowLicences) })
+        ActionRow(
+          label = Res.string.settings_licences,
+          onClick = { dispatcher(SettingsAction.ShowLicences) },
+          picked = licencesShown,
+        )
         Separator()
         StackedRow(Res.string.settings_privacy) {
           Text(Res.string.settings_privacy_body, color = Theme.colors.contentMuted, style = Theme.typography.body)
@@ -404,10 +428,12 @@ private fun ActionRow(
   danger: Boolean = false,
   enabled: Boolean = true,
   note: StringResource? = null,
+  picked: Boolean = false,
 ) {
   val labelColor =
     when {
       !enabled -> Theme.colors.contentMuted
+      picked -> Theme.colors.onHighlight
       danger -> Theme.colors.danger
       else -> Theme.colors.content
     }
@@ -415,6 +441,8 @@ private fun ActionRow(
     modifier =
       Modifier
         .fillMaxWidth()
+        .then(if (picked) Modifier.background(Theme.colors.highlight) else Modifier)
+        .semantics { selected = picked }
         .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
         .padding(Theme.spacing.md),
     verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs),
@@ -564,6 +592,7 @@ private fun SettingsScreenPreview(
       version = preview.version,
       appIcon = preview.appIcon,
       store = preview.store,
+      licencesShown = false,
       dispatcher = {},
     )
   }

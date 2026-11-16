@@ -7,8 +7,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -68,6 +71,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.action_eject
@@ -119,6 +123,9 @@ private const val MeterSwing = 0.25f
 private const val MeterJitter = 0.15f
 private const val DrumCount = 4
 
+/** The share of its width that the well of a wide deck takes, with the display and the keys beside it. */
+private const val WideWellShare = 0.46f
+
 /** The lid's two glints: the centre and the width of each, in shares of the well's width. */
 private val LidGlints = listOf(77f / 326f to 34f / 326f, 110.5f / 326f to 9f / 326f)
 private const val LidGlintCenterY = 100f / 181f
@@ -164,6 +171,10 @@ data class DeckKeys(
  * from 0 (open) to 1 (shut), and is read while drawing so the insert sequence can animate it
  * without recomposing.
  *
+ * A deck with keys that is given at least `sizes.deckWideMin` lays itself out wide: the well
+ * at the left, and beside it the display over one row of keys. It decides that from its own width,
+ * so the takeover's copy of a deck is arranged as the deck it covers.
+ *
  * [status] is the line a deck with keys writes above its [readout]: the mode and the tape speed.
  * [onCassetteBounds] is told where a cassette lies in the well, inside the deck's own bounds, for
  * the takeover, which lands the cassette there.
@@ -190,8 +201,10 @@ fun Deck(
   val footWidth = Theme.sizes.deckFootWidth
   val inset = deckWellInset()
   val bevel = Theme.borders.thin
+  val wideMin = Theme.sizes.deckWideMin
+  val gap = Theme.spacing.xs
 
-  Column(
+  BoxWithConstraints(
     modifier =
       modifier
         .padding(bottom = foot)
@@ -214,30 +227,60 @@ fun Deck(
           if (skin.screws) drawScrews(inset.toPx(), skin.wellFrame)
         }.padding(inset)
         .semantics { contentDescription = description },
-    verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
   ) {
-    Well(
-      tape = tape,
-      lid = lid,
-      skin = skin,
-      onCassettePlaced = {
-        placed.cassette = it
-        report()
-      },
-      modifier = Modifier.fillMaxWidth().aspectRatio(WellAspect),
-    )
-    // The order follows the tape, which runs left to right in every language.
-    CompositionLocalProvider(
-      LocalLayoutDirection provides LayoutDirection.Ltr,
-      LocalKeySkin provides skin.keys,
-    ) {
-      if (keys == null) {
-        Row { Display(readout, skin) }
-      } else {
-        KeyRow(readout, status.orEmpty(), keys, skin)
+    val playing = keys?.active == TransportButton.PlayPause && keys.playing
+    val well: @Composable (Modifier) -> Unit = { wellModifier ->
+      Well(
+        tape = tape,
+        lid = lid,
+        skin = skin,
+        onCassettePlaced = {
+          placed.cassette = it
+          report()
+        },
+        modifier = wellModifier,
+      )
+    }
+    if (keys != null && maxWidth + inset * 2 >= wideMin) {
+      val wellWidth = maxWidth * WideWellShare
+      // The order follows the tape, which runs left to right in every language.
+      CompositionLocalProvider(
+        LocalLayoutDirection provides LayoutDirection.Ltr,
+        LocalKeySkin provides skin.keys,
+      ) {
+        Row(
+          modifier = Modifier.height(wellWidth / WellAspect),
+          horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
+        ) {
+          well(Modifier.width(wellWidth).fillMaxHeight())
+          Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(gap)) {
+            Display(readout, status.orEmpty(), skin, Modifier.weight(1f).fillMaxWidth(), large = true)
+            Row(
+              modifier = Modifier.height(Theme.sizes.deckKeyRow + Theme.elevation.sm),
+              horizontalArrangement = Arrangement.spacedBy(gap),
+            ) {
+              Keys(keys, skin)
+            }
+            BrandStrip(lit = tape != null, playing = playing, skin = skin)
+          }
+        }
+      }
+    } else {
+      Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+        well(Modifier.fillMaxWidth().aspectRatio(WellAspect))
+        CompositionLocalProvider(
+          LocalLayoutDirection provides LayoutDirection.Ltr,
+          LocalKeySkin provides skin.keys,
+        ) {
+          if (keys == null) {
+            Row { Display(readout, skin) }
+          } else {
+            KeyRow(readout, status.orEmpty(), keys, skin)
+          }
+        }
+        BrandStrip(lit = tape != null, playing = playing, skin = skin)
       }
     }
-    BrandStrip(lit = tape != null, playing = keys?.active == TransportButton.PlayPause && keys.playing, skin = skin)
   }
 }
 
@@ -253,32 +296,40 @@ private fun KeyRow(
     horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
   ) {
     Display(readout, status, skin, Modifier.fillMaxHeight().padding(bottom = Theme.elevation.sm))
-    TransportButton.entries.forEach { button ->
-      DeckKey(
-        button = button,
-        keys = keys,
-        skin = if (button == TransportButton.PlayPause) skin.playKeys else skin.keys,
-        modifier =
-          Modifier
-            .weight(if (button == TransportButton.PlayPause) PlayKeyWeight else WindKeyWeight)
-            .fillMaxHeight(),
-      )
-    }
-    HardwareKey(
-      icon = Icons.Eject,
-      contentDescription = stringResource(Res.string.action_eject),
-      onClick = keys.onEject,
-      modifier = Modifier.weight(EjectKeyWeight).fillMaxHeight(),
-    )
+    Keys(keys, skin)
   }
 }
 
-/** The height a deck of [width] takes when nothing stretches it. */
 @Composable
-internal fun deckRestHeight(
-  width: Dp,
+private fun RowScope.Keys(
+  keys: DeckKeys,
+  skin: DeckSkin,
+) {
+  TransportButton.entries.forEach { button ->
+    DeckKey(
+      button = button,
+      keys = keys,
+      skin = if (button == TransportButton.PlayPause) skin.playKeys else skin.keys,
+      modifier =
+        Modifier
+          .weight(if (button == TransportButton.PlayPause) PlayKeyWeight else WindKeyWeight)
+          .fillMaxHeight(),
+    )
+  }
+  HardwareKey(
+    icon = Icons.Eject,
+    contentDescription = stringResource(Res.string.action_eject),
+    onClick = keys.onEject,
+    modifier = Modifier.weight(EjectKeyWeight).fillMaxHeight(),
+  )
+}
+
+/** The widest a deck in its tall arrangement can be and still be no taller than [height]. */
+@Composable
+internal fun deckWidthForHeight(
+  height: Dp,
   keyed: Boolean,
-): Dp = deckFixedHeight(keyed) + (width - deckWellInset() * 2) / WellAspect
+): Dp = ((height - deckFixedHeight(keyed)) * WellAspect + deckWellInset() * 2).coerceAtLeast(0.dp)
 
 /** The part of a deck's height that does not grow with its width: everything but the well. */
 @Composable
@@ -305,19 +356,38 @@ internal fun deckFixedHeight(keyed: Boolean): Dp {
 @Composable
 internal fun deckWellInset(): Dp = Theme.borders.regular + Theme.spacing.xs
 
-/** The height of a deck of [width], given its [fixedHeight] and how far its well is from its sides, in pixels. */
+/**
+ * The height of a deck of [width], given its [fixedHeight] and how far its well is from its sides,
+ * in pixels. A deck of [wideMin] or more is wide: it is as tall as its well, which is beside
+ * its display and keys, and its [foot].
+ */
 internal fun deckHeightFor(
   width: Float,
   fixedHeight: Float,
   wellInset: Float,
-): Float = fixedHeight + (width - 2f * wellInset).coerceAtLeast(0f) / WellAspect
+  foot: Float = 0f,
+  wideMin: Float = Float.POSITIVE_INFINITY,
+): Float {
+  val well = wellWidth(width, wellInset, wideMin)
+  return if (width >= wideMin) 2f * wellInset + foot + well / WellAspect else fixedHeight + well / WellAspect
+}
 
-/** Where a cassette lies inside a deck of [width] whose well is [wellInset] from its sides, in pixels. */
+private fun wellWidth(
+  width: Float,
+  wellInset: Float,
+  wideMin: Float,
+): Float = (width - 2f * wellInset).coerceAtLeast(0f) * if (width >= wideMin) WideWellShare else 1f
+
+/**
+ * Where a cassette lies inside a deck of [width] whose well is [wellInset] from its sides, in
+ * pixels. The well of a deck of [wideMin] or more takes only part of its width.
+ */
 internal fun cassettePlaceInDeck(
   width: Float,
   wellInset: Float,
+  wideMin: Float = Float.POSITIVE_INFINITY,
 ): Rect {
-  val well = (width - 2f * wellInset).coerceAtLeast(0f)
+  val well = wellWidth(width, wellInset, wideMin)
   val cassette = well * CassetteInWell
   return Rect(
     offset = Offset(wellInset + well * CassetteLeftInWell, wellInset + well / WellAspect * CassetteTopInWell),
@@ -698,28 +768,40 @@ private fun Display(
   }
 }
 
+/** A [large] display is the wide deck's, which has room for a larger counter under the mode, from its start edge. */
 @Composable
 private fun Display(
   readout: String,
   status: String,
   skin: DeckSkin,
   modifier: Modifier = Modifier,
+  large: Boolean = false,
 ) {
   Column(
     modifier =
       modifier
         .background(skin.displayGround, Theme.shapes.xs)
-        .padding(horizontal = Theme.spacing.xxs),
-    verticalArrangement = Arrangement.Center,
-    horizontalAlignment = Alignment.CenterHorizontally,
+        .padding(horizontal = if (large) Theme.spacing.sm else Theme.spacing.xxs),
+    verticalArrangement = Arrangement.spacedBy(if (large) Theme.spacing.xxs else 0.dp, Alignment.CenterVertically),
+    horizontalAlignment = if (large) Alignment.Start else Alignment.CenterHorizontally,
   ) {
     Text(
       text = status,
       color = skin.displayGlow,
-      style = Theme.typography.readoutSmall,
+      style = if (large) Theme.typography.readout else Theme.typography.readoutSmall,
       maxLines = 1,
     )
-    Readout(readout, skin)
+    // A counter on drums keeps its drums, at the size they are made.
+    if (large && skin.counter == CounterStyle.Digits) {
+      Text(
+        text = readout,
+        color = skin.displayGlow,
+        style = Theme.typography.readoutLarge,
+        maxLines = 1,
+      )
+    } else {
+      Readout(readout, skin)
+    }
   }
 }
 
@@ -869,6 +951,25 @@ private class DeckProvider : PreviewParameterProvider<PreviewDeck> {
           ),
       ),
     )
+}
+
+@Preview(widthDp = 804)
+@Composable
+private fun DeckWidePreview(
+  @PreviewParameter(DeckProvider::class) deck: PreviewDeck,
+) {
+  Theme {
+    Box(Modifier.background(Theme.colors.ground).padding(Theme.spacing.md)) {
+      Deck(
+        readout = deck.readout,
+        tape = deck.tape,
+        lid = { if (deck.tape == null) 0f else 1f },
+        elevation = Theme.elevation.sm,
+        status = deck.status,
+        keys = deck.keys,
+      )
+    }
+  }
 }
 
 @Preview

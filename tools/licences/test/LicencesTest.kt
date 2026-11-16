@@ -54,6 +54,16 @@ class LicencesTest {
   }
 
   @Test
+  fun spdx_androidSdkTerms_areKnown() {
+    assertEquals(
+      "LicenseRef-Android-SDK",
+      SpdxLicences
+        .fromPom("Android Software Development Kit License", "https://developer.android.com/studio/terms.html")
+        ?.id,
+    )
+  }
+
+  @Test
   fun spdx_mpl_isWeakCopyleft() {
     assertEquals("MPL-2.0", SpdxLicences.fromPom("Mozilla Public License 2.0", null)?.id)
     assertEquals(Obligation.WeakCopyleft, SpdxLicences.byId("MPL-2.0")?.obligation)

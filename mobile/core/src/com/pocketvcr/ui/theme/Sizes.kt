@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import com.pocketvcr.ui.locals.WindowClass
 
 @Immutable
 data class Sizes(
@@ -34,8 +35,20 @@ data class Sizes(
   val stickerSmall: Dp = 60.dp,
   val sheetHandleWidth: Dp = 44.dp,
   val dialogMaxWidth: Dp = 360.dp,
+  val paneWidth: Dp = 412.dp,
+  val paneSpacer: Dp = 24.dp,
+  val formMaxWidth: Dp = 560.dp,
+  val readingMaxWidth: Dp = 640.dp,
+  val labelCassetteMax: Dp = 560.dp,
+  val exportPreviewMax: Dp = 480.dp,
+  val exportTapeBeside: Dp = 250.dp,
+  val buttonMaxWidth: Dp = 280.dp,
+  val panelWidth: Dp = 300.dp,
   val snackbarMaxWidth: Dp = 480.dp,
   val deckKeyRow: Dp = touchTarget,
+  val deckWideMin: Dp = 520.dp,
+  val deckTabletop: Dp = 372.dp,
+  val takeoverCassetteMax: Dp = 360.dp,
   val deckFoot: Dp = 8.dp,
   val deckFootWidth: Dp = 44.dp,
   val deckLight: Dp = 6.dp,
@@ -51,10 +64,8 @@ data class Sizes(
   val remoteMeterMark: Dp = 12.dp,
   val playerSidePanel: Dp = 315.dp,
   val playerTelevisionMax: Dp = 420.dp,
-  val shelfThreeColumns: Dp = 600.dp,
-  val shelfFourColumns: Dp = 840.dp,
-  val gridFourColumns: Dp = 600.dp,
-  val gridSixColumns: Dp = 840.dp,
+  val shelfCellMin: Dp = 160.dp,
+  val gridCellMin: Dp = 140.dp,
   val gridTagOverhang: Dp = 6.dp,
   val memberChip: DpSize = DpSize(28.dp, 22.dp),
   val memberChipGlyph: Dp = 16.dp,
@@ -68,3 +79,9 @@ data class Sizes(
 )
 
 internal val DefaultSizes = Sizes()
+
+private val LargeDialogMaxWidth = 440.dp
+
+/** The sizes for a window of this class: a large window has room for a wider dialog. */
+internal fun Sizes.forWindow(window: WindowClass): Sizes =
+  if (window.large) copy(dialogMaxWidth = LargeDialogMaxWidth) else this

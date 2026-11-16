@@ -99,5 +99,9 @@ A dual-licensed artifact is listed under one licence. The rule is in `SpdxLicenc
 a tie. When neither is permissive, give the choice in an override, with a `source` and a `note` (Logback is EPL 2.0 or
 LGPL 2.1, and the list shows LGPL 2.1).
 
+Google's Play libraries (Play services, the Play Billing Library) are not open source. Their POMs name the Android
+Software Development Kit License, which has the row `LicenseRef-Android-SDK` and the text `android-sdk.txt`, taken from
+https://developer.android.com/studio/terms. They are listed so the list covers everything the Android app ships.
+
 An LGPL is matched by its version: `LGPL-2.1-only`, `LGPL-2.1-or-later` and `LGPL-2.0-or-later` have rows. An LGPL
 with no version in its POM (JLayer) or with a version that has no row (3.0) is a problem until an override decides it.

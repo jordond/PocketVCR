@@ -1,0 +1,138 @@
+appId: com.pocketvcr
+tags:
+  - screens-wide
+---
+# The screens that have a layout of their own on an expanded window (screens.md section 14), on a
+# tablet on its side. `screens.yaml` covers every screen on whatever window the device has upright,
+# which on a tablet is the medium layouts.
+#
+# Run it by hand on a tablet or an unfolded foldable, as `screens` is. It leaves the device on its
+# side and the app on the shelf.
+
+- runFlow: ../subflows/launch.yaml
+# An iPad is upright until it is turned. An Android tablet is on its side as it comes, and there
+# Maestro's landscape is a quarter turn away from that, which stands it up.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - setOrientation: LANDSCAPE_LEFT
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - setOrientation: PORTRAIT
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: "Lake weekend.*"
+- takeScreenshot: wide-01-shelf
+
+# Tape actions, a panel beside the sleeve's more button
+- longPressOn: "Lake weekend.*"
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: Remove from shelf
+- takeScreenshot: wide-02-tape-actions
+- tapOn:
+    point: "90%,50%"
+- extendedWaitUntil:
+    notVisible: Remove from shelf
+    timeout: 10000
+
+# Settings with Licences beside it
+- tapOn: Settings
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: ".*AndroidX Annotation.*"
+- assertVisible: The deck
+- takeScreenshot: wide-03-settings-licences
+
+# A licence's text in the second pane, with a back button that returns to the list
+- tapOn: ".*AndroidX Annotation.*"
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: ".*Apache License.*Version 2.0.*"
+- assertVisible: The deck
+- takeScreenshot: wide-04-licence-text
+- tapOn: Back to the list
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: ".*AndroidX Collection.*"
+
+# One step back leaves both panes
+- tapOn: Back
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: "Lake weekend.*"
+- assertNotVisible: The deck
+
+# The player
+- runFlow:
+    file: ../subflows/open-tape.yaml
+    env:
+      TAPE: "Lake weekend.*"
+- takeScreenshot: wide-05-player
+- runFlow:
+    file: ../subflows/play-pause.yaml
+    env:
+      SHOWS: Play
+- extendedWaitUntil:
+    notVisible: "PAUSE, .*"
+    timeout: 10000
+
+# The remote
+- tapOn: Remote
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: Tracking
+- takeScreenshot: wide-06-remote
+- tapOn: Put the remote away
+- waitForAnimationToEnd
+
+# Picture controls, a panel over their button
+- tapOn: Picture controls
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: Picture shape
+- takeScreenshot: wide-07-picture-controls
+- tapOn:
+    point: "25%,50%"
+- extendedWaitUntil:
+    notVisible: Picture shape
+    timeout: 10000
+
+# The label maker
+- runFlow:
+    file: ../subflows/open-label-maker.yaml
+    env:
+      NAME: Lake weekend
+- takeScreenshot: wide-08-label-maker
+- tapOn: Back
+- extendedWaitUntil:
+    visible: Now playing
+    timeout: 10000
+
+# Export, its options
+- tapOn: Export
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: Estimated size
+- takeScreenshot: wide-09-export
+- tapOn: Back
+- extendedWaitUntil:
+    visible: Now playing
+    timeout: 10000
+- tapOn: Eject
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: "Lake weekend.*"

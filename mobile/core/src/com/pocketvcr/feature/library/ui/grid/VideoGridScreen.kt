@@ -58,6 +58,7 @@ import com.pocketvcr.resources.grid_shared_note
 import com.pocketvcr.resources.grid_tagline
 import com.pocketvcr.resources.grid_title
 import com.pocketvcr.resources.shelf_unreadable
+import com.pocketvcr.ui.components.adaptiveColumns
 import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.kit.Button
 import com.pocketvcr.ui.kit.ButtonSize
@@ -341,7 +342,7 @@ private fun VideoGrid(
   }
 
   BoxWithConstraints(Modifier.fillMaxSize()) {
-    val columns = videoColumns(maxWidth)
+    val columns = videoColumns(maxWidth, side, gap)
     val thumbnailPx = with(density) { ((maxWidth - side * 2 - gap * (columns - 1)) / columns).roundToPx() }
     LazyVerticalGrid(
       columns = GridCells.Fixed(columns),
@@ -380,13 +381,13 @@ private fun VideoGrid(
   }
 }
 
+/** As many columns as fit with no cell narrower than the theme's smallest, and never fewer than three. */
 @Composable
-private fun videoColumns(width: Dp): Int =
-  when {
-    width >= Theme.sizes.gridSixColumns -> WideColumns
-    width >= Theme.sizes.gridFourColumns -> MediumColumns
-    else -> NarrowColumns
-  }
+private fun videoColumns(
+  width: Dp,
+  side: Dp,
+  gap: Dp,
+): Int = adaptiveColumns(width.value, side.value, gap.value, Theme.sizes.gridCellMin.value, FewestColumns)
 
 private fun List<GridSection>.sectionAt(index: Int): GridSection? {
   var first = 0
@@ -396,9 +397,7 @@ private fun List<GridSection>.sectionAt(index: Int): GridSection? {
   }
 }
 
-private const val NarrowColumns = 3
-private const val MediumColumns = 4
-private const val WideColumns = 6
+private const val FewestColumns = 3
 private const val NearEndItems = 30
 private const val HeadingType = "heading"
 private const val CellType = "cell"

@@ -21,12 +21,15 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.composeunstyled.DialogPanel
 import com.composeunstyled.Scrim
 import com.composeunstyled.UnstyledDialog
+import com.pocketvcr.ui.locals.LocalWindowClass
+import com.pocketvcr.ui.locals.WindowPosture
 import com.pocketvcr.ui.theme.LocalContentColor
 import com.pocketvcr.ui.theme.Motion
 import com.pocketvcr.ui.theme.Theme
@@ -58,7 +61,12 @@ fun Dialog(
     },
   ) {
     Box(
-      modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(Theme.spacing.xl),
+      modifier =
+        Modifier
+          .fillMaxSize()
+          .underFold()
+          .safeDrawingPadding()
+          .padding(Theme.spacing.xl),
       contentAlignment = Alignment.Center,
     ) {
       DialogPanel(
@@ -104,6 +112,14 @@ fun Dialog(
       }
     }
   }
+}
+
+/** Keeps a dialog in the half under a fold that lies across the window, so none of it is on the fold. */
+@Composable
+private fun Modifier.underFold(): Modifier {
+  val window = LocalWindowClass.current
+  val fold = window.fold?.takeIf { window.posture == WindowPosture.Tabletop } ?: return this
+  return padding(top = with(LocalDensity.current) { fold.bottom.toDp() })
 }
 
 private class DialogBodyProvider : PreviewParameterProvider<String?> {

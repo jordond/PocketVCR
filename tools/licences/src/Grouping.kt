@@ -57,6 +57,12 @@ private val Rules =
     rule("org.jetbrains.skiko", "skiko", "Skiko"),
     rule("net.java.dev.jna", "jna", "JNA"),
     rule("com.github.hypfvieh", "dbus-java", "dbus-java"),
+    rule("com.revenuecat.purchases", "revenuecat-purchases-kmp", "RevenueCat Purchases KMP", "purchases-kmp"),
+    rule("com.revenuecat.purchases", "revenuecat-purchases-android", "RevenueCat Purchases for Android"),
+    rule("com.google.firebase", "firebase-encoders", "Firebase Encoders", "firebase-encoders"),
+    rule("com.google.android.datatransport", "google-datatransport", "Google DataTransport"),
+    rule("com.google.android.gms", "google-play-services", "Google Play services"),
+    rule("com.android.billingclient", "google-play-billing", "Google Play Billing Library"),
   )
 
 internal object Grouping {

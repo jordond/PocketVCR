@@ -31,6 +31,7 @@ output/       Maestro's logs and failure screenshots; not committed
 | `shots` | `screenshots` | `kit shots` |
 | `add-video` | `picker` | `kit qa <target> --suite qa-picker`, by hand only |
 | `screens` | `screens` | `kit shots <target> --suite screens`, by hand only |
+| `screens-wide` | `screens-wide` | `kit shots <ipad\|android> --suite screens-wide`, by hand only, on a tablet or an unfolded foldable |
 | `store` | `store` | `PVCR_GUEST=1 kit qa <target> --suite qa-store`, by hand only |
 
 `store` walks the store as a guest in a debug build and stops short of buying. The fixture is a
@@ -39,6 +40,10 @@ been run yet: its words are from the strings and not from a device.
 
 `screens` takes one screenshot of every screen, sheet and dialog into `output/`. It ends with
 `clearState` too, so it also leaves the app empty.
+
+`screens-wide` turns the device on its side and takes the screens that have two panes on an
+expanded window (docs/screens.md section 14). On a tablet `screens` itself takes the medium
+layouts, since a tablet upright is a medium window.
 
 `empty-shelf` starts with `clearState`, which removes the fixture. Maestro chooses the order of
 the flows in one run, so it is a stage of its own and the last one. `kit qa` leaves the app empty.

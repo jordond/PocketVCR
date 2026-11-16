@@ -44,13 +44,16 @@ import com.pocketvcr.resources.picture_tv_glass
 import com.pocketvcr.ui.components.MemberChip
 import com.pocketvcr.ui.components.PackSwatch
 import com.pocketvcr.ui.components.PackThumb
+import com.pocketvcr.ui.kit.AdaptiveSheet
 import com.pocketvcr.ui.kit.Button
 import com.pocketvcr.ui.kit.ButtonSize
 import com.pocketvcr.ui.kit.ButtonVariant
+import com.pocketvcr.ui.kit.PanelAnchor
+import com.pocketvcr.ui.kit.PanelSide
 import com.pocketvcr.ui.kit.SegmentedControl
-import com.pocketvcr.ui.kit.Sheet
 import com.pocketvcr.ui.kit.Switch
 import com.pocketvcr.ui.kit.Text
+import com.pocketvcr.ui.kit.rememberPanelAnchor
 import com.pocketvcr.ui.theme.Ground
 import com.pocketvcr.ui.theme.Theme
 import dev.stateholder.dispatcher.Dispatcher
@@ -61,7 +64,8 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The picture controls that are not on the television itself (screens.md section 7, D138). It
  * covers less than the lower half of the player and does not dim it, so each change shows on the
- * television above it as it is made.
+ * television above it as it is made. On a large window it is a panel over the button at [anchor]
+ * that opened it.
  */
 @Composable
 internal fun PictureControlsSheet(
@@ -72,14 +76,18 @@ internal fun PictureControlsSheet(
   format: TapeFormat,
   formats: List<PackChoice<TapeFormat>>,
   sound: TapeSound,
+  anchor: PanelAnchor,
   dispatcher: Dispatcher<PlayerAction>,
   modifier: Modifier = Modifier,
 ) {
-  Sheet(
+  AdaptiveSheet(
     visible = visible,
     onDismiss = dispatcher.rememberRelay(PlayerAction.PictureControls(false)),
+    anchor = anchor.bounds,
     modifier = modifier,
     scrim = false,
+    side = PanelSide.Above,
+    panelWidth = Theme.sizes.paneWidth,
   ) {
     Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
       Text(Res.string.picture_title, style = Theme.typography.title)
@@ -230,6 +238,7 @@ private fun PictureControlsSheetPreview(
         format = look.format,
         formats = PreviewFormats,
         sound = look.sound,
+        anchor = rememberPanelAnchor(),
         dispatcher = {},
       )
     }

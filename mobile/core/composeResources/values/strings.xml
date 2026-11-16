@@ -62,6 +62,7 @@
     <string name="gallery_progress_copy">Copying tape</string>
     <string name="gallery_progress_loading">Loading</string>
     <string name="gallery_overlay_sheet">Open sheet</string>
+    <string name="gallery_overlay_panel">Open panel</string>
     <string name="gallery_overlay_dialog">Open dialog</string>
     <string name="gallery_overlay_menu">Open menu</string>
     <string name="gallery_overlay_snackbar">Show snackbar</string>

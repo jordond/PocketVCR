@@ -32,6 +32,7 @@ data class Typography(
   val osd: TextStyle,
   val readout: TextStyle,
   val readoutSmall: TextStyle,
+  val readoutLarge: TextStyle,
 )
 
 @Composable
@@ -100,6 +101,7 @@ internal fun provideTypography(): Typography {
       osd = mono(22, 24),
       readout = mono(18, 20),
       readoutSmall = mono(13, 16),
+      readoutLarge = mono(32, 34),
     )
   }
 }

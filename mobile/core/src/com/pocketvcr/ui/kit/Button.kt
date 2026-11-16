@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -64,6 +65,7 @@ fun Button(
   val interactionSource = remember { MutableInteractionSource() }
   val focused by interactionSource.collectIsFocusedAsState()
   val pressed by interactionSource.collectIsPressedAsState()
+  val hovered by interactionSource.collectIsHoveredAsState()
   val press = rememberPressProgress(interactionSource)
 
   val colors = Theme.colors
@@ -75,7 +77,7 @@ fun Button(
       variant == ButtonVariant.Primary -> colors.primary
       variant == ButtonVariant.Highlight -> colors.highlight
       variant == ButtonVariant.Danger -> colors.danger
-      pressed -> colors.surface
+      pressed || hovered -> colors.surface
       else -> Color.Transparent
     }
   val contentColor = if (enabled) colors.contentFor(fill) else colors.contentMuted

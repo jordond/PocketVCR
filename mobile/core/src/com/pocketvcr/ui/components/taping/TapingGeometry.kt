@@ -9,7 +9,8 @@ import com.pocketvcr.ui.components.SleeveLayout
 import com.pocketvcr.ui.components.SleeveOrigin
 import com.pocketvcr.ui.components.takeover.CassetteAspect
 import com.pocketvcr.ui.components.takeover.CassettePose
-import com.pocketvcr.ui.components.takeover.CassetteWidthFraction
+import com.pocketvcr.ui.components.takeover.overlayCassetteWidth
+import com.pocketvcr.ui.components.takeover.overlayStageWidth
 import com.pocketvcr.ui.components.takeover.sleevedPose
 
 /** How much larger than on the shelf the sleeve is while the tape is made. */
@@ -36,10 +37,17 @@ internal data class TapingGeometry(
   val window: Rect,
   val cell: Rect?,
   val landing: SleeveOrigin?,
+  val cassetteMax: Float = Float.POSITIVE_INFINITY,
 ) {
   /** The same cassette the takeover lays out, so a pose here is a pose there. */
-  val cassetteWidth: Float = container.width * CassetteWidthFraction
+  val cassetteWidth: Float = overlayCassetteWidth(container.width, cassetteMax)
   val cassetteHeight: Float = cassetteWidth * CassetteAspect
+
+  /** The width the decoration is set out on, centred in the window, which is all of a phone's. */
+  val stageWidth: Float = overlayStageWidth(container.width, cassetteMax)
+
+  /** Where a point [x] of the way across the stage is in the window. */
+  fun acrossStage(x: Float): Float = container.width / 2f + (x - StageSleeveCenterX) * stageWidth
 
   private val stageSleeve: Size = sleeve.sleeve.size * StageSleeveScale
 
@@ -101,6 +109,7 @@ internal data class TapingGeometry(
       window: Rect?,
       cell: Rect?,
       landing: SleeveOrigin?,
+      cassetteMax: Float = Float.POSITIVE_INFINITY,
     ): TapingGeometry =
       TapingGeometry(
         container = container,
@@ -114,6 +123,7 @@ internal data class TapingGeometry(
           ),
         cell = cell?.translate(-rootOffset),
         landing = landing?.translate(-rootOffset),
+        cassetteMax = cassetteMax,
       )
   }
 }
