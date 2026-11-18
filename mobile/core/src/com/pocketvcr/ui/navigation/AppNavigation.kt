@@ -19,9 +19,9 @@ import com.pocketvcr.feature.membership.ui.gate.GateHost
 import com.pocketvcr.ui.kit.Ground
 import com.pocketvcr.ui.locals.LocalAppNavigator
 import com.pocketvcr.ui.locals.LocalReducedMotion
+import com.pocketvcr.ui.locals.LocalWindowClass
 import com.pocketvcr.ui.navigation.ScreenTransitions.back
 import com.pocketvcr.ui.navigation.ScreenTransitions.forward
-import com.pocketvcr.ui.locals.LocalWindowClass
 import com.pocketvcr.ui.theme.Ground
 import kotlinx.serialization.modules.SerializersModule
 

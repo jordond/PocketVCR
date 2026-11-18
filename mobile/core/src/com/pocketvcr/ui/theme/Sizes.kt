@@ -70,6 +70,8 @@ data class Sizes(
   val playerTelevisionMax: Dp = 420.dp,
   val shelfCellMin: Dp = 160.dp,
   val gridCellMin: Dp = 140.dp,
+  /** The width at which the tape contents screen splits into two panes, and the height at which it has room for both. */
+  val contentsBeside: Dp = 600.dp,
   val gridTagOverhang: Dp = 6.dp,
   val orderMark: Dp = 30.dp,
   val orderMarkOverhang: Dp = 8.dp,

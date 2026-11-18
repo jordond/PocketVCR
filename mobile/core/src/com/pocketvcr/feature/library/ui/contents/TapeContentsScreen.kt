@@ -295,8 +295,8 @@ internal fun TapeContentsScreen(
 ) {
   Ground(Ground.Aisle, modifier = modifier.fillMaxSize()) {
     BoxWithConstraints(Modifier.fillMaxSize().safePadding(WindowInsetsSides.Horizontal)) {
-      val wide = maxWidth >= Theme.sizes.shelfThreeColumns
-      val tall = maxHeight >= Theme.sizes.shelfThreeColumns
+      val wide = maxWidth >= Theme.sizes.contentsBeside
+      val tall = maxHeight >= Theme.sizes.contentsBeside
       var hostHeight by remember { mutableIntStateOf(0) }
       val list: @Composable () -> Unit = {
         if (tape != null) ContentsCard(tape, rows, pictures, band, zone, dispatcher)
