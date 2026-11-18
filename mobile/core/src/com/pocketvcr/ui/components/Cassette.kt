@@ -68,6 +68,7 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val HalfTurnDegrees = 180f
 
@@ -150,7 +151,7 @@ fun Cassette(
   if (view == CassetteView.Top && !still) {
     LaunchedEffect(clock) {
       snapshotFlow { position() }.collectLatest {
-        withTimeoutOrNull(ReelMotion.SettleMillis) { clock.animateLoop() }
+        withTimeoutOrNull(ReelMotion.SettleMillis.milliseconds) { clock.animateLoop() }
       }
     }
   }
@@ -195,7 +196,7 @@ fun Cassette(
         }
       },
   ) {
-    if (renames && onLabelClick != null) {
+    if (renames) {
       val rename = stringResource(Res.string.export_rename)
       Box(
         Modifier
@@ -716,7 +717,11 @@ private fun CassettePreview(
   @PreviewParameter(SleeveColorProvider::class) sleeveColor: SleeveColor,
 ) {
   Theme {
-    Box(Modifier.background(Theme.colors.ground).padding(Theme.spacing.md)) {
+    Box(
+      Modifier
+        .background(Theme.colors.ground)
+        .padding(Theme.spacing.md),
+    ) {
       Cassette(
         label = "Summer 1994",
         sleeveColor = sleeveColor,
@@ -731,7 +736,11 @@ private fun CassettePreview(
 @Composable
 private fun CassetteRenamePreview() {
   Theme {
-    Box(Modifier.background(Theme.colors.ground).padding(Theme.spacing.md)) {
+    Box(
+      Modifier
+        .background(Theme.colors.ground)
+        .padding(Theme.spacing.md),
+    ) {
       Cassette(
         label = "Summer 1994",
         sleeveColor = SleeveColor.Magenta,
@@ -748,7 +757,11 @@ private fun CassetteSpinePreview(
   @PreviewParameter(SleeveColorProvider::class) sleeveColor: SleeveColor,
 ) {
   Theme {
-    Box(Modifier.background(Theme.colors.ground).padding(Theme.spacing.md)) {
+    Box(
+      Modifier
+        .background(Theme.colors.ground)
+        .padding(Theme.spacing.md),
+    ) {
       Cassette(
         label = "Summer 1994",
         sleeveColor = sleeveColor,

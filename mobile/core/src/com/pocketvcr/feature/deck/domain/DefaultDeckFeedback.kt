@@ -21,14 +21,19 @@ internal class DefaultDeckFeedback(
   private val settings: SettingsRepository,
 ) : DeckFeedback {
   private var afterEdge = false
+  private var afterIndex = false
 
   @Volatile private var quieted = false
 
-  /** The stop an edge caused is silent: on Android a new vibration replaces the double tick. */
+  /**
+   * The stop an edge caused is silent: on Android a new vibration replaces the double tick. So is
+   * the play that an index wind ends in, which the wind's own clunk has already made.
+   */
   override fun onEvent(event: DeckEvent) {
     if (quieted) return
-    val silent = afterEdge && event == DeckEvent.Stopped
+    val silent = (afterEdge && event == DeckEvent.Stopped) || (afterIndex && event == DeckEvent.PlayEngaged)
     afterEdge = event == DeckEvent.TapeEnd || event == DeckEvent.TapeStart
+    afterIndex = event is DeckEvent.Index && event.thenPlay
     if (silent) return
     event.hapticPattern()?.let(::play)
     if (settings.settings.value.deckSounds) sound(event.soundCue())

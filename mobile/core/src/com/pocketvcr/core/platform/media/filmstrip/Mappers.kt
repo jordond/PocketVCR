@@ -1,5 +1,7 @@
 package com.pocketvcr.core.platform.media.filmstrip
 
+import androidx.compose.ui.unit.IntSize
+import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.look.TapeFormat
 import com.pocketvcr.core.domain.look.TapeSound
 import com.pocketvcr.core.domain.look.TapeSpeed
@@ -27,15 +29,19 @@ import dev.jordond.filmstrip.effects.filters.tape.Wobble
 import dev.jordond.filmstrip.effects.filters.vhs.Tracking
 import dev.jordond.filmstrip.effects.filters.vhs.Vhs
 import dev.jordond.filmstrip.effects.geometry.Crop
+import dev.jordond.filmstrip.effects.geometry.CropRect
+import dev.jordond.filmstrip.effects.geometry.Scale
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
 import dev.jordond.filmstrip.effects.spatial.Vignette
 import dev.jordond.filmstrip.geometry.AspectRatio
+import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.PlaybackError
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.math.abs
+import kotlin.time.Instant
 import dev.jordond.filmstrip.effects.filters.vhs.TapeSpeed as FilmstripTapeSpeed
 
 private const val MinBandHeight = 0.05f
@@ -79,16 +85,48 @@ internal fun VideoRef.toMediaSink(): MediaSink? =
   }
 
 /**
- * The date stamp sits ahead of the tape effect so the tape degrades it. The format's own text sits
- * after it, clean, and a [watermark] is over everything.
+ * A video's shape, cut at clip scope and ahead of its date stamp so that the stamp is drawn on the
+ * picture that is kept and not cut away with the rest. With the played file's [size], which only a
+ * tape of parts that differ in size gives, the cut is a region of whole even pixels in the exact
+ * ratio, centred, with no clip scaled. Without it the clip is cut by aspect, as a video alone is.
+ *
+ * The region is a workaround for filmstrip's ffmpeg backend: a clip-scope crop of clips that differ
+ * in size reaches the join at sizes that do not match, which is refused as InvalidComposition. 0.4.0
+ * did so through an odd size and a scale lowered ahead of the crop. 0.5.0's exact crop does not
+ * lift it: cut by aspect, a 160x90 clip beside a 90x160 one under 4:3 reaches the join at 120x89
+ * (`StampAndFrameRenderedTest`, measured 2026-11-17). Once a release joins them, every clip is cut
+ * by aspect. Delete then: `cutRegion` and `CutRegion` (with `toRect` and its slack), `ShapeCut` with `shapeCut`
+ * and the `cut` parameter of `lay` and `clipEffects` in `CompositionFactory`, the `size` argument
+ * of this function and the `CropRect` import here, and in the tests the cutRegion tests of
+ * `FrameSizeTest`, `create_croppedShapeOnPartsOfDifferentSizes`,
+ * `create_croppedShapeWithOnePartOfNoKnownSize`, `mixes(known = false)` and `tapeScopeCrop_...`.
+ * `TapeLayoutTest`'s two `CropRect` assertions are re-expressed on the frame size. `PlayedSize` and
+ * `PlayingPart.size` stay: they size the frame.
+ */
+internal fun VhsLook.clipShape(size: IntSize? = null): List<EffectSpec> {
+  val ratio = shape.crop ?: return emptyList()
+  val cut = size?.let { cutRegion(it, ratio) } ?: return listOf(Crop(AspectRatio(ratio.width, ratio.height)))
+  return listOf(CropRect(cut.toRect(size)))
+}
+
+/**
+ * What the tape does to every video, at composition scope: the fixed frame first, so that every
+ * video sits in one frame of [frameSize], whichever video comes first, then the tape effect with its grade and glass.
+ * The format's own text sits after them, clean, and a [watermark] is over everything. The
+ * date stamp and the shape are per video, at clip scope (D191, [clipShape]).
  */
 internal fun VhsLook.toEffects(
   text: OnScreenText = OnScreenText.Off,
   watermark: ImageOverlay? = null,
+  frame: PictureRatio? = null,
+  frameSize: IntSize? = null,
 ): List<EffectSpec> =
   buildList {
-    shape.crop?.let { add(Crop(AspectRatio(it.width, it.height))) }
-    if (text is OnScreenText.DateStamp) add(text.toDateStamp(format))
+    if (frame != null) {
+      val fixed = frameSize?.let { PictureRatio(it.width, it.height) } ?: shape.crop ?: frame
+      add(Crop(AspectRatio(fixed.width, fixed.height), Fit.Contain))
+      if (frameSize != null) add(Scale(frameSize.height))
+    }
     addAll(picture())
     if (tvGlass) add(Crt())
     if (text == OnScreenText.PlayAndCounter) add(Camcorder(format.ownText()))
@@ -165,12 +203,15 @@ private fun TapeFormat.ownText(): List<OsdElement> =
     }
   }
 
-/** A security camera stamps the year first and counts the day in 24 hours. The rest stamp as a camcorder does. */
-private fun OnScreenText.DateStamp.toDateStamp(
-  format: TapeFormat,
+/**
+ * A security camera stamps the year first and counts the day in 24 hours. The rest stamp as a
+ * camcorder does. The stamp's clock starts at [origin] and runs on the composition's time.
+ */
+internal fun VhsLook.dateStamp(
+  origin: Instant,
   zone: TimeZone = TimeZone.currentSystemDefault(),
 ): Camcorder {
-  val local = at.toLocalDateTime(zone)
+  val local = origin.toLocalDateTime(zone)
   val elements =
     if (format == TapeFormat.Cctv) {
       listOf(OsdElement.Date(DateStyle.YearMonthDay), OsdElement.Clock(ClockStyle.TwentyFourHour))

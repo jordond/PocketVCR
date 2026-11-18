@@ -8,6 +8,7 @@ import com.pocketvcr.core.domain.deck.Transport
 import com.pocketvcr.core.domain.settings.AppSettings
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.platform.app.BackgroundGrace
 import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.core.platform.media.ProbeOutcome
 import com.pocketvcr.core.platform.media.TapePlayerEvent
@@ -105,7 +106,7 @@ class PlayerModelTest : PlayerModelTestBase() {
       become(Transport.Playing)
       assertTrue(model.state.value.osdVisible)
 
-      advanceTimeBy(PlayerModel.OsdHold - Tick)
+      advanceTimeBy(OsdHold - Tick)
       assertTrue(model.state.value.osdVisible)
       advanceTimeBy(Tick)
       runCurrent()
@@ -149,7 +150,7 @@ class PlayerModelTest : PlayerModelTestBase() {
       assertTrue(model.state.value.osdVisible)
 
       become(Transport.Playing)
-      advanceTimeBy(PlayerModel.OsdHold + Tick)
+      advanceTimeBy(OsdHold + Tick)
       assertFalse(model.state.value.osdVisible)
     }
 
@@ -161,7 +162,7 @@ class PlayerModelTest : PlayerModelTestBase() {
 
       model.toggleDisplay()
       runCurrent()
-      advanceTimeBy(PlayerModel.OsdHold + Tick)
+      advanceTimeBy(OsdHold + Tick)
 
       assertTrue(settings.settings.value.osdAlwaysOn)
       assertTrue(model.state.value.osdAlways)
@@ -178,7 +179,7 @@ class PlayerModelTest : PlayerModelTestBase() {
       model.toggleDisplay()
       runCurrent()
       assertFalse(settings.settings.value.osdAlwaysOn)
-      advanceTimeBy(PlayerModel.OsdHold + Tick)
+      advanceTimeBy(OsdHold + Tick)
 
       assertFalse(model.state.value.osdShown)
     }
@@ -197,12 +198,12 @@ class PlayerModelTest : PlayerModelTestBase() {
     test {
       val model = model()
       become(Transport.Playing)
-      advanceTimeBy(PlayerModel.OsdHold + Tick)
+      advanceTimeBy(OsdHold + Tick)
       assertFalse(model.state.value.osdVisible)
 
       model.flashOsd()
       assertTrue(model.state.value.osdVisible)
-      advanceTimeBy(PlayerModel.OsdHold + Tick)
+      advanceTimeBy(OsdHold + Tick)
       assertFalse(model.state.value.osdVisible)
     }
 
@@ -349,15 +350,27 @@ class PlayerModelTest : PlayerModelTestBase() {
     }
 
   @Test
-  fun background_whilePlaying_pauses() =
+  fun background_whilePlaying_standsTheDeckBy() =
     test {
       val model = model()
       become(Transport.Playing)
 
       model.background()
-      advanceTimeBy(PlayerModel.BackgroundGrace + Tick)
+      advanceTimeBy(BackgroundGrace + Tick)
 
-      assertEquals(listOf(DeckButton.Pause), pressed)
+      assertEquals(listOf<Call>(Call.StoodBy), deck.calls)
+    }
+
+  @Test
+  fun background_duringAWindWithAPlayWaitingOnIt_standsTheDeckBy() =
+    test {
+      val model = model()
+      become(Transport.FastForward)
+
+      model.background()
+      advanceTimeBy(BackgroundGrace + Tick)
+
+      assertEquals(listOf<Call>(Call.StoodBy), deck.calls)
     }
 
   @Test
@@ -370,18 +383,31 @@ class PlayerModelTest : PlayerModelTestBase() {
       model.foreground()
       advanceTimeBy(1.minutes)
 
-      assertTrue(deck.calls.isEmpty())
+      assertEquals(listOf<Call>(Call.EndedStandBy), deck.calls)
     }
 
   @Test
-  fun background_whileStopped_leavesTheDeckAlone() =
+  fun foreground_afterTheDeckStoodBy_endsTheStandBy() =
+    test {
+      val model = model()
+      become(Transport.Playing)
+      model.background()
+      advanceTimeBy(1.minutes)
+
+      model.foreground()
+
+      assertEquals(listOf(Call.StoodBy, Call.EndedStandBy), deck.calls)
+    }
+
+  @Test
+  fun background_whileStopped_pressesNoButton() =
     test {
       val model = model()
 
       model.background()
-      advanceTimeBy(PlayerModel.BackgroundGrace + Tick)
+      advanceTimeBy(BackgroundGrace + Tick)
 
-      assertTrue(deck.calls.isEmpty())
+      assertTrue(pressed.isEmpty())
     }
 
   @Test
@@ -391,7 +417,7 @@ class PlayerModelTest : PlayerModelTestBase() {
       become(Transport.FastForward)
 
       model.background()
-      advanceTimeBy(PlayerModel.BackgroundGrace + Tick)
+      advanceTimeBy(BackgroundGrace + Tick)
 
       assertEquals(1, feedback.quiets)
     }
@@ -440,7 +466,7 @@ class PlayerModelTest : PlayerModelTestBase() {
       val before = feedback.resumes
 
       model.background()
-      advanceTimeBy(PlayerModel.BackgroundGrace + Tick)
+      advanceTimeBy(BackgroundGrace + Tick)
       model.foreground()
 
       assertEquals(before + 1, feedback.resumes)

@@ -28,6 +28,11 @@ sealed interface SoundCall {
     val set: SoundSet,
     val sample: SoundSample,
   ) : SoundCall
+
+  data class Heard(
+    val set: SoundSet,
+    val samples: List<SoundSample>,
+  ) : SoundCall
 }
 
 class FakeSoundEffects(
@@ -67,5 +72,12 @@ class FakeSoundEffects(
     sample: SoundSample,
   ) {
     calls += SoundCall.Auditioned(set, sample)
+  }
+
+  override suspend fun hear(
+    set: SoundSet,
+    samples: List<SoundSample>,
+  ) {
+    calls += SoundCall.Heard(set, samples)
   }
 }

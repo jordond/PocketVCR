@@ -108,11 +108,43 @@ class IntroKeyframesTest {
     assertNear(1f, squash.y)
   }
 
+  /** The loop's phase [beats] after the first video reached the tape. */
+  private fun beat(beats: Float): Float = (ThumbnailAtTape + beats / TapeWind.Videos).mod(1f)
+
   @Test
-  fun nameWritten_inTheSecondHalf_staysWritten() {
-    assertEquals(0f, nameWritten(0f))
-    assertEquals(1f, nameWritten(0.5f))
-    assertEquals(1f, nameWritten(0.99f))
+  fun tapeWind_eachVideoThatLands_windsTheTapeOnAShare() {
+    (0 until TapeWind.Videos - 1).forEach { video ->
+      assertNear(video.toFloat() / TapeWind.Videos, TapeWind.played(beat(video.toFloat())))
+      assertNear((video + 1f) / TapeWind.Videos, TapeWind.played(beat(video + 0.99f)))
+    }
+  }
+
+  @Test
+  fun tapeWind_afterTheLastVideo_windsToTheEndAndRewinds() {
+    val last = TapeWind.Videos - 1f
+
+    assertNear(1f, TapeWind.played(beat(last + 0.58f)))
+    assertNear(0f, TapeWind.played(beat(last + 0.99f)))
+  }
+
+  @Test
+  fun tapeWind_played_isTheSameEitherSideOfTheLoop() {
+    assertNear(TapeWind.played(0.999f), TapeWind.played(0f))
+  }
+
+  @Test
+  fun tapeWind_nameWritten_writtenAsTheFirstVideoWindsAndWipedOnceRewound() {
+    assertEquals(0f, TapeWind.nameWritten(beat(0f)))
+    assertEquals(1f, TapeWind.nameWritten(beat(1.5f)))
+    assertEquals(0f, TapeWind.nameWritten(beat(TapeWind.Videos - 0.05f)))
+  }
+
+  @Test
+  fun tapeWind_gulp_startsAsEachVideoLands() {
+    (0 until TapeWind.Videos).forEach { video ->
+      assertEquals(Squash.None, gulp(TapeWind.gulpPhase(beat(video - 0.05f))))
+      assertTrue(gulp(TapeWind.gulpPhase(beat(video + 0.1f))).x > 1f)
+    }
   }
 
   @Test

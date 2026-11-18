@@ -63,6 +63,15 @@ interface SoundEffects {
     set: SoundSet,
     sample: SoundSample,
   )
+
+  /**
+   * Plays [samples] of [set] end to end, without changing the set in use, ending one that is still
+   * sounding as [audition] does. Returns once they have been heard; cancelling the caller stops them.
+   */
+  suspend fun hear(
+    set: SoundSet,
+    samples: List<SoundSample>,
+  )
 }
 
 internal object NoSoundEffects : SoundEffects {
@@ -86,5 +95,10 @@ internal object NoSoundEffects : SoundEffects {
   override fun audition(
     set: SoundSet,
     sample: SoundSample,
+  ) = Unit
+
+  override suspend fun hear(
+    set: SoundSet,
+    samples: List<SoundSample>,
   ) = Unit
 }

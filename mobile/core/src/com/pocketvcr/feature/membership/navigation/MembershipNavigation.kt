@@ -11,6 +11,7 @@ import com.pocketvcr.feature.membership.ui.pack.PackScreen
 import com.pocketvcr.feature.membership.ui.store.StoreScreen
 import com.pocketvcr.ui.navigation.AppNavigator
 import com.pocketvcr.ui.navigation.FeatureNavigation
+import com.pocketvcr.ui.navigation.ScreenMotion
 import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
 import kotlinx.serialization.modules.SerializersModule
@@ -33,7 +34,7 @@ internal class MembershipNavigation : FeatureNavigation {
     }
 
   override fun EntryProviderScope<NavKey>.registerEntries(navigator: AppNavigator) {
-    entry<StoreRoute> {
+    entry<StoreRoute>(metadata = ScreenMotion.SlideUp.metadata) {
       StoreScreen()
     }
     entry<CardRoute> {
@@ -48,7 +49,7 @@ internal class MembershipNavigation : FeatureNavigation {
     entry<OwnStoreRoute> {
       OwnStoreScreen()
     }
-    entry<JoinedRoute> { route ->
+    entry<JoinedRoute>(metadata = ScreenMotion.SlideUp.metadata) { route ->
       JoinedScreen(route.item)
     }
   }

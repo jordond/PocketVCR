@@ -49,6 +49,7 @@ export default defineConfig({
       screens: { tags: ['screens'], fixture: 'shelf' }, // every screen, by hand only
       'screens-wide': { tags: ['screens-wide'], fixture: 'shelf' }, // the two-pane layouts, on a tablet on its side
       'qa-store': { tags: ['store'], fixture: 'shelf' }, // the store as a guest, by hand only
+      'qa-mixtape': { tags: ['mixtape'], fixture: 'mixtape' }, // one tape of three videos, by hand only
     },
   },
   fixtures: {

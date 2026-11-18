@@ -6,11 +6,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -73,26 +74,22 @@ fun Sheet(
           .border(Theme.borders.regular, colors.outline, shape),
     ) {
       CompositionLocalProvider(LocalContentColor provides colors.content) {
-        Column(
-          modifier =
-            Modifier
-              .fillMaxWidth()
-              .navigationBarsPadding()
-              .padding(
-                start = Theme.spacing.screenSide,
-                end = Theme.spacing.screenSide,
-                top = Theme.spacing.sm,
-                bottom = Theme.spacing.xl,
-              ),
-        ) {
+        Column(Modifier.fillMaxWidth()) {
           DragIndication(
             Modifier
               .align(Alignment.CenterHorizontally)
-              .padding(bottom = Theme.spacing.md)
+              .padding(top = Theme.spacing.sm, bottom = Theme.spacing.md)
               .size(Theme.sizes.sheetHandleWidth, Theme.borders.bold)
               .background(colors.outline, Theme.shapes.pill),
           )
-          content()
+          Column(
+            modifier =
+              Modifier
+                .fillMaxWidth()
+                .scrollUnderBars(rememberScrollState(), WindowInsetsSides.Bottom)
+                .padding(start = Theme.spacing.screenSide, end = Theme.spacing.screenSide, bottom = Theme.spacing.xl),
+            content = content,
+          )
         }
       }
     }

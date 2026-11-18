@@ -14,6 +14,7 @@ import platform.Foundation.NSURL
 import platform.Foundation.NSUUID
 import platform.Photos.PHPhotoLibrary
 import platform.PhotosUI.PHPickerConfiguration
+import platform.PhotosUI.PHPickerConfigurationSelectionOrdered
 import platform.PhotosUI.PHPickerFilter
 import platform.PhotosUI.PHPickerResult
 import platform.PhotosUI.PHPickerViewController
@@ -27,14 +28,15 @@ private const val MovieType = "public.movie"
 
 /**
  * FileKit's picker drops the asset identifier and returns a temporary copy, which the system
- * clears, so a tape made from it stops playing. This one keeps the identifier.
+ * clears, so a tape made from it stops playing. This one keeps the identifier, holds the
+ * choice to what still fits, and numbers the choice so the videos come back in the order picked.
  */
 @Composable
-actual fun rememberVideoPicker(onPicked: (VideoRef) -> Unit): VideoPicker {
+actual fun rememberVideoPicker(onPicked: (List<VideoRef>) -> Unit): VideoPicker {
   val picked by rememberUpdatedState(onPicked)
   val host = LocalUIViewController.current
   val delegate = remember { PickedVideoDelegate { picked(it) } }
-  return remember(host, delegate) { VideoPicker { presentPicker(host, delegate) } }
+  return remember(host, delegate) { VideoPicker { limit -> presentPicker(host, delegate, limit) } }
 }
 
 /**
@@ -44,10 +46,13 @@ actual fun rememberVideoPicker(onPicked: (VideoRef) -> Unit): VideoPicker {
 private fun presentPicker(
   host: UIViewController,
   delegate: PickedVideoDelegate,
+  limit: Int,
 ) {
   askPhotoLibraryAccess {
     val configuration = PHPickerConfiguration(PHPhotoLibrary.sharedPhotoLibrary())
     configuration.filter = PHPickerFilter.videosFilter
+    configuration.selectionLimit = limit.toLong()
+    configuration.selection = PHPickerConfigurationSelectionOrdered
     val picker = PHPickerViewController(configuration)
     picker.delegate = delegate
     host.presentViewController(picker, animated = true, completion = null)
@@ -55,7 +60,7 @@ private fun presentPicker(
 }
 
 private class PickedVideoDelegate(
-  private val onPicked: (VideoRef) -> Unit,
+  private val onPicked: (List<VideoRef>) -> Unit,
 ) : NSObject(),
   PHPickerViewControllerDelegateProtocol {
   override fun picker(
@@ -63,12 +68,22 @@ private class PickedVideoDelegate(
     didFinishPicking: List<*>,
   ) {
     picker.dismissViewControllerAnimated(true, completion = null)
-    val result = didFinishPicking.firstOrNull() as? PHPickerResult ?: return
-    val asset = result.assetIdentifier?.takeIf { photoLibraryAsset(it) != null }
-    if (asset != null) {
-      onPicked(VideoRef.Asset(asset))
-    } else {
-      result.itemProvider.keepMovie(onPicked)
+    val results = didFinishPicking.filterIsInstance<PHPickerResult>()
+    if (results.isEmpty()) return
+    val refs = arrayOfNulls<VideoRef>(results.size)
+    var pending = results.size
+    val settle = { index: Int, ref: VideoRef? ->
+      refs[index] = ref
+      pending--
+      if (pending == 0) refs.filterNotNull().takeIf { it.isNotEmpty() }?.let(onPicked)
+    }
+    results.forEachIndexed { index, result ->
+      val asset = result.assetIdentifier?.takeIf { photoLibraryAsset(it) != null }
+      if (asset != null) {
+        settle(index, VideoRef.Asset(asset))
+      } else {
+        result.itemProvider.keepMovie { settle(index, it) }
+      }
     }
   }
 }
@@ -77,10 +92,10 @@ private class PickedVideoDelegate(
  * The way in when the library may not be read: the picker's copy of the video, kept in the app's
  * own storage so the tape goes on playing.
  */
-private fun NSItemProvider.keepMovie(onKept: (VideoRef) -> Unit) {
+private fun NSItemProvider.keepMovie(onKept: (VideoRef?) -> Unit) {
   loadFileRepresentationForTypeIdentifier(MovieType) { url, _ ->
     val kept = url?.moveToKeptVideos()
-    if (kept != null) dispatch_async(dispatch_get_main_queue()) { onKept(kept) }
+    dispatch_async(dispatch_get_main_queue()) { onKept(kept) }
   }
 }
 

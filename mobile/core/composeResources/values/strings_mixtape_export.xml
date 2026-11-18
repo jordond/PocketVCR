@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="export_count">%1$d videos</string>
+    <string name="export_count_of">%1$d of %2$d videos</string>
+    <plurals name="export_missing">
+        <item quantity="one">%1$d video is missing from this phone. The copy leaves it out.</item>
+        <item quantity="other">%1$d videos are missing from this phone. The copy leaves them out.</item>
+    </plurals>
+    <string name="export_dates">Each video shows its own date.</string>
+    <string name="export_videos">Videos</string>
+    <string name="export_videos_value">%1$d, back to back</string>
+    <string name="export_all_missing">Every video on this tape is missing, so a copy cannot be made.</string>
+    <string name="export_waiting">Making videos ready first. The copy starts after.</string>
+</resources>

@@ -14,6 +14,15 @@ enum class Ground {
   FormatTakeover,
   SleeveTakeover,
   SoundTakeover,
+
+  /** The settings screen: the shop's counter, where the groups stand as cards. */
+  Counter,
+
+  /** The shelf and the video grid: the aisle of the shop, where the tapes stand. */
+  Aisle,
+
+  /** The store, a category and the sale pages: the till, where things are bought. */
+  Till,
 }
 
 val Ground.colors: Colors
@@ -27,6 +36,9 @@ val Ground.colors: Colors
       Ground.FormatTakeover -> FormatTakeoverColors
       Ground.SleeveTakeover -> SleeveTakeoverColors
       Ground.SoundTakeover -> SoundTakeoverColors
+      Ground.Counter -> CounterColors
+      Ground.Aisle -> AisleColors
+      Ground.Till -> TillColors
     }
 
 val LocalGround: ProvidableCompositionLocal<Ground> = staticCompositionLocalOf { Ground.Paper }

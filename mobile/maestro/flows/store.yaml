@@ -16,7 +16,7 @@ tags:
 - runFlow: ../subflows/launch.yaml
 
 # A full shelf says so, and "Add a video" opens the members-only sheet in place of the picker
-- assertVisible: 6 of 6 tapes
+- assertVisible: "6 of 6 videos.*"
 - tapOn: Add a video
 - runFlow:
     file: ../subflows/settle.yaml
@@ -50,7 +50,7 @@ tags:
 - runFlow:
     file: ../subflows/settle.yaml
     env:
-      SETTLED: Unlimited shelf
+      SETTLED: A shelf with no limit
 - assertVisible: No watermark on copies
 - takeScreenshot: store-02-card
 - tapOn: Back

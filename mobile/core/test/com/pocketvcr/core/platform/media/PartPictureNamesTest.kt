@@ -1,0 +1,45 @@
+package com.pocketvcr.core.platform.media
+
+import com.pocketvcr.core.domain.tape.PartId
+import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.domain.tape.wholeVideo
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+
+internal class PartPictureNamesTest {
+  private val whole = wholeVideo(PartId("tape-0"), VideoRef.File("a.mp4"), 1.minutes)
+
+  @Test
+  fun of_aTrimThatMovesTheMoment_isAnotherName() {
+    val trimmed = whole.copy(from = 20.seconds)
+
+    assertNotEquals(PartPictureNames.of(whole), PartPictureNames.of(trimmed))
+  }
+
+  @Test
+  fun of_theSameMoment_isTheSameName() {
+    assertEquals(PartPictureNames.of(whole), PartPictureNames.of(whole.copy(ready = false)))
+  }
+
+  @Test
+  fun isOf_everyMomentOfThePartAndNoOtherPart_isMatched() {
+    val trimmed = whole.copy(from = 20.seconds)
+
+    assertTrue(PartPictureNames.isOf(PartPictureNames.of(whole), whole.id))
+    assertTrue(PartPictureNames.isOf(PartPictureNames.of(trimmed), whole.id))
+    assertFalse(PartPictureNames.isOf(PartPictureNames.of(whole), PartId("tape")))
+  }
+
+  @Test
+  fun partOf_aStoredName_givesItsPartWhateverTheIdHolds() {
+    assertEquals(whole.id, PartPictureNames.partOf(PartPictureNames.of(whole)))
+    assertNull(PartPictureNames.partOf("stray.txt"))
+    assertNull(PartPictureNames.partOf("tape-0.jpg"))
+  }
+}

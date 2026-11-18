@@ -37,4 +37,21 @@ internal sealed interface VideoGridAction {
   data object NearEnd : VideoGridAction
 
   data object Retry : VideoGridAction
+
+  /** Turns on picking several videos, in the order tapped. */
+  data object Select : VideoGridAction
+
+  /** The close button's way out of picking, or out of the grid when it was opened to add videos. */
+  data object StopSelecting : VideoGridAction
+
+  /** A tap on a cell while picking: picks the video, or puts it back. */
+  data class Pick(
+    val id: DeviceVideoId,
+  ) : VideoGridAction
+
+  /** The bar's button: the picked videos go on a tape. */
+  data object Confirm : VideoGridAction
+
+  /** The dialog that names the videos left off was closed. */
+  data object DismissOverLimit : VideoGridAction
 }

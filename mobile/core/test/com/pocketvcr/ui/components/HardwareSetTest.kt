@@ -16,7 +16,7 @@ class HardwareSetTest {
     assertEquals(HardwareColors.deckFace, rental.remote.body)
     assertEquals(HardwareColors.displayGlow, rental.deck.displayGlow)
     assertEquals(WellCover.Lid, rental.deck.cover)
-    assertEquals(TelevisionTop.Aerial, rental.television.top)
+    assertEquals(TelevisionTop.None, rental.television.top)
     assertEquals(KeyShape.Soft, rental.deck.keys.shape)
   }
 

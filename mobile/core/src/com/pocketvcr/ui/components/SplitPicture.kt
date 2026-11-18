@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -56,12 +57,24 @@ fun SplitPicture(
 
 /** Draws [image] over the whole draw area, cropped about its centre to the area's shape. */
 private fun DrawScope.cropped(image: ImageBitmap) {
-  val scale = maxOf(size.width / image.width, size.height / image.height)
-  val shown = IntSize((size.width / scale).roundToInt(), (size.height / scale).roundToInt())
+  val shown = croppedTo(size, IntSize(image.width, image.height)) ?: return
   drawImage(
     image = image,
     srcOffset = IntOffset((image.width - shown.width) / 2, (image.height - shown.height) / 2),
     srcSize = shown,
     dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
   )
+}
+
+/**
+ * The part of an [image] that fills an [area] of another shape, cropped about its centre. Null when
+ * either has no size, which would scale the image by nothing or by infinitely much.
+ */
+internal fun croppedTo(
+  area: Size,
+  image: IntSize,
+): IntSize? {
+  if (area.width <= 0f || area.height <= 0f || image.width <= 0 || image.height <= 0) return null
+  val scale = maxOf(area.width / image.width, area.height / image.height)
+  return IntSize((area.width / scale).roundToInt(), (area.height / scale).roundToInt())
 }

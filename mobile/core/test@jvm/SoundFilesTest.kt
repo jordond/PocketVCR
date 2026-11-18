@@ -14,7 +14,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-private const val SharedModule = "core"
 private const val SampleRate = 44_100
 private const val SoundFileCount = 14
 
@@ -92,13 +91,5 @@ class SoundFilesTest {
 
   private val PcmClip.pcm: IntArray get() = IntArray(samples.size) { samples[it].toInt() }
 
-  private fun soundsDirectory(): File {
-    val start = File(System.getProperty("user.dir").orEmpty()).absoluteFile
-    val module =
-      generateSequence(start) { it.parentFile }
-        .flatMap { sequenceOf(it, File(it, SharedModule)) }
-        .firstOrNull { it.name == SharedModule && File(it, "module.yaml").isFile }
-    requireNotNull(module) { "no $SharedModule module above $start" }
-    return File(module, "composeResources/files/sounds")
-  }
+  private fun soundsDirectory(): File = File(coreModule, "composeResources/files/sounds")
 }

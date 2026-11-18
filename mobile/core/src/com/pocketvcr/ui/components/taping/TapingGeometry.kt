@@ -28,7 +28,8 @@ private val DefaultWindowInSleeve = Rect(0.087f, 0.129f, 0.913f, 0.454f)
  * its [container] size, the shelf's [sleeve] at the size it has on the shelf, the picture [window]
  * of that sleeve from the sleeve's top left, the grid [cell] the picture leaves, which a video from
  * the system picker does not have, and the sleeve on the shelf that the new one lands on
- * ([landing]), which is not known until the shelf has laid it out.
+ * ([landing]), which is not known until the shelf has laid it out. [stageTop] is the highest the
+ * sleeve may stand, under the headline, which is 0 until the headline has been laid out.
  */
 @Immutable
 internal data class TapingGeometry(
@@ -37,6 +38,7 @@ internal data class TapingGeometry(
   val window: Rect,
   val cell: Rect?,
   val landing: SleeveOrigin?,
+  val stageTop: Float = 0f,
   val cassetteMax: Float = Float.POSITIVE_INFINITY,
 ) {
   /** The same cassette the takeover lays out, so a pose here is a pose there. */
@@ -51,8 +53,15 @@ internal data class TapingGeometry(
 
   private val stageSleeve: Size = sleeve.sleeve.size * StageSleeveScale
 
-  /** The centre of the sleeve while its tape is rolled under it. */
-  val stageCenter: Offset = Offset(container.width * StageSleeveCenterX, container.height * StageSleeveCenterY)
+  /**
+   * The centre of the sleeve while its tape is rolled under it. A tall phone puts the headline lower
+   * than its share of the height allows for, so the sleeve then stands just under the headline.
+   */
+  val stageCenter: Offset =
+    Offset(
+      container.width * StageSleeveCenterX,
+      maxOf(container.height * StageSleeveCenterY, stageTop + stageSleeve.height / 2f),
+    )
 
   /** The top left of the sleeve at rest on [stageCenter]. */
   val centred: Offset = stageCenter - Offset(stageSleeve.width, stageSleeve.height) / 2f
@@ -109,6 +118,7 @@ internal data class TapingGeometry(
       window: Rect?,
       cell: Rect?,
       landing: SleeveOrigin?,
+      stageTop: Float = 0f,
       cassetteMax: Float = Float.POSITIVE_INFINITY,
     ): TapingGeometry =
       TapingGeometry(
@@ -123,6 +133,7 @@ internal data class TapingGeometry(
           ),
         cell = cell?.translate(-rootOffset),
         landing = landing?.translate(-rootOffset),
+        stageTop = stageTop,
         cassetteMax = cassetteMax,
       )
   }

@@ -6,6 +6,7 @@ import com.pocketvcr.core.platform.media.ExportQuality
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class GuestLimitsTest {
@@ -13,23 +14,33 @@ class GuestLimitsTest {
   private val member = Standing(hasCard = true)
 
   @Test
-  fun canAddTape_guestBelowTheLimit_isTrue() {
-    assertTrue(guest.canAddTape(GuestLimits.ShelfTapes - 1))
+  fun canAdd_guestBelowTheLimit_isTrue() {
+    assertTrue(guest.canAdd(GuestLimits.ShelfVideos - 1, adding = 1))
   }
 
   @Test
-  fun canAddTape_guestAtTheLimit_isFalse() {
-    assertFalse(guest.canAddTape(GuestLimits.ShelfTapes))
+  fun canAdd_guestAddingMoreThanFit_isFalse() {
+    assertFalse(guest.canAdd(GuestLimits.ShelfVideos - 2, adding = 3))
   }
 
   @Test
-  fun canAddTape_guestOverTheLimit_isFalse() {
-    assertFalse(guest.canAddTape(GuestLimits.ShelfTapes + 3))
+  fun canAdd_guestAddingExactlyWhatFits_isTrue() {
+    assertTrue(guest.canAdd(GuestLimits.ShelfVideos - 2, adding = 2))
   }
 
   @Test
-  fun canAddTape_memberOverTheLimit_isTrue() {
-    assertTrue(member.canAddTape(GuestLimits.ShelfTapes + 3))
+  fun canAdd_guestAtTheLimit_isFalse() {
+    assertFalse(guest.canAdd(GuestLimits.ShelfVideos, adding = 1))
+  }
+
+  @Test
+  fun canAdd_guestOverTheLimit_isFalse() {
+    assertFalse(guest.canAdd(GuestLimits.ShelfVideos + 3, adding = 1))
+  }
+
+  @Test
+  fun canAdd_memberOverTheLimit_isTrue() {
+    assertTrue(member.canAdd(GuestLimits.ShelfVideos + 3, adding = 1))
   }
 
   @Test
@@ -73,5 +84,20 @@ class GuestLimitsTest {
   @Test
   fun watermarked_member_isFalse() {
     assertFalse(member.watermarked)
+  }
+
+  @Test
+  fun mostAfterUndo_guestUnderTheLimit_isTheLimit() {
+    assertEquals(GuestLimits.ShelfVideos, guest.mostAfterUndo(heldBefore = GuestLimits.ShelfVideos - 2))
+  }
+
+  @Test
+  fun mostAfterUndo_guestOverTheLimitAfterARefund_isWhatTheShelfHeld() {
+    assertEquals(GuestLimits.ShelfVideos + 3, guest.mostAfterUndo(heldBefore = GuestLimits.ShelfVideos + 3))
+  }
+
+  @Test
+  fun mostAfterUndo_member_isNoLimit() {
+    assertNull(member.mostAfterUndo(heldBefore = 1))
   }
 }

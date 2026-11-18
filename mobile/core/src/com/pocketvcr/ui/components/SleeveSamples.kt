@@ -1,12 +1,8 @@
 package com.pocketvcr.ui.components
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -16,7 +12,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.unit.Dp
 import com.pocketvcr.core.domain.tape.SleeveStyle
+import com.pocketvcr.ui.kit.ScrollingRow
 import com.pocketvcr.ui.theme.Ground
 import com.pocketvcr.ui.theme.LocalColors
 import com.pocketvcr.ui.theme.SleeveColor
@@ -26,7 +24,8 @@ import com.pocketvcr.ui.theme.colors
 /**
  * The sleeves of a [style] with one tape's print on them, side by side, which is how a sleeve pack
  * is shown before it is bought. With [only] it is that one sleeve. The row scrolls where it
- * is wider than the screen, and the sleeves are printed on paper whatever ground they are on.
+ * is wider than the screen, edge to edge through its parent's [gutter], and the sleeves are printed
+ * on paper whatever ground they are on.
  */
 @Composable
 fun SleeveSamples(
@@ -37,15 +36,14 @@ fun SleeveSamples(
   picture: ImageBitmap?,
   modifier: Modifier = Modifier,
   only: SleeveColor? = null,
+  gutter: Dp = Theme.spacing.screenSide,
 ) {
   val width = Theme.sizes.sleeveSample
   CompositionLocalProvider(LocalColors provides Ground.Paper.colors) {
-    Row(
-      modifier =
-        modifier
-          .horizontalScroll(rememberScrollState())
-          .padding(end = Theme.elevation.md, bottom = Theme.elevation.md)
-          .clearAndSetSemantics {},
+    ScrollingRow(
+      modifier = modifier.clearAndSetSemantics {},
+      gutter = gutter,
+      itemRoom = Theme.elevation.md,
       horizontalArrangement = Arrangement.spacedBy(Theme.spacing.md),
     ) {
       (only?.let(::listOf) ?: SleeveColor.entries).forEach { color ->

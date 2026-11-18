@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="trim_title">Trim</string>
+    <string name="trim_tag">Video %1$d of %2$d</string>
+    <string name="trim_back_to_tape">Back to the tape</string>
+    <string name="trim_header_player">Back puts the tape in the deck again, at this video.</string>
+
+    <string name="trim_scale_whole">The whole video, %1$s</string>
+    <string name="trim_scale_close_up">Close-up: %1$s to %2$s</string>
+    <string name="trim_zoom_in">Zoom in</string>
+    <string name="trim_zoom_out">Zoom out</string>
+
+    <string name="trim_tab_in">IN</string>
+    <string name="trim_tab_out">OUT</string>
+    <string name="trim_tab_start_description">Start. %1$s in the video. Adjustable. Swipe up or down to move one second.</string>
+    <string name="trim_tab_end_description">End. %1$s in the video. Adjustable. Swipe up or down to move one second.</string>
+    <string name="trim_place_description">The picture is at %1$s</string>
+    <string name="trim_picture_description">The video, as it was shot</string>
+
+    <string name="trim_readouts_description">Times in the video</string>
+    <string name="trim_readout_place">In the video</string>
+    <string name="trim_readout_start">Start</string>
+    <string name="trim_readout_end">End</string>
+    <string name="trim_readout_length">Length</string>
+    <string name="trim_readout_tape">On the tape %1$s</string>
+
+    <string name="trim_key_in_mark">IN</string>
+    <string name="trim_key_in_word">Start</string>
+    <string name="trim_key_out_mark">OUT</string>
+    <string name="trim_key_out_word">End</string>
+    <string name="trim_key_preview_mark">PREVIEW</string>
+    <string name="trim_key_preview_word">Play the part</string>
+    <string name="trim_key_back_frame">Back 1 frame</string>
+    <string name="trim_key_on_frame">On 1 frame</string>
+    <string name="trim_key_rewind">Rewind</string>
+    <string name="trim_key_forward">Forward</string>
+
+    <string name="trim_status_none">The whole video is on the tape. Press IN where the part should start.</string>
+    <string name="trim_status_start">Start set. Press OUT where the part should end.</string>
+    <string name="trim_status_both">This part goes on the tape. PREVIEW plays it.</string>
+    <string name="trim_status_close_up">A close-up of 30 seconds. The small pictures show what is where.</string>
+    <string name="trim_status_paused">Paused. The outer keys move one frame at a time.</string>
+    <string name="trim_status_previewing">Playing your part. It stops at its end.</string>
+    <string name="trim_status_minimum">Shortest part is 2 seconds</string>
+    <string name="trim_status_end">That is the end of the video.</string>
+    <string name="trim_status_from_player">The picture is where the tape was. Press IN to start the video here.</string>
+    <string name="trim_status_unfit">Check the part, then keep it or go back to the whole video.</string>
+
+    <string name="trim_join_line">This is not the first video on the tape, so its first second will glitch, as a home tape did.</string>
+    <plurals name="trim_too_short">
+        <item quantity="one">This video is %1$d second long. A part has to be at least 2 seconds, so the whole video plays.</item>
+        <item quantity="other">This video is %1$d seconds long. A part has to be at least 2 seconds, so the whole video plays.</item>
+    </plurals>
+    <string name="trim_unfit">This video is shorter than it was. The end of your part moved to fit.</string>
+
+    <string name="trim_whole">Whole video</string>
+    <string name="trim_keep">Keep this part</string>
+
+    <string name="trim_ask_title">Keep this trim?</string>
+    <string name="trim_ask_body">You changed the part of this video that is on the tape.</string>
+    <string name="trim_ask_discard">Don't keep it</string>
+    <string name="trim_ask_continue">Carry on trimming</string>
+
+    <string name="trim_preparing">Making a copy so this video can be trimmed.</string>
+    <string name="trim_preparing_description">Making a copy</string>
+    <string name="trim_unavailable_gone">This video is missing from this phone, so it can't be trimmed.</string>
+    <string name="trim_unavailable_not_ready">This video is not ready yet. It can be trimmed when its copy is made.</string>
+    <string name="trim_failed">This video couldn't be made ready to trim.</string>
+    <string name="trim_failed_stopped">This video's copy was stopped, so it can't be trimmed yet.</string>
+    <string name="trim_failed_no_space">There is not enough space on this device to make a copy to trim.</string>
+
+    <string name="gallery_trim_screens">The screen, in each state the design draws</string>
+    <string name="gallery_trim_question">The question on back</string>
+    <string name="gallery_trim_show_question">Show the question</string>
+    <string name="gallery_trim_bar">The bar: at rest, a tab held, the close-up, a tab parked, a tab at an end</string>
+    <string name="gallery_trim_keys">The keys: live, held, dead</string>
+    <string name="gallery_trim_readouts">The display</string>
+</resources>

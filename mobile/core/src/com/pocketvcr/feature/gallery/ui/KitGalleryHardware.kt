@@ -40,6 +40,7 @@ import com.pocketvcr.resources.gallery_deck_status
 import com.pocketvcr.resources.gallery_hardware_title
 import com.pocketvcr.resources.gallery_osd_play
 import com.pocketvcr.resources.gallery_osd_speed
+import com.pocketvcr.resources.gallery_remote_tape_of_one
 import com.pocketvcr.resources.gallery_section_cassette
 import com.pocketvcr.resources.gallery_section_deck
 import com.pocketvcr.resources.gallery_section_deck_keys
@@ -77,6 +78,7 @@ import org.jetbrains.compose.resources.stringResource
 
 private const val SamplePlayed = 0.35f
 private const val SampleWear = 0.7f
+private const val SampleVideos = 3
 private const val FullWindMillis = 6000
 private const val TapeMidpoint = 0.5f
 
@@ -252,6 +254,21 @@ private fun HardwareKeySamples() {
         modifier = key,
         enabled = false,
       )
+      HardwareKey(
+        icon = Icons.Play,
+        contentDescription = stringResource(Res.string.action_play),
+        label = stringResource(Res.string.action_play),
+        onClick = {},
+        modifier = key,
+      )
+      HardwareKey(
+        icon = Icons.Play,
+        contentDescription = stringResource(Res.string.action_play),
+        label = stringResource(Res.string.action_play),
+        onClick = {},
+        modifier = key,
+        dead = true,
+      )
     }
   }
 }
@@ -261,6 +278,8 @@ private fun RemoteSamples() {
   var tracking by remember { mutableStateOf(0f) }
   var wear by remember { mutableStateOf(SampleWear) }
   var speed by remember { mutableStateOf(TapeSpeed.SP) }
+  var several by remember { mutableStateOf(true) }
+  var video by remember { mutableStateOf(1) }
   SampleGroup(Res.string.gallery_section_remote) {
     Remote(
       controls =
@@ -276,9 +295,18 @@ private fun RemoteSamples() {
             wear = SampleWear
             speed = TapeSpeed.SP
           },
+          onIndexBack = { video = (video - 1).coerceAtLeast(1) },
+          onIndexForward = { video = (video + 1).coerceAtMost(SampleVideos) },
+          indexNumber = video,
+          indexLive = several,
         ),
       modifier = Modifier.fillMaxWidth(),
     )
+    SampleRow {
+      LabelledControl(Res.string.gallery_remote_tape_of_one) {
+        Switch(checked = !several, onCheckedChange = { several = !it })
+      }
+    }
   }
 }
 

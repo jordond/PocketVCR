@@ -104,7 +104,7 @@ internal class DefaultMembershipRepository(
       val result = billing.purchase(item.product)
       when (result) {
         PurchaseResult.Purchased -> {
-          store.update { it.holding(it.items() + item, billing.entitlements.value).copy(holds = it.holds - item) }
+          store.update { it.holding(it.items + item, billing.entitlements.value).copy(holds = it.holds - item) }
         }
         PurchaseResult.Pending -> {
           store.update { it.copy(holds = it.holds + item) }
@@ -172,13 +172,6 @@ internal class DefaultMembershipRepository(
         ),
     )
   }
-
-  private fun Standing.items(): Set<StoreItem> =
-    buildSet {
-      if (hasCard) add(StoreItem.Card)
-      if (ownership.ownsTheStore) add(StoreItem.OwnTheStore)
-      ownership.packs.filterNot { it.included }.forEach { add(StoreItem.OfPack(it)) }
-    }
 
   private fun Instant.toDate(): LocalDate = toLocalDateTime(zone()).date
 }

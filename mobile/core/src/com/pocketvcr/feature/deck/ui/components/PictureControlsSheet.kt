@@ -1,7 +1,6 @@
 package com.pocketvcr.feature.deck.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -48,6 +46,7 @@ import com.pocketvcr.ui.kit.AdaptiveSheet
 import com.pocketvcr.ui.kit.Button
 import com.pocketvcr.ui.kit.ButtonSize
 import com.pocketvcr.ui.kit.ButtonVariant
+import com.pocketvcr.ui.kit.ScrollingRow
 import com.pocketvcr.ui.kit.PanelAnchor
 import com.pocketvcr.ui.kit.PanelSide
 import com.pocketvcr.ui.kit.SegmentedControl
@@ -141,10 +140,7 @@ private fun FormatPicker(
 ) {
   Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs)) {
     Text(Res.string.picture_format, style = Theme.typography.label)
-    Row(
-      modifier = Modifier.horizontalScroll(rememberScrollState()).selectableGroup(),
-      horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
-    ) {
+    ScrollingRow(modifier = Modifier.selectableGroup()) {
       formats.forEach { choice ->
         val name = stringResource(choice.value.label)
         PackSwatch(

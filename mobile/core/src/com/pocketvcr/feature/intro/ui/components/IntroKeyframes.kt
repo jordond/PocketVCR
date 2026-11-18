@@ -6,6 +6,7 @@ import androidx.compose.ui.util.lerp
 import com.pocketvcr.ui.theme.Motion
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.sin
 
 private const val FullTurn = 2f * PI.toFloat()
@@ -44,7 +45,9 @@ internal data class Flight(
 
 private const val ThumbnailShown = 0.08f
 private const val ThumbnailOverTape = 0.5f
-private const val ThumbnailAtTape = 0.74f
+
+/** Where in its [thumbnailFlight] a video reaches the tape. */
+internal const val ThumbnailAtTape = 0.74f
 private const val ThumbnailGone = 0.8f
 private const val ThumbnailReachOverTape = 0.4f
 private const val ThumbnailScaleOverTape = 0.85f
@@ -136,11 +139,47 @@ internal fun gulp(phase: Float): Squash =
     else -> between(Tall, Squash.None, span(phase, GulpTall, 1f))
   }
 
-private const val NameStarted = 0.08f
-private const val NameWritten = 0.5f
+/**
+ * The tape on the first card recording the videos that fly into it, on a loop of [Videos] beats,
+ * one for each video. As each video reaches the tape the reels wind a share of the tape from the
+ * left reel onto the right one, and the name is written while the first one winds on. After the
+ * last one the tape rewinds and its label is wiped, ready for the first again.
+ */
+internal object TapeWind {
+  const val Videos = 4
 
-/** How much of the name is on the label: written in the first half of the cycle and left there for the second. */
-internal fun nameWritten(phase: Float): Float = span(phase, NameStarted, NameWritten)
+  /** How much of a still tape has passed onto the right reel. */
+  const val RestPlayed = 0.5f
+
+  private const val WindEnd = 0.55f
+  private const val RewindStart = 0.6f
+  private const val RewindEnd = 0.85f
+  private const val NameStarted = 0.05f
+
+  /** Puts the squash of [gulp] where a video reaches the tape. */
+  private const val GulpLead = 0.69f
+
+  /** Beats since the first video reached the tape at the loop's [phase], from 0 up to [Videos]. */
+  fun sinceLanding(phase: Float): Float = (phase - ThumbnailAtTape).mod(1f) * Videos
+
+  /** How much of the tape has passed onto the right reel at the loop's [phase]. */
+  fun played(phase: Float): Float {
+    val beats = sinceLanding(phase)
+    val video = floor(beats)
+    val wound = (video + InOut.transform(span(beats - video, 0f, WindEnd))) / Videos
+    val rewound = if (video < Videos - 1) 0f else InOut.transform(span(beats - video, RewindStart, RewindEnd))
+    return lerp(wound, 0f, rewound)
+  }
+
+  /** How much of the name is on the label: written as the first video winds on, and wiped once the tape has rewound. */
+  fun nameWritten(phase: Float): Float {
+    val beats = sinceLanding(phase)
+    return if (beats >= Videos - 1 + RewindEnd) 0f else span(beats, NameStarted, WindEnd)
+  }
+
+  /** The phase of the tape's [gulp], which starts each time a video reaches it. */
+  fun gulpPhase(phase: Float): Float = (sinceLanding(phase) + GulpLead).mod(1f)
+}
 
 /** The deck's loop on the second card, a second to a step: empty, loaded, and then playing. */
 internal object DeckLoop {

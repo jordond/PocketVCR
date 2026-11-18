@@ -3,20 +3,16 @@ package com.pocketvcr.core.domain.tape
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 private fun tape(
   id: String,
   added: Long,
   played: Long? = null,
-) = Tape(
-  id = TapeId(id),
-  name = null,
-  video = VideoRef.File(id),
-  duration = 1.minutes,
+) = tape(
+  VideoRef.File(id),
+  id = id,
   addedAt = Instant.fromEpochSeconds(added),
-  sleeve = Sleeve.Magenta,
   lastPlayedAt = played?.let { Instant.fromEpochSeconds(it) },
 )
 

@@ -19,8 +19,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.composeunstyled.UnstyledButton
 import com.pocketvcr.ui.icons.Icons
+import com.pocketvcr.ui.theme.ShadowCast
 import com.pocketvcr.ui.theme.Theme
 
 @Composable
@@ -30,14 +33,20 @@ fun IconButton(
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
   enabled: Boolean = true,
+  elevation: Dp = Theme.elevation.none,
+  /** A colour fill in place of the surface, for a button that has to stand out; [tint] goes on it. */
+  fill: Color? = null,
+  tint: Color? = null,
 ) {
   val interactionSource = remember { MutableInteractionSource() }
   val focused by interactionSource.collectIsFocusedAsState()
   val pressed by interactionSource.collectIsPressedAsState()
+  val press = rememberPressProgress(interactionSource)
   val hovered by interactionSource.collectIsHoveredAsState()
 
   val colors = Theme.colors
   val shape = Theme.shapes.circle
+  val raised = enabled && elevation > 0.dp
   val outline =
     when {
       !enabled -> colors.contentMuted
@@ -56,14 +65,20 @@ fun IconButton(
       modifier =
         Modifier
           .size(Theme.sizes.controlSmall)
-          .background(if (pressed || hovered) colors.surface else Color.Transparent, shape)
+          .then(
+            if (raised) {
+              Modifier.pressIntoShadow(press, elevation, shape, colors.shadow, ShadowCast.Diagonal)
+            } else {
+              Modifier
+            },
+          ).background(fill ?: if (pressed || raised || hovered) colors.surface else Color.Transparent, shape)
           .border(Theme.borders.regular, outline, shape),
       contentAlignment = Alignment.Center,
     ) {
       Icon(
         icon = icon,
         contentDescription = contentDescription,
-        tint = if (enabled) colors.content else colors.contentMuted,
+        tint = if (enabled) tint ?: colors.content else colors.contentMuted,
       )
     }
   }

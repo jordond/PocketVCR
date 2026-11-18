@@ -6,7 +6,7 @@ tags:
 # screenshots: those are `shots.yaml`, whose file names brand/studio.json reads.
 #
 # One flow, so the order is fixed. It ends with `clearState`, which removes the fixture: the intro,
-# the empty shelf and the kit gallery are only reachable with nothing stored.
+# the empty shelf is only reachable with nothing stored.
 #
 # Not covered: the tape takeover, which has no semantics to gate on, and the "Video missing"
 # dialog, which needs a tape whose video is gone.
@@ -106,7 +106,7 @@ tags:
 
 # Settings, its end. Back is then half off the top (README, "Taps that lie").
 - scrollUntilVisible:
-    element: Your videos stay on this device.
+    element: Ask us to delete your data
 - waitForAnimationToEnd
 - takeScreenshot: 09-settings-end
 - swipe:
@@ -194,6 +194,7 @@ tags:
 - runFlow:
     file: ../subflows/open-label-maker.yaml
     env:
+      CONTROL: Rename
       NAME: Lake weekend
 - takeScreenshot: 15-label-maker
 - tapOn: Back
@@ -266,14 +267,54 @@ tags:
       SETTLED: No tapes yet
 - takeScreenshot: 23-shelf-empty
 
-# The kit gallery, which only the empty shelf leads to. Its top only: it is many screens long.
+# The internal settings of a debug build, behind the version row at the end of Settings.
+- tapOn: Settings
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: The deck
+- scrollUntilVisible:
+    element: Version
+- waitForAnimationToEnd
+- tapOn: Version
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: Internal settings
+- takeScreenshot: 25-internal-settings
+
+# The kit gallery, which only the internal settings lead to. Its top only: it is many screens long.
+- scrollUntilVisible:
+    element: Kit gallery
+- waitForAnimationToEnd
 - tapOn: Kit gallery
 - runFlow:
     file: ../subflows/settle.yaml
     env:
       SETTLED: Hardware
 - takeScreenshot: 24-kit-gallery
-- tapOn: Back to the shelf
+- tapOn: Close the gallery
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: Kit gallery
+
+# Both screens are left scrolled to their end, where Back is half off the top (README, "Taps that lie").
+- scrollUntilVisible:
+    element: Internal settings
+    direction: UP
+- waitForAnimationToEnd
+- tapOn: Back
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: Version
+- swipe:
+    start: "50%,40%"
+    end: "50%,85%"
+- waitForAnimationToEnd
+- assertVisible: The deck
+- tapOn: Back
 - runFlow:
     file: ../subflows/settle.yaml
     env:

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,8 +28,11 @@ import com.pocketvcr.ui.kit.Icon
 import com.pocketvcr.ui.kit.Text
 import com.pocketvcr.ui.kit.pressIntoShadow
 import com.pocketvcr.ui.kit.rememberPressProgress
+import com.pocketvcr.ui.theme.Ground
+import com.pocketvcr.ui.theme.LocalColors
 import com.pocketvcr.ui.theme.ShadowCast
 import com.pocketvcr.ui.theme.Theme
+import com.pocketvcr.ui.theme.colors
 
 /**
  * A thing for sale or owned, as a row of the store: a thumbnail, a name, a line under it and a tag
@@ -72,18 +76,21 @@ fun StoreRow(
     horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    Box(Modifier.width(thumbnailWidth), contentAlignment = Alignment.Center, content = thumbnail)
-    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs)) {
-      Text(name, style = Theme.typography.cardTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
-      Text(
-        line,
-        color = Theme.colors.contentMuted,
-        style = Theme.typography.caption,
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis,
-      )
+    // The row is white, so what is in it takes the paper colours, whose muted text reads on white.
+    CompositionLocalProvider(LocalColors provides Ground.Paper.colors) {
+      Box(Modifier.width(thumbnailWidth), contentAlignment = Alignment.Center, content = thumbnail)
+      Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs)) {
+        Text(name, style = Theme.typography.cardTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+          line,
+          color = Theme.colors.contentMuted,
+          style = Theme.typography.caption,
+          maxLines = 2,
+          overflow = TextOverflow.Ellipsis,
+        )
+      }
+      tag?.invoke()
     }
-    tag?.invoke()
   }
 }
 

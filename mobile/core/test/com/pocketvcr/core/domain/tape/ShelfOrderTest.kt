@@ -2,7 +2,6 @@ package com.pocketvcr.core.domain.tape
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 private fun at(second: Long) = Instant.fromEpochSeconds(1_700_000_000 + second)
@@ -12,13 +11,11 @@ private fun tape(
   added: Long,
   name: String? = null,
   played: Long? = null,
-) = Tape(
-  id = TapeId(id),
+) = tape(
+  VideoRef.File(id),
+  id = id,
   name = name,
-  video = VideoRef.File(id),
-  duration = 1.minutes,
   addedAt = at(added),
-  sleeve = Sleeve.Magenta,
   lastPlayedAt = played?.let(::at),
 )
 

@@ -5,8 +5,14 @@ class FakeAddTape(
 ) : AddTape {
   val added = mutableListOf<VideoRef>()
 
-  override suspend fun invoke(video: VideoRef): AddTapeOutcome {
+  val reuses = mutableListOf<TapeReuse>()
+
+  override suspend fun invoke(
+    video: VideoRef,
+    reuse: TapeReuse,
+  ): AddTapeOutcome {
     added += video
+    reuses += reuse
     return outcome(video)
   }
 }

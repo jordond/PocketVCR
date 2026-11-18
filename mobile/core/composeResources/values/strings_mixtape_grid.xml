@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grid_select">Select</string>
+    <string name="grid_stop_selecting">Stop selecting</string>
+    <string name="grid_title_selecting">Pick videos</string>
+    <string name="grid_title_add_to">Add videos</string>
+    <string name="grid_tagline_selecting">They go on one tape, in the order you pick.</string>
+    <string name="grid_tagline_add_to">They go after the %1$d on %2$s.</string>
+    <string name="grid_on_this_tape">On this tape</string>
+    <string name="grid_picked_description">Picked, %1$d of %2$d</string>
+    <string name="grid_can_pick_description">Not picked</string>
+    <string name="grid_cannot_pick_description">Cannot be picked</string>
+    <string name="grid_count_of">%1$d of %2$d</string>
+    <string name="grid_unit_tape">on this tape</string>
+    <string name="grid_unit_shelf">videos on your shelf</string>
+    <string name="grid_left">%1$d left</string>
+    <string name="grid_action_none">Pick a video first</string>
+    <string name="grid_action_put_one">Put 1 on a tape</string>
+    <string name="grid_action_put_many">Put %1$d on one tape</string>
+    <plurals name="grid_action_add">
+        <item quantity="one">Add %1$d video</item>
+        <item quantity="other">Add %1$d videos</item>
+    </plurals>
+    <string name="grid_note_none">Tap videos in the order you want them to play.</string>
+    <string name="grid_note_tape_full">This tape is full. A tape holds %1$d videos.</string>
+    <string name="grid_note_shelf_full">A guest's shelf holds %1$d videos, counted across every tape. Tap another video to see how to keep more.</string>
+    <plurals name="grid_note_cloud">
+        <item quantity="one">%1$d is in iCloud. It is downloaded as it is added.</item>
+        <item quantity="other">%1$d are in iCloud. They are downloaded as they are added.</item>
+    </plurals>
+    <string name="grid_over_title_tape">%1$d fit on a tape</string>
+    <string name="grid_over_title_shelf">Your shelf holds %1$d</string>
+    <plurals name="grid_over_body_none">
+        <item quantity="one">Nothing could be added. This video was left off:</item>
+        <item quantity="other">Nothing could be added. These %1$d were left off:</item>
+    </plurals>
+    <plurals name="grid_over_body_one">
+        <item quantity="one">The first is going on. This video was left off:</item>
+        <item quantity="other">The first is going on. These %1$d were left off:</item>
+    </plurals>
+    <plurals name="grid_over_body_many">
+        <item quantity="one">The first %1$d are going on. This video was left off:</item>
+        <item quantity="other">The first %1$d are going on. These %2$d were left off:</item>
+    </plurals>
+    <string name="grid_over_item">%1$s · %2$s</string>
+    <string name="grid_over_item_unknown">No date or length</string>
+    <string name="grid_over_ok">OK</string>
+    <string name="taping_tag_new">%1$d videos, 1 tape</string>
+    <string name="taping_tag_onto">Onto %1$s</string>
+    <string name="taping_count">%1$d of %2$d</string>
+    <string name="taping_on_tape">%1$d on the tape</string>
+    <string name="taping_ready">%1$d of %2$d ready</string>
+    <string name="taping_line_copy">Making a copy that plays smoothly</string>
+    <string name="taping_line_cloud">Getting video %1$d from iCloud</string>
+    <string name="taping_line_long">This can take a few minutes. It carries on if you keep browsing.</string>
+    <plurals name="taping_left_off">
+        <item quantity="one">%1$d video couldn't be read and was left off.</item>
+        <item quantity="other">%1$d videos couldn't be read and were left off.</item>
+    </plurals>
+    <string name="taping_cancel">Cancel</string>
+    <string name="taping_keep_browsing">Keep browsing</string>
+    <string name="taping_all_failed">Those videos can't be played.</string>
+    <string name="taping_progress_description">Adding videos, %1$s</string>
+    <string name="gallery_mixtape_title">Picking several videos</string>
+    <string name="gallery_mixtape_order_mark">Order mark</string>
+    <string name="gallery_mixtape_selection_bar">Selection bar</string>
+    <string name="gallery_mixtape_taping_progress">Taping progress</string>
+    <string name="gallery_mixtape_over_limit">Over the limit</string>
+    <string name="gallery_mixtape_show_dialog">Show the dialog</string>
+</resources>

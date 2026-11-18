@@ -1,11 +1,21 @@
 package com.pocketvcr.feature.export.data
 
 import com.pocketvcr.core.domain.export.ExportRequest
+import com.pocketvcr.core.domain.export.ExportSourcesOutcome
 import com.pocketvcr.core.domain.export.ExportState
+import com.pocketvcr.core.domain.export.FakeExportActivity
+import com.pocketvcr.core.domain.export.FakeExportSources
+import com.pocketvcr.core.domain.export.PartSource
+import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.look.VhsLook
+import com.pocketvcr.core.domain.tape.DefaultTapeFrame
+import com.pocketvcr.core.domain.tape.PartId
+import com.pocketvcr.core.domain.tape.PartToPlay
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.domain.tape.wholeVideo
 import com.pocketvcr.core.platform.background.FakeExportBackground
+import com.pocketvcr.core.platform.background.StoppedBy
 import com.pocketvcr.core.platform.files.FakeExportFiles
 import com.pocketvcr.core.platform.media.ExportProgress
 import com.pocketvcr.core.platform.media.ExportQuality
@@ -13,25 +23,36 @@ import com.pocketvcr.core.platform.media.FakeTapeExporter
 import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.core.platform.media.OnScreenText
 import com.pocketvcr.core.platform.media.TapeExporter
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 private val Tape = TapeId("tape-1")
+private val TapeDate = Instant.parse("2024-07-06T10:00:00Z")
 private val Request =
   ExportRequest(
     tape = Tape,
     name = "holiday",
-    video = VideoRef.File("holiday.mov"),
+    date = TapeDate,
+    parts = listOf(wholeVideo(PartId("part"), VideoRef.File("holiday.mov"), 3.minutes)),
+    frame = DefaultTapeFrame,
+    source = PartSource.Originals,
     look = VhsLook(),
     quality = ExportQuality.P720,
     text = OnScreenText.Off,
@@ -42,11 +63,13 @@ private val Output: VideoRef = VideoRef.File("holiday.mp4")
 @OptIn(ExperimentalCoroutinesApi::class)
 class DefaultExportSessionTest {
   private val exporter = FakeTapeExporter()
+  private val sources = FakeExportSources()
+  private val activity = FakeExportActivity()
   private val files = FakeExportFiles()
   private val background = FakeExportBackground()
 
   private fun TestScope.session() =
-    DefaultExportSession(exporter, backgroundScope, files, background).also { runCurrent() }
+    DefaultExportSession(exporter, sources, activity, backgroundScope, files, background).also { runCurrent() }
 
   private fun test(body: suspend TestScope.() -> Unit) = runTest(StandardTestDispatcher()) { body() }
 
@@ -86,6 +109,47 @@ class DefaultExportSessionTest {
 
       assertEquals(ExportState.Idle, session.state.value)
       assertEquals(listOf(Output), files.deleted)
+    }
+
+  @Test
+  fun export_thatFinishes_datesTheCopyWithTheTapesDateBeforeItIsHandedOn() =
+    test {
+      exporter.script = listOf(ExportProgress.Started, ExportProgress.Finished(Output))
+      val session = session()
+      var datedWhenFinished: List<Pair<VideoRef, Instant>>? = null
+      backgroundScope.launch {
+        session.state.first { it is ExportState.Finished }
+        datedWhenFinished = files.dated.toList()
+      }
+
+      session.start(Request)
+      runCurrent()
+
+      assertEquals(listOf(Output to TapeDate), datedWhenFinished)
+    }
+
+  @Test
+  fun export_thatFails_datesNothing() =
+    test {
+      exporter.script = listOf(ExportProgress.Started, ExportProgress.Failed(MediaError.NoSpace))
+      val session = session()
+
+      session.start(Request)
+      runCurrent()
+
+      assertEquals(emptyList(), files.dated)
+    }
+
+  @Test
+  fun finished_saysHowLargeTheCopyCameOut() =
+    test {
+      files.bytes = 2_900_000L
+      exporter.script = listOf(ExportProgress.Started, ExportProgress.Finished(Output))
+      val session = session()
+      session.start(Request)
+      runCurrent()
+
+      assertEquals(ExportState.Finished(Tape, Output, "holiday", bytes = 2_900_000L), session.state.value)
     }
 
   @Test
@@ -147,7 +211,15 @@ class DefaultExportSessionTest {
   @Test
   fun export_whenTheExporterThrows_endsFailed() =
     test {
-      val session = DefaultExportSession(ThrowingExporter, backgroundScope, files, background).also { runCurrent() }
+      val session =
+        DefaultExportSession(
+          ThrowingExporter,
+          sources,
+          activity,
+          backgroundScope,
+          files,
+          background,
+        ).also { runCurrent() }
 
       session.start(Request)
       runCurrent()
@@ -211,7 +283,15 @@ class DefaultExportSessionTest {
   @Test
   fun export_whenTheExporterThrows_tellsTheBackgroundItEnded() =
     test {
-      val session = DefaultExportSession(ThrowingExporter, backgroundScope, files, background).also { runCurrent() }
+      val session =
+        DefaultExportSession(
+          ThrowingExporter,
+          sources,
+          activity,
+          backgroundScope,
+          files,
+          background,
+        ).also { runCurrent() }
 
       session.start(Request)
       runCurrent()
@@ -234,6 +314,84 @@ class DefaultExportSessionTest {
     }
 
   @Test
+  fun export_ofSeveralVideos_isHandedTheFilesTheSourcesChose() =
+    test {
+      val chosen =
+        Request.parts.map {
+          PartToPlay.copy(
+            it,
+            VideoRef.File("copy.mp4"),
+            size = null,
+            length = it.sourceLength,
+          )
+        }
+      sources.outcome = ExportSourcesOutcome.Ready(chosen)
+      exporter.script = listOf(ExportProgress.Finished(Output))
+      val session = session()
+
+      session.start(Request.copy(source = PartSource.Copies))
+      runCurrent()
+
+      assertEquals(chosen, exporter.requests.single().parts)
+      assertEquals(Request.frame, exporter.requests.single().frame)
+      assertEquals(PartSource.Copies, sources.madeFor.single().source)
+      assertEquals(Request.parts, sources.madeFor.single().parts)
+    }
+
+  @Test
+  fun export_whenACopyCannotBeHad_failsWithItsReasonAndWritesNoFile() =
+    test {
+      sources.outcome = ExportSourcesOutcome.Failed(MediaError.NoSpace)
+      val session = session()
+
+      session.start(Request)
+      runCurrent()
+
+      assertEquals(ExportState.Failed(Tape, MediaError.NoSpace), session.state.value)
+      assertEquals(emptyList(), exporter.requests)
+      assertEquals(emptyList(), files.created)
+    }
+
+  @Test
+  fun export_whileCopiesAreMade_waitsAndThenRuns() =
+    test {
+      sources.making = true
+      val gate = CompletableDeferred<Unit>().also { sources.gate = it }
+      exporter.live = MutableSharedFlow()
+      val session = session()
+
+      session.start(Request)
+      runCurrent()
+      assertEquals(ExportState.Running(Tape, 0.5f, null, waiting = true), session.state.value)
+      assertFalse(activity.writing.value)
+      assertEquals(emptyList(), exporter.requests)
+
+      gate.complete(Unit)
+      runCurrent()
+      assertEquals(ExportState.Running(Tape, 0f, null), session.state.value)
+      assertTrue(activity.writing.value)
+      assertEquals(1, exporter.requests.size)
+    }
+
+  @Test
+  fun export_behindAnotherCopy_saysItIsWaitingUntilItBegins() =
+    test {
+      val live = MutableSharedFlow<ExportProgress>()
+      exporter.live = live
+      val session = session()
+      session.start(Request)
+      runCurrent()
+
+      live.emit(ExportProgress.Waiting)
+      runCurrent()
+      assertEquals(ExportState.Running(Tape, 0f, null, waiting = true), session.state.value)
+
+      live.emit(ExportProgress.Started)
+      runCurrent()
+      assertEquals(ExportState.Running(Tape, 0f, null), session.state.value)
+    }
+
+  @Test
   fun cancel_fromThePlatform_cancelsTheExport() =
     test {
       exporter.live = MutableSharedFlow()
@@ -241,7 +399,7 @@ class DefaultExportSessionTest {
       session.start(Request)
       runCurrent()
 
-      background.cancel?.invoke()
+      background.cancel?.invoke(StoppedBy.User)
       runCurrent()
 
       assertEquals(ExportState.Idle, session.state.value)
@@ -252,7 +410,9 @@ class DefaultExportSessionTest {
 
 private object ThrowingExporter : TapeExporter {
   override fun export(
-    video: VideoRef,
+    parts: List<PartToPlay>,
+    frame: PictureRatio,
+    source: PartSource,
     look: VhsLook,
     quality: ExportQuality,
     text: OnScreenText,
@@ -267,9 +427,18 @@ private object ThrowingExporter : TapeExporter {
   ): Flow<ExportProgress> = flow { throw IllegalStateException("encoder") }
 
   override suspend fun estimate(
-    video: VideoRef,
+    parts: List<PartToPlay>,
+    frame: PictureRatio,
+    source: PartSource,
     look: VhsLook,
     quality: ExportQuality,
     text: OnScreenText,
   ): Long? = null
+
+  override suspend fun frameHeight(
+    parts: List<PartToPlay>,
+    frame: PictureRatio,
+    source: PartSource,
+    look: VhsLook,
+  ): Int? = null
 }

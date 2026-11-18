@@ -12,6 +12,12 @@
     <string name="gallery_store_locked">Locked choices</string>
     <string name="gallery_store_card">The card</string>
     <string name="gallery_store_rows">Rows and tiles</string>
+    <string name="gallery_section_grounds">Colour grounds</string>
+    <string name="gallery_ground_card">The deck</string>
+    <string name="gallery_ground_row">A row in a card</string>
+    <string name="gallery_ground_band">August 2024</string>
+    <string name="gallery_ground_band_count">12</string>
+    <string name="gallery_ground_button">Browse</string>
     <string name="gallery_quality_480">480p</string>
     <string name="gallery_quality_720">720p</string>
     <string name="gallery_quality_1080">1080p</string>

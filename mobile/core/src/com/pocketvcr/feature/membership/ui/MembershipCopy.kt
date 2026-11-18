@@ -42,7 +42,7 @@ internal val Gate.title: StringResource
 @Composable
 internal fun Gate.body(): String =
   when (this) {
-    Gate.Shelf -> stringResource(Res.string.gate_shelf_body, GuestLimits.ShelfTapes)
+    Gate.Shelf -> stringResource(Res.string.gate_shelf_body, GuestLimits.ShelfVideos)
     Gate.Quality -> stringResource(Res.string.gate_quality_body, GuestLimits.MaxQuality.heightPx)
     Gate.Watermark -> stringResource(Res.string.gate_watermark_body)
     Gate.Shape -> stringResource(Res.string.gate_shape_body)

@@ -30,11 +30,13 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -47,10 +49,11 @@ import com.pocketvcr.resources.picture_tape_speed
 import com.pocketvcr.resources.picture_tracking
 import com.pocketvcr.resources.picture_wear
 import com.pocketvcr.resources.remote_description
+import com.pocketvcr.resources.remote_lcd_index
+import com.pocketvcr.resources.remote_lcd_index_none
 import com.pocketvcr.resources.remote_lcd_speed
 import com.pocketvcr.resources.remote_lcd_tracking
 import com.pocketvcr.resources.remote_lcd_wear
-import com.pocketvcr.resources.remote_reset
 import com.pocketvcr.resources.remote_tracking_down
 import com.pocketvcr.resources.remote_tracking_up
 import com.pocketvcr.resources.remote_wear_less
@@ -135,6 +138,14 @@ data class RemoteControls(
   val onWear: (Float) -> Unit,
   val onTapeSpeed: (TapeSpeed) -> Unit,
   val onReset: () -> Unit,
+  /** Winds to the start of the video before, or of this one. */
+  val onIndexBack: () -> Unit,
+  /** Winds to the start of the next video. */
+  val onIndexForward: () -> Unit,
+  /** The number of the video the deck is at, or winds to, counting from 1. */
+  val indexNumber: Int,
+  /** Whether the tape has another video to wind to. A tape of one has its index keys dead. */
+  val indexLive: Boolean,
   val enabled: Boolean = true,
 )
 
@@ -142,11 +153,12 @@ private enum class RemoteControl {
   Tracking,
   Wear,
   Speed,
+  Index,
 }
 
 /**
  * The deck's remote: a minus and a plus key for tracking and for wear, which repeat while
- * held, three latching keys for the tape speed, and reset. Its display names the control touched
+ * held, three latching keys for the tape speed, and at its foot the index keys and reset. Its display names the control touched
  * last and its value, and its light flashes on every press, also on one that changes nothing.
  */
 @Composable
@@ -171,6 +183,8 @@ fun Remote(
   val inset = Theme.spacing.md
   val bevel = Theme.borders.thin
   val bevelInset = Theme.spacing.xl
+  val base = skin.base
+  val baseDepth = Theme.sizes.remoteBase
 
   Column(
     modifier =
@@ -178,7 +192,9 @@ fun Remote(
         .widthIn(max = Theme.sizes.remoteWidth)
         .background(skin.body, shape)
         .border(Theme.borders.regular, skin.outline, shape)
+        .then(if (base != null) Modifier.clip(shape) else Modifier)
         .drawBehind {
+          if (base != null) drawRect(base, topLeft = Offset(0f, size.height - baseDepth.toPx()))
           val corner = bevelInset.toPx()
           drawLine(
             color = skin.detail,
@@ -188,8 +204,9 @@ fun Remote(
             cap = StrokeCap.Round,
           )
         }.padding(horizontal = inset, vertical = Theme.spacing.sm)
+        .then(if (base != null) Modifier.padding(bottom = baseDepth) else Modifier)
         .semantics { contentDescription = description },
-    verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
+    verticalArrangement = Arrangement.spacedBy(if (base != null) Theme.spacing.xxs else Theme.spacing.xs),
   ) {
     CompositionLocalProvider(LocalKeySkin provides skin.keys) {
       Emitter(flash = { flash.value })
@@ -222,51 +239,51 @@ fun Remote(
         press(RemoteControl.Speed)
         controls.onTapeSpeed(speed)
       }
-      Row(verticalAlignment = Alignment.Bottom) {
-        HardwareKey(
-          text = stringResource(Res.string.remote_reset),
-          onClick = {
-            press(RemoteControl.Tracking)
-            controls.onReset()
-          },
-          modifier = Modifier.size(Theme.sizes.remoteStepKey + Theme.spacing.xs, Theme.sizes.touchTarget),
-          enabled = controls.enabled,
-          skin = skin.resetKeys,
-          shape = Theme.shapes.pill,
-        )
-        Spacer(Modifier.weight(1f))
-        Text(
-          text = Res.string.hardware_brand,
-          color = skin.print,
-          style = Theme.typography.caption,
-          maxLines = 1,
-        )
-      }
+      RemoteFoot(
+        controls = controls,
+        onIndexDead = { press(RemoteControl.Index) },
+        onIndex = { forward ->
+          press(RemoteControl.Index)
+          if (forward) controls.onIndexForward() else controls.onIndexBack()
+        },
+        onReset = {
+          press(RemoteControl.Tracking)
+          controls.onReset()
+        },
+      )
     }
   }
 }
 
-/** The window the signal leaves by, and the light beside it that flashes on a press. */
+/** The deck's name, the window the signal leaves by, and the light beside it that flashes on a press. */
 @Composable
 private fun Emitter(flash: () -> Float) {
   val skin = LocalHardwareSet.current.remote
-  Row(
-    modifier = Modifier.fillMaxWidth(),
-    horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs, Alignment.CenterHorizontally),
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    Spacer(Modifier.size(Theme.sizes.deckLight))
-    Spacer(
-      Modifier
-        .size(Theme.sizes.remoteWindowWidth, Theme.spacing.xs)
-        .background(HardwareColors.slot, Theme.shapes.pill),
+  Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+    Text(
+      text = Res.string.hardware_brand,
+      color = skin.print,
+      style = Theme.typography.caption,
+      maxLines = 1,
+      modifier = Modifier.align(Alignment.CenterStart),
     )
-    Spacer(
-      Modifier.size(Theme.sizes.deckLight).drawBehind {
-        val fade = ((flash() - LedHold) / (1f - LedHold)).coerceIn(0f, 1f)
-        drawCircle(lerp(skin.led, skin.detail, fade))
-      },
-    )
+    Row(
+      horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Spacer(Modifier.size(Theme.sizes.deckLight))
+      Spacer(
+        Modifier
+          .size(Theme.sizes.remoteWindowWidth, Theme.spacing.xs)
+          .background(HardwareColors.slot, Theme.shapes.pill),
+      )
+      Spacer(
+        Modifier.size(Theme.sizes.deckLight).drawBehind {
+          val fade = ((flash() - LedHold) / (1f - LedHold)).coerceIn(0f, 1f)
+          drawCircle(lerp(skin.led, skin.detail, fade))
+        },
+      )
+    }
   }
 }
 
@@ -281,6 +298,7 @@ private fun Lcd(
       RemoteControl.Tracking -> Res.string.remote_lcd_tracking
       RemoteControl.Wear -> Res.string.remote_lcd_wear
       RemoteControl.Speed -> Res.string.remote_lcd_speed
+      RemoteControl.Index -> Res.string.remote_lcd_index
     }
   val value =
     when (touched) {
@@ -293,6 +311,9 @@ private fun Lcd(
       }
       RemoteControl.Speed -> {
         stringResource(controls.tapeSpeed.osd)
+      }
+      RemoteControl.Index -> {
+        controls.indexReading?.toString() ?: stringResource(Res.string.remote_lcd_index_none)
       }
     }
   Row(
@@ -445,6 +466,9 @@ private fun SpeedKeys(
           latched = chosen,
           enabled = controls.enabled,
           skin = skin.speedKeys,
+          // A key of any other role reports its `selected` as `checked` on Android; a picture
+          // control's segment is a tab, and the remote's speed keys are read the same way.
+          role = Role.Tab,
         )
       }
     }

@@ -1,7 +1,6 @@
 package com.pocketvcr.feature.deck.ui
 
 import androidx.compose.runtime.Immutable
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pocketvcr.core.di.AppScope
@@ -25,27 +24,20 @@ import com.pocketvcr.core.domain.membership.Gate
 import com.pocketvcr.core.domain.membership.MembershipRepository
 import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.membership.StorePrices
-import com.pocketvcr.core.domain.membership.allows
 import com.pocketvcr.core.domain.settings.SettingsRepository
 import com.pocketvcr.core.domain.store.Pack
-import com.pocketvcr.core.domain.store.PackChoice
-import com.pocketvcr.core.domain.store.packChoices
 import com.pocketvcr.core.domain.store.selling
+import com.pocketvcr.core.domain.tape.PartId
+import com.pocketvcr.core.domain.tape.PrepareParts
+import com.pocketvcr.core.domain.tape.SettleFrame
 import com.pocketvcr.core.domain.tape.Sleeve
-import com.pocketvcr.core.domain.tape.Tape
+import com.pocketvcr.core.domain.tape.SourceParts
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.domain.tape.TapeRepository
-import com.pocketvcr.core.domain.tape.VideoInfo
-import com.pocketvcr.core.domain.tape.VideoRef
-import com.pocketvcr.core.platform.files.DownloadProgress
-import com.pocketvcr.core.platform.files.VideoDownloads
-import com.pocketvcr.core.platform.media.ExportProgress
 import com.pocketvcr.core.platform.media.MediaError
-import com.pocketvcr.core.platform.media.ProbeOutcome
-import com.pocketvcr.core.platform.media.TapeCopies
+import com.pocketvcr.core.platform.media.PartPictures
 import com.pocketvcr.core.platform.media.TapePlayer
 import com.pocketvcr.core.platform.media.TapePlayerEvent
-import com.pocketvcr.core.platform.media.VideoProber
 import com.pocketvcr.ui.components.TransportButton
 import com.pocketvcr.ui.components.takeover.TakeoverStage
 import com.pocketvcr.ui.navigation.PlayerEntry
@@ -55,35 +47,29 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.lastOrNull
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlin.time.TimeSource
 
 /**
  * Plays one tape on the deck, the one given to [insert]. It owns the deck session, so the player outlives recomposition and
- * a configuration change, and it only ever drives the deck: the player is handed to the screen
- * for its picture and nothing else.
+ * a configuration change, and it only ever drives the deck. The player is never told what to do from
+ * here: it is handed to the screen for its picture, and it is read for its first frame and for the
+ * exact place of the frame on screen, which the deck's counter is a tick behind.
  */
 @Inject
 @ContributesIntoMap(AppScope::class, binding<ViewModel>())
 @ViewModelKey
 internal class PlayerModel(
-  private val prober: VideoProber,
   sessions: DeckSessionFactory,
   private val settings: SettingsRepository,
   private val repository: TapeRepository,
@@ -91,10 +77,12 @@ internal class PlayerModel(
   private val seeds: SeedSource,
   private val exports: ExportSession,
   private val feedback: DeckFeedback,
-  private val copies: TapeCopies,
-  private val downloads: VideoDownloads,
   private val timeSource: TimeSource.WithComparableMarks,
   private val membership: MembershipRepository,
+  private val prepare: PrepareParts,
+  pictures: PartPictures,
+  private val sources: SourceParts,
+  settleFrame: SettleFrame,
 ) : UiStateViewModel<PlayerModel.State, PlayerModel.Event>(
     State(
       look = settings.settings.value.defaultLook(),
@@ -104,26 +92,65 @@ internal class PlayerModel(
     ),
   ) {
   private val session = sessions.open(viewModelScope)
-  private var pricing: Job? = null
   private val deck = session.deck
-  private var video: VideoRef? = null
+  private val contents = PlayerContents(viewModelScope, pictures)
   private var began = false
   private var inserted = false
   private val gate = TakeoverGate()
   private var tapeId: TapeId? = null
-  private var tape: Tape? = null
-  private var entry = PlayerEntry.FromShelf
-  private var deckTookTape = false
+
+  private var entry: PlayerEntry = PlayerEntry.FromShelf
   private var markedPlayed = false
   private val looks = LookSaver(viewModelScope, appScope, repository)
-  private var loadJob: Job? = null
+  private val loader =
+    PlayerLoader(
+      scope = viewModelScope,
+      appScope = appScope,
+      repository = repository,
+      sources = sources,
+      settleFrame = settleFrame,
+      deck = deck,
+      feedback = feedback,
+      contents = contents,
+      gate = gate,
+      state = state,
+      update = ::updateState,
+      leaving = { leaving },
+      leave = ::leave,
+      fail = ::fail,
+      takeover = { updateState { it.withTakeover() } },
+      entry = { entry },
+      tapeId = { tapeId },
+    )
+  private val lists =
+    PlayerListControls(
+      contents = contents,
+      deck = deck,
+      state = state,
+      update = ::updateState,
+      handed = { loader.handed },
+      tapeId = { tapeId },
+      position = { picture.currentPosition() },
+      showControls = ::showControls,
+      ejectThen = ::ejectThen,
+    )
+  private val chrome =
+    PlayerChrome(viewModelScope, appScope, deck, feedback, settings, state, ::updateState, held = { hold != null })
+  private val look =
+    PlayerLookControls(
+      scope = viewModelScope,
+      deck = deck,
+      settings = settings,
+      looks = looks,
+      state = state,
+      update = ::updateState,
+      pictureControls = ::pictureControls,
+      membership = membership,
+      askGate = { emit(Event.OpenGate(it)) },
+      openPack = { leaveFor(Event.OpenPack(it)) },
+    )
   private var markedStage: TakeoverStage? = null
   private var markedStep: MechanismStep? = null
-  private var osdTimer: Job? = null
-  private var controlsTimer: Job? = null
-  private var trackingTimer: Job? = null
-  private var speedTimer: Job? = null
-  private var backgroundTimer: Job? = null
   private var hold: SearchHold? = null
   private var leaving = false
   private var closed = false
@@ -155,6 +182,8 @@ internal class PlayerModel(
           phase = deck.phase,
           pending = deck.pending,
           searchRate = deck.searchRate,
+          indexTarget = deck.indexTarget,
+          part = deck.part,
           settle = deck.settle,
           settleLength = deck.settleLength,
           settleStartedAt = if (deck.settle == state.settle) state.settleStartedAt else timeSource.markNow(),
@@ -162,6 +191,8 @@ internal class PlayerModel(
         ).withTakeover(deck.phase)
     }
     settings.settings.mergeState { state, current -> state.copy(osdAlways = current.osdAlwaysOn) }
+    viewModelScope.launch { prepare.parts.collect(contents::follow) }
+    contents.state.mergeState { state, list -> state.copy(list = list) }
     viewModelScope.launch {
       picture.events.collect { event ->
         if (event is TapePlayerEvent.FirstFrameShown) updateState { it.copy(frameShown = true) }
@@ -208,16 +239,26 @@ internal class PlayerModel(
         return@launch
       }
       tapeId = id
-      this@PlayerModel.tape = tape
       looks.tape = id
       val look = tape.look ?: settings.settings.value.defaultLook(seed = seeds.next())
       if (tape.look == null) looks.save(id, look)
-      updateState { it.copy(look = look, name = tape.name, madeAt = tape.shotAt, sleeve = tape.sleeve) }
-      video = tape.video
-      load(tape.video)
+      updateState {
+        it.copy(
+          look = look,
+          name = tape.name,
+          madeAt = tape.shotAt,
+          videos = tape.parts.size,
+          sleeve = tape.sleeve,
+          pictureAspect = tape.frame.aspect,
+        )
+      }
+      loader.load(tape)
       // The look is the Model's from here on, so a later emission only renames the tape.
       repository.tape(id).collect { current ->
-        if (current != null) updateState { it.copy(name = current.name, sleeve = current.sleeve) }
+        if (current != null) {
+          updateState { it.copy(name = current.name, sleeve = current.sleeve, videos = current.parts.size) }
+          contents.follow(current)
+        }
       }
     }
   }
@@ -231,6 +272,13 @@ internal class PlayerModel(
       TransportButton.FastForward -> deck.fastForward()
       TransportButton.Rewind -> deck.rewind()
     }
+  }
+
+  /** The remote's index keys. At the last or first video the deck takes the press and does nothing. */
+  fun index(forward: Boolean) {
+    showControls()
+    feedback.onPress()
+    if (forward) deck.indexForward() else deck.indexBack()
   }
 
   /**
@@ -261,11 +309,11 @@ internal class PlayerModel(
     updateState { it.withTakeover() }
   }
 
+  /** Reads the tape's videos again, and plays a tape that is in the deck as it is: the deck is never loaded twice. */
   fun retry() {
     gate.reset()
     updateState { it.copy(failed = false, failure = null).withTakeover() }
-    val video = video ?: return
-    if (deck.state.value.transport == Transport.Empty) load(video) else deck.play()
+    if (deck.state.value.transport == Transport.Empty) loader.load() else deck.play()
   }
 
   /** The picture controls are not offered in fullscreen, where there is no room beside the picture. */
@@ -274,133 +322,53 @@ internal class PlayerModel(
       val shown = open && !it.fullscreen
       it.copy(pictureControls = shown, remote = it.remote && !shown)
     }
-    if (state.value.pictureControls) loadPrices()
+    if (state.value.pictureControls) lists.close()
+    if (state.value.pictureControls) look.loadPrices()
   }
 
-  /** The prices on the formats that are sold, asked for once, when the controls first open. */
-  private fun loadPrices() {
-    if (pricing != null || !membership.storeOpen) return
-    pricing =
-      viewModelScope.launch {
-        val prices = membership.prices()
-        updateState { it.copy(prices = prices) }
-      }
-  }
+  fun list(open: Boolean) = lists.open(open)
+
+  fun choose(part: PartId) = lists.choose(part)
+
+  fun trim(part: PartId) = lists.trim(part)
 
   /** The remote covers the deck, so it and the picture controls are never out together. */
   fun remote(open: Boolean) {
-    updateState {
-      val shown = open && !it.fullscreen
-      it.copy(remote = shown, pictureControls = it.pictureControls && !shown)
-    }
+    val shown = open && !state.value.fullscreen
+    updateState { it.copy(remote = shown, pictureControls = it.pictureControls && !shown) }
+    if (shown) lists.close()
   }
 
-  fun setWear(wear: Float) {
-    changeLook { it.copy(wear = wear.coerceIn(0f, 1f)) }
-  }
+  fun setWear(wear: Float) = look.setWear(wear)
 
-  /** The new speed shows alone in the corner of the picture for a moment, without the rest of the display. */
-  fun setTapeSpeed(speed: TapeSpeed) {
-    if (changeLook { it.copy(tapeSpeed = speed) }) flashSpeed()
-  }
+  fun setTapeSpeed(speed: TapeSpeed) = look.setTapeSpeed(speed)
 
-  /**
-   * The control settles on centre when it is let go close to it, because centre is the one clean
-   * place. While it moves, the on-screen display shows where it is.
-   */
-  fun setTracking(tracking: Float) {
-    val held = tracking.coerceIn(-1f, 1f)
-    changeLook { it.copy(tracking = if (abs(held) < TrackingCentre) VhsLook.CenteredTracking else held) }
-    trackingTimer?.cancel()
-    updateState { it.copy(trackingShown = true) }
-    trackingTimer =
-      viewModelScope.launch {
-        delay(TrackingHold)
-        updateState { it.copy(trackingShown = false) }
-      }
-  }
+  fun setTracking(tracking: Float) = look.setTracking(tracking)
 
-  /** The gate's sheet takes the place of the picture controls, since the two are never up together. */
-  fun setShape(shape: PictureShape) {
-    if (shape in state.value.lockedShapes) {
-      pictureControls(false)
-      emit(Event.OpenGate(Gate.Shape))
-      return
-    }
-    changeLook { it.copy(shape = shape) }
-  }
+  fun setShape(shape: PictureShape) = look.setShape(shape)
 
-  /** A format that is not owned is not put on the tape: its pack's page is where it is seen. */
-  fun setFormat(format: TapeFormat) {
-    val choice = state.value.formats.firstOrNull { it.value == format } ?: return
-    if (choice.usable) {
-      changeLook { it.copy(format = format) }
-    } else {
-      pictureControls(false)
-      leaveFor(Event.OpenPack(format.pack))
-    }
-  }
+  fun setFormat(format: TapeFormat) = look.setFormat(format)
 
-  fun setSound(sound: TapeSound) {
-    changeLook { it.copy(sound = sound) }
-  }
+  fun setSound(sound: TapeSound) = look.setSound(sound)
 
-  fun setTvGlass(on: Boolean) {
-    changeLook { it.copy(tvGlass = on) }
-  }
+  fun setTvGlass(on: Boolean) = look.setTvGlass(on)
 
-  /**
-   * Back to the look settings give a new tape. The seed stays, so the tape keeps its own noise,
-   * and so does the format, which is the kind of tape and not a setting of it.
-   */
-  fun resetLook() {
-    val speed = state.value.look.tapeSpeed
-    changeLook {
-      settings.settings.value
-        .defaultLook(seed = it.seed)
-        .copy(format = it.format)
-    }
-    if (state.value.look.tapeSpeed != speed) flashSpeed()
-  }
+  fun resetLook() = look.reset()
 
-  /** The DISPLAY key: the on-screen display stays up, or hides again after a few seconds. */
-  fun toggleDisplay() {
-    val on = !state.value.osdAlways
-    appScope.launch { settings.update { it.copy(osdAlwaysOn = on) } }
-    flashOsd()
-  }
+  fun toggleDisplay() = chrome.toggleDisplay()
 
-  /** A tap on the television brings the on-screen display up for its usual time. */
-  fun flashOsd() {
-    showOsd(deck.state.value.transport)
-  }
+  fun flashOsd() = chrome.flashOsd()
 
-  /** A tap on the picture in fullscreen brings the controls and the display back. */
-  fun touch() {
-    showControls()
-    flashOsd()
-  }
+  fun touch() = chrome.touch()
 
-  fun fullscreen(on: Boolean) {
-    updateState { it.copy(fullscreen = on, pictureControls = it.pictureControls && !on, remote = it.remote && !on) }
-    showControls()
-  }
+  fun fullscreen(on: Boolean) = chrome.fullscreen(on)
 
-  /** The fullscreen controls come back on any input and leave when there has been none. */
-  fun showControls() {
-    controlsTimer?.cancel()
-    updateState { it.copy(controlsVisible = true) }
-    if (!state.value.fullscreen) return
-    controlsTimer =
-      viewModelScope.launch {
-        delay(ControlsHold)
-        if (hold == null) updateState { it.copy(controlsVisible = false) }
-      }
-  }
+  fun showControls() = chrome.showControls()
 
   /** Back leaves fullscreen first, cancels a download or a copy that is under way, and ejects from the television. */
   fun back() {
     when {
+      state.value.list.listed -> list(false)
       state.value.fullscreen -> fullscreen(false)
       state.value.remote -> remote(false)
       state.value.wait != null -> cancelWait()
@@ -409,33 +377,19 @@ internal class PlayerModel(
   }
 
   /**
-   * Stops the download or the copy and goes back to where the user came from. A new tape is taken
-   * off the shelf, as if it was never added.
+   * Stops the download or the copy and goes back to where the user came from.
    */
   fun cancelWait() {
     if (state.value.wait == null) return
-    loadJob?.cancel()
-    if (entry == PlayerEntry.NewTape) dropTape()
+    loader.cancel()
     leave()
   }
 
-  /**
-   * The screen stopped. If it has not started again shortly, the app is in the background and the
-   * deck pauses, so it comes back paused and not stopped. Turning the display also stops the
-   * screen, for a moment, and that must not pause the tape.
-   */
-  fun background() {
-    backgroundTimer?.cancel()
-    backgroundTimer =
-      viewModelScope.launch {
-        delay(BackgroundGrace)
-        deck.pauseThenQuiet(feedback)
-      }
-  }
+  fun background() = chrome.background()
 
   /**
-   * Leaving for another screen does not stop the lifecycle, so nothing else pauses the deck. It
-   * stays paused on return. The look is saved first, because the screen reads it from the tape.
+   * Leaving for another screen does not stop the lifecycle, so nothing else stands the deck by. It
+   * stays paused on return, or stopped where a wind landed. The look is saved first, because the screen reads it from the tape.
    */
   fun rename(): Unit = leaveFor(Event.OpenLabelMaker(tapeId ?: return))
 
@@ -448,8 +402,7 @@ internal class PlayerModel(
   }
 
   private fun leaveFor(event: Event) {
-    val transport = deck.state.value.transport
-    if (transport == Transport.Playing || transport.searching) deck.pause()
+    deck.standBy()
     looks.flush()
     viewModelScope.launch {
       looks.settle()
@@ -457,23 +410,22 @@ internal class PlayerModel(
     }
   }
 
-  fun foreground() {
-    backgroundTimer?.cancel()
-    feedback.resume()
-  }
+  fun foreground() = chrome.foreground()
 
   /** An eject asked for during the load waits for it and the deck does not play meanwhile. The player closes without quiet, so the eject clip plays out. */
-  fun eject() {
+  fun eject() = ejectThen(Event.Ejected)
+
+  private fun ejectThen(after: Event) {
     if (leaving) return
     leaving = true
     updateState { it.copy(remote = false) }
-    loadJob?.cancel()
+    lists.close()
+    loader.cancel()
     looks.flush()
-    if (entry == PlayerEntry.NewTape && state.value.failed && !deckTookTape) dropTape()
     viewModelScope.launch {
       deck.eject()
       close(quiet = false)
-      emit(Event.Ejected)
+      emit(after)
     }
   }
 
@@ -487,76 +439,6 @@ internal class PlayerModel(
     leaving = true
     close()
     emit(Event.Ejected)
-  }
-
-  private fun load(video: VideoRef) {
-    if (leaving) return
-    feedback.resume()
-    loadJob =
-      viewModelScope.launch {
-        val info = if (downloaded(video)) (prober.probe(video) as? ProbeOutcome.Playable)?.info else null
-        info?.aspectRatio?.let { ratio -> updateState { it.copy(pictureAspect = ratio) } }
-        val played = if (info != null) played(video, info) else Played.Failed(MediaError.Unreadable)
-        if (leaving) return@launch
-        val error = if (played is Played.Ready) deck.insert(played.video, state.value.look) else null
-        deckTookTape = played is Played.Ready && error == null
-        gate.handOff()
-        if (deckTookTape) updateState { it.withTakeover() } else fail((played as? Played.Failed)?.error)
-      }
-  }
-
-  /** Brings [video] onto the device when it is not there, which the takeover waits for. False when it cannot be. */
-  private suspend fun downloaded(video: VideoRef): Boolean {
-    if (downloads.pending(video) == null) return true
-    return waiting(PlayerWait.Reason.Downloading) { progress ->
-      downloads.download(video).onEach { if (it is DownloadProgress.Running) progress(it.fraction) }.lastOrNull()
-    } == DownloadProgress.Finished
-  }
-
-  private suspend fun <T> waiting(
-    reason: PlayerWait.Reason,
-    work: suspend (progress: (Float) -> Unit) -> T,
-  ): T {
-    updateState { it.copy(wait = PlayerWait(reason, fraction = 0f)) }
-    try {
-      return work { fraction -> updateState { it.copy(wait = PlayerWait(reason, fraction)) } }
-    } finally {
-      updateState { it.copy(wait = null) }
-    }
-  }
-
-  /**
-   * What the deck plays for [video]: the video itself, or its copy when it is larger than 1080p
-   *. The copy is made first when the tape has none that plays, which the takeover waits for.
-   */
-  private suspend fun played(
-    video: VideoRef,
-    info: VideoInfo,
-  ): Played {
-    val id = tapeId
-    if (!info.needsCopy || id == null) return Played.Ready(video)
-    copies.find(id)?.let { stored ->
-      if (prober.probe(stored) is ProbeOutcome.Playable) return Played.Ready(stored)
-      copies.delete(id)
-    }
-    val last =
-      waiting(PlayerWait.Reason.Copying) { progress ->
-        copies.make(id, video, info).onEach { if (it is ExportProgress.Running) progress(it.fraction) }.lastOrNull()
-      }
-    return when (last) {
-      is ExportProgress.Finished -> Played.Ready(last.output)
-      is ExportProgress.Failed -> Played.Failed(last.error)
-      else -> Played.Failed(MediaError.Unknown(UnfinishedCopy))
-    }
-  }
-
-  /** The tape is put back as it was before it was added: off the shelf, with nothing kept for it. */
-  private fun dropTape() {
-    val tape = tape ?: return
-    appScope.launch {
-      repository.remove(tape.id)
-      repository.discard(tape)
-    }
   }
 
   private fun fail(error: MediaError? = null) = updateState { it.copy(failed = true, failure = error).withTakeover() }
@@ -577,38 +459,7 @@ internal class PlayerModel(
       markedPlayed = true
       appScope.launch { repository.markPlayed(id) }
     }
-    showOsd(transport)
-  }
-
-  private fun flashSpeed() {
-    speedTimer?.cancel()
-    updateState { it.copy(speedShown = true) }
-    speedTimer =
-      viewModelScope.launch {
-        delay(SpeedHold)
-        updateState { it.copy(speedShown = false) }
-      }
-  }
-
-  /** The text shows on every change of mode and clears, except while the counter races or a search runs. */
-  private fun showOsd(transport: Transport) {
-    osdTimer?.cancel()
-    updateState { it.copy(osdVisible = transport != Transport.Empty) }
-    if (transport == Transport.Empty || transport.winding || transport.searching) return
-    osdTimer =
-      viewModelScope.launch {
-        delay(OsdHold)
-        updateState { it.copy(osdVisible = false) }
-      }
-  }
-
-  private fun changeLook(change: (VhsLook) -> VhsLook): Boolean {
-    val look = change(state.value.look)
-    if (look == state.value.look) return false
-    updateState { it.copy(look = look) }
-    deck.setLook(look)
-    looks.change(look)
-    return true
+    chrome.showOsd(transport)
   }
 
   private fun close(quiet: Boolean = true) {
@@ -630,6 +481,8 @@ internal class PlayerModel(
     /** The name the user gave the tape, or null when it is known by its date. */
     val name: String? = null,
     val madeAt: Instant? = null,
+    /** The videos on the tape, as it holds them, before the player knows which of them play. */
+    val videos: Int = 0,
     val sleeve: Sleeve = Sleeve.Magenta,
     /** The export that is running, for any tape. */
     val export: ExportState.Running? = null,
@@ -648,6 +501,14 @@ internal class PlayerModel(
     val pending: DeckButton? = null,
     /** The signed picture search speed, or null outside picture search. */
     val searchRate: Float? = null,
+    /** The video an index wind winds to, counting from 0. */
+    val indexTarget: Int? = null,
+    /** The video under the counter, counting from 0 among those that play. */
+    val part: Int = 0,
+    /** The videos the deck was handed, in order, which are the ones that play. */
+    val playing: List<PartId> = emptyList(),
+    /** The list of what is on the tape: its rows and whether it is open. */
+    val list: PlayerContents.State = PlayerContents.State(),
     /** Why the servo is re-locking, so the picture is scrambled. */
     val settle: Settle? = null,
     /** How long [settle] lasts. */
@@ -670,38 +531,18 @@ internal class PlayerModel(
     val standing: Standing = Standing(),
     val selling: Set<Pack> = emptySet(),
     val prices: StorePrices? = null,
-  ) {
-    /** The formats to pick from. One that is not usable opens its pack's page. */
-    val formats: List<PackChoice<TapeFormat>>
-      get() = packChoices(TapeFormat.entries, TapeFormat::pack, look.format, standing, selling, prices)
-
-    /**
-     * The shapes that are the card's. The shape the tape already has is never one of them, so a
-     * tape that was cropped before a refund keeps its shape.
-     */
-    val lockedShapes: Set<PictureShape>
-      get() = PictureShape.entries.filterTo(mutableSetOf()) { !standing.allows(it) && it != look.shape }
-
-    /** The width of the picture as it is shown over its height: a cropped picture is the shape it was cropped to. */
-    val shownAspect: Float
-      get() = look.shape.crop?.aspect ?: pictureAspect
-
-    val osdShown: Boolean
-      get() = osdVisible || (osdAlways && transport != Transport.Empty)
-  }
-
-  private sealed interface Played {
-    data class Ready(
-      val video: VideoRef,
-    ) : Played
-
-    data class Failed(
-      val error: MediaError,
-    ) : Played
-  }
+  )
 
   internal sealed interface Event {
     data object Ejected : Event
+
+    /** The tape is out of the deck, and the trim screen opens at [at] of the video [part]. */
+    data class OpenTrim(
+      val tape: TapeId,
+      val part: PartId,
+      /** Where the picture opens in the video, or null when the tape was not at the video. */
+      val at: Duration?,
+    ) : Event
 
     data class OpenLabelMaker(
       val tape: TapeId,
@@ -721,14 +562,6 @@ internal class PlayerModel(
   }
 
   companion object {
-    val OsdHold = 4.seconds
-    val ControlsHold = 3.seconds
-    val TrackingHold = 2.seconds
-    val SpeedHold = 2.seconds
-    const val TrackingCentre = 0.05f
-    val SaveDelay = 500.milliseconds
-    val BackgroundGrace = 700.milliseconds
     const val TelevisionAspect = 4f / 3f
-    private const val UnfinishedCopy = "the copy ended without finishing"
   }
 }

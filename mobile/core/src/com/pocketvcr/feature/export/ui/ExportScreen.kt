@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
@@ -29,10 +30,13 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.pocketvcr.core.domain.look.PictureShape
+import com.pocketvcr.core.domain.tape.DefaultTapeFrame
+import com.pocketvcr.core.domain.tape.PartId
 import com.pocketvcr.core.domain.tape.Sleeve
 import com.pocketvcr.core.domain.tape.Tape
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.domain.tape.wholeVideo
 import com.pocketvcr.core.platform.background.rememberNotificationPermission
 import com.pocketvcr.core.platform.display.KeepAwakeEffect
 import com.pocketvcr.core.platform.display.PaleSystemBarIconsEffect
@@ -47,21 +51,24 @@ import com.pocketvcr.feature.export.ui.components.ExportStepContent
 import com.pocketvcr.feature.export.ui.components.StepButton
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.action_back
+import com.pocketvcr.resources.export_count
+import com.pocketvcr.resources.export_count_of
 import com.pocketvcr.resources.export_done
 import com.pocketvcr.resources.export_recording_tag
 import com.pocketvcr.resources.export_save_cancelled
 import com.pocketvcr.resources.export_save_failed
 import com.pocketvcr.resources.export_saved_file
 import com.pocketvcr.resources.export_saved_gallery
-import com.pocketvcr.resources.export_saved_share
 import com.pocketvcr.resources.export_title
 import com.pocketvcr.resources.export_title_done
 import com.pocketvcr.resources.export_title_recording
 import com.pocketvcr.ui.components.Cassette
 import com.pocketvcr.ui.components.CassetteView
+import com.pocketvcr.ui.components.tapeLength
 import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.kit.Ground
 import com.pocketvcr.ui.kit.IconButton
+import com.pocketvcr.ui.kit.ScreenTitle
 import com.pocketvcr.ui.kit.Sticker
 import com.pocketvcr.ui.kit.Tag
 import com.pocketvcr.ui.kit.Text
@@ -108,7 +115,6 @@ internal fun ExportScreen(
     SaveMessages(
       gallery = stringResource(Res.string.export_saved_gallery),
       file = stringResource(Res.string.export_saved_file),
-      share = stringResource(Res.string.export_saved_share),
       cancelled = stringResource(Res.string.export_save_cancelled),
       failed = stringResource(Res.string.export_save_failed),
     )
@@ -116,10 +122,22 @@ internal fun ExportScreen(
   val openGate = LocalGate.current
   HandleEvents(model) { event ->
     when (event) {
-      ExportModel.Event.Close -> navigator.back()
-      is ExportModel.Event.Rename -> navigator.toLabelMaker(event.tape)
-      is ExportModel.Event.Saved -> snackbars.show(SnackbarMessage(messages.of(event.destination, event.result)))
-      is ExportModel.Event.OpenGate -> openGate(event.gate)
+      ExportModel.Event.Close -> {
+        navigator.back()
+      }
+      is ExportModel.Event.Rename -> {
+        navigator.toLabelMaker(event.tape)
+      }
+      is ExportModel.Event.Saved -> {
+        messages
+          .of(
+            event.destination,
+            event.result,
+          )?.let { snackbars.show(SnackbarMessage(it)) }
+      }
+      is ExportModel.Event.OpenGate -> {
+        openGate(event.gate)
+      }
     }
   }
 
@@ -185,20 +203,23 @@ internal fun ExportScreen(
 private class SaveMessages(
   private val gallery: String,
   private val file: String,
-  private val share: String,
   private val cancelled: String,
   private val failed: String,
 ) {
+  /**
+   * Null for a share: it is reported once the sheet is asked for, which on iOS is before the sheet
+   * is even up, and nothing says what the user did with it, so the sheet is the only answer.
+   */
   fun of(
     destination: Destination,
     result: SaveResult,
-  ): String =
+  ): String? =
     when (result) {
       SaveResult.Saved -> {
         when (destination) {
           Destination.Gallery -> gallery
           Destination.File -> file
-          Destination.Share -> share
+          Destination.Share -> null
         }
       }
       SaveResult.Cancelled -> {
@@ -235,7 +256,7 @@ internal fun ExportScreen(
           contentDescription = stringResource(Res.string.action_back),
           onClick = dispatcher.rememberRelay(ExportAction.Back),
         )
-        Text(step.title(), style = Theme.typography.title)
+        ScreenTitle(step.title(), style = Theme.typography.title)
       }
       if (window.twoPane) {
         ExportPanes(tape, step, destinations, played, dispatcher, Modifier.weight(1f))
@@ -250,7 +271,15 @@ internal fun ExportScreen(
           verticalArrangement = Arrangement.spacedBy(Theme.spacing.xl),
           horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-          TapeCassette(tape, step.mark(), played, dispatcher, Theme.sizes.dialogMaxWidth)
+          Row(
+            horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Box(Modifier.weight(1f)) {
+              TapeCassette(tape, step.mark(), played, dispatcher, Theme.sizes.dialogMaxWidth)
+            }
+            (step as? ExportModel.Step.Options)?.contents?.let { ContentsTags(it) }
+          }
           ExportStepContent(
             step = step,
             destinations = destinations,
@@ -305,13 +334,21 @@ private fun ExportPanes(
       if (options != null) {
         ExportPreview(options.preview, Modifier.widthIn(max = Theme.sizes.exportPreviewMax).fillMaxWidth())
       }
-      TapeCassette(
-        tape = tape,
-        mark = step.mark(),
-        played = played,
-        dispatcher = dispatcher,
-        widest = if (options != null) Theme.sizes.exportTapeBeside else Theme.sizes.exportPreviewMax,
-      )
+      Row(
+        horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Box(Modifier.weight(1f, fill = false)) {
+          TapeCassette(
+            tape = tape,
+            mark = step.mark(),
+            played = played,
+            dispatcher = dispatcher,
+            widest = if (options != null) Theme.sizes.exportTapeBeside else Theme.sizes.exportPreviewMax,
+          )
+        }
+        options?.contents?.let { ContentsTags(it) }
+      }
     }
     Column(
       modifier =
@@ -402,12 +439,33 @@ private fun TapeCassette(
   }
 }
 
+/** Beside the cassette: how many videos are in the copy and how long it is, each cut to its part. */
+@Composable
+private fun ContentsTags(contents: Contents) {
+  Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs)) {
+    Tag(
+      text =
+        if (contents.gone > 0) {
+          stringResource(Res.string.export_count_of, contents.videos, contents.of)
+        } else {
+          stringResource(Res.string.export_count, contents.videos)
+        },
+      color = Color.Transparent,
+      style = Theme.typography.caption,
+    )
+    Tag(text = contents.length.tapeLength(), color = Color.Transparent, style = Theme.typography.caption)
+  }
+}
+
 private val PreviewChoices =
-  ExportModel.Choices(ExportQuality.P1080, TextChoice.PlayAndCounter, estimateBytes = 412_000_000L)
+  Choices(ExportQuality.P1080, TextChoice.PlayAndCounter, bytes = 412_000_000L)
+
+private val SeveralContents = Contents(videos = 5, of = 5, length = 11.minutes)
 
 private fun previewOptions(
   enoughSpace: Boolean? = true,
   anotherTapeExporting: Boolean = false,
+  contents: Contents? = null,
 ) = ExportModel.Step.Options(
   quality = ExportQuality.P1080,
   shape = PictureShape.Original,
@@ -419,6 +477,7 @@ private fun previewOptions(
   estimateBytes = 412_000_000L,
   enoughSpace = enoughSpace,
   anotherTapeExporting = anotherTapeExporting,
+  contents = contents,
 )
 
 private class ExportStepProvider : PreviewParameterProvider<ExportModel.Step> {
@@ -427,10 +486,19 @@ private class ExportStepProvider : PreviewParameterProvider<ExportModel.Step> {
       previewOptions(),
       previewOptions(enoughSpace = false),
       previewOptions(anotherTapeExporting = true),
+      previewOptions(contents = SeveralContents),
+      previewOptions(contents = SeveralContents.copy(videos = 4, length = 10.minutes)),
       ExportModel.Step.Progress(
         fraction = 0.42f,
         remaining = 3.minutes,
         confirmCancel = false,
+        choices = PreviewChoices,
+      ),
+      ExportModel.Step.Progress(
+        fraction = 0f,
+        remaining = null,
+        confirmCancel = false,
+        waiting = true,
         choices = PreviewChoices,
       ),
       ExportModel.Step.Progress(
@@ -483,8 +551,8 @@ private fun PreviewScreen(
         Tape(
           id = TapeId("preview"),
           name = "Summer at the lake, 1994",
-          video = VideoRef.File("summer-1994.mov"),
-          duration = 42.minutes,
+          parts = listOf(wholeVideo(PartId("part"), VideoRef.File("summer-1994.mov"), 42.minutes)),
+          frame = DefaultTapeFrame,
           addedAt = Instant.fromEpochSeconds(775_000_000L),
           sleeve = Sleeve.Teal,
         ),

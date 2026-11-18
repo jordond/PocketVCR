@@ -7,22 +7,38 @@ import com.pocketvcr.core.domain.deck.FakeDeck
 import com.pocketvcr.core.domain.deck.FakeDeck.Call
 import com.pocketvcr.core.domain.deck.FakeDeckFeedback
 import com.pocketvcr.core.domain.deck.Transport
+import com.pocketvcr.core.domain.export.FakeExportActivity
 import com.pocketvcr.core.domain.export.FakeExportSession
 import com.pocketvcr.core.domain.look.VhsLook
 import com.pocketvcr.core.domain.membership.FakeMembershipRepository
 import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.settings.FakeSettingsRepository
+import com.pocketvcr.core.domain.tape.CopyOutcome
+import com.pocketvcr.core.domain.tape.FakePrepareParts
 import com.pocketvcr.core.domain.tape.FakeTapeRepository
+import com.pocketvcr.core.domain.tape.PrepareParts
+import com.pocketvcr.core.domain.tape.PrepareProgress
 import com.pocketvcr.core.domain.tape.Tape
 import com.pocketvcr.core.domain.tape.VideoInfo
 import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.domain.tape.addVideo
+import com.pocketvcr.core.platform.background.FakeExportBackground
+import com.pocketvcr.core.platform.files.FakeVideoAccess
 import com.pocketvcr.core.platform.files.FakeVideoDownloads
+import com.pocketvcr.core.platform.media.ExportProgress
 import com.pocketvcr.core.platform.media.FakeLabelPictures
+import com.pocketvcr.core.platform.media.FakePartPictures
 import com.pocketvcr.core.platform.media.FakeTapeCopies
 import com.pocketvcr.core.platform.media.FakeTapePlayer
 import com.pocketvcr.core.platform.media.FakeVideoProber
+import com.pocketvcr.core.platform.media.MediaError
+import com.pocketvcr.core.platform.media.PartPictures
 import com.pocketvcr.core.platform.media.ProbeOutcome
-import com.pocketvcr.ui.navigation.PlayerEntry
+import com.pocketvcr.feature.deck.domain.DefaultSourceParts
+import com.pocketvcr.feature.library.domain.DefaultPrepareParts
+import com.pocketvcr.feature.library.domain.DefaultPrepareVideo
+import com.pocketvcr.feature.library.domain.DefaultSettleFrame
+import com.pocketvcr.feature.library.domain.queueOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -53,6 +69,19 @@ abstract class PlayerModelTestBase {
   internal val repository = FakeTapeRepository()
   internal val copies = FakeTapeCopies()
   internal val downloads = FakeVideoDownloads()
+  internal val access = FakeVideoAccess()
+
+  /**
+   * What the model reads as the queue's list, which a test sets by hand: the rows' progress and
+   * failed adds are the queue's own state, and the real queue cannot be made to hold them. The
+   * copies the player asks for go to [queue], the real one, unless a test says otherwise.
+   */
+  internal val prepare = FakePrepareParts()
+  private val background = FakeExportBackground()
+
+  /** The real queue that makes the copies, as the player asks it, over the fakes of what it touches. */
+  internal lateinit var queue: DefaultPrepareParts
+  internal val pictures = FakePartPictures()
 
   @BeforeTest
   fun setUp() = Dispatchers.setMain(dispatcher)
@@ -60,7 +89,22 @@ abstract class PlayerModelTestBase {
   @AfterTest
   fun tearDown() = Dispatchers.resetMain()
 
-  internal fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
+  /** The queue is up before the tape is on the shelf, as it is when the app has been running, so it finds nothing to adopt. */
+  internal fun test(body: suspend TestScope.() -> Unit) =
+    runTest(dispatcher) {
+      queue =
+        queueOf(
+          DefaultPrepareVideo(repository, downloads, prober, copies, FakeExportActivity(), background),
+          repository,
+          copies,
+          prober,
+          background,
+          backgroundScope,
+          downloads = downloads,
+        )
+      runCurrent()
+      body()
+    }
 
   internal val exports = FakeExportSession()
   internal val membership = FakeMembershipRepository(Standing(hasCard = true))
@@ -68,20 +112,32 @@ abstract class PlayerModelTestBase {
   internal var seed = 1984
   internal val clock = TestTimeSource()
 
-  internal fun TestScope.newModel(): PlayerModel =
-    PlayerModel(prober, {
-      DeckSession(deck, player)
-    }, settings, repository, this, { seed }, exports, feedback, copies, downloads, clock, membership)
+  internal fun TestScope.newModel(
+    partPictures: PartPictures = pictures,
+    copying: PrepareParts = queue,
+  ): PlayerModel =
+    PlayerModel(
+      sessions = { DeckSession(deck, player) },
+      settings = settings,
+      repository = repository,
+      appScope = this,
+      seeds = { seed },
+      exports = exports,
+      feedback = feedback,
+      timeSource = clock,
+      membership = membership,
+      prepare = prepare,
+      pictures = partPictures,
+      sources = DefaultSourceParts(prober, downloads, copies, copying, access),
+      settleFrame = DefaultSettleFrame(repository, prober, downloads),
+    )
 
   /** The tape has [look] unless it is null, which is a tape never played. */
-  internal suspend fun TestScope.model(
-    look: VhsLook? = VhsLook(),
-    entry: PlayerEntry = PlayerEntry.FromShelf,
-  ): PlayerModel {
-    val id = repository.add(Video, TapeLength).id
+  internal suspend fun TestScope.model(look: VhsLook? = VhsLook()): PlayerModel {
+    val id = repository.addVideo(Video, TapeLength).id
     if (look != null) repository.setLook(id, look)
     return newModel().also {
-      it.insert(id, entry)
+      it.insert(id)
       runCurrent()
     }
   }

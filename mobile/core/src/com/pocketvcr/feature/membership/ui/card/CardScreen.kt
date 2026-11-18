@@ -69,6 +69,7 @@ import com.pocketvcr.ui.kit.ButtonVariant
 import com.pocketvcr.ui.kit.Ground
 import com.pocketvcr.ui.kit.Icon
 import com.pocketvcr.ui.kit.IconButton
+import com.pocketvcr.ui.kit.ScreenTitle
 import com.pocketvcr.ui.kit.Sticker
 import com.pocketvcr.ui.kit.StickerSize
 import com.pocketvcr.ui.kit.Tag
@@ -129,10 +130,12 @@ internal fun CardScreen(
     checkingHold = checkingHold,
     dispatcher = dispatcher,
     modifier = modifier,
-    headerEnd = { if (standing.isMember) Tag(Res.string.store_member, tiltDegrees = MemberTagTilt) },
+    headerEnd = {
+      if (standing.isMember) Tag(Res.string.store_member, color = Theme.colors.surface, tiltDegrees = MemberTagTilt)
+    },
   ) {
     Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs)) {
-      Text(Res.string.card_title, style = Theme.typography.screenTitle)
+      ScreenTitle(Res.string.card_title)
       Text(
         if (standing.isMember) Res.string.card_tagline_member else Res.string.store_tagline,
         color = Theme.colors.contentMuted,
@@ -174,6 +177,7 @@ private fun CardHero(
       is Offer.Buy, Offer.Buying -> {
         Sticker(
           text = stringResource(Res.string.card_launch_price),
+          color = Theme.colors.surface,
           modifier = Modifier.align(Alignment.TopEnd).offset(x = Theme.spacing.sm, y = -Theme.spacing.lg),
           tiltDegrees = LaunchStickerTilt,
           size = StickerSize.Small,

@@ -66,7 +66,7 @@ class DefaultDeckEjectTest : DefaultDeckTestBase() {
   fun eject_queuedBehindTheLoad_doesNotStartPlay() =
     runTest {
       val rig = Rig(this, DeckSettings(autoPlay = true))
-      val inserting = async { rig.deck.insert(Video, VhsLook()) }
+      val inserting = async { rig.deck.insert(OneVideo, Frame, VhsLook()) }
       runCurrent()
       val ejecting = async { rig.deck.eject() }
       settle()
@@ -82,7 +82,7 @@ class DefaultDeckEjectTest : DefaultDeckTestBase() {
   fun insert_withAutoPlayAndNoEject_startsPlay() =
     runTest {
       val rig = Rig(this, DeckSettings(autoPlay = true))
-      val inserting = async { rig.deck.insert(Video, VhsLook()) }
+      val inserting = async { rig.deck.insert(OneVideo, Frame, VhsLook()) }
       settle()
 
       assertNull(inserting.await())

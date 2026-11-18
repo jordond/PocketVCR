@@ -8,10 +8,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.pocketvcr.core.domain.tape.DefaultTapeFrame
+import com.pocketvcr.core.domain.tape.PartId
 import com.pocketvcr.core.domain.tape.Sleeve
 import com.pocketvcr.core.domain.tape.Tape
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.domain.tape.wholeVideo
 import com.pocketvcr.feature.library.ui.ShelfAction
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.shelf_missing_body
@@ -86,8 +89,8 @@ private fun MissingDialogPreview(
         Tape(
           id = TapeId("tape"),
           name = "Beach day",
-          video = VideoRef.Asset("asset"),
-          duration = 12.minutes,
+          parts = listOf(wholeVideo(PartId("part"), VideoRef.Asset("asset"), 12.minutes)),
+          frame = DefaultTapeFrame,
           addedAt = Instant.parse("2026-11-13T16:05:00Z"),
           sleeve = Sleeve.Magenta,
         ),

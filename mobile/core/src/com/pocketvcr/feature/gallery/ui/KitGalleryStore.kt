@@ -2,18 +2,29 @@ package com.pocketvcr.feature.gallery.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.pocketvcr.resources.Res
+import com.pocketvcr.resources.action_back
 import com.pocketvcr.resources.gallery_button_add
+import com.pocketvcr.resources.gallery_ground_band
+import com.pocketvcr.resources.gallery_ground_band_count
+import com.pocketvcr.resources.gallery_ground_button
+import com.pocketvcr.resources.gallery_ground_card
+import com.pocketvcr.resources.gallery_ground_row
 import com.pocketvcr.resources.gallery_quality_1080
 import com.pocketvcr.resources.gallery_quality_480
 import com.pocketvcr.resources.gallery_quality_720
+import com.pocketvcr.resources.gallery_section_grounds
 import com.pocketvcr.resources.gallery_section_store
 import com.pocketvcr.resources.gallery_shape_four_three
 import com.pocketvcr.resources.gallery_shape_original
@@ -30,7 +41,10 @@ import com.pocketvcr.resources.gallery_store_pack_line
 import com.pocketvcr.resources.gallery_store_price
 import com.pocketvcr.resources.gallery_store_rows
 import com.pocketvcr.resources.gallery_store_yours
+import com.pocketvcr.ui.components.Band
+import com.pocketvcr.ui.components.BandedCard
 import com.pocketvcr.ui.components.CategoryTile
+import com.pocketvcr.ui.components.ColourBar
 import com.pocketvcr.ui.components.MemberChip
 import com.pocketvcr.ui.components.MembershipCard
 import com.pocketvcr.ui.components.PriceTag
@@ -39,11 +53,17 @@ import com.pocketvcr.ui.components.StoreRow
 import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.kit.Button
 import com.pocketvcr.ui.kit.ButtonSize
+import com.pocketvcr.ui.kit.ButtonVariant
+import com.pocketvcr.ui.kit.Ground
 import com.pocketvcr.ui.kit.Icon
+import com.pocketvcr.ui.kit.IconButton
 import com.pocketvcr.ui.kit.SegmentedControl
+import com.pocketvcr.ui.kit.Text
+import com.pocketvcr.ui.theme.SleeveColor
 import com.pocketvcr.ui.theme.Theme
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import com.pocketvcr.ui.theme.Ground as GroundKind
 
 private enum class Quality(
   val label: StringResource,
@@ -69,6 +89,57 @@ internal fun StoreSamples() {
       LockedSamples()
       CardSamples()
       RowSamples()
+    }
+  }
+}
+
+/** What a screen on a colour ground is built from, on each of the three grounds. */
+@Composable
+internal fun GroundSamples() {
+  SampleGroup(Res.string.gallery_section_grounds) {
+    Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.md)) {
+      listOf(GroundKind.Aisle, GroundKind.Till, GroundKind.Counter).forEachIndexed { index, ground ->
+        val color = SleeveColor.entries[index]
+        Ground(ground, Modifier.fillMaxWidth()) {
+          Column(
+            // The end padding leaves room for the shadows.
+            modifier = Modifier.padding(Theme.spacing.md).padding(end = Theme.elevation.md),
+            verticalArrangement = Arrangement.spacedBy(Theme.spacing.md),
+          ) {
+            Row(
+              horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              IconButton(
+                icon = Icons.Back,
+                contentDescription = stringResource(Res.string.action_back),
+                onClick = {},
+                elevation = Theme.elevation.sm,
+              )
+              Button(
+                Res.string.gallery_ground_button,
+                onClick = {},
+                variant = ButtonVariant.Outline,
+                size = ButtonSize.Small,
+                elevation = Theme.elevation.sm,
+              )
+            }
+            ColourBar()
+            BandedCard(stringResource(Res.string.gallery_ground_card), color, icon = Icons.Deck) {
+              Text(
+                Res.string.gallery_ground_row,
+                modifier = Modifier.padding(Theme.spacing.md),
+                color = Theme.colors.contentMuted,
+              )
+            }
+            Band(
+              heading = stringResource(Res.string.gallery_ground_band),
+              color = color,
+              trailing = stringResource(Res.string.gallery_ground_band_count),
+            )
+          }
+        }
+      }
     }
   }
 }

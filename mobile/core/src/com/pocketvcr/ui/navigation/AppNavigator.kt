@@ -8,13 +8,16 @@ import androidx.navigation3.runtime.entryProvider
 import com.pocketvcr.core.domain.store.Pack
 import com.pocketvcr.core.domain.store.PackKind
 import com.pocketvcr.core.domain.store.StoreItem
+import com.pocketvcr.core.domain.tape.PartId
 import com.pocketvcr.core.domain.tape.TapeId
+import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.feature.deck.navigation.PlayerRoute
 import com.pocketvcr.feature.export.navigation.ExportRoute
 import com.pocketvcr.feature.gallery.navigation.KitGalleryRoute
 import com.pocketvcr.feature.intro.navigation.IntroRoute
 import com.pocketvcr.feature.library.navigation.LabelMakerRoute
 import com.pocketvcr.feature.library.navigation.ShelfRoute
+import com.pocketvcr.feature.library.navigation.TapeContentsRoute
 import com.pocketvcr.feature.library.navigation.VideoGridRoute
 import com.pocketvcr.feature.membership.navigation.CardRoute
 import com.pocketvcr.feature.membership.navigation.CategoryRoute
@@ -24,10 +27,12 @@ import com.pocketvcr.feature.membership.navigation.PackRoute
 import com.pocketvcr.feature.membership.navigation.StoreRoute
 import com.pocketvcr.feature.settings.navigation.AppIconRoute
 import com.pocketvcr.feature.settings.navigation.DeckRoute
+import com.pocketvcr.feature.settings.navigation.InternalSettingsRoute
 import com.pocketvcr.feature.settings.navigation.LicencesRoute
 import com.pocketvcr.feature.settings.navigation.SettingsRoute
+import com.pocketvcr.feature.trim.navigation.TrimRoute
 import com.pocketvcr.ui.components.SleeveOrigin
-import com.pocketvcr.ui.navigation.PlayerEntry
+import kotlin.time.Duration
 
 @Stable
 interface AppNavigator {
@@ -36,7 +41,7 @@ interface AppNavigator {
   /** [origin] is the tape's sleeve as the shelf showed it, for the takeover to pull the tape out of. */
   fun toPlayer(
     tape: TapeId,
-    entry: PlayerEntry,
+    entry: PlayerEntry = PlayerEntry.FromShelf,
     origin: SleeveOrigin? = null,
   )
 
@@ -46,10 +51,45 @@ interface AppNavigator {
   /** The taping of a new tape, which is drawn above every screen. */
   val taping: TapingSession
 
-  /** Leaves the video grid for the shelf, where the new [tape] is put before it plays. */
+  /** Leaves the video grid for the shelf, where the new [tape] is put and stays. */
   fun shelveNewTape(tape: TapeId)
 
-  fun toVideoGrid()
+  /**
+   * [browsed] are videos the system picker already brought, where the library cannot be listed: the
+   * grid tapes them onto one tape as it does its own.
+   */
+  fun toVideoGrid(
+    addTo: TapeId? = null,
+    browsed: List<VideoRef> = emptyList(),
+  )
+
+  /** The videos given to [toVideoGrid], handed over once, so a grid that is made again does not tape them twice. */
+  fun takeBrowsed(): List<VideoRef>
+
+  fun toTapeContents(tape: TapeId)
+
+  /** [at] is where in the video the picture opens, null for the start. [from] is where back leads. */
+  fun toTrim(
+    tape: TapeId,
+    part: PartId,
+    at: Duration? = null,
+    from: TrimOrigin = TrimOrigin.Shelf,
+  )
+
+  /** Leaves the trim screen for where it was opened from. Only the trim screen on top is left, so a second leave pops nothing more. */
+  fun leaveTrim()
+
+  /**
+   * Leaves the trim screen that was opened from the player, and puts [tape] in the deck again.
+   * [part] is the video that was being trimmed, and the player opens wound to it.
+   */
+  fun returnToPlayer(
+    tape: TapeId,
+    part: PartId,
+  )
+
+  /** Leaves the video grid for the screen it was opened from, and the taping that is up plays its closing motion over it. */
+  fun leaveGrid()
 
   fun toLabelMaker(tape: TapeId)
 
@@ -70,6 +110,9 @@ interface AppNavigator {
 
   /** The deck chooser, in Settings under Look. */
   fun toDeck()
+
+  /** The internal settings of a development build, behind the version row in Settings. */
+  fun toInternalSettings()
 
   fun toStore()
 
@@ -97,6 +140,7 @@ internal class DefaultAppNavigator(
     }
 
   private var playerOrigin: SleeveOrigin? = null
+  private var browsed = emptyList<VideoRef>()
 
   /** The window has room for Settings and Licences side by side. */
   private var twoPane = false
@@ -136,18 +180,56 @@ internal class DefaultAppNavigator(
   ) {
     if (backStack.lastOrNull() is PlayerRoute) return
     playerOrigin = origin
-    if (backStack.lastOrNull() == VideoGridRoute) backStack.removeAt(backStack.lastIndex)
+    if (backStack.lastOrNull() is VideoGridRoute) backStack.removeAt(backStack.lastIndex)
     backStack.add(PlayerRoute(tape, entry))
   }
 
   override fun takePlayerOrigin(): SleeveOrigin? = playerOrigin.also { playerOrigin = null }
 
   override fun shelveNewTape(tape: TapeId) {
-    if (backStack.lastOrNull() == VideoGridRoute) backStack.removeAt(backStack.lastIndex)
+    if (backStack.lastOrNull() is VideoGridRoute) backStack.removeAt(backStack.lastIndex)
     taping.taped(tape)
   }
 
-  override fun toVideoGrid() = push(VideoGridRoute)
+  override fun toVideoGrid(
+    addTo: TapeId?,
+    browsed: List<VideoRef>,
+  ) {
+    this.browsed = browsed
+    push(VideoGridRoute(addTo))
+  }
+
+  override fun takeBrowsed(): List<VideoRef> = browsed.also { browsed = emptyList() }
+
+  override fun toTapeContents(tape: TapeId) = push(TapeContentsRoute(tape))
+
+  override fun toTrim(
+    tape: TapeId,
+    part: PartId,
+    at: Duration?,
+    from: TrimOrigin,
+  ) {
+    // The player that sent it is out of the deck for good, so the trim screen takes its place.
+    if (from == TrimOrigin.Player && backStack.lastOrNull() is PlayerRoute) backStack.removeAt(backStack.lastIndex)
+    push(TrimRoute(tape, part, at, from))
+  }
+
+  override fun leaveTrim() {
+    if (backStack.lastOrNull() is TrimRoute) back()
+  }
+
+  override fun returnToPlayer(
+    tape: TapeId,
+    part: PartId,
+  ) {
+    if (backStack.size > 1 && backStack.lastOrNull() is TrimRoute) backStack.removeAt(backStack.lastIndex)
+    toPlayer(tape, PlayerEntry.AtPart(part))
+  }
+
+  override fun leaveGrid() {
+    if (backStack.size > 1 && backStack.lastOrNull() is VideoGridRoute) backStack.removeAt(backStack.lastIndex)
+    if (taping.showing) taping.rewind() else taping.clear()
+  }
 
   override fun toLabelMaker(tape: TapeId) = push(LabelMakerRoute(tape))
 
@@ -181,6 +263,8 @@ internal class DefaultAppNavigator(
   override fun toAppIcon() = push(AppIconRoute)
 
   override fun toDeck() = push(DeckRoute)
+
+  override fun toInternalSettings() = push(InternalSettingsRoute)
 
   override fun toStore() = push(StoreRoute)
 

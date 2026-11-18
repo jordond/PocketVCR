@@ -16,6 +16,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.pocketvcr.feature.deck.ui.PlayerAction
 import com.pocketvcr.feature.deck.ui.PlayerWait
 import com.pocketvcr.resources.Res
+import com.pocketvcr.resources.contents_note_waiting
 import com.pocketvcr.resources.player_wait_cancel
 import com.pocketvcr.resources.player_wait_copy
 import com.pocketvcr.resources.player_wait_download
@@ -58,6 +59,7 @@ internal fun WaitPanel(
         when (wait.reason) {
           PlayerWait.Reason.Downloading -> Res.string.player_wait_download
           PlayerWait.Reason.Copying -> Res.string.player_wait_copy
+          PlayerWait.Reason.Waiting -> Res.string.contents_note_waiting
         }
       Text(line, style = Theme.typography.body, textAlign = TextAlign.Center)
       ProgressBar(progress = wait.fraction, contentDescription = stringResource(line))
@@ -76,6 +78,7 @@ private class WaitProvider : PreviewParameterProvider<PlayerWait> {
     sequenceOf(
       PlayerWait(PlayerWait.Reason.Downloading, fraction = 0.35f),
       PlayerWait(PlayerWait.Reason.Copying, fraction = 0.8f),
+      PlayerWait(PlayerWait.Reason.Waiting, fraction = 0f),
     )
 }
 

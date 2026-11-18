@@ -1,8 +1,10 @@
 package com.pocketvcr.core.platform.media.filmstrip
 
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.export.PartSource
+import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.look.VhsLook
-import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.domain.tape.PartToPlay
 import com.pocketvcr.core.platform.media.ExportPreviewer
 import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.core.platform.media.OnScreenText
@@ -16,21 +18,20 @@ import kotlin.time.Duration
 @Inject
 internal class FilmstripExportPreviewer(
   private val frames: FrameRenderer,
-  private val compositions: CompositionFactory,
-  private val sources: VideoSourceResolver,
-  private val watermarks: Watermarks,
+  private val layouts: ExportLayouts,
 ) : ExportPreviewer {
   override suspend fun frame(
-    video: VideoRef,
+    parts: List<PartToPlay>,
+    frame: PictureRatio,
+    from: PartSource,
     look: VhsLook,
     text: OnScreenText,
     watermark: Boolean,
     at: Duration,
     heightPx: Int,
-  ): ThumbnailOutcome {
-    val source = sources.resolve(video) ?: return ThumbnailOutcome.Failed(MediaError.Unreadable)
-    val overlay = if (watermark) watermarks.overlay(video, look) else null
-    if (watermark && overlay == null) return ThumbnailOutcome.Failed(MediaError.Unreadable)
-    return frames.frame(compositions.create(source, look, text, overlay), at, heightPx).toThumbnailOutcome()
-  }
+  ): ThumbnailOutcome =
+    when (val laid = layouts.compose(parts, frame, from, look, text, watermark)) {
+      is Laid.Composed -> frames.frame(laid.composition, at, heightPx).toThumbnailOutcome()
+      is Laid.Failed -> ThumbnailOutcome.Failed(laid.error)
+    }
 }

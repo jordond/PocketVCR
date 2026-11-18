@@ -33,6 +33,7 @@ import com.pocketvcr.resources.pack_included_caption
 import com.pocketvcr.resources.store_card_yours
 import com.pocketvcr.ui.components.StandingTag
 import com.pocketvcr.ui.components.title
+import com.pocketvcr.ui.kit.ScreenTitle
 import com.pocketvcr.ui.kit.Tag
 import com.pocketvcr.ui.kit.Text
 import com.pocketvcr.ui.theme.Theme
@@ -82,10 +83,10 @@ internal fun PackScreen(
     checkingHold = checkingHold,
     dispatcher = dispatcher,
     modifier = modifier,
-    headerEnd = { Tag(pack.kind.packTag, tiltDegrees = KindTagTilt) },
+    headerEnd = { Tag(pack.kind.packTag, color = Theme.colors.surface, tiltDegrees = KindTagTilt) },
   ) {
     Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs)) {
-      Text(pack.title, style = Theme.typography.screenTitle)
+      ScreenTitle(pack.title)
       Text(pack.about, color = Theme.colors.contentMuted, style = Theme.typography.body)
     }
     PackPreview(

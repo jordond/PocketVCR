@@ -15,3 +15,45 @@ site/comment.md
 mobile/maestro/output/
 mobile/maestro/screenshots/
 tools/sounds/sources/
+keystore.properties
+# Written by the Kotlin toolchain when it sets up Wasm browser tests (pnpm add playwright)
+/package.json
+/pnpm-lock.yaml
+/pnpm-workspace.yaml
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# Windows and Linux
+Thumbs.db
+Desktop.ini
+*~
+
+# Editors
+.vscode/
+.fleet/
+*.iml
+*.swp
+*.swo
+
+# Android and Kotlin
+local.properties
+.gradle/
+.kotlin/
+*.hprof
+
+# Logs and temp files
+*.log
+*.tmp
+*.orig
+
+# Secrets
+.env.*
+!.env.example
+*.jks
+*.keystore

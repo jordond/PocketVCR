@@ -5,7 +5,10 @@ import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.platform.media.BlankImageBitmap
 import com.pocketvcr.ui.components.SleeveOrigin
 import com.pocketvcr.ui.components.SleevePrint
+import com.pocketvcr.ui.components.taping.FlightCell
+import com.pocketvcr.ui.components.taping.TapingCount
 import com.pocketvcr.ui.components.taping.TapingStage
+import com.pocketvcr.ui.components.taping.TapingStep
 import com.pocketvcr.ui.theme.SleeveColor
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -117,15 +120,26 @@ class TapingSessionTest {
   }
 
   @Test
-  fun landedEnd_finishesTheRunForTheShelfToPlay() {
+  fun landedEnd_leavesTheTapeOnTheShelfWithNothingToPlay() {
     runTo(TapingStage.Landed)
     assertTrue(session.showing)
 
     session.stageEnded(TapingStage.Landed)
 
-    assertEquals(true, session.run?.finished)
-    assertEquals(origin(), session.run?.landing)
+    assertNull(session.run)
+    assertNull(session.requested)
     assertFalse(session.showing)
+  }
+
+  @Test
+  fun taped_afterTheRunEnded_asksTheShelfToTapeIt() {
+    runTo(TapingStage.Landed)
+    session.stageEnded(TapingStage.Landed)
+
+    session.taped(TapeId("tape-2"))
+
+    assertEquals(TapeId("tape-2"), session.requested)
+    assertNull(session.run)
   }
 
   @Test
@@ -144,18 +158,18 @@ class TapingSessionTest {
     session.skip()
 
     assertEquals(TapingStage.Rolling, session.run?.stage)
-    assertEquals(false, session.run?.finished)
+    assertTrue(session.showing)
   }
 
   @Test
-  fun skip_onceTheTapeIsMade_jumpsToItOnTheShelf() {
+  fun skip_onceTheTapeIsMade_leavesItOnTheShelf() {
     runTo(TapingStage.Sleeving)
 
     session.skip()
 
-    assertEquals(TapingStage.Landed, session.run?.stage)
-    assertEquals(true, session.run?.finished)
-    assertEquals(Tape, session.run?.tape)
+    assertNull(session.run)
+    assertNull(session.requested)
+    assertFalse(session.showing)
   }
 
   @Test
@@ -207,5 +221,108 @@ class TapingSessionTest {
 
     assertNull(session.run)
     assertFalse(session.showing)
+  }
+
+  private val severalRun =
+    SeveralRun(
+      count = TapingCount(1, 3, 0, 3, 0f, TapingStep.Waiting, 0),
+      videos = 3,
+      onto = null,
+      cells = listOf(FlightCell(Cell, picture = null)),
+      actions = SeveralActions(cancel = {}, keepBrowsing = {}),
+    )
+
+  @Test
+  fun picture_readAfterTheTapingOfSeveralBegan_isPrintedOnASleeveThatHasNone() {
+    val picture = BlankImageBitmap()
+    session.beginMany(Guess, Cell, severalRun)
+
+    session.picture(picture)
+    session.picture(BlankImageBitmap())
+
+    assertSame(picture, session.run?.print?.picture)
+    assertEquals(Guess.name, session.run?.print?.name)
+  }
+
+  @Test
+  fun picture_onASleeveThatCarriedOneFromItsCell_keepsTheCellsPicture() {
+    val carried = BlankImageBitmap()
+    session.beginMany(Guess.copy(picture = carried), Cell, severalRun)
+
+    session.picture(BlankImageBitmap())
+
+    assertSame(carried, session.run?.print?.picture)
+  }
+
+  @Test
+  fun beginMany_holdsAtRollingWhileTheVideosAreMadeReady() {
+    session.beginMany(Guess, Cell, severalRun)
+    session.stageEnded(TapingStage.Printing)
+    session.stageEnded(TapingStage.Rolling)
+
+    assertEquals(TapingStage.Rolling, session.run?.stage)
+    assertTrue(session.run?.several != null)
+  }
+
+  @Test
+  fun progress_updatesTheCountOfTheRunningTaping() {
+    session.beginMany(Guess, Cell, severalRun)
+    val moved = TapingCount(2, 3, 1, 3, 0.4f, TapingStep.Copying, 0)
+
+    session.progress(moved)
+
+    assertEquals(moved, session.run?.several?.count)
+  }
+
+  @Test
+  fun progress_withNoSeveralRun_changesNothing() {
+    session.begin(Guess, Cell)
+
+    session.progress(TapingCount(2, 3, 1, 3, 0.4f, TapingStep.Copying, 0))
+
+    assertNull(session.run?.several)
+  }
+
+  @Test
+  fun taped_afterSeveral_dropsTheCardAndCarriesOn() {
+    session.beginMany(Guess, Cell, severalRun)
+    session.stageEnded(TapingStage.Printing)
+    session.stageEnded(TapingStage.Rolling)
+
+    session.taped(Tape)
+
+    assertNull(session.run?.several)
+    assertEquals(TapingStage.Sleeving, session.run?.stage)
+    assertEquals(Tape, session.run?.tape)
+  }
+
+  @Test
+  fun rewind_whileSeveralAreMadeReady_playsBackAndPutsTheTapeBack() {
+    session.beginMany(Guess, Cell, severalRun)
+    session.stageEnded(TapingStage.Printing)
+
+    session.rewind()
+
+    assertTrue(session.run?.rewinding == true)
+  }
+
+  @Test
+  fun release_leavesTheWorkRunningAndTheGridClear() {
+    session.beginMany(Guess, Cell, severalRun)
+
+    session.release()
+
+    assertNull(session.run)
+    assertFalse(session.showing)
+  }
+
+  @Test
+  fun skip_whileSeveralAreMadeReady_doesNothing() {
+    session.beginMany(Guess, Cell, severalRun)
+    session.stageEnded(TapingStage.Printing)
+
+    session.skip()
+
+    assertTrue(session.showing)
   }
 }

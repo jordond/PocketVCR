@@ -70,6 +70,8 @@ internal class RevenueCatBilling(
 
   override val available: Boolean = true
 
+  override val appUserId: AppUserId get() = AppUserId(purchases.appUserID)
+
   override val entitlements: StateFlow<Entitlements?> = active.asStateFlow()
 
   override suspend fun products(ids: List<ProductId>): List<Product>? =

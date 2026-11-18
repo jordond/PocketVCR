@@ -18,6 +18,9 @@ import androidx.savedstate.serialization.SavedStateConfiguration
 import com.pocketvcr.feature.membership.ui.gate.GateHost
 import com.pocketvcr.ui.kit.Ground
 import com.pocketvcr.ui.locals.LocalAppNavigator
+import com.pocketvcr.ui.locals.LocalReducedMotion
+import com.pocketvcr.ui.navigation.ScreenTransitions.back
+import com.pocketvcr.ui.navigation.ScreenTransitions.forward
 import com.pocketvcr.ui.locals.LocalWindowClass
 import com.pocketvcr.ui.theme.Ground
 import kotlinx.serialization.modules.SerializersModule
@@ -53,6 +56,7 @@ private fun NavigationHost(
     }
   val backStack = rememberNavBackStack(config, startRoute)
   val navigator = remember(backStack, navigations) { DefaultAppNavigator(backStack, navigations) }
+  val reducedMotion = LocalReducedMotion.current
   val twoPane = LocalWindowClass.current.twoPane
   val scenes = remember(twoPane) { listOf(SplitPaneStrategy(twoPane)) }
   LaunchedEffect(navigator, twoPane) { navigator.windowChanged(twoPane) }
@@ -66,6 +70,9 @@ private fun NavigationHost(
           backStack = backStack,
           modifier = Modifier.fillMaxSize(),
           onBack = navigator::back,
+          transitionSpec = { forward(reducedMotion) },
+          popTransitionSpec = { back(reducedMotion) },
+          predictivePopTransitionSpec = { back(reducedMotion) },
           entryDecorators =
             listOf(
               rememberSaveableStateHolderNavEntryDecorator(),

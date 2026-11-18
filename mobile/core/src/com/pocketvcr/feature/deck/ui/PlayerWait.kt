@@ -12,7 +12,10 @@ internal data class PlayerWait(
     /** The video is only in iCloud and is being brought onto the device. */
     Downloading,
 
-    /** The 1080p copy of a larger video is being made. */
+    /** The copy of a video is being made. */
     Copying,
+
+    /** The copy waits behind other videos being made ready, or an export that is running. */
+    Waiting,
   }
 }

@@ -1,6 +1,7 @@
 package com.pocketvcr.core.platform.files
 
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.unit.IntSize
 import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.core.domain.tape.VideoRef
 import dev.zacsweers.metro.BindingContainer
@@ -15,6 +16,8 @@ import kotlin.time.Duration
 @Immutable
 data class PendingVideo(
   val duration: Duration,
+  /** The picture as it is shown, rotation applied, null when the platform does not say. */
+  val displaySize: IntSize? = null,
 )
 
 @Immutable

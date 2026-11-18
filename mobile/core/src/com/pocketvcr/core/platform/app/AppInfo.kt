@@ -22,6 +22,9 @@ interface AppInfo {
 
   /** True in a build made for development, where the switches of the kit gallery work. */
   val isDebugBuild: Boolean
+
+  /** Null where the app does not ship through a store, which is desktop and web. It hides "Rate the app". */
+  val storeListing: StoreListing?
 }
 
 internal expect fun platformAppInfo(): AppInfo
@@ -39,4 +42,5 @@ internal class UnknownAppInfo(
 ) : AppInfo {
   override val version: AppVersion? = null
   override val isDebugBuild: Boolean get() = debugBuild
+  override val storeListing: StoreListing? = null
 }

@@ -28,7 +28,7 @@ internal class DeckWinder(
   private val state: MutableStateFlow<DeckState>,
   private val timeSource: TimeSource.WithComparableMarks,
   private val timings: DeckTimings,
-  private val become: (Transport) -> Unit,
+  private val become: (Transport, Int?) -> Unit,
   private val emit: (DeckEvent) -> Unit,
 ) {
   private var wind: Wind? = null
@@ -59,9 +59,48 @@ internal class DeckWinder(
         started = timeSource.markNow(),
       )
     after = then
-    become(if (direction == Direction.Forward) Transport.FastForward else Transport.Rewind)
+    become(if (direction == Direction.Forward) Transport.FastForward else Transport.Rewind, null)
     emit(DeckEvent.WindStarted(direction))
     return true
+  }
+
+  /** The wind runs on, and a play that was waiting on it is dropped. */
+  fun rest() {
+    if (after == AfterWind.Play) after = AfterWind.Rest
+  }
+
+  val indexing: Boolean
+    get() = wind?.index != null
+
+  /** The video an index wind is winding to, counting from 0, or null when none is. */
+  val indexTarget: Int?
+    get() = wind?.index
+
+  /**
+   * Winds to the mark of video [part], from where the tape is, as the full-speed wind sounds. A wind
+   * that is running is retargeted from where it is. Its end has [DeckEvent.Index] in place of the tape-end events.
+   */
+  fun startIndex(
+    part: Int,
+    then: AfterWind,
+  ) {
+    val current = state.value
+    val target = current.marks[part]
+    val share = if (current.duration > Duration.ZERO) abs((target - current.counter) / current.duration) else 0.0
+    wind =
+      Wind(
+        from = current.counter,
+        to = target,
+        travel = (timings.fullWind * share).coerceAtLeast(timings.indexWindMinimum),
+        started = timeSource.markNow(),
+        index = part,
+      )
+    after = then
+    val winding = if (target >= current.counter) Transport.FastForward else Transport.Rewind
+    become(winding, part)
+    if (current.transport != winding) {
+      emit(DeckEvent.WindStarted(if (winding == Transport.FastForward) Direction.Forward else Direction.Backward))
+    }
   }
 
   /** Moves the counter along the wind. True once the wind has run its course. */
@@ -79,14 +118,23 @@ internal class DeckWinder(
   suspend fun end(reachedEdge: Boolean): Boolean? {
     val winding = wind ?: return null
     val position = if (reachedEdge) winding.to else winding.position()
+    val marked = winding.index
     val playing = after == AfterWind.Play && reachedEdge
     wind = null
     after = AfterWind.Rest
     player.seekTo(position)
-    become(Transport.Stopped)
+    become(Transport.Stopped, null)
     state.update { it.copy(counter = position) }
     emit(DeckEvent.WindEnded)
-    if (reachedEdge) emit(if (position == Duration.ZERO) DeckEvent.TapeStart else DeckEvent.TapeEnd)
+    if (reachedEdge) {
+      emit(
+        when {
+          marked != null -> DeckEvent.Index(marked, thenPlay = playing)
+          position == Duration.ZERO -> DeckEvent.TapeStart
+          else -> DeckEvent.TapeEnd
+        },
+      )
+    }
     return playing
   }
 
@@ -102,7 +150,7 @@ internal class DeckWinder(
         travel = minOf(timings.fullWind * share, timings.ejectRewind).coerceAtLeast(timings.windTick),
         started = timeSource.markNow(),
       )
-    become(Transport.Rewind)
+    become(Transport.Rewind, null)
     emit(DeckEvent.WindStarted(Direction.Backward))
     while (!winding.finished) {
       delay(timings.windTick)

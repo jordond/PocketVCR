@@ -51,7 +51,7 @@ internal fun IntroCard.look(): IntroLook {
       IntroCard.PickVideo -> {
         IntroLook(
           text = colors.content,
-          titleShadow = colors.surface,
+          titleShadow = colors.titleEcho,
           tag = colors.surface,
           tagTilt = -TagTilt,
           tickerBand = colors.outline,
@@ -90,7 +90,7 @@ internal fun IntroCard.look(): IntroLook {
       IntroCard.MakeACopy -> {
         IntroLook(
           text = colors.content,
-          titleShadow = colors.primary,
+          titleShadow = colors.titleEcho,
           tag = colors.highlight,
           tagTilt = -TagTilt,
           tickerBand = colors.primary,

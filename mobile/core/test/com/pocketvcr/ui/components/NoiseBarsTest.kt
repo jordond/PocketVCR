@@ -144,4 +144,16 @@ class NoiseBarsTest {
       repeat(8) { b -> assertTrue(noiseUnit(a, b, -a) in 0f..1f) }
     }
   }
+
+  @Test
+  fun streakRows_aBarOfSomeRows_isRoundedUp() {
+    assertEquals(3, streakRows(height = 10f, rowHeight = 4f))
+  }
+
+  @Test
+  fun streakRows_aPictureWithNoHeight_isNone() {
+    assertEquals(0, streakRows(height = 10f, rowHeight = 0f))
+    assertEquals(0, streakRows(height = 0f, rowHeight = 0f))
+    assertEquals(0, streakRows(height = Float.NaN, rowHeight = 4f))
+  }
 }

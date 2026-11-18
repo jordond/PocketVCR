@@ -44,6 +44,7 @@ internal fun SaleFooter(
         variant = ButtonVariant.Outline,
         size = ButtonSize.Small,
         loading = checkingHold,
+        elevation = Theme.elevation.sm,
       )
     }
     if (offer == Offer.Offline) {
@@ -52,6 +53,7 @@ internal fun SaleFooter(
         onClick = onRetry,
         variant = ButtonVariant.Outline,
         size = ButtonSize.Small,
+        elevation = Theme.elevation.sm,
       )
     }
   }

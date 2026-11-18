@@ -25,6 +25,8 @@ class DeckSoundsTest {
         DeckEvent.WindStarted(Direction.Backward) to SoundCue.StartLoop(DeckLoop.WindWhine),
         DeckEvent.WindEnded to SoundCue.StopLoop(DeckLoop.WindWhine),
         DeckEvent.Stopped to SoundCue.Play(listOf(DeckSound.StopClunk)),
+        DeckEvent.Index(2, thenPlay = false) to SoundCue.Play(listOf(DeckSound.StopClunk)),
+        DeckEvent.Index(2, thenPlay = true) to SoundCue.Play(listOf(DeckSound.StopClunk)),
         DeckEvent.TapeEnd to SoundCue.CutLoopsThenTapeEnd,
         DeckEvent.TapeStart to SoundCue.CutLoopsThenTapeEnd,
         DeckEvent.EjectStarted to SoundCue.Play(listOf(DeckSound.Eject)),

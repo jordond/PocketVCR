@@ -1,5 +1,9 @@
 package com.pocketvcr.feature.library.ui.grid.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -12,18 +16,24 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -32,15 +42,22 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.toSize
 import com.pocketvcr.core.domain.library.DeviceVideo
 import com.pocketvcr.core.domain.library.DeviceVideoId
 import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.feature.library.ui.grid.CellOrigin
+import com.pocketvcr.feature.library.ui.grid.CellPlace
+import com.pocketvcr.feature.library.ui.grid.LocalCellRegistry
 import com.pocketvcr.resources.Res
+import com.pocketvcr.resources.grid_can_pick_description
+import com.pocketvcr.resources.grid_cannot_pick_description
 import com.pocketvcr.resources.grid_description_separator
 import com.pocketvcr.resources.grid_in_cloud
 import com.pocketvcr.resources.grid_on_shelf
+import com.pocketvcr.resources.grid_on_this_tape
+import com.pocketvcr.resources.grid_picked_description
+import com.pocketvcr.ui.components.OrderMark
+import com.pocketvcr.ui.components.OrderMarkKind
 import com.pocketvcr.ui.components.SleevePrint
 import com.pocketvcr.ui.components.date
 import com.pocketvcr.ui.components.moment
@@ -50,6 +67,8 @@ import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.kit.Icon
 import com.pocketvcr.ui.kit.OutlineOverlay
 import com.pocketvcr.ui.kit.Tag
+import com.pocketvcr.ui.locals.LocalReducedMotion
+import com.pocketvcr.ui.theme.Motion
 import com.pocketvcr.ui.theme.SleeveColor
 import com.pocketvcr.ui.theme.Theme
 import com.pocketvcr.ui.theme.offsetShadow
@@ -58,6 +77,45 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+
+/** How a cell stands while videos are picked. */
+@Immutable
+internal sealed interface CellSelection {
+  /** Nothing is being picked, and a tap plays or tapes the video. */
+  data object Off : CellSelection
+
+  /** An empty ring: a tap picks the video. */
+  data object Pickable : CellSelection
+
+  /** The video's place among the [of] picked. */
+  data class Picked(
+    val position: Int,
+    val of: Int,
+  ) : CellSelection
+
+  /** The limit is reached, so the video cannot be picked. */
+  data object Drained : CellSelection
+
+  /** The video is on the tape being added to, and cannot be picked again. */
+  data object OnTape : CellSelection
+}
+
+/**
+ * What the sleeve of a tape made from [video] says: its date, its length and its [picture]. A cell
+ * says it of its own video, and the taping card of the first video picked, whose cell may be off
+ * the screen.
+ */
+@Composable
+internal fun videoPrint(
+  video: DeviceVideo,
+  zone: TimeZone,
+  sleeveColor: SleeveColor,
+  picture: ImageBitmap?,
+): SleevePrint {
+  // A tape with no recorded date is dated when it is added, which is now.
+  val made = remember(video.recordedAt, zone) { (video.recordedAt ?: Clock.System.now()).toTapeDate(zone) }
+  return SleevePrint(made.date(), made.moment(), video.duration.tapeLength(), sleeveColor, picture)
+}
 
 /**
  * A square thumbnail. It asks for its picture when it is first composed, so only the cells on screen load one.
@@ -77,19 +135,48 @@ internal fun VideoCell(
   inCloud: suspend (VideoRef) -> Boolean,
   onClick: (CellOrigin?) -> Unit,
   modifier: Modifier = Modifier,
+  selection: CellSelection = CellSelection.Off,
 ) {
   val picture by produceState<ImageBitmap?>(null, video.id, thumbnailPx) { value = thumbnail(video.id, thumbnailPx) }
   val cloud by produceState(false, video.id) { value = inCloud(video.video) }
   val shape = Theme.shapes.xs
-  val length = video.duration.tapeLength()
   val shot = remember(video.recordedAt, zone) { video.recordedAt?.toTapeDate(zone) }?.date()
-  // A tape with no recorded date is dated when it is added, which is now.
-  val made = remember(video.recordedAt, zone) { (video.recordedAt ?: Clock.System.now()).toTapeDate(zone) }
-  val print = SleevePrint(made.date(), made.moment(), length, sleeveColor, picture)
+  val print = videoPrint(video, zone, sleeveColor, picture)
+  val length = print.duration
   val place = remember { CellPlace() }
+  SideEffect { place.print = print }
+  val registry = LocalCellRegistry.current
+  DisposableEffect(registry, video.id, place) {
+    registry.join(video.id, place)
+    onDispose { registry.leave(video.id, place) }
+  }
+  val picked = selection as? CellSelection.Picked
+  val reduced = LocalReducedMotion.current
+  val sitDown = with(LocalDensity.current) { Theme.elevation.sm.toPx() }
+  val seated by animateFloatAsState(if (picked != null) 1f else 0f, if (reduced) snap() else tween(Motion.Fast))
+  val mark = remember { Animatable(1f) }
+  val wasPicked = remember { mutableStateOf(picked != null) }
+  // Only the video picked last has its mark pop. Another pick takes that from it, and it snaps to rest.
+  val latest = picked != null && picked.position == picked.of
+  LaunchedEffect(picked != null, latest) {
+    val fresh = picked != null && !wasPicked.value
+    wasPicked.value = picked != null
+    if (fresh && latest && !reduced) {
+      mark.snapTo(Motion.PopFrom)
+      mark.animateTo(1f, Motion.Pop)
+    } else {
+      mark.snapTo(1f)
+    }
+  }
+  val dimmed = selection == CellSelection.Drained || selection == CellSelection.OnTape
+  val shelfTag = onShelf && selection != CellSelection.OnTape
   val description =
     listOfNotNull(
-      stringResource(Res.string.grid_on_shelf).takeIf { onShelf },
+      picked?.let { stringResource(Res.string.grid_picked_description, it.position, it.of) },
+      stringResource(Res.string.grid_on_this_tape).takeIf { selection == CellSelection.OnTape },
+      stringResource(Res.string.grid_cannot_pick_description).takeIf { selection == CellSelection.Drained },
+      stringResource(Res.string.grid_can_pick_description).takeIf { selection == CellSelection.Pickable },
+      stringResource(Res.string.grid_on_shelf).takeIf { shelfTag },
       stringResource(Res.string.grid_in_cloud).takeIf { cloud },
       length,
       shot,
@@ -99,9 +186,23 @@ internal fun VideoCell(
     modifier =
       modifier
         .aspectRatio(1f)
+        // A picked cell sits down onto where its shadow was.
+        .graphicsLayer {
+          translationX = sitDown * seated
+          translationY = sitDown * seated
+        }
         // A flat empty cell reads as "the picture has gone".
-        .offsetShadow(if (away) Theme.elevation.none else Theme.elevation.sm, shape, Theme.colors.shadow)
-        .clickable(role = Role.Button) { onClick(place.bounds()?.let { CellOrigin(it, print) }) }
+        .offsetShadow(
+          if (away || picked != null ||
+            dimmed
+          ) {
+            Theme.elevation.none
+          } else {
+            Theme.elevation.sm
+          },
+          shape,
+          Theme.colors.shadow,
+        ).clickable(role = Role.Button) { onClick(place.origin()) }
         .semantics(mergeDescendants = true) { contentDescription = description },
   ) {
     // Placed here and not on the outer box, so the taping lifts the picture's own rectangle.
@@ -112,15 +213,35 @@ internal fun VideoCell(
         .background(Theme.colors.surface)
         .onPlaced { place.coordinates = it },
     ) {
-      if (!away) CellPicture(picture, cloud, length)
+      if (!away) CellPicture(picture, cloud, length, dimmed)
+      if (picked != null) {
+        Box(Modifier.fillMaxSize().border(Theme.sizes.pickedRing, Theme.colors.highlight))
+      }
       OutlineOverlay(shape)
     }
-    if (onShelf && !away) {
+    if ((shelfTag || selection == CellSelection.OnTape) && !away) {
       val overhang = Theme.sizes.gridTagOverhang
       Tag(
-        Res.string.grid_on_shelf,
-        Modifier.align(Alignment.TopStart).offset(x = -overhang, y = overhang).clearAndSetSemantics { },
+        if (selection == CellSelection.OnTape) Res.string.grid_on_this_tape else Res.string.grid_on_shelf,
+        Modifier
+          .align(Alignment.TopStart)
+          .offset(x = -overhang, y = if (selection == CellSelection.Off) overhang else Theme.sizes.orderMark)
+          .clearAndSetSemantics { },
         tiltDegrees = OnShelfTilt,
+      )
+    }
+    if (!away && (picked != null || selection == CellSelection.Pickable)) {
+      val hang = Theme.sizes.orderMarkOverhang
+      OrderMark(
+        kind = picked?.let { OrderMarkKind.Numbered(it.position) } ?: OrderMarkKind.Empty,
+        modifier =
+          Modifier
+            .align(Alignment.TopStart)
+            .offset(x = -hang, y = -hang)
+            .graphicsLayer {
+              scaleX = mark.value
+              scaleY = mark.value
+            },
       )
     }
   }
@@ -131,9 +252,16 @@ private fun BoxScope.CellPicture(
   picture: ImageBitmap?,
   cloud: Boolean,
   length: String,
+  dimmed: Boolean,
 ) {
   picture?.let {
-    Image(bitmap = it, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+    Image(
+      bitmap = it,
+      contentDescription = null,
+      modifier = Modifier.fillMaxSize(),
+      contentScale = ContentScale.Crop,
+      colorFilter = if (dimmed) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) else null,
+    )
   }
   if (cloud) {
     val chip = Theme.shapes.xs
@@ -160,18 +288,11 @@ private fun BoxScope.CellPicture(
 
 private const val OnShelfTilt = -5f
 
-/** Where a cell is laid out. Its bounds are worked out when it is tapped, so scrolling costs a cell nothing. */
-private class CellPlace {
-  var coordinates: LayoutCoordinates? = null
-
-  /** The bounds are not clipped to the screen, so a cell that is partly scrolled away keeps its size. */
-  fun bounds(): Rect? = coordinates?.takeIf { it.isAttached }?.let { Rect(it.positionInRoot(), it.size.toSize()) }
-}
-
 private class PreviewCell(
   val onShelf: Boolean = false,
   val away: Boolean = false,
   val inCloud: Boolean = false,
+  val selection: CellSelection = CellSelection.Off,
 )
 
 private class VideoCellProvider : PreviewParameterProvider<PreviewCell> {
@@ -182,6 +303,10 @@ private class VideoCellProvider : PreviewParameterProvider<PreviewCell> {
       PreviewCell(inCloud = true),
       PreviewCell(onShelf = true, inCloud = true),
       PreviewCell(away = true),
+      PreviewCell(selection = CellSelection.Pickable),
+      PreviewCell(onShelf = true, selection = CellSelection.Picked(position = 2, of = 3)),
+      PreviewCell(selection = CellSelection.Drained),
+      PreviewCell(onShelf = true, selection = CellSelection.OnTape),
     )
 }
 
@@ -209,6 +334,7 @@ private fun VideoCellPreview(
         inCloud = { cell.inCloud },
         onClick = {},
         modifier = Modifier.width(120.dp),
+        selection = cell.selection,
       )
     }
   }

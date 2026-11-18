@@ -4,13 +4,12 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -45,8 +44,11 @@ import com.pocketvcr.ui.components.title
 import com.pocketvcr.ui.kit.Button
 import com.pocketvcr.ui.kit.ButtonSize
 import com.pocketvcr.ui.kit.Ground
+import com.pocketvcr.ui.kit.ScreenTitle
 import com.pocketvcr.ui.kit.Sticker
 import com.pocketvcr.ui.kit.Text
+import com.pocketvcr.ui.kit.safePadding
+import com.pocketvcr.ui.kit.scrollUnderBars
 import com.pocketvcr.ui.locals.LocalAppNavigator
 import com.pocketvcr.ui.locals.LocalMotionFrozen
 import com.pocketvcr.ui.locals.LocalReducedMotion
@@ -134,11 +136,15 @@ internal fun JoinedScreen(
       modifier =
         Modifier
           .fillMaxSize()
-          .safeDrawingPadding()
-          .padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.lg),
+          .safePadding(WindowInsetsSides.Horizontal)
+          .padding(horizontal = Theme.spacing.screenSide),
     ) {
       Column(
-        modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+        modifier =
+          Modifier
+            .weight(1f)
+            .scrollUnderBars(rememberScrollState(), WindowInsetsSides.Top)
+            .padding(top = Theme.spacing.lg),
         verticalArrangement = Arrangement.spacedBy(Theme.spacing.huge),
       ) {
         Box(
@@ -173,14 +179,17 @@ internal fun JoinedScreen(
             text = stringResource(celebration.tag),
             modifier = Modifier.graphicsLayer { rotationZ = TagTilt },
           )
-          Text(celebration.title, style = Theme.typography.display)
+          ScreenTitle(celebration.title, style = Theme.typography.display)
           Text(celebration.body, style = Theme.typography.bodyLarge)
         }
       }
       Button(
         text = Res.string.purchase_carry_on,
         onClick = onCarryOn,
-        modifier = Modifier.padding(top = Theme.spacing.md, end = Theme.elevation.sm),
+        modifier =
+          Modifier
+            .safePadding(WindowInsetsSides.Bottom)
+            .padding(top = Theme.spacing.md, end = Theme.elevation.sm, bottom = Theme.spacing.lg),
         size = ButtonSize.Large,
         fullWidth = true,
       )

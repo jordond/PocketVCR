@@ -7,6 +7,7 @@ import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
@@ -84,33 +85,72 @@ internal class DefaultSoundEffects(
     sample: SoundSample,
   ) {
     scope.launch {
-      val clip = attempt("load the ${sample.name} sample of ${set.name}") { clip(sample, set) } ?: return@launch
+      val clip =
+        attempt("load the ${sample.name} sample of ${set.name}") { joined(parts(sample, set)) } ?: return@launch
       val voice = attempt("create a voice to hear ${sample.name}") { output.createVoice(clip) } ?: return@launch
-      auditioned.getAndUpdate { voice }?.let { previous ->
-        attempt("stop a voice") { previous.stop() }
-        attempt("release a voice") { previous.release() }
-      }
+      replaceAudition(voice)
       attempt("play a sample") { voice.start() }
     }
   }
 
-  /** The sounds a deck plays for [sample], end to end. A loop is its start, its body a few times and its end. */
-  private suspend fun clip(
+  override suspend fun hear(
+    set: SoundSet,
+    samples: List<SoundSample>,
+  ) {
+    // The work runs in the sound scope, as every other sound does, and is cancelled with the caller.
+    val job =
+      scope.launch {
+        val clip =
+          attempt("load ${samples.joinToString { it.name }} of ${set.name}") {
+            joined(samples.flatMap { parts(it, set) })
+          } ?: return@launch
+        val voice = attempt("create a voice to hear ${set.name}") { output.createVoice(clip) } ?: return@launch
+        replaceAudition(voice)
+        try {
+          attempt("play a sample") { voice.start() }
+          delay(clip.sampleRate.durationOf(clip.samples.size))
+        } finally {
+          if (auditioned.compareAndSet(voice, null)) {
+            attempt("stop a voice") { voice.stop() }
+            attempt("release a voice") { voice.release() }
+          }
+        }
+      }
+    try {
+      job.join()
+    } finally {
+      job.cancel()
+    }
+  }
+
+  /** Makes [voice] the one being heard, ending and letting go of the one before it. */
+  private fun replaceAudition(voice: OneShotVoice) {
+    auditioned.getAndUpdate { voice }?.let { previous ->
+      attempt("stop a voice") { previous.stop() }
+      attempt("release a voice") { previous.release() }
+    }
+  }
+
+  /** The sounds a deck plays for [sample]. A loop is its start, its body a few times and its end. */
+  private suspend fun parts(
     sample: SoundSample,
     set: SoundSet,
-  ): PcmClip? {
-    val parts =
-      when (sample) {
-        SoundSample.TapeIn -> listOf(samples.clip(DeckSound.CassetteInsert, set))
-        SoundSample.Play -> listOf(samples.clip(DeckSound.LoadingMotor, set), samples.clip(DeckSound.PlayEngage, set))
-        SoundSample.Pause -> listOf(samples.clip(DeckSound.PauseClick, set))
-        SoundSample.Stop -> listOf(samples.clip(DeckSound.StopClunk, set))
-        SoundSample.Eject -> listOf(samples.clip(DeckSound.Eject, set))
-        SoundSample.Search -> loopParts(DeckLoop.SearchMotor, set)
-        SoundSample.Wind -> loopParts(DeckLoop.WindWhine, set)
-      }.filterNotNull()
-    val rate = parts.firstOrNull()?.sampleRate ?: return null
-    val matching = parts.filter { it.sampleRate == rate }
+  ): List<PcmClip?> =
+    when (sample) {
+      SoundSample.TapeIn -> listOf(samples.clip(DeckSound.CassetteInsert, set))
+      SoundSample.Play -> listOf(samples.clip(DeckSound.LoadingMotor, set), samples.clip(DeckSound.PlayEngage, set))
+      SoundSample.Pause -> listOf(samples.clip(DeckSound.PauseClick, set))
+      SoundSample.Stop -> listOf(samples.clip(DeckSound.StopClunk, set))
+      SoundSample.Eject -> listOf(samples.clip(DeckSound.Eject, set))
+      SoundSample.Search -> loopParts(DeckLoop.SearchMotor, set)
+      SoundSample.Wind -> loopParts(DeckLoop.WindWhine, set)
+    }
+
+  /** [parts] end to end, leaving out any that is missing or at another rate than the first. */
+  private fun joined(parts: List<PcmClip?>): PcmClip? {
+    val present = parts.filterNotNull()
+    val rate = present.firstOrNull()?.sampleRate ?: return null
+    val matching = present.filter { it.sampleRate == rate }
     val joined = ShortArray(matching.sumOf { it.samples.size })
     var at = 0
     matching.forEach { part ->

@@ -44,6 +44,7 @@ fun ProgressBar(
   contentDescription: String? = null,
   stripeColor: Color = Theme.colors.primary,
   stripeAlternateColor: Color = Theme.colors.highlight,
+  thin: Boolean = false,
 ) {
   val shape = Theme.shapes.pill
   val phase = rememberLoopPhase(durationMillis = Motion.StripeLoop, label = "ProgressStripes")
@@ -53,7 +54,7 @@ fun ProgressBar(
     modifier =
       modifier
         .fillMaxWidth()
-        .height(Theme.sizes.progressBar)
+        .height(if (thin) Theme.sizes.progressBarThin else Theme.sizes.progressBar)
         .describedBy(contentDescription),
   ) {
     Box(Modifier.fillMaxSize().clip(shape).background(Theme.colors.surface)) {
@@ -148,6 +149,18 @@ private fun ProgressBarPreview(
   Theme {
     Box(Modifier.background(Theme.colors.ground).padding(Theme.spacing.md)) {
       ProgressBar(progress = progress)
+    }
+  }
+}
+
+@Preview
+@Composable
+private fun ThinProgressBarPreview(
+  @PreviewParameter(ProgressProvider::class) progress: Float,
+) {
+  Theme {
+    Box(Modifier.background(Theme.colors.ground).padding(Theme.spacing.md)) {
+      ProgressBar(progress = progress, thin = true)
     }
   }
 }

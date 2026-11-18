@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,19 +33,22 @@ import com.pocketvcr.resources.action_back
 import com.pocketvcr.resources.licences_back_to_list
 import com.pocketvcr.resources.licences_empty
 import com.pocketvcr.resources.licences_title
+import com.pocketvcr.ui.components.ColourBar
 import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.kit.EmptyState
 import com.pocketvcr.ui.kit.Ground
 import com.pocketvcr.ui.kit.IconButton
+import com.pocketvcr.ui.kit.ScreenTitle
 import com.pocketvcr.ui.kit.Separator
 import com.pocketvcr.ui.kit.Spinner
 import com.pocketvcr.ui.kit.Surface
-import com.pocketvcr.ui.kit.Text
 import com.pocketvcr.ui.locals.LocalAppNavigator
 import com.pocketvcr.ui.navigation.LocalSplitPane
 import com.pocketvcr.ui.navigation.paneSides
 import com.pocketvcr.ui.theme.Ground
+import com.pocketvcr.ui.theme.LocalColors
 import com.pocketvcr.ui.theme.Theme
+import com.pocketvcr.ui.theme.colors
 import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberDispatcher
 import dev.stateholder.dispatcher.rememberRelay
@@ -93,7 +97,7 @@ internal fun LicencesScreen(
   modifier: Modifier = Modifier,
 ) {
   val beside = LocalSplitPane.current != null
-  Ground(Ground.Paper, modifier = modifier.fillMaxSize()) {
+  Ground(Ground.Counter, modifier = modifier.fillMaxSize()) {
     Column(
       modifier =
         Modifier
@@ -104,29 +108,43 @@ internal fun LicencesScreen(
           .padding(vertical = Theme.spacing.md),
       verticalArrangement = Arrangement.spacedBy(Theme.spacing.xl),
     ) {
-      Row(
-        modifier = Modifier.heightIn(min = Theme.sizes.touchTarget),
-        horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        if (!beside || open != null) {
-          IconButton(
-            icon = Icons.Back,
-            // Beside Settings there are two back buttons on the screen, which must not read alike.
-            contentDescription =
-              stringResource(if (beside) Res.string.licences_back_to_list else Res.string.action_back),
-            onClick = dispatcher.rememberRelay(LicencesAction.Back),
+      Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
+        Row(
+          modifier = Modifier.heightIn(min = Theme.sizes.touchTarget),
+          horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          if (!beside || open != null) {
+            IconButton(
+              icon = Icons.Back,
+              // Beside Settings there are two back buttons on the screen, which must not read alike.
+              contentDescription =
+                stringResource(if (beside) Res.string.licences_back_to_list else Res.string.action_back),
+              onClick = dispatcher.rememberRelay(LicencesAction.Back),
+              elevation = Theme.elevation.sm,
+            )
+          }
+          ScreenTitle(
+            Res.string.licences_title,
+            style = if (beside) Theme.typography.title else Theme.typography.screenTitle,
           )
         }
-        Text(
-          Res.string.licences_title,
-          style = if (beside) Theme.typography.title else Theme.typography.screenTitle,
-        )
+        ColourBar()
       }
-      when (open) {
-        is LicencesModel.OpenLicence.Text -> LicenceTextView(open.name, open.licenceName, open.paragraphs)
-        is LicencesModel.OpenLicence.Unreadable -> LicenceUnreadable(open.name, open.licenceName)
-        null -> LicenceListOrNotice(loading, licences, dispatcher)
+      // The lists and the text are white cards, so they take the paper colours, whose muted text
+      // reads on white. The end padding leaves room for the card's shadow.
+      Box(Modifier.fillMaxSize().padding(end = Theme.elevation.md, bottom = Theme.elevation.md)) {
+        when (open) {
+          is LicencesModel.OpenLicence.Text -> {
+            OnPaper { LicenceTextView(open.name, open.licenceName, open.paragraphs) }
+          }
+          is LicencesModel.OpenLicence.Unreadable -> {
+            LicenceUnreadable(open.name, open.licenceName)
+          }
+          null -> {
+            LicenceListOrNotice(loading, licences, dispatcher)
+          }
+        }
       }
     }
   }
@@ -150,14 +168,21 @@ private fun LicenceList(
   licences: List<Licence>,
   dispatcher: Dispatcher<LicencesAction>,
 ) {
-  Surface(Modifier.fillMaxSize()) {
-    LazyColumn {
-      items(licences, key = { it.id.value }) { licence ->
-        if (licence != licences.first()) Separator()
-        LicenceRow(licence, onClick = { dispatcher(LicencesAction.Open(licence.id)) })
+  OnPaper {
+    Surface(Modifier.fillMaxSize(), elevation = Theme.elevation.md) {
+      LazyColumn {
+        items(licences, key = { it.id.value }) { licence ->
+          if (licence != licences.first()) Separator()
+          LicenceRow(licence, onClick = { dispatcher(LicencesAction.Open(licence.id)) })
+        }
       }
     }
   }
+}
+
+@Composable
+private fun OnPaper(content: @Composable () -> Unit) {
+  CompositionLocalProvider(LocalColors provides Ground.Paper.colors, content = content)
 }
 
 private class PreviewLicences(

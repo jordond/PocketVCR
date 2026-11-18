@@ -40,9 +40,8 @@ class KeySkin(
   ): KeySkin = KeySkin(cap, capPressed, lip, outline, ink, inkOff, lightOn, lightOff, shape, travel)
 }
 
-/** What stands on a television in place of the Rental's aerial. */
+/** What stands on a television. No set has an aerial. */
 enum class TelevisionTop {
-  Aerial,
   None,
 
   /** A carry handle. */
@@ -88,7 +87,7 @@ class TelevisionSkin(
   val lightOff: Color = HardwareColors.powerLightOff,
   /** Null for the theme's primary, which is the Rental's. */
   val shadow: Color? = null,
-  val top: TelevisionTop = TelevisionTop.Aerial,
+  val top: TelevisionTop = TelevisionTop.None,
   val stand: TelevisionStand = TelevisionStand.Feet,
   val chin: TelevisionChin = TelevisionChin.Speaker,
   /** The plate behind the chin, or null for none. */
@@ -157,25 +156,6 @@ class DeckSkin(
   val feet: Boolean = true,
   /** A screw in each corner of the face, as a rack unit has. */
   val screws: Boolean = false,
-)
-
-@Immutable
-class RemoteSkin(
-  val body: Color,
-  val outline: Color,
-  val detail: Color,
-  val print: Color,
-  /** The words beside the keys. */
-  val label: Color,
-  val led: Color,
-  val displayGround: Color,
-  val displayGlow: Color,
-  val keys: KeySkin,
-  val meterOn: Color,
-  val meterOff: Color,
-  val stepKeys: KeySkin = keys,
-  val speedKeys: KeySkin = keys,
-  val resetKeys: KeySkin = keys,
 )
 
 /**
@@ -313,6 +293,7 @@ private val RecRoomSet =
         resetKeys = CreamKeys.with(cap = HardwareColors.playOrange),
         meterOn = HardwareColors.lampRed,
         meterOff = HardwareColors.silverShade,
+        base = HardwareColors.woodgrain,
       ),
   )
 

@@ -4,6 +4,7 @@ import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.core.domain.tape.VideoRef
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
+import kotlin.time.Instant
 
 /**
  * An export on web is built in memory and held as an object URL, which the exporter makes when it
@@ -14,10 +15,19 @@ import dev.zacsweers.metro.Inject
 internal class ObjectUrlExportFiles : ExportFiles {
   override fun newOutput(name: String): VideoRef = VideoRef.Uri("")
 
+  /** A download in the browser goes into no gallery, and its name already says the tape's date. */
+  override suspend fun date(
+    output: VideoRef,
+    at: Instant,
+  ) = Unit
+
   override suspend fun delete(output: VideoRef) {
     val url = (output as? VideoRef.Uri)?.uri?.takeIf(String::isNotEmpty) ?: return
     revokeObjectUrl(url)
   }
+
+  /** An object URL does not say how large its blob is. */
+  override suspend fun size(output: VideoRef): Long? = null
 
   override suspend fun sweep() = Unit
 }

@@ -6,6 +6,9 @@ import com.pocketvcr.core.domain.library.LibraryAccess
 import com.pocketvcr.core.domain.membership.FakeMembershipRepository
 import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.settings.FakeSettingsRepository
+import com.pocketvcr.core.domain.tape.FakePrepareParts
+import com.pocketvcr.core.domain.tape.FakeShelfNotices
+import com.pocketvcr.core.domain.tape.FakeShelveVideo
 import com.pocketvcr.core.domain.tape.FakeTapeRepository
 import com.pocketvcr.core.domain.tape.VideoInfo
 import com.pocketvcr.core.domain.tape.VideoRef
@@ -13,11 +16,12 @@ import com.pocketvcr.core.platform.files.FakeVideoAccess
 import com.pocketvcr.core.platform.files.FakeVideoDownloads
 import com.pocketvcr.core.platform.files.FakeVideoIdentity
 import com.pocketvcr.core.platform.files.FakeVideoLibrary
-import com.pocketvcr.core.platform.media.FakeLabelPictures
 import com.pocketvcr.core.platform.media.FakeRecordedDateReader
+import com.pocketvcr.core.platform.media.FakeTapeLabels
 import com.pocketvcr.core.platform.media.FakeVideoProber
 import com.pocketvcr.core.platform.media.ProbeOutcome
 import com.pocketvcr.feature.library.domain.DefaultAddTape
+import com.pocketvcr.feature.library.domain.NewPartReader
 import com.pocketvcr.feature.library.ui.ShelfModel.Event
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -43,15 +47,17 @@ internal abstract class ShelfModelTestBase {
   internal val dispatcher = StandardTestDispatcher()
   internal val repository = FakeTapeRepository()
   internal val prober = FakeVideoProber(playable)
-  internal val labels = FakeLabelPictures()
+  internal val labels = FakeTapeLabels()
   internal val exports = FakeExportSession()
   internal val access = FakeVideoAccess()
   internal val settings = FakeSettingsRepository()
   internal val reader = FakeRecordedDateReader()
   internal val library = FakeVideoLibrary(access = LibraryAccess.PickerOnly)
   internal val membership = FakeMembershipRepository(Standing(hasCard = true))
+  internal val prepare = FakePrepareParts()
+  internal val notices = FakeShelfNotices()
   internal val addTape =
-    DefaultAddTape(repository, prober, reader, FakeVideoIdentity(), FakeVideoDownloads(), membership)
+    DefaultAddTape(repository, NewPartReader(prober, reader, FakeVideoDownloads()), FakeVideoIdentity(), membership)
 
   @BeforeTest
   fun setUp() = Dispatchers.setMain(dispatcher)
@@ -62,7 +68,20 @@ internal abstract class ShelfModelTestBase {
   internal fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
 
   internal fun TestScope.model(): ShelfModel =
-    ShelfModel(repository, addTape, labels, access, settings, exports, reader, library, membership).also {
+    ShelfModel(
+      repository,
+      FakeShelveVideo(addTape),
+      labels,
+      access,
+      settings,
+      exports,
+      reader,
+      library,
+      membership,
+      prepare,
+      notices,
+      backgroundScope,
+    ).also {
       runCurrent()
     }
 

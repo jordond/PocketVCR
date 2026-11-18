@@ -4,7 +4,6 @@ import androidx.compose.runtime.Immutable
 import com.pocketvcr.core.domain.tape.ShelfOrder
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.ui.components.SleeveOrigin
-import com.pocketvcr.ui.navigation.PlayerEntry
 
 @Immutable
 internal sealed interface ShelfAction {
@@ -12,18 +11,12 @@ internal sealed interface ShelfAction {
 
   data object OpenSettings : ShelfAction
 
-  data object OpenGallery : ShelfAction
-
   data object OpenStore : ShelfAction
 
-  /**
-   * [origin] is the tape's sleeve as it was on the screen when it was tapped, or when a new tape
-   * landed on it, which is played as [PlayerEntry.NewTape].
-   */
+  /** [origin] is the tape's sleeve as it was on the screen when it was tapped. */
   data class Play(
     val id: TapeId,
     val origin: SleeveOrigin? = null,
-    val entry: PlayerEntry = PlayerEntry.FromShelf,
   ) : ShelfAction
 
   /** The sleeve of a tape that is on its way to the shelf has been laid out at [origin]. */
@@ -38,6 +31,20 @@ internal sealed interface ShelfAction {
 
   data object CloseActions : ShelfAction
 
+  /** The list of what is on the tape. */
+  data class OpenContents(
+    val id: TapeId,
+  ) : ShelfAction
+
+  data class AddVideos(
+    val id: TapeId,
+  ) : ShelfAction
+
+  /** Trim the one video of a tape of one. */
+  data class Trim(
+    val id: TapeId,
+  ) : ShelfAction
+
   data class Remove(
     val id: TapeId,
   ) : ShelfAction
@@ -46,7 +53,7 @@ internal sealed interface ShelfAction {
     val id: TapeId,
   ) : ShelfAction
 
-  data class Rename(
+  data class Edit(
     val id: TapeId,
   ) : ShelfAction
 

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -33,6 +34,9 @@ fun <T> RadioGroup(
   modifier: Modifier = Modifier,
   enabled: Boolean = true,
   contentDescription: String? = null,
+  divided: Boolean = false,
+  /** A control at the end of an option's row. It sits outside the option, so tapping it does not pick it. */
+  trailing: (@Composable (T) -> Unit)? = null,
   label: @Composable (T) -> String,
 ) {
   val colors = Theme.colors
@@ -45,45 +49,70 @@ fun <T> RadioGroup(
     accessibilityLabel = contentDescription,
   ) {
     Column {
-      options.forEach { option ->
+      options.forEachIndexed { index, option ->
         key(option) {
-          UnstyledRadioButton(
-            value = option,
-            modifier = Modifier.heightIn(min = Theme.sizes.touchTarget),
-            enabled = enabled,
+          // In a card the options are rows of it: each as wide as the card, with a rule between.
+          if (divided && index > 0) Separator()
+          Row(
+            modifier = if (divided) Modifier.fillMaxWidth() else Modifier,
+            verticalAlignment = Alignment.CenterVertically,
           ) {
-            Row(
-              modifier = Modifier.heightIn(min = Theme.sizes.touchTarget),
-              horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
-              verticalAlignment = Alignment.CenterVertically,
+            UnstyledRadioButton(
+              value = option,
+              modifier =
+                Modifier
+                  .heightIn(min = Theme.sizes.touchTarget)
+                  .then(if (divided) Modifier.weight(1f).padding(horizontal = Theme.spacing.md) else Modifier),
+              enabled = enabled,
             ) {
-              Box(
-                modifier =
-                  Modifier
-                    .size(Theme.sizes.radio)
-                    .background(colors.surface, shape)
-                    .border(
-                      Theme.borders.regular,
-                      if (enabled) colors.outline else colors.contentMuted,
-                      shape,
-                    ),
-                contentAlignment = Alignment.Center,
+              Row(
+                modifier = Modifier.heightIn(min = Theme.sizes.touchTarget),
+                horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
               ) {
-                SelectedIndicator {
-                  Box(
+                Box(
+                  modifier =
                     Modifier
-                      .size(Theme.sizes.radioDot)
-                      .background(
-                        if (enabled) colors.primary else colors.contentMuted,
+                      .size(Theme.sizes.radio)
+                      .background(colors.surface, shape)
+                      .border(
+                        Theme.borders.regular,
+                        if (enabled) colors.outline else colors.contentMuted,
                         shape,
                       ),
-                  )
+                  contentAlignment = Alignment.Center,
+                ) {
+                  SelectedIndicator {
+                    Box(
+                      Modifier
+                        .size(Theme.sizes.radioDot)
+                        .background(
+                          if (enabled) colors.primary else colors.contentMuted,
+                          shape,
+                        ),
+                    )
+                  }
                 }
+                Text(
+                  label(option),
+                  color = if (enabled) colors.content else colors.contentMuted,
+                )
               }
-              Text(
-                label(option),
-                color = if (enabled) colors.content else colors.contentMuted,
-              )
+            }
+            if (trailing != null) {
+              // In a card the control keeps the card's side gutter and some room above and below, so it
+              // never runs to the row's edges or onto the rules between rows.
+              Box(
+                if (divided) {
+                  Modifier.padding(
+                    end = Theme.spacing.md,
+                    top = Theme.spacing.xs,
+                    bottom = Theme.spacing.xs,
+                  )
+                } else {
+                  Modifier
+                },
+              ) { trailing(option) }
             }
           }
         }

@@ -3,7 +3,10 @@ package com.pocketvcr.ui.components.taping
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -18,16 +21,19 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
@@ -47,7 +53,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import com.pocketvcr.resources.Res
-import com.pocketvcr.resources.takeover_headline
+import com.pocketvcr.resources.taping_headline
 import com.pocketvcr.ui.components.Cassette
 import com.pocketvcr.ui.components.CassetteReels
 import com.pocketvcr.ui.components.PrintedSleeve
@@ -57,6 +63,7 @@ import com.pocketvcr.ui.components.SleevePrint
 import com.pocketvcr.ui.components.rememberShelfGrid
 import com.pocketvcr.ui.components.rememberSleeveMeasures
 import com.pocketvcr.ui.components.takeover.Mechanism
+import com.pocketvcr.ui.kit.Tag
 import com.pocketvcr.ui.kit.Text
 import com.pocketvcr.ui.theme.Ground
 import com.pocketvcr.ui.theme.LocalColors
@@ -109,9 +116,14 @@ internal fun TapeTaping(
   reducedMotion: Boolean,
   onSkip: () -> Unit,
   modifier: Modifier = Modifier,
+  tag: String? = null,
+  flight: (() -> TapingFlight?)? = null,
+  card: (@Composable BoxScope.() -> Unit)? = null,
 ) {
   val frame = remember { mutableStateOf(OverlayFrame(Size.Zero, Offset.Zero)) }
   var window by remember { mutableStateOf<Rect?>(null) }
+  var headlineBottom by remember { mutableFloatStateOf(0f) }
+  val headlineGap = with(LocalDensity.current) { Theme.spacing.sm.toPx() }
   val measures = rememberSleeveMeasures()
   val grid = rememberShelfGrid()
   val cassetteMax = with(LocalDensity.current) { Theme.sizes.takeoverCassetteMax.toPx() }
@@ -127,6 +139,7 @@ internal fun TapeTaping(
             window = window,
             cell = cell,
             landing = landing(),
+            stageTop = if (headlineBottom > 0f) headlineBottom + headlineGap else 0f,
             cassetteMax = cassetteMax,
           ),
           reducedMotion,
@@ -154,11 +167,19 @@ internal fun TapeTaping(
       TapingSleeve(stage, progress, print, { window = it }) { choreography }
     }
     if (stage <= TapingStage.Sleeving) {
-      TapingDecor(stage, progress, print) { choreography }
+      val flightFrame = {
+        flight?.invoke()?.let { current ->
+          current.cell.picture?.let { picture ->
+            choreography.flight(current.cell.bounds.translate(-frame.value.offset), current.progress) to picture
+          }
+        }
+      }
+      TapingDecor(stage, progress, print, flightFrame) { choreography }
     }
     if (stage <= TapingStage.Shelving) {
-      Headline(stage, progress) { choreography }
+      Headline(stage, progress, tag, { headlineBottom = it - frame.value.offset.y }) { choreography }
     }
+    if (card != null) card()
   }
 }
 
@@ -166,23 +187,34 @@ internal fun TapeTaping(
 private fun Headline(
   stage: TapingStage,
   progress: () -> Float,
+  tag: String?,
+  onBottom: (Float) -> Unit,
   choreography: () -> TapingChoreography,
 ) {
-  Text(
-    text = Res.string.takeover_headline,
+  Column(
     modifier =
       Modifier
         .fillMaxWidth()
         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
         .padding(top = Theme.spacing.md)
-        .clearAndSetSemantics {}
+        .onGloballyPositioned { onBottom(it.positionInRoot().y + it.size.height) }
         .graphicsLayer { alpha = choreography().headlineAlpha(stage, progress()) },
-    color = Ground.Takeover.colors.content,
-    style = Theme.typography.display,
-    textAlign = TextAlign.Center,
-    maxLines = 1,
-  )
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
+  ) {
+    if (tag != null) Tag(tag, tiltDegrees = TagTilt)
+    Text(
+      text = Res.string.taping_headline,
+      modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
+      color = Ground.Takeover.colors.content,
+      style = Theme.typography.display,
+      textAlign = TextAlign.Center,
+      maxLines = 1,
+    )
+  }
 }
+
+private const val TagTilt = -3f
 
 @Composable
 private fun TapingCassette(
@@ -278,6 +310,7 @@ private fun TapingDecor(
   stage: TapingStage,
   progress: () -> Float,
   print: SleevePrint,
+  flight: () -> Pair<PictureFrame, ImageBitmap>?,
   choreography: () -> TapingChoreography,
 ) {
   val colors = Ground.Takeover.colors
@@ -289,11 +322,20 @@ private fun TapingDecor(
     Modifier.fillMaxSize().drawBehind {
       val current = choreography()
       val width = outlineWidth.toPx()
+      val raisedPx = raised.toPx()
       if (picture != null && stage == TapingStage.Printing) {
         val frame = current.picture(stage, progress())
         val lift = current.pictureLift(stage, progress()) * raised.toPx()
         drawRect(colors.shadow.copy(alpha = frame.alpha), frame.rect.topLeft + Offset(lift, lift), frame.rect.size)
         drawPicture(picture, frame, colors.outline, width)
+      }
+      flight()?.let { (frame, image) ->
+        drawRect(
+          colors.shadow.copy(alpha = frame.alpha),
+          frame.rect.topLeft + Offset(raisedPx, raisedPx),
+          frame.rect.size,
+        )
+        drawPicture(image, frame, colors.outline, width)
       }
       drawStars(current, stage, progress(), fills, colors.outline, width)
     },

@@ -1,6 +1,7 @@
 package com.pocketvcr.feature.library.ui.label
 
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pocketvcr.core.di.AppScope
@@ -16,8 +17,11 @@ import com.pocketvcr.core.domain.tape.Sleeve
 import com.pocketvcr.core.domain.tape.SleeveStyle
 import com.pocketvcr.core.domain.tape.Tape
 import com.pocketvcr.core.domain.tape.TapeId
+import com.pocketvcr.core.domain.tape.TapeLabels
 import com.pocketvcr.core.domain.tape.TapeRepository
+import com.pocketvcr.core.domain.tape.labelOutdated
 import com.pocketvcr.core.platform.billing.DisplayPrice
+import com.pocketvcr.core.platform.files.VideoAccess
 import dev.stateholder.extensions.viewmodel.UiStateViewModel
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -33,6 +37,8 @@ import kotlinx.coroutines.launch
 internal class LabelMakerModel(
   private val repository: TapeRepository,
   private val membership: MembershipRepository,
+  private val labels: TapeLabels,
+  private val access: VideoAccess,
 ) : UiStateViewModel<LabelMakerModel.State, LabelMakerModel.Event>(
     State(standing = membership.standing.value, selling = membership.selling),
   ) {
@@ -59,6 +65,7 @@ internal class LabelMakerModel(
             emit(Event.Close)
           }
           state.value.tape == null -> {
+            val outdated = tape.labelOutdated && access.missing(listOf(tape.parts.first().video)).isEmpty()
             updateState {
               it.copy(
                 tape = tape,
@@ -66,7 +73,15 @@ internal class LabelMakerModel(
                 sleeve = tape.sleeve,
                 style = tape.sleeveStyle,
                 stickers = tape.stickers,
+                pictureRow = outdated,
+                pictureOutdated = outdated,
               )
+            }
+            if (outdated) {
+              viewModelScope.launch {
+                val picture = labels.picture(tape)
+                updateState { it.copy(picture = picture) }
+              }
             }
           }
         }
@@ -103,6 +118,21 @@ internal class LabelMakerModel(
           (state.stickers + sticker).takeLast(LabelSticker.MostOnATape)
         }
       state.copy(stickers = stickers)
+    }
+  }
+
+  /** Makes the label's picture again from the video that is first now, without waiting for the label to be stuck on. */
+  fun useFirstPicture() {
+    val tape = state.value.tape ?: return
+    if (!state.value.pictureOutdated || state.value.remaking) return
+    updateState { it.copy(remaking = true) }
+    viewModelScope.launch {
+      try {
+        val made = labels.update(tape.id)
+        if (made == null) emit(Event.Failed) else updateState { it.copy(picture = made, pictureOutdated = false) }
+      } finally {
+        updateState { it.copy(remaking = false) }
+      }
     }
   }
 
@@ -148,6 +178,13 @@ internal class LabelMakerModel(
     val style: SleeveStyle = SleeveStyle.Plain,
     val stickers: List<LabelSticker> = emptyList(),
     val saving: Boolean = false,
+    /** The row of the label's picture is shown, which it is for the visit if the picture was outdated when it began. */
+    val pictureRow: Boolean = false,
+    /** The picture on the label, read only when the row is shown. */
+    val picture: ImageBitmap? = null,
+    /** The picture is of a video that is no longer first, or of an earlier start of it. */
+    val pictureOutdated: Boolean = false,
+    val remaking: Boolean = false,
     val standing: Standing = Standing(),
     val selling: Set<Pack> = emptySet(),
     val prices: StorePrices? = null,

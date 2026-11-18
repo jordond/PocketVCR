@@ -5,11 +5,16 @@ import com.pocketvcr.core.domain.membership.FakeMembershipRepository
 import com.pocketvcr.core.domain.settings.AppSettings
 import com.pocketvcr.core.domain.settings.FakeSettingsRepository
 import com.pocketvcr.core.domain.tape.FakeAddTape
+import com.pocketvcr.core.domain.tape.FakePrepareParts
+import com.pocketvcr.core.domain.tape.FakeShelfNotices
+import com.pocketvcr.core.domain.tape.FakeShelveVideo
 import com.pocketvcr.core.domain.tape.FakeTapeRepository
+import com.pocketvcr.core.domain.tape.NewPart
 import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.domain.tape.addVideo
 import com.pocketvcr.core.platform.files.FakeVideoAccess
 import com.pocketvcr.core.platform.files.FakeVideoLibrary
-import com.pocketvcr.core.platform.media.FakeLabelPictures
+import com.pocketvcr.core.platform.media.FakeTapeLabels
 import com.pocketvcr.core.platform.media.RecordedDateReader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -64,14 +69,17 @@ class ShelfModelBackfillTest {
   private fun TestScope.open(reader: RecordedDateReader) {
     ShelfModel(
       repository,
-      FakeAddTape(),
-      FakeLabelPictures(),
+      FakeShelveVideo(FakeAddTape()),
+      FakeTapeLabels(),
       FakeVideoAccess(),
       settings,
       FakeExportSession(),
       reader,
       FakeVideoLibrary(),
       FakeMembershipRepository(),
+      FakePrepareParts(),
+      FakeShelfNotices(),
+      backgroundScope,
     )
     runCurrent()
   }
@@ -79,7 +87,13 @@ class ShelfModelBackfillTest {
   private suspend fun recordedAt(video: VideoRef) =
     repository.tapes
       .first()
-      .first { it.video == video }
+      .first { tape -> tape.parts.first().video == video }
+      .recordedAt
+
+  private suspend fun partRecordedAt(video: VideoRef) =
+    repository.tapes
+      .first()
+      .firstNotNullOf { tape -> tape.parts.firstOrNull { it.video == video } }
       .recordedAt
 
   @Test
@@ -87,8 +101,8 @@ class ShelfModelBackfillTest {
     test {
       val first = VideoRef.File("1")
       val second = VideoRef.File("2")
-      repository.add(first, Length)
-      repository.add(second, Length)
+      repository.addVideo(first, Length)
+      repository.addVideo(second, Length)
 
       open(CountingReader(mapOf(first to Shot, second to Kept)))
 
@@ -98,11 +112,36 @@ class ShelfModelBackfillTest {
     }
 
   @Test
+  fun init_withTheFlagUnset_storesTheDateOnTheVideoItWasReadFrom() =
+    test {
+      val video = VideoRef.File("1")
+      repository.addVideo(video, Length)
+
+      open(CountingReader(mapOf(video to Shot)))
+
+      assertEquals(Shot, partRecordedAt(video))
+    }
+
+  @Test
+  fun init_withAFirstVideoThatHasADate_keepsTheVideosOwn() =
+    test {
+      val undated = VideoRef.File("1")
+      val dated = VideoRef.File("2")
+      val tape = repository.addVideo(undated, Length)
+      repository.addParts(tape.id, listOf(NewPart(dated, Length, recordedAt = Kept)))
+      repository.removePart(tape.id, tape.parts.first().id)
+
+      open(CountingReader(mapOf(dated to Shot)))
+
+      assertEquals(Kept, partRecordedAt(dated))
+    }
+
+  @Test
   fun init_beforeTheStoredSettingsAreRead_goesByTheStoredFlag() =
     test {
       settings.unread = AppSettings(recordedDatesRead = true)
       val video = VideoRef.File("1")
-      repository.add(video, Length)
+      repository.addVideo(video, Length)
       val reader = CountingReader(mapOf(video to Shot))
 
       open(reader)
@@ -115,7 +154,7 @@ class ShelfModelBackfillTest {
     test {
       settings.settings.value = AppSettings(recordedDatesRead = true)
       val video = VideoRef.File("1")
-      repository.add(video, Length)
+      repository.addVideo(video, Length)
       val reader = CountingReader(mapOf(video to Shot))
 
       open(reader)
@@ -129,8 +168,8 @@ class ShelfModelBackfillTest {
     test {
       val dated = VideoRef.File("1")
       val bare = VideoRef.File("2")
-      repository.add(dated, Length, Kept)
-      repository.add(bare, Length)
+      repository.addVideo(dated, Length, Kept)
+      repository.addVideo(bare, Length)
       val reader = CountingReader(mapOf(dated to Shot, bare to Shot))
 
       open(reader)
@@ -144,8 +183,8 @@ class ShelfModelBackfillTest {
     test {
       val broken = VideoRef.File("1")
       val fine = VideoRef.File("2")
-      repository.add(broken, Length)
-      repository.add(fine, Length)
+      repository.addVideo(broken, Length)
+      repository.addVideo(fine, Length)
 
       open(CountingReader(mapOf(fine to Shot), failing = setOf(broken)))
 

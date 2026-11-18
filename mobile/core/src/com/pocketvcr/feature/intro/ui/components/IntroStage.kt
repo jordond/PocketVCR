@@ -81,8 +81,8 @@ private val CopyStickerPlace = BiasAbsoluteAlignment(0.92f, 0.79f)
 
 /**
  * The picture of one card: a sunburst disc that turns slowly, the card's illustration on it, a few
- * stars that twinkle and, where there is room, one badge. The disc is as large as the stage allows and may run a little
- * off its sides. It is decoration, so it says nothing to a screen reader. [active] is whether the
+ * stars that twinkle and, where there is room, one badge. The disc is as large as the stage allows, with room
+ * left for its shadow, and stays inside it. It is decoration, so it says nothing to a screen reader. [active] is whether the
  * card is the one showing, which is when its badge arrives.
  */
 @Composable
@@ -92,10 +92,9 @@ internal fun IntroStage(
   active: Boolean,
   modifier: Modifier = Modifier,
 ) {
-  val overhang = Theme.spacing.xxs
   val shadow = Theme.elevation.lg
   BoxWithConstraints(modifier.clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
-    val diameter = minOf(maxWidth + overhang * 2, maxHeight - shadow).coerceAtLeast(Dp.Hairline)
+    val diameter = minOf(maxWidth - shadow, maxHeight - shadow).coerceAtLeast(Dp.Hairline)
     Box(Modifier.requiredSize(diameter), contentAlignment = Alignment.Center) {
       Sunburst(look, Modifier.matchParentSize())
       val room = Modifier.size(width = diameter * IllustrationWidth, height = diameter * IllustrationHeight)

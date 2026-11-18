@@ -6,7 +6,7 @@ import com.pocketvcr.core.platform.media.ExportQuality
 
 /** What a guest has. Everything else is the card's. */
 object GuestLimits {
-  const val ShelfTapes = 6
+  const val ShelfVideos = 6
   val MaxQuality = ExportQuality.P720
   val Shape = PictureShape.Original
   val Icon = AppIcon.Rental
@@ -21,8 +21,24 @@ enum class Gate {
   Icons,
 }
 
-/** [count] is the number of tapes on the shelf now. A shelf over the limit keeps its tapes. */
-fun Standing.canAddTape(count: Int): Boolean = isMember || count < GuestLimits.ShelfTapes
+/**
+ * [videosOnShelf] counts every video on every tape, a video on two tapes twice. A shelf over the
+ * limit keeps its videos.
+ */
+fun Standing.canAdd(
+  videosOnShelf: Int,
+  adding: Int,
+): Boolean = mostOnShelf?.let { videosOnShelf + adding <= it } ?: true
+
+/** The most videos the shelf may come to hold, null for a member, whose shelf has no limit. */
+val Standing.mostOnShelf: Int? get() = if (isMember) null else GuestLimits.ShelfVideos
+
+/**
+ * The most videos an Undo may bring the shelf to, null for a member: a guest's limit, or
+ * what the shelf held before the removal ([heldBefore]) when that was more, since a shelf over the
+ * limit keeps its videos. What was added since the removal is what an Undo has no room for.
+ */
+fun Standing.mostAfterUndo(heldBefore: Int): Int? = mostOnShelf?.let { maxOf(it, heldBefore) }
 
 fun Standing.allows(quality: ExportQuality): Boolean = isMember || quality.heightPx <= GuestLimits.MaxQuality.heightPx
 

@@ -5,12 +5,18 @@ import com.pocketvcr.core.domain.look.PictureShape
 import com.pocketvcr.core.domain.look.TapeFormat
 import com.pocketvcr.core.domain.look.TapeSound
 import com.pocketvcr.core.domain.look.TapeSpeed
+import com.pocketvcr.core.domain.tape.PartId
 import com.pocketvcr.ui.components.TransportButton
 
 @Immutable
 internal sealed interface PlayerAction {
   data class Press(
     val button: TransportButton,
+  ) : PlayerAction
+
+  /** The remote's index keys, which wind to the start of the next video or of this one or the one before. */
+  data class Index(
+    val forward: Boolean,
   ) : PlayerAction
 
   data class Hold(
@@ -78,6 +84,21 @@ internal sealed interface PlayerAction {
   data object ExportProgress : PlayerAction
 
   data object Eject : PlayerAction
+
+  /** The deck display's tab, and fullscreen's list key, which open the list of what is on the tape. */
+  data class OpenList(
+    val open: Boolean,
+  ) : PlayerAction
+
+  /** A tap on a video of the list, which winds the deck to it. */
+  data class ChoosePart(
+    val part: PartId,
+  ) : PlayerAction
+
+  /** "Trim" on a video of the list. */
+  data class TrimPart(
+    val part: PartId,
+  ) : PlayerAction
 
   data object Retry : PlayerAction
 

@@ -17,15 +17,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -52,6 +51,7 @@ import com.pocketvcr.core.domain.appicon.AppIcon
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.action_back
 import com.pocketvcr.resources.app_icon_apply
+import com.pocketvcr.resources.app_icon_band
 import com.pocketvcr.resources.app_icon_body
 import com.pocketvcr.resources.app_icon_failed
 import com.pocketvcr.resources.app_icon_get_card
@@ -65,6 +65,8 @@ import com.pocketvcr.resources.app_icon_warning_title
 import com.pocketvcr.resources.picture_members_only
 import com.pocketvcr.resources.settings_clear_shelf_running
 import com.pocketvcr.ui.components.AppIconArt
+import com.pocketvcr.ui.components.BandedCard
+import com.pocketvcr.ui.components.ColourBar
 import com.pocketvcr.ui.components.MemberChip
 import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.kit.Button
@@ -73,10 +75,13 @@ import com.pocketvcr.ui.kit.Dialog
 import com.pocketvcr.ui.kit.Ground
 import com.pocketvcr.ui.kit.IconButton
 import com.pocketvcr.ui.kit.OutlineOverlay
+import com.pocketvcr.ui.kit.ScreenTitle
 import com.pocketvcr.ui.kit.Tag
 import com.pocketvcr.ui.kit.Text
 import com.pocketvcr.ui.kit.pressIntoShadow
 import com.pocketvcr.ui.kit.rememberPressProgress
+import com.pocketvcr.ui.kit.safePadding
+import com.pocketvcr.ui.kit.scrollUnderBars
 import com.pocketvcr.ui.kit.snackbar.SnackbarHostState
 import com.pocketvcr.ui.kit.snackbar.SnackbarMessage
 import com.pocketvcr.ui.kit.snackbar.SnackbarProvider
@@ -87,6 +92,7 @@ import com.pocketvcr.ui.locals.LocalReducedMotion
 import com.pocketvcr.ui.theme.Ground
 import com.pocketvcr.ui.theme.Motion
 import com.pocketvcr.ui.theme.ShadowCast
+import com.pocketvcr.ui.theme.SleeveColor
 import com.pocketvcr.ui.theme.Theme
 import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberDispatcher
@@ -159,43 +165,59 @@ internal fun AppIconScreen(
   dispatcher: Dispatcher<AppIconAction>,
   modifier: Modifier = Modifier,
 ) {
-  Ground(Ground.Paper, modifier = modifier.fillMaxSize()) {
+  Ground(Ground.Counter, modifier = modifier.fillMaxSize()) {
     Column(
       modifier =
         Modifier
           .fillMaxSize()
-          .safeDrawingPadding()
-          .padding(vertical = Theme.spacing.md),
+          .safePadding(WindowInsetsSides.Horizontal),
     ) {
       Column(
         modifier =
           Modifier
             .weight(1f)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = Theme.spacing.screenSide)
-            .padding(bottom = Theme.spacing.md),
+            .scrollUnderBars(
+              rememberScrollState(),
+              if (applyShown) WindowInsetsSides.Top else WindowInsetsSides.Vertical,
+            ).padding(horizontal = Theme.spacing.screenSide)
+            .padding(vertical = Theme.spacing.md),
         verticalArrangement = Arrangement.spacedBy(Theme.spacing.xl),
       ) {
         IconButton(
           icon = Icons.Back,
           contentDescription = stringResource(Res.string.action_back),
           onClick = dispatcher.rememberRelay(AppIconAction.Back),
+          elevation = Theme.elevation.sm,
         )
         Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs)) {
-          Text(Res.string.app_icon_title, style = Theme.typography.screenTitle)
-          Text(Res.string.app_icon_body, color = Theme.colors.contentMuted, style = Theme.typography.body)
+          ScreenTitle(Res.string.app_icon_title)
+          Text(Res.string.app_icon_body, style = Theme.typography.body)
+          ColourBar(Modifier.padding(top = Theme.spacing.xxs))
         }
-        AppIcon.entries.chunked(IconsPerRow).forEach { row ->
-          Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sleeveGap)) {
-            row.forEach { icon ->
-              IconTile(
-                icon = icon,
-                checked = icon == checked,
-                inUse = icon == current,
-                locked = icon in locked,
-                onClick = { dispatcher(AppIconAction.Select(icon)) },
-                modifier = Modifier.weight(1f),
-              )
+        // The card provides the paper colours, so the ring of the checked tile stays magenta. The
+        // end and bottom padding leave room for the card's shadow.
+        BandedCard(
+          heading = stringResource(Res.string.app_icon_band),
+          color = SleeveColor.InkSoft,
+          modifier = Modifier.padding(end = Theme.elevation.md, bottom = Theme.elevation.md),
+        ) {
+          Column(
+            modifier = Modifier.padding(horizontal = Theme.spacing.md, vertical = Theme.spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Theme.spacing.xl),
+          ) {
+            AppIcon.entries.chunked(IconsPerRow).forEach { row ->
+              Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sleeveGap)) {
+                row.forEach { icon ->
+                  IconTile(
+                    icon = icon,
+                    checked = icon == checked,
+                    inUse = icon == current,
+                    locked = icon in locked,
+                    onClick = { dispatcher(AppIconAction.Select(icon)) },
+                    modifier = Modifier.weight(1f),
+                  )
+                }
+              }
             }
           }
         }
@@ -232,12 +254,17 @@ private fun ApplyBar(
   dispatcher: Dispatcher<AppIconAction>,
 ) {
   Column(
-    modifier = Modifier.fillMaxWidth().padding(horizontal = Theme.spacing.screenSide),
+    modifier =
+      Modifier
+        .fillMaxWidth()
+        .safePadding(WindowInsetsSides.Bottom)
+        .padding(horizontal = Theme.spacing.screenSide)
+        .padding(bottom = Theme.spacing.md),
     verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
     if (exportRunning) {
-      Text(Res.string.settings_clear_shelf_running, color = Theme.colors.contentMuted, style = Theme.typography.caption)
+      Text(Res.string.settings_clear_shelf_running, style = Theme.typography.caption)
     }
     Button(
       text = if (selectedLocked) Res.string.app_icon_get_card else Res.string.app_icon_apply,

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -61,15 +62,11 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 private const val ScreenAspectRatio = 4f / 3f
-private const val AerialLeanRadians = 0.56f
-private const val AerialBaseGap = 0.5f
-private const val AerialWidth = 1.6f
+private const val TopWidth = 3.8f
 private const val SpeakerSlots = 8
 private const val FootInset = 26f / 350f
 private const val HandleWidth = 0.9f
-private const val HandleHeight = 0.5f
 private const val TallyWidth = 0.22f
-private const val TallyHeight = 0.5f
 private const val TallyLamp = 0.3f
 private const val LegWidth = 0.4f
 private const val HingeWidth = 0.42f
@@ -97,7 +94,11 @@ private const val TubeLineShare = 0.35f
  * on a phone on its side, it is as wide as that height allows and no wider.
  *
  * It is drawn in the television of [LocalHardwareSet]. Every set's is the same size, so a set
- * changes nothing around it. [playing] lights the lamp of a set that has one on top.
+ * changes nothing around it. [playing] lights the lamp of a set that has one on top. No set has an
+ * aerial.
+ *
+ * The body's offset shadow falls on what the television stands on, and the feet reach below the
+ * shadow, so they are seen to stand on it rather than in it.
  */
 @Composable
 fun Television(
@@ -113,6 +114,7 @@ fun Television(
   val frame = Theme.borders.bold + Theme.spacing.sm
   val foot = Theme.sizes.deckFoot
   val footWidth = Theme.sizes.deckFootWidth
+  val elevation = Theme.elevation.lg
 
   Column(
     modifier = modifier.fitHeight(televisionFixedHeight(), frame * 2),
@@ -122,9 +124,9 @@ fun Television(
     Column(
       modifier =
         Modifier
-          .padding(bottom = foot)
-          .offsetShadow(Theme.elevation.lg, shape, skin.shadow ?: Theme.colors.primary)
-          .drawBehind { drawStand(skin.stand, foot.toPx(), footWidth.toPx()) }
+          .padding(bottom = foot + elevation)
+          .offsetShadow(elevation, shape, skin.shadow ?: Theme.colors.primary)
+          .drawBehind { drawStand(skin.stand, foot.toPx(), (foot + elevation).toPx(), footWidth.toPx()) }
           .background(skin.body, shape)
           .border(Theme.borders.bold, outline, shape)
           .drawBehind { if (skin.stand == TelevisionStand.Screws) drawScrews(frame.toPx(), skin.detail) }
@@ -148,11 +150,22 @@ fun Television(
 @Composable
 internal fun televisionFixedHeight(): Dp {
   val frame = Theme.borders.bold + Theme.spacing.sm
-  return aerialHeight() + frame * 2 + Theme.spacing.sm + Theme.sizes.televisionChin + Theme.sizes.deckFoot
+  return Theme.sizes.televisionTop + frame * 2 + Theme.spacing.sm + Theme.sizes.televisionChin +
+    Theme.sizes.deckFoot + Theme.elevation.lg
+}
+
+/** How tall a television is at a width, when its height is not limited. */
+@Immutable
+internal class TelevisionHeight(
+  private val fixed: Dp,
+  private val sides: Dp,
+) {
+  fun at(width: Dp): Dp = fixed + (width - sides).coerceAtLeast(0.dp) / ScreenAspectRatio
 }
 
 @Composable
-private fun aerialHeight(): Dp = Theme.sizes.televisionAerial * cos(AerialLeanRadians)
+internal fun televisionHeight(): TelevisionHeight =
+  TelevisionHeight(fixed = televisionFixedHeight(), sides = (Theme.borders.bold + Theme.spacing.sm) * 2)
 
 /**
  * Narrows a television to the widest it can be in the height it is given: its screen is 4:3, the
@@ -268,45 +281,30 @@ private fun Modifier.screenCorners(
   }
 
 /**
- * What stands on the television. Every kind takes the height of the Rental's aerial, so the
- * television is the same height in every set.
+ * What stands on the television. The slot is there in every set, with or without something in it,
+ * so the television is the same height in every set.
  */
 @Composable
 private fun Top(
   skin: TelevisionSkin,
   lit: Boolean,
 ) {
-  val length = Theme.sizes.televisionAerial
+  val height = Theme.sizes.televisionTop
   val thickness = Theme.borders.bold
   val color = Theme.colors.content
   val lamp = if (lit) skin.lightOn ?: Theme.colors.primary else skin.lightOff
 
   Spacer(
     Modifier
-      .size(width = length * AerialWidth, height = aerialHeight())
+      .size(width = height * TopWidth, height = height)
       .drawBehind {
         val stroke = thickness.toPx()
         when (skin.top) {
           TelevisionTop.None -> {
             Unit
           }
-          TelevisionTop.Aerial -> {
-            val reach = length.toPx()
-            val gap = reach * AerialBaseGap / 2
-            val rise = Offset(reach * sin(AerialLeanRadians), -reach * cos(AerialLeanRadians))
-            listOf(-1f, 1f).forEach { side ->
-              val base = Offset(center.x + side * gap, size.height + stroke)
-              drawLine(
-                color = color,
-                start = base,
-                end = base + Offset(side * rise.x, rise.y - stroke),
-                strokeWidth = stroke,
-                cap = StrokeCap.Round,
-              )
-            }
-          }
           TelevisionTop.Handle -> {
-            val grip = Size(size.width * HandleWidth, size.height * HandleHeight)
+            val grip = Size(size.width * HandleWidth, size.height)
             drawRoundRect(
               color = color,
               topLeft = Offset(center.x - grip.width / 2, size.height - grip.height + stroke),
@@ -316,7 +314,7 @@ private fun Top(
             )
           }
           TelevisionTop.Tally -> {
-            val housing = Size(size.width * TallyWidth, size.height * TallyHeight)
+            val housing = Size(size.width * TallyWidth, size.height)
             val topLeft = Offset(center.x - housing.width / 2, size.height - housing.height + stroke)
             drawRoundRect(color, topLeft, housing, CornerRadius(stroke))
             drawCircle(lamp, housing.height * TallyLamp, Offset(center.x, topLeft.y + housing.height / 2))
@@ -326,12 +324,18 @@ private fun Top(
   )
 }
 
-/** What the television stands on, drawn under the body, which covers its upper half. */
+/**
+ * What the television stands on, drawn under the body, which covers its top [tuck]. It reaches
+ * [drop] below the body, past the body's shadow.
+ */
 private fun DrawScope.drawStand(
   stand: TelevisionStand,
-  height: Float,
+  tuck: Float,
+  drop: Float,
   width: Float,
 ) {
+  val top = size.height - tuck
+  val height = tuck + drop
   when (stand) {
     TelevisionStand.Joined, TelevisionStand.Screws -> {
       Unit
@@ -340,9 +344,9 @@ private fun DrawScope.drawStand(
       listOf(FootInset * size.width, (1f - FootInset) * size.width - width).forEach { left ->
         drawRoundRect(
           color = HardwareColors.slot,
-          topLeft = Offset(left, size.height - height),
-          size = Size(width, height * 2),
-          cornerRadius = CornerRadius(height / 2),
+          topLeft = Offset(left, top),
+          size = Size(width, height),
+          cornerRadius = CornerRadius(tuck / 2),
         )
       }
     }
@@ -350,17 +354,17 @@ private fun DrawScope.drawStand(
       listOf(FootInset * size.width, (1f - FootInset) * size.width - width * LegWidth).forEach { left ->
         drawRect(
           color = HardwareColors.woodDark,
-          topLeft = Offset(left, size.height - height),
-          size = Size(width * LegWidth, height * 2),
+          topLeft = Offset(left, top),
+          size = Size(width * LegWidth, height),
         )
       }
     }
     TelevisionStand.Hinge -> {
       drawRoundRect(
         color = HardwareColors.shellDetail,
-        topLeft = Offset(size.width * (1f - HingeWidth) / 2, size.height - height),
-        size = Size(size.width * HingeWidth, height * 2),
-        cornerRadius = CornerRadius(height),
+        topLeft = Offset(size.width * (1f - HingeWidth) / 2, top),
+        size = Size(size.width * HingeWidth, height),
+        cornerRadius = CornerRadius(tuck),
       )
     }
   }

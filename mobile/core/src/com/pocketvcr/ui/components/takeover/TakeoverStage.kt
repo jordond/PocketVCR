@@ -14,7 +14,7 @@ private val Timings = DeckTimings()
 /**
  * The steps of the tape insert takeover and of the eject that reverses it. Each
  * step lasts [length]; the host feeds the overlay a progress from 0 to 1 over that time. A new tape
- * is made before the player opens, so the insert starts at [Seating] for every tape.
+ * is made and on the shelf before the player opens, so the insert starts at [Seating] for every tape.
  */
 @Immutable
 internal enum class TakeoverStage(

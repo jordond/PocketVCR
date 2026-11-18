@@ -334,11 +334,77 @@ class TapingChoreographyTest {
   }
 
   @Test
+  fun stageTop_belowTheSleevesShare_movesTheSleeveUnderIt() {
+    val free = TapingGeometry.of(Container, Offset.Zero, Layout, Window, Cell, Landing)
+    val stageTop = free.centred.y + 40f
+
+    val pushed = TapingGeometry.of(Container, Offset.Zero, Layout, Window, Cell, Landing, stageTop = stageTop)
+
+    assertEquals(stageTop, pushed.centred.y, Tolerance)
+    assertEquals(stageTop, pushed.aside.y, Tolerance)
+  }
+
+  @Test
+  fun stageTop_aboveTheSleevesShare_leavesTheSleeveWhereItWas() {
+    val free = TapingGeometry.of(Container, Offset.Zero, Layout, Window, Cell, Landing)
+
+    val held = TapingGeometry.of(Container, Offset.Zero, Layout, Window, Cell, Landing, stageTop = free.centred.y - 40f)
+
+    assertEquals(free.centred, held.centred)
+  }
+
+  @Test
   fun missingWindow_isWorkedOutFromTheSleevesProportions() {
     val geometry = TapingGeometry.of(Container, Offset.Zero, Layout, window = null, cell = Cell, landing = Landing)
     assertEquals(Window.left, geometry.window.left, 0.5f)
     assertEquals(Window.top, geometry.window.top, 0.5f)
     assertEquals(Window.width, geometry.window.width, 0.5f)
     assertEquals(Window.height, geometry.window.height, 0.5f)
+  }
+
+  @Test
+  fun flight_startsInTheCellAndLandsInTheSleevesWindowFaded() {
+    val c = choreography()
+    val window = c.geometry.windowAt(c.geometry.centred, StageSleeveScale)
+
+    val start = c.flight(Cell, 0f)
+    val end = c.flight(Cell, 1f)
+
+    assertRectEquals(Cell, start.rect)
+    assertEquals(1f, start.alpha, Tolerance)
+    assertRectEquals(window, end.rect)
+    assertEquals(0f, end.alpha, Tolerance)
+  }
+
+  @Test
+  fun flight_travelsOnAnEaseOutAndFadesAsItFlies() {
+    val c = choreography()
+    val window = c.geometry.windowAt(c.geometry.centred, StageSleeveScale)
+    val halfway = Offset((Cell.left + window.left) / 2f, (Cell.top + window.top) / 2f)
+
+    val frame = c.flight(Cell, 0.5f)
+
+    // Ease out has gone more than half of the way by half of the time.
+    assertTrue(kotlin.math.abs(frame.rect.left - window.left) < kotlin.math.abs(halfway.x - window.left))
+    assertEquals(0.5f, frame.alpha, Tolerance)
+  }
+
+  @Test
+  fun flight_progressPastTheEnds_isTheStartOrTheEnd() {
+    val c = choreography()
+
+    assertEquals(c.flight(Cell, 0f), c.flight(Cell, -2f))
+    assertEquals(c.flight(Cell, 1f), c.flight(Cell, 5f))
+  }
+
+  @Test
+  fun flight_withReducedMotion_staysInTheWindowAndOnlyFades() {
+    val c = choreography(reduced = true)
+    val window = c.geometry.windowAt(c.geometry.centred, StageSleeveScale)
+
+    for (progress in Samples) assertRectEquals(window, c.flight(Cell, progress).rect)
+    assertEquals(1f, c.flight(Cell, 0f).alpha, Tolerance)
+    assertEquals(0.5f, c.flight(Cell, 0.5f).alpha, Tolerance)
+    assertEquals(0f, c.flight(Cell, 1f).alpha, Tolerance)
   }
 }

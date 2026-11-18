@@ -5,9 +5,17 @@ import io.github.vinceglb.filekit.context
 
 internal actual fun platformAppInfo(): AppInfo = AndroidAppInfo
 
+/** The release package, so a debug build with its own application ID still rates the app on Google Play. */
+private const val PlayPackage = "com.pocketvcr"
+
 internal object AndroidAppInfo : AppInfo {
   override val platform: AppPlatform = AppPlatform.Android
   override val isDebugBuild: Boolean get() = debugBuild
+  override val storeListing: StoreListing.Listed =
+    StoreListing.Listed(
+      app = Link("market://details?id=$PlayPackage"),
+      web = Link("https://play.google.com/store/apps/details?id=$PlayPackage"),
+    )
 
   override val version: AppVersion? by lazy {
     runCatching {

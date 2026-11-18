@@ -13,4 +13,11 @@ internal data class LabelMakerRoute(
 ) : NavKey
 
 @Serializable
-internal data object VideoGridRoute : NavKey
+internal data class VideoGridRoute(
+  val addTo: TapeId? = null,
+) : NavKey
+
+@Serializable
+internal data class TapeContentsRoute(
+  val tape: TapeId,
+) : NavKey

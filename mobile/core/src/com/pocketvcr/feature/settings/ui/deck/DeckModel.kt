@@ -15,11 +15,15 @@ import com.pocketvcr.core.domain.store.PackChoice
 import com.pocketvcr.core.domain.store.packChoices
 import com.pocketvcr.core.domain.store.selling
 import com.pocketvcr.core.platform.billing.DisplayPrice
+import com.pocketvcr.core.platform.sound.SoundEffects
+import com.pocketvcr.core.platform.sound.SoundSample
 import dev.stateholder.extensions.viewmodel.UiStateViewModel
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /** Chooses the deck every tape plays on (screens.md section 10i, D174). */
@@ -29,14 +33,18 @@ import kotlinx.coroutines.launch
 internal class DeckModel(
   private val settings: SettingsRepository,
   membership: MembershipRepository,
+  private val effects: SoundEffects,
 ) : UiStateViewModel<DeckModel.State, DeckModel.Event>(
     State(
       deck = settings.settings.value.deckStyle,
       sounds = settings.settings.value.soundSet,
       standing = membership.standing.value,
       selling = membership.selling,
+      canHear = effects.available,
     ),
   ) {
+  private var hearing: Job? = null
+
   init {
     settings.settings.mergeState { state, stored -> state.copy(deck = stored.deckStyle, sounds = stored.soundSet) }
     membership.standing.mergeState { state, standing -> state.copy(standing = standing) }
@@ -68,6 +76,42 @@ internal class DeckModel(
     viewModelScope.launch { settings.update { it.copy(soundSet = set) } }
   }
 
+  /**
+   * Plays a short run of [option]'s sounds, or stops it when it is the line playing. A set that is
+   * not owned is heard too, without being chosen, and "Match the deck" plays what the deck would.
+   * One plays at a time. The Deck sounds switch does not silence it, since it was asked for.
+   */
+  fun hear(option: SoundOption) {
+    val wasHearing = state.value.isHearing(option)
+    stopHearing()
+    if (wasHearing) return
+    val set =
+      option.set ?: settings.settings.value
+        .copy(soundSet = null)
+        .sounds(state.value.standing::owns)
+    updateState { it.copy(hearing = option) }
+    val job =
+      viewModelScope.launch(start = CoroutineStart.LAZY) {
+        effects.hear(set, HeardSamples)
+      }
+    job.invokeOnCompletion {
+      if (hearing === job) {
+        hearing = null
+        updateState { it.copy(hearing = null) }
+      }
+    }
+    hearing = job
+    job.start()
+  }
+
+  /** Stops what [hear] is playing, as when the screen is left. */
+  fun stopHearing() {
+    val job = hearing ?: return
+    hearing = null
+    job.cancel()
+    updateState { it.copy(hearing = null) }
+  }
+
   /** One line of the sounds list: a set, or "Match the deck" when [set] is null. */
   @Immutable
   internal data class SoundOption(
@@ -84,7 +128,13 @@ internal class DeckModel(
     val standing: Standing,
     val selling: Set<Pack> = emptySet(),
     val prices: StorePrices? = null,
+    /** False where nothing can sound, so no line offers to be heard. */
+    val canHear: Boolean = true,
+    /** The line being heard, or null when none is. */
+    val hearing: SoundOption? = null,
   ) {
+    fun isHearing(option: SoundOption): Boolean = hearing != null && hearing.set == option.set
+
     /** The decks to pick from. The one in use stays usable after a refund, until another is picked. */
     val decks: List<PackChoice<DeckStyle>> =
       packChoices(DeckStyle.entries, DeckStyle::pack, deck, standing, selling, prices)
@@ -97,6 +147,11 @@ internal class DeckModel(
 
     val soundOption: SoundOption?
       get() = soundOptions.firstOrNull { it.set == sounds }
+  }
+
+  private companion object {
+    /** The cassette going in, then the deck loading it and playing: about two to three seconds. */
+    val HeardSamples = listOf(SoundSample.TapeIn, SoundSample.Play)
   }
 
   internal sealed interface Event {

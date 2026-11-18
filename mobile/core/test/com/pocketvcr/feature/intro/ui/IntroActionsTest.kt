@@ -6,11 +6,14 @@ import com.pocketvcr.core.domain.settings.FakeSettingsRepository
 import com.pocketvcr.core.domain.store.Pack
 import com.pocketvcr.core.domain.store.PackKind
 import com.pocketvcr.core.domain.store.StoreItem
+import com.pocketvcr.core.domain.tape.PartId
 import com.pocketvcr.core.domain.tape.TapeId
+import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.ui.components.SleeveOrigin
 import com.pocketvcr.ui.navigation.AppNavigator
 import com.pocketvcr.ui.navigation.PlayerEntry
 import com.pocketvcr.ui.navigation.TapingSession
+import com.pocketvcr.ui.navigation.TrimOrigin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -24,6 +27,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 
 private class FakeAppNavigator : AppNavigator {
   var introLeft = 0
@@ -46,7 +50,30 @@ private class FakeAppNavigator : AppNavigator {
 
   override fun shelveNewTape(tape: TapeId) = Unit
 
-  override fun toVideoGrid() = Unit
+  override fun toVideoGrid(
+    addTo: TapeId?,
+    browsed: List<VideoRef>,
+  ) = Unit
+
+  override fun takeBrowsed(): List<VideoRef> = emptyList()
+
+  override fun toTapeContents(tape: TapeId) = Unit
+
+  override fun toTrim(
+    tape: TapeId,
+    part: PartId,
+    at: Duration?,
+    from: TrimOrigin,
+  ) = Unit
+
+  override fun leaveTrim() = Unit
+
+  override fun returnToPlayer(
+    tape: TapeId,
+    part: PartId,
+  ) = Unit
+
+  override fun leaveGrid() = Unit
 
   override fun toLabelMaker(tape: TapeId) = Unit
 
@@ -63,6 +90,8 @@ private class FakeAppNavigator : AppNavigator {
   override fun toAppIcon() = Unit
 
   override fun toDeck() = Unit
+
+  override fun toInternalSettings() = Unit
 
   override fun toStore() = Unit
 

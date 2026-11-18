@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="label_picture">Label picture</string>
+    <string name="label_use_first_picture">Use the first video's picture</string>
+    <string name="label_picture_old">The label still shows the video that used to be first.</string>
+</resources>

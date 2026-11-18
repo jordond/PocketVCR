@@ -2,6 +2,7 @@ package com.pocketvcr.ui.components.taping
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.lerp
 import com.pocketvcr.ui.components.takeover.CassetteFrame
 import com.pocketvcr.ui.components.takeover.CassettePose
@@ -219,6 +220,21 @@ internal class TapingChoreography(
       val seed = centeredRect(printed.center, printed.width * ArrivalScale, printed.height * ArrivalScale)
       PictureFrame(lerp(seed, window, flown), segment(t, 0f, PictureLiftEnd))
     }
+  }
+
+  /**
+   * A later video's picture flying from its [from] cell, in the overlay's pixels, to the sleeve's
+   * window as it rests while tapes are rolled. It fades as it flies, and with reduced motion it
+   * only fades in the window.
+   */
+  fun flight(
+    from: Rect,
+    progress: Float,
+  ): PictureFrame {
+    val window = geometry.windowAt(geometry.centred, StageSleeveScale)
+    val landed = progress.coerceIn(0f, 1f)
+    if (reducedMotion) return PictureFrame(window, 1f - landed)
+    return PictureFrame(lerp(from, window, Motion.EaseOut.transform(landed)), 1f - landed)
   }
 
   /** How far the picture has lifted off the grid, from 0 to 1, which is how much of its shadow shows. */

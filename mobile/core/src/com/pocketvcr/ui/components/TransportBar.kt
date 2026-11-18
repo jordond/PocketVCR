@@ -6,6 +6,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -69,6 +70,7 @@ enum class TransportButton {
  * mark blinks while the deck is paused. [pending] is a button the deck has not accepted yet, which
  * stays down without moving. [playing] turns the play button into pause.
  *
+ * [trailing] is whatever follows the three buttons in the pill, set apart from them.
  * [onCommand] reports a tap. [onHold] reports the start and the end of a long press on a
  * [TransportButton.holdable] button, and a press that became a hold does not also report a tap.
  */
@@ -81,6 +83,7 @@ fun TransportBar(
   playing: Boolean = false,
   enabled: Boolean = true,
   onHold: (button: TransportButton, held: Boolean) -> Unit = { _, _ -> },
+  trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
   val shape = Theme.shapes.pill
   val night = Ground.Night.colors
@@ -113,6 +116,7 @@ fun TransportBar(
             onHold = onHold,
           )
         }
+        trailing?.invoke(this)
       }
     }
   }

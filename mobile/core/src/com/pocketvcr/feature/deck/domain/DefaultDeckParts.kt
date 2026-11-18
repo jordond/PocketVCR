@@ -3,8 +3,10 @@ package com.pocketvcr.feature.deck.domain
 import com.pocketvcr.core.domain.deck.DeckState
 import com.pocketvcr.core.domain.deck.Direction
 import com.pocketvcr.core.domain.deck.Settle
+import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.look.VhsLook
-import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.domain.tape.PartToPlay
+import com.pocketvcr.core.domain.tape.TapePart
 import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.core.platform.media.TapePlayerEvent
 import kotlinx.coroutines.CompletableDeferred
@@ -40,18 +42,28 @@ internal sealed interface Command {
     get() = false
 
   class Insert(
-    val video: VideoRef,
+    val parts: List<PartToPlay>,
+    val frame: PictureRatio,
     val look: VhsLook,
+    val startAt: Int,
     val done: CompletableDeferred<MediaError?>,
   ) : Command {
     override val isButton = false
   }
+
+  /** An index wind: to the next mark or back by a key, or to the mark of a video by a list. */
+  class Index(
+    val request: IndexRequest,
+  ) : Command
 
   data object Play : Command
 
   data object Pause : Command
 
   data object Stop : Command
+
+  /** It wins over a button pressed before it, as a button does, so a play that was pressed is not carried out unseen. */
+  data object StandBy : Command
 
   class Shuttle(
     val direction: Direction,
@@ -76,6 +88,16 @@ internal sealed interface Command {
   }
 }
 
+internal sealed interface IndexRequest {
+  data object Forward : IndexRequest
+
+  data object Back : IndexRequest
+
+  class To(
+    val part: Int,
+  ) : IndexRequest
+}
+
 /**
  * Full-speed winding as a position over time: the tape speeds up, runs and slows down before it
  * stops.
@@ -85,6 +107,8 @@ internal class Wind(
   val to: Duration,
   private val travel: Duration,
   private val started: ComparableTimeMark,
+  /** The video, counting from 0, whose mark an index wind winds to, or null for a wind to an end of the tape. */
+  val index: Int? = null,
 ) {
   val finished: Boolean
     get() = started.elapsedNow() >= travel

@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.compose.LifecycleStartEffect
 import com.pocketvcr.core.platform.launch.LaunchSwitches
 import com.pocketvcr.di.appGraph
 import com.pocketvcr.feature.library.navigation.ShelfRoute
@@ -42,11 +43,18 @@ fun App(
   val reducedMotion by graph.reducedMotion.enabled.collectAsState()
   val settings by graph.settings.settings.collectAsState()
   LaunchedEffect(graph) {
+    // Reading it builds it, which starts it watching the shelf for parts that are not ready.
+    graph.prepareParts
     graph.soundEffects.prepare()
     // The deck's sounds follow the set that is chosen and what is owned.
     combine(graph.settings.settings, graph.membership.standing) { stored, standing -> stored.sounds(standing::owns) }
       .distinctUntilChanged()
       .collect { graph.soundEffects.use(it) }
+  }
+
+  LifecycleStartEffect(graph) {
+    graph.appShown.shown()
+    onStopOrDispose { graph.appShown.hidden() }
   }
 
   CompositionLocalProvider(

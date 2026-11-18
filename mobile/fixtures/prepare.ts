@@ -4,6 +4,7 @@
 //
 // The fixture stores each video as VideoRef.Kept, which is what iOS plays. Android has nothing that
 // opens a Kept video, so there each one becomes a VideoRef.File at the place kit copies the clip to.
+// The video is on the tape's part, not on the tape.
 import { Database } from 'bun:sqlite'
 import { existsSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -30,8 +31,8 @@ if (process.env.KIT_PLATFORM !== 'android' || !existsSync(path)) process.exit(0)
 
 const db = new Database(path)
 try {
-  const rows = db.query('SELECT id, video FROM tape').all() as { id: string; video: string }[]
-  const update = db.prepare('UPDATE tape SET video = ? WHERE id = ?')
+  const rows = db.query('SELECT id, video FROM tape_part').all() as { id: string; video: string }[]
+  const update = db.prepare('UPDATE tape_part SET video = ? WHERE id = ?')
   db.transaction(() => {
     for (const row of rows) {
       const video = JSON.parse(row.video) as { type: string; name?: string }

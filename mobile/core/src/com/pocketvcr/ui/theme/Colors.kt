@@ -22,6 +22,11 @@ data class Colors(
   val onDanger: Color,
   val focusRing: Color,
   val scrim: Color,
+  /** The band at the foot of a screen that holds its main action: a bold colour that stands apart from the ground. */
+  val footStrip: Color,
+  val onFootStrip: Color,
+  /** The offset copy of a title behind it, in a colour that stands apart from the ground and the title. */
+  val titleEcho: Color,
 ) {
   fun contentFor(fill: Color): Color =
     when (fill) {
@@ -52,6 +57,9 @@ internal val PaperColors =
     onDanger = Palette.white,
     focusRing = Palette.magenta,
     scrim = Palette.scrim,
+    footStrip = Palette.yellow,
+    onFootStrip = Palette.ink,
+    titleEcho = Palette.magenta,
   )
 
 internal val NightColors =
@@ -73,9 +81,13 @@ internal val NightColors =
     onDanger = Palette.ink,
     focusRing = Palette.yellow,
     scrim = Palette.scrim,
+    footStrip = Palette.yellow,
+    onFootStrip = Palette.ink,
+    titleEcho = Palette.magenta,
   )
 
-internal val TakeoverColors = PaperColors.copy(ground = Palette.yellow)
+internal val TakeoverColors =
+  PaperColors.copy(ground = Palette.yellow, footStrip = Palette.tealLight, titleEcho = Palette.white)
 
 internal val ScreenColors = NightColors.copy(ground = Palette.black)
 
@@ -85,11 +97,17 @@ internal val DeckTakeoverColors =
     contentMuted = Palette.paper,
     surface = Palette.ink,
     secondary = Palette.yellow,
+    titleEcho = Palette.ink,
   )
 
 internal val FormatTakeoverColors = NightColors.copy(ground = Palette.inkSoft, surface = Palette.ink)
 
-internal val SleeveTakeoverColors = PaperColors.copy(ground = Palette.tealLight, contentMuted = Palette.ink)
+internal val SleeveTakeoverColors =
+  PaperColors.copy(
+    ground = Palette.tealLight,
+    contentMuted = Palette.ink,
+    titleEcho = Palette.white,
+  )
 
 internal val SoundTakeoverColors =
   NightColors.copy(
@@ -100,4 +118,36 @@ internal val SoundTakeoverColors =
     primary = Palette.yellow,
     onPrimary = Palette.ink,
     primaryText = Palette.yellow,
+    footStrip = Palette.ink,
+    onFootStrip = Palette.white,
+    titleEcho = Palette.ink,
+  )
+
+/**
+ * The muted colour of paper does not read on a colour ground, so a card on it provides the paper
+ * colours again. Nor does the magenta focus ring, which is ink here and magenta again in a card.
+ */
+internal val CounterColors =
+  PaperColors.copy(
+    ground = Palette.magentaLight,
+    contentMuted = Palette.ink,
+    focusRing = Palette.ink,
+    titleEcho = Palette.white,
+  )
+
+internal val AisleColors =
+  PaperColors.copy(
+    ground = Palette.tealLight,
+    contentMuted = Palette.ink,
+    focusRing = Palette.ink,
+    titleEcho = Palette.white,
+  )
+
+internal val TillColors =
+  PaperColors.copy(
+    ground = Palette.yellow,
+    contentMuted = Palette.ink,
+    focusRing = Palette.ink,
+    footStrip = Palette.tealLight,
+    titleEcho = Palette.white,
   )

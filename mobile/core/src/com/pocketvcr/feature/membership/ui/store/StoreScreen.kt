@@ -8,9 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -63,6 +61,7 @@ import com.pocketvcr.resources.store_tagline_offline
 import com.pocketvcr.resources.store_title
 import com.pocketvcr.resources.store_try_again
 import com.pocketvcr.ui.components.CategoryTile
+import com.pocketvcr.ui.components.ColourBar
 import com.pocketvcr.ui.components.MembershipCard
 import com.pocketvcr.ui.components.PackArt
 import com.pocketvcr.ui.components.PriceTag
@@ -77,11 +76,13 @@ import com.pocketvcr.ui.kit.ButtonSize
 import com.pocketvcr.ui.kit.ButtonVariant
 import com.pocketvcr.ui.kit.Ground
 import com.pocketvcr.ui.kit.IconButton
+import com.pocketvcr.ui.kit.ScreenTitle
 import com.pocketvcr.ui.kit.Surface
 import com.pocketvcr.ui.kit.Tag
 import com.pocketvcr.ui.kit.Text
 import com.pocketvcr.ui.kit.pressIntoShadow
 import com.pocketvcr.ui.kit.rememberPressProgress
+import com.pocketvcr.ui.kit.scrollUnderBars
 import com.pocketvcr.ui.kit.snackbar.SnackbarHostState
 import com.pocketvcr.ui.kit.snackbar.SnackbarMessage
 import com.pocketvcr.ui.kit.snackbar.SnackbarProvider
@@ -149,13 +150,12 @@ internal fun StoreScreen(
   modifier: Modifier = Modifier,
 ) {
   val offline = prices == Prices.Unavailable
-  Ground(Ground.Paper, modifier = modifier.fillMaxSize()) {
+  Ground(Ground.Till, modifier = modifier.fillMaxSize()) {
     Column(
       modifier =
         Modifier
           .fillMaxSize()
-          .safeDrawingPadding()
-          .verticalScroll(rememberScrollState())
+          .scrollUnderBars(rememberScrollState())
           .padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.md),
       verticalArrangement = Arrangement.spacedBy(Theme.spacing.md),
     ) {
@@ -168,14 +168,17 @@ internal fun StoreScreen(
           icon = Icons.Back,
           contentDescription = stringResource(Res.string.action_back),
           onClick = dispatcher.rememberRelay(StoreAction.Back),
+          elevation = Theme.elevation.sm,
         )
-        if (standing.isMember) Tag(Res.string.store_member, tiltDegrees = MemberTagTilt)
+        // The highlight is the colour of this ground, so the tag takes the surface.
+        if (standing.isMember) {
+          Tag(Res.string.store_member, color = Theme.colors.surface, tiltDegrees = MemberTagTilt)
+        }
       }
       Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs)) {
-        Text(Res.string.store_title, style = Theme.typography.screenTitle)
+        ScreenTitle(Res.string.store_title)
         Text(
           if (offline) Res.string.store_tagline_offline else Res.string.store_tagline,
-          color = Theme.colors.contentMuted,
           style = Theme.typography.body,
         )
         if (offline) {
@@ -184,8 +187,10 @@ internal fun StoreScreen(
             onClick = dispatcher.rememberRelay(StoreAction.RetryPrices),
             variant = ButtonVariant.Outline,
             size = ButtonSize.Small,
+            elevation = Theme.elevation.sm,
           )
         }
+        ColourBar(Modifier.padding(top = Theme.spacing.xxs))
       }
       // The shadows of the rows below hang past their right edge, so the column leaves them room.
       Column(
@@ -236,6 +241,7 @@ internal fun StoreScreen(
         variant = ButtonVariant.Outline,
         size = ButtonSize.Small,
         loading = restore.restoring,
+        elevation = Theme.elevation.sm,
       )
     }
   }

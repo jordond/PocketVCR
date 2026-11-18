@@ -6,10 +6,34 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.ImageBitmap
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.ui.components.SleeveOrigin
 import com.pocketvcr.ui.components.SleevePrint
+import com.pocketvcr.ui.components.taping.FlightCell
+import com.pocketvcr.ui.components.taping.TapingCount
 import com.pocketvcr.ui.components.taping.TapingStage
+
+/** What the user can do while several videos are made ready: stop and put the tape back, or leave it running. */
+@Stable
+class SeveralActions(
+  val cancel: () -> Unit,
+  val keepBrowsing: () -> Unit,
+)
+
+/**
+ * The taping of several videos onto one tape, which holds at [TapingStage.Rolling] until they are
+ * all ready. [cells] are the grid cells the pictures leave, in order, [onto] is the name of the
+ * tape they are added to, or null when they make a new one, and [videos] is how many there are.
+ */
+@Immutable
+data class SeveralRun(
+  val count: TapingCount,
+  val videos: Int,
+  val onto: String?,
+  val cells: List<FlightCell?>,
+  val actions: SeveralActions,
+)
 
 /**
  * One video on its way to the shelf: the [stage] it is at, what its sleeve says ([print]),
@@ -29,14 +53,15 @@ data class TapingRun(
   val unplaced: Boolean = false,
   /** The video could not be read, so the run plays backwards and is dropped. */
   val rewinding: Boolean = false,
-  /** The tape lies on the shelf, and the shelf plays it. Nothing is drawn any more. */
-  val finished: Boolean = false,
+  /** Set while several videos are made ready, and cleared when the tape has been made. */
+  val several: SeveralRun? = null,
 )
 
 /**
  * The taping that is drawn above every screen. The grid or the shelf begins a run, the host
- * tells it when each stage has run its length, and the shelf plays the tape when it has finished.
- * It is lost with the process: a restored app shows the shelf with the tape on it.
+ * tells it when each stage has run its length, and the run ends with the tape lying on the shelf,
+ * which does not play it. It is lost with the process: a restored app shows the shelf with
+ * the tape on it.
  */
 @Stable
 class TapingSession {
@@ -49,7 +74,7 @@ class TapingSession {
 
   /** A run is on the screen, where it takes every tap and the back gesture. */
   val showing: Boolean
-    get() = run?.finished == false
+    get() = run != null
 
   fun begin(
     print: SleevePrint,
@@ -60,14 +85,43 @@ class TapingSession {
     run = TapingRun(TapingStage.Printing, print, cell, tape)
   }
 
+  /** Begins the taping of several videos, which holds until [taped] says they are all on the tape. */
+  fun beginMany(
+    print: SleevePrint,
+    cell: Rect?,
+    several: SeveralRun,
+  ) {
+    requested = null
+    run = TapingRun(TapingStage.Printing, print, cell, several = several)
+  }
+
+  /** The videos are being made ready: [count] is how far they have got. */
+  fun progress(count: TapingCount) {
+    val current = run?.takeIf { it.several != null } ?: return
+    run = current.copy(several = current.several?.copy(count = count))
+  }
+
+  /**
+   * The sleeve's [picture] was read after the taping of several began, as it is when the first
+   * video's cell was not on the screen to give it. A picture the sleeve has already is kept.
+   */
+  fun picture(picture: ImageBitmap) {
+    val current = run?.takeIf { it.several != null && it.print.picture == null } ?: return
+    run = current.copy(print = current.print.copy(picture = picture))
+  }
+
+  /** The user left the work running. The tape is on the shelf, and the card goes. */
+  fun release() {
+    run = null
+  }
+
   /** The run's video is now [tape]. With no run, the shelf is asked to tape it. */
   fun taped(tape: TapeId) {
     val current = run
-    if (current == null || current.finished) {
-      run = null
+    if (current == null) {
       requested = tape
     } else {
-      run = current.copy(tape = tape).settled()
+      run = current.copy(tape = tape, several = null).settled()
     }
   }
 
@@ -81,7 +135,7 @@ class TapingSession {
     tape: TapeId,
     origin: SleeveOrigin,
   ) {
-    val current = run?.takeIf { it.tape == tape && !it.finished } ?: return
+    val current = run?.takeIf { it.tape == tape } ?: return
     val print = origin.print.copy(picture = current.print.picture ?: origin.print.picture)
     val landed = current.copy(landing = origin, print = print).settled()
     if (landed != current) run = landed
@@ -94,19 +148,18 @@ class TapingSession {
 
   /** [stage] has run its length. The run moves on unless it waits for the tape or for its place on the shelf. */
   fun stageEnded(stage: TapingStage) {
-    val current = run?.takeIf { it.stage == stage && !it.rewinding && !it.finished } ?: return
+    val current = run?.takeIf { it.stage == stage && !it.rewinding } ?: return
     run = current.copy(ended = true).settled()
   }
 
   /** Jumps to the tape lying on the shelf, which only a tape that has been made can do. */
   fun skip() {
-    val current = run?.takeIf { it.stage.skippable && !it.finished } ?: return
-    run = current.copy(stage = TapingStage.Landed, finished = true)
+    if (run?.stage?.skippable == true) run = null
   }
 
   /** The video could not be read. The run plays backwards from where it is, and the host then clears it. */
   fun rewind() {
-    val current = run?.takeIf { it.tape == null && !it.finished } ?: return
+    val current = run?.takeIf { it.tape == null } ?: return
     run = current.copy(rewinding = true)
   }
 
@@ -114,13 +167,14 @@ class TapingSession {
     run = null
   }
 
-  private fun TapingRun.settled(): TapingRun {
-    if (!ended || rewinding || finished) return this
+  /** The run as its stage allows it to go on, or null once the tape lies on the shelf and nothing is drawn any more. */
+  private fun TapingRun.settled(): TapingRun? {
+    if (!ended || rewinding) return this
     val next = stage.following
     return when {
       stage == TapingStage.Rolling && tape == null -> this
       stage == TapingStage.Sleeving && landing == null && !unplaced -> this
-      next == null -> copy(finished = true)
+      next == null -> null
       else -> copy(stage = next, ended = false)
     }
   }

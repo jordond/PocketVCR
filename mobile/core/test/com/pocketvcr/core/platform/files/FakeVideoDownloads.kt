@@ -22,7 +22,13 @@ class FakeVideoDownloads : VideoDownloads {
   var running = 0
     private set
 
-  override suspend fun pending(video: VideoRef): PendingVideo? = pending[video]
+  /** The videos that were asked about, in order, one for each asking. */
+  val asked = mutableListOf<VideoRef>()
+
+  override suspend fun pending(video: VideoRef): PendingVideo? {
+    asked += video
+    return pending[video]
+  }
 
   override fun download(video: VideoRef): Flow<DownloadProgress> =
     flow {

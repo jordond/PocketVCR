@@ -12,29 +12,34 @@ import kotlinx.coroutines.flow.update
 
 internal class ExportNotice(
   val name: String,
+  val job: BackgroundJob,
   val fraction: Float,
-  val cancel: () -> Unit,
+  val cancel: (StoppedBy) -> Unit,
+  val step: CoverStep? = null,
+  /** One for each request for a worker: a retarget keeps it, so a worker knows whether the notice is still its own. */
+  val token: Any = Any(),
 ) {
   val percent: Int get() = (fraction * 100).toInt().coerceIn(0, 100)
 
-  fun at(fraction: Float) = ExportNotice(name, fraction, cancel)
+  fun at(fraction: Float) = ExportNotice(name, job, fraction, cancel, step, token)
 }
 
 private const val WorkName = "export-background"
 
-internal actual fun platformExportBackground(): ExportBackground = AndroidExportBackground
+internal actual fun platformExportBackground(): RawExportBackground = AndroidExportBackground
 
 /** Holds the export that is running for [ExportWorker], which keeps the process in the foreground. */
-internal object AndroidExportBackground : ExportBackground {
+internal object AndroidExportBackground : RawExportBackground {
   private val running = MutableStateFlow<ExportNotice?>(null)
 
   val notice: StateFlow<ExportNotice?> get() = running
 
   override fun begin(
     name: String,
-    cancel: () -> Unit,
+    job: BackgroundJob,
+    cancel: (StoppedBy) -> Unit,
   ) {
-    running.value = ExportNotice(name, fraction = 0f, cancel = cancel)
+    running.value = ExportNotice(name, job, fraction = 0f, cancel = cancel)
     try {
       val request =
         OneTimeWorkRequestBuilder<ExportWorker>()
@@ -43,6 +48,24 @@ internal object AndroidExportBackground : ExportBackground {
       WorkManager.getInstance(FileKit.context).enqueueUniqueWork(WorkName, ExistingWorkPolicy.REPLACE, request)
     } catch (_: Exception) {
       // The export runs without the foreground service. It then lives only while the process does.
+    }
+  }
+
+  override fun retarget(
+    name: String,
+    job: BackgroundJob,
+    cancel: (StoppedBy) -> Unit,
+    fraction: Float,
+    step: CoverStep?,
+  ) {
+    var attached = false
+    running.update { current ->
+      attached = current != null
+      current?.let { ExportNotice(name, job, fraction, cancel, step, it.token) }
+    }
+    if (!attached) {
+      begin(name, job, cancel)
+      running.update { n -> n?.let { ExportNotice(it.name, it.job, fraction, it.cancel, step, it.token) } }
     }
   }
 

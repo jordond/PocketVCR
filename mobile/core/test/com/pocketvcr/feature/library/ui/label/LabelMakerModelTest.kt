@@ -6,12 +6,18 @@ import com.pocketvcr.core.domain.store.Ownership
 import com.pocketvcr.core.domain.store.Pack
 import com.pocketvcr.core.domain.store.StoreItem
 import com.pocketvcr.core.domain.tape.FakeTapeRepository
+import com.pocketvcr.core.domain.tape.LabelSource
 import com.pocketvcr.core.domain.tape.LabelSticker
+import com.pocketvcr.core.domain.tape.PartId
 import com.pocketvcr.core.domain.tape.Sleeve
 import com.pocketvcr.core.domain.tape.SleeveStyle
 import com.pocketvcr.core.domain.tape.Tape
 import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.domain.tape.addVideo
 import com.pocketvcr.core.platform.billing.DisplayPrice
+import com.pocketvcr.core.platform.files.FakeVideoAccess
+import com.pocketvcr.core.platform.media.BlankImageBitmap
+import com.pocketvcr.core.platform.media.FakeTapeLabels
 import com.pocketvcr.feature.library.ui.label.LabelMakerModel.Event
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -29,6 +35,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -46,13 +53,16 @@ class LabelMakerModelTest {
   private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
 
   private suspend fun tape(name: String? = null): Tape {
-    val tape = repository.add(VideoRef.Kept("kept-${repository.current.size}"), 7.minutes)
+    val tape = repository.addVideo(VideoRef.Kept("kept-${repository.current.size}"), 7.minutes)
     if (name != null) repository.rename(tape.id, name)
     return repository.current.first { it.id == tape.id }
   }
 
+  private val labels = FakeTapeLabels()
+  private val access = FakeVideoAccess()
+
   private fun TestScope.model(tape: Tape): LabelMakerModel =
-    LabelMakerModel(repository, membership).also {
+    LabelMakerModel(repository, membership, labels, access).also {
       it.open(tape.id)
       runCurrent()
     }
@@ -382,5 +392,101 @@ class LabelMakerModelTest {
       model.toggleSticker(LabelSticker.Boom)
 
       assertEquals(emptyList(), model.state.value.stickers)
+    }
+
+  private suspend fun outdatedTape(): Tape {
+    val tape = tape()
+    repository.setLabelSource(tape.id, LabelSource(PartId("older"), Duration.ZERO))
+    return tape
+  }
+
+  @Test
+  fun open_pictureOfAnotherFirstVideo_showsTheRowWithTheCurrentPicture() =
+    test {
+      val picture = BlankImageBitmap()
+      labels.picture = picture
+
+      val model = model(outdatedTape())
+
+      assertTrue(model.state.value.pictureRow)
+      assertTrue(model.state.value.pictureOutdated)
+      assertEquals(picture, model.state.value.picture)
+    }
+
+  @Test
+  fun open_pictureOfTheFirstVideo_hidesTheRow() =
+    test {
+      val tape = tape()
+      repository.setLabelSource(tape.id, LabelSource(tape.parts.first().id, Duration.ZERO))
+
+      val model = model(tape)
+
+      assertFalse(model.state.value.pictureRow)
+    }
+
+  @Test
+  fun open_firstVideoIsMissing_hidesTheRow() =
+    test {
+      val tape = outdatedTape()
+      access.gone = setOf(tape.parts.first().video)
+
+      val model = model(tape)
+
+      assertFalse(model.state.value.pictureRow)
+    }
+
+  @Test
+  fun useFirstPicture_outdatedPicture_showsTheNewOneAndKeepsTheRow() =
+    test {
+      val tape = outdatedTape()
+      val model = model(tape)
+      val made = BlankImageBitmap()
+      labels.picture = made
+
+      model.useFirstPicture()
+      runCurrent()
+
+      assertEquals(listOf(tape.id), labels.updated)
+      assertEquals(made, model.state.value.picture)
+      assertFalse(model.state.value.pictureOutdated)
+      assertTrue(model.state.value.pictureRow)
+      assertFalse(model.state.value.remaking)
+    }
+
+  @Test
+  fun useFirstPicture_pictureCannotBeMade_saysSoAndKeepsTheOffer() =
+    test {
+      val model = model(outdatedTape())
+      val events = eventsOf(model)
+
+      model.useFirstPicture()
+      runCurrent()
+
+      assertEquals(listOf<Event>(Event.Failed), events)
+      assertTrue(model.state.value.pictureOutdated)
+    }
+
+  @Test
+  fun useFirstPicture_tappedTwiceAtOnce_asksOnce() =
+    test {
+      val model = model(outdatedTape())
+      labels.picture = BlankImageBitmap()
+
+      model.useFirstPicture()
+      model.useFirstPicture()
+      runCurrent()
+
+      assertEquals(1, labels.updated.size)
+    }
+
+  @Test
+  fun useFirstPicture_pictureIsCurrent_asksForNothing() =
+    test {
+      val model = model(tape())
+
+      model.useFirstPicture()
+      runCurrent()
+
+      assertEquals(emptyList(), labels.updated)
     }
 }

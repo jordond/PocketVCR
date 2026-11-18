@@ -29,7 +29,7 @@ jobs:
         working-directory: site
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: jordond/kit/.github/actions/setup@2654c0a2f52ebc70fe2925e8b3a3a172303bff22 # v0.10.0
+      - uses: jordond/kit/.github/actions/setup@c59b602f5ea4ac65b0cb30d1d8805c82e8f2bf5a # v0.11.1
         with:
           mise: true
       - run: bun install --frozen-lockfile

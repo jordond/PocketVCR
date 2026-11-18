@@ -33,6 +33,8 @@ import com.pocketvcr.core.domain.look.TapeFormat
 import com.pocketvcr.core.domain.look.TapeSpeed
 import com.pocketvcr.core.domain.look.VhsLook
 import com.pocketvcr.feature.deck.ui.PlayerAction
+import com.pocketvcr.feature.deck.ui.RemoteIndex
+import com.pocketvcr.feature.deck.ui.indexWord
 import com.pocketvcr.feature.deck.ui.osd
 import com.pocketvcr.feature.deck.ui.searchRateLabel
 import com.pocketvcr.feature.deck.ui.trackingGraph
@@ -124,6 +126,8 @@ internal data class Osd(
   /** The tape speed shows alone in the corner for a moment. */
   val speedShown: Boolean,
   val searchRate: Float?,
+  /** The video an index wind winds to, counting from 0, or null outside one. It takes the transport word's place. */
+  val indexing: Int? = null,
   val tracking: Float,
   /** Tracking is being changed, so the display shows where it is. */
   val trackingShown: Boolean,
@@ -170,9 +174,10 @@ internal class Arrival(
 internal fun rememberRemoteControls(
   look: VhsLook,
   enabled: Boolean,
+  index: RemoteIndex,
   dispatcher: Dispatcher<PlayerAction>,
 ): RemoteControls =
-  remember(look.tracking, look.wear, look.tapeSpeed, enabled, dispatcher) {
+  remember(look.tracking, look.wear, look.tapeSpeed, enabled, index, dispatcher) {
     RemoteControls(
       tracking = look.tracking,
       wear = look.wear,
@@ -181,6 +186,10 @@ internal fun rememberRemoteControls(
       onWear = { dispatcher(PlayerAction.SetWear(it)) },
       onTapeSpeed = { dispatcher(PlayerAction.SetTapeSpeed(it)) },
       onReset = { dispatcher(PlayerAction.ResetLook) },
+      onIndexBack = { dispatcher(PlayerAction.Index(forward = false)) },
+      onIndexForward = { dispatcher(PlayerAction.Index(forward = true)) },
+      indexNumber = index.number,
+      indexLive = index.live,
       enabled = enabled,
     )
   }
@@ -293,9 +302,11 @@ internal fun BoxScope.TubeOsd(
     }
     osd.visible && mode != null -> {
       val rate = osd.searchRate?.takeIf { tube.transport.searching }?.let(::searchRateLabel)
+      val index = indexWord(tube.transport, osd.indexing)
+      val word = index ?: rate
       OsdOverlay(
         modifier = Modifier.matchParentSize(),
-        topLeft = if (rate != null) stringResource(rate.first, rate.second) else stringResource(mode),
+        topLeft = if (word != null) stringResource(word.first, word.second) else stringResource(mode),
         belowTopLeft = osd.format.osd?.let { stringResource(it) },
         topRight = stringResource(osd.tapeSpeed.osd),
         bottomLeft = osd.readout,
@@ -326,7 +337,7 @@ private fun previewTube(
     Tube(
       transport = transport,
       on = transport != Transport.Empty || failed,
-      loaded = transport != Transport.Empty && transport != Transport.Loading,
+      loaded = transport.loaded,
       failed = failed,
       frameShown = true,
       settle = settle,

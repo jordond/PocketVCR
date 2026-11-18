@@ -1,6 +1,7 @@
 package com.pocketvcr.feature.deck.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
@@ -8,7 +9,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,42 +32,41 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.tooling.preview.PreviewParameter
-import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.min
 import com.pocketvcr.core.domain.deck.DeckButton
 import com.pocketvcr.core.domain.deck.Transport
-import com.pocketvcr.core.domain.look.TapeFormat
-import com.pocketvcr.core.domain.look.TapeSpeed
-import com.pocketvcr.core.domain.look.VhsLook
 import com.pocketvcr.core.domain.tape.Sleeve
 import com.pocketvcr.feature.deck.ui.PlayerAction
+import com.pocketvcr.feature.deck.ui.PlayerListTab
 import com.pocketvcr.feature.deck.ui.activeButton
 import com.pocketvcr.feature.deck.ui.transportButton
 import com.pocketvcr.resources.Res
@@ -76,8 +75,11 @@ import com.pocketvcr.resources.action_fullscreen
 import com.pocketvcr.resources.action_picture_controls
 import com.pocketvcr.resources.action_remote
 import com.pocketvcr.resources.player_export
+import com.pocketvcr.resources.player_list_description
+import com.pocketvcr.resources.player_list_tab
 import com.pocketvcr.ui.components.Deck
 import com.pocketvcr.ui.components.DeckKeys
+import com.pocketvcr.ui.components.DeckList
 import com.pocketvcr.ui.components.DeckTape
 import com.pocketvcr.ui.components.Remote
 import com.pocketvcr.ui.components.RemoteControls
@@ -91,10 +93,9 @@ import com.pocketvcr.ui.kit.IconButton
 import com.pocketvcr.ui.kit.PanelAnchor
 import com.pocketvcr.ui.kit.Tag
 import com.pocketvcr.ui.kit.panelAnchor
-import com.pocketvcr.ui.kit.rememberPanelAnchor
+import com.pocketvcr.ui.kit.safePadding
+import com.pocketvcr.ui.kit.scrollUnderBars
 import com.pocketvcr.ui.locals.LocalReducedMotion
-import com.pocketvcr.ui.locals.WindowClass
-import com.pocketvcr.ui.locals.WindowPosture
 import com.pocketvcr.ui.theme.Ground
 import com.pocketvcr.ui.theme.Motion
 import com.pocketvcr.ui.theme.Theme
@@ -103,7 +104,6 @@ import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberRelay
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.minutes
 
 /** What the deck and the controls around it show. */
 @Immutable
@@ -121,6 +121,8 @@ internal data class Panel(
   val mechanism: DeckMechanism,
   val played: () -> Float,
   val runtime: Duration,
+  /** Which video plays, out of the tape's, or null on a tape of one, which has no list to open. */
+  val listTab: PlayerListTab? = null,
   /** Where the deck is on the screen, for the takeover to start from and end at. */
   val onDeckBounds: (Rect) -> Unit,
 )
@@ -219,10 +221,14 @@ private fun PlayerDeck(
     elevation = Theme.elevation.md,
     status = panel.deckStatus,
     keys = rememberDeckKeys(panel, dispatcher),
+    list = rememberDeckList(panel.listTab, dispatcher),
   )
 }
 
-/** The television over the deck, with export and the two control buttons under them. A short screen scrolls. */
+/**
+ * The television over the deck, with export and the two control buttons under them, spread
+ * over the window's height ([PortraitStack]). A short screen scrolls.
+ */
 @Composable
 internal fun PortraitPlayer(
   panel: Panel,
@@ -232,42 +238,43 @@ internal fun PortraitPlayer(
   controls: PanelAnchor,
   dispatcher: Dispatcher<PlayerAction>,
 ) {
+  val transition = updateTransition(remote.open, label = "Remote")
   Ground(Ground.Night, modifier = Modifier.fillMaxSize()) {
-    Column(
-      modifier =
-        Modifier
-          .fillMaxSize()
-          .verticalScroll(rememberScrollState())
-          .safeDrawingPadding()
-          .padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.md),
-      verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
-      horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-      PlayerHeader(
-        name = panel.name,
-        exportFraction = panel.exportFraction,
-        remoteOpen = remote.open,
-        compact = false,
-        dispatcher = dispatcher,
-        modifier = Modifier.graphicsLayer { alpha = arrival.chromeAlpha() },
-      )
-      parts.television(
-        Modifier
-          .widthIn(max = Theme.sizes.playerTelevisionMax)
-          .fillMaxWidth()
-          .padding(end = Theme.elevation.lg),
-      )
-      DeckAndRemote(
-        panel = panel,
-        remote = remote,
-        arrival = arrival,
-        deck = parts.deck,
-        fit = RemoteFit.Grows,
-        modifier = Modifier.widthIn(max = Theme.sizes.playerTelevisionMax),
-      ) { modifier ->
-        ControlRow(panel, ControlRowShape.Filled, controls, dispatcher, modifier)
-      }
-    }
+    PortraitStack(
+      // Out from the first frame it starts to come up to the last frame it goes down in.
+      remoteOut = transition.currentState || transition.targetState,
+      header = {
+        PlayerHeader(
+          name = panel.name,
+          exportFraction = panel.exportFraction,
+          remoteOpen = remote.open,
+          compact = false,
+          dispatcher = dispatcher,
+          modifier = Modifier.graphicsLayer { alpha = arrival.chromeAlpha() },
+        )
+      },
+      television = {
+        parts.television(
+          Modifier
+            .widthIn(max = Theme.sizes.playerTelevisionMax)
+            .fillMaxWidth()
+            .padding(end = Theme.elevation.lg),
+        )
+      },
+      deck = {
+        DeckAndRemote(
+          panel = panel,
+          remote = remote,
+          arrival = arrival,
+          deck = parts.deck,
+          fit = RemoteFit.Grows,
+          modifier = Modifier.widthIn(max = Theme.sizes.playerTelevisionMax),
+          transition = transition,
+        ) { modifier ->
+          ControlRow(panel, ControlRowShape.Filled, controls, dispatcher, modifier)
+        }
+      },
+    )
   }
 }
 
@@ -343,15 +350,21 @@ internal fun LandscapePlayer(
       modifier =
         Modifier
           .fillMaxSize()
-          .safeDrawingPadding()
-          .padding(
-            horizontal = Theme.spacing.screenSide,
-            vertical = if (wide) Theme.spacing.xl else Theme.spacing.sm,
-          ),
+          .safePadding(WindowInsetsSides.Horizontal)
+          .padding(horizontal = Theme.spacing.screenSide),
       horizontalArrangement = Arrangement.spacedBy(if (wide) Theme.sizes.paneSpacer else Theme.spacing.lg),
     ) {
       Box(
-        modifier = Modifier.weight(1f).fillMaxHeight().padding(end = Theme.elevation.lg),
+        modifier =
+          Modifier
+            .weight(1f)
+            .fillMaxHeight()
+            .safePadding(WindowInsetsSides.Vertical)
+            .padding(
+              end = Theme.elevation.lg,
+              top = if (wide) Theme.spacing.xl else Theme.spacing.sm,
+              bottom = if (wide) Theme.spacing.xl else Theme.spacing.sm,
+            ),
         contentAlignment = Alignment.Center,
       ) {
         parts.television(Modifier)
@@ -361,7 +374,8 @@ internal fun LandscapePlayer(
           Modifier
             .width(if (wide) Theme.sizes.paneWidth else Theme.sizes.playerSidePanel)
             .fillMaxHeight()
-            .verticalScroll(rememberScrollState()),
+            .scrollUnderBars(rememberScrollState())
+            .padding(vertical = if (wide) Theme.spacing.xl else Theme.spacing.sm),
         verticalArrangement =
           Arrangement.spacedBy(if (wide) Theme.spacing.xl else Theme.spacing.xs, Alignment.CenterVertically),
       ) {
@@ -565,11 +579,11 @@ private fun DeckAndRemote(
   fit: RemoteFit,
   modifier: Modifier = Modifier,
   gap: Dp = Theme.spacing.sm,
+  // One transition, so the deck gives way in step with the remote.
+  transition: Transition<Boolean> = updateTransition(remote.open, label = "Remote"),
   controls: (@Composable (Modifier) -> Unit)? = null,
 ) {
   val still = LocalReducedMotion.current
-  // One transition, so the deck gives way in step with the remote.
-  val transition = updateTransition(remote.open, label = "Remote")
   val deckAlpha by transition.animateFloat(
     transitionSpec = { tween(Motion.Slow, easing = Motion.EaseOut) },
     label = "DeckGivesWay",
@@ -593,7 +607,11 @@ private fun DeckAndRemote(
       Remote(
         controls = remote.controls,
         // The deck under the remote is not to be pressed through the gaps between its keys.
-        modifier = remoteModifier.pointerInput(Unit) { detectTapGestures { } },
+        modifier =
+          remoteModifier
+            .pointerInput(Unit) { detectTapGestures { } }
+            // Only where the remote grows the column it is in is there anything to scroll.
+            .then(if (fit == RemoteFit.Grows) Modifier.scrolledIntoView(settled = !transition.isRunning) else Modifier),
       )
     }
   }
@@ -632,6 +650,25 @@ private fun DeckAndRemote(
       }
     }
   }
+}
+
+/**
+ * The remote is taller than the deck it covers, so on a short phone its foot row would open under
+ * the screen's bottom edge and the home indicator. Once it has come up, the screen scrolls until
+ * the whole remote and the inset under it are in view.
+ */
+@Composable
+private fun Modifier.scrolledIntoView(settled: Boolean): Modifier {
+  val requester = remember { BringIntoViewRequester() }
+  val density = LocalDensity.current
+  val under = WindowInsets.safeDrawing.getBottom(density) + with(density) { Theme.spacing.md.roundToPx() }
+  var size by remember { mutableStateOf(IntSize.Zero) }
+  LaunchedEffect(settled, size, under) {
+    if (settled && size != IntSize.Zero) {
+      requester.bringIntoView(Rect(0f, 0f, size.width.toFloat(), (size.height + under).toFloat()))
+    }
+  }
+  return onSizeChanged { size = it }.bringIntoViewRequester(requester)
 }
 
 /** Takes every press before what is inside can, for content that is on screen but out of use. */
@@ -755,6 +792,19 @@ internal fun rememberDeckKeys(
     )
   }
 
+@Composable
+private fun rememberDeckList(
+  tab: PlayerListTab?,
+  dispatcher: Dispatcher<PlayerAction>,
+): DeckList? {
+  if (tab == null) return null
+  val label = stringResource(Res.string.player_list_tab, tab.number, tab.of)
+  val description = stringResource(Res.string.player_list_description, tab.number, tab.of)
+  return remember(tab, label, description, dispatcher) {
+    DeckList(label, description, onOpen = { dispatcher(PlayerAction.OpenList(true)) })
+  }
+}
+
 /** The print pill of fullscreen, where the deck and its keys are not on screen. */
 @Composable
 private fun FloatingTransport(
@@ -770,224 +820,7 @@ private fun FloatingTransport(
     playing = panel.transport == Transport.Playing,
     enabled = panel.transport != Transport.Empty,
     onHold = { button, held -> dispatcher(PlayerAction.Hold(button, held)) },
+    trailing =
+      panel.listTab?.let { tab -> { ListKey(tab, onClick = { dispatcher(PlayerAction.OpenList(true)) }) } },
   )
-}
-
-private class PreviewPlayer(
-  val tube: Tube,
-  val osd: Osd,
-  val panel: Panel,
-)
-
-private fun previewPlayer(
-  transport: Transport,
-  status: String?,
-  searchRate: Float? = null,
-  pending: DeckButton? = null,
-  exportFraction: Float? = null,
-): PreviewPlayer {
-  val loaded = transport != Transport.Empty && transport != Transport.Loading
-  val readout = if (loaded) "0:12:34" else "-:--:--"
-  return PreviewPlayer(
-    tube =
-      Tube(
-        transport = transport,
-        on = transport != Transport.Empty,
-        loaded = loaded,
-        failed = false,
-        frameShown = true,
-        settle = null,
-        settleLength = Duration.ZERO,
-        settleStartedAt = null,
-        noise = pictureNoise(transport, searchRate, settle = null),
-      ),
-    osd =
-      Osd(
-        readout = readout,
-        tapeSpeed = TapeSpeed.SP,
-        format = TapeFormat.Vhs,
-        visible = true,
-        displayAlways = false,
-        speedShown = false,
-        searchRate = searchRate,
-        tracking = 0f,
-        trackingShown = false,
-      ),
-    panel =
-      Panel(
-        name = "Summer at the lake, 1994",
-        sleeve = Sleeve.Teal,
-        deckReadout = readout,
-        deckStatus = status,
-        transport = transport,
-        pending = pending,
-        loaded = loaded,
-        exportFraction = exportFraction,
-        mechanism = restingDeckMechanism(loaded),
-        played = { 0.35f },
-        runtime = 42.minutes,
-        onDeckBounds = {},
-      ),
-  )
-}
-
-private class PlayerProvider : PreviewParameterProvider<PreviewPlayer> {
-  override val values =
-    sequenceOf(
-      previewPlayer(Transport.Playing, status = "PLAY  SP"),
-      previewPlayer(Transport.Paused, status = "PAUSE  SP", exportFraction = 0.4f),
-      previewPlayer(Transport.Cue, status = "CUE  SP", searchRate = 5f),
-      previewPlayer(Transport.Rewind, status = "REW  SP"),
-      previewPlayer(Transport.Stopped, status = "STOP  SP", pending = DeckButton.Play),
-      previewPlayer(Transport.Empty, status = null),
-    )
-}
-
-@Composable
-private fun previewRemote(player: PreviewPlayer): RemotePanel =
-  RemotePanel(
-    controls = rememberRemoteControls(VhsLook(), enabled = player.tube.loaded, dispatcher = {}),
-    open = false,
-  )
-
-@Composable
-private fun PreviewLayoutPicture(modifier: Modifier) {
-  Box(modifier.background(Brush.linearGradient(listOf(Color(0xFF2E6F95), Color(0xFFE0A458), Color(0xFF8C2F39)))))
-}
-
-@Composable
-private fun PreviewParts(
-  player: PreviewPlayer,
-  content: @Composable (PlayerParts) -> Unit,
-) {
-  content(
-    rememberPlayerParts(
-      tube = player.tube,
-      osd = player.osd,
-      panel = player.panel,
-      arrival = Arrival.Settled,
-      picture = { PreviewLayoutPicture(it) },
-      dispatcher = {},
-    ),
-  )
-}
-
-@Preview
-@Composable
-private fun PortraitPlayerPreview(
-  @PreviewParameter(PlayerProvider::class) player: PreviewPlayer,
-) {
-  Theme {
-    PreviewParts(player) { parts ->
-      PortraitPlayer(
-        panel = player.panel,
-        remote = previewRemote(player),
-        arrival = Arrival.Settled,
-        parts = parts,
-        controls = rememberPanelAnchor(),
-        dispatcher = {},
-      )
-    }
-  }
-}
-
-@Preview(widthDp = 800, heightDp = 360)
-@Composable
-private fun LandscapePlayerPreview(
-  @PreviewParameter(PlayerProvider::class) player: PreviewPlayer,
-) {
-  Theme {
-    PreviewParts(player) { parts ->
-      LandscapePlayer(
-        panel = player.panel,
-        remote = previewRemote(player),
-        arrival = Arrival.Settled,
-        parts = parts,
-        controls = rememberPanelAnchor(),
-        wide = false,
-        dispatcher = {},
-      )
-    }
-  }
-}
-
-@Preview(widthDp = 820, heightDp = 1180)
-@Composable
-private fun MediumPlayerPreview(
-  @PreviewParameter(PlayerProvider::class) player: PreviewPlayer,
-) {
-  Theme(window = WindowClass.of(widthDp = 820f, heightDp = 1180f)) {
-    PreviewParts(player) { parts ->
-      MediumPlayer(
-        panel = player.panel,
-        remote = previewRemote(player),
-        arrival = Arrival.Settled,
-        parts = parts,
-        controls = rememberPanelAnchor(),
-        dispatcher = {},
-      )
-    }
-  }
-}
-
-@Preview(widthDp = 1280, heightDp = 800)
-@Composable
-private fun ExpandedPlayerPreview(
-  @PreviewParameter(PlayerProvider::class) player: PreviewPlayer,
-) {
-  Theme(window = WindowClass.of(widthDp = 1280f, heightDp = 800f)) {
-    PreviewParts(player) { parts ->
-      LandscapePlayer(
-        panel = player.panel,
-        remote = previewRemote(player),
-        arrival = Arrival.Settled,
-        parts = parts,
-        controls = rememberPanelAnchor(),
-        wide = true,
-        dispatcher = {},
-      )
-    }
-  }
-}
-
-@Preview(widthDp = 841, heightDp = 701)
-@Composable
-private fun TabletopPlayerPreview(
-  @PreviewParameter(PlayerProvider::class) player: PreviewPlayer,
-) {
-  val fold = with(LocalDensity.current) { Rect(0f, 342.dp.toPx(), 841.dp.toPx(), 359.dp.toPx()) }
-  Theme(window = WindowClass.of(widthDp = 841f, heightDp = 701f, posture = WindowPosture.Tabletop, fold = fold)) {
-    PreviewParts(player) { parts ->
-      TabletopPlayer(
-        tube = player.tube,
-        osd = player.osd,
-        panel = player.panel,
-        remote = previewRemote(player),
-        arrival = Arrival.Settled,
-        pictureAspect = 4f / 3f,
-        fold = fold,
-        parts = parts,
-        controls = rememberPanelAnchor(),
-        dispatcher = {},
-      )
-    }
-  }
-}
-
-@Preview(widthDp = 800, heightDp = 360)
-@Composable
-private fun FullscreenPlayerPreview(
-  @PreviewParameter(PlayerProvider::class) player: PreviewPlayer,
-) {
-  Theme {
-    FullscreenPlayer(
-      tube = player.tube,
-      osd = player.osd,
-      panel = player.panel,
-      pictureAspect = 4f / 3f,
-      controlsVisible = true,
-      picture = { PreviewLayoutPicture(it) },
-      dispatcher = {},
-    )
-  }
 }

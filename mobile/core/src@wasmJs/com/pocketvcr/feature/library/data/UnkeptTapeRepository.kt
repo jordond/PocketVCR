@@ -1,13 +1,24 @@
 package com.pocketvcr.feature.library.data
 
+import androidx.compose.ui.unit.IntSize
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.look.VhsLook
+import com.pocketvcr.core.domain.tape.LabelSource
 import com.pocketvcr.core.domain.tape.LabelSticker
+import com.pocketvcr.core.domain.tape.NewPart
+import com.pocketvcr.core.domain.tape.PartId
+import com.pocketvcr.core.domain.tape.PartRestore
+import com.pocketvcr.core.domain.tape.RemovedPart
+import com.pocketvcr.core.domain.tape.RemovedTape
 import com.pocketvcr.core.domain.tape.Sleeve
 import com.pocketvcr.core.domain.tape.SleeveStyle
 import com.pocketvcr.core.domain.tape.Tape
 import com.pocketvcr.core.domain.tape.TapeId
+import com.pocketvcr.core.domain.tape.TapePart
 import com.pocketvcr.core.domain.tape.TapeRepository
+import com.pocketvcr.core.domain.tape.TapeRestore
+import com.pocketvcr.core.domain.tape.TapeReuse
 import com.pocketvcr.core.domain.tape.VideoRef
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -36,10 +47,57 @@ internal class UnkeptTapeRepository : TapeRepository {
   override fun tape(id: TapeId): Flow<Tape?> = deck.map { tape -> tape?.takeIf { it.id == id } }
 
   override suspend fun add(
-    video: VideoRef,
-    duration: Duration,
-    recordedAt: Instant?,
-  ): Tape = newTape(video, duration, Clock.System, Sleeve.next(0), recordedAt).also { deck.value = it }
+    first: NewPart,
+    frame: PictureRatio?,
+    reuse: TapeReuse,
+  ): Tape = newTape(first, frame, Clock.System, Sleeve.next(0)).also { deck.value = it }
+
+  override suspend fun addParts(
+    tape: TapeId,
+    videos: List<NewPart>,
+  ): List<TapePart> = emptyList()
+
+  override suspend fun removePart(
+    tape: TapeId,
+    part: PartId,
+  ): RemovedPart? = null
+
+  override suspend fun restorePart(
+    removed: RemovedPart,
+    mostOnShelf: Int?,
+  ): PartRestore = PartRestore.TapeGone
+
+  override suspend fun discardPart(removed: RemovedPart) = Unit
+
+  override suspend fun moveParts(
+    tape: TapeId,
+    order: List<PartId>,
+  ): List<PartId> = order
+
+  override suspend fun setTrim(
+    tape: TapeId,
+    part: PartId,
+    from: Duration?,
+    to: Duration?,
+  ) = Unit
+
+  override suspend fun setDisplaySize(
+    part: PartId,
+    size: IntSize,
+  ) = Unit
+
+  override suspend fun setSourceLength(
+    part: PartId,
+    length: Duration,
+  ) = Unit
+
+  override suspend fun settleFromFirstVideo(id: TapeId) = Unit
+
+  override suspend fun setReady(
+    tape: TapeId,
+    part: PartId,
+    ready: Boolean,
+  ) = Unit
 
   override suspend fun relabel(
     id: TapeId,
@@ -49,10 +107,21 @@ internal class UnkeptTapeRepository : TapeRepository {
     stickers: List<LabelSticker>,
   ) = change(id) { it.copy(name = name, sleeve = sleeve, sleeveStyle = style, stickers = stickers) }
 
+  override suspend fun setLabelSource(
+    id: TapeId,
+    source: LabelSource,
+  ) = change(id) { it.copy(labelSource = source) }
+
   override suspend fun setRecordedAt(
     id: TapeId,
+    part: PartId,
     recordedAt: Instant,
-  ) = change(id) { it.copy(recordedAt = recordedAt) }
+  ) = change(id) { current ->
+    current.copy(
+      recordedAt = recordedAt,
+      parts = current.parts.map { if (it.id == part) it.copy(recordedAt = it.recordedAt ?: recordedAt) else it },
+    )
+  }
 
   override suspend fun setLook(
     id: TapeId,
@@ -61,9 +130,12 @@ internal class UnkeptTapeRepository : TapeRepository {
 
   override suspend fun markPlayed(id: TapeId) = change(id) { it.copy(lastPlayedAt = Clock.System.now()) }
 
-  override suspend fun remove(id: TapeId) = Unit
+  override suspend fun remove(id: TapeId): RemovedTape? = null
 
-  override suspend fun restore(tape: Tape) = Unit
+  override suspend fun restore(
+    tape: Tape,
+    mostOnShelf: Int?,
+  ): TapeRestore = TapeRestore.Restored
 
   override suspend fun discard(tape: Tape) = Unit
 

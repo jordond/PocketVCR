@@ -1,16 +1,17 @@
 package com.pocketvcr.core.platform.files
 
+import co.touchlab.kermit.Logger
 import com.pocketvcr.core.domain.tape.VideoRef
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.delete
 import io.github.vinceglb.filekit.exists
-import io.github.vinceglb.filekit.list
-import io.github.vinceglb.filekit.name
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 import platform.Photos.PHAsset
+
+private val Log = Logger.withTag("KeptVideos")
 
 internal actual fun platformVideoAccess(): VideoAccess = KeptVideos
 
@@ -21,16 +22,13 @@ private object KeptVideos : VideoAccess {
     if (video !is VideoRef.Kept) return
     withContext(Dispatchers.IO) {
       val copy = PlatformFile(keptVideosDirectory(), video.name)
-      if (copy.exists()) copy.delete()
+      copy.delete(mustExist = false)
     }
   }
 
   override suspend fun forgetAllExcept(videos: List<VideoRef>) {
     val names = videos.filterIsInstance<VideoRef.Kept>().map { it.name }.toSet()
-    withContext(Dispatchers.IO) {
-      val directory = keptVideosDirectory()
-      if (directory.exists()) directory.list().filter { it.name !in names }.forEach { it.delete() }
-    }
+    withContext(Dispatchers.IO) { keptVideosDirectory().sweep(Log) { it !in names } }
   }
 
   override fun libraryLimited(): Boolean = photoLibraryLimited()

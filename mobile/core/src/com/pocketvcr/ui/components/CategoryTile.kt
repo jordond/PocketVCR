@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,8 +27,11 @@ import com.pocketvcr.ui.kit.Separator
 import com.pocketvcr.ui.kit.Text
 import com.pocketvcr.ui.kit.pressIntoShadow
 import com.pocketvcr.ui.kit.rememberPressProgress
+import com.pocketvcr.ui.theme.Ground
+import com.pocketvcr.ui.theme.LocalColors
 import com.pocketvcr.ui.theme.ShadowCast
 import com.pocketvcr.ui.theme.Theme
+import com.pocketvcr.ui.theme.colors
 
 private const val ArtAspect = 2f
 
@@ -42,6 +46,7 @@ fun CategoryTile(
   artColor: Color,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
+  accent: Color = if (artColor == Theme.colors.highlight) Theme.colors.primary else Theme.colors.highlight,
   art: @Composable BoxScope.() -> Unit,
 ) {
   val interactionSource = remember { MutableInteractionSource() }
@@ -75,14 +80,19 @@ fun CategoryTile(
       contentAlignment = Alignment.Center,
       content = art,
     )
+    // The art is the tile's band, so it ends in an accent line as the band of a banded card does.
+    Separator(color = accent, thickness = Theme.sizes.groupAccent)
     Separator(thickness = Theme.borders.regular)
-    Column(
-      Modifier.padding(horizontal = Theme.spacing.sm, vertical = Theme.spacing.xs),
-      verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs),
-    ) {
-      Text(name, style = Theme.typography.cardTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
-      if (count != null) {
-        Text(count, color = Theme.colors.contentMuted, style = Theme.typography.caption, maxLines = 1)
+    // The tile is white, so its text takes the paper colours, whose muted text reads on white.
+    CompositionLocalProvider(LocalColors provides Ground.Paper.colors) {
+      Column(
+        Modifier.padding(horizontal = Theme.spacing.sm, vertical = Theme.spacing.xs),
+        verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs),
+      ) {
+        Text(name, style = Theme.typography.cardTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (count != null) {
+          Text(count, color = Theme.colors.contentMuted, style = Theme.typography.caption, maxLines = 1)
+        }
       }
     }
   }

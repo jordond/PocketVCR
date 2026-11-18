@@ -1,0 +1,111 @@
+package com.pocketvcr.feature.settings.ui.internal
+
+import androidx.compose.runtime.Immutable
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.membership.ItemHolding
+import com.pocketvcr.core.domain.membership.MembershipRepository
+import com.pocketvcr.core.domain.membership.Standing
+import com.pocketvcr.core.domain.membership.StandingOverride
+import com.pocketvcr.core.domain.membership.StandingPreset
+import com.pocketvcr.core.domain.membership.with
+import com.pocketvcr.core.domain.settings.AppSettings
+import com.pocketvcr.core.domain.settings.SettingsRepository
+import com.pocketvcr.core.domain.store.StoreItem
+import com.pocketvcr.core.platform.app.AppInfo
+import dev.stateholder.extensions.viewmodel.UiStateViewModel
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.binding
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Clock
+
+/**
+ * A development build's switches (screens.md section 10j, D184). What is owned is forced through
+ * [StandingOverride], which refuses every write in a release build.
+ */
+@Inject
+@ContributesIntoMap(AppScope::class, binding<ViewModel>())
+@ViewModelKey
+internal class InternalSettingsModel(
+  private val settings: SettingsRepository,
+  private val membership: MembershipRepository,
+  private val override: StandingOverride,
+  private val appInfo: AppInfo,
+  private val clock: Clock,
+  private val zone: () -> TimeZone,
+) : UiStateViewModel<InternalSettingsModel.State, InternalSettingsModel.Event>(
+    State(standing = membership.standing.value, overriding = override.standing.value != null),
+  ) {
+  init {
+    membership.standing.mergeState { state, standing -> state.copy(standing = standing) }
+    override.standing.mergeState { state, forced -> state.copy(overriding = forced != null) }
+  }
+
+  /** Turned on, the override starts as what the store says, so nothing changes until an item does. */
+  fun setOverriding(on: Boolean) = override.set(membership.standing.value.takeIf { on })
+
+  fun usePreset(preset: StandingPreset) = override.set(preset.standing(today()))
+
+  fun setHolding(
+    item: StoreItem,
+    holding: ItemHolding,
+  ) = override.set(membership.standing.value.with(item, holding, today()))
+
+  /** The two values that are not settings stay: whether the intro was seen and whether the dates were read. */
+  fun resetSettings() {
+    viewModelScope.launch {
+      settings.update { AppSettings(introSeen = it.introSeen, recordedDatesRead = it.recordedDatesRead) }
+      emit(Event.Done(Notice.SettingsReset))
+    }
+  }
+
+  fun replayFirstLaunch() {
+    viewModelScope.launch {
+      settings.update { it.copy(introSeen = false) }
+      emit(Event.Done(Notice.FirstLaunchReplays))
+    }
+  }
+
+  /** For a bug report, so it is plain text and not translated. */
+  fun diagnostics(): String =
+    listOf(
+      "version" to (appInfo.version?.value ?: NoValue),
+      "platform" to appInfo.platform.name,
+      "debug build" to appInfo.isDebugBuild,
+      "store open" to membership.storeOpen,
+      "standing" to membership.standing.value.summary(),
+      "override" to (override.standing.value?.summary() ?: NoValue),
+    ).joinToString("\n") { (name, value) -> "$name: $value" }
+
+  private fun Standing.summary(): String =
+    "owned=${items.products()} holds=${holds.products()} memberSince=${memberSince ?: NoValue}"
+
+  private fun Set<StoreItem>.products(): List<String> = map { it.product.value }
+
+  private fun today(): LocalDate = clock.now().toLocalDateTime(zone()).date
+
+  @Immutable
+  internal data class State(
+    /** What the app goes by: the override when there is one, and what the store says otherwise. */
+    val standing: Standing,
+    val overriding: Boolean,
+  )
+
+  internal enum class Notice { SettingsReset, FirstLaunchReplays }
+
+  internal sealed interface Event {
+    data class Done(
+      val notice: Notice,
+    ) : Event
+  }
+
+  private companion object {
+    const val NoValue = "none"
+  }
+}

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -63,6 +65,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -176,6 +179,7 @@ data class DeckKeys(
  * so the takeover's copy of a deck is arranged as the deck it covers.
  *
  * [status] is the line a deck with keys writes above its [readout]: the mode and the tape speed.
+ * [list] makes the display a button that opens the list of what is on the tape, with a tab that says which video plays.
  * [onCassetteBounds] is told where a cassette lies in the well, inside the deck's own bounds, for
  * the takeover, which lands the cassette there.
  */
@@ -188,6 +192,7 @@ fun Deck(
   elevation: Dp = Theme.elevation.none,
   status: String? = null,
   keys: DeckKeys? = null,
+  list: DeckList? = null,
   onCassetteBounds: ((Rect) -> Unit)? = null,
 ) {
   val skin = LocalHardwareSet.current.deck
@@ -254,7 +259,7 @@ fun Deck(
         ) {
           well(Modifier.width(wellWidth).fillMaxHeight())
           Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(gap)) {
-            Display(readout, status.orEmpty(), skin, Modifier.weight(1f).fillMaxWidth(), large = true)
+            Display(readout, status.orEmpty(), skin, Modifier.weight(1f).fillMaxWidth(), list = list, large = true)
             Row(
               modifier = Modifier.height(Theme.sizes.deckKeyRow + Theme.elevation.sm),
               horizontalArrangement = Arrangement.spacedBy(gap),
@@ -275,7 +280,7 @@ fun Deck(
           if (keys == null) {
             Row { Display(readout, skin) }
           } else {
-            KeyRow(readout, status.orEmpty(), keys, skin)
+            KeyRow(readout, status.orEmpty(), keys, skin, list)
           }
         }
         BrandStrip(lit = tape != null, playing = playing, skin = skin)
@@ -290,12 +295,14 @@ private fun KeyRow(
   status: String,
   keys: DeckKeys,
   skin: DeckSkin,
+  list: DeckList?,
 ) {
+  // The row grows when text is large, and not otherwise.
   Row(
-    modifier = Modifier.height(Theme.sizes.deckKeyRow + Theme.elevation.sm),
+    modifier = Modifier.heightIn(min = Theme.sizes.deckKeyRow + Theme.elevation.sm).height(IntrinsicSize.Min),
     horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
   ) {
-    Display(readout, status, skin, Modifier.fillMaxHeight().padding(bottom = Theme.elevation.sm))
+    Display(readout, status, skin, Modifier.fillMaxHeight().padding(bottom = Theme.elevation.sm), list)
     Keys(keys, skin)
   }
 }
@@ -775,20 +782,30 @@ private fun Display(
   status: String,
   skin: DeckSkin,
   modifier: Modifier = Modifier,
+  list: DeckList? = null,
   large: Boolean = false,
 ) {
   Column(
     modifier =
       modifier
         .background(skin.displayGround, Theme.shapes.xs)
-        .padding(horizontal = if (large) Theme.spacing.sm else Theme.spacing.xxs),
+        .opensList(list)
+        .padding(horizontal = if (large) Theme.spacing.sm else Theme.spacing.xxs)
+        // The tab is as wide as the readout, and the display no wider than it, unless it is the wide deck's.
+        .then(if (list != null && !large) Modifier.width(IntrinsicSize.Max) else Modifier),
     verticalArrangement = Arrangement.spacedBy(if (large) Theme.spacing.xxs else 0.dp, Alignment.CenterVertically),
     horizontalAlignment = if (large) Alignment.Start else Alignment.CenterHorizontally,
   ) {
+    // With the tab, the three lines are as tall as the keys, so the deck is the same height with or without it.
     Text(
       text = status,
       color = skin.displayGlow,
-      style = if (large) Theme.typography.readout else Theme.typography.readoutSmall,
+      style =
+        when {
+          large -> Theme.typography.readout
+          list != null -> Theme.typography.deckStatusTabbed
+          else -> Theme.typography.readoutSmall
+        },
       maxLines = 1,
     )
     // A counter on drums keeps its drums, at the size they are made.
@@ -800,8 +817,9 @@ private fun Display(
         maxLines = 1,
       )
     } else {
-      Readout(readout, skin)
+      Readout(readout, skin, if (list != null && !large) Theme.typography.readoutTabbed else Theme.typography.readout)
     }
+    if (list != null) ListTab(list.label, skin)
   }
 }
 
@@ -809,6 +827,7 @@ private fun Display(
 private fun Readout(
   readout: String,
   skin: DeckSkin,
+  style: TextStyle = Theme.typography.readout,
 ) {
   val width = Modifier.widthIn(min = rememberReadoutMinimumWidth())
   when (skin.counter) {
@@ -817,13 +836,13 @@ private fun Readout(
         text = readout,
         modifier = width,
         color = skin.displayGlow,
-        style = Theme.typography.readout,
+        style = style,
         textAlign = TextAlign.Center,
         maxLines = 1,
       )
     }
     CounterStyle.Drums -> {
-      Drums(readout, skin, width)
+      Drums(readout, skin, style, width)
     }
   }
 }
@@ -837,6 +856,7 @@ private fun Readout(
 private fun Drums(
   readout: String,
   skin: DeckSkin,
+  style: TextStyle,
   modifier: Modifier = Modifier,
 ) {
   val figures = remember(readout) { readout.filter(Char::isDigit).takeLast(DrumCount).padStart(DrumCount, '0') }
@@ -844,7 +864,7 @@ private fun Drums(
     modifier = modifier.semantics { contentDescription = readout },
     horizontalArrangement = Arrangement.spacedBy(Theme.borders.thin, Alignment.CenterHorizontally),
   ) {
-    figures.forEach { figure -> Drum(figure, skin) }
+    figures.forEach { figure -> Drum(figure, skin, style) }
   }
 }
 
@@ -852,6 +872,7 @@ private fun Drums(
 private fun Drum(
   figure: Char,
   skin: DeckSkin,
+  style: TextStyle,
 ) {
   val still = LocalMotionFrozen.current || LocalReducedMotion.current
   val turn = remember { Animatable(1f) }
@@ -879,14 +900,14 @@ private fun Drum(
       text = leaving.toString(),
       modifier = Modifier.graphicsLayer { translationY = -size.height * turn.value },
       color = skin.displayGround,
-      style = Theme.typography.readout,
+      style = style,
       maxLines = 1,
     )
     Text(
       text = shown.toString(),
       modifier = Modifier.graphicsLayer { translationY = size.height * (1f - turn.value) },
       color = skin.displayGround,
-      style = Theme.typography.readout,
+      style = style,
       maxLines = 1,
     )
   }

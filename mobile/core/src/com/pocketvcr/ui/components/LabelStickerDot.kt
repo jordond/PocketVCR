@@ -10,14 +10,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import com.pocketvcr.core.domain.tape.LabelSticker
 import com.pocketvcr.core.domain.tape.SleeveStyle
-import com.pocketvcr.ui.kit.Text
+import com.pocketvcr.ui.kit.FittedText
 import com.pocketvcr.ui.theme.Palette
 import com.pocketvcr.ui.theme.Theme
+import org.jetbrains.compose.resources.stringResource
 
 private const val StickerLines = 3
 
@@ -41,13 +40,12 @@ fun LabelStickerDot(
         .padding(Theme.spacing.xxs),
     contentAlignment = Alignment.Center,
   ) {
-    Text(
-      text = sticker.text,
+    FittedText(
+      text = stringResource(sticker.text),
       color = ink.ink,
       style = Theme.typography.stickerSmall,
-      textAlign = TextAlign.Center,
-      overflow = TextOverflow.Clip,
       maxLines = StickerLines,
+      round = true,
     )
   }
 }

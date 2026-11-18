@@ -1,15 +1,12 @@
 package com.pocketvcr.feature.deck.navigation
 
-import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
-import androidx.navigation3.ui.NavDisplay
 import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.feature.deck.ui.PlayerScreen
 import com.pocketvcr.ui.navigation.AppNavigator
 import com.pocketvcr.ui.navigation.FeatureNavigation
+import com.pocketvcr.ui.navigation.ScreenMotion
 import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
 import kotlinx.serialization.modules.SerializersModule
@@ -27,18 +24,9 @@ internal class DeckNavigation : FeatureNavigation {
     }
 
   override fun EntryProviderScope<NavKey>.registerEntries(navigator: AppNavigator) {
-    entry<PlayerRoute>(metadata = NoTransition) { route ->
+    // The takeover is the only transition into and out of the player.
+    entry<PlayerRoute>(metadata = ScreenMotion.None.metadata) { route ->
       PlayerScreen(tape = route.tape, entry = route.entry)
     }
-  }
-
-  private companion object {
-    private val Instantly = ContentTransform(EnterTransition.None, ExitTransition.None)
-
-    /** The takeover is the only transition into and out of the player. */
-    val NoTransition: Map<String, Any> =
-      NavDisplay.transitionSpec { Instantly } +
-        NavDisplay.popTransitionSpec { Instantly } +
-        NavDisplay.predictivePopTransitionSpec { Instantly }
   }
 }

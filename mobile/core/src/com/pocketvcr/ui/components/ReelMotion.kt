@@ -3,6 +3,7 @@ package com.pocketvcr.ui.components
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val MillisPerSecond = 1000f
 private const val RadiansPerTurn = 2f * PI.toFloat()

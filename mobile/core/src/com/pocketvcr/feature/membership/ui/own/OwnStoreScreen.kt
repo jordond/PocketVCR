@@ -52,6 +52,7 @@ import com.pocketvcr.ui.components.MembershipCard
 import com.pocketvcr.ui.components.memberSinceText
 import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.kit.Icon
+import com.pocketvcr.ui.kit.ScreenTitle
 import com.pocketvcr.ui.kit.Separator
 import com.pocketvcr.ui.kit.Sticker
 import com.pocketvcr.ui.kit.Surface
@@ -107,10 +108,12 @@ internal fun OwnStoreScreen(
     checkingHold = checkingHold,
     dispatcher = dispatcher,
     modifier = modifier,
-    headerEnd = { if (standing.isMember) Tag(Res.string.store_member, tiltDegrees = MemberTagTilt) },
+    headerEnd = {
+      if (standing.isMember) Tag(Res.string.store_member, color = Theme.colors.surface, tiltDegrees = MemberTagTilt)
+    },
   ) {
     Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs)) {
-      Text(Res.string.store_own_title, style = Theme.typography.screenTitle)
+      ScreenTitle(Res.string.store_own_title)
       Text(
         text =
           when {
@@ -135,11 +138,12 @@ internal fun OwnStoreScreen(
       )
       Sticker(
         text = stringResource(Res.string.own_sticker),
+        color = Theme.colors.surface,
         modifier = Modifier.align(Alignment.TopEnd).offset(x = Theme.spacing.lg, y = -Theme.spacing.lg),
         tiltDegrees = StickerTilt,
       )
     }
-    Surface(Modifier.fillMaxWidth().padding(end = Theme.elevation.sm)) {
+    Surface(Modifier.fillMaxWidth().padding(end = Theme.elevation.sm), elevation = Theme.elevation.sm) {
       Column {
         val yours = stringResource(Res.string.store_card_yours)
         val included = stringResource(Res.string.pack_included)

@@ -8,11 +8,11 @@ import com.pocketvcr.core.domain.deck.DeckSettings
 import com.pocketvcr.core.domain.deck.DeckState
 import com.pocketvcr.core.domain.deck.DeckTimings
 import com.pocketvcr.core.domain.deck.Direction
-import com.pocketvcr.core.domain.deck.MechanismStep
 import com.pocketvcr.core.domain.deck.Settle
 import com.pocketvcr.core.domain.deck.Transport
+import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.look.VhsLook
-import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.domain.tape.PartToPlay
 import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.core.platform.media.TapeEdge
 import com.pocketvcr.core.platform.media.TapePlayer
@@ -20,7 +20,6 @@ import com.pocketvcr.core.platform.media.TapePlayerEvent
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -61,8 +60,19 @@ internal class DefaultDeck(
   private val commands = Channel<Command>(Channel.UNLIMITED)
   private val playerEvents = Channel<TapePlayerEvent>(Channel.UNLIMITED)
   private var pausedAt: ComparableTimeMark? = null
+
+  /**
+   * The screen is out of sight, which outlasts the command that said so: a tape that loads meanwhile
+   * does not play. A stand-by that was ended before its command was reached is not carried out.
+   */
+  private var standingBy = false
   private val settle = DeckSettle(mutableState, timeSource)
-  private val winder = DeckWinder(player, mutableState, timeSource, timings, ::become, ::emit)
+  private val winder =
+    DeckWinder(player, mutableState, timeSource, timings, { to, index -> become(to, indexTarget = index) }, ::emit)
+  private val search = DeckSearch(player, mutableState, settle, timings, { become(it) }, ::emit)
+  private val mechanism =
+    DeckMechanism(player, scope, mutableState, timings, winder, { to, phase -> become(to, phase) }, ::emit)
+  private val indexer = DeckIndexer(winder, mutableState, timings, ::releaseTape)
 
   /** Only the newest look matters, so a slider that is dragged does not queue one change per step. */
   private val looks = MutableStateFlow<VhsLook?>(null)
@@ -85,11 +95,13 @@ internal class DefaultDeck(
   }
 
   override suspend fun insert(
-    video: VideoRef,
+    parts: List<PartToPlay>,
+    frame: PictureRatio,
     look: VhsLook,
+    startAt: Int,
   ): MediaError? {
     val done = CompletableDeferred<MediaError?>()
-    commands.send(Command.Insert(video, look, done))
+    commands.send(Command.Insert(parts, frame, look, startAt, done))
     return done.await()
   }
 
@@ -99,9 +111,27 @@ internal class DefaultDeck(
 
   override fun stop() = press(DeckButton.Stop, Command.Stop)
 
+  override fun standBy() {
+    standingBy = true
+    commands.trySend(Command.StandBy)
+  }
+
+  override fun endStandBy() {
+    standingBy = false
+  }
+
   override fun fastForward() = press(DeckButton.FastForward, Command.Shuttle(Direction.Forward))
 
   override fun rewind() = press(DeckButton.Rewind, Command.Shuttle(Direction.Backward))
+
+  override fun indexForward() = press(DeckButton.IndexForward, Command.Index(IndexRequest.Forward))
+
+  override fun indexBack() = press(DeckButton.IndexBack, Command.Index(IndexRequest.Back))
+
+  override fun index(to: Int) {
+    standingBy = false
+    commands.trySend(Command.Index(IndexRequest.To(to)))
+  }
 
   override fun holdSearch(held: Boolean) {
     commands.trySend(Command.HoldSearch(held))
@@ -117,6 +147,7 @@ internal class DefaultDeck(
 
   override suspend fun eject() {
     val done = CompletableDeferred<Unit>()
+    standingBy = false
     mutableState.update { it.copy(pending = DeckButton.Eject) }
     commands.send(Command.Eject(done))
     done.await()
@@ -126,6 +157,7 @@ internal class DefaultDeck(
     button: DeckButton,
     command: Command,
   ) {
+    standingBy = false
     mutableState.update { it.copy(pending = button) }
     commands.trySend(command)
   }
@@ -148,11 +180,15 @@ internal class DefaultDeck(
     }
   }
 
+  /**
+   * A stand-by that has ended since it was asked for is taken out before the last button is chosen,
+   * so that it does not win over a button pressed before it and then do nothing.
+   */
   private fun lastOf(first: Command): List<Command> =
     buildList {
       add(first)
       while (true) add(commands.tryReceive().getOrNull() ?: break)
-    }.lastWins()
+    }.filterNot { it == Command.StandBy && !standingBy }.lastWins()
 
   private fun idleTimeout(): Duration? =
     listOfNotNull(
@@ -168,7 +204,7 @@ internal class DefaultDeck(
     if (command.isButton) mutableState.update { it.copy(pending = null) }
     when (command) {
       is Command.Insert -> {
-        insert(command)
+        if (mechanism.insert(command) && mayAutoPlay()) startPlay()
       }
       Command.Play -> {
         when (transport) {
@@ -179,7 +215,7 @@ internal class DefaultDeck(
             if (atEnd()) rewindThenPlay() else resume()
           }
           Transport.Cue, Transport.Review -> {
-            leaveSearch()
+            search.leave()
           }
           Transport.Rewind -> {
             if (winder.after == AfterWind.AutoRewind) {
@@ -213,17 +249,33 @@ internal class DefaultDeck(
           else -> Unit
         }
       }
+      Command.StandBy -> {
+        when {
+          !standingBy -> Unit
+          transport == Transport.Playing -> pauseTape(leavingSearch = false)
+          transport.searching -> pauseTape(leavingSearch = true)
+          transport.winding -> winder.rest()
+          else -> Unit
+        }
+      }
       is Command.Shuttle -> {
         shuttle(command.direction)
       }
+      is Command.Index -> {
+        indexer.request(command.request, transport)
+      }
       is Command.HoldSearch -> {
-        if (transport.searching) holdSearchAt(command.held)
+        if (transport.searching) search.hold(command.held)
       }
       Command.ReleaseSearch -> {
-        if (transport.searching) leaveSearch()
+        if (transport.searching) search.leave()
       }
       is Command.Eject -> {
-        eject(command)
+        when {
+          transport.showsPicture -> releaseTape()
+          transport.winding -> endWind(reachedEdge = false, rests = false)
+        }
+        mechanism.eject(command)
       }
     }
   }
@@ -265,38 +317,8 @@ internal class DefaultDeck(
     }
   }
 
-  private suspend fun insert(command: Command.Insert) {
-    if (transport != Transport.Empty) {
-      command.done.complete(MediaError.Busy)
-      return
-    }
-    become(Transport.Loading, DeckPhase(MechanismStep.Seating, timings.loadSeat))
-    emit(DeckEvent.Inserted)
-    val loading = scope.async { player.load(command.video, command.look) }
-    delay(timings.loadLand)
-    emit(DeckEvent.Landed)
-    delay(timings.loadSeat - timings.loadLand)
-    if (!loading.isCompleted || loading.await() == null) {
-      enter(DeckPhase(MechanismStep.Threading, timings.loadThread))
-      emit(DeckEvent.Seated)
-      delay(timings.loadThread)
-    }
-    loading.await()?.let { error ->
-      mutableState.value = DeckState()
-      emit(DeckEvent.Failed(error))
-      command.done.complete(error)
-      return
-    }
-    mutableState.value =
-      DeckState(
-        transport = Transport.Stopped,
-        duration = player.state.value.duration ?: Duration.ZERO,
-        pending = mutableState.value.pending,
-      )
-    emit(DeckEvent.Threaded)
-    command.done.complete(null)
-    if (settings().autoPlay && mutableState.value.pending != DeckButton.Eject) startPlay()
-  }
+  private fun mayAutoPlay(): Boolean =
+    settings().autoPlay && !standingBy && mutableState.value.pending != DeckButton.Eject
 
   private suspend fun startPlay() {
     if (atEnd()) {
@@ -345,13 +367,13 @@ internal class DefaultDeck(
   private suspend fun shuttle(direction: Direction) {
     when (transport) {
       Transport.Playing -> {
-        enterSearch(direction)
+        search.enter(direction)
       }
       Transport.Cue -> {
-        if (direction == Direction.Backward) enterSearch(direction)
+        if (direction == Direction.Backward) search.enter(direction)
       }
       Transport.Review -> {
-        if (direction == Direction.Forward) enterSearch(direction)
+        if (direction == Direction.Forward) search.enter(direction)
       }
       Transport.Paused -> {
         player.stepFrames(direction.sign.toInt())
@@ -371,33 +393,6 @@ internal class DefaultDeck(
         Unit
       }
     }
-  }
-
-  private suspend fun enterSearch(direction: Direction) {
-    val rate = direction.sign * timings.searchRate
-    player.beginShuttle(rate)
-    mutableState.update {
-      it.copy(
-        transport = if (direction == Direction.Forward) Transport.Cue else Transport.Review,
-        searchRate = rate,
-      )
-    }
-    emit(DeckEvent.SearchStarted(direction))
-    settle.hold(Settle.Search, timings.searchSettle)
-  }
-
-  private fun holdSearchAt(held: Boolean) {
-    val direction = if (transport == Transport.Cue) Direction.Forward else Direction.Backward
-    val rate = direction.sign * if (held) timings.heldSearchRate else timings.searchRate
-    player.beginShuttle(rate)
-    mutableState.update { it.copy(searchRate = rate) }
-  }
-
-  private suspend fun leaveSearch() {
-    player.play()
-    become(Transport.Playing)
-    emit(DeckEvent.SearchEnded)
-    settle.hold(Settle.Search, timings.searchSettle)
   }
 
   private suspend fun tapeEnd() {
@@ -431,12 +426,13 @@ internal class DefaultDeck(
     reachedEdge: Boolean,
     rests: Boolean = true,
   ) {
+    val indexed = winder.indexing && reachedEdge
     val playing = winder.end(reachedEdge) ?: return
     if (playing) {
       startPlay()
       return
     }
-    if (!rests) return
+    if (!rests || indexed) return
     emit(DeckEvent.Stopped)
     delay(timings.stop)
   }
@@ -446,26 +442,6 @@ internal class DefaultDeck(
     player.pause()
     pausedAt = null
     if (leavingSearch) emit(DeckEvent.SearchEnded)
-  }
-
-  private suspend fun eject(command: Command.Eject) {
-    when {
-      transport.showsPicture -> releaseTape()
-      transport.winding -> endWind(reachedEdge = false, rests = false)
-    }
-    if (transport != Transport.Empty) {
-      winder.rewindForEject()
-      become(Transport.Ejecting, DeckPhase(MechanismStep.Unthreading, timings.ejectUnthread))
-      emit(DeckEvent.EjectStarted)
-      delay(timings.ejectUnthread)
-      enter(DeckPhase(MechanismStep.Unseating, timings.ejectUnseat))
-      delay(timings.ejectUnseat)
-      player.unload()
-      mutableState.value = DeckState()
-      emit(DeckEvent.Ejected)
-    }
-    command.done.complete(Unit)
-    command.alsoDone.forEach { it.complete(Unit) }
   }
 
   private fun atEdge(edge: TapeEdge): Boolean {
@@ -479,14 +455,20 @@ internal class DefaultDeck(
   private fun become(
     transport: Transport,
     phase: DeckPhase? = null,
+    indexTarget: Int? = null,
   ) {
     settle.forget()
     mutableState.update {
-      it.copy(transport = transport, searchRate = null, phase = phase, settle = null, settleLength = Duration.ZERO)
+      it.copy(
+        transport = transport,
+        searchRate = null,
+        phase = phase,
+        settle = null,
+        settleLength = Duration.ZERO,
+        indexTarget = indexTarget,
+      )
     }
   }
-
-  private fun enter(phase: DeckPhase) = mutableState.update { it.copy(phase = phase) }
 
   private fun emit(event: DeckEvent) {
     mutableEvents.tryEmit(event)

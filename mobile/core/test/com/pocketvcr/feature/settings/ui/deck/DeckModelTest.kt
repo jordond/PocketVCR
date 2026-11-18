@@ -10,6 +10,9 @@ import com.pocketvcr.core.domain.store.Ownership
 import com.pocketvcr.core.domain.store.Pack
 import com.pocketvcr.core.domain.store.StoreItem
 import com.pocketvcr.core.platform.billing.DisplayPrice
+import com.pocketvcr.core.platform.sound.FakeSoundEffects
+import com.pocketvcr.core.platform.sound.SoundCall
+import com.pocketvcr.core.platform.sound.SoundSample
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -40,7 +43,9 @@ class DeckModelTest {
 
   private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
 
-  private fun TestScope.model() = DeckModel(settings, membership).also { runCurrent() }
+  private val sounds = FakeSoundEffects()
+
+  private fun TestScope.model() = DeckModel(settings, membership, sounds).also { runCurrent() }
 
   private fun TestScope.eventsOf(model: DeckModel): List<DeckModel.Event> {
     val events = mutableListOf<DeckModel.Event>()
@@ -73,6 +78,38 @@ class DeckModelTest {
           .map { it.value },
       )
       assertEquals(0, membership.priceRequests)
+    }
+
+  @Test
+  fun hear_aSetNotOwned_playsItWithoutChoosingItOrOpeningTheStore() =
+    test {
+      val model = model()
+      val events = eventsOf(model)
+
+      model.hear(DeckModel.SoundOption(SoundSet.Combo, usable = false))
+      runCurrent()
+
+      assertEquals(
+        listOf<SoundCall>(SoundCall.Heard(SoundSet.Combo, listOf(SoundSample.TapeIn, SoundSample.Play))),
+        sounds.calls,
+      )
+      assertEquals(null, settings.settings.value.soundSet)
+      assertTrue(events.isEmpty())
+    }
+
+  @Test
+  fun hear_matchTheDeck_playsTheSetTheDeckWouldPlay() =
+    test {
+      settings = FakeSettingsRepository(AppSettings(deckStyle = DeckStyle.Combo))
+      val model = model()
+
+      model.hear(DeckModel.SoundOption(set = null))
+      runCurrent()
+
+      assertEquals(
+        SoundCall.Heard(SoundSet.Rental, listOf(SoundSample.TapeIn, SoundSample.Play)),
+        sounds.calls.single(),
+      )
     }
 
   @Test

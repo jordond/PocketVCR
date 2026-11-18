@@ -37,8 +37,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.zIndex
-import com.pocketvcr.resources.Res
-import com.pocketvcr.resources.takeover_headline
 import com.pocketvcr.ui.components.Cassette
 import com.pocketvcr.ui.components.CassetteReels
 import com.pocketvcr.ui.components.Deck
@@ -247,6 +245,9 @@ private fun TakeoverSleeve(
       sleeveColor = print.sleeveColor,
       style = print.style,
       stickers = print.stickers,
+      blocks = print.blocks,
+      secondLineDanger = print.secondLineDanger,
+      durationDanger = print.durationDanger,
       modifier =
         Modifier
           .zIndex(if (covers) 1f else 0f)

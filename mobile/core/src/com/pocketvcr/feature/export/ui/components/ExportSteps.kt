@@ -25,11 +25,13 @@ import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.platform.files.Destination
 import com.pocketvcr.core.platform.media.ExportQuality
 import com.pocketvcr.core.platform.media.MediaError
+import com.pocketvcr.feature.export.ui.Choices
+import com.pocketvcr.feature.export.ui.Contents
 import com.pocketvcr.feature.export.ui.ExportAction
-import com.pocketvcr.feature.export.ui.ExportModel.Choices
 import com.pocketvcr.feature.export.ui.ExportModel.Step
 import com.pocketvcr.feature.export.ui.TextChoice
 import com.pocketvcr.resources.Res
+import com.pocketvcr.resources.export_all_missing
 import com.pocketvcr.resources.export_busy
 import com.pocketvcr.resources.export_cancel
 import com.pocketvcr.resources.export_cancel_body
@@ -37,6 +39,7 @@ import com.pocketvcr.resources.export_cancel_confirm
 import com.pocketvcr.resources.export_cancel_keep
 import com.pocketvcr.resources.export_cancel_title
 import com.pocketvcr.resources.export_close
+import com.pocketvcr.resources.export_dates
 import com.pocketvcr.resources.export_failed_busy
 import com.pocketvcr.resources.export_failed_close
 import com.pocketvcr.resources.export_failed_interrupted
@@ -47,6 +50,7 @@ import com.pocketvcr.resources.export_failed_unknown
 import com.pocketvcr.resources.export_failed_unreadable
 import com.pocketvcr.resources.export_failed_unsupported
 import com.pocketvcr.resources.export_leave_note
+import com.pocketvcr.resources.export_missing
 import com.pocketvcr.resources.export_picture
 import com.pocketvcr.resources.export_picture_cropped
 import com.pocketvcr.resources.export_picture_note
@@ -70,6 +74,9 @@ import com.pocketvcr.resources.export_text
 import com.pocketvcr.resources.export_text_date
 import com.pocketvcr.resources.export_text_none
 import com.pocketvcr.resources.export_text_play
+import com.pocketvcr.resources.export_videos
+import com.pocketvcr.resources.export_videos_value
+import com.pocketvcr.resources.export_waiting
 import com.pocketvcr.resources.export_watermark
 import com.pocketvcr.resources.export_watermark_on
 import com.pocketvcr.ui.TestTags
@@ -90,6 +97,7 @@ import com.pocketvcr.ui.theme.Theme
 import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberRelay
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -130,6 +138,14 @@ private fun OptionsContent(
   preview: Boolean,
   dispatcher: Dispatcher<ExportAction>,
 ) {
+  step.contents?.takeIf { it.gone > 0 }?.let {
+    Text(
+      pluralStringResource(Res.plurals.export_missing, it.gone, it.gone),
+      color = Theme.colors.danger,
+      style = Theme.typography.label,
+    )
+  }
+  if (step.allGone) Text(Res.string.export_all_missing, color = Theme.colors.danger, style = Theme.typography.body)
   Labelled(Res.string.export_text) {
     Row(
       horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
@@ -144,6 +160,9 @@ private fun OptionsContent(
         contentDescription = stringResource(Res.string.export_text),
         label = { stringResource(it.label()) },
       )
+    }
+    if (step.contents != null) {
+      Text(Res.string.export_dates, color = Theme.colors.contentMuted, style = Theme.typography.caption)
     }
   }
   Labelled(Res.string.export_quality) {
@@ -168,6 +187,11 @@ private fun OptionsContent(
           Text(Res.string.export_watermark_on)
           MemberChip()
         }
+      }
+    }
+    step.contents?.let { contents ->
+      OptionRow(Res.string.export_videos) {
+        Text(stringResource(Res.string.export_videos_value, contents.videos))
       }
     }
     OptionRow(Res.string.export_picture) {
@@ -216,6 +240,7 @@ private fun ProgressContent(step: Step.Progress) {
       progress = step.fraction,
       contentDescription = stringResource(Res.string.export_progress_description),
     )
+    if (step.waiting) Text(Res.string.export_waiting, color = Theme.colors.contentMuted)
     ChoiceChips(step.choices)
   }
   Text(Res.string.export_leave_note, color = Theme.colors.contentMuted)
@@ -252,7 +277,7 @@ private fun ChoiceChips(choices: Choices) {
   ) {
     Chip(stringResource(Res.string.export_quality_option, choices.quality.heightPx))
     Chip(stringResource(choices.text.label()))
-    choices.estimateBytes?.let { Chip(sizeText(it)) }
+    choices.bytes?.let { Chip(sizeText(it)) }
   }
 }
 
@@ -324,48 +349,6 @@ internal fun StepButton(
   }
 }
 
-/** The cancel question of the progress step, and the failure of the last step. */
-@Composable
-internal fun ExportDialogs(
-  confirmCancel: Boolean,
-  failure: MediaError?,
-  dispatcher: Dispatcher<ExportAction>,
-) {
-  Dialog(
-    visible = confirmCancel,
-    onDismiss = dispatcher.rememberRelay(ExportAction.DismissCancel),
-    title = stringResource(Res.string.export_cancel_title),
-    body = stringResource(Res.string.export_cancel_body),
-  ) {
-    Button(
-      text = Res.string.export_cancel_keep,
-      onClick = dispatcher.rememberRelay(ExportAction.DismissCancel),
-      variant = ButtonVariant.Outline,
-    )
-    Button(
-      text = Res.string.export_cancel_confirm,
-      onClick = dispatcher.rememberRelay(ExportAction.ConfirmCancel),
-      variant = ButtonVariant.Danger,
-    )
-  }
-  Dialog(
-    visible = failure != null,
-    onDismiss = dispatcher.rememberRelay(ExportAction.Back),
-    title = stringResource(Res.string.export_failed_title),
-    body = failure?.let { stringResource(it.reason()) },
-  ) {
-    Button(
-      text = Res.string.export_failed_close,
-      onClick = dispatcher.rememberRelay(ExportAction.Back),
-      variant = ButtonVariant.Outline,
-    )
-    Button(
-      text = Res.string.export_failed_retry,
-      onClick = dispatcher.rememberRelay(ExportAction.Retry),
-    )
-  }
-}
-
 @Composable
 private fun Labelled(
   label: StringResource,
@@ -404,7 +387,8 @@ private fun OptionRow(
 @Composable
 private fun sizeText(bytes: Long?): String {
   if (bytes == null) return stringResource(Res.string.export_size_unknown)
-  val megabytes = (bytes / BytesPerMegabyte).coerceAtLeast(1L)
+  // To the nearest, so a 2.9 MB copy reads 3 MB and not 2.
+  val megabytes = ((bytes + BytesPerMegabyte / 2) / BytesPerMegabyte).coerceAtLeast(1L)
   if (megabytes < MegabytesPerGigabyte) return stringResource(Res.string.export_size_megabytes, megabytes.toInt())
   val tenths = megabytes * TenthsPerWhole / MegabytesPerGigabyte
   return stringResource(
@@ -418,31 +402,20 @@ private fun sizeText(bytes: Long?): String {
 private fun remainingText(remaining: Duration): String {
   val seconds = remaining.inWholeSeconds.coerceAtLeast(0L)
   return if (seconds < SecondsPerMinute) {
-    stringResource(Res.string.export_progress_seconds_left, seconds.toInt())
+    pluralStringResource(Res.plurals.export_progress_seconds_left, seconds.toInt(), seconds.toInt())
   } else {
-    stringResource(
-      Res.string.export_progress_minutes_left,
-      ((seconds + SecondsPerMinute - 1) / SecondsPerMinute).toInt(),
-    )
+    val minutes = ((seconds + SecondsPerMinute - 1) / SecondsPerMinute).toInt()
+    pluralStringResource(Res.plurals.export_progress_minutes_left, minutes, minutes)
   }
 }
 
-private fun MediaError.reason() =
-  when (this) {
-    MediaError.Unreadable -> Res.string.export_failed_unreadable
-    MediaError.Unsupported -> Res.string.export_failed_unsupported
-    MediaError.NoSpace -> Res.string.export_failed_no_space
-    MediaError.Interrupted -> Res.string.export_failed_interrupted
-    MediaError.Busy -> Res.string.export_failed_busy
-    is MediaError.Unknown -> Res.string.export_failed_unknown
-  }
-
-private val PreviewChoices = Choices(ExportQuality.P1080, TextChoice.PlayAndCounter, estimateBytes = 412_000_000L)
+private val PreviewChoices = Choices(ExportQuality.P1080, TextChoice.PlayAndCounter, bytes = 412_000_000L)
 
 private fun previewOptions(
   enoughSpace: Boolean? = true,
   anotherTapeExporting: Boolean = false,
   locked: Set<ExportQuality> = emptySet(),
+  contents: Contents? = null,
 ) = Step.Options(
   quality = if (locked.isEmpty()) ExportQuality.P1080 else ExportQuality.P720,
   shape = PictureShape.Original,
@@ -454,6 +427,7 @@ private fun previewOptions(
   estimateBytes = 412_000_000L,
   enoughSpace = enoughSpace,
   anotherTapeExporting = anotherTapeExporting,
+  contents = contents,
 )
 
 private class StepProvider : PreviewParameterProvider<Step> {
@@ -463,6 +437,8 @@ private class StepProvider : PreviewParameterProvider<Step> {
       previewOptions(enoughSpace = false),
       previewOptions(locked = setOf(ExportQuality.P1080)),
       previewOptions(anotherTapeExporting = true),
+      previewOptions(contents = Contents(videos = 4, of = 5, length = 10.minutes)),
+      Step.Progress(fraction = 0f, remaining = null, confirmCancel = false, waiting = true, choices = PreviewChoices),
       Step.Progress(fraction = 0.42f, remaining = 3.minutes, confirmCancel = false, choices = PreviewChoices),
       Step.Progress(fraction = 0.97f, remaining = 20.seconds, confirmCancel = false, choices = PreviewChoices),
       Step.Done(output = VideoRef.File("summer-1994.mp4"), name = "summer-1994", choices = PreviewChoices),
@@ -492,23 +468,6 @@ private fun StepButtonPreview(
   Theme(ground = Ground.Night) {
     Box(Modifier.background(Theme.colors.ground).padding(Theme.spacing.md)) {
       StepButton(step = step, dispatcher = {})
-    }
-  }
-}
-
-private class ExportFailureProvider : PreviewParameterProvider<MediaError?> {
-  override val values = sequenceOf(null, MediaError.NoSpace, MediaError.Interrupted)
-}
-
-/** With no failure it shows the cancel question. */
-@Preview
-@Composable
-private fun ExportDialogsPreview(
-  @PreviewParameter(ExportFailureProvider::class) failure: MediaError?,
-) {
-  Theme(ground = Ground.Night) {
-    Box(Modifier.fillMaxSize().background(Theme.colors.ground)) {
-      ExportDialogs(confirmCancel = failure == null, failure = failure, dispatcher = {})
     }
   }
 }

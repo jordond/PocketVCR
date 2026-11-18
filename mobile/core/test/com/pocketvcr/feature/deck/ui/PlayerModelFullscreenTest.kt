@@ -22,7 +22,7 @@ class PlayerModelFullscreenTest : PlayerModelTestBase() {
 
       model.fullscreen(true)
       assertTrue(model.state.value.fullscreen)
-      advanceTimeBy(PlayerModel.ControlsHold - Tick)
+      advanceTimeBy(ControlsHold - Tick)
       assertTrue(model.state.value.controlsVisible)
       advanceTimeBy(Tick)
       runCurrent()
@@ -35,11 +35,11 @@ class PlayerModelFullscreenTest : PlayerModelTestBase() {
     test {
       val model = model()
       model.fullscreen(true)
-      advanceTimeBy(PlayerModel.ControlsHold + Tick)
+      advanceTimeBy(ControlsHold + Tick)
 
       model.showControls()
       assertTrue(model.state.value.controlsVisible)
-      advanceTimeBy(PlayerModel.ControlsHold + Tick)
+      advanceTimeBy(ControlsHold + Tick)
 
       assertFalse(model.state.value.controlsVisible)
     }

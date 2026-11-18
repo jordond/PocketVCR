@@ -18,16 +18,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.kit.Icon
@@ -78,11 +84,18 @@ internal fun KeyShape.outline(): Shape =
  * [latched] holds the key down without a touch, while its mode runs or while the deck has not
  * accepted it yet. [light] is the bar above the icon, or null for a key that has none. The key
  * takes its size from [modifier].
+ *
+ * A [dead] key has nothing to do. It is drawn flat on its lip with a dashed outline and the muted
+ * ink, and it does not take [onClick]. With [onDead] it still takes a press, which only reports
+ * itself (the remote's display says there is nothing to skip to) and gives no key travel; without
+ * it a dead key takes none. A press is read from the lip to the top of the cap, so a key's touch
+ * target is its [modifier] height: 48 dp for the remote's index and reset keys, 52 dp for the
+ * deck's keys and the remote's step and speed keys.
  */
 @Composable
 fun HardwareKey(
   icon: ImageVector,
-  contentDescription: String,
+  contentDescription: String?,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
   light: KeyLight? = null,
@@ -91,6 +104,9 @@ fun HardwareKey(
   iconModifier: Modifier = Modifier,
   skin: KeySkin = LocalKeySkin.current,
   interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+  label: String? = null,
+  dead: Boolean = false,
+  onDead: (() -> Unit)? = null,
 ) {
   HardwareKey(
     onClick = onClick,
@@ -98,6 +114,8 @@ fun HardwareKey(
     light = light,
     latched = latched,
     enabled = enabled,
+    dead = dead,
+    onDead = onDead,
     skin = skin,
     interactionSource = interactionSource,
   ) {
@@ -105,8 +123,9 @@ fun HardwareKey(
       icon = icon,
       contentDescription = contentDescription,
       modifier = iconModifier,
-      tint = if (enabled) skin.ink else skin.inkOff,
+      tint = if (enabled && !dead) skin.ink else skin.inkOff,
     )
+    label?.let { KeyWord(it, skin, dead) }
   }
 }
 
@@ -122,6 +141,9 @@ fun HardwareKey(
   skin: KeySkin = LocalKeySkin.current,
   shape: Shape = skin.shape.outline(),
   interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+  label: String? = null,
+  dead: Boolean = false,
+  role: Role = Role.Button,
 ) {
   HardwareKey(
     onClick = onClick,
@@ -129,17 +151,36 @@ fun HardwareKey(
     light = light,
     latched = latched,
     enabled = enabled,
+    dead = dead,
     skin = skin,
     shape = shape,
     interactionSource = interactionSource,
+    role = role,
   ) {
     Text(
       text = text,
-      color = if (enabled) skin.ink else skin.inkOff,
+      color = if (enabled && !dead) skin.ink else skin.inkOff,
       style = Theme.typography.label,
       maxLines = 1,
     )
+    label?.let { KeyWord(it, skin, dead) }
   }
+}
+
+/** The plain word under a key's mark, which says what the mark does. */
+@Composable
+private fun KeyWord(
+  text: String,
+  skin: KeySkin,
+  dead: Boolean,
+) {
+  Text(
+    text = text,
+    color = if (dead) skin.inkOff else skin.ink,
+    style = Theme.typography.caption,
+    textAlign = TextAlign.Center,
+    maxLines = 2,
+  )
 }
 
 @Composable
@@ -149,13 +190,18 @@ private fun HardwareKey(
   light: KeyLight?,
   latched: Boolean,
   enabled: Boolean,
+  dead: Boolean = false,
+  onDead: (() -> Unit)? = null,
   skin: KeySkin,
   interactionSource: MutableInteractionSource,
   shape: Shape = skin.shape.outline(),
+  role: Role = Role.Button,
   content: @Composable () -> Unit,
 ) {
   val focused by interactionSource.collectIsFocusedAsState()
-  val press = rememberPressProgress(interactionSource, latched)
+  // A dead key sits flat on its lip, as a key held down does, and has a dashed outline, so that it
+  // is not read as a live key that has only been dimmed.
+  val press = rememberPressProgress(interactionSource, latched || dead)
   // The lip is as deep as the Rental's whatever the travel, so every set's keys are the same height.
   val lip = Theme.elevation.sm
   val travel = lip * skin.travel.coerceAtMost(1f)
@@ -164,7 +210,14 @@ private fun HardwareKey(
   Column(
     modifier =
       modifier
-        .padding(bottom = lip)
+        // Before the lip's padding, so that the lip is part of what a finger can hit.
+        .clickable(
+          interactionSource = interactionSource,
+          indication = null,
+          enabled = takesPress(enabled, dead, hasOnDead = onDead != null),
+          role = role,
+          onClick = if (dead) onDead ?: {} else onClick,
+        ).padding(bottom = lip)
         .drawBehind {
           val under = shape.createOutline(size, layoutDirection, this)
           translate(top = lip.toPx()) { drawOutline(under, skin.lip) }
@@ -172,16 +225,21 @@ private fun HardwareKey(
         .drawBehind {
           val cap = shape.createOutline(size, layoutDirection, this)
           drawOutline(cap, lerp(skin.cap, skin.capPressed, press.value.coerceIn(0f, 1f)))
-        }.border(
-          width = Theme.borders.thin,
-          color = if (focused) Theme.colors.focusRing else skin.outline,
-          shape = shape,
-        ).clickable(
-          interactionSource = interactionSource,
-          indication = null,
-          enabled = enabled,
-          role = Role.Button,
-          onClick = onClick,
+        }.then(
+          if (dead) {
+            Modifier.dashedOutline(
+              Theme.borders.thin,
+              Theme.sizes.dashLength,
+              if (focused) Theme.colors.focusRing else skin.inkOff,
+              shape,
+            )
+          } else {
+            Modifier.border(
+              width = Theme.borders.thin,
+              color = if (focused) Theme.colors.focusRing else skin.outline,
+              shape = shape,
+            )
+          },
         ),
     verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs, Alignment.CenterVertically),
     horizontalAlignment = Alignment.CenterHorizontally,
@@ -192,7 +250,7 @@ private fun HardwareKey(
           .size(width = Theme.sizes.hardwareKeyLight, height = Theme.borders.regular)
           .graphicsLayer { alpha = blink?.invoke() ?: 1f }
           .background(
-            color = if (light == KeyLight.Off || !enabled) skin.lightOff else skin.lightOn,
+            color = if (light == KeyLight.Off || !enabled || dead) skin.lightOff else skin.lightOn,
             shape = Theme.shapes.pill,
           ),
       )
@@ -201,10 +259,33 @@ private fun HardwareKey(
   }
 }
 
+/** Whether a key takes a press: a dead key takes one only to report itself, when it has somewhere to report it. */
+internal fun takesPress(
+  enabled: Boolean,
+  dead: Boolean,
+  hasOnDead: Boolean,
+): Boolean = enabled && (!dead || hasOnDead)
+
+/** A dashed line round [shape]: what a key that does nothing is drawn with. */
+private fun Modifier.dashedOutline(
+  width: Dp,
+  dash: Dp,
+  color: Color,
+  shape: Shape,
+): Modifier =
+  drawWithContent {
+    drawContent()
+    val stroke =
+      Stroke(width = width.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash.toPx(), dash.toPx())))
+    drawOutline(shape.createOutline(size, layoutDirection, this), color, style = stroke)
+  }
+
 private class PreviewKey(
   val light: KeyLight? = null,
   val latched: Boolean = false,
   val enabled: Boolean = true,
+  val label: String? = null,
+  val dead: Boolean = false,
 )
 
 private class HardwareKeyProvider : PreviewParameterProvider<PreviewKey> {
@@ -216,6 +297,8 @@ private class HardwareKeyProvider : PreviewParameterProvider<PreviewKey> {
       PreviewKey(light = KeyLight.Blinking, latched = true),
       PreviewKey(light = KeyLight.Off, latched = true),
       PreviewKey(light = KeyLight.Off, enabled = false),
+      PreviewKey(label = "Play"),
+      PreviewKey(label = "Play", dead = true),
     )
 }
 
@@ -234,6 +317,8 @@ private fun HardwareKeyPreview(
         light = key.light,
         latched = key.latched,
         enabled = key.enabled,
+        label = key.label,
+        dead = key.dead,
       )
     }
   }

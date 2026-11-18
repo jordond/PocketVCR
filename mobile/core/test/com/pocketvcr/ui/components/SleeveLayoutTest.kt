@@ -38,7 +38,7 @@ class SleeveLayoutTest {
       val layout = SleeveLayout.of(width, Measures)
       val cassette = layout.cassetteAt(0f)
       assertEquals(layout.cassette, cassette)
-      assertEquals(width, cassette.right, Tolerance)
+      assertEquals(width * 0.94f, cassette.right, Tolerance)
       assertTrue(cassette.left >= 0f)
       assertTrue(cassette.top >= 0f && cassette.bottom <= layout.cell.height)
       assertEquals(layout.sleeve.center.y, cassette.center.y, Tolerance)

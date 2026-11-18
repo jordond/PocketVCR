@@ -33,6 +33,7 @@ output/       Maestro's logs and failure screenshots; not committed
 | `screens` | `screens` | `kit shots <target> --suite screens`, by hand only |
 | `screens-wide` | `screens-wide` | `kit shots <ipad\|android> --suite screens-wide`, by hand only, on a tablet or an unfolded foldable |
 | `store` | `store` | `PVCR_GUEST=1 kit qa <target> --suite qa-store`, by hand only |
+| `mixtape` | `mixtape` | `kit qa <target> --suite qa-mixtape`, by hand only. Loads the `mixtape` fixture, launches, and waits for the sleeve of its one tape, "Camping trip", to read "3 videos", which it does only once the app has made the three copies. Nothing else is covered. Not run yet |
 
 `store` walks the store as a guest in a debug build and stops short of buying. The fixture is a
 member's, so the other flows meet no gate, and `PVCR_GUEST=1` turns it into a guest's. It has not

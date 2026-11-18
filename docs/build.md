@@ -25,7 +25,7 @@ other recipe as documented and unverified until phase 0 of the [roadmap](roadmap
 | `.kit/kit.config.ts`, `.kit/package.json` | [kit](#releases-with-kit): lint, versions, store releases, on-device QA and store screenshots. kit and its config live in `.kit/`, not the root: a root `package.json` breaks the toolchain's Wasm test setup, which runs `pnpm add` below it. |
 | `mobile/fastlane/Fastfile` | One line that imports kit's shared Fastfile. Run fastlane only through kit. |
 | `mobile/maestro/` | The Maestro flows that `kit qa` and `kit shots` run. Its `README.md` has the rules for writing a flow. |
-| `mobile/fixtures/` | The `shelf` fixture: six tapes that kit copies into the installed app before a run. Its `README.md` says how to rebuild it. |
+| `mobile/fixtures/` | The two fixtures that kit copies into the installed app before a run: `shelf`, six tapes, and `mixtape`, one tape of three videos. Its `README.md` says how to rebuild them. |
 | `brand/studio.json`, `brand/mark.svg` | The store screenshot layout that `kit shots export` renders, and the brand mark. The layout is a draft. The mark is generated. |
 | `brand/app-icons/`, `.kit/commands/icons.ts` | The two masters and the recipes of the app icons, and the kit command that writes every icon file from them: `kit icons`. `brand/README.md` describes them. |
 | `mobile/fastlane/metadata/`, `mobile/fastlane/screenshots/` | The store listing: text and exported screenshots for the App Store, and both for Google Play under `mobile/fastlane/metadata/android/`. The text is a draft. |
@@ -208,8 +208,8 @@ repositories:
   - mavenLocal
 ```
 
-filmstrip is the release `0.2.2` from Maven Central, which has the shuttle, audio effects, the public
-`toImageBitmap` and `keyFrameInterval` on `ExportSpec`. Before that release the app built against a local build of filmstrip from Maven
+filmstrip is the release `0.5.0` from Maven Central, which has the shuttle, audio effects, the public
+`toImageBitmap`, `keyFrameInterval` on `ExportSpec`, the tape settle and the exact crop. Before that release the app built against a local build of filmstrip from Maven
 local, which CI could not resolve. What was learned about repositories with toolchain 0.13.0
 (spike 0.1, 2026-11-11), for the next time a library has to be used before it is released:
 
@@ -404,20 +404,23 @@ writing a flow are in `mobile/maestro/README.md`, and the fixture is described i
 | Raw screenshots | `kit shots ios --device <id>`, `kit shots ipad --device <id>`, `kit shots android --device <id>` |
 | Store screenshots from the raw ones | `kit shots export` |
 | Check the listing without sending it | `kit release metadata push ios --dry-run`, `kit release metadata push android --dry-run`, with `--only-screenshots` for the images alone |
-| Load or capture the fixture | `kit fixture load ios shelf --device <id>`, `kit fixture dump ios shelf --device <id>` |
+| Load or capture a fixture | `kit fixture load ios shelf --device <id>`, `kit fixture dump ios shelf --device <id>`, and the same with `mixtape` |
 | Put the status bar back | `kit device statusbar ios --clear --device <id>` |
 
 Always pass `--device` with a simulator UDID or an adb serial. Without it kit takes whatever
 simulator is running. When nothing is running, kit creates and boots the device named in
 `maestro.devices`: `pvcr-iphone`, `pvcr-ipad` and `pvcr_pixel`, the last on a Google Play image.
 
-**Suites.** `maestro.suites` in `.kit/kit.config.ts` names three.
+**Suites.** `maestro.suites` in `.kit/kit.config.ts` names six.
 
 | Suite | Flows | Fixture | Run by |
 |---|---|---|---|
 | `qa` | `smoke`, then `empty-shelf` as a second stage | `shelf` | `kit qa` |
 | `shots` | `shots` (tag `screenshots`) | `shelf` | `kit shots` |
 | `qa-picker` | `add-video` (tag `picker`) | none | `kit qa <target> --suite qa-picker` only |
+| `screens` | `screens` (tag `screens`) | `shelf` | `kit shots <target> --suite screens` only |
+| `qa-store` | `store` (tag `store`) | `shelf` | `PVCR_GUEST=1 kit qa <target> --suite qa-store` only |
+| `qa-mixtape` | `mixtape` (tag `mixtape`) | `mixtape` | `kit qa <target> --suite qa-mixtape` only |
 
 `kit qa` and `kit shots` build and install the debug app, load the fixture, then run the flows.
 The flows launch the app with the automation switch (see [architecture.md](architecture.md),
@@ -427,10 +430,16 @@ part of `kit qa`.
 It reads `mobile/maestro/media/steps.mp4`, which has to be a real copy of the fixture's clip and not a
 symbolic link.
 
-**The fixture.** `mobile/fixtures/shelf` holds a Room database with six tapes, the settings file, six
-clips of about 6 MB in total and six label pictures. The `fixtures` block of the config says where
-each goes in the app's private storage on each platform. The database stores each video in its
-iOS form, and `mobile/fixtures/prepare.ts` rewrites it for Android on a copy at load time. Dump the
+**The fixtures.** There are two.
+
+| Fixture | Holds | Loaded by |
+|---|---|---|
+| `shelf` | A Room database with six tapes of one video each, the settings and membership files, six clips of about 6 MB in total and six label pictures | `qa`, `shots`, `screens`, `qa-store` |
+| `mixtape` | A Room database with one tape of three videos, the third trimmed, the same settings and membership files, three clips and no label picture | `qa-mixtape` |
+
+The `fixtures` block of the config says where each file goes in the app's private storage on each
+platform, and it is the same for both. The database stores each video in its
+iOS form, and `mobile/fixtures/prepare.ts` rewrites it for Android on a copy at load time. Dump a
 fixture from iOS only. On Android the fixture needs a debug build, because kit copies it with
 `run-as`.
 

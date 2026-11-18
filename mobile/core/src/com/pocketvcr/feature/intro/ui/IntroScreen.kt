@@ -30,10 +30,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
@@ -50,6 +47,7 @@ import com.pocketvcr.feature.intro.ui.components.IntroCardBody
 import com.pocketvcr.feature.intro.ui.components.IntroLook
 import com.pocketvcr.feature.intro.ui.components.IntroStage
 import com.pocketvcr.feature.intro.ui.components.IntroTicker
+import com.pocketvcr.feature.intro.ui.components.LocalIntroPlaying
 import com.pocketvcr.feature.intro.ui.components.PageDots
 import com.pocketvcr.feature.intro.ui.components.look
 import com.pocketvcr.feature.intro.ui.components.rememberArrival
@@ -62,6 +60,7 @@ import com.pocketvcr.ui.kit.Button
 import com.pocketvcr.ui.kit.ButtonSize
 import com.pocketvcr.ui.kit.ButtonVariant
 import com.pocketvcr.ui.kit.Ground
+import com.pocketvcr.ui.kit.ScreenTitle
 import com.pocketvcr.ui.kit.Tag
 import com.pocketvcr.ui.kit.Text
 import com.pocketvcr.ui.locals.LocalAppNavigator
@@ -118,12 +117,14 @@ internal fun IntroScreen(
   modifier: Modifier = Modifier,
 ) {
   HorizontalPager(state = pagerState, modifier = modifier.fillMaxSize()) { page ->
-    IntroPage(
-      card = IntroCard.entries[page],
-      page = page,
-      active = pagerState.currentPage == page,
-      dispatcher = dispatcher,
-    )
+    CompositionLocalProvider(LocalIntroPlaying provides (pagerState.settledPage == page)) {
+      IntroPage(
+        card = IntroCard.entries[page],
+        page = page,
+        active = pagerState.currentPage == page,
+        dispatcher = dispatcher,
+      )
+    }
   }
 }
 
@@ -188,7 +189,7 @@ private fun IntroPage(
         ) {
           Box(side) { skip() }
           IntroCardBody(
-            illustration = { IntroStage(card, look, active, Modifier.fillMaxSize()) },
+            illustration = { IntroStage(card, look, active, side.fillMaxSize()) },
             band = {
               IntroTicker(stringResource(card.ticker), band = look.tickerBand, color = look.tickerText)
             },
@@ -238,11 +239,6 @@ private fun IntroWords(
   val title = stringResource(card.title)
   val sentence = stringResource(card.sentence)
   val description = stringResource(Res.string.intro_step_description, page + 1, steps, title, sentence)
-  val shadowOffset = with(LocalDensity.current) { Theme.borders.regular.toPx() }
-  val titleStyle =
-    Theme.typography.display.copy(
-      shadow = Shadow(look.titleShadow, Offset(shadowOffset, shadowOffset), blurRadius = 0f),
-    )
 
   val rise = Theme.spacing.xl
 
@@ -262,10 +258,11 @@ private fun IntroWords(
       modifier = Modifier.fillMaxWidth().rise(rememberRise(active, line = 2), rise),
       contentAlignment = Alignment.Center,
     ) {
-      Text(
+      ScreenTitle(
         text = title,
         color = look.text,
-        style = rememberFittedStyle(title, titleStyle, Theme.typography.title, constraints.maxWidth),
+        style = rememberFittedStyle(title, Theme.typography.display, Theme.typography.title, constraints.maxWidth),
+        echo = look.titleShadow,
         textAlign = TextAlign.Center,
       )
     }

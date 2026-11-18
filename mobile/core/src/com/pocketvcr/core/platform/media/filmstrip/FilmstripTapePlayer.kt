@@ -1,13 +1,22 @@
 package com.pocketvcr.core.platform.media.filmstrip
 
+import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.look.VhsLook
+import com.pocketvcr.core.domain.tape.PartToPlay
 import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.platform.media.ClipFrame
+import com.pocketvcr.core.platform.media.ClipSpan
 import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.core.platform.media.TapeEdge
 import com.pocketvcr.core.platform.media.TapePlayer
 import com.pocketvcr.core.platform.media.TapePlayerEvent
 import com.pocketvcr.core.platform.media.TapePlayerPhase
 import com.pocketvcr.core.platform.media.TapePlayerState
+import com.pocketvcr.core.platform.media.ThumbnailOutcome
+import com.pocketvcr.core.platform.media.VideoProber
+import com.pocketvcr.core.platform.motion.ReducedMotion
+import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.PlaybackEvent
 import dev.jordond.filmstrip.player.PlaybackStatus
@@ -19,6 +28,7 @@ import dev.jordond.filmstrip.player.PreviewQualityPolicy
 import dev.jordond.filmstrip.player.SetCompositionResult
 import dev.jordond.filmstrip.player.ShuttleEdge
 import dev.jordond.filmstrip.player.VideoPlayer
+import dev.jordond.filmstrip.still.FrameRenderer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -28,12 +38,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.math.absoluteValue
 import kotlin.time.Duration
 
 /**
@@ -47,13 +59,20 @@ internal class FilmstripTapePlayer(
   private val previews: PreviewFactory,
   private val compositions: CompositionFactory,
   private val sources: VideoSourceResolver,
+  prober: VideoProber,
+  sizer: SourceSizer,
+  reducedMotion: ReducedMotion,
+  private val renderer: FrameRenderer,
   private val scope: CoroutineScope,
 ) : TapePlayer {
   private val mutableState = MutableStateFlow(TapePlayerState())
   private val mutableEvents = MutableSharedFlow<TapePlayerEvent>(extraBufferCapacity = EventBuffer)
   private val mutablePlayer = MutableStateFlow<VideoPlayer?>(null)
   private var relay: Job? = null
-  private var loaded: MediaSource? = null
+
+  /** The video last given to [loadClip], which [frames] reads whatever span is playing. */
+  private var clip: MediaSource? = null
+  private val layout = TapeLayout(compositions, sources, prober, sizer, reducedMotion)
 
   /** What `TapePicture` draws. Null until the first [load]. */
   val player: StateFlow<VideoPlayer?> = mutablePlayer.asStateFlow()
@@ -68,17 +87,52 @@ internal class FilmstripTapePlayer(
   override fun position(tick: Duration): Flow<Duration> =
     mutablePlayer.flatMapLatest { it?.positionFlow(tick) ?: flowOf(Duration.ZERO) }
 
+  override fun currentPosition(): Duration = mutablePlayer.value?.currentPosition() ?: Duration.ZERO
+
   override suspend fun load(
-    video: VideoRef,
+    parts: List<PartToPlay>,
+    frame: PictureRatio,
     look: VhsLook,
   ): MediaError? {
-    val source = sources.resolve(video)
-    loaded = source
-    if (source == null) return MediaError.Unreadable
-    val composition = compositions.create(source, look)
+    layout.load(parts, frame)?.let { return it }
+    return show(layout.compose(look) ?: return MediaError.Unreadable)
+  }
+
+  override suspend fun loadClip(
+    video: VideoRef,
+    span: ClipSpan?,
+    startAt: Duration,
+  ): MediaError? {
+    val source = sources.resolve(video) ?: return MediaError.Unreadable
+    clip = source
+    return show(compositions.clipOf(source, span), startAt)
+  }
+
+  override fun frames(
+    at: List<Duration>,
+    heightPx: Int,
+  ): Flow<ClipFrame> {
+    val source = clip ?: return emptyFlow()
+    // The renderer documents one result for each time and no order, and a picture may land on a key frame near its time.
+    val waiting = at.toMutableList()
+    return renderer.frames(compositions.clipOf(source), at, heightPx).mapNotNull { result ->
+      val landed = (result as? FrameResult.Success)?.presentationTime
+      val asked = landed?.let { time -> waiting.minByOrNull { (it - time).absoluteValue } }
+      asked?.let { waiting.remove(it) }
+      (result.toThumbnailOutcome() as? ThumbnailOutcome.Made)?.let { made ->
+        if (asked == null) made.thumbnail.close()
+        asked?.let { ClipFrame(it, made.thumbnail) }
+      }
+    }
+  }
+
+  private suspend fun show(
+    composition: Composition,
+    startAt: Duration = Duration.ZERO,
+  ): MediaError? {
     val existing = mutablePlayer.value
     if (existing != null) {
-      return existing.setComposition(composition, startAt = Duration.ZERO).toMediaError()
+      return existing.setComposition(composition, startAt = startAt).toMediaError()
     }
     val created =
       previews.preview(
@@ -88,13 +142,15 @@ internal class FilmstripTapePlayer(
     relay(created)
     mutablePlayer.value = created
     val settled = created.state.first { it.status != PlaybackStatus.Idle && it.status != PlaybackStatus.Preparing }
-    return (settled.status as? PlaybackStatus.Error)?.error?.toMediaError()
+    val error = (settled.status as? PlaybackStatus.Error)?.error?.toMediaError()
+    if (error == null && startAt > Duration.ZERO) created.seekTo(startAt)
+    return error
   }
 
   override suspend fun setLook(look: VhsLook): MediaError? {
-    val source = loaded ?: return null
+    val composition = layout.compose(look) ?: return null
     val current = mutablePlayer.value ?: return null
-    return current.setComposition(compositions.create(source, look)).toMediaError()
+    return current.setComposition(composition).toMediaError()
   }
 
   override fun play() {
@@ -113,6 +169,14 @@ internal class FilmstripTapePlayer(
     mutablePlayer.value?.stepFrames(frames)
   }
 
+  override fun beginScrub() {
+    mutablePlayer.value?.beginScrub()
+  }
+
+  override fun endScrub() {
+    mutablePlayer.value?.endScrub()
+  }
+
   override fun beginShuttle(rate: Float) {
     mutablePlayer.value?.beginShuttle(rate)
   }
@@ -126,7 +190,8 @@ internal class FilmstripTapePlayer(
   override fun unload() {
     relay?.cancel()
     relay = null
-    loaded = null
+    layout.clear()
+    clip = null
     mutablePlayer.value?.close()
     mutablePlayer.value = null
     mutableState.value = TapePlayerState()

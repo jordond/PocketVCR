@@ -6,6 +6,7 @@ import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.feature.settings.ui.SettingsScreen
 import com.pocketvcr.feature.settings.ui.appicon.AppIconScreen
 import com.pocketvcr.feature.settings.ui.deck.DeckScreen
+import com.pocketvcr.feature.settings.ui.internal.InternalSettingsScreen
 import com.pocketvcr.feature.settings.ui.licences.LicencesScreen
 import com.pocketvcr.ui.navigation.AppNavigator
 import com.pocketvcr.ui.navigation.FeatureNavigation
@@ -26,6 +27,7 @@ internal class SettingsNavigation : FeatureNavigation {
         subclass(LicencesRoute::class)
         subclass(AppIconRoute::class)
         subclass(DeckRoute::class)
+        subclass(InternalSettingsRoute::class)
       }
     }
 
@@ -41,6 +43,9 @@ internal class SettingsNavigation : FeatureNavigation {
     }
     entry<DeckRoute> {
       DeckScreen()
+    }
+    entry<InternalSettingsRoute> {
+      InternalSettingsScreen()
     }
   }
 }

@@ -124,11 +124,12 @@ tags:
 # 6. Eject
 - runFlow: ../subflows/eject.yaml
 
-# 7. Rename
+# 7. Edit the label
 - longPressOn: "Road trip.*"
 - runFlow:
     file: ../subflows/open-label-maker.yaml
     env:
+      CONTROL: Edit
       NAME: Road trip
 - tapOn: Road trip
 - eraseText
@@ -160,7 +161,7 @@ tags:
       SETTLED: The deck
 - assertVisible: Play when a tape loads
 - scrollUntilVisible:
-    element: Your videos stay on this device.
+    element: Ask us to delete your data
 # The list is long enough to carry Back half off the top, where a tap on it does nothing (README,
 # "Taps that lie"). Maestro still calls the half that is left visible, so `scrollUntilVisible`
 # would not move: the flow swipes the list back down and checks that its first heading is back.

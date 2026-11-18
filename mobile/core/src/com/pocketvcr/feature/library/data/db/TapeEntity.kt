@@ -7,9 +7,8 @@ import androidx.room3.PrimaryKey
 internal data class TapeEntity(
   @PrimaryKey val id: String,
   val name: String?,
-  /** A [com.pocketvcr.core.domain.tape.VideoRef] as JSON. */
-  val video: String,
-  val durationMillis: Long,
+  /** A [com.pocketvcr.core.domain.look.PictureRatio] as `width:height`. */
+  val frame: String,
   /** Milliseconds since the epoch. */
   val addedAt: Long,
   /** A [com.pocketvcr.core.domain.look.VhsLook] as JSON, null until the tape is first loaded. */
@@ -24,4 +23,10 @@ internal data class TapeEntity(
   val sleeveStyle: String? = null,
   /** [com.pocketvcr.core.domain.tape.LabelSticker] names joined by commas, null for none. */
   val stickers: String? = null,
+  /** The [com.pocketvcr.core.domain.tape.PartId] the label picture was taken from, null until it is made. */
+  val labelPart: String? = null,
+  /** The in point, in milliseconds, of the part at that time. Null exactly when [labelPart] is. */
+  val labelFromMs: Long? = null,
+  /** [frame] stands in for a first video whose shape was not known when the tape was made. */
+  val frameProvisional: Boolean = false,
 )

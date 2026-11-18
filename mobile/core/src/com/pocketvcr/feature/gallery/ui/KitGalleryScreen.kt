@@ -1,16 +1,13 @@
 package com.pocketvcr.feature.gallery.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,6 +67,7 @@ import com.pocketvcr.ui.kit.RoundButton
 import com.pocketvcr.ui.kit.Separator
 import com.pocketvcr.ui.kit.Tag
 import com.pocketvcr.ui.kit.Text
+import com.pocketvcr.ui.kit.scrollUnderBars
 import com.pocketvcr.ui.kit.snackbar.SnackbarProvider
 import com.pocketvcr.ui.theme.Ground
 import com.pocketvcr.ui.theme.Theme
@@ -83,23 +81,22 @@ private const val TagTiltRight = 2f
 internal fun KitGalleryScreen(
   onClose: () -> Unit,
   modifier: Modifier = Modifier,
-  standing: (@Composable () -> Unit)? = null,
 ) {
   SnackbarProvider(modifier = modifier.fillMaxSize()) {
     Ground(Ground.Paper, modifier = Modifier.fillMaxSize()) {
-      Column(modifier = Modifier.verticalScroll(rememberScrollState()).safeDrawingPadding()) {
+      Column(modifier = Modifier.scrollUnderBars(rememberScrollState())) {
         Button(
           text = Res.string.gallery_close,
           onClick = onClose,
           modifier = Modifier.padding(Theme.spacing.screenSide),
           fullWidth = true,
         )
-        if (standing != null) {
-          Box(Modifier.padding(horizontal = Theme.spacing.screenSide)) { standing() }
-        }
         HardwareSamples()
         TakeoverSamples()
         TapingSamples()
+        ContentsSamples()
+        TrimSamples()
+        MixtapeGridSamples()
         AppComponentSamples()
         GallerySection(Res.string.gallery_paper_title)
         Ground(Ground.Night, modifier = Modifier.fillMaxWidth()) {
@@ -129,6 +126,7 @@ private fun GallerySection(title: StringResource) {
     SliderSamples()
     SegmentedSamples()
     StoreSamples()
+    GroundSamples()
     SwatchSamples()
     ProgressSamples()
     OverlaySamples()

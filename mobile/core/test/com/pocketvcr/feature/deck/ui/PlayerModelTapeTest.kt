@@ -1,6 +1,7 @@
 package com.pocketvcr.feature.deck.ui
 
 import com.pocketvcr.core.domain.deck.DeckButton
+import com.pocketvcr.core.domain.deck.FakeDeck.Call
 import com.pocketvcr.core.domain.deck.Transport
 import com.pocketvcr.core.domain.export.ExportState
 import com.pocketvcr.core.domain.look.VhsLook
@@ -50,7 +51,7 @@ class PlayerModelTapeTest : PlayerModelTestBase() {
 
       model.setWear(0.9f)
       assertNotEquals(0.9f, stored.look?.wear)
-      advanceTimeBy(PlayerModel.SaveDelay + Tick)
+      advanceTimeBy(SaveDelay + Tick)
       runCurrent()
 
       assertEquals(model.state.value.look, stored.look)
@@ -109,7 +110,7 @@ class PlayerModelTapeTest : PlayerModelTestBase() {
     }
 
   @Test
-  fun rename_whilePlaying_pausesTheDeckAndOpensTheLabelMaker() =
+  fun rename_whilePlaying_standsTheDeckByAndOpensTheLabelMaker() =
     test {
       val model = model()
       become(Transport.Playing)
@@ -117,7 +118,7 @@ class PlayerModelTapeTest : PlayerModelTestBase() {
       model.rename()
       runCurrent()
 
-      assertEquals(listOf(DeckButton.Pause), pressed)
+      assertEquals(listOf<Call>(Call.StoodBy), deck.calls)
       assertEquals(
         listOf<PlayerModel.Event>(PlayerModel.Event.OpenLabelMaker(stored.id)),
         model.events.value.toList(),
@@ -125,7 +126,7 @@ class PlayerModelTapeTest : PlayerModelTestBase() {
     }
 
   @Test
-  fun export_whileSearching_pausesTheDeck() =
+  fun export_whileSearching_standsTheDeckBy() =
     test {
       val model = model()
       become(Transport.Cue)
@@ -133,7 +134,7 @@ class PlayerModelTapeTest : PlayerModelTestBase() {
       model.export()
       runCurrent()
 
-      assertEquals(listOf(DeckButton.Pause), pressed)
+      assertEquals(listOf<Call>(Call.StoodBy), deck.calls)
       assertEquals(
         listOf<PlayerModel.Event>(PlayerModel.Event.OpenExport(stored.id)),
         model.events.value.toList(),
@@ -141,7 +142,7 @@ class PlayerModelTapeTest : PlayerModelTestBase() {
     }
 
   @Test
-  fun export_whileStopped_leavesTheDeckAlone() =
+  fun export_whileStopped_pressesNoButton() =
     test {
       val model = model()
 
@@ -149,6 +150,30 @@ class PlayerModelTapeTest : PlayerModelTestBase() {
       runCurrent()
 
       assertTrue(pressed.isEmpty())
+    }
+
+  @Test
+  fun export_duringAWindWithAPlayWaitingOnIt_standsTheDeckBy() =
+    test {
+      val model = model()
+      become(Transport.FastForward)
+
+      model.export()
+      runCurrent()
+
+      assertEquals(listOf<Call>(Call.StoodBy), deck.calls)
+    }
+
+  @Test
+  fun rename_duringAWindWithAPlayWaitingOnIt_standsTheDeckBy() =
+    test {
+      val model = model()
+      become(Transport.Rewind)
+
+      model.rename()
+      runCurrent()
+
+      assertEquals(listOf<Call>(Call.StoodBy), deck.calls)
     }
 
   @Test

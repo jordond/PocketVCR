@@ -41,6 +41,7 @@ tags:
 - runFlow:
     file: ../subflows/open-label-maker.yaml
     env:
+      CONTROL: Rename
       NAME: Lake weekend
 - takeScreenshot: 05-label
 - tapOn: Back

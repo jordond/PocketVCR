@@ -1,23 +1,40 @@
 package com.pocketvcr.ui.navigation
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.pocketvcr.resources.Res
+import com.pocketvcr.resources.taping_ready
+import com.pocketvcr.resources.taping_tag_new
+import com.pocketvcr.resources.taping_tag_onto
 import com.pocketvcr.ui.components.taping.TapeTaping
+import com.pocketvcr.ui.components.taping.TapingFlight
+import com.pocketvcr.ui.components.taping.TapingFlightLength
 import com.pocketvcr.ui.components.taping.TapingMoment
+import com.pocketvcr.ui.components.taping.TapingProgress
 import com.pocketvcr.ui.components.taping.TapingStage
+import com.pocketvcr.ui.components.taping.flightAt
 import com.pocketvcr.ui.components.taping.tapingMoment
 import com.pocketvcr.ui.ktx.MotionClock
 import com.pocketvcr.ui.ktx.progressSince
 import com.pocketvcr.ui.locals.LocalMotionClock
 import com.pocketvcr.ui.locals.LocalReducedMotion
+import com.pocketvcr.ui.theme.Theme
+import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -48,7 +65,7 @@ internal fun TapingHost(
   session: TapingSession,
   modifier: Modifier = Modifier,
 ) {
-  val run = session.run?.takeIf { !it.finished } ?: return
+  val run = session.run ?: return
   val clock = LocalMotionClock.current
   val stageStart = remember(clock, run.stage) { Snapshot.withoutReadObservation { clock.nowMillis } }
   val rewind =
@@ -89,14 +106,52 @@ internal fun TapingHost(
     }
   }
 
+  val several = run.several
+  val flightIndex = several?.count?.position?.minus(1)
+  val flightCell = several?.let { it.cells.flightAt(it.count.position - 1) }
+  val flightStart = remember(clock, flightIndex) { Snapshot.withoutReadObservation { clock.nowMillis } }
+  if (flightCell != null) {
+    LaunchedEffect(clock, flightStart) { clock.animateSequence(flightStart, TapingFlightLength) }
+  }
+  val readyLine =
+    several?.let { stringResource(Res.string.taping_ready, it.count.onTape, it.count.tapeTotal) }
+  val tag =
+    several?.let {
+      when {
+        it.onto != null -> stringResource(Res.string.taping_tag_onto, it.onto)
+        it.videos > 1 -> stringResource(Res.string.taping_tag_new, it.videos)
+        else -> null
+      }
+    }
+
   TapeTaping(
     stage = stage,
     progress = { rewind?.moment(clock)?.progress ?: clock.progressSince(stageStart, run.stage.length) },
-    print = run.print,
+    print = if (readyLine != null) run.print.copy(secondLine = readyLine) else run.print,
     cell = run.cell,
     landing = { session.run?.landing },
     reducedMotion = LocalReducedMotion.current,
     onSkip = session::skip,
     modifier = modifier,
+    tag = tag,
+    flight =
+      flightCell?.let { cell -> { TapingFlight(cell, clock.progressSince(flightStart, TapingFlightLength)) } },
+    card =
+      if (several != null && rewind == null) {
+        {
+          TapingProgress(
+            count = several.count,
+            onCancel = several.actions.cancel,
+            onKeepBrowsing = several.actions.keepBrowsing,
+            modifier =
+              Modifier
+                .align(Alignment.BottomCenter)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+                .padding(Theme.spacing.md),
+          )
+        }
+      } else {
+        null
+      },
   )
 }

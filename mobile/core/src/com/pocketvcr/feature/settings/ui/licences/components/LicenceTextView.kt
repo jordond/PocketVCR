@@ -40,7 +40,7 @@ internal fun LicenceTextView(
   paragraphs: List<String>,
   modifier: Modifier = Modifier,
 ) {
-  Surface(modifier.fillMaxSize()) {
+  Surface(modifier.fillMaxSize(), elevation = Theme.elevation.md) {
     LazyColumn(
       contentPadding = PaddingValues(Theme.spacing.md),
       verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm),

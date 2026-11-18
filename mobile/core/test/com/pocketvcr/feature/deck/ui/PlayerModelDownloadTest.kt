@@ -7,7 +7,6 @@ import com.pocketvcr.core.platform.files.DownloadProgress
 import com.pocketvcr.core.platform.files.PendingVideo
 import com.pocketvcr.core.platform.media.ProbeOutcome
 import com.pocketvcr.ui.components.takeover.TakeoverStage
-import com.pocketvcr.ui.navigation.PlayerEntry
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.test.TestScope
@@ -28,7 +27,7 @@ class PlayerModelDownloadTest : PlayerModelTestBase() {
   @Test
   fun insert_videoOnTheDevice_downloadsNothing() =
     test {
-      val model = model(entry = PlayerEntry.NewTape)
+      val model = model()
       runCurrent()
 
       assertTrue(downloads.downloaded.isEmpty())
@@ -40,7 +39,7 @@ class PlayerModelDownloadTest : PlayerModelTestBase() {
     test {
       val download = inCloud()
 
-      val model = model(entry = PlayerEntry.NewTape)
+      val model = model()
       download.send(DownloadProgress.Running(0.25f))
       runCurrent()
 
@@ -64,11 +63,11 @@ class PlayerModelDownloadTest : PlayerModelTestBase() {
         ProbeOutcome.Playable(VideoInfo(duration = TapeLength, displaySize = IntSize(3840, 2160), frameRate = 30f))
       downloads.pending[Video] = PendingVideo(TapeLength)
 
-      model(entry = PlayerEntry.NewTape)
+      model()
       runCurrent()
 
       assertEquals(listOf<VideoRef>(Video), downloads.downloaded)
-      assertEquals(listOf(copies.copyOf(stored.id)), deck.inserted)
+      assertEquals(listOf(copies.copyOf(Video)), deck.inserted)
     }
 
   @Test
@@ -77,7 +76,7 @@ class PlayerModelDownloadTest : PlayerModelTestBase() {
       downloads.pending[Video] = PendingVideo(TapeLength)
       downloads.script = listOf(DownloadProgress.Failed)
 
-      val model = model(entry = PlayerEntry.NewTape)
+      val model = model()
       runCurrent()
 
       assertTrue(model.state.value.failed)
@@ -85,16 +84,16 @@ class PlayerModelDownloadTest : PlayerModelTestBase() {
     }
 
   @Test
-  fun cancelWait_duringTheDownloadOfANewTape_stopsItAndTakesTheTapeOffTheShelf() =
+  fun cancelWait_duringTheDownload_stopsItAndKeepsTheTape() =
     test {
       inCloud()
-      val model = model(entry = PlayerEntry.NewTape)
+      val model = model()
 
       model.cancelWait()
       runCurrent()
 
       assertEquals(0, downloads.running)
-      assertTrue(repository.current.isEmpty())
+      assertEquals(1, repository.current.size)
       assertTrue(deck.inserted.isEmpty())
       assertEquals(listOf<PlayerModel.Event>(PlayerModel.Event.Ejected), model.events.value.toList())
     }

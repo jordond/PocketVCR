@@ -9,6 +9,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -44,6 +45,7 @@ fun Dialog(
   title: String,
   modifier: Modifier = Modifier,
   body: String? = null,
+  content: (@Composable ColumnScope.() -> Unit)? = null,
   actions: @Composable RowScope.() -> Unit,
 ) {
   val colors = Theme.colors
@@ -92,6 +94,7 @@ fun Dialog(
             if (body != null) {
               Text(body, style = Theme.typography.bodyLarge)
             }
+            content?.invoke(this)
             FlowRow(
               modifier =
                 Modifier

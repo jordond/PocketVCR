@@ -29,15 +29,17 @@ internal class FilmstripVideoProber(
         if (picture == null) {
           ProbeOutcome.Unplayable(MediaError.Unsupported)
         } else {
-          ProbeOutcome.Playable(
-            VideoInfo(
-              duration = result.info.duration,
-              displaySize = IntSize(picture.displaySize.width, picture.displaySize.height),
-              frameRate = picture.frameRate,
-            ),
-          )
+          ProbeOutcome.Playable(VideoInfo(result.info.duration, result.displaySize()!!, picture.frameRate))
         }
       }
     }
   }
 }
+
+/** The picture's size as it is shown, or null for a failure or a file with no picture. The one mapping of a probe to a size. */
+internal fun ProbeResult.displaySize(): IntSize? =
+  (this as? ProbeResult.Success)
+    ?.info
+    ?.video
+    ?.displaySize
+    ?.let { IntSize(it.width, it.height) }

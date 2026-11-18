@@ -11,7 +11,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-private const val SharedModule = "core"
 private const val LibrariesFileName = "libraries.json"
 private const val TextsDirectoryName = "texts"
 private val IdPattern = Regex("[a-z0-9]+(-[a-z0-9]+)*")
@@ -99,13 +98,5 @@ class LicenceFilesTest {
   private fun values(field: Regex): List<String> =
     field.findAll(File(licencesDirectory(), LibrariesFileName).readText()).map { it.groupValues[1] }.toList()
 
-  private fun licencesDirectory(): File {
-    val start = File(System.getProperty("user.dir").orEmpty()).absoluteFile
-    val module =
-      generateSequence(start) { it.parentFile }
-        .flatMap { sequenceOf(it, File(it, SharedModule)) }
-        .firstOrNull { it.name == SharedModule && File(it, "module.yaml").isFile }
-    requireNotNull(module) { "no $SharedModule module above $start" }
-    return File(module, "composeResources/files/licences")
-  }
+  private fun licencesDirectory(): File = File(coreModule, "composeResources/files/licences")
 }

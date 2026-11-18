@@ -1,8 +1,12 @@
 package com.pocketvcr.core.platform.media.filmstrip
 
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.export.PartSource
+import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.look.VhsLook
+import com.pocketvcr.core.domain.tape.PartToPlay
 import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.platform.media.CopyFormat
 import com.pocketvcr.core.platform.media.ExportProgress
 import com.pocketvcr.core.platform.media.ExportQuality
 import com.pocketvcr.core.platform.media.MediaError
@@ -25,9 +29,7 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
 
 private const val UnnamedOutput = "the export has no output file"
 private const val UnwritableOutput = "the export has nowhere to write"
@@ -39,13 +41,18 @@ internal class FilmstripTapeExporter(
   private val filmstrip: Filmstrip,
   private val compositions: CompositionFactory,
   private val sources: VideoSourceResolver,
-  private val watermarks: Watermarks,
+  private val layouts: ExportLayouts,
 ) : TapeExporter {
-  /** filmstrip queues a second export behind the first. The app refuses it, so one is never hidden. */
+  /** One piece of filmstrip work at a time: an export, or a copy for the deck. */
   private val running = Mutex()
 
+  /** filmstrip queues a second export behind the first. The app refuses it, so one is never hidden. */
+  private val exporting = Mutex()
+
   override fun export(
-    video: VideoRef,
+    parts: List<PartToPlay>,
+    frame: PictureRatio,
+    from: PartSource,
     look: VhsLook,
     quality: ExportQuality,
     text: OnScreenText,
@@ -53,21 +60,47 @@ internal class FilmstripTapeExporter(
     output: VideoRef,
   ): Flow<ExportProgress> =
     flow {
-      if (!running.tryLock()) {
+      if (!exporting.tryLock()) {
         emit(ExportProgress.Failed(MediaError.Busy))
         return@flow
       }
       try {
-        val overlay = if (watermark) watermarks.overlay(video, look) else null
-        if (watermark && overlay == null) {
-          emit(ExportProgress.Failed(MediaError.Unknown(NoWatermark)))
-          return@flow
+        if (!running.tryLock()) {
+          emit(ExportProgress.Waiting)
+          running.lock()
         }
-        write(video, output, exportSpec(quality.heightPx)) { compositions.create(it, look, text, overlay) }
+        try {
+          write(parts, frame, from, look, quality, text, watermark, output)
+        } finally {
+          running.unlock()
+        }
       } finally {
-        running.unlock()
+        exporting.unlock()
       }
     }
+
+  private suspend fun FlowCollector<ExportProgress>.write(
+    parts: List<PartToPlay>,
+    frame: PictureRatio,
+    from: PartSource,
+    look: VhsLook,
+    quality: ExportQuality,
+    text: OnScreenText,
+    watermark: Boolean,
+    output: VideoRef,
+  ) {
+    val composition =
+      when (val laid = layouts.compose(parts, frame, from, look, text, watermark)) {
+        is Laid.Composed -> laid.composition
+        is Laid.Failed -> return emit(ExportProgress.Failed(laid.error))
+      }
+    val sink = output.toMediaSink()
+    if (sink == null) {
+      emit(ExportProgress.Failed(MediaError.Unknown(UnwritableOutput)))
+    } else {
+      emitAll(filmstrip.export(composition, exportSpec(quality.heightPx), sink).mapNotNull { it.toProgress() })
+    }
+  }
 
   override fun copy(
     video: VideoRef,
@@ -75,10 +108,18 @@ internal class FilmstripTapeExporter(
     output: VideoRef,
   ): Flow<ExportProgress> =
     flow {
-      running.withLock { write(video, output, exportSpec(heightPx, CopyKeyFrameInterval), compositions::plain) }
+      if (!running.tryLock()) {
+        emit(ExportProgress.Waiting)
+        running.lock()
+      }
+      try {
+        writeCopy(video, output, copySpec(heightPx), compositions::plain)
+      } finally {
+        running.unlock()
+      }
     }
 
-  private suspend fun FlowCollector<ExportProgress>.write(
+  private suspend fun FlowCollector<ExportProgress>.writeCopy(
     video: VideoRef,
     output: VideoRef,
     spec: ExportSpec,
@@ -96,33 +137,58 @@ internal class FilmstripTapeExporter(
   }
 
   override suspend fun estimate(
-    video: VideoRef,
+    parts: List<PartToPlay>,
+    frame: PictureRatio,
+    from: PartSource,
     look: VhsLook,
     quality: ExportQuality,
     text: OnScreenText,
   ): Long? {
-    val source = sources.resolve(video) ?: return null
+    val composition =
+      (
+        layouts.compose(
+          parts,
+          frame,
+          from,
+          look,
+          text,
+          watermark = false,
+        ) as? Laid.Composed
+      )?.composition
     val plan =
-      when (val verdict = filmstrip.plan(compositions.create(source, look, text), exportSpec(quality.heightPx))) {
+      when (val verdict = filmstrip.plan(composition ?: return null, exportSpec(quality.heightPx))) {
         is Verdict.Capable -> verdict.plan
         is Verdict.Degraded -> verdict.plan
         is Verdict.Incapable -> return null
       }
     return plan.estimate.outputSizeBytesMax
   }
+
+  override suspend fun frameHeight(
+    parts: List<PartToPlay>,
+    frame: PictureRatio,
+    from: PartSource,
+    look: VhsLook,
+  ): Int? = layouts.frameHeight(parts, frame, from, look)
 }
 
-/** Picture search on the 1080p copy lands on key frames, so closer key frames give it more pictures to show. */
-private val CopyKeyFrameInterval = 500.milliseconds
+/**
+ * A copy in [CopyFormat]: everything `ExportSpec` can pin. It has no way to ask for 48 kHz
+ * or stereo, so the audio is the source's.
+ */
+private fun copySpec(heightPx: Int): ExportSpec =
+  exportSpec(heightPx, CopyFormat.KeyFrameInterval, frameRate = CopyFormat.FrameRate)
 
 private fun exportSpec(
   heightPx: Int,
   keyFrameInterval: Duration? = null,
+  frameRate: Int? = null,
 ): ExportSpec =
   ExportSpec(
     heightPx = heightPx,
     videoCodec = VideoCodec.H264,
     audioCodec = AudioCodec.Aac,
+    frameRate = frameRate,
     hdr = HdrMode.ToneMapToSdr,
     keyFrameInterval = keyFrameInterval,
   )

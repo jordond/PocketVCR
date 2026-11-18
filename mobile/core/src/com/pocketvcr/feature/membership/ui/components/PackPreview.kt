@@ -1,14 +1,12 @@
 package com.pocketvcr.feature.membership.ui.components
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -21,6 +19,7 @@ import com.pocketvcr.core.domain.store.Pack
 import com.pocketvcr.core.domain.store.PackKind
 import com.pocketvcr.core.domain.tape.LabelSticker
 import com.pocketvcr.core.domain.tape.SleeveStyle
+import com.pocketvcr.core.domain.tape.runtime
 import com.pocketvcr.core.platform.sound.SoundSample
 import com.pocketvcr.feature.membership.ui.pack.PackSample
 import com.pocketvcr.resources.Res
@@ -71,6 +70,7 @@ import com.pocketvcr.ui.components.title
 import com.pocketvcr.ui.components.toTapeDate
 import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.kit.Icon
+import com.pocketvcr.ui.kit.ScrollingRow
 import com.pocketvcr.ui.kit.Separator
 import com.pocketvcr.ui.kit.Surface
 import com.pocketvcr.ui.kit.Text
@@ -136,7 +136,7 @@ private fun SoundPreview(
 ) {
   val hear = stringResource(Res.string.sound_hear)
   Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
-    Surface(Modifier.fillMaxWidth().padding(end = Theme.elevation.sm)) {
+    Surface(Modifier.fillMaxWidth().padding(end = Theme.elevation.sm), elevation = Theme.elevation.sm) {
       Column {
         SoundSample.entries.forEachIndexed { index, sample ->
           if (index > 0) Separator()
@@ -229,7 +229,7 @@ private fun FormatPreview(
       PackThumb(format.pack, Modifier.width(Theme.sizes.packPreview))
     }
     val details = format.details
-    Surface(Modifier.fillMaxWidth().padding(end = Theme.elevation.sm)) {
+    Surface(Modifier.fillMaxWidth().padding(end = Theme.elevation.sm), elevation = Theme.elevation.sm) {
       Column {
         Detail(Res.string.pack_detail_picture, details.picture)
         Separator()
@@ -274,7 +274,12 @@ private fun SleevePreview(
         style = style,
         name = name,
         secondLine = made?.let { if (tape.name == null) it.moment() else it.date() }.orEmpty(),
-        duration = tape?.duration?.tapeLength().orEmpty(),
+        duration =
+          tape
+            ?.parts
+            ?.runtime()
+            ?.tapeLength()
+            .orEmpty(),
         picture = sample.picture,
         modifier = samplesModifier,
         only = SleeveColor.Magenta.takeIf { lead },
@@ -296,11 +301,7 @@ private fun SleevePreview(
     val stickers = LabelSticker.of(style)
     if (stickers.isNotEmpty()) {
       Text(Res.string.pack_stickers, style = Theme.typography.cardTitle)
-      Row(
-        modifier = Modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
+      ScrollingRow(verticalAlignment = Alignment.CenterVertically) {
         stickers.forEach { LabelStickerDot(it, Modifier.clearAndSetSemantics {}) }
       }
       Text(

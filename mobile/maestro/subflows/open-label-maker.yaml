@@ -1,10 +1,10 @@
 appId: com.pocketvcr
 ---
-# Taps Rename and waits for the label maker with the tape NAME in it. The gate is the name under
-# the screen's title, which is the cassette's label and the field. The name alone is no gate: it
-# is also on the sleeve and on the player, where Rename is tapped. The title alone is no gate
-# either: it is there before the tape is (README, "The settle gate").
-- tapOn: Rename
+# Taps CONTROL (Rename on the player, Edit in the tape menu) and waits for the label maker with
+# the tape NAME in it. The gate is the name under the screen's title, which is the cassette's label
+# and the field. The name alone is no gate: it is also on the sleeve and on the player. The title
+# alone is no gate either: it is there before the tape is (README, "The settle gate").
+- tapOn: ${CONTROL}
 - extendedWaitUntil:
     visible:
       text: ${NAME}

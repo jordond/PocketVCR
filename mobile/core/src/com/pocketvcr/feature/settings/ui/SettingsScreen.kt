@@ -1,27 +1,21 @@
 package com.pocketvcr.feature.settings.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
@@ -35,9 +29,16 @@ import com.pocketvcr.core.domain.membership.RestoreState
 import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.settings.AppSettings
 import com.pocketvcr.core.domain.settings.DeckStyle
+import com.pocketvcr.core.platform.app.StoreListing
+import com.pocketvcr.core.platform.billing.AppUserId
 import com.pocketvcr.core.platform.files.rememberVideoLibraryPermission
 import com.pocketvcr.feature.settings.navigation.LicencesRoute
 import com.pocketvcr.feature.settings.ui.appicon.label
+import com.pocketvcr.feature.settings.ui.components.ActionRow
+import com.pocketvcr.feature.settings.ui.components.Group
+import com.pocketvcr.feature.settings.ui.components.StackedRow
+import com.pocketvcr.feature.settings.ui.components.SwitchRow
+import com.pocketvcr.feature.settings.ui.components.ValueRow
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.action_back
 import com.pocketvcr.resources.picture_wear_fresh
@@ -55,29 +56,24 @@ import com.pocketvcr.resources.settings_clear_shelf_running
 import com.pocketvcr.resources.settings_clear_shelf_title
 import com.pocketvcr.resources.settings_deck
 import com.pocketvcr.resources.settings_deck_sounds
-import com.pocketvcr.resources.settings_group_about
 import com.pocketvcr.resources.settings_group_deck
 import com.pocketvcr.resources.settings_group_look
 import com.pocketvcr.resources.settings_group_new_tapes
 import com.pocketvcr.resources.settings_group_store
 import com.pocketvcr.resources.settings_group_videos
-import com.pocketvcr.resources.settings_licences
 import com.pocketvcr.resources.settings_membership
 import com.pocketvcr.resources.settings_membership_guest
 import com.pocketvcr.resources.settings_membership_member
 import com.pocketvcr.resources.settings_membership_member_undated
-import com.pocketvcr.resources.settings_privacy
-import com.pocketvcr.resources.settings_privacy_body
 import com.pocketvcr.resources.settings_restore
-import com.pocketvcr.resources.settings_show_intro
 import com.pocketvcr.resources.settings_tape_speed
 import com.pocketvcr.resources.settings_title
 import com.pocketvcr.resources.settings_tv_glass
-import com.pocketvcr.resources.settings_version
 import com.pocketvcr.resources.settings_vibration
 import com.pocketvcr.resources.settings_wear
 import com.pocketvcr.resources.store_guest
 import com.pocketvcr.resources.store_member
+import com.pocketvcr.ui.components.ColourBar
 import com.pocketvcr.ui.components.MembershipCard
 import com.pocketvcr.ui.components.RestoreNoticeDialog
 import com.pocketvcr.ui.components.StandingTag
@@ -91,13 +87,13 @@ import com.pocketvcr.ui.kit.Dialog
 import com.pocketvcr.ui.kit.Ground
 import com.pocketvcr.ui.kit.Icon
 import com.pocketvcr.ui.kit.IconButton
+import com.pocketvcr.ui.kit.ScreenTitle
 import com.pocketvcr.ui.kit.SegmentedControl
 import com.pocketvcr.ui.kit.Separator
 import com.pocketvcr.ui.kit.Slider
-import com.pocketvcr.ui.kit.Surface
-import com.pocketvcr.ui.kit.Switch
 import com.pocketvcr.ui.kit.Tag
 import com.pocketvcr.ui.kit.Text
+import com.pocketvcr.ui.kit.scrollUnderBars
 import com.pocketvcr.ui.kit.snackbar.SnackbarHostState
 import com.pocketvcr.ui.kit.snackbar.SnackbarMessage
 import com.pocketvcr.ui.kit.snackbar.SnackbarProvider
@@ -105,6 +101,7 @@ import com.pocketvcr.ui.locals.LocalAppNavigator
 import com.pocketvcr.ui.navigation.LocalSplitPane
 import com.pocketvcr.ui.navigation.paneSides
 import com.pocketvcr.ui.theme.Ground
+import com.pocketvcr.ui.theme.SleeveColor
 import com.pocketvcr.ui.theme.Theme
 import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberDispatcher
@@ -113,7 +110,6 @@ import dev.stateholder.extensions.HandleEvents
 import dev.stateholder.extensions.collectAsState
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.datetime.LocalDate
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -129,8 +125,10 @@ internal fun SettingsScreen(model: SettingsModel = metroViewModel()) {
     onPauseOrDispose {}
   }
 
-  val dispatcher = rememberDispatcher<SettingsAction> { action -> action.perform(model, navigator, permission) }
   val snackbars = remember { SnackbarHostState() }
+  val effects = rememberSettingsEffects(model, snackbars)
+  val dispatcher =
+    rememberDispatcher<SettingsAction> { action -> action.perform(model, navigator, permission, effects) }
   val restored = stringResource(Res.string.restore_done)
 
   HandleEvents(model) { event ->
@@ -156,8 +154,11 @@ internal fun SettingsScreen(model: SettingsModel = metroViewModel()) {
       exportRunning = state.exportRunning,
       confirmingClear = state.confirmingClear,
       version = state.version?.value,
+      internalAvailable = state.internalAvailable,
       appIcon = state.appIcon,
       store = state.store,
+      storeListing = state.storeListing,
+      supportId = state.supportId,
       licencesShown = LocalSplitPane.current?.detail == LicencesRoute,
       dispatcher = dispatcher,
     )
@@ -186,39 +187,45 @@ internal fun SettingsScreen(
   exportRunning: Boolean,
   confirmingClear: Boolean,
   version: String?,
+  internalAvailable: Boolean,
   appIcon: AppIcon?,
   store: SettingsModel.StoreRowState?,
+  storeListing: StoreListing?,
+  supportId: AppUserId?,
   licencesShown: Boolean,
   dispatcher: Dispatcher<SettingsAction>,
   modifier: Modifier = Modifier,
 ) {
   val alone = LocalSplitPane.current == null
   val widest = if (alone) Theme.sizes.formMaxWidth + Theme.spacing.screenSide * 2 else Dp.Unspecified
-  Ground(Ground.Paper, modifier = modifier.fillMaxSize()) {
+  Ground(Ground.Counter, modifier = modifier.fillMaxSize()) {
     Column(
       modifier =
         Modifier
           .align(Alignment.TopCenter)
           .widthIn(max = widest)
-          .verticalScroll(rememberScrollState())
-          .safeDrawingPadding()
+          .scrollUnderBars(rememberScrollState())
           .paneSides()
           .padding(vertical = Theme.spacing.md),
       verticalArrangement = Arrangement.spacedBy(Theme.spacing.xl),
     ) {
-      Row(
-        horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        IconButton(
-          icon = Icons.Back,
-          contentDescription = stringResource(Res.string.action_back),
-          onClick = dispatcher.rememberRelay(SettingsAction.Back),
-        )
-        Text(Res.string.settings_title, style = Theme.typography.screenTitle)
+      Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
+        Row(
+          horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          IconButton(
+            icon = Icons.Back,
+            contentDescription = stringResource(Res.string.action_back),
+            onClick = dispatcher.rememberRelay(SettingsAction.Back),
+            elevation = Theme.elevation.sm,
+          )
+          ScreenTitle(Res.string.settings_title)
+        }
+        ColourBar()
       }
       if (store != null) {
-        Group(Res.string.settings_group_store) {
+        Group(Res.string.settings_group_store, SleeveColor.InkSoft, Icons.Card) {
           MembershipRow(store.standing, onClick = dispatcher.rememberRelay(SettingsAction.OpenStore))
           if (!store.standing.isMember) {
             Separator()
@@ -230,7 +237,22 @@ internal fun SettingsScreen(
           }
         }
       }
-      Group(Res.string.settings_group_deck) {
+      Group(Res.string.settings_group_look, SleeveColor.Yellow, Icons.PictureControls) {
+        ValueRow(
+          label = Res.string.settings_deck,
+          value = stringResource(deck.pack.title),
+          onClick = { dispatcher(SettingsAction.ShowDeck) },
+        )
+        if (appIcon != null) {
+          Separator()
+          ValueRow(
+            label = Res.string.settings_app_icon,
+            value = stringResource(appIcon.label),
+            onClick = { dispatcher(SettingsAction.ShowAppIcon) },
+          )
+        }
+      }
+      Group(Res.string.settings_group_deck, SleeveColor.Magenta, Icons.Deck) {
         SwitchRow(
           label = Res.string.settings_auto_play,
           checked = autoPlay,
@@ -260,7 +282,7 @@ internal fun SettingsScreen(
           )
         }
       }
-      Group(Res.string.settings_group_new_tapes) {
+      Group(Res.string.settings_group_new_tapes, SleeveColor.Teal, Icons.Cassette) {
         StackedRow(Res.string.settings_tape_speed) {
           SegmentedControl(
             value = tapeSpeed,
@@ -291,7 +313,7 @@ internal fun SettingsScreen(
         )
       }
       if (chooseVideosShown || clearShelfShown) {
-        Group(Res.string.settings_group_videos) {
+        Group(Res.string.settings_group_videos, SleeveColor.Yellow, Icons.Video) {
           if (chooseVideosShown) {
             ActionRow(Res.string.settings_choose_videos, onClick = { dispatcher(SettingsAction.ChooseVideos) })
           }
@@ -307,37 +329,14 @@ internal fun SettingsScreen(
           }
         }
       }
-      Group(Res.string.settings_group_look) {
-        ValueRow(
-          label = Res.string.settings_deck,
-          value = stringResource(deck.pack.title),
-          onClick = { dispatcher(SettingsAction.ShowDeck) },
-        )
-        if (appIcon != null) {
-          ValueRow(
-            label = Res.string.settings_app_icon,
-            value = stringResource(appIcon.label),
-            onClick = { dispatcher(SettingsAction.ShowAppIcon) },
-          )
-        }
-      }
-      Group(Res.string.settings_group_about) {
-        if (version != null) {
-          ValueRow(Res.string.settings_version, version)
-          Separator()
-        }
-        ActionRow(Res.string.settings_show_intro, onClick = { dispatcher(SettingsAction.ShowIntro) })
-        Separator()
-        ActionRow(
-          label = Res.string.settings_licences,
-          onClick = { dispatcher(SettingsAction.ShowLicences) },
-          picked = licencesShown,
-        )
-        Separator()
-        StackedRow(Res.string.settings_privacy) {
-          Text(Res.string.settings_privacy_body, color = Theme.colors.contentMuted, style = Theme.typography.body)
-        }
-      }
+      AboutGroup(
+        version = version,
+        internalAvailable = internalAvailable,
+        storeListing = storeListing,
+        supportId = supportId,
+        licencesShown = licencesShown,
+        dispatcher = dispatcher,
+      )
     }
   }
   ClearShelfDialog(confirmingClear, dispatcher)
@@ -373,7 +372,7 @@ private fun MembershipRow(
             !standing.isMember -> {
               stringResource(
                 Res.string.settings_membership_guest,
-                GuestLimits.ShelfTapes,
+                GuestLimits.ShelfVideos,
                 GuestLimits.MaxQuality.heightPx,
               )
             }
@@ -421,113 +420,6 @@ private fun ClearShelfDialog(
   }
 }
 
-@Composable
-private fun ActionRow(
-  label: StringResource,
-  onClick: () -> Unit,
-  danger: Boolean = false,
-  enabled: Boolean = true,
-  note: StringResource? = null,
-  picked: Boolean = false,
-) {
-  val labelColor =
-    when {
-      !enabled -> Theme.colors.contentMuted
-      picked -> Theme.colors.onHighlight
-      danger -> Theme.colors.danger
-      else -> Theme.colors.content
-    }
-  Column(
-    modifier =
-      Modifier
-        .fillMaxWidth()
-        .then(if (picked) Modifier.background(Theme.colors.highlight) else Modifier)
-        .semantics { selected = picked }
-        .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-        .padding(Theme.spacing.md),
-    verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs),
-  ) {
-    Text(
-      label,
-      color = labelColor,
-      style = Theme.typography.bodyLarge,
-    )
-    if (note != null) Text(note, color = Theme.colors.contentMuted, style = Theme.typography.caption)
-  }
-}
-
-@Composable
-private fun ValueRow(
-  label: StringResource,
-  value: String,
-  onClick: (() -> Unit)? = null,
-) {
-  Row(
-    modifier =
-      Modifier
-        .fillMaxWidth()
-        .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
-        .padding(Theme.spacing.md),
-    horizontalArrangement = Arrangement.spacedBy(Theme.spacing.md),
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    Text(label, modifier = Modifier.weight(1f), style = Theme.typography.bodyLarge)
-    Text(value, color = Theme.colors.contentMuted, style = Theme.typography.body)
-  }
-}
-
-@Composable
-private fun Group(
-  heading: StringResource,
-  rows: @Composable ColumnScope.() -> Unit,
-) {
-  Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs)) {
-    Text(heading, style = Theme.typography.label)
-    Surface(Modifier.fillMaxWidth()) {
-      Column(content = rows)
-    }
-  }
-}
-
-@Composable
-private fun SwitchRow(
-  label: StringResource,
-  checked: Boolean,
-  onCheckedChange: (Boolean) -> Unit,
-  note: StringResource? = null,
-) {
-  Row(
-    modifier = Modifier.fillMaxWidth().padding(Theme.spacing.md),
-    horizontalArrangement = Arrangement.spacedBy(Theme.spacing.md),
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs)) {
-      Text(label, style = Theme.typography.bodyLarge)
-      if (note != null) Text(note, color = Theme.colors.contentMuted, style = Theme.typography.caption)
-    }
-    Switch(
-      checked = checked,
-      onCheckedChange = onCheckedChange,
-      contentDescription = stringResource(label),
-    )
-  }
-}
-
-/** A row whose control is too wide to sit beside its label. */
-@Composable
-private fun StackedRow(
-  label: StringResource,
-  control: @Composable ColumnScope.() -> Unit,
-) {
-  Column(
-    modifier = Modifier.fillMaxWidth().padding(Theme.spacing.md),
-    verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
-  ) {
-    Text(label, style = Theme.typography.bodyLarge)
-    control()
-  }
-}
-
 private class PreviewSettings(
   val settings: AppSettings = AppSettings(),
   val hardwareAvailable: Boolean = true,
@@ -536,8 +428,11 @@ private class PreviewSettings(
   val exportRunning: Boolean = false,
   val confirmingClear: Boolean = false,
   val version: String? = "1.0.0",
+  val internalAvailable: Boolean = false,
   val appIcon: AppIcon? = AppIcon.Rental,
   val store: SettingsModel.StoreRowState? = SettingsModel.StoreRowState(Standing()),
+  val storeListing: StoreListing? = StoreListing.Pending,
+  val supportId: AppUserId? = AppUserId("\$RCAnonymousID:7f3c2a91d05e4b6c8a1f9e2d3b4c5a6f"),
 )
 
 private class SettingsProvider : PreviewParameterProvider<PreviewSettings> {
@@ -556,7 +451,14 @@ private class SettingsProvider : PreviewParameterProvider<PreviewSettings> {
         chooseVideosShown = true,
         exportRunning = true,
       ),
-      PreviewSettings(hardwareAvailable = false, clearShelfShown = false, version = null, appIcon = null),
+      PreviewSettings(
+        hardwareAvailable = false,
+        clearShelfShown = false,
+        version = null,
+        appIcon = null,
+        storeListing = null,
+        supportId = null,
+      ),
       PreviewSettings(confirmingClear = true),
       PreviewSettings(
         store = SettingsModel.StoreRowState(Standing(hasCard = true, memberSince = LocalDate(2026, 11, 14))),
@@ -565,6 +467,7 @@ private class SettingsProvider : PreviewParameterProvider<PreviewSettings> {
         store = SettingsModel.StoreRowState(Standing(), RestoreState(notice = RestoreNotice.NothingToRestore)),
       ),
       PreviewSettings(store = null),
+      PreviewSettings(version = null, internalAvailable = true),
     )
 }
 
@@ -590,8 +493,11 @@ private fun SettingsScreenPreview(
       exportRunning = preview.exportRunning,
       confirmingClear = preview.confirmingClear,
       version = preview.version,
+      internalAvailable = preview.internalAvailable,
       appIcon = preview.appIcon,
       store = preview.store,
+      storeListing = preview.storeListing,
+      supportId = preview.supportId,
       licencesShown = false,
       dispatcher = {},
     )

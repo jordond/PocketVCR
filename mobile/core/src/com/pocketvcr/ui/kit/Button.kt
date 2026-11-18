@@ -28,6 +28,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.composeunstyled.UnstyledButton
 import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.theme.LocalContentColor
@@ -60,6 +61,7 @@ fun Button(
   fullWidth: Boolean = false,
   leadingIcon: ImageVector? = null,
   trailing: (@Composable () -> Unit)? = null,
+  elevation: Dp = Theme.elevation.none,
   content: @Composable () -> Unit,
 ) {
   val interactionSource = remember { MutableInteractionSource() }
@@ -70,14 +72,17 @@ fun Button(
 
   val colors = Theme.colors
   val shape = Theme.shapes.pill
-  val raised = enabled && variant != ButtonVariant.Outline
+  // An outline button is flat and clear on paper. On a colour ground it is given an elevation, and
+  // with it the surface fill, so it stands off the colour as a raised icon button does.
+  val lifted = variant == ButtonVariant.Outline && elevation > 0.dp
+  val raised = enabled && (variant != ButtonVariant.Outline || lifted)
   val fill =
     when {
       !enabled -> colors.surface
       variant == ButtonVariant.Primary -> colors.primary
       variant == ButtonVariant.Highlight -> colors.highlight
       variant == ButtonVariant.Danger -> colors.danger
-      pressed || hovered -> colors.surface
+      pressed || lifted || hovered -> colors.surface
       else -> Color.Transparent
     }
   val contentColor = if (enabled) colors.contentFor(fill) else colors.contentMuted
@@ -102,7 +107,7 @@ fun Button(
           if (raised) {
             Modifier.pressIntoShadow(
               progress = press,
-              elevation = Theme.elevation.sm,
+              elevation = if (lifted) elevation else Theme.elevation.sm,
               shape = shape,
               shadowColor = colors.shadow,
               cast = ShadowCast.Diagonal,
@@ -148,6 +153,7 @@ fun Button(
   fullWidth: Boolean = false,
   leadingIcon: ImageVector? = null,
   trailing: (@Composable () -> Unit)? = null,
+  elevation: Dp = Theme.elevation.none,
 ) = Button(
   onClick = onClick,
   modifier = modifier,
@@ -158,6 +164,7 @@ fun Button(
   fullWidth = fullWidth,
   leadingIcon = leadingIcon,
   trailing = trailing,
+  elevation = elevation,
 ) {
   Text(text, maxLines = 1)
 }

@@ -1,6 +1,7 @@
 package com.pocketvcr.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -64,6 +65,7 @@ import com.pocketvcr.resources.tape_actions
 import com.pocketvcr.resources.tape_missing
 import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.kit.Icon
+import com.pocketvcr.ui.kit.IconButton
 import com.pocketvcr.ui.kit.OutlineOverlay
 import com.pocketvcr.ui.kit.Sticker
 import com.pocketvcr.ui.kit.StickerSize
@@ -116,6 +118,10 @@ private val NoPull = { 0f }
  *
  * [style] prints the sleeve in a genre's colours, of which [sleeveColor] picks one of four, and
  * [stickers] are stuck on the corners of its picture.
+ *
+ * A tape of several videos has its stripe cut into one block for each of its [blocks]. Its
+ * [secondLine] and its [duration] are in the danger colour when [secondLineDanger] and
+ * [durationDanger] say so, for videos that are missing and for one that was not added.
  */
 @Composable
 fun TapeSleeve(
@@ -133,6 +139,9 @@ fun TapeSleeve(
   pull: () -> Float = NoPull,
   style: SleeveStyle = SleeveStyle.Plain,
   stickers: List<LabelSticker> = emptyList(),
+  blocks: List<SleeveBlock>? = null,
+  secondLineDanger: Boolean = false,
+  durationDanger: Boolean = false,
   thumbnail: (@Composable () -> Unit)? = null,
 ) {
   val interactionSource = remember { MutableInteractionSource() }
@@ -156,6 +165,9 @@ fun TapeSleeve(
         more = if (onMoreClick != null) More.Button(onMoreClick, moreModifier) else More.None,
         style = style,
         stickers = stickers,
+        blocks = blocks,
+        secondLineDanger = secondLineDanger,
+        durationDanger = durationDanger,
         thumbnail = thumbnail,
         modifier =
           Modifier.pressIntoShadow(
@@ -221,6 +233,9 @@ internal fun PrintedSleeve(
   modifier: Modifier = Modifier,
   style: SleeveStyle = SleeveStyle.Plain,
   stickers: List<LabelSticker> = emptyList(),
+  blocks: List<SleeveBlock>? = null,
+  secondLineDanger: Boolean = false,
+  durationDanger: Boolean = false,
   onWindowBounds: ((Rect) -> Unit)? = null,
   thumbnail: (@Composable () -> Unit)? = null,
 ) {
@@ -235,6 +250,9 @@ internal fun PrintedSleeve(
     more = More.Glyph,
     style = style,
     stickers = stickers,
+    blocks = blocks,
+    secondLineDanger = secondLineDanger,
+    durationDanger = durationDanger,
     thumbnail = thumbnail,
     onWindowBounds = onWindowBounds,
     modifier = modifier.offsetShadow(Theme.elevation.md, rememberSleeveShape(), Theme.colors.shadow),
@@ -328,6 +346,9 @@ private fun SleeveFace(
   more: More,
   style: SleeveStyle,
   stickers: List<LabelSticker>,
+  blocks: List<SleeveBlock>?,
+  secondLineDanger: Boolean,
+  durationDanger: Boolean,
   thumbnail: (@Composable () -> Unit)?,
   modifier: Modifier = Modifier,
   onWindowBounds: ((Rect) -> Unit)? = null,
@@ -384,15 +405,20 @@ private fun SleeveFace(
         if (ink ==
           null
         ) {
-          Stripe(sleeveColor = sleeveColor, available = available)
+          Stripe(sleeveColor = sleeveColor, available = available, blocks = blocks.takeIf { available })
         } else {
-          Band(ink = ink, available = available)
+          Band(ink = ink, available = available, sleeveColor = sleeveColor, blocks = blocks.takeIf { available })
         }
-        Titles(name = name, secondLine = secondLine, muted = muted, modifier = sides)
+        Titles(
+          name = name,
+          secondLine = secondLine,
+          muted = if (secondLineDanger && available) colors.danger else muted,
+          modifier = sides,
+        )
         Box(Modifier.padding(start = inset, end = if (more == More.None) inset else Theme.sizes.touchTarget)) {
           Tag(
             text = if (available) duration else stringResource(Res.string.tape_missing),
-            color = if (available) colors.highlight else colors.danger,
+            color = if (available && !durationDanger) colors.highlight else colors.danger,
             style = Theme.typography.caption,
           )
         }
@@ -400,12 +426,7 @@ private fun SleeveFace(
       OutlineOverlay(shape = shape, color = if (focused) colors.focusRing else colors.outline)
       if (more != More.None) {
         val button = more as? More.Button
-        MoreButton(
-          content = content,
-          body = ink?.body ?: colors.surface,
-          onClick = button?.onClick,
-          modifier = button?.modifier ?: Modifier,
-        )
+        MoreButton(onClick = button?.onClick, modifier = button?.modifier ?: Modifier)
       }
       if (sticker != null) {
         Sticker(
@@ -508,12 +529,32 @@ private fun Thumbnail(
 private fun Band(
   ink: SleeveInk,
   available: Boolean,
+  sleeveColor: SleeveColor,
+  blocks: List<SleeveBlock>?,
 ) {
   Column(
     Modifier.fillMaxWidth().then(if (available) Modifier else Modifier.graphicsLayer { colorFilter = Desaturate }),
   ) {
     Band(ink.frame, Theme.borders.thin)
-    Box(Modifier.fillMaxWidth().height(Theme.spacing.sm).drawBehind { drawSleeveBand(ink.band) })
+    Box(
+      Modifier
+        .fillMaxWidth()
+        .height(Theme.spacing.sm)
+        .then(
+          if (blocks == null) {
+            Modifier.drawBehind { drawSleeveBand(ink.band) }
+          } else {
+            Modifier.drawSleeveBlocks(
+              blocks = blocks,
+              gap = Theme.sizes.sleeveBlockGap,
+              paper = ink.body,
+              edge = ink.frame,
+              edgeWidth = Theme.borders.thin,
+              missing = sleeveColor.fadedFill,
+            ) { drawSleeveBand(ink.band) }
+          },
+        ),
+    )
     Band(ink.accent, Theme.spacing.sm / 2)
     Band(ink.frame, Theme.borders.thin)
   }
@@ -546,12 +587,29 @@ private fun BlankPicture() {
 private fun Stripe(
   sleeveColor: SleeveColor,
   available: Boolean,
+  blocks: List<SleeveBlock>?,
 ) {
   val rule = Theme.colors.outline
   val accent = sleeveColor.accent
   Column(Modifier.fillMaxWidth()) {
     Band(rule, Theme.borders.thin)
-    Band(if (available) sleeveColor.fill else sleeveColor.fadedFill, Theme.spacing.sm)
+    if (blocks == null) {
+      Band(if (available) sleeveColor.fill else sleeveColor.fadedFill, Theme.spacing.sm)
+    } else {
+      Box(
+        Modifier
+          .fillMaxWidth()
+          .height(Theme.spacing.sm)
+          .drawSleeveBlocks(
+            blocks = blocks,
+            gap = Theme.sizes.sleeveBlockGap,
+            paper = Theme.colors.surface,
+            edge = sleeveColor.fill,
+            edgeWidth = Theme.borders.thin,
+            missing = sleeveColor.fadedFill,
+          ) { drawRect(sleeveColor.fill) },
+      )
+    }
     Band(if (available) accent.fill else accent.fadedFill, Theme.spacing.sm / 2)
     Band(rule, Theme.borders.thin)
   }
@@ -589,51 +647,40 @@ private fun Titles(
   }
 }
 
-/** Without [onClick] it is only the glyph, and is not announced. [content] and [body] are the sleeve's ink and paper. */
+/**
+ * The round more button on the sleeve's bottom right corner, set out past the corner so part of it
+ * stands off the sleeve. Without [onClick] it is only drawn, and is not announced.
+ */
 @Composable
 private fun BoxScope.MoreButton(
-  content: Color,
-  body: Color,
   onClick: (() -> Unit)?,
   modifier: Modifier = Modifier,
 ) {
-  val interactionSource = remember { MutableInteractionSource() }
-  val pressed by interactionSource.collectIsPressedAsState()
-  val shape = Theme.shapes.circle
-
-  Box(
-    modifier =
-      modifier
-        .align(Alignment.BottomEnd)
-        .size(Theme.sizes.touchTarget)
-        .clip(shape)
-        .then(
-          if (onClick != null) {
-            Modifier.clickable(
-              interactionSource = interactionSource,
-              indication = null,
-              role = Role.Button,
-              onClick = onClick,
-            )
-          } else {
-            Modifier.clearAndSetSemantics {}
-          },
-        ),
-    contentAlignment = Alignment.Center,
-  ) {
-    Box(
-      modifier =
-        Modifier
-          .size(Theme.sizes.iconSmall + Theme.spacing.xs)
-          .then(if (pressed) Modifier.background(content, shape) else Modifier),
-      contentAlignment = Alignment.Center,
-    ) {
-      Icon(
-        icon = Icons.More,
-        contentDescription = stringResource(Res.string.action_more),
-        tint = if (pressed) body else content,
-        size = Theme.sizes.iconSmall,
-      )
+  val place = modifier.align(Alignment.BottomEnd).offset(x = Theme.spacing.sm, y = Theme.spacing.sm)
+  if (onClick != null) {
+    IconButton(
+      icon = Icons.PictureControls,
+      contentDescription = stringResource(Res.string.action_more),
+      onClick = onClick,
+      modifier = place,
+      elevation = Theme.elevation.sm,
+      fill = Theme.colors.primary,
+      tint = Theme.colors.onPrimary,
+    )
+  } else {
+    val shape = Theme.shapes.circle
+    Box(place.size(Theme.sizes.touchTarget).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
+      Box(
+        modifier =
+          Modifier
+            .size(Theme.sizes.controlSmall)
+            .offsetShadow(Theme.elevation.sm, shape, Theme.colors.shadow)
+            .background(Theme.colors.primary, shape)
+            .border(Theme.borders.regular, Theme.colors.outline, shape),
+        contentAlignment = Alignment.Center,
+      ) {
+        Icon(icon = Icons.PictureControls, tint = Theme.colors.onPrimary)
+      }
     }
   }
 }

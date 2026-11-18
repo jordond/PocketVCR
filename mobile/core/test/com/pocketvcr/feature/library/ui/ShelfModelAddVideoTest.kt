@@ -1,10 +1,14 @@
 package com.pocketvcr.feature.library.ui
 
 import com.pocketvcr.core.domain.library.LibraryAccess
+import com.pocketvcr.core.domain.membership.GuestLimits
+import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.tape.TapeId
+import com.pocketvcr.core.domain.tape.TapeLimits
+import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.domain.tape.addVideo
 import com.pocketvcr.core.platform.media.BlankImageBitmap
 import com.pocketvcr.feature.library.ui.ShelfModel.Event
-import com.pocketvcr.ui.navigation.PlayerEntry
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
@@ -63,7 +67,7 @@ internal class ShelfModelAddVideoTest : ShelfModelTestBase() {
       model.addVideo()
       runCurrent()
 
-      assertEquals(listOf<Event>(Event.OpenPicker), events)
+      assertEquals(listOf<Event>(Event.OpenPicker(TapeLimits.MostVideos)), events)
     }
 
   @Test
@@ -106,7 +110,7 @@ internal class ShelfModelAddVideoTest : ShelfModelTestBase() {
       runCurrent()
       assertEquals(ShelfModel.Incoming(id), model.state.value.incoming)
 
-      val tape = repository.add(video, length)
+      val tape = repository.addVideo(video, length)
       model.shelve(tape.id)
       runCurrent()
 
@@ -116,7 +120,7 @@ internal class ShelfModelAddVideoTest : ShelfModelTestBase() {
   @Test
   fun add_aVideoThatIsAlreadyATape_holdsNothingAndPlaysIt() =
     test {
-      val tape = repository.add(video, length)
+      val tape = repository.addVideo(video, length)
       val model = model()
       val events = eventsOf(model)
 
@@ -124,20 +128,7 @@ internal class ShelfModelAddVideoTest : ShelfModelTestBase() {
       runCurrent()
 
       assertNull(model.state.value.incoming)
-      assertEquals(listOf<Event>(Event.Play(tape.id, PlayerEntry.FromShelf)), events)
-    }
-
-  @Test
-  fun play_aNewTapeThatLanded_playsItAsNew() =
-    test {
-      val tape = repository.add(video, length)
-      val model = model()
-      val events = eventsOf(model)
-
-      model.play(tape.id, PlayerEntry.NewTape)
-      runCurrent()
-
-      assertEquals(listOf<Event>(Event.Play(tape.id, PlayerEntry.NewTape)), events)
+      assertEquals(listOf<Event>(Event.Play(tape.id)), events)
     }
 
   @Test
@@ -150,6 +141,53 @@ internal class ShelfModelAddVideoTest : ShelfModelTestBase() {
       model.addVideo()
       runCurrent()
 
-      assertEquals(listOf<Event>(Event.OpenPicker), events)
+      assertEquals(listOf<Event>(Event.OpenPicker(TapeLimits.MostVideos)), events)
+    }
+
+  @Test
+  fun addVideo_accessRefusedForAGuest_holdsThePickerToTheShelfsRoom() =
+    test {
+      membership.standing.value = Standing()
+      repeat(4) { repository.addVideo(VideoRef.File("held-$it.mp4"), length) }
+      val model = model()
+      val events = eventsOf(model)
+
+      model.addVideo()
+      runCurrent()
+
+      assertEquals(listOf<Event>(Event.OpenPicker(GuestLimits.ShelfVideos - 4)), events)
+    }
+
+  @Test
+  fun picked_severalVideos_sendsThemAllToTheGridInTheOrderPicked() =
+    test {
+      val model = model()
+      val events = eventsOf(model)
+      val videos = List(3) { VideoRef.File("picked-$it.mp4") }
+
+      model.picked(videos)
+      runCurrent()
+
+      assertEquals(listOf<Event>(Event.TapeSeveral(videos)), events)
+      assertTrue(repository.current.isEmpty())
+    }
+
+  @Test
+  fun picked_oneVideo_isPutOnTheShelfAsATapeOfOne() =
+    test {
+      val model = model()
+      val events = eventsOf(model)
+
+      model.picked(listOf(video))
+      runCurrent()
+
+      assertEquals(
+        listOf(video),
+        repository.current
+          .single()
+          .parts
+          .map { it.video },
+      )
+      assertTrue(events.none { it is Event.TapeSeveral })
     }
 }

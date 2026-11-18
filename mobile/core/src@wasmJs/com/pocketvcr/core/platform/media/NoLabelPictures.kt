@@ -2,8 +2,8 @@ package com.pocketvcr.core.platform.media
 
 import androidx.compose.ui.graphics.ImageBitmap
 import com.pocketvcr.core.di.AppScope
-import com.pocketvcr.core.domain.tape.Tape
 import com.pocketvcr.core.domain.tape.TapeId
+import com.pocketvcr.core.domain.tape.TapePart
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 
@@ -11,7 +11,12 @@ import dev.zacsweers.metro.Inject
 @ContributesBinding(AppScope::class)
 @Inject
 internal class NoLabelPictures : LabelPictures {
-  override suspend fun picture(tape: Tape): ImageBitmap? = null
+  override suspend fun stored(tape: TapeId): ImageBitmap? = null
+
+  override suspend fun make(
+    tape: TapeId,
+    part: TapePart,
+  ): ImageBitmap? = null
 
   override suspend fun delete(tape: TapeId) = Unit
 

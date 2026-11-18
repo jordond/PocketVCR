@@ -1,7 +1,6 @@
 package com.pocketvcr.feature.library.ui.label
 
 import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +29,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
@@ -37,12 +37,16 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
 import com.pocketvcr.core.domain.store.PackChoice
+import com.pocketvcr.core.domain.tape.DefaultTapeFrame
 import com.pocketvcr.core.domain.tape.LabelSticker
+import com.pocketvcr.core.domain.tape.PartId
 import com.pocketvcr.core.domain.tape.Sleeve
 import com.pocketvcr.core.domain.tape.SleeveStyle
 import com.pocketvcr.core.domain.tape.Tape
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.domain.tape.runtime
+import com.pocketvcr.core.domain.tape.wholeVideo
 import com.pocketvcr.core.platform.billing.DisplayPrice
 import com.pocketvcr.core.platform.display.PaleSystemBarIconsEffect
 import com.pocketvcr.resources.Res
@@ -50,6 +54,7 @@ import com.pocketvcr.resources.action_back
 import com.pocketvcr.resources.label_failed
 import com.pocketvcr.resources.label_field
 import com.pocketvcr.resources.label_made
+import com.pocketvcr.resources.label_made_one
 import com.pocketvcr.resources.label_sleeve
 import com.pocketvcr.resources.label_stick_it_on
 import com.pocketvcr.resources.label_stickers
@@ -70,6 +75,7 @@ import com.pocketvcr.resources.sleeve_color_ink
 import com.pocketvcr.resources.sleeve_color_magenta
 import com.pocketvcr.resources.sleeve_color_teal
 import com.pocketvcr.resources.sleeve_color_yellow
+import com.pocketvcr.resources.sleeve_videos
 import com.pocketvcr.ui.components.Cassette
 import com.pocketvcr.ui.components.CassetteView
 import com.pocketvcr.ui.components.LabelStickerDot
@@ -83,11 +89,14 @@ import com.pocketvcr.ui.kit.ButtonSize
 import com.pocketvcr.ui.kit.ButtonVariant
 import com.pocketvcr.ui.kit.Ground
 import com.pocketvcr.ui.kit.IconButton
+import com.pocketvcr.ui.kit.ScreenTitle
+import com.pocketvcr.ui.kit.ScrollingRow
 import com.pocketvcr.ui.kit.SwatchPicker
 import com.pocketvcr.ui.kit.Tag
 import com.pocketvcr.ui.kit.Text
 import com.pocketvcr.ui.kit.TextField
 import com.pocketvcr.ui.kit.TextFieldVariant
+import com.pocketvcr.ui.kit.scrollUnderBars
 import com.pocketvcr.ui.kit.snackbar.SnackbarHostState
 import com.pocketvcr.ui.kit.snackbar.SnackbarMessage
 import com.pocketvcr.ui.kit.snackbar.SnackbarProvider
@@ -140,6 +149,7 @@ internal fun LabelMakerScreen(
         is LabelMakerAction.ToggleSticker -> model.toggleSticker(action.sticker)
         LabelMakerAction.StickItOn -> model.save()
         LabelMakerAction.UseTheDate -> model.useTheDate()
+        LabelMakerAction.UseFirstPicture -> model.useFirstPicture()
       }
     }
 
@@ -159,6 +169,10 @@ internal fun LabelMakerScreen(
       keyboardOpen = keyboardOpen,
       canSave = state.changed && !state.saving,
       canUseTheDate = state.loaded && !state.saving,
+      pictureRow = state.pictureRow,
+      picture = state.picture,
+      pictureOutdated = state.pictureOutdated,
+      remaking = state.remaking,
       dispatcher = dispatcher,
     )
   }
@@ -182,6 +196,10 @@ internal fun LabelMakerScreen(
   keyboardOpen: Boolean,
   canSave: Boolean,
   canUseTheDate: Boolean,
+  pictureRow: Boolean,
+  picture: ImageBitmap?,
+  pictureOutdated: Boolean,
+  remaking: Boolean,
   dispatcher: Dispatcher<LabelMakerAction>,
   modifier: Modifier = Modifier,
 ) {
@@ -192,6 +210,7 @@ internal fun LabelMakerScreen(
   val form: @Composable () -> Unit = {
     if (tape != null && shot != null) {
       LabelForm(tape, name, shot, sleeve, dispatcher)
+      if (pictureRow) LabelPictureRow(picture, pictureOutdated, remaking, dispatcher)
       // The plain style alone is no choice, so the row shows once there is another to pick or to buy.
       if (styles.size > 1) StylePicker(style = style, sleeve = sleeve, styles = styles, dispatcher = dispatcher)
       if (tray.isNotEmpty()) StickerTray(stickers = stickers, tray = tray, dispatcher = dispatcher)
@@ -224,7 +243,7 @@ internal fun LabelMakerScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(Theme.spacing.xl, Alignment.CenterVertically),
           ) {
-            Text(Res.string.label_title, style = Theme.typography.screenTitle)
+            ScreenTitle(Res.string.label_title)
             form()
           }
         }
@@ -236,13 +255,12 @@ internal fun LabelMakerScreen(
           Modifier
             .align(Alignment.TopCenter)
             .widthIn(max = widest)
-            .verticalScroll(rememberScrollState())
-            .safeDrawingPadding()
+            .scrollUnderBars(rememberScrollState())
             .padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.md),
         verticalArrangement = Arrangement.spacedBy(Theme.spacing.xl),
       ) {
         LabelHeader(dispatcher)
-        Text(Res.string.label_title, style = Theme.typography.screenTitle)
+        ScreenTitle(Res.string.label_title)
         if (tape != null) LabelCassette(label, sleeve, spine = keyboardOpen)
         form()
       }
@@ -306,7 +324,16 @@ private fun LabelForm(
 ) {
   NameField(name = name, placeholder = shot, dispatcher = dispatcher)
   Text(
-    stringResource(Res.string.label_made, shot, tape.duration.tapeLength()),
+    if (tape.parts.size == 1) {
+      stringResource(Res.string.label_made_one, shot, tape.parts.runtime().tapeLength())
+    } else {
+      stringResource(
+        Res.string.label_made,
+        shot,
+        stringResource(Res.string.sleeve_videos, tape.parts.size),
+        tape.parts.runtime().tapeLength(),
+      )
+    },
     color = Theme.colors.contentMuted,
     style = Theme.typography.caption,
   )
@@ -387,10 +414,7 @@ private fun StylePicker(
 ) {
   Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
     Text(Res.string.label_style, style = Theme.typography.caption)
-    Row(
-      modifier = Modifier.horizontalScroll(rememberScrollState()).selectableGroup(),
-      horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
-    ) {
+    ScrollingRow(modifier = Modifier.selectableGroup()) {
       styles.forEach { choice ->
         val name = stringResource(choice.value.label)
         SleeveSwatch(
@@ -420,10 +444,7 @@ private fun StickerTray(
 ) {
   Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
     Text(Res.string.label_stickers, style = Theme.typography.caption)
-    Row(
-      modifier = Modifier.horizontalScroll(rememberScrollState()),
-      horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
-    ) {
+    ScrollingRow {
       tray.forEach { sticker ->
         val on = sticker in stickers
         val ring = Theme.shapes.circle
@@ -474,6 +495,7 @@ private class PreviewLabel(
   val canSave: Boolean = false,
   val style: SleeveStyle = SleeveStyle.Plain,
   val stickers: List<LabelSticker> = emptyList(),
+  val pictureOutdated: Boolean = false,
 )
 
 /** A guest sees the plain sleeve, the one genre they own, and the rest for sale. */
@@ -493,6 +515,7 @@ private class LabelMakerProvider : PreviewParameterProvider<PreviewLabel> {
       PreviewLabel(name = "Beach day", sleeve = Sleeve.Teal, canSave = true),
       PreviewLabel(name = "Grandma's 80th birthday party", sleeve = Sleeve.Yellow, keyboardOpen = true, canSave = true),
       PreviewLabel(name = "", loaded = false),
+      PreviewLabel(name = "Lake weekend", pictureOutdated = true),
       PreviewLabel(
         name = "Cabin, night 2",
         style = SleeveStyle.Horror,
@@ -538,8 +561,8 @@ private fun PreviewScreen(
           Tape(
             id = TapeId("tape"),
             name = label.name.ifEmpty { null },
-            video = VideoRef.Kept("tape.mp4"),
-            duration = 12.minutes,
+            parts = listOf(wholeVideo(PartId("part"), VideoRef.Kept("tape.mp4"), 12.minutes)),
+            frame = DefaultTapeFrame,
             addedAt = Instant.parse("2026-11-13T16:05:00Z"),
             sleeve = label.sleeve,
             recordedAt = Instant.parse("1994-07-16T15:30:00Z"),
@@ -556,6 +579,10 @@ private fun PreviewScreen(
       keyboardOpen = label.keyboardOpen,
       canSave = label.canSave,
       canUseTheDate = label.loaded,
+      pictureRow = label.pictureOutdated,
+      picture = null,
+      pictureOutdated = label.pictureOutdated,
+      remaking = false,
       dispatcher = {},
     )
   }

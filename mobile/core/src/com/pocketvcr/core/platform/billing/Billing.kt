@@ -28,6 +28,15 @@ value class DisplayPrice(
   val formatted: String,
 )
 
+/**
+ * The customer's anonymous ID in RevenueCat. Settings shows it as the Support ID, so a privacy
+ * request can name the records it is about.
+ */
+@JvmInline
+value class AppUserId(
+  val value: String,
+)
+
 data class Product(
   val id: ProductId,
   val price: DisplayPrice,
@@ -81,6 +90,9 @@ interface Billing {
   /** False where nothing can be bought, which is desktop and web. */
   val available: Boolean
 
+  /** Null where nothing can be bought, because there is no RevenueCat customer to name. */
+  val appUserId: AppUserId?
+
   /**
    * The entitlements the customer holds, or null while the store has not said. It stays null
    * offline and where nothing can be bought, so a caller that must remember a purchase keeps its
@@ -112,6 +124,8 @@ internal object BillingModule {
 
 internal object NoBilling : Billing {
   override val available: Boolean = false
+
+  override val appUserId: AppUserId? = null
 
   override val entitlements: StateFlow<Entitlements?> = MutableStateFlow(null)
 

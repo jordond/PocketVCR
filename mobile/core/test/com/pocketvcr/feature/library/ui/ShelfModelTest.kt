@@ -6,16 +6,20 @@ import com.pocketvcr.core.domain.membership.Gate
 import com.pocketvcr.core.domain.membership.GuestLimits
 import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.store.StoreItem
+import com.pocketvcr.core.domain.tape.FakeShelveVideo
+import com.pocketvcr.core.domain.tape.LabelSource
+import com.pocketvcr.core.domain.tape.NewPart
 import com.pocketvcr.core.domain.tape.ShelfOrder
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.domain.tape.addVideo
+import com.pocketvcr.core.domain.tape.runtime
 import com.pocketvcr.core.platform.media.BlankImageBitmap
 import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.core.platform.media.ProbeOutcome
 import com.pocketvcr.feature.library.ui.ShelfModel.Event
 import com.pocketvcr.feature.library.ui.ShelfModel.GuestCount
 import com.pocketvcr.feature.library.ui.ShelfModel.Phase
-import com.pocketvcr.ui.navigation.PlayerEntry
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -25,6 +29,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -32,8 +37,8 @@ internal class ShelfModelTest : ShelfModelTestBase() {
   @Test
   fun shelf_withStoredTapes_showsThemNewestFirst() =
     test {
-      val older = repository.add(video, length)
-      val newer = repository.add(otherVideo, length)
+      val older = repository.addVideo(video, length)
+      val newer = repository.addVideo(otherVideo, length)
 
       val model = model()
 
@@ -42,11 +47,26 @@ internal class ShelfModelTest : ShelfModelTestBase() {
     }
 
   @Test
+  fun shelf_aTapesLabelSourceChanges_showsTheNewPicture() =
+    test {
+      val tape = repository.addVideo(video, length)
+      labels.picture = BlankImageBitmap()
+      val model = model()
+      val again = BlankImageBitmap()
+      labels.picture = again
+
+      repository.setLabelSource(tape.id, LabelSource(tape.parts.first().id, 5.seconds))
+      runCurrent()
+
+      assertEquals(mapOf(tape.id to again), model.state.value.pictures)
+    }
+
+  @Test
   fun shelf_withStoredTapes_showsTheirPictures() =
     test {
       val picture = BlankImageBitmap()
       labels.picture = picture
-      val tape = repository.add(video, length)
+      val tape = repository.addVideo(video, length)
 
       val model = model()
 
@@ -57,7 +77,7 @@ internal class ShelfModelTest : ShelfModelTestBase() {
   @Test
   fun shelf_withATapeThatHasNoPicture_showsItWithoutOne() =
     test {
-      repository.add(video, length)
+      repository.addVideo(video, length)
 
       val model = model()
 
@@ -72,7 +92,7 @@ internal class ShelfModelTest : ShelfModelTestBase() {
   fun restore_afterRemove_keepsThePictureItHad() =
     test {
       labels.picture = BlankImageBitmap()
-      val tape = repository.add(video, length)
+      val tape = repository.addVideo(video, length)
       val model = model()
 
       model.remove(tape.id)
@@ -81,14 +101,13 @@ internal class ShelfModelTest : ShelfModelTestBase() {
       runCurrent()
 
       assertEquals(listOf(tape.id), labels.made)
-      assertTrue(labels.deleted.isEmpty())
       assertEquals(setOf(tape.id), model.state.value.pictures.keys)
     }
 
   @Test
   fun picture_thatCannotBeMade_isNotTriedAgainWhenTheShelfChanges() =
     test {
-      val tape = repository.add(video, length)
+      val tape = repository.addVideo(video, length)
       model()
 
       repository.rename(tape.id, "Holiday")
@@ -100,7 +119,7 @@ internal class ShelfModelTest : ShelfModelTestBase() {
   @Test
   fun export_running_isShownOnTheShelf() =
     test {
-      val tape = repository.add(video, length)
+      val tape = repository.addVideo(video, length)
       val model = model()
 
       exports.current.value = ExportState.Running(tape.id, fraction = 0.25f, remaining = null)
@@ -154,8 +173,8 @@ internal class ShelfModelTest : ShelfModelTestBase() {
       val tape =
         model.state.value.tapes
           .single()
-      assertEquals(video, tape.video)
-      assertEquals(length, tape.duration)
+      assertEquals(listOf(video), tape.parts.map { it.video })
+      assertEquals(length, tape.parts.runtime())
       assertNull(tape.name)
       assertEquals(ShelfModel.Incoming(tape.id, ready = true), model.state.value.incoming)
       assertTrue(events.isEmpty())
@@ -164,14 +183,14 @@ internal class ShelfModelTest : ShelfModelTestBase() {
   @Test
   fun browse_videoAlreadyATape_playsItAsFromShelf() =
     test {
-      val tape = repository.add(video, length)
+      val tape = repository.addVideo(video, length)
       val model = model()
       val events = eventsOf(model)
 
       model.add(video)
       runCurrent()
 
-      assertEquals(listOf<Event>(Event.Play(tape.id, PlayerEntry.FromShelf)), events)
+      assertEquals(listOf<Event>(Event.Play(tape.id)), events)
       assertEquals(1, repository.current.size)
     }
 
@@ -229,7 +248,7 @@ internal class ShelfModelTest : ShelfModelTestBase() {
   @Test
   fun play_aTapeOnTheShelf_playsItsVideoAndClosesItsActions() =
     test {
-      val tape = repository.add(video, length)
+      val tape = repository.addVideo(video, length)
       val model = model()
       val events = eventsOf(model)
       model.openActions(tape.id)
@@ -244,8 +263,8 @@ internal class ShelfModelTest : ShelfModelTestBase() {
   @Test
   fun order_changed_isStoredAndResortsTheShelf() =
     test {
-      val first = repository.add(video, length)
-      val second = repository.add(otherVideo, length)
+      val first = repository.addVideo(video, length)
+      val second = repository.addVideo(otherVideo, length)
       repository.rename(first.id, "Alps")
       val model = model()
       assertEquals(
@@ -281,7 +300,7 @@ internal class ShelfModelTest : ShelfModelTestBase() {
   @Test
   fun openActions_forATape_showsThatTape() =
     test {
-      val tape = repository.add(video, length)
+      val tape = repository.addVideo(video, length)
       val model = model()
 
       model.openActions(tape.id)
@@ -292,8 +311,8 @@ internal class ShelfModelTest : ShelfModelTestBase() {
   @Test
   fun remove_takesTheTapeOffAtOnceAndOffersItBack() =
     test {
-      val kept = repository.add(video, length)
-      val removed = repository.add(otherVideo, length)
+      val kept = repository.addVideo(video, length)
+      val removed = repository.addVideo(otherVideo, length)
       val model = model()
       val events = eventsOf(model)
       model.openActions(removed.id)
@@ -303,13 +322,14 @@ internal class ShelfModelTest : ShelfModelTestBase() {
 
       assertEquals(listOf(kept), model.state.value.tapes)
       assertNull(model.state.value.actionsFor)
-      assertEquals(listOf<Event>(Event.Removed(removed)), events)
+      assertEquals(listOf(removed), model.state.value.removed)
+      assertTrue(events.isEmpty())
     }
 
   @Test
   fun discard_afterRemove_deletesWhatTheTapeKept() =
     test {
-      val tape = repository.add(video, length)
+      val tape = repository.addVideo(video, length)
       val model = model()
       model.remove(tape.id)
       runCurrent()
@@ -331,8 +351,8 @@ internal class ShelfModelTest : ShelfModelTestBase() {
   @Test
   fun restore_afterRemove_putsTheTapeBackInItsPlace() =
     test {
-      val older = repository.add(video, length)
-      val newer = repository.add(otherVideo, length)
+      val older = repository.addVideo(video, length)
+      val newer = repository.addVideo(otherVideo, length)
       val model = model()
       model.remove(older.id)
       runCurrent()
@@ -346,7 +366,7 @@ internal class ShelfModelTest : ShelfModelTestBase() {
   @Test
   fun actions_forATapeRemovedElsewhere_close() =
     test {
-      val tape = repository.add(video, length)
+      val tape = repository.addVideo(video, length)
       val model = model()
       model.openActions(tape.id)
 
@@ -356,7 +376,7 @@ internal class ShelfModelTest : ShelfModelTestBase() {
       assertNull(model.state.value.actionsFor)
     }
 
-  private suspend fun shelve(count: Int) = repeat(count) { repository.add(VideoRef.File("tape-$it.mp4"), length) }
+  private suspend fun shelve(count: Int) = repeat(count) { repository.addVideo(VideoRef.File("tape-$it.mp4"), length) }
 
   private fun guest() {
     membership.standing.value = Standing()
@@ -379,7 +399,7 @@ internal class ShelfModelTest : ShelfModelTestBase() {
 
       val state = model().state.value
 
-      assertEquals(GuestCount(GuestCount.ShownFrom, GuestLimits.ShelfTapes), state.guestCount)
+      assertEquals(GuestCount(GuestCount.ShownFrom, GuestLimits.ShelfVideos), state.guestCount)
       assertFalse(state.full)
     }
 
@@ -391,7 +411,7 @@ internal class ShelfModelTest : ShelfModelTestBase() {
 
       val state = model().state.value
 
-      assertEquals(GuestCount(9, GuestLimits.ShelfTapes), state.guestCount)
+      assertEquals(GuestCount(9, GuestLimits.ShelfVideos), state.guestCount)
       assertEquals(9, state.tapes.size)
       assertTrue(state.full)
     }
@@ -416,7 +436,7 @@ internal class ShelfModelTest : ShelfModelTestBase() {
       val model =
         ShelfModel(
           repository,
-          addTape,
+          FakeShelveVideo(addTape),
           labels,
           access,
           settings,
@@ -424,6 +444,9 @@ internal class ShelfModelTest : ShelfModelTestBase() {
           reader,
           library,
           closed,
+          prepare,
+          notices,
+          backgroundScope,
         ).also { runCurrent() }
 
       assertNull(model.state.value.guestCount)
@@ -433,7 +456,7 @@ internal class ShelfModelTest : ShelfModelTestBase() {
   fun beginAddVideo_guestWithAFullShelf_opensTheGateAndAsksForNothing() =
     test {
       guest()
-      shelve(GuestLimits.ShelfTapes)
+      shelve(GuestLimits.ShelfVideos)
       val model = model()
       val events = eventsOf(model)
 
@@ -444,10 +467,29 @@ internal class ShelfModelTest : ShelfModelTestBase() {
     }
 
   @Test
+  fun beginAddVideo_guestWithOneTapeHoldingSixVideos_opensTheGate() =
+    test {
+      guest()
+      val tape = repository.addVideo(VideoRef.File("tape-0.mp4"), length)
+      repository.addParts(
+        tape.id,
+        (1 until GuestLimits.ShelfVideos).map { NewPart(VideoRef.File("tape-$it.mp4"), length, null) },
+      )
+      val model = model()
+      val events = eventsOf(model)
+
+      assertFalse(model.beginAddVideo())
+      runCurrent()
+
+      assertTrue(model.state.value.full)
+      assertEquals(listOf<Event>(Event.OpenGate(Gate.Shelf)), events)
+    }
+
+  @Test
   fun beginAddVideo_guestWithRoom_mayAsk() =
     test {
       guest()
-      shelve(GuestLimits.ShelfTapes - 1)
+      shelve(GuestLimits.ShelfVideos - 1)
 
       assertTrue(model().beginAddVideo())
     }
@@ -456,7 +498,7 @@ internal class ShelfModelTest : ShelfModelTestBase() {
   fun beginAddVideo_afterJoiningWhileTheShelfIsOpen_mayAsk() =
     test {
       guest()
-      shelve(GuestLimits.ShelfTapes)
+      shelve(GuestLimits.ShelfVideos)
       val model = model()
 
       membership.standing.value = Standing(hasCard = true)
@@ -470,7 +512,7 @@ internal class ShelfModelTest : ShelfModelTestBase() {
   fun add_guestWithAFullShelf_opensTheGateAndAddsNoTape() =
     test {
       guest()
-      shelve(GuestLimits.ShelfTapes)
+      shelve(GuestLimits.ShelfVideos)
       val model = model()
       val events = eventsOf(model)
 
@@ -478,7 +520,7 @@ internal class ShelfModelTest : ShelfModelTestBase() {
       runCurrent()
 
       assertEquals(listOf<Event>(Event.OpenGate(Gate.Shelf)), events)
-      assertEquals(GuestLimits.ShelfTapes, repository.current.size)
+      assertEquals(GuestLimits.ShelfVideos, repository.current.size)
       assertNull(model.state.value.incoming)
     }
 

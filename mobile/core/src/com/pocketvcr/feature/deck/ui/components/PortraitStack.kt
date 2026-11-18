@@ -1,0 +1,99 @@
+package com.pocketvcr.feature.deck.ui.components
+
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.MultiContentMeasurePolicy
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.pocketvcr.ui.components.TelevisionHeight
+import com.pocketvcr.ui.components.televisionHeight
+import com.pocketvcr.ui.theme.Theme
+
+/**
+ * The shortest the television gets, as a share of its height at the column's full width, before
+ * the column scrolls instead of narrowing it further.
+ */
+private const val MinTelevisionShare = 0.6f
+
+/**
+ * The portrait player, top to bottom: the header, the television and the deck with the row under
+ * it. The television is as wide as the column, up to `playerTelevisionMax`, and takes its height
+ * from that width. The header stays at the top, the deck at the bottom, and the height left over is
+ * shared equally between the two gaps, so a tall window is filled and not bunched at the top.
+ *
+ * Where the window is too short for the television at full width, it narrows to fit, down to
+ * [MinTelevisionShare] of that height; shorter than that the column scrolls. While the remote is
+ * out ([remoteOut], from the moment it starts up to the moment it is back down), everything stays
+ * where it was with the remote in, and the remote, which is taller than the deck, reaches below it
+ * and scrolls into view.
+ */
+@Composable
+internal fun PortraitStack(
+  remoteOut: Boolean,
+  header: @Composable () -> Unit,
+  television: @Composable () -> Unit,
+  deck: @Composable () -> Unit,
+) {
+  val heightOf = televisionHeight()
+  val widest = Theme.sizes.playerTelevisionMax
+  val shadow = Theme.elevation.lg
+  val gap = Theme.spacing.sm
+  val deckIn = remember { DeckIn() }
+  BoxWithConstraints(Modifier.fillMaxSize()) {
+    Layout(
+      contents = listOf(header, television, deck),
+      modifier =
+        Modifier
+          .verticalScroll(rememberScrollState())
+          .heightIn(min = if (constraints.hasBoundedHeight) maxHeight else 0.dp)
+          .safeDrawingPadding()
+          .padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.md),
+      measurePolicy = portraitStackPolicy(remoteOut, heightOf, widest, shadow, gap, deckIn),
+    )
+  }
+}
+
+/** The deck's height with the remote in, which the layout keeps while the remote is out. */
+private class DeckIn {
+  var height: Int = 0
+}
+
+private fun portraitStackPolicy(
+  remoteOut: Boolean,
+  heightOf: TelevisionHeight,
+  widest: Dp,
+  shadow: Dp,
+  gap: Dp,
+  deckIn: DeckIn,
+) = MultiContentMeasurePolicy { (headers, televisions, decks), constraints ->
+  val loose = constraints.copy(minWidth = 0, minHeight = 0)
+  val header = headers.first().measure(loose)
+  val deck = decks.first().measure(loose)
+  if (!remoteOut || deckIn.height == 0) deckIn.height = deck.height
+  val viewport = constraints.minHeight
+  val gaps = gap.roundToPx() * 2
+  // The television's modifier caps its width and leaves room at its end for its shadow.
+  val full = heightOf.at(minOf(constraints.maxWidth.toDp(), widest) - shadow).roundToPx()
+  val room = viewport - header.height - deckIn.height - gaps
+  val tallest = if (room >= full) Constraints.Infinity else maxOf(room, (full * MinTelevisionShare).toInt())
+  val television = televisions.first().measure(loose.copy(maxHeight = tallest))
+  val spare = maxOf(viewport - header.height - television.height - deckIn.height, gaps)
+  val televisionTop = header.height + spare / 2
+  val deckTop = header.height + television.height + spare
+  val width = constraints.maxWidth
+  layout(width, maxOf(viewport, deckTop + deck.height)) {
+    header.place((width - header.width) / 2, 0)
+    television.place((width - television.width) / 2, televisionTop)
+    deck.place((width - deck.width) / 2, deckTop)
+  }
+}

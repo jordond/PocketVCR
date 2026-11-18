@@ -1,7 +1,11 @@
 package com.pocketvcr.core.platform.media
 
+import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.look.VhsLook
+import com.pocketvcr.core.domain.tape.PartId
+import com.pocketvcr.core.domain.tape.PartToPlay
 import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.domain.tape.wholeVideo
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -9,6 +13,7 @@ import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.minutes
 
 private val Video = VideoRef.File("tape.mp4")
+private val Parts = listOf(PartToPlay.original(wholeVideo(PartId("p"), Video, 1.minutes)))
 
 class FakeTapePlayerTest {
   @Test
@@ -16,7 +21,7 @@ class FakeTapePlayerTest {
     runTest {
       val player = FakeTapePlayer(duration = 5.minutes)
 
-      assertNull(player.load(Video, VhsLook()))
+      assertNull(player.load(Parts, PictureRatio(16, 9), VhsLook()))
 
       assertEquals(TapePlayerState(TapePlayerPhase.Ready, duration = 5.minutes), player.state.value)
     }
@@ -26,7 +31,7 @@ class FakeTapePlayerTest {
     runTest {
       val player = FakeTapePlayer().apply { loadError = MediaError.Unsupported }
 
-      assertEquals(MediaError.Unsupported, player.load(Video, VhsLook()))
+      assertEquals(MediaError.Unsupported, player.load(Parts, PictureRatio(16, 9), VhsLook()))
 
       assertEquals(TapePlayerPhase.Failed, player.state.value.phase)
     }
@@ -34,7 +39,7 @@ class FakeTapePlayerTest {
   @Test
   fun endShuttle_enteredFromPlay_resumesPlay() =
     runTest {
-      val player = FakeTapePlayer().apply { load(Video, VhsLook()) }
+      val player = FakeTapePlayer().apply { load(Parts, PictureRatio(16, 9), VhsLook()) }
       player.play()
 
       player.beginShuttle(-3f)
@@ -48,7 +53,7 @@ class FakeTapePlayerTest {
   @Test
   fun beginShuttle_unsupported_doesNothing() =
     runTest {
-      val player = FakeTapePlayer(supportsShuttle = false).apply { load(Video, VhsLook()) }
+      val player = FakeTapePlayer(supportsShuttle = false).apply { load(Parts, PictureRatio(16, 9), VhsLook()) }
 
       player.beginShuttle(3f)
 

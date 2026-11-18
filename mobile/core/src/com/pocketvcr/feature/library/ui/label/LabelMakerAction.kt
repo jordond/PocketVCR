@@ -28,4 +28,6 @@ internal sealed interface LabelMakerAction {
   data object StickItOn : LabelMakerAction
 
   data object UseTheDate : LabelMakerAction
+
+  data object UseFirstPicture : LabelMakerAction
 }

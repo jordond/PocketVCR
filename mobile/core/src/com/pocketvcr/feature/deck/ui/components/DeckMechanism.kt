@@ -44,7 +44,7 @@ internal fun rememberDeckMechanism(
   val progress = rememberPhaseProgress(phase, phase?.length ?: Duration.ZERO)
   return remember(transport, phase, progress) {
     val stage = phase?.step?.takeoverStage()
-    val loaded = transport != Transport.Empty && transport != Transport.Loading
+    val loaded = transport.loaded
     if (stage == null) {
       restingDeckMechanism(loaded)
     } else {

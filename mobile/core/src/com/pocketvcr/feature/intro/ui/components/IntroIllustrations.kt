@@ -70,7 +70,7 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration.Companion.seconds
 
 private const val FlightLoop = 3600
-private const val CassetteReelLoop = 2400
+private const val VideoBeatMillis = 1200
 private const val DeckStepMillis = 1000
 private const val DeckReelLoop = 1600
 private const val TelevisionBobLoop = 4000
@@ -89,8 +89,11 @@ private const val CassetteShare = 0.94f
 private const val ThumbnailShare = 92f / 320f
 private const val ThumbnailLift = 34f / 320f
 
-/** Puts the squash of [gulp] where a video reaches the tape. */
-private const val GulpLead = 0.47f
+/**
+ * How long a tape the first card's cassette is taken to hold. A short one turns its hubs a turn or
+ * two for each video, where a real tape's would spin to a blur.
+ */
+private val WindRuntime = 30.seconds
 
 /** The deck's well is this tall for each unit of the deck's width. */
 private const val DeckHeightPerWidth = 0.56f
@@ -122,11 +125,19 @@ private class Far(
   val tiltDegrees: Float,
 )
 
-private val ThumbnailStarts =
+/** A video flying into the first card's tape, from [start], in the order they reach it. */
+@Immutable
+private class IncomingVideo(
+  val picture: VideoPicture,
+  val start: Far,
+)
+
+private val IncomingVideos =
   listOf(
-    Far(x = -0.59f, y = -0.53f, tiltDegrees = -16f),
-    Far(x = 0.59f, y = -0.47f, tiltDegrees = 14f),
-    Far(x = 0.59f, y = 0.53f, tiltDegrees = -10f),
+    IncomingVideo(VideoPicture.Sunset, Far(x = -0.59f, y = -0.53f, tiltDegrees = -16f)),
+    IncomingVideo(VideoPicture.Beach, Far(x = 0.59f, y = 0.53f, tiltDegrees = -10f)),
+    IncomingVideo(VideoPicture.Birthday, Far(x = 0.59f, y = -0.47f, tiltDegrees = 14f)),
+    IncomingVideo(VideoPicture.Pet, Far(x = -0.59f, y = 0.47f, tiltDegrees = 12f)),
   )
 
 private val CopyEnds =
@@ -160,15 +171,14 @@ private fun GraphicsLayerScope.fly(
 }
 
 /**
- * A cassette that bobs with its reels turning while videos fly into it, one after another. It
- * swallows each one, and the name is written on its label again every cycle.
+ * A cassette that bobs while home videos fly into it from all sides, one after another, each a
+ * different picture. It swallows each one and its reels wind the tape on from the left reel to the
+ * right, its name written as the first goes in; after the last it rewinds (see [TapeWind]).
  */
 @Composable
 internal fun PickVideoIllustration(modifier: Modifier = Modifier) {
   val still = rememberSkipMotion()
-  val cycle = rememberIntroLoop(FlightLoop, label = "IntroVideos")
-  val spin = rememberIntroLoop(CassetteReelLoop, label = "IntroCassetteReels")
-  val reels = remember(spin) { CassetteReels(supplyTurns = { spin.value }, takeUpTurns = { spin.value }) }
+  val cycle = rememberIntroLoop(VideoBeatMillis * TapeWind.Videos, label = "IntroVideos")
   val lift = Theme.spacing.xs
 
   Box(modifier, contentAlignment = Alignment.Center) {
@@ -176,23 +186,27 @@ internal fun PickVideoIllustration(modifier: Modifier = Modifier) {
       Cassette(
         label = stringResource(Res.string.intro_cassette_label),
         sleeveColor = SleeveColor.Magenta,
-        reels = reels,
+        played = { if (still) TapeWind.RestPlayed else TapeWind.played(cycle.value) },
+        runtime = WindRuntime,
         elevation = Theme.elevation.lg,
-        nameReveal = { if (still) 1f else nameWritten(cycle.value) },
+        nameReveal = { if (still) 1f else TapeWind.nameWritten(cycle.value) },
         modifier =
           Modifier.fillMaxWidth().graphicsLayer {
-            val squash = gulp((cycle.value * InFlight + GulpLead).mod(1f))
+            if (still) return@graphicsLayer
+            val squash = gulp(TapeWind.gulpPhase(cycle.value))
             scaleX = squash.x
             scaleY = squash.y
             translationY = -swing(cycle.value) * lift.toPx()
           },
       )
-      ThumbnailStarts.forEachIndexed { index, start ->
+      IncomingVideos.forEachIndexed { index, video ->
         VideoThumbnail(
-          Modifier.fillMaxWidth(ThumbnailShare).graphicsLayer {
-            val phase = if (still) ThumbnailRest else staggered(cycle.value, index.toFloat() / InFlight)
-            fly(thumbnailFlight(phase), start, ThumbnailShare, ThumbnailLift)
-          },
+          picture = video.picture,
+          modifier =
+            Modifier.fillMaxWidth(ThumbnailShare).graphicsLayer {
+              val phase = if (still) ThumbnailRest else staggered(cycle.value, index.toFloat() / TapeWind.Videos)
+              fly(thumbnailFlight(phase), video.start, ThumbnailShare, ThumbnailLift)
+            },
         )
       }
     }
@@ -200,10 +214,12 @@ internal fun PickVideoIllustration(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun VideoThumbnail(modifier: Modifier = Modifier) {
-  val shape = Theme.shapes.xs
-  Box(modifier.background(Theme.colors.surface, shape).padding(Theme.borders.bold)) {
-    HomeVideoScene(shape = shape)
+private fun VideoThumbnail(
+  picture: VideoPicture,
+  modifier: Modifier = Modifier,
+) {
+  Box(modifier.background(Theme.colors.surface, Theme.shapes.xs).padding(Theme.borders.bold)) {
+    VideoPictureFrame(picture)
   }
 }
 

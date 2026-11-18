@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.export.exportSource
 import com.pocketvcr.core.domain.look.TapeFormat
 import com.pocketvcr.core.domain.look.VhsLook
 import com.pocketvcr.core.domain.membership.MembershipRepository
@@ -12,14 +13,16 @@ import com.pocketvcr.core.domain.settings.SoundSet
 import com.pocketvcr.core.domain.store.Pack
 import com.pocketvcr.core.domain.store.PackKind
 import com.pocketvcr.core.domain.store.item
+import com.pocketvcr.core.domain.tape.PartToPlay
+import com.pocketvcr.core.domain.tape.SettleFrame
 import com.pocketvcr.core.domain.tape.Tape
+import com.pocketvcr.core.domain.tape.TapeLabels
 import com.pocketvcr.core.domain.tape.TapeRepository
 import com.pocketvcr.core.platform.media.ExportPreviewer
-import com.pocketvcr.core.platform.media.LabelPictures
 import com.pocketvcr.core.platform.media.OnScreenText
 import com.pocketvcr.core.platform.media.Thumbnail
 import com.pocketvcr.core.platform.media.ThumbnailOutcome
-import com.pocketvcr.core.platform.media.labelMoment
+import com.pocketvcr.core.platform.media.tapeLabelMoment
 import com.pocketvcr.core.platform.sound.SoundEffects
 import com.pocketvcr.core.platform.sound.SoundSample
 import com.pocketvcr.feature.membership.domain.BuyFlow
@@ -58,9 +61,10 @@ internal class PackModel(
   repository: MembershipRepository,
   buyFlow: BuyFlow,
   private val tapes: TapeRepository,
-  private val pictures: LabelPictures,
+  private val labels: TapeLabels,
   private val previewer: ExportPreviewer,
   private val sounds: SoundEffects,
+  private val settleFrame: SettleFrame,
 ) : SaleModel(repository, buyFlow, item = null) {
   private var heard: SoundSet? = null
 
@@ -77,10 +81,11 @@ internal class PackModel(
     heard = SoundSet.entries.firstOrNull { it.pack == pack }
     sell(pack.item)
     viewModelScope.launch {
-      val tape = tapes.tapes.first().firstOrNull() ?: return@launch
+      // The sample is drawn in the tape's frame, which is its first video's shape once that is known.
+      val tape = settleFrame(tapes.tapes.first().firstOrNull() ?: return@launch)
       shown.value = PackSample(tape)
       when (pack.kind) {
-        PackKind.Sleeves -> shown.value = PackSample(tape, pictures.picture(tape))
+        PackKind.Sleeves -> shown.value = PackSample(tape, labels.picture(tape))
         PackKind.Formats -> shown.value = PackSample(tape, split = split(tape, pack))
         PackKind.Decks, PackKind.Sounds -> Unit
       }
@@ -108,8 +113,18 @@ internal class PackModel(
     tape: Tape,
     look: VhsLook,
   ): ImageBitmap? {
+    val part = tape.parts.first()
     val outcome =
-      previewer.frame(tape.video, look, OnScreenText.PlayAndCounter, watermark = false, tape.labelMoment, SplitHeightPx)
+      previewer.frame(
+        listOf(PartToPlay.original(part)),
+        tape.frame,
+        tape.exportSource(),
+        look,
+        OnScreenText.PlayAndCounter,
+        watermark = false,
+        part.tapeLabelMoment,
+        SplitHeightPx,
+      )
     val thumbnail = (outcome as? ThumbnailOutcome.Made)?.thumbnail ?: return null
     frames += thumbnail
     return thumbnail.image

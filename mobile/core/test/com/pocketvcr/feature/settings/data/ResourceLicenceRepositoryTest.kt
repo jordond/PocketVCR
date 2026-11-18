@@ -53,7 +53,7 @@ class ResourceLicenceRepositoryTest {
           mapOf(
             IndexPath to
               index(
-                """{ "id": "kodio", "name": "Kodio", "version": "0.1.5-jordond.2", "licence": "Apache-2.0",
+                """{ "id": "kodio", "name": "Kodio", "version": "0.2.0-jordond.1", "licence": "Apache-2.0",
                   "licenceName": "Apache License 2.0", "text": "apache-2.0.txt", "url": null }""",
               ),
           ),
@@ -61,7 +61,7 @@ class ResourceLicenceRepositoryTest {
 
       val licence = repository(files).list().single()
 
-      assertEquals("Kodio 0.1.5-jordond.2", licence.name)
+      assertEquals("Kodio 0.2.0-jordond.1", licence.name)
       assertEquals("Apache License 2.0", licence.licenceName)
     }
 

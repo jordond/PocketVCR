@@ -13,6 +13,9 @@ private const val SleeveWidthInCell = 0.76f
 private const val SleeveHeightInCell = 1.446f
 private const val NotchRadiusInCell = 16f / 166f
 
+/** How much further into the sleeve the cassette sits than flush with the cell's right edge. */
+private const val CassetteTuckInCell = 0.06f
+
 /** How many times its width a sleeve is high. */
 internal const val SleeveHeightForWidth: Float = SleeveHeightInCell / SleeveWidthInCell
 
@@ -61,7 +64,11 @@ internal data class SleeveLayout(
       return SleeveLayout(
         cell = Size(cellWidth, sleeve.height + measures.shadow),
         sleeve = sleeve,
-        cassette = Rect(Offset(cellWidth - short, measures.cassetteInset), Size(short, long)),
+        cassette =
+          Rect(
+            Offset(cellWidth * (1f - CassetteTuckInCell) - short, measures.cassetteInset),
+            Size(short, long),
+          ),
       )
     }
   }
@@ -77,6 +84,10 @@ data class SleevePrint(
   val picture: ImageBitmap?,
   val style: SleeveStyle = SleeveStyle.Plain,
   val stickers: List<LabelSticker> = emptyList(),
+  /** The stripe's blocks, one for each video of a tape of several. */
+  val blocks: List<SleeveBlock>? = null,
+  val secondLineDanger: Boolean = false,
+  val durationDanger: Boolean = false,
 )
 
 /**

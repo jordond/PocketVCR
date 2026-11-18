@@ -14,7 +14,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
@@ -69,12 +68,12 @@ fun Sticker(
         ).padding(if (small) Theme.spacing.xxs else Theme.spacing.xs),
     contentAlignment = Alignment.Center,
   ) {
-    Text(
+    FittedText(
       text = text,
       color = contentColor,
       style = if (small) Theme.typography.stickerSmall else Theme.typography.tag,
-      textAlign = TextAlign.Center,
       maxLines = MaxLines,
+      round = true,
     )
   }
 }

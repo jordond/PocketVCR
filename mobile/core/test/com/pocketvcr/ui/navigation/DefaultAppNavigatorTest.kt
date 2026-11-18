@@ -6,12 +6,15 @@ import androidx.navigation3.runtime.NavKey
 import com.pocketvcr.core.domain.store.Pack
 import com.pocketvcr.core.domain.store.PackKind
 import com.pocketvcr.core.domain.store.StoreItem
+import com.pocketvcr.core.domain.tape.PartId
 import com.pocketvcr.core.domain.tape.TapeId
+import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.feature.deck.navigation.PlayerRoute
 import com.pocketvcr.feature.gallery.navigation.KitGalleryRoute
 import com.pocketvcr.feature.intro.navigation.IntroRoute
 import com.pocketvcr.feature.library.navigation.LabelMakerRoute
 import com.pocketvcr.feature.library.navigation.ShelfRoute
+import com.pocketvcr.feature.library.navigation.TapeContentsRoute
 import com.pocketvcr.feature.library.navigation.VideoGridRoute
 import com.pocketvcr.feature.membership.navigation.CategoryRoute
 import com.pocketvcr.feature.membership.navigation.JoinedRoute
@@ -19,12 +22,15 @@ import com.pocketvcr.feature.membership.navigation.OwnStoreRoute
 import com.pocketvcr.feature.membership.navigation.PackRoute
 import com.pocketvcr.feature.membership.navigation.StoreRoute
 import com.pocketvcr.feature.settings.navigation.AppIconRoute
+import com.pocketvcr.feature.settings.navigation.InternalSettingsRoute
 import com.pocketvcr.feature.settings.navigation.LicencesRoute
 import com.pocketvcr.feature.settings.navigation.SettingsRoute
+import com.pocketvcr.feature.trim.navigation.TrimRoute
 import com.pocketvcr.ui.components.SleeveOrigin
 import com.pocketvcr.ui.components.SleevePrint
 import com.pocketvcr.ui.components.taping.TapingStage
 import com.pocketvcr.ui.navigation.PlayerEntry
+import com.pocketvcr.ui.navigation.TrimOrigin
 import com.pocketvcr.ui.theme.SleeveColor
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -56,9 +62,97 @@ class DefaultAppNavigatorTest {
   @Test
   fun toPlayer_fromVideoGrid_replacesGrid() {
     navigator.toVideoGrid()
-    navigator.toPlayer(Tape, PlayerEntry.NewTape)
+    navigator.toPlayer(Tape, PlayerEntry.FromShelf)
 
-    assertEquals(listOf(ShelfRoute, PlayerRoute(Tape, PlayerEntry.NewTape)), backStack.toList())
+    assertEquals(listOf(ShelfRoute, PlayerRoute(Tape)), backStack.toList())
+  }
+
+  @Test
+  fun takeBrowsed_afterTheGridWasOpenedWithVideos_handsThemOverOnce() {
+    val brought = listOf<VideoRef>(VideoRef.Uri("content://picked/0"), VideoRef.Uri("content://picked/1"))
+    navigator.toVideoGrid(browsed = brought)
+
+    assertEquals(listOf(ShelfRoute, VideoGridRoute()), backStack.toList())
+    assertEquals(brought, navigator.takeBrowsed())
+    assertEquals(emptyList(), navigator.takeBrowsed())
+  }
+
+  @Test
+  fun takeBrowsed_afterAGridThatNeverTookItsVideosWasLeftAndOneOpenedWithNone_hasNothing() {
+    navigator.toVideoGrid(browsed = listOf(VideoRef.Uri("content://picked/0")))
+    navigator.back()
+
+    navigator.toVideoGrid()
+
+    assertEquals(emptyList(), navigator.takeBrowsed())
+  }
+
+  @Test
+  fun toTapeContents_pushesTheListOfThatTape() {
+    navigator.toTapeContents(Tape)
+
+    assertEquals(listOf(ShelfRoute, TapeContentsRoute(Tape)), backStack.toList())
+  }
+
+  @Test
+  fun toVideoGrid_toAddToATape_pushesTheGridForThatTape() {
+    navigator.toVideoGrid(addTo = Tape)
+
+    assertEquals(listOf(ShelfRoute, VideoGridRoute(Tape)), backStack.toList())
+  }
+
+  @Test
+  fun toTrim_withTheDefaults_pushesTheTrimRouteFromTheShelf() {
+    navigator.toTrim(Tape, PartId("p"))
+
+    assertEquals(listOf(ShelfRoute, TrimRoute(Tape, PartId("p"))), backStack.toList())
+  }
+
+  @Test
+  fun returnToPlayer_fromTheTrimScreen_popsItAndOpensThePlayerWoundToThatVideo() {
+    navigator.toTrim(Tape, PartId("p"), from = TrimOrigin.Player)
+
+    navigator.returnToPlayer(Tape, PartId("p"))
+
+    assertEquals(listOf(ShelfRoute, PlayerRoute(Tape, PlayerEntry.AtPart(PartId("p")))), backStack.toList())
+  }
+
+  @Test
+  fun leaveTrim_twice_popsTheTrimScreenOnce() {
+    navigator.toTapeContents(Tape)
+    navigator.toTrim(Tape, PartId("p"))
+
+    navigator.leaveTrim()
+    navigator.leaveTrim()
+
+    assertEquals(listOf<NavKey>(ShelfRoute, TapeContentsRoute(Tape)), backStack.toList())
+  }
+
+  @Test
+  fun leaveTrim_declinedWhileATapingIsUp_canBeRepeatedAndPopsOnceItIsGone() {
+    navigator.toTrim(Tape, PartId("p"))
+    navigator.taping.begin(Print, cell = null)
+
+    navigator.leaveTrim()
+    navigator.leaveTrim()
+    assertEquals(listOf(ShelfRoute, TrimRoute(Tape, PartId("p"))), backStack.toList())
+
+    navigator.taping.clear()
+    navigator.leaveTrim()
+
+    assertEquals(listOf<NavKey>(ShelfRoute), backStack.toList())
+  }
+
+  @Test
+  fun returnToPlayer_withoutTheTrimScreenOnTop_leavesTheOtherScreenAndOpensThePlayer() {
+    navigator.toTapeContents(Tape)
+
+    navigator.returnToPlayer(Tape, PartId("p"))
+
+    assertEquals(
+      listOf(ShelfRoute, TapeContentsRoute(Tape), PlayerRoute(Tape, PlayerEntry.AtPart(PartId("p")))),
+      backStack.toList(),
+    )
   }
 
   @Test
@@ -66,7 +160,7 @@ class DefaultAppNavigatorTest {
     navigator.toVideoGrid()
     navigator.toVideoGrid()
 
-    assertEquals(listOf(ShelfRoute, VideoGridRoute), backStack.toList())
+    assertEquals(listOf(ShelfRoute, VideoGridRoute()), backStack.toList())
   }
 
   @Test
@@ -217,6 +311,15 @@ class DefaultAppNavigatorTest {
   }
 
   @Test
+  fun toInternalSettings_calledTwice_pushesOnce() {
+    navigator.toSettings()
+    navigator.toInternalSettings()
+    navigator.toInternalSettings()
+
+    assertEquals(listOf(ShelfRoute, SettingsRoute, InternalSettingsRoute), backStack.toList())
+  }
+
+  @Test
   fun toAppIcon_calledTwice_pushesOnce() {
     navigator.toSettings()
     navigator.toAppIcon()
@@ -242,6 +345,22 @@ class DefaultAppNavigatorTest {
   }
 
   @Test
+  fun toTrim_fromThePlayer_takesThePlayersPlace() {
+    navigator.toPlayer(Tape, PlayerEntry.FromShelf)
+    navigator.toTrim(Tape, PartId("p"), at = null, from = TrimOrigin.Player)
+
+    assertEquals(listOf(ShelfRoute, TrimRoute(Tape, PartId("p"), null, TrimOrigin.Player)), backStack.toList())
+  }
+
+  @Test
+  fun toTrim_fromTheShelf_keepsWhatIsUnderIt() {
+    navigator.toTapeContents(Tape)
+    navigator.toTrim(Tape, PartId("p"))
+
+    assertEquals(listOf(ShelfRoute, TapeContentsRoute(Tape), TrimRoute(Tape, PartId("p"))), backStack.toList())
+  }
+
+  @Test
   fun takePlayerOrigin_afterToPlayer_handsTheOriginOverOnce() {
     val origin =
       SleeveOrigin(
@@ -256,14 +375,6 @@ class DefaultAppNavigatorTest {
   }
 
   @Test
-  fun toPlayer_forANewTape_keepsTheEntryOnTheRoute() {
-    navigator.toPlayer(Tape, PlayerEntry.NewTape)
-
-    assertEquals(listOf(ShelfRoute, PlayerRoute(Tape, PlayerEntry.NewTape)), backStack.toList())
-    assertNull(navigator.takePlayerOrigin())
-  }
-
-  @Test
   fun shelveNewTape_fromTheGridWhileTaping_leavesTheShelfOnTopAndNamesTheTape() {
     navigator.toVideoGrid()
     navigator.taping.begin(Print, cell = Rect(0f, 0f, 10f, 10f))
@@ -273,6 +384,38 @@ class DefaultAppNavigatorTest {
     assertEquals(listOf<NavKey>(ShelfRoute), backStack.toList())
     assertEquals(Tape, navigator.taping.run?.tape)
     assertNull(navigator.taping.requested)
+  }
+
+  @Test
+  fun leaveGrid_openedFromTheShelfWhileTaping_popsTheGridAndRewindsTheTaping() {
+    navigator.toVideoGrid(OtherTape)
+    navigator.taping.begin(Print, cell = null)
+
+    navigator.leaveGrid()
+
+    assertEquals(listOf<NavKey>(ShelfRoute), backStack.toList())
+    assertEquals(true, navigator.taping.run?.rewinding)
+  }
+
+  @Test
+  fun leaveGrid_openedFromAnotherScreen_goesBackToThatScreen() {
+    navigator.toSettings()
+    navigator.toVideoGrid(OtherTape)
+    navigator.taping.begin(Print, cell = null)
+
+    navigator.leaveGrid()
+
+    assertEquals(listOf<NavKey>(ShelfRoute, SettingsRoute), backStack.toList())
+  }
+
+  @Test
+  fun leaveGrid_withNoTaping_popsTheGridAndLeavesNoRun() {
+    navigator.toVideoGrid(OtherTape)
+
+    navigator.leaveGrid()
+
+    assertEquals(listOf<NavKey>(ShelfRoute), backStack.toList())
+    assertNull(navigator.taping.run)
   }
 
   @Test
@@ -293,7 +436,7 @@ class DefaultAppNavigatorTest {
 
     navigator.back()
 
-    assertEquals(listOf(ShelfRoute, VideoGridRoute), backStack.toList())
+    assertEquals(listOf(ShelfRoute, VideoGridRoute()), backStack.toList())
     assertEquals(TapingStage.Printing, navigator.taping.run?.stage)
   }
 
@@ -308,7 +451,7 @@ class DefaultAppNavigatorTest {
     navigator.back()
 
     assertEquals(listOf<NavKey>(ShelfRoute), backStack.toList())
-    assertEquals(true, navigator.taping.run?.finished)
+    assertNull(navigator.taping.run)
   }
 
   @Test

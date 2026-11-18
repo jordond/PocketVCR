@@ -7,6 +7,7 @@ import com.pocketvcr.core.domain.settings.SettingsRepository
 import com.pocketvcr.feature.intro.ui.IntroScreen
 import com.pocketvcr.ui.navigation.AppNavigator
 import com.pocketvcr.ui.navigation.FeatureNavigation
+import com.pocketvcr.ui.navigation.ScreenMotion
 import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
 import kotlinx.serialization.modules.SerializersModule
@@ -28,7 +29,7 @@ internal class IntroNavigation(
   override suspend fun startRoute(): NavKey? = if (settings.stored().introSeen) null else IntroRoute
 
   override fun EntryProviderScope<NavKey>.registerEntries(navigator: AppNavigator) {
-    entry<IntroRoute> {
+    entry<IntroRoute>(metadata = ScreenMotion.SlideUp.metadata) {
       IntroScreen()
     }
   }

@@ -1,8 +1,8 @@
 package com.pocketvcr.feature.export.ui
 
-import androidx.compose.ui.unit.IntSize
 import com.pocketvcr.core.domain.export.ExportState
 import com.pocketvcr.core.domain.export.FakeExportSession
+import com.pocketvcr.core.domain.export.FakeExportSources
 import com.pocketvcr.core.domain.membership.FakeMembershipRepository
 import com.pocketvcr.core.domain.membership.Gate
 import com.pocketvcr.core.domain.membership.GuestLimits
@@ -10,9 +10,11 @@ import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.settings.FakeSettingsRepository
 import com.pocketvcr.core.domain.tape.FakeTapeRepository
 import com.pocketvcr.core.domain.tape.TapeId
-import com.pocketvcr.core.domain.tape.VideoInfo
 import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.domain.tape.addVideo
 import com.pocketvcr.core.platform.files.Destination
+import com.pocketvcr.core.platform.files.FakeVideoAccess
+import com.pocketvcr.core.platform.files.FakeVideoDownloads
 import com.pocketvcr.core.platform.files.FreeSpace
 import com.pocketvcr.core.platform.files.SaveResult
 import com.pocketvcr.core.platform.media.BlankImageBitmap
@@ -22,11 +24,11 @@ import com.pocketvcr.core.platform.media.FakeTapeExporter
 import com.pocketvcr.core.platform.media.FakeVideoProber
 import com.pocketvcr.core.platform.media.FakeVideoThumbnailer
 import com.pocketvcr.core.platform.media.OnScreenText
-import com.pocketvcr.core.platform.media.ProbeOutcome
 import com.pocketvcr.core.platform.media.Thumbnail
 import com.pocketvcr.core.platform.media.ThumbnailOutcome
 import com.pocketvcr.feature.export.ui.ExportModel.Event
 import com.pocketvcr.feature.export.ui.ExportModel.Step
+import com.pocketvcr.feature.library.domain.DefaultSettleFrame
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -49,17 +51,15 @@ import kotlin.time.Duration.Companion.minutes
 
 private val Video = VideoRef.File("holiday.mp4")
 
-private fun playable(height: Int) =
-  ProbeOutcome.Playable(
-    VideoInfo(duration = 3.minutes, displaySize = IntSize(height * 16 / 9, height), frameRate = 30f),
-  )
-
 @OptIn(ExperimentalCoroutinesApi::class)
 class ExportModelTest {
   private val dispatcher = StandardTestDispatcher()
   private val repository = FakeTapeRepository()
-  private val prober = FakeVideoProber(playable(1080))
-  private val exporter = FakeTapeExporter()
+  private val exporter = FakeTapeExporter().also { it.frameHeight = 1080 }
+  private val access = FakeVideoAccess()
+  private val sources = FakeExportSources()
+  private val prober = FakeVideoProber()
+  private val settleFrame = DefaultSettleFrame(repository, prober, FakeVideoDownloads())
   private val session = FakeExportSession()
   private val previewer = FakeExportPreviewer()
   private val thumbnailer = FakeVideoThumbnailer()
@@ -75,10 +75,9 @@ class ExportModelTest {
   private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
 
   private suspend fun TestScope.model(tape: TapeId? = null): ExportModel {
-    val id = tape ?: repository.add(Video, 3.minutes).id
+    val id = tape ?: repository.addVideo(Video, 3.minutes).id
     return ExportModel(
       repository,
-      prober,
       FakeSettingsRepository(),
       exporter,
       FreeSpace {
@@ -88,6 +87,9 @@ class ExportModelTest {
       previewer,
       thumbnailer,
       membership,
+      access,
+      sources,
+      settleFrame,
     ).also {
       it.open(id)
       runCurrent()
@@ -105,7 +107,7 @@ class ExportModelTest {
   @Test
   fun sourceIs720p_offers480And720Only() =
     test {
-      prober.outcome = playable(720)
+      exporter.frameHeight = 720
 
       val options = model().options()
 
@@ -155,6 +157,17 @@ class ExportModelTest {
     }
 
   @Test
+  fun done_choicesSayTheSizeTheCopyCameOutAt() =
+    test {
+      val model = model()
+      val tape = model.state.value.tape!!
+      session.current.value = ExportState.Finished(tape.id, VideoRef.File("out.mp4"), "holiday", bytes = 2_900_000L)
+      runCurrent()
+
+      assertEquals(2_900_000L, assertIs<Step.Done>(model.state.value.step).choices.bytes)
+    }
+
+  @Test
   fun back_whenDone_discardsTheFile() =
     test {
       val model = model()
@@ -185,7 +198,6 @@ class ExportModelTest {
       val model =
         ExportModel(
           repository,
-          prober,
           FakeSettingsRepository(),
           exporter,
           FreeSpace { free },
@@ -193,6 +205,9 @@ class ExportModelTest {
           previewer,
           thumbnailer,
           membership,
+          access,
+          sources,
+          settleFrame,
         )
       val events = eventsOf(model)
 
@@ -370,7 +385,7 @@ class ExportModelTest {
   fun quality_forAGuestWithASmallVideo_locksNothing() =
     test {
       guest()
-      prober.outcome = playable(480)
+      exporter.frameHeight = 480
 
       val options = model().options()
 
@@ -424,6 +439,7 @@ class ExportModelTest {
       val model = model()
 
       model.start()
+      runCurrent()
 
       val request = session.started.single()
       assertTrue(request.watermark)
@@ -436,8 +452,19 @@ class ExportModelTest {
       val model = model()
 
       model.start()
-
+      runCurrent()
       assertFalse(session.started.single().watermark)
+    }
+
+  @Test
+  fun start_asksForACopyDatedAsTheTapeIs() =
+    test {
+      val model = model()
+
+      model.start()
+      runCurrent()
+
+      assertEquals(repository.current.single().shotAt, session.started.single().date)
     }
 
   @Test

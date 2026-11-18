@@ -14,3 +14,6 @@ internal data object AppIconRoute : NavKey
 
 @Serializable
 internal data object DeckRoute : NavKey
+
+@Serializable
+internal data object InternalSettingsRoute : NavKey

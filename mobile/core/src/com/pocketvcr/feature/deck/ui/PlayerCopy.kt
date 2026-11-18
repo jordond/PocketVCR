@@ -9,6 +9,7 @@ import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.deck_readout_tape_in
 import com.pocketvcr.resources.osd_eject
 import com.pocketvcr.resources.osd_fast_forward
+import com.pocketvcr.resources.osd_index
 import com.pocketvcr.resources.osd_loading
 import com.pocketvcr.resources.osd_pause
 import com.pocketvcr.resources.osd_play
@@ -89,13 +90,22 @@ internal val Transport.windLabel: StringResource?
 internal fun searchRateLabel(rate: Float): Pair<StringResource, Int> =
   (if (rate < 0f) Res.string.osd_rate_reverse else Res.string.osd_rate_forward) to abs(rate).roundToInt()
 
+/** What the display says during an index wind: the number of the video it winds to, counting from 1. */
+internal fun indexLabel(target: Int): Pair<StringResource, Int> = Res.string.osd_index to target + 1
+
+/** The index wind's word for the top left of the display, which only a wind has. */
+internal fun indexWord(
+  transport: Transport,
+  indexing: Int?,
+): Pair<StringResource, Int>? = indexing?.takeIf { transport.winding }?.let(::indexLabel)
+
 internal val DeckButton.transportButton: TransportButton?
   get() =
     when (this) {
       DeckButton.Play, DeckButton.Pause -> TransportButton.PlayPause
       DeckButton.FastForward -> TransportButton.FastForward
       DeckButton.Rewind -> TransportButton.Rewind
-      DeckButton.Stop, DeckButton.Eject -> null
+      DeckButton.Stop, DeckButton.Eject, DeckButton.IndexForward, DeckButton.IndexBack -> null
     }
 
 /**

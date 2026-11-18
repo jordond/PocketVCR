@@ -1,8 +1,11 @@
 package com.pocketvcr.core.domain.deck
 
 import androidx.compose.runtime.Immutable
+import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.look.VhsLook
-import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.domain.tape.FrameGrid
+import com.pocketvcr.core.domain.tape.PartToPlay
+import com.pocketvcr.core.domain.tape.TapePart
 import com.pocketvcr.core.platform.media.MediaError
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,6 +30,10 @@ enum class Transport {
   Ejecting,
   ;
 
+  /** Whether a tape is seated in the deck: not the empty slot and not while it loads. It stays so while the tape ejects. */
+  val loaded: Boolean
+    get() = this != Empty && this != Loading
+
   val searching: Boolean
     get() = this == Cue || this == Review
 
@@ -50,6 +57,12 @@ enum class DeckButton {
   FastForward,
   Rewind,
   Eject,
+
+  /** Wind to the next index mark and play. */
+  IndexForward,
+
+  /** Wind to the start of this video, or to the previous one when near its start. */
+  IndexBack,
 }
 
 /** A step of the mechanism while a cassette goes in or comes out. */
@@ -79,6 +92,13 @@ data class DeckPhase(
   val length: Duration,
 )
 
+/** A player may report a position a tick under a mark it has just sought to, so half a frame counts as on it. */
+private val MarkTolerance = FrameGrid.Frame / 2
+
+/** Which of the videos that start at these index marks is under [position], counting from 0. */
+internal fun List<Duration>.videoUnder(position: Duration): Int =
+  indexOfLast { it <= position + MarkTolerance }.coerceAtLeast(0)
+
 @Immutable
 data class DeckState(
   val transport: Transport = Transport.Empty,
@@ -95,7 +115,15 @@ data class DeckState(
   val pending: DeckButton? = null,
   /** The step of loading or ejecting, or null at any other time. */
   val phase: DeckPhase? = null,
+  /** The counter reading where each video starts: the index marks. Empty with no tape in. */
+  val marks: List<Duration> = emptyList(),
+  /** The index wind's target, the number of the video it winds to counting from 0, or null outside one. */
+  val indexTarget: Int? = null,
 ) {
+  /** The video under the counter, counting from 0. */
+  val part: Int
+    get() = marks.videoUnder(counter)
+
   val settling: Boolean
     get() = settle != null
 
@@ -137,6 +165,13 @@ sealed interface DeckEvent {
 
   data object WindEnded : DeckEvent
 
+  /** An index wind has reached the mark of video [part], counting from 0. It takes the place of the tape-end events after [WindEnded]. */
+  data class Index(
+    val part: Int,
+    /** Play follows at once, so the play that comes next is part of this event and not a new one. */
+    val thenPlay: Boolean,
+  ) : DeckEvent
+
   /** The tape ran out, in play, search or winding. */
   data object TapeEnd : DeckEvent
 
@@ -161,10 +196,19 @@ interface Deck {
   val state: StateFlow<DeckState>
   val events: Flow<DeckEvent>
 
-  /** Loads a tape into an empty deck. Returns null once it is threaded. */
+  /**
+   * Loads a tape into an empty deck. [parts] are the videos that play, in order, so the deck numbers
+   * them 1 to n and knows nothing of those that are gone. Returns null once it is threaded.
+   *
+   * The tape goes in at the index mark of video [startAt], counting from 0, before any play begins, so
+   * a tape put back at a video never plays the start of the first. Whether it then plays is the
+   * setting's, as for any tape; when it does not, the deck stays stopped at the mark.
+   */
   suspend fun insert(
-    video: VideoRef,
+    parts: List<PartToPlay>,
+    frame: PictureRatio,
     look: VhsLook,
+    startAt: Int = 0,
   ): MediaError?
 
   fun play()
@@ -173,6 +217,20 @@ interface Deck {
   fun pause()
 
   fun stop()
+
+  /**
+   * Leaves nothing running for a screen that is going out of sight: play and picture search pause,
+   * and a wind runs on to where it was going and rests there, so a play that was waiting on it does
+   * not start unseen. A deck in any other mode is left as it is, and it goes on standing by until a
+   * transport button is pressed, a video is asked for with [index], the tape is ejected or
+   * [endStandBy] is called: a tape that is loading, or that is loaded meanwhile, stays stopped
+   * whatever the setting says. A search key that is let go is no press, since a finger is lifted
+   * when the screen goes too. A stand-by that is ended before the deck came to it is not carried out.
+   */
+  fun standBy()
+
+  /** The screen is in sight again, so a tape that is loading or is loaded from now on plays as the setting says. */
+  fun endStandBy()
 
   /** Picture search in play, one frame forward in pause, full-speed winding from stop. */
   fun fastForward()
@@ -185,6 +243,14 @@ interface Deck {
 
   /** Leaves picture search for play. */
   fun releaseSearch()
+
+  /** The next index mark, or the start of this video, and a play from there. Dead for a tape of one. */
+  fun indexForward()
+
+  fun indexBack()
+
+  /** Winds to the mark of video [to], counting from 0, as a list of the tape's videos asks. */
+  fun index(to: Int)
 
   fun setLook(look: VhsLook)
 

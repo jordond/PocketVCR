@@ -47,8 +47,8 @@
     <string name="pack_wedding_sleeves_about">Four sleeves and six label stickers for the tapes you only get one take of.</string>
     <string name="pack_rental_sounds_name">The Rental</string>
     <string name="pack_rental_sounds_line">The deck you have been hearing</string>
-    <string name="pack_rental_sounds_about">The front-loader\'s clunks and motors, as they have always been.</string>
-    <string name="pack_top_loader_sounds_name">Top-loader</string>
+    <string name="pack_rental_sounds_about">The front-loader's clunks and motors, as they have always been.</string>
+    <string name="pack_top_loader_sounds_name">Rec Room</string>
     <string name="pack_top_loader_sounds_line">Heavy keys and a loud motor</string>
     <string name="pack_top_loader_sounds_about">Heavy keys, big clunks and a motor you can hear thinking.</string>
     <string name="pack_combo_sounds_name">Combo</string>
@@ -63,7 +63,7 @@
     <string name="category_decks_tagline">A new television, deck and remote. Yours to keep.</string>
     <string name="category_formats_tagline">Another kind of tape, with its own picture and its own on-screen text.</string>
     <string name="category_sleeves_tagline">Printed sleeves for a genre, and stickers for the label.</string>
-    <string name="category_sounds_tagline">Another deck\'s clunks and whirrs.</string>
+    <string name="category_sounds_tagline">Another deck's clunks and whirrs.</string>
     <string name="category_own">Own the store · %1$s</string>
     <string name="category_own_unpriced">Own the store</string>
     <string name="category_own_caption">The card and every pack, now and later. Pay once.</string>
@@ -116,8 +116,8 @@
     <string name="purchase_owner_tag">Own the store</string>
     <string name="purchase_owner_title">You own the store</string>
     <string name="purchase_owner_body">The card, every pack, and every pack that comes later are yours. Thanks for keeping the shop open.</string>
-    <string name="purchase_pack_title">It\'s yours</string>
-    <string name="sticker_dont_watch_alone">Don\'t watch alone</string>
+    <string name="purchase_pack_title">It's yours</string>
+    <string name="sticker_dont_watch_alone">Don't watch alone</string>
     <string name="sticker_midnight">Mid-night</string>
     <string name="sticker_scary">Scary!</string>
     <string name="sticker_lights_off">Lights off</string>
@@ -125,7 +125,7 @@
     <string name="sticker_sleep_tight">Sleep tight</string>
     <string name="sticker_non_stop">Non-stop</string>
     <string name="sticker_boom">Boom!</string>
-    <string name="sticker_directors_cut">Director\'s cut</string>
+    <string name="sticker_directors_cut">Director's cut</string>
     <string name="sticker_no_stunt_double">No stunt double</string>
     <string name="sticker_uncut">Uncut</string>
     <string name="sticker_part_two">Part II</string>
@@ -173,13 +173,13 @@
     <string name="pack_vhs_noise">Streaks, dropouts and a tracking band</string>
     <string name="pack_vhs_text">PLAY and the tape counter</string>
     <string name="pack_betamax_picture">Sharper, cooler colour</string>
-    <string name="pack_betamax_noise">About half of the tape\'s wear</string>
+    <string name="pack_betamax_noise">About half of the tape's wear</string>
     <string name="pack_betamax_text">BETA and the tape counter</string>
     <string name="pack_hi8_picture">Warm and bright</string>
     <string name="pack_hi8_noise">A little, as a camcorder has</string>
     <string name="pack_hi8_text">REC, and the date as a camcorder stamps it</string>
     <string name="pack_cctv_picture">Grey and hard, dark at the edges</string>
-    <string name="pack_cctv_noise">Most of the tape\'s wear</string>
+    <string name="pack_cctv_noise">Most of the tape's wear</string>
     <string name="pack_cctv_text">A camera number, a frame count, and the date year first</string>
     <string name="pack_broadcast_picture">Clean, loud colour</string>
     <string name="pack_broadcast_noise">Next to none</string>
@@ -194,7 +194,10 @@
     <string name="deck_sounds_match">Match the deck</string>
     <string name="deck_sounds_priced">%1$s · %2$s, opens the store</string>
     <string name="deck_sounds_unpriced">%1$s, opens the store</string>
-    <string name="deck_sounds_note">Sounds go with any deck. A deck with no sound pack of its own plays The Rental\'s.</string>
+    <string name="deck_sounds_hear">Play %1$s sounds</string>
+    <string name="deck_sounds_hear_match">Play the deck's sounds</string>
+    <string name="deck_sounds_hear_button">Hear</string>
+    <string name="deck_sounds_stop">Stop</string>
     <string name="sound_tape_in">Tape in</string>
     <string name="sound_play">Play</string>
     <string name="sound_pause">Pause</string>

@@ -19,10 +19,15 @@ import com.pocketvcr.core.domain.settings.SettingsRepository
 import com.pocketvcr.core.domain.tape.FakeTapeRepository
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.domain.tape.addVideo
 import com.pocketvcr.core.platform.app.AppVersion
 import com.pocketvcr.core.platform.app.FakeAppInfo
+import com.pocketvcr.core.platform.app.Link
+import com.pocketvcr.core.platform.app.StoreListing
 import com.pocketvcr.core.platform.appicon.FakeAppIconSwitcher
+import com.pocketvcr.core.platform.billing.AppUserId
 import com.pocketvcr.core.platform.billing.BillingFailure
+import com.pocketvcr.core.platform.billing.FakeBilling
 import com.pocketvcr.core.platform.files.FakeVideoLibrary
 import com.pocketvcr.core.platform.files.VideoLibraryPermission
 import com.pocketvcr.core.platform.haptics.FakeHaptics
@@ -70,6 +75,8 @@ class SettingsModelTest {
   private val backStack = NavBackStack<NavKey>(ShelfRoute)
   private val navigator = DefaultAppNavigator(backStack)
   private val permission = FakePermission()
+  private var billing = FakeBilling()
+  private val effects = FakeEffects()
 
   @BeforeTest
   fun setUp() = Dispatchers.setMain(dispatcher)
@@ -91,6 +98,7 @@ class SettingsModelTest {
       appIcons,
       membership,
       RestoreFlow(membership),
+      billing,
     ).also { runCurrent() }
 
   @Test
@@ -278,7 +286,7 @@ class SettingsModelTest {
       assertEquals(0.9f, model.state.value.settings.wear)
     }
 
-  private suspend fun TestScope.shelved() = shelf.add(VideoRef.Kept("kept"), 7.minutes)
+  private suspend fun TestScope.shelved() = shelf.addVideo(VideoRef.Kept("kept"), 7.minutes)
 
   private fun running() = ExportState.Running(TapeId("tape-0"), fraction = 0.3f, remaining = null)
 
@@ -310,7 +318,7 @@ class SettingsModelTest {
   @Test
   fun chooseVideos_tapped_asksTheSystemToChooseMore() =
     test {
-      SettingsAction.ChooseVideos.perform(model(), navigator, permission)
+      SettingsAction.ChooseVideos.perform(model(), navigator, permission, effects)
 
       assertEquals(1, permission.chooseMores)
     }
@@ -321,9 +329,9 @@ class SettingsModelTest {
       shelved()
       val model = model()
 
-      SettingsAction.AskToClearShelf.perform(model, navigator, permission)
+      SettingsAction.AskToClearShelf.perform(model, navigator, permission, effects)
       assertTrue(model.state.value.confirmingClear)
-      SettingsAction.ConfirmClearShelf.perform(model, navigator, permission)
+      SettingsAction.ConfirmClearShelf.perform(model, navigator, permission, effects)
       runCurrent()
 
       assertTrue(shelf.current.isEmpty())
@@ -416,6 +424,20 @@ class SettingsModelTest {
     }
 
   @Test
+  fun state_inADebugBuild_offersTheInternalSettings() =
+    test {
+      appInfo = FakeAppInfo(isDebugBuild = true)
+
+      assertTrue(model().state.value.internalAvailable)
+    }
+
+  @Test
+  fun state_inAReleaseBuild_doesNotOfferTheInternalSettings() =
+    test {
+      assertFalse(model().state.value.internalAvailable)
+    }
+
+  @Test
   fun state_versionKnown_showsIt() =
     test {
       appInfo = FakeAppInfo(AppVersion("1.2.3"))
@@ -429,7 +451,7 @@ class SettingsModelTest {
       repository.update { it.copy(introSeen = true) }
       val model = model()
 
-      SettingsAction.ShowIntro.perform(model, navigator, permission)
+      SettingsAction.ShowIntro.perform(model, navigator, permission, effects)
       runCurrent()
 
       assertEquals(listOf(ShelfRoute, IntroRoute), backStack.toList())
@@ -467,7 +489,7 @@ class SettingsModelTest {
   @Test
   fun appIcon_tapped_opensThePicker() =
     test {
-      SettingsAction.ShowAppIcon.perform(model(), navigator, permission)
+      SettingsAction.ShowAppIcon.perform(model(), navigator, permission, effects)
 
       assertEquals(listOf(ShelfRoute, AppIconRoute), backStack.toList())
     }
@@ -475,7 +497,7 @@ class SettingsModelTest {
   @Test
   fun licences_tapped_opensLicences() =
     test {
-      SettingsAction.ShowLicences.perform(model(), navigator, permission)
+      SettingsAction.ShowLicences.perform(model(), navigator, permission, effects)
 
       assertEquals(listOf(ShelfRoute, LicencesRoute), backStack.toList())
     }
@@ -568,6 +590,82 @@ class SettingsModelTest {
     }
 
   @Test
+  fun supportId_billingHasAnAppUserId_isShown() =
+    test {
+      billing = FakeBilling(appUserId = AppUserId("\$RCAnonymousID:abc"))
+
+      assertEquals(AppUserId("\$RCAnonymousID:abc"), model().state.value.supportId)
+    }
+
+  @Test
+  fun supportId_noBilling_isHidden() =
+    test {
+      billing = FakeBilling(available = false)
+
+      assertNull(model().state.value.supportId)
+    }
+
+  @Test
+  fun storeListing_appIsInAStore_isShown() =
+    test {
+      appInfo = FakeAppInfo(storeListing = PlayListing)
+
+      assertEquals(PlayListing, model().state.value.storeListing)
+    }
+
+  @Test
+  fun storeListing_appIsNotInAStore_isHidden() =
+    test {
+      assertNull(model().state.value.storeListing)
+    }
+
+  @Test
+  fun rateApp_listed_opensTheListing() =
+    test {
+      appInfo = FakeAppInfo(storeListing = PlayListing)
+
+      SettingsAction.RateApp.perform(model(), navigator, permission, effects)
+
+      assertEquals(listOf<StoreListing>(PlayListing), effects.rated)
+    }
+
+  @Test
+  fun rateApp_pendingListing_isPassedOn() =
+    test {
+      appInfo = FakeAppInfo(storeListing = StoreListing.Pending)
+
+      SettingsAction.RateApp.perform(model(), navigator, permission, effects)
+
+      assertEquals(listOf<StoreListing>(StoreListing.Pending), effects.rated)
+    }
+
+  @Test
+  fun legalRows_tapped_openTheSitePages() =
+    test {
+      val model = model()
+
+      SettingsAction.OpenPrivacyPolicy.perform(model, navigator, permission, effects)
+      SettingsAction.OpenTerms.perform(model, navigator, permission, effects)
+
+      assertEquals(
+        listOf(Link("https://pocketvcr.com/privacy"), Link("https://pocketvcr.com/terms")),
+        effects.opened,
+      )
+    }
+
+  @Test
+  fun supportIdAndDeletion_tapped_reachTheSystem() =
+    test {
+      val model = model()
+
+      SettingsAction.CopySupportId.perform(model, navigator, permission, effects)
+      SettingsAction.RequestDataDeletion.perform(model, navigator, permission, effects)
+
+      assertEquals(1, effects.copies)
+      assertEquals(1, effects.deletionRequests)
+    }
+
+  @Test
   fun state_whenOpened_doesNotAskTheStoreToRestore() =
     test {
       model()
@@ -596,6 +694,35 @@ private class GatedSettingsRepository(
 
   fun letOneWriteThrough() {
     gate.trySend(Unit)
+  }
+}
+
+private val PlayListing =
+  StoreListing.Listed(
+    app = Link("market://details?id=com.pocketvcr"),
+    web = Link("https://play.google.com/store/apps/details?id=com.pocketvcr"),
+  )
+
+private class FakeEffects : SettingsEffects {
+  val opened = mutableListOf<Link>()
+  val rated = mutableListOf<StoreListing>()
+  var copies = 0
+  var deletionRequests = 0
+
+  override fun open(link: Link) {
+    opened += link
+  }
+
+  override fun rate(listing: StoreListing) {
+    rated += listing
+  }
+
+  override fun copySupportId() {
+    copies++
+  }
+
+  override fun requestDataDeletion() {
+    deletionRequests++
   }
 }
 

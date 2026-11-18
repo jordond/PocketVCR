@@ -24,6 +24,40 @@ class DefaultDeckFeedbackTest {
   private fun send(vararg events: DeckEvent) = events.forEach(feedback::onEvent)
 
   @Test
+  fun onEvent_indexThatEndsInStop_playsTheClunkOnce() {
+    send(DeckEvent.Index(2, thenPlay = false))
+
+    assertEquals(listOf(HapticPattern.Clunk), haptics.played)
+    assertEquals(listOf<SoundCall>(SoundCall.Played(DeckSound.StopClunk)), sounds.calls)
+  }
+
+  @Test
+  fun onEvent_playAfterIndex_isSilent() {
+    send(DeckEvent.Index(2, thenPlay = true), DeckEvent.PlayEngaged)
+
+    assertEquals(listOf(HapticPattern.Clunk), haptics.played)
+    assertEquals(listOf<SoundCall>(SoundCall.Played(DeckSound.StopClunk)), sounds.calls)
+  }
+
+  @Test
+  fun onEvent_playMuchLaterAfterAnIndexThatStopped_isHeard() {
+    send(DeckEvent.Index(2, thenPlay = false), DeckEvent.PlayEngaged)
+
+    assertEquals(listOf(HapticPattern.Clunk, HapticPattern.Clunk), haptics.played)
+    assertEquals(
+      listOf<SoundCall>(SoundCall.Played(DeckSound.StopClunk), SoundCall.Played(DeckSound.PlayEngage)),
+      sounds.calls,
+    )
+  }
+
+  @Test
+  fun onEvent_laterPlay_isHeardAgain() {
+    send(DeckEvent.Index(2, thenPlay = true), DeckEvent.PlayEngaged, DeckEvent.Paused, DeckEvent.PlayEngaged)
+
+    assertEquals(listOf(HapticPattern.Clunk, HapticPattern.Clunk, HapticPattern.Clunk), haptics.played)
+  }
+
+  @Test
   fun onEvent_stopAfterTapeEnd_onlyTheDoubleTickIsPlayed() {
     send(DeckEvent.TapeEnd, DeckEvent.Stopped)
 

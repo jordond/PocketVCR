@@ -9,6 +9,7 @@ internal fun DeckEvent.hapticPattern(): HapticPattern? =
     DeckEvent.PlayEngaged,
     DeckEvent.Paused,
     DeckEvent.Stopped,
+    is DeckEvent.Index,
     is DeckEvent.SearchStarted,
     is DeckEvent.WindStarted,
     DeckEvent.EjectStarted,

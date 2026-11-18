@@ -5,11 +5,11 @@ import com.pocketvcr.core.domain.deck.DeckPhase
 import com.pocketvcr.core.domain.deck.MechanismStep
 import com.pocketvcr.core.domain.deck.Transport
 import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.domain.tape.addVideo
 import com.pocketvcr.core.platform.media.BlankImageBitmap
 import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.core.platform.media.ProbeOutcome
 import com.pocketvcr.ui.components.takeover.TakeoverStage
-import com.pocketvcr.ui.navigation.PlayerEntry
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -37,18 +37,9 @@ class PlayerModelTakeoverTest : PlayerModelTestBase() {
   }
 
   @Test
-  fun insert_newTape_insertsAtOnceLikeATapeFromTheShelf() =
+  fun insert_followsTheDeckPhaseFromSeating() =
     test {
-      val model = model(entry = PlayerEntry.NewTape)
-
-      assertEquals(listOf<VideoRef>(Video), deck.inserted)
-      assertNull(model.state.value.takeover)
-    }
-
-  @Test
-  fun insert_newTape_followsTheDeckPhaseFromSeating() =
-    test {
-      val model = model(entry = PlayerEntry.NewTape)
+      val model = model()
 
       phase(Transport.Loading, MechanismStep.Seating)
 
@@ -81,7 +72,7 @@ class PlayerModelTakeoverTest : PlayerModelTestBase() {
     test {
       val model = newModel()
 
-      model.insert(repository.add(Video, TapeLength).id)
+      model.insert(repository.addVideo(Video, TapeLength).id)
 
       assertEquals(TakeoverStage.Seating, model.state.value.takeover)
       assertTrue(deck.inserted.isEmpty())
@@ -122,7 +113,7 @@ class PlayerModelTakeoverTest : PlayerModelTestBase() {
   fun eject_beforeTheLoadHasRun_neverInsertsAndStaysCovered() =
     test {
       val model = newModel()
-      model.insert(repository.add(Video, TapeLength).id, PlayerEntry.NewTape)
+      model.insert(repository.addVideo(Video, TapeLength).id)
 
       model.eject()
       runCurrent()
@@ -206,7 +197,7 @@ class PlayerModelTakeoverTest : PlayerModelTestBase() {
     test {
       prober.outcome = ProbeOutcome.Unplayable(MediaError.Unsupported)
 
-      val model = model(entry = PlayerEntry.NewTape)
+      val model = model()
 
       assertTrue(model.state.value.failed)
       assertNull(model.state.value.takeover)

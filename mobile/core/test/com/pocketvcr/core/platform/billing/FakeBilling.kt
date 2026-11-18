@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 class FakeBilling(
   override val available: Boolean = true,
+  override val appUserId: AppUserId? = null,
   var onSale: List<Product>? = emptyList(),
   var purchaseResult: PurchaseResult = PurchaseResult.Purchased,
   var restoreResult: RestoreResult = RestoreResult.Restored(Entitlements.None),

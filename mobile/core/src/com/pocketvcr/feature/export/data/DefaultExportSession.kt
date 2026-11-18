@@ -1,10 +1,14 @@
 package com.pocketvcr.feature.export.data
 
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.export.ExportActivity
 import com.pocketvcr.core.domain.export.ExportRequest
 import com.pocketvcr.core.domain.export.ExportSession
+import com.pocketvcr.core.domain.export.ExportSources
+import com.pocketvcr.core.domain.export.ExportSourcesOutcome
 import com.pocketvcr.core.domain.export.ExportState
 import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.platform.background.BackgroundCover
 import com.pocketvcr.core.platform.background.ExportBackground
 import com.pocketvcr.core.platform.files.ExportFiles
 import com.pocketvcr.core.platform.media.ExportProgress
@@ -42,6 +46,8 @@ private const val EndedWithoutAResult = "The export ended without a result"
 @Inject
 internal class DefaultExportSession(
   private val exporter: TapeExporter,
+  private val sources: ExportSources,
+  private val activity: ExportActivity,
   private val scope: CoroutineScope,
   private val files: ExportFiles,
   private val background: ExportBackground,
@@ -70,6 +76,10 @@ internal class DefaultExportSession(
   override var request: ExportRequest? = null
     private set
 
+  init {
+    scope.launch { state.collect { activity.setWriting(it is ExportState.Running && !it.waiting) } }
+  }
+
   /** The file of the export that is running, finished or failed, or one that is still to be deleted. */
   private var kept: VideoRef? = null
 
@@ -90,15 +100,16 @@ internal class DefaultExportSession(
       scope.launch {
         before?.join()
         takeKept()?.let { files.delete(it) }
+        var cover: BackgroundCover? = null
         try {
-          background.begin(request.name, cancel = ::cancel)
-          export(run, request)
+          cover = background.begin(request.name, cancel = { cancel() })
+          export(run, request, cover)
         } catch (cancelled: CancellationException) {
           throw cancelled
         } catch (failure: Throwable) {
           write(run, ExportState.Failed(request.tape, MediaError.Unknown(failure.message ?: failure.toString())))
         } finally {
-          background.end()
+          cover?.end()
         }
       }
   }
@@ -106,24 +117,57 @@ internal class DefaultExportSession(
   private suspend fun export(
     run: Run,
     request: ExportRequest,
+    cover: BackgroundCover,
   ) {
+    val parts =
+      when (
+        val laid =
+          sources.made(request.tape, request.parts, request.source) { fraction ->
+            write(run, ExportState.Running(request.tape, fraction, remaining = null, waiting = true))
+          }
+      ) {
+        is ExportSourcesOutcome.Ready -> {
+          laid.parts
+        }
+        is ExportSourcesOutcome.Failed -> {
+          write(run, ExportState.Failed(request.tape, laid.error))
+          return
+        }
+      }
+    write(run, ExportState.Running(request.tape, fraction = 0f, remaining = null))
     val output = files.newOutput(request.name)
     kept = output
     exporter
-      .export(request.video, request.look, request.quality, request.text, request.watermark, output)
-      .collect { progress ->
+      .export(
+        parts,
+        request.frame,
+        request.source,
+        request.look,
+        request.quality,
+        request.text,
+        request.watermark,
+        output,
+      ).collect { progress ->
         currentCoroutineContext().ensureActive()
         when (progress) {
+          ExportProgress.Waiting -> {
+            write(run, ExportState.Running(request.tape, fraction = 0f, remaining = null, waiting = true))
+          }
           ExportProgress.Started -> {
-            Unit
+            write(run, ExportState.Running(request.tape, fraction = 0f, remaining = null))
           }
           is ExportProgress.Running -> {
-            background.progress(progress.fraction)
+            cover.progress(progress.fraction)
             write(run, ExportState.Running(request.tape, progress.fraction, progress.remaining))
           }
           is ExportProgress.Finished -> {
             kept = progress.output
-            write(run, ExportState.Finished(request.tape, progress.output, fileName(progress.output, request.name)))
+            files.date(progress.output, request.date)
+            val bytes = files.size(progress.output)
+            write(
+              run,
+              ExportState.Finished(request.tape, progress.output, fileName(progress.output, request.name), bytes),
+            )
           }
           is ExportProgress.Failed -> {
             write(run, ExportState.Failed(request.tape, progress.error))

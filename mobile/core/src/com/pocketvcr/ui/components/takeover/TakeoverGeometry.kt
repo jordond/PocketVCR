@@ -40,7 +40,7 @@ internal fun overlayStageWidth(
  * The measurements of a deck that the overlay draws before the host has said where the real one
  * is, in pixels: the part of its height that does not grow with its width, how far its well is
  * from its sides, how far the deck is from the sides of the screen, its [foot], and the width
- * from which it is wide ([wideMin], D188). [cassetteMax] is the widest the overlay's cassette is.
+ * from which it is wide ([wideMin], D224). [cassetteMax] is the widest the overlay's cassette is.
  */
 @Immutable
 internal data class DeckMetrics(

@@ -7,7 +7,10 @@ import com.pocketvcr.core.domain.deck.DeckTimings
 import com.pocketvcr.core.domain.deck.Direction
 import com.pocketvcr.core.domain.deck.Transport
 import com.pocketvcr.core.domain.look.VhsLook
+import com.pocketvcr.core.domain.tape.PartId
+import com.pocketvcr.core.domain.tape.PartToPlay
 import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.domain.tape.wholeVideo
 import com.pocketvcr.core.platform.media.FakeTapePlayer
 import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.core.platform.media.TapeEdge
@@ -39,7 +42,7 @@ class DefaultDeckTest : DefaultDeckTestBase() {
     runTest {
       val rig = Rig(this, DeckSettings(autoPlay = false))
 
-      val inserting = async { rig.deck.insert(Video, VhsLook()) }
+      val inserting = async { rig.deck.insert(OneVideo, Frame, VhsLook()) }
       runCurrent()
       assertEquals(Transport.Loading, rig.transport)
       settle(Timings.loadSeat + Timings.loadThread)
@@ -65,7 +68,7 @@ class DefaultDeckTest : DefaultDeckTestBase() {
     runTest {
       val rig = Rig(this, player = FakeTapePlayer().apply { loadError = MediaError.Unreadable })
 
-      val inserting = async { rig.deck.insert(Video, VhsLook()) }
+      val inserting = async { rig.deck.insert(OneVideo, Frame, VhsLook()) }
       settle()
 
       assertEquals(MediaError.Unreadable, inserting.await())
@@ -78,7 +81,16 @@ class DefaultDeckTest : DefaultDeckTestBase() {
     runTest {
       val rig = loaded()
 
-      val second = async { rig.deck.insert(VideoRef.File("other.mp4"), VhsLook()) }
+      val second =
+        async {
+          rig.deck.insert(
+            listOf(
+              PartToPlay.original(wholeVideo(PartId("other"), VideoRef.File("other.mp4"), TapeLength)),
+            ),
+            Frame,
+            VhsLook(),
+          )
+        }
       settle()
 
       assertEquals(MediaError.Busy, second.await())

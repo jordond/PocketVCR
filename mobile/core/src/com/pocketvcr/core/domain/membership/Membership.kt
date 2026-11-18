@@ -32,6 +32,15 @@ data class Standing(
   /** The store took an order for the card and has not been paid yet. */
   val pending: Boolean get() = StoreItem.Card in holds
 
+  /** What was bought, item by item. Own the Store is one item, not the card and the packs it stands for. */
+  val items: Set<StoreItem>
+    get() =
+      buildSet {
+        if (hasCard) add(StoreItem.Card)
+        if (ownership.ownsTheStore) add(StoreItem.OwnTheStore)
+        ownership.packs.filterNot { it.included }.forEach { add(StoreItem.OfPack(it)) }
+      }
+
   fun owns(pack: Pack): Boolean = ownership.owns(pack)
 
   /** Whether the customer has [item] already, so that it is not sold to them again. */

@@ -183,10 +183,11 @@
     <string name="osd_no_signal">NO SIGNAL</string>
     <string name="osd_tracking">TRACKING</string>
     <string name="osd_eject">EJECT</string>
-    <string name="osd_wind_forward">▶▶ FF</string>
-    <string name="osd_wind_reverse">◀◀ REW</string>
-    <string name="osd_rate_forward">▶▶ x%1$d</string>
-    <string name="osd_rate_reverse">◀◀ x%1$d</string>
+    <string name="osd_index">INDEX %1$d</string>
+    <string name="osd_wind_forward">▶\uFE0E▶\uFE0E FF</string>
+    <string name="osd_wind_reverse">◀\uFE0E◀\uFE0E REW</string>
+    <string name="osd_rate_forward">▶\uFE0E▶\uFE0E x%1$d</string>
+    <string name="osd_rate_reverse">◀\uFE0E◀\uFE0E x%1$d</string>
     <string name="osd_loading">LOADING</string>
     <string name="osd_speed_sp">SP</string>
     <string name="osd_speed_lp">LP</string>
@@ -215,7 +216,7 @@
     <string name="remote_lcd_wear">WEAR</string>
     <string name="remote_lcd_speed">SPEED</string>
     <string name="remote_wear_value">%1$d%%</string>
-    <string name="takeover_headline">Roll tape</string>
+    <string name="taping_headline">Shelve it</string>
     <string name="picture_title">Picture</string>
     <string name="picture_tracking">Tracking</string>
     <string name="picture_shape">Picture shape</string>
@@ -235,8 +236,7 @@
     <string name="shelf_empty_title">No tapes yet</string>
     <string name="shelf_empty_body">Pick a video and we will put it on tape.</string>
     <string name="shelf_add">Add a video</string>
-    <string name="shelf_kit_gallery">Kit gallery</string>
-    <string name="gallery_close">Back to the shelf</string>
+    <string name="gallery_close">Close the gallery</string>
     <string name="action_back">Back</string>
     <string name="action_settings">Settings</string>
     <string name="settings_title">Settings</string>
@@ -251,8 +251,6 @@
     <string name="settings_tv_glass">TV glass</string>
     <string name="settings_deck_sounds">Deck sounds</string>
     <string name="settings_vibration">Vibration</string>
-    <string name="settings_privacy">Privacy</string>
-    <string name="settings_privacy_body">Your videos stay on this device.</string>
     <string name="shelf_title">Your tapes</string>
     <string name="shelf_failed_title">The shelf fell over</string>
     <string name="shelf_failed_body">Your tapes could not be loaded.</string>
@@ -260,6 +258,7 @@
     <string name="shelf_loading">Loading your tapes</string>
     <string name="shelf_removed">Tape removed</string>
     <string name="shelf_removed_undo">Undo</string>
+    <string name="shelf_restore_shelf_full">The shelf is full, so the tape could not be put back.</string>
     <string name="shelf_unreadable">That video can't be played.</string>
     <string name="shelf_order_recently_played">Recently played</string>
     <string name="shelf_order_date_shot">Date shot</string>
@@ -272,7 +271,7 @@
     <string name="shelf_missing_remove">Remove tape</string>
     <string name="shelf_missing_keep">Keep</string>
     <string name="tape_action_export">Export</string>
-    <string name="tape_action_rename">Rename</string>
+    <string name="tape_action_edit">Edit</string>
     <string name="tape_action_play">Play</string>
     <string name="tape_action_remove">Remove from shelf</string>
     <string name="tape_action_remove_note">Your original video is never deleted.</string>

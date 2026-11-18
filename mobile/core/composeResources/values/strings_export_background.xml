@@ -5,4 +5,6 @@
     <string name="export_background_subtitle">Rewinding your tape</string>
     <string name="export_background_progress">%1$d%</string>
     <string name="export_background_cancel">Cancel</string>
+    <string name="prepare_background_title">Making a copy that plays smoothly</string>
+    <string name="prepare_background_count">%1$d of %2$d</string>
 </resources>

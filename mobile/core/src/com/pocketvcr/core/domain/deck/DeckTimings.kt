@@ -31,6 +31,10 @@ data class DeckTimings(
   val fullWind: Duration = 6.seconds,
   /** The most the tape is given to rewind to the start as the cassette is ejected. */
   val ejectRewind: Duration = 1.seconds,
+  /** An index wind takes at least this long, however near the mark is. */
+  val indexWindMinimum: Duration = 700.milliseconds,
+  /** Index back within this of a video's start goes to the previous video and not to this one's start. */
+  val indexBackWindow: Duration = 3.seconds,
   val windTick: Duration = 50.milliseconds,
   val counterTick: Duration = 100.milliseconds,
   val searchRate: Float = 3f,

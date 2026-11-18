@@ -176,8 +176,7 @@ internal fun DrawScope.drawNoiseBar(
 ) {
   drawRect(HardwareColors.noiseGround, Offset(0f, top), Size(size.width, height))
   val rowHeight = size.height / PictureLines * StreakLines
-  val rows = ceil(height / rowHeight).toInt()
-  repeat(rows) { row ->
+  repeat(streakRows(height, rowHeight)) { row ->
     val y = top + row * rowHeight
     val streakHeight = min(rowHeight, top + height - y)
     var x = -noiseUnit(seed, row, 0) * MaxStreak * size.width
@@ -197,6 +196,16 @@ internal fun DrawScope.drawNoiseBar(
     }
   }
 }
+
+/**
+ * How many rows of streaks fill a bar [height] tall. None for a picture with no height yet, whose
+ * rows have none either: a bar cannot be divided by them, and a count of infinitely many would
+ * never end.
+ */
+internal fun streakRows(
+  height: Float,
+  rowHeight: Float,
+): Int = if (rowHeight > 0f && height > 0f && height.isFinite()) ceil(height / rowHeight).toInt() else 0
 
 private const val HashA = 374761393
 private const val HashB = 668265263

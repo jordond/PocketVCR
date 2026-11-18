@@ -6,8 +6,12 @@ import com.pocketvcr.core.domain.deck.DeckSettings
 import com.pocketvcr.core.domain.deck.DeckTimings
 import com.pocketvcr.core.domain.deck.MechanismStep
 import com.pocketvcr.core.domain.deck.Transport
+import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.look.VhsLook
+import com.pocketvcr.core.domain.tape.PartId
+import com.pocketvcr.core.domain.tape.PartToPlay
 import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.domain.tape.wholeVideo
 import com.pocketvcr.core.platform.media.FakeTapePlayer
 import com.pocketvcr.core.platform.media.MediaError
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -29,6 +33,8 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 private val Video = VideoRef.File("tape.mp4")
+private val OneVideo = listOf(PartToPlay.original(wholeVideo(PartId("p"), Video, 10.minutes)))
+private val Frame = PictureRatio(16, 9)
 private val Timings = DeckTimings()
 private val Seating = DeckPhase(MechanismStep.Seating, Timings.loadSeat)
 private val Threading = DeckPhase(MechanismStep.Threading, Timings.loadThread)
@@ -73,7 +79,7 @@ class DefaultDeckPhasesTest {
 
   private suspend fun TestScope.loaded(autoPlay: Boolean = false): Rig {
     val rig = Rig(this, autoPlay)
-    val inserting = async { rig.deck.insert(Video, VhsLook()) }
+    val inserting = async { rig.deck.insert(OneVideo, Frame, VhsLook()) }
     advanceTimeBy(8.seconds)
     assertNull(inserting.await())
     return rig
@@ -83,7 +89,7 @@ class DefaultDeckPhasesTest {
   fun insert_whileLoading_phasesFollowInOrderWithTheirLengths() =
     runTest {
       val rig = Rig(this)
-      val inserting = async { rig.deck.insert(Video, VhsLook()) }
+      val inserting = async { rig.deck.insert(OneVideo, Frame, VhsLook()) }
       runCurrent()
       assertEquals(Seating, rig.phase)
 
@@ -101,7 +107,7 @@ class DefaultDeckPhasesTest {
   fun insert_emptyDeck_landsThenIsSeatedThenThreadedAtTheDecksTimings() =
     runTest {
       val rig = Rig(this)
-      val inserting = async { rig.deck.insert(Video, VhsLook()) }
+      val inserting = async { rig.deck.insert(OneVideo, Frame, VhsLook()) }
       rig.advance(5.seconds)
       inserting.await()
 
@@ -116,7 +122,7 @@ class DefaultDeckPhasesTest {
     runTest {
       val player = FakeTapePlayer(duration = 10.minutes).apply { loadTime = 100.milliseconds }
       val rig = Rig(this, player = player)
-      val inserting = async { rig.deck.insert(Video, VhsLook()) }
+      val inserting = async { rig.deck.insert(OneVideo, Frame, VhsLook()) }
       rig.advance(5.seconds)
       inserting.await()
 
@@ -133,7 +139,7 @@ class DefaultDeckPhasesTest {
           loadError = MediaError.Busy
         }
       val rig = Rig(this, player = player)
-      val inserting = async { rig.deck.insert(Video, VhsLook()) }
+      val inserting = async { rig.deck.insert(OneVideo, Frame, VhsLook()) }
       rig.advance(5.seconds)
 
       assertEquals(MediaError.Busy, inserting.await())
@@ -151,7 +157,7 @@ class DefaultDeckPhasesTest {
           loadError = MediaError.Busy
         }
       val rig = Rig(this, player = player)
-      val inserting = async { rig.deck.insert(Video, VhsLook()) }
+      val inserting = async { rig.deck.insert(OneVideo, Frame, VhsLook()) }
       rig.advance(5.seconds)
 
       assertEquals(MediaError.Busy, inserting.await())
@@ -168,7 +174,7 @@ class DefaultDeckPhasesTest {
     runTest {
       val player = FakeTapePlayer(duration = 10.minutes).apply { loadTime = Timings.loadSeat + 700.milliseconds }
       val rig = Rig(this, player = player)
-      val inserting = async { rig.deck.insert(Video, VhsLook()) }
+      val inserting = async { rig.deck.insert(OneVideo, Frame, VhsLook()) }
       runCurrent()
 
       rig.advance(Timings.loadSeat)
@@ -187,7 +193,7 @@ class DefaultDeckPhasesTest {
     runTest {
       val player = FakeTapePlayer(duration = 10.minutes).apply { loadTime = 6.seconds }
       val rig = Rig(this, player = player)
-      val inserting = async { rig.deck.insert(Video, VhsLook()) }
+      val inserting = async { rig.deck.insert(OneVideo, Frame, VhsLook()) }
       runCurrent()
 
       rig.advance(5.seconds)
@@ -267,7 +273,7 @@ class DefaultDeckPhasesTest {
     runTest {
       val rig = Rig(this)
       assertNull(rig.phase)
-      val inserting = async { rig.deck.insert(Video, VhsLook()) }
+      val inserting = async { rig.deck.insert(OneVideo, Frame, VhsLook()) }
       rig.advance(5.seconds)
       inserting.await()
       assertNull(rig.phase)

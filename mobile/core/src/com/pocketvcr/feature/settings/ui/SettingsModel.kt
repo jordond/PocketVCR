@@ -18,7 +18,10 @@ import com.pocketvcr.core.domain.settings.SettingsRepository
 import com.pocketvcr.core.domain.tape.TapeRepository
 import com.pocketvcr.core.platform.app.AppInfo
 import com.pocketvcr.core.platform.app.AppVersion
+import com.pocketvcr.core.platform.app.StoreListing
 import com.pocketvcr.core.platform.appicon.AppIconSwitcher
+import com.pocketvcr.core.platform.billing.AppUserId
+import com.pocketvcr.core.platform.billing.Billing
 import com.pocketvcr.core.platform.files.VideoLibrary
 import com.pocketvcr.core.platform.haptics.Haptics
 import com.pocketvcr.core.platform.sound.SoundEffects
@@ -48,6 +51,7 @@ internal class SettingsModel(
   private val appIcons: AppIconSwitcher,
   membership: MembershipRepository,
   private val restoreFlow: RestoreFlow,
+  billing: Billing,
 ) : UiStateViewModel<SettingsModel.State, SettingsModel.Event>(
     State(
       repository.settings.value,
@@ -55,7 +59,10 @@ internal class SettingsModel(
       soundAvailable = sounds.available,
       chooseVideosShown = library.access() == LibraryAccess.Limited,
       version = appInfo.version,
+      internalAvailable = appInfo.isDebugBuild,
       store = StoreRowState(membership.standing.value).takeIf { membership.storeOpen },
+      storeListing = appInfo.storeListing,
+      supportId = billing.appUserId,
     ),
   ) {
   private var wearWrite: Job? = null
@@ -151,10 +158,16 @@ internal class SettingsModel(
     val exportRunning: Boolean = false,
     val confirmingClear: Boolean = false,
     val version: AppVersion? = null,
+    /** True in a development build, where the version row opens the internal settings. */
+    val internalAvailable: Boolean = false,
     /** Null where the icon cannot change, and until the system has said which one is showing. */
     val appIcon: AppIcon? = null,
     /** Null where nothing is sold, which hides the store's group. */
     val store: StoreRowState? = null,
+    /** Null where the app does not ship through a store, which hides "Rate the app". */
+    val storeListing: StoreListing? = null,
+    /** The RevenueCat app user ID. Null where there is none, which hides the row and leaves it out of a deletion request. */
+    val supportId: AppUserId? = null,
   )
 
   @Immutable

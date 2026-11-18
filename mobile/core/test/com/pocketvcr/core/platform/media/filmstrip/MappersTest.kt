@@ -1,5 +1,7 @@
 package com.pocketvcr.core.platform.media.filmstrip
 
+import androidx.compose.ui.unit.IntSize
+import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.look.PictureShape
 import com.pocketvcr.core.domain.look.TapeFormat
 import com.pocketvcr.core.domain.look.TapeSound
@@ -21,6 +23,8 @@ import dev.jordond.filmstrip.effects.filters.tape.Wobble
 import dev.jordond.filmstrip.effects.filters.vhs.Tracking
 import dev.jordond.filmstrip.effects.filters.vhs.Vhs
 import dev.jordond.filmstrip.effects.geometry.Crop
+import dev.jordond.filmstrip.effects.geometry.Scale
+import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import kotlinx.serialization.json.Json
@@ -79,19 +83,29 @@ class MappersTest {
   }
 
   @Test
-  fun toEffects_fourByThree_cropsBeforeTheTapeLook() {
-    val effects = VhsLook(shape = PictureShape.FourByThree, tvGlass = false).toEffects()
+  fun toEffects_withAFrame_fitsEveryVideoInItBeforeTheTapeLook() {
+    val effects = VhsLook(tvGlass = false).toEffects(frame = PictureRatio(4, 3), frameSize = IntSize(640, 480))
 
-    assertEquals(2, effects.size)
-    assertEquals(4f / 3f, (effects.first() as Crop).aspect.value)
+    assertEquals(3, effects.size)
+    assertEquals(4f / 3f, (effects[0] as Crop).aspect.value)
+    assertEquals(Fit.Contain, (effects[0] as Crop).fit)
+    assertEquals(480, (effects[1] as Scale).heightPx)
     assertTrue(effects.last() is Vhs)
   }
 
   @Test
-  fun toEffects_eachCroppedShape_cropsToItsRatio() {
+  fun toEffects_withoutAFrame_leavesTheVideoItsOwnShape() {
+    val effects = VhsLook(shape = PictureShape.Square, tvGlass = false).toEffects(frameSize = IntSize(640, 480))
+
+    assertEquals(1, effects.size)
+    assertTrue(effects.single() is Vhs)
+  }
+
+  @Test
+  fun clipShape_eachShape_cropsToItsRatio() {
     val crops =
       PictureShape.entries.associateWith { shape ->
-        (VhsLook(shape = shape).toEffects().first() as? Crop)?.aspect?.value
+        (VhsLook(shape = shape).clipShape().firstOrNull() as? Crop)?.aspect?.value
       }
 
     assertEquals(
@@ -253,13 +267,8 @@ class MappersTest {
   }
 
   @Test
-  fun toEffects_withADateStamp_stampsASecurityTapeYearFirstIn24Hours() {
-    fun stamp(format: TapeFormat) =
-      VhsLook(format = format)
-        .toEffects(OnScreenText.DateStamp(Instant.fromEpochMilliseconds(0)))
-        .filterIsInstance<Camcorder>()
-        .single()
-        .elements
+  fun dateStamp_securityTape_isYearFirstIn24Hours() {
+    fun stamp(format: TapeFormat) = VhsLook(format = format).dateStamp(Instant.fromEpochMilliseconds(0)).elements
 
     assertEquals(
       listOf(OsdElement.Date(DateStyle.YearMonthDay), OsdElement.Clock(ClockStyle.TwentyFourHour)),

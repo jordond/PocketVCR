@@ -2,6 +2,7 @@ package com.pocketvcr.core.platform.media.filmstrip
 
 import co.touchlab.kermit.Logger
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.look.VhsLook
 import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.platform.media.ProbeOutcome
@@ -27,7 +28,9 @@ private const val WidthOverTypeSize = 7.4f
 
 /** The type is this share of the picture's short side, and the inset this share. */
 private const val TypeSizeOfShortSide = 0.064f
-private const val InsetOfShortSide = 0.04f
+
+/** The watermark's inset from the picture's corner, as a share of its short side. */
+internal const val InsetOfShortSide = 0.04f
 
 /** The shape assumed for a video that will not say its own. */
 private const val UnknownAspect = 16f / 9f
@@ -72,9 +75,16 @@ internal class Watermarks(
   suspend fun overlay(
     video: VideoRef,
     look: VhsLook,
-  ): ImageOverlay? {
+  ): ImageOverlay? = overlayFor(look.shape.crop?.aspect ?: videoAspect(video) ?: UnknownAspect)
+
+  /** The overlay for a copy of a tape in [frame] with [look]: sized for the shape every video in it is given. */
+  suspend fun overlay(
+    frame: PictureRatio,
+    look: VhsLook,
+  ): ImageOverlay? = overlayFor(look.shape.crop?.aspect ?: frame.aspect)
+
+  private suspend fun overlayFor(aspect: Float): ImageOverlay? {
     val bytes = picture.bytes() ?: return null
-    val aspect = look.shape.crop?.aspect ?: videoAspect(video) ?: UnknownAspect
     return ImageOverlay(
       image = ImageSource.ofBytes(bytes),
       corner = Corner.BottomStart,

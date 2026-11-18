@@ -1,6 +1,8 @@
 package com.pocketvcr.core.platform.files
 
 import com.pocketvcr.core.domain.tape.VideoRef
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.test.runTest
 import okio.FileSystem
 import okio.Path
@@ -18,7 +20,7 @@ class ExportFolderTest {
   private val fileSystem = FileSystem.SYSTEM
   private val root: Path = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "export-test-${Uuid.random()}"
   private val directory: Path = root / "exports"
-  private val folder = ExportFolder(directory)
+  private val folder = ExportFolder(directory, SystemDirectories(FileSystem.SYSTEM), Dispatchers.IO)
 
   @AfterTest
   fun deleteRoot() = fileSystem.deleteRecursively(root)

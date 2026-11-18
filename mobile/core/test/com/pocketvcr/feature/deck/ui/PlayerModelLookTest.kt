@@ -51,7 +51,7 @@ class PlayerModelLookTest : PlayerModelTestBase() {
     test {
       val model = model()
       become(Transport.Playing)
-      advanceTimeBy(PlayerModel.OsdHold + Tick)
+      advanceTimeBy(OsdHold + Tick)
       assertFalse(model.state.value.osdVisible)
 
       model.setTapeSpeed(TapeSpeed.EP)
@@ -61,7 +61,7 @@ class PlayerModelLookTest : PlayerModelTestBase() {
       assertEquals(TapeSpeed.EP, model.state.value.look.tapeSpeed)
       assertEquals(TapeSpeed.EP, deck.look?.tapeSpeed)
 
-      advanceTimeBy(PlayerModel.SpeedHold + Tick)
+      advanceTimeBy(SpeedHold + Tick)
       assertFalse(model.state.value.speedShown)
     }
 
@@ -80,7 +80,7 @@ class PlayerModelLookTest : PlayerModelTestBase() {
     test {
       val model = model()
       model.setTapeSpeed(TapeSpeed.LP)
-      advanceTimeBy(PlayerModel.SpeedHold + Tick)
+      advanceTimeBy(SpeedHold + Tick)
       assertFalse(model.state.value.speedShown)
 
       model.resetLook()
@@ -98,7 +98,7 @@ class PlayerModelLookTest : PlayerModelTestBase() {
       assertEquals(0.6f, deck.look?.tracking)
       assertTrue(model.state.value.trackingShown)
 
-      advanceTimeBy(PlayerModel.TrackingHold + Tick)
+      advanceTimeBy(TrackingHold + Tick)
       assertFalse(model.state.value.trackingShown)
     }
 

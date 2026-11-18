@@ -55,6 +55,12 @@ internal fun Duration.toCounter(): String =
     "$hours:$mm:$ss"
   }
 
+private const val ClockSecondsWidth = 2
+
+/** A length as a list shows it, minutes and seconds: 4:05. */
+internal fun Duration.clock(): String =
+  toComponents { totalMinutes, seconds, _ -> "$totalMinutes:${seconds.toString().padStart(ClockSecondsWidth, '0')}" }
+
 /** Whole minutes, or seconds for a tape shorter than one. */
 @Composable
 internal fun Duration.tapeLength(): String =

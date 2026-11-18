@@ -7,7 +7,7 @@ import kotlin.time.Duration.Companion.milliseconds
 /**
  * The steps that turn a picked video into a tape on the shelf: its sleeve is printed, the
  * tape is rolled, the tape goes into the sleeve, the sleeve goes onto the shelf, and it rests there
- * before the shelf plays it. Each step lasts [length]; the host feeds the overlay a progress from 0
+ *. Each step lasts [length]; the host feeds the overlay a progress from 0
  * to 1 over that time, and holds [Rolling] at 1 until the tape has been made.
  */
 @Immutable

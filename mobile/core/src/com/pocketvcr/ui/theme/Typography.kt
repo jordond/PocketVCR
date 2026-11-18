@@ -32,6 +32,9 @@ data class Typography(
   val osd: TextStyle,
   val readout: TextStyle,
   val readoutSmall: TextStyle,
+  val deckTab: TextStyle,
+  val deckStatusTabbed: TextStyle,
+  val readoutTabbed: TextStyle,
   val readoutLarge: TextStyle,
 )
 
@@ -101,6 +104,9 @@ internal fun provideTypography(): Typography {
       osd = mono(22, 24),
       readout = mono(18, 20),
       readoutSmall = mono(13, 16),
+      deckTab = body(FontWeight.Bold, 11, 15),
+      deckStatusTabbed = mono(11, 13),
+      readoutTabbed = mono(16, 17),
       readoutLarge = mono(32, 34),
     )
   }
