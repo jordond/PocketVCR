@@ -69,6 +69,25 @@ data class Sizes(
   val playerSidePanel: Dp = 315.dp,
   val playerTelevisionMax: Dp = 420.dp,
   val shelfCellMin: Dp = 160.dp,
+  /** The shelf's view switcher, three icon segments. */
+  val shelfViewSwitcher: Dp = 132.dp,
+  /** A tape's spine in the Shelf view, and the parts of the wooden case it stands in. */
+  val spine: DpSize = DpSize(36.dp, 168.dp),
+  /** The widest the Shelf view's wooden case gets; on a wider window it is centred. */
+  val shelfCaseMax: Dp = 840.dp,
+  val spineBand: Dp = 22.dp,
+  val spineGap: Dp = 4.dp,
+  /** How far the leaning tape stands from its neighbour before it is tipped onto it. */
+  val spineLean: Dp = 26.dp,
+  val spineSticker: Dp = 52.dp,
+  /** The widest the sleeve of a tape taken off the case is. */
+  val pulledSleeve: Dp = 240.dp,
+  val caseCompartment: Dp = 192.dp,
+  val caseFrame: Dp = 10.dp,
+  val casePlank: Dp = 18.dp,
+  val caseShade: Dp = 6.dp,
+  /** The band in the sleeve colour under a card's picture in the Grid view. */
+  val cardBand: Dp = 6.dp,
   val gridCellMin: Dp = 140.dp,
   /** The width at which the tape contents screen splits into two panes, and the height at which it has room for both. */
   val contentsBeside: Dp = 600.dp,

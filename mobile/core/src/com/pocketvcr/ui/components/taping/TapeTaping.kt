@@ -102,7 +102,8 @@ private data class OverlayFrame(
  * coordinates. A video from the system picker has no cell, and its picture grows in place. [landing]
  * is read only while drawing and laying out, and is null until the shelf has laid the sleeve out.
  *
- * Once the stage is [TapingStage.onShelf] the shelf draws the sleeve and this draws none. Taps call
+ * Once the stage is [TapingStage.onShelf] the shelf draws the sleeve and this draws none, except
+ * over a spine or a card, where this fades out as the shelf fades its in. Taps call
  * [onSkip] from [TapingStage.Sleeving] on, and are swallowed before that. Give it the size of the
  * screen with a modifier.
  */
@@ -162,7 +163,7 @@ internal fun TapeTaping(
         .graphicsLayer { alpha = choreography.yellowAlpha(stage, progress()) }
         .background(Ground.Takeover.colors.ground),
     )
-    if (stage != TapingStage.Landed) {
+    if (stage != TapingStage.Landed || choreography.fadesOnShelf) {
       TapingCassette(stage, progress, print) { choreography }
       TapingSleeve(stage, progress, print, { window = it }) { choreography }
     }

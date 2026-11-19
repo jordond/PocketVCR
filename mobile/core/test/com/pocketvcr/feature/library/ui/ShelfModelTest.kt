@@ -1,5 +1,6 @@
 package com.pocketvcr.feature.library.ui
 
+import androidx.compose.ui.geometry.Rect
 import com.pocketvcr.core.domain.export.ExportState
 import com.pocketvcr.core.domain.membership.FakeMembershipRepository
 import com.pocketvcr.core.domain.membership.Gate
@@ -10,6 +11,7 @@ import com.pocketvcr.core.domain.tape.FakeShelveVideo
 import com.pocketvcr.core.domain.tape.LabelSource
 import com.pocketvcr.core.domain.tape.NewPart
 import com.pocketvcr.core.domain.tape.ShelfOrder
+import com.pocketvcr.core.domain.tape.ShelfView
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.domain.tape.addVideo
@@ -283,6 +285,79 @@ internal class ShelfModelTest : ShelfModelTestBase() {
         model.state.value.tapes
           .map { it.id },
       )
+    }
+
+  @Test
+  fun view_byDefault_isSleeves() =
+    test {
+      val model = model()
+
+      assertEquals(ShelfView.Sleeves, model.state.value.view)
+    }
+
+  @Test
+  fun view_changed_isStoredAndShown() =
+    test {
+      val model = model()
+
+      model.setView(ShelfView.Shelf)
+      runCurrent()
+
+      assertEquals(ShelfView.Shelf, settings.settings.value.shelfView)
+      assertEquals(ShelfView.Shelf, model.state.value.view)
+    }
+
+  @Test
+  fun view_storedBefore_isShownOnTheNextShelf() =
+    test {
+      settings.update { it.copy(shelfView = ShelfView.Grid) }
+
+      val model = model()
+
+      assertEquals(ShelfView.Grid, model.state.value.view)
+    }
+
+  @Test
+  fun pull_takesTheTapeIntoTheHand_andPutBackReturnsIt() =
+    test {
+      val tape = repository.addVideo(video, length)
+      val model = model()
+      val spine = Rect(10f, 20f, 46f, 188f)
+
+      model.pull(tape.id, spine)
+      assertEquals(PulledSpine(tape.id, spine), model.state.value.pulled)
+
+      model.putBack()
+      assertNull(model.state.value.pulled)
+    }
+
+  @Test
+  fun play_theTapeInHand_keepsItInHandAtRest() =
+    test {
+      val tape = repository.addVideo(video, length)
+      val model = model()
+      model.pull(tape.id, Rect(10f, 20f, 46f, 188f))
+
+      model.play(tape.id)
+      runCurrent()
+
+      assertEquals(
+        true,
+        model.state.value.pulled
+          ?.settled,
+      )
+    }
+
+  @Test
+  fun view_changed_putsTheTapeInHandBack() =
+    test {
+      val tape = repository.addVideo(video, length)
+      val model = model()
+      model.pull(tape.id, Rect(10f, 20f, 46f, 188f))
+
+      model.setView(ShelfView.Grid)
+
+      assertNull(model.state.value.pulled)
     }
 
   @Test

@@ -53,6 +53,7 @@ import com.pocketvcr.core.domain.tape.DefaultTapeFrame
 import com.pocketvcr.core.domain.tape.PartId
 import com.pocketvcr.core.domain.tape.ShelfNotice
 import com.pocketvcr.core.domain.tape.ShelfOrder
+import com.pocketvcr.core.domain.tape.ShelfView
 import com.pocketvcr.core.domain.tape.Sleeve
 import com.pocketvcr.core.domain.tape.Tape
 import com.pocketvcr.core.domain.tape.TapeId
@@ -276,6 +277,15 @@ internal fun ShelfScreen(model: ShelfModel = metroViewModel()) {
         is ShelfAction.SetOrder -> {
           model.setOrder(action.order)
         }
+        is ShelfAction.Pull -> {
+          model.pull(action.id, action.spine, action.tilt)
+        }
+        ShelfAction.PutBack -> {
+          model.putBack()
+        }
+        is ShelfAction.SetView -> {
+          model.setView(action.view)
+        }
         ShelfAction.KeepMissing -> {
           model.keepMissing()
         }
@@ -337,6 +347,8 @@ internal fun ShelfScreen(model: ShelfModel = metroViewModel()) {
       pictures = state.pictures,
       actionsFor = state.actionsFor,
       order = state.order,
+      view = state.view,
+      pulled = state.pulled,
       missing = state.missing,
       asking = state.asking,
       askingOutside = state.asking?.id in state.outside,
@@ -404,8 +416,8 @@ internal data class ShelfArrival(
 )
 
 /**
- * The shelf: the stored tapes in their [order], with stickers and the missing state. The slot of a
- * tape in [arrival] is scrolled into view.
+ * The shelf: the stored tapes in their [order], laid out as [view] says, with stickers and
+ * the missing state. The slot of a tape in [arrival] is scrolled into view.
  */
 @Composable
 internal fun ShelfScreen(
@@ -415,6 +427,8 @@ internal fun ShelfScreen(
   pictures: Map<TapeId, ImageBitmap>,
   actionsFor: Tape?,
   order: ShelfOrder,
+  view: ShelfView,
+  pulled: PulledSpine?,
   missing: Set<TapeId>,
   asking: Tape?,
   askingOutside: Boolean,
@@ -429,12 +443,22 @@ internal fun ShelfScreen(
 ) {
   val large = LocalWindowClass.current.large
   val sorted = order.takeIf { content == ShelfContent.Tapes }
+  val inHand =
+    pulled?.takeIf { content == ShelfContent.Tapes && view == ShelfView.Shelf }?.let { spine ->
+      tapes.firstOrNull { it.id == spine.tape }?.let { spine to it }
+    }
   val anchor = rememberPanelAnchor()
   Ground(Ground.Aisle, modifier = modifier.fillMaxSize()) {
     // The grid runs under the gesture bar and pads its own foot; anything else keeps clear of it.
     Column(Modifier.fillMaxSize().safePadding(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)) {
-      ShelfHeader(export, sorted.takeIf { large }, guestCount.takeIf { large && sorted != null }, dispatcher)
-      if (sorted != null && !large) SortControl(sorted, guestCount, dispatcher)
+      ShelfHeader(
+        export = export,
+        order = sorted.takeIf { large },
+        view = view.takeIf { large && sorted != null },
+        guestCount = guestCount.takeIf { large && sorted != null },
+        dispatcher = dispatcher,
+      )
+      if (sorted != null && !large) SortControl(sorted, view, guestCount, dispatcher)
       Box(
         Modifier
           .weight(1f)
@@ -453,25 +477,45 @@ internal fun ShelfScreen(
             EmptyShelf(dispatcher)
           }
           ShelfContent.Tapes -> {
-            TapeGrid(
-              tapes,
-              order,
-              summaries,
-              pictures,
-              missing,
-              sticker,
-              arrival,
-              full,
-              zone,
-              anchor,
-              dispatcher,
-            )
+            val shelf = ShelfTapes(tapes, order, summaries, pictures, missing, sticker, arrival, zone)
+            // Each view keeps its own scroll, so a switch starts at the top.
+            when (view) {
+              ShelfView.Sleeves -> {
+                TapeGrid(shelf, anchor, dispatcher)
+              }
+              ShelfView.Shelf -> {
+                TapeShelf(
+                  shelf,
+                  inHand?.first?.tape,
+                  { id, spine, tilt -> dispatcher(ShelfAction.Pull(id, spine, tilt)) },
+                  anchor,
+                  dispatcher,
+                )
+              }
+              ShelfView.Grid -> {
+                TapePictureGrid(shelf, anchor, dispatcher)
+              }
+            }
+            ShelfFoot(full, dispatcher, Modifier.align(Alignment.BottomCenter))
           }
           ShelfContent.Failed -> {
             FailedShelf(dispatcher)
           }
         }
       }
+    }
+    inHand?.let { (spine, tape) ->
+      PulledTape(
+        pulled = spine,
+        tape = tape,
+        summary = summaries[tape.id] ?: tape.summary(),
+        picture = pictures[tape.id],
+        available = tape.id !in missing,
+        zone = zone,
+        actionsAnchor = anchor,
+        dispatcher = dispatcher,
+        onPutBack = dispatcher.rememberRelay(ShelfAction.PutBack),
+      )
     }
     TapeActionsSheet(actionsFor, actionsFor?.let { summaries[it.id] }, zone, anchor, dispatcher)
     MissingDialog(asking, askingOutside, dispatcher)

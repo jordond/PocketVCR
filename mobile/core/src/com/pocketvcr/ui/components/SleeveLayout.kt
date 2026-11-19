@@ -90,16 +90,41 @@ data class SleevePrint(
   val durationDanger: Boolean = false,
 )
 
+/** What a [SleeveOrigin] is on the shelf. */
+enum class OriginKind {
+  /** A sleeve, face out, with the tape in it. */
+  Sleeve,
+
+  /** A sleeve fitted inside something that is not one, a spine or a card, which the taping shrinks onto and fades. */
+  Fitted,
+}
+
 /**
  * The sleeve a tape was taken from: where the [sleeve] and the [cassette] in it were on the screen,
  * in root coordinates, and its [print]. The takeover draws a copy of it and pulls the tape out.
+ * A [kind] other than [OriginKind.Sleeve] is not a sleeve on the shelf.
  */
 @Immutable
 data class SleeveOrigin(
   val sleeve: Rect,
   val cassette: Rect,
   val print: SleevePrint,
+  val kind: OriginKind = OriginKind.Sleeve,
 ) {
   fun translate(offset: Offset): SleeveOrigin =
     copy(sleeve = sleeve.translate(offset), cassette = cassette.translate(offset))
+
+  companion object {
+    /** The largest sleeve that fits in [bounds], centred in them, for the taping to land on. */
+    internal fun fitted(
+      bounds: Rect,
+      measures: SleeveMeasures,
+      print: SleevePrint,
+    ): SleeveOrigin {
+      val width = minOf(bounds.width, bounds.height / SleeveHeightForWidth).coerceAtLeast(0f)
+      val layout = SleeveLayout.of(width / SleeveWidthInCell, measures)
+      val topLeft = bounds.center - Offset(layout.sleeve.width, layout.sleeve.height) / 2f
+      return layout.origin(topLeft, print).copy(kind = OriginKind.Fitted)
+    }
+  }
 }

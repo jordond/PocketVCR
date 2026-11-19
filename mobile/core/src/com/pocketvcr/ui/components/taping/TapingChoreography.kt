@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.lerp
+import com.pocketvcr.ui.components.OriginKind
 import com.pocketvcr.ui.components.takeover.CassetteFrame
 import com.pocketvcr.ui.components.takeover.CassettePose
 import com.pocketvcr.ui.components.takeover.SpringCurve
@@ -22,6 +23,9 @@ private val ShelvingStart = StageStarts[TapingStage.Shelving.ordinal]
 private val LandedStart = StageStarts[TapingStage.Landed.ordinal]
 
 private const val ArrivalScale = 0.6f
+
+/** How long the sleeve takes to fade onto a spine or a card that it has shrunk onto. */
+private const val FittedFadeLength = 200f
 private const val YellowInEnd = 300f
 private const val YellowOutLead = 50f
 private const val YellowOutLength = 400f
@@ -121,7 +125,7 @@ internal class TapingChoreography(
         TapingSleeveFrame(
           topLeft = if (landing != null) lerp(geometry.aside, landing.sleeve.topLeft, shelved) else geometry.aside,
           scale = if (landing != null) mix(StageSleeveScale, geometry.landingScale, shelved) else StageSleeveScale,
-          alpha = if (stage.onShelf(reducedMotion)) 0f else 1f,
+          alpha = landedAlpha(stage, t),
         )
       }
     }
@@ -190,7 +194,7 @@ internal class TapingChoreography(
             } else {
               sleeved
             },
-          alpha = if (stage.onShelf(reducedMotion)) 0f else 1f,
+          alpha = landedAlpha(stage, t),
           lift = 0f,
           seated = false,
         )
@@ -270,6 +274,24 @@ internal class TapingChoreography(
       }
     return popped * (1f - segment(t, SleevingStart, SleevingStart + StarShrinkLength))
   }
+
+  /**
+   * Whether the sleeve and its tape are still drawn once they are on the shelf: they fade onto a
+   * spine or a card that the shelf fades in under them. A sleeve on the shelf is drawn there.
+   */
+  val fadesOnShelf: Boolean
+    get() = !reducedMotion && geometry.landing?.kind == OriginKind.Fitted
+
+  /** The sleeve and its tape until the shelf draws them, or fading onto a spine or a card as it does. */
+  private fun landedAlpha(
+    stage: TapingStage,
+    t: Float,
+  ): Float =
+    when {
+      !stage.onShelf(reducedMotion) -> 1f
+      fadesOnShelf -> 1f - segment(t, LandedStart, LandedStart + FittedFadeLength)
+      else -> 0f
+    }
 
   private fun shelved(t: Float): Float = easeBoth(segment(t, ShelvingStart, LandedStart))
 

@@ -1,0 +1,200 @@
+package com.pocketvcr.feature.library.ui
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.toSize
+import com.pocketvcr.core.domain.tape.ShelfOrder
+import com.pocketvcr.core.domain.tape.Tape
+import com.pocketvcr.core.domain.tape.TapeId
+import com.pocketvcr.resources.Res
+import com.pocketvcr.resources.picture_members_only
+import com.pocketvcr.resources.shelf_add
+import com.pocketvcr.ui.components.MemberChip
+import com.pocketvcr.ui.components.SleeveOrigin
+import com.pocketvcr.ui.components.SleevePrint
+import com.pocketvcr.ui.components.rememberSleeveMeasures
+import com.pocketvcr.ui.icons.Icons
+import com.pocketvcr.ui.kit.Button
+import com.pocketvcr.ui.kit.ButtonSize
+import com.pocketvcr.ui.kit.FootStrip
+import com.pocketvcr.ui.kit.bottomBarInset
+import com.pocketvcr.ui.locals.LocalWindowClass
+import com.pocketvcr.ui.theme.Theme
+import dev.stateholder.dispatcher.Dispatcher
+import dev.stateholder.dispatcher.rememberRelay
+import kotlinx.coroutines.flow.first
+import kotlinx.datetime.TimeZone
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * What every view of the shelf lays out: the [tapes] in their [order], what each says, and
+ * which is missing, has the sticker or is on its way to the shelf.
+ */
+@Immutable
+internal data class ShelfTapes(
+  val tapes: List<Tape>,
+  val order: ShelfOrder,
+  val summaries: Map<TapeId, TapeSummary>,
+  val pictures: Map<TapeId, ImageBitmap>,
+  val missing: Set<TapeId>,
+  val sticker: TapeId?,
+  val arrival: ShelfArrival?,
+  val zone: TimeZone,
+) {
+  fun summaryOf(tape: Tape): TapeSummary = summaries[tape.id] ?: tape.summary()
+
+  fun arrivalOf(tape: Tape): ShelfArrival? = arrival?.takeIf { it.tape == tape.id }
+}
+
+/** How far the tapes scroll past the bottom, so the last of them clears "Add a video" on its strip. */
+@Composable
+internal fun shelfFootRoom(): Dp = Theme.sizes.controlLarge + Theme.spacing.md + Theme.spacing.xl + bottomBarInset()
+
+/**
+ * "Add a video" under every view of the shelf. A fade to a colour looks muddy over white sleeves,
+ * so the button stands on a solid foot strip. A button across a large window is a bar, so there it
+ * is as wide as its label, in the end corner.
+ */
+@Composable
+internal fun ShelfFoot(
+  full: Boolean,
+  dispatcher: Dispatcher<ShelfAction>,
+  modifier: Modifier = Modifier,
+) {
+  val large = LocalWindowClass.current.large
+  FootStrip(modifier) {
+    val membersOnly = stringResource(Res.string.picture_members_only)
+    Button(
+      text = Res.string.shelf_add,
+      onClick = dispatcher.rememberRelay(ShelfAction.AddVideo),
+      modifier =
+        Modifier
+          .align(Alignment.BottomEnd)
+          .padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.md)
+          .then(if (full) Modifier.semantics { stateDescription = membersOnly } else Modifier),
+      size = ButtonSize.Large,
+      fullWidth = !large,
+      leadingIcon = Icons.Add,
+      trailing = if (full) ({ MemberChip() }) else null,
+    )
+  }
+}
+
+private class ShownOrder(
+  var order: ShelfOrder,
+)
+
+/**
+ * A keyed lazy layout holds on to the item that was first; a new [order] starts at its own first
+ * item, which [reset] does. It runs before the layout that sees the new order, so it never shows
+ * the old place for a frame.
+ */
+@Composable
+internal fun ResetOnNewOrder(
+  order: ShelfOrder,
+  reset: () -> Unit,
+) {
+  val laidOutOrder = remember { ShownOrder(order) }
+  SideEffect {
+    if (laidOutOrder.order != order) {
+      laidOutOrder.order = order
+      reset()
+    }
+  }
+}
+
+/**
+ * Brings item [index] wholly into view once the lazy layout has it, for a tape that is on its way to
+ * the shelf. Nothing is done for an [index] below 0.
+ */
+@Composable
+internal fun ScrollToArrival(
+  index: Int,
+  count: () -> Int,
+  showsWhole: (Int) -> Boolean,
+  scrollTo: suspend (Int) -> Unit,
+) {
+  val currentCount by rememberUpdatedState(count)
+  val currentShowsWhole by rememberUpdatedState(showsWhole)
+  val currentScrollTo by rememberUpdatedState(scrollTo)
+  LaunchedEffect(index) {
+    if (index < 0) return@LaunchedEffect
+    snapshotFlow { currentCount() }.first { it > index }
+    if (!currentShowsWhole(index)) currentScrollTo(index)
+  }
+}
+
+/** Whether the whole of item [index] is on the screen, above the content padding that the add button covers. */
+internal fun LazyGridState.showsWhole(index: Int): Boolean {
+  val info = layoutInfo
+  val item = info.visibleItemsInfo.firstOrNull { it.index == index } ?: return false
+  return item.offset.y >= 0 && item.offset.y + item.size.height <= info.viewportEndOffset - info.afterContentPadding
+}
+
+/** Whether the whole of item [index] is on the screen, above the content padding that the add button covers. */
+internal fun LazyListState.showsWhole(index: Int): Boolean {
+  val info = layoutInfo
+  val item = info.visibleItemsInfo.firstOrNull { it.index == index } ?: return false
+  return item.offset >= 0 && item.offset + item.size <= info.viewportEndOffset - info.afterContentPadding
+}
+
+/** How long a spine or a card takes to fade in under the sleeve that the taping fades onto it. */
+private const val FadeOnShelfMillis = 200
+
+/** Where a spine or a card is laid out. It is read when the item is tapped or a taping lands on it, and is not state. */
+internal class ItemPlace {
+  var coordinates: LayoutCoordinates? = null
+
+  /** In root coordinates, and not clipped to the screen, so an item that is partly scrolled away keeps its size. */
+  fun bounds(): Rect? = coordinates?.takeIf { it.isAttached }?.let { Rect(it.positionInRoot(), it.size.toSize()) }
+}
+
+/**
+ * Lays out a spine or a card at [place]. Where a new tape is on its way to it ([arrival]), it tells
+ * the taping where to shrink the sleeve onto, and fades in as the taping fades that sleeve out
+ *. [print] is what the item says.
+ */
+@Composable
+internal fun landingModifier(
+  tape: TapeId,
+  arrival: ShelfArrival?,
+  place: ItemPlace,
+  print: SleevePrint,
+  dispatcher: Dispatcher<ShelfAction>,
+): Modifier {
+  val measures = rememberSleeveMeasures()
+  val alpha = animateFloatAsState(if (arrival?.concealed == true) 0f else 1f, tween(FadeOnShelfMillis))
+  val reports = arrival?.reports == true
+  val report = {
+    place.bounds()?.let { dispatcher(ShelfAction.Arrived(tape, SleeveOrigin.fitted(it, measures, print))) }
+  }
+  // The print can change with nothing moving, which no layout callback reports.
+  if (reports) SideEffect { report() }
+  return Modifier
+    .onPlaced { place.coordinates = it }
+    .then(if (reports) Modifier.onGloballyPositioned { report() } else Modifier)
+    .graphicsLayer { this.alpha = alpha.value }
+}

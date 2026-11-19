@@ -8,6 +8,7 @@ import com.pocketvcr.core.domain.export.ExportState
 import com.pocketvcr.core.domain.tape.DefaultTapeFrame
 import com.pocketvcr.core.domain.tape.PartId
 import com.pocketvcr.core.domain.tape.ShelfOrder
+import com.pocketvcr.core.domain.tape.ShelfView
 import com.pocketvcr.core.domain.tape.Sleeve
 import com.pocketvcr.core.domain.tape.Tape
 import com.pocketvcr.core.domain.tape.TapeId
@@ -32,7 +33,26 @@ private class PreviewShelf(
   val guestCount: ShelfModel.GuestCount? = null,
   val gone: Set<PartId> = emptySet(),
   val notAdded: Map<TapeId, Int> = emptyMap(),
+  val view: ShelfView = ShelfView.Sleeves,
 )
+
+/** Tapes for the Shelf and Grid views: the first has a long name, the third is missing. */
+private fun previewViews(view: ShelfView): Sequence<PreviewShelf> {
+  val long = { tapes: List<Tape> ->
+    listOf(tapes.first().copy(name = "Grandma and grandpa's anniversary party")) +
+      tapes.drop(1)
+  }
+  return sequenceOf(
+    previewTapes(1).let { PreviewShelf(ShelfContent.Tapes, tapes = it, sticker = it.first().id, view = view) },
+    long(previewTapes(8)).let { PreviewShelf(ShelfContent.Tapes, tapes = it, missing = setOf(it[2].id), view = view) },
+    long(previewTapes(11)).let {
+      PreviewShelf(ShelfContent.Tapes, tapes = it, sticker = it.first().id, missing = setOf(it[2].id), view = view)
+    },
+    previewSeveral().let {
+      PreviewShelf(ShelfContent.Tapes, tapes = it, gone = setOf(it.first().parts[1].id), view = view)
+    },
+  )
+}
 
 private val PreviewTapeNames = listOf("Beach day", null, "Grandma's 80th", "First steps", null, "School play")
 
@@ -108,7 +128,7 @@ private class ShelfProvider : PreviewParameterProvider<PreviewShelf> {
       previewSeveral().let { PreviewShelf(ShelfContent.Tapes, tapes = it, actionsFor = it.first()) },
       PreviewShelf(ShelfContent.Spinner),
       PreviewShelf(ShelfContent.Failed),
-    )
+    ) + previewViews(ShelfView.Shelf) + previewViews(ShelfView.Grid)
 }
 
 @Composable
@@ -131,6 +151,8 @@ private fun PreviewScreen(
       pictures = emptyMap(),
       actionsFor = shelf.actionsFor,
       order = ShelfOrder.RecentlyPlayed,
+      view = shelf.view,
+      pulled = null,
       missing = shelf.missing,
       asking = shelf.asking,
       askingOutside = shelf.askingOutside,

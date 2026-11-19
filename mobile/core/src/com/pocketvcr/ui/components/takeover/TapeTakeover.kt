@@ -17,7 +17,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -42,6 +41,7 @@ import com.pocketvcr.ui.components.CassetteReels
 import com.pocketvcr.ui.components.Deck
 import com.pocketvcr.ui.components.DeckKeys
 import com.pocketvcr.ui.components.DeckTape
+import com.pocketvcr.ui.components.OriginKind
 import com.pocketvcr.ui.components.PrintedSleeve
 import com.pocketvcr.ui.components.SleeveLayout
 import com.pocketvcr.ui.components.SleeveOrigin
@@ -145,7 +145,7 @@ internal fun TapeTakeover(
     )
     TakeoverDeck(stage, progress, tape, seated, deckStatus, deckKeys, { choreography }, { placeInDeck = it })
     sleeveCovers?.let { covers ->
-      if (origin != null) TakeoverSleeve(stage, progress, origin.print, covers) { choreography }
+      if (origin?.kind == OriginKind.Sleeve) TakeoverSleeve(stage, progress, origin.print, covers) { choreography }
     }
     if (!seated) {
       TakeoverCassette(stage, progress, tape, wound) { choreography }

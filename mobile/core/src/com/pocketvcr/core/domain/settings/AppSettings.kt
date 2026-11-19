@@ -6,6 +6,7 @@ import com.pocketvcr.core.domain.look.TapeSpeed
 import com.pocketvcr.core.domain.look.VhsLook
 import com.pocketvcr.core.domain.store.Pack
 import com.pocketvcr.core.domain.tape.ShelfOrder
+import com.pocketvcr.core.domain.tape.ShelfView
 import kotlinx.serialization.Serializable
 
 /**
@@ -23,6 +24,8 @@ data class AppSettings(
   val wear: Float = VhsLook.DefaultWear,
   val tvGlass: Boolean = true,
   val shelfOrder: ShelfOrder = ShelfOrder.RecentlyPlayed,
+  /** How the shelf lays its tapes out. */
+  val shelfView: ShelfView = ShelfView.Sleeves,
   val recordedDatesRead: Boolean = false,
   val vibration: Boolean = true,
   val deckSounds: Boolean = true,

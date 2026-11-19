@@ -8,6 +8,10 @@ import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
 private const val Grid = 24f
+private const val GridViewCells = 3
+private const val GridViewInset = 2f
+private const val GridViewCell = 5.5f
+private const val GridViewPitch = 7.25f
 
 object Icons {
   val Rewind: ImageVector by lazy {
@@ -310,6 +314,38 @@ object Icons {
     icon("Plus") {
       rect(10f, 4f, 14f, 20f)
       rect(4f, 10f, 20f, 14f)
+    }
+  }
+
+  /** The shelf's Sleeves view: two sleeves face out. */
+  val ViewSleeves: ImageVector by lazy {
+    icon("ViewSleeves") {
+      rect(2f, 2f, 11f, 22f)
+      rect(13f, 2f, 22f, 22f)
+    }
+  }
+
+  /** The shelf's Shelf view: three spines standing on a plank and a fourth leaning on them. */
+  val ViewShelf: ImageVector by lazy {
+    icon("ViewShelf") {
+      rect(2f, 2f, 6f, 18f)
+      rect(7f, 2f, 11f, 18f)
+      rect(12f, 2f, 16f, 18f)
+      polygon(17.2f, 3.4f, 20.6f, 2.4f, 24f, 16.8f, 20.6f, 17.8f)
+      rect(0f, 19f, 24f, 23f)
+    }
+  }
+
+  /** The shelf's Grid view: nine pictures, three across. */
+  val ViewGrid: ImageVector by lazy {
+    icon("ViewGrid") {
+      for (row in 0 until GridViewCells) {
+        for (column in 0 until GridViewCells) {
+          val left = GridViewInset + column * GridViewPitch
+          val top = GridViewInset + row * GridViewPitch
+          rect(left, top, left + GridViewCell, top + GridViewCell)
+        }
+      }
     }
   }
 

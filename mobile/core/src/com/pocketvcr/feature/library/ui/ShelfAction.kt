@@ -1,7 +1,9 @@
 package com.pocketvcr.feature.library.ui
 
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.geometry.Rect
 import com.pocketvcr.core.domain.tape.ShelfOrder
+import com.pocketvcr.core.domain.tape.ShelfView
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.ui.components.SleeveOrigin
 
@@ -13,7 +15,10 @@ internal sealed interface ShelfAction {
 
   data object OpenStore : ShelfAction
 
-  /** [origin] is the tape's sleeve as it was on the screen when it was tapped. */
+  /**
+   * [origin] is the tape's sleeve or spine as it was on the screen when it was tapped,
+   * and null for a card of the grid, which has no tape to pull out.
+   */
   data class Play(
     val id: TapeId,
     val origin: SleeveOrigin? = null,
@@ -59,6 +64,23 @@ internal sealed interface ShelfAction {
 
   data class SetOrder(
     val order: ShelfOrder,
+  ) : ShelfAction
+
+  /**
+   * A spine of the Shelf view was tapped, which takes its tape off the case into the hand.
+   * [spine] is where it stands, as laid out, and [tilt] the degrees it leans by.
+   */
+  data class Pull(
+    val id: TapeId,
+    val spine: Rect,
+    val tilt: Float = 0f,
+  ) : ShelfAction
+
+  /** The tape in hand goes back on the case. */
+  data object PutBack : ShelfAction
+
+  data class SetView(
+    val view: ShelfView,
   ) : ShelfAction
 
   /** The user chose to keep a tape whose video is missing. */

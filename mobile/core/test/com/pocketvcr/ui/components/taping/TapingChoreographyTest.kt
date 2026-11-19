@@ -158,6 +158,33 @@ class TapingChoreographyTest {
   }
 
   @Test
+  fun landedOnASpineOrACard_theSleeveFadesOutOverTheFirst200ms() {
+    val fitted =
+      SleeveOrigin.fitted(
+        bounds = Rect(Offset(60f, 200f), Size(36f, 168f)),
+        measures = SleeveMeasures(shadow = 5f, cassetteInset = 8f),
+        print = Landing.print,
+      )
+    val c = choreography(landing = fitted)
+    assertTrue(c.fadesOnShelf)
+    assertEquals(1f, c.sleeve(TapingStage.Landed, 0f).alpha, Tolerance)
+    assertEquals(0.5f, c.sleeve(TapingStage.Landed, at(TapingStage.Landed, 3400)).alpha, Tolerance)
+    assertEquals(0f, c.cassette(TapingStage.Landed, at(TapingStage.Landed, 3500)).alpha, Tolerance)
+    assertFalse(choreography().fadesOnShelf)
+    assertFalse(choreography(reduced = true, landing = fitted).fadesOnShelf)
+  }
+
+  @Test
+  fun fitted_isTheLargestSleeveThatFitsCentredInTheItem() {
+    val bounds = Rect(Offset(60f, 200f), Size(36f, 168f))
+    val fitted = SleeveOrigin.fitted(bounds, SleeveMeasures(shadow = 5f, cassetteInset = 8f), Landing.print)
+    assertEquals(bounds.width, fitted.sleeve.width, Tolerance)
+    assertTrue(fitted.sleeve.height <= bounds.height)
+    assertEquals(bounds.center.x, fitted.sleeve.center.x, Tolerance)
+    assertEquals(bounds.center.y, fitted.sleeve.center.y, Tolerance)
+  }
+
+  @Test
   fun printing_pictureLeavesItsCellAndLandsInTheSleevesWindow() {
     val c = choreography()
     val start = c.picture(TapingStage.Printing, 0f)

@@ -24,13 +24,17 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.composeunstyled.TabList
 import com.composeunstyled.UnstyledTab
 import com.composeunstyled.UnstyledTabGroup
@@ -39,6 +43,7 @@ import com.pocketvcr.resources.segment_members_only
 import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.theme.Motion
 import com.pocketvcr.ui.theme.Theme
+import com.pocketvcr.ui.theme.offsetShadow
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -60,6 +65,70 @@ fun <T> SegmentedControl(
   trailing: (@Composable (T) -> Unit)? = null,
   label: @Composable (T) -> String,
 ) {
+  Segments(
+    value = value,
+    onValueChange = onValueChange,
+    options = options,
+    modifier = modifier,
+    enabled = enabled,
+    locked = locked,
+    onLockedClick = onLockedClick,
+    elevation = 0.dp,
+    label = label,
+    describesTabs = false,
+    trailing = trailing,
+  ) { option, color, tail ->
+    SegmentText(text = label(option), color = color, trailing = tail)
+  }
+}
+
+/**
+ * A segmented control whose segments are each an [icon], announced by its [description]. It
+ * stands on a shadow of [elevation]. Give it its width with [modifier]; the segments share it.
+ */
+@Composable
+fun <T> SegmentedControl(
+  value: T,
+  onValueChange: (T) -> Unit,
+  options: List<T>,
+  icon: (T) -> ImageVector,
+  description: @Composable (T) -> String,
+  modifier: Modifier = Modifier,
+  enabled: Boolean = true,
+  elevation: Dp = 0.dp,
+) {
+  Segments(
+    value = value,
+    onValueChange = onValueChange,
+    options = options,
+    modifier = modifier,
+    enabled = enabled,
+    locked = emptySet(),
+    onLockedClick = {},
+    elevation = elevation,
+    label = description,
+    describesTabs = true,
+    trailing = null,
+  ) { option, color, _ ->
+    Icon(icon = icon(option), tint = color)
+  }
+}
+
+@Composable
+private fun <T> Segments(
+  value: T,
+  onValueChange: (T) -> Unit,
+  options: List<T>,
+  modifier: Modifier,
+  enabled: Boolean,
+  locked: Set<T>,
+  onLockedClick: (T) -> Unit,
+  elevation: Dp,
+  label: @Composable (T) -> String,
+  describesTabs: Boolean,
+  trailing: (@Composable (T) -> Unit)?,
+  segment: @Composable (option: T, color: Color, trailing: (@Composable () -> Unit)?) -> Unit,
+) {
   val colors = Theme.colors
   val shape = Theme.shapes.pill
   val selectedIndex = options.indexOf(value).coerceAtLeast(0)
@@ -75,7 +144,7 @@ fun <T> SegmentedControl(
     selectedTab = value,
     onSelectedTabChange = onValueChange,
     tabs = options.filterNot { it in locked },
-    modifier = modifier,
+    modifier = if (elevation > 0.dp) modifier.offsetShadow(elevation, shape, colors.shadow) else modifier,
   ) {
     TabList(
       modifier =
@@ -103,25 +172,28 @@ fun <T> SegmentedControl(
                 LockedSegment(
                   text = label(option),
                   onClick = { onLockedClick(option) },
-                  trailing = trailing?.let { { it(option) } },
                   modifier = Modifier.weight(1f).fillMaxHeight(),
-                )
+                ) { segment(option, colors.contentMuted, trailing?.let { { it(option) } }) }
               } else {
+                val said = if (describesTabs) label(option) else null
                 UnstyledTab(
                   key = option,
-                  modifier = Modifier.weight(1f).fillMaxHeight(),
+                  modifier =
+                    Modifier
+                      .weight(1f)
+                      .fillMaxHeight()
+                      .then(if (said != null) Modifier.semantics { contentDescription = said } else Modifier),
                   enabled = enabled,
                   contentAlignment = Alignment.Center,
                 ) {
-                  SegmentText(
-                    text = label(option),
-                    color =
-                      when {
-                        !selected -> colors.content
-                        enabled -> colors.onPrimary
-                        else -> colors.surface
-                      },
-                    trailing = trailing?.let { { it(option) } },
+                  segment(
+                    option,
+                    when {
+                      !selected -> colors.content
+                      enabled -> colors.onPrimary
+                      else -> colors.surface
+                    },
+                    trailing?.let { { it(option) } },
                   )
                 }
               }
@@ -156,22 +228,20 @@ private fun SegmentText(
   }
 }
 
-/** Not a tab, so the tab group never selects it. */
+/** Not a tab, so the tab group never selects it. It is announced as [text], members only. */
 @Composable
 private fun LockedSegment(
   text: String,
   onClick: () -> Unit,
-  trailing: (@Composable () -> Unit)?,
   modifier: Modifier = Modifier,
+  content: @Composable () -> Unit,
 ) {
-  val description = stringResource(Res.string.segment_members_only, text)
   Box(
     modifier = modifier.clickable(role = Role.Button, onClick = onClick),
     contentAlignment = Alignment.Center,
   ) {
-    Box(Modifier.clearAndSetSemantics { contentDescription = description }) {
-      SegmentText(text = text, color = Theme.colors.contentMuted, trailing = trailing)
-    }
+    val description = stringResource(Res.string.segment_members_only, text)
+    Box(Modifier.clearAndSetSemantics { contentDescription = description }) { content() }
   }
 }
 

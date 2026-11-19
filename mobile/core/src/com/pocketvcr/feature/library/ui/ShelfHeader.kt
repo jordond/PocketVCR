@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,8 +19,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import com.pocketvcr.core.domain.export.ExportState
 import com.pocketvcr.core.domain.tape.ShelfOrder
+import com.pocketvcr.core.domain.tape.ShelfView
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.action_settings
 import com.pocketvcr.resources.shelf_add
@@ -34,6 +38,10 @@ import com.pocketvcr.resources.shelf_order_date_shot
 import com.pocketvcr.resources.shelf_order_name
 import com.pocketvcr.resources.shelf_order_recently_played
 import com.pocketvcr.resources.shelf_title
+import com.pocketvcr.resources.shelf_view
+import com.pocketvcr.resources.shelf_view_grid
+import com.pocketvcr.resources.shelf_view_shelf
+import com.pocketvcr.resources.shelf_view_sleeves
 import com.pocketvcr.ui.components.ColourBar
 import com.pocketvcr.ui.components.ExportTag
 import com.pocketvcr.ui.components.MemberChip
@@ -46,6 +54,7 @@ import com.pocketvcr.ui.kit.DropdownMenuItem
 import com.pocketvcr.ui.kit.EmptyState
 import com.pocketvcr.ui.kit.IconButton
 import com.pocketvcr.ui.kit.ScreenTitle
+import com.pocketvcr.ui.kit.SegmentedControl
 import com.pocketvcr.ui.kit.Text
 import com.pocketvcr.ui.theme.Theme
 import dev.stateholder.dispatcher.Dispatcher
@@ -54,13 +63,14 @@ import dev.stateholder.extensions.collectAsState
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * [order] is the shelf's order where the sort control is in the title row, which is on a large
- * window, and [guestCount] is beside it there.
+ * [order] and [view] are the shelf's where the sort control and the view switcher are in the title
+ * row, which is on a large window, and [guestCount] is beside them there.
  */
 @Composable
 internal fun ShelfHeader(
   export: ExportState.Running?,
   order: ShelfOrder?,
+  view: ShelfView?,
   guestCount: ShelfModel.GuestCount?,
   dispatcher: Dispatcher<ShelfAction>,
 ) {
@@ -78,6 +88,7 @@ internal fun ShelfHeader(
       }
       if (guestCount != null) GuestCountLink(guestCount, dispatcher.rememberRelay(ShelfAction.OpenStore))
       if (order != null) SortMenu(order, dispatcher)
+      if (view != null) ViewSwitcher(view, dispatcher)
       IconButton(
         icon = Icons.Settings,
         contentDescription = stringResource(Res.string.action_settings),
@@ -89,22 +100,66 @@ internal fun ShelfHeader(
   }
 }
 
-/** The sort control and the guest count in their own row under the header, on a phone or small window. */
+/**
+ * The sort control and the view switcher in their own row under the header, on a phone or small
+ * window, with the guest count under them. The sort control's label gives way before the switcher
+ * does.
+ */
 @Composable
 internal fun SortControl(
   order: ShelfOrder,
+  view: ShelfView,
   guestCount: ShelfModel.GuestCount?,
   dispatcher: Dispatcher<ShelfAction>,
 ) {
-  Row(
+  Column(
     modifier = Modifier.fillMaxWidth().padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.xs),
-    horizontalArrangement = Arrangement.SpaceBetween,
-    verticalAlignment = Alignment.CenterVertically,
+    verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
   ) {
-    SortMenu(order, dispatcher)
+    Row(
+      horizontalArrangement = Arrangement.SpaceBetween,
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      SortMenu(order, dispatcher, Modifier.weight(1f, fill = false).padding(end = Theme.spacing.md))
+      ViewSwitcher(view, dispatcher)
+    }
     if (guestCount != null) GuestCountLink(guestCount, dispatcher.rememberRelay(ShelfAction.OpenStore))
   }
 }
+
+/** The three ways the shelf can lay its tapes out, as icons. */
+@Composable
+private fun ViewSwitcher(
+  view: ShelfView,
+  dispatcher: Dispatcher<ShelfAction>,
+) {
+  val group = stringResource(Res.string.shelf_view)
+  SegmentedControl(
+    value = view,
+    onValueChange = { dispatcher(ShelfAction.SetView(it)) },
+    options = ShelfView.entries,
+    icon = { it.icon },
+    description = { stringResource(it.label) },
+    modifier = Modifier.width(Theme.sizes.shelfViewSwitcher).semantics { contentDescription = group },
+    elevation = Theme.elevation.sm,
+  )
+}
+
+private val ShelfView.icon
+  get() =
+    when (this) {
+      ShelfView.Sleeves -> Icons.ViewSleeves
+      ShelfView.Shelf -> Icons.ViewShelf
+      ShelfView.Grid -> Icons.ViewGrid
+    }
+
+private val ShelfView.label
+  get() =
+    when (this) {
+      ShelfView.Sleeves -> Res.string.shelf_view_sleeves
+      ShelfView.Shelf -> Res.string.shelf_view_shelf
+      ShelfView.Grid -> Res.string.shelf_view_grid
+    }
 
 @Composable
 private fun SortMenu(
@@ -119,12 +174,13 @@ private fun SortMenu(
       onExpandedChange = { expanded = it },
       anchor = {
         Button(
-          text = order.label(),
           onClick = { expanded = true },
           variant = ButtonVariant.Outline,
           size = ButtonSize.Small,
           elevation = Theme.elevation.sm,
-        )
+        ) {
+          Text(stringResource(order.label()), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
       },
     ) {
       ShelfOrder.entries.forEach { choice ->

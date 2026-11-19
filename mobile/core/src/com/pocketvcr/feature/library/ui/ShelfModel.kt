@@ -1,6 +1,7 @@
 package com.pocketvcr.feature.library.ui
 
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -20,6 +21,7 @@ import com.pocketvcr.core.domain.tape.PrepareParts
 import com.pocketvcr.core.domain.tape.ShelfNotice
 import com.pocketvcr.core.domain.tape.ShelfNotices
 import com.pocketvcr.core.domain.tape.ShelfOrder
+import com.pocketvcr.core.domain.tape.ShelfView
 import com.pocketvcr.core.domain.tape.ShelveVideo
 import com.pocketvcr.core.domain.tape.Tape
 import com.pocketvcr.core.domain.tape.TapeId
@@ -107,6 +109,10 @@ internal class ShelfModel(
     }
     removals.offered.mergeState { state, offered -> state.copy(removed = offered) }
     membership.standing.mergeState { state, standing -> state.copy(standing = standing) }
+    settings.settings
+      .map { it.shelfView }
+      .distinctUntilChanged()
+      .mergeState { state, view -> state.copy(view = view) }
     // Collected here and not on the player, so the news never arrives over a tape that is playing.
     viewModelScope.launch { membership.arrivals.collect { emit(Event.Arrived(it)) } }
     // Collected here, so what ended while another screen was in front is said on the shelf, once.
@@ -173,6 +179,25 @@ internal class ShelfModel(
     viewModelScope.launch { settings.update { it.copy(shelfOrder = order) } }
   }
 
+  fun setView(view: ShelfView) {
+    putBack()
+    viewModelScope.launch { settings.update { it.copy(shelfView = view) } }
+  }
+
+  /** Takes [id] off the case of the Shelf view into the hand, from its spine at [spine], tilted by [tilt] degrees. */
+  fun pull(
+    id: TapeId,
+    spine: Rect,
+    tilt: Float = 0f,
+  ) {
+    if (tape(id) != null) updateState { it.copy(pulled = PulledSpine(id, spine, tilt)) }
+  }
+
+  /** Puts the tape in hand back on the case. */
+  fun putBack() {
+    updateState { it.copy(pulled = null) }
+  }
+
   /** The photo selection closed, so a video that was outside it may have been allowed. */
   fun recheck() = resume()
 
@@ -194,6 +219,8 @@ internal class ShelfModel(
       updateState { it.copy(asking = tape) }
       return
     }
+    // A tape played from the hand is still in it, at rest, when the shelf is back.
+    updateState { state -> state.copy(pulled = state.pulled?.takeIf { it.tape == id }?.copy(settled = true)) }
     emit(Event.Play(tape.id))
   }
 
@@ -228,6 +255,7 @@ internal class ShelfModel(
   /** Takes effect at once. The screen offers to undo it while [State.removed] has it, which is [restore]. */
   fun remove(id: TapeId) {
     closeActions()
+    putBack()
     keepMissing()
     viewModelScope.launch { removals.remove(id) }
   }
@@ -333,6 +361,10 @@ internal class ShelfModel(
     /** Loading has gone on long enough to say so. */
     val slow: Boolean = false,
     val order: ShelfOrder = ShelfOrder.RecentlyPlayed,
+    /** How the tapes are laid out. */
+    val view: ShelfView = ShelfView.Sleeves,
+    /** The tape taken off the case of the Shelf view, in hand. */
+    val pulled: PulledSpine? = null,
     /** In the shown [order]. */
     val tapes: List<Tape> = emptyList(),
     /** The videos that cannot be reached, by tape. A tape with none gone has no entry. */

@@ -20,7 +20,9 @@ import com.pocketvcr.resources.part_of_day_morning
 import com.pocketvcr.resources.part_of_day_night
 import com.pocketvcr.resources.tape_date
 import com.pocketvcr.resources.tape_duration_minutes
+import com.pocketvcr.resources.tape_duration_minutes_short
 import com.pocketvcr.resources.tape_duration_seconds
+import com.pocketvcr.resources.tape_duration_seconds_short
 import com.pocketvcr.resources.tape_moment
 import com.pocketvcr.resources.weekday_friday
 import com.pocketvcr.resources.weekday_monday
@@ -68,6 +70,15 @@ internal fun Duration.tapeLength(): String =
     stringResource(Res.string.tape_duration_seconds, inWholeSeconds.toInt())
   } else {
     stringResource(Res.string.tape_duration_minutes, inWholeMinutes.toInt())
+  }
+
+/** Whole minutes, or seconds for a tape shorter than one, as a spine has room for: 12m. */
+@Composable
+internal fun Duration.shortTapeLength(): String =
+  if (this < 1.minutes) {
+    stringResource(Res.string.tape_duration_seconds_short, inWholeSeconds.toInt())
+  } else {
+    stringResource(Res.string.tape_duration_minutes_short, inWholeMinutes.toInt())
   }
 
 internal val Month.short: StringResource

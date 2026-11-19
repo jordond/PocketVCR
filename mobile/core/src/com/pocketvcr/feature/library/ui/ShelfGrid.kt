@@ -5,21 +5,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -28,18 +20,11 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-import com.pocketvcr.core.domain.tape.ShelfOrder
 import com.pocketvcr.core.domain.tape.Tape
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.resources.Res
-import com.pocketvcr.resources.picture_members_only
-import com.pocketvcr.resources.shelf_add
 import com.pocketvcr.resources.shelf_sticker_new
 import com.pocketvcr.resources.sleeve_not_added
-import com.pocketvcr.ui.components.MemberChip
 import com.pocketvcr.ui.components.SleeveLayout
 import com.pocketvcr.ui.components.SleeveMeasures
 import com.pocketvcr.ui.components.SleeveOrigin
@@ -50,20 +35,11 @@ import com.pocketvcr.ui.components.rememberShelfGrid
 import com.pocketvcr.ui.components.rememberSleeveMeasures
 import com.pocketvcr.ui.components.tapeLength
 import com.pocketvcr.ui.components.toTapeDate
-import com.pocketvcr.ui.icons.Icons
-import com.pocketvcr.ui.kit.Button
-import com.pocketvcr.ui.kit.ButtonSize
-import com.pocketvcr.ui.kit.FootStrip
 import com.pocketvcr.ui.kit.PanelAnchor
 import com.pocketvcr.ui.kit.bleed
-import com.pocketvcr.ui.kit.bottomBarInset
-import com.pocketvcr.ui.locals.LocalWindowClass
 import com.pocketvcr.ui.theme.Theme
 import com.pocketvcr.ui.theme.color
 import dev.stateholder.dispatcher.Dispatcher
-import dev.stateholder.dispatcher.rememberRelay
-import dev.stateholder.extensions.collectAsState
-import kotlinx.coroutines.flow.first
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.stringResource
 
@@ -77,7 +53,7 @@ internal class TappedSleeve(
  * Where a sleeve is laid out. Its origin is worked out when the sleeve is tapped, so scrolling the
  * shelf costs each sleeve nothing, and it is not state and never redraws.
  */
-private class SleevePlace {
+internal class SleevePlace {
   var coordinates: LayoutCoordinates? = null
   var more: LayoutCoordinates? = null
 
@@ -91,40 +67,24 @@ private class SleevePlace {
     }
 }
 
+/** The Sleeves view: face-out sleeves, as many across as fit. */
 @Composable
 internal fun TapeGrid(
-  tapes: List<Tape>,
-  order: ShelfOrder,
-  summaries: Map<TapeId, TapeSummary>,
-  pictures: Map<TapeId, ImageBitmap>,
-  missing: Set<TapeId>,
-  sticker: TapeId?,
-  arrival: ShelfArrival?,
-  full: Boolean,
-  zone: TimeZone,
+  shelf: ShelfTapes,
   actionsAnchor: PanelAnchor,
   dispatcher: Dispatcher<ShelfAction>,
 ) {
   val gridState = rememberLazyGridState()
-  // A keyed grid holds on to the sleeve that was first; a new order starts at its own first sleeve.
-  // Run before the layout that sees the new order, so it never shows the old place for a frame.
-  val laidOutOrder = remember { ShownOrder(order) }
-  SideEffect {
-    if (laidOutOrder.order != order) {
-      laidOutOrder.order = order
-      gridState.requestScrollToItem(0)
-    }
-  }
-  val slot = remember(arrival?.tape, tapes) { tapes.indexOfFirst { it.id == arrival?.tape } }
-  LaunchedEffect(gridState, slot) {
-    if (slot < 0) return@LaunchedEffect
-    snapshotFlow { gridState.layoutInfo.totalItemsCount }.first { it > slot }
-    if (!gridState.showsWhole(slot)) gridState.scrollToItem(slot)
-  }
+  val tapes = shelf.tapes
+  ResetOnNewOrder(shelf.order) { gridState.requestScrollToItem(0) }
+  val slot = remember(shelf.arrival?.tape, tapes) { tapes.indexOfFirst { it.id == shelf.arrival?.tape } }
+  ScrollToArrival(
+    index = slot,
+    count = { gridState.layoutInfo.totalItemsCount },
+    showsWhole = gridState::showsWhole,
+    scrollTo = { gridState.scrollToItem(it) },
+  )
   val side = Theme.spacing.screenSide
-  val bottomBar = bottomBarInset()
-  val underButton = Theme.sizes.controlLarge + Theme.spacing.md + Theme.spacing.xl + bottomBar
-
   val grid = rememberShelfGrid()
   // The "New" sticker overhangs a sleeve's top, and the grid cuts what is past its own top. The grid
   // reaches up into the sort control's bottom padding, and no further, so the sticker clears it.
@@ -136,55 +96,25 @@ internal fun TapeGrid(
       state = gridState,
       modifier = Modifier.bleed(top = stickerRoom).fillMaxSize(),
       contentPadding =
-        PaddingValues(start = side, top = Theme.spacing.xs + stickerRoom, end = side, bottom = underButton),
+        PaddingValues(start = side, top = Theme.spacing.xs + stickerRoom, end = side, bottom = shelfFootRoom()),
       verticalArrangement = Arrangement.spacedBy(Theme.spacing.sleeveGap),
       horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sleeveGap),
     ) {
       items(tapes, key = { tape -> tape.id.value }) { tape ->
         ShelfSleeve(
           tape = tape,
-          summary = summaries[tape.id] ?: tape.summary(),
-          picture = pictures[tape.id],
-          available = tape.id !in missing,
-          new = sticker == tape.id,
-          arrival = arrival?.takeIf { it.tape == tape.id },
-          zone = zone,
+          summary = shelf.summaryOf(tape),
+          picture = shelf.pictures[tape.id],
+          available = tape.id !in shelf.missing,
+          new = shelf.sticker == tape.id,
+          arrival = shelf.arrivalOf(tape),
+          zone = shelf.zone,
           actionsAnchor = actionsAnchor,
           dispatcher = dispatcher,
         )
       }
     }
-    // A button across a large window is a bar, so there it is as wide as its label, in the end corner.
-    val large = LocalWindowClass.current.large
-    // A fade to a colour looks muddy over white sleeves, so the button stands on a solid foot strip.
-    FootStrip(Modifier.align(Alignment.BottomCenter)) {
-      val membersOnly = stringResource(Res.string.picture_members_only)
-      Button(
-        text = Res.string.shelf_add,
-        onClick = dispatcher.rememberRelay(ShelfAction.AddVideo),
-        modifier =
-          Modifier
-            .align(Alignment.BottomEnd)
-            .padding(horizontal = side, vertical = Theme.spacing.md)
-            .then(if (full) Modifier.semantics { stateDescription = membersOnly } else Modifier),
-        size = ButtonSize.Large,
-        fullWidth = !large,
-        leadingIcon = Icons.Add,
-        trailing = if (full) ({ MemberChip() }) else null,
-      )
-    }
   }
-}
-
-private class ShownOrder(
-  var order: ShelfOrder,
-)
-
-/** Whether the whole of item [index] is on the screen, above the content padding that the add button covers. */
-private fun LazyGridState.showsWhole(index: Int): Boolean {
-  val info = layoutInfo
-  val item = info.visibleItemsInfo.firstOrNull { it.index == index } ?: return false
-  return item.offset.y >= 0 && item.offset.y + item.size.height <= info.viewportEndOffset - info.afterContentPadding
 }
 
 /**
@@ -203,7 +133,6 @@ private fun ShelfSleeve(
   actionsAnchor: PanelAnchor,
   dispatcher: Dispatcher<ShelfAction>,
 ) {
-  val made = remember(tape.shotAt, zone) { tape.shotAt.toTapeDate(zone) }
   val concealed = arrival?.concealed == true
   val place = remember { SleevePlace() }
   val openActions = {
@@ -213,22 +142,7 @@ private fun ShelfSleeve(
     }
   }
   val measures = rememberSleeveMeasures()
-  val shown = arrival?.picture ?: picture
-  val running = summary.running.tapeLength()
-  val notAdded = summary.notAdded
-  val print =
-    SleevePrint(
-      name = tape.name ?: made.date(),
-      secondLine = summary.secondLine(tape, made),
-      duration = if (notAdded > 0) stringResource(Res.string.sleeve_not_added, notAdded) else running,
-      sleeveColor = tape.sleeve.color,
-      picture = shown,
-      style = tape.sleeveStyle,
-      stickers = tape.stickers,
-      blocks = summary.blocks,
-      secondLineDanger = summary.secondLineDanger,
-      durationDanger = notAdded > 0,
-    )
+  val print = shelfPrint(tape, summary, arrival?.picture ?: picture, zone)
   val report = { place.origin(measures, print)?.let { dispatcher(ShelfAction.Arrived(tape.id, it)) } }
   // The print can change with nothing moving, which no layout callback reports.
   if (arrival?.reports == true) SideEffect { report() }
@@ -253,11 +167,42 @@ private fun ShelfSleeve(
     moreModifier = Modifier.onPlaced { place.more = it },
     available = available,
     sticker = if (new && !concealed) stringResource(Res.string.shelf_sticker_new) else null,
-    thumbnail = shown?.let { { LabelPicture(it) } },
+    thumbnail = print.picture?.let { { LabelPicture(it) } },
+  )
+}
+
+/** What a tape's sleeve, spine or card says, as every view of the shelf prints it. */
+@Composable
+internal fun shelfPrint(
+  tape: Tape,
+  summary: TapeSummary,
+  picture: ImageBitmap?,
+  zone: TimeZone,
+): SleevePrint {
+  val made = remember(tape.shotAt, zone) { tape.shotAt.toTapeDate(zone) }
+  val notAdded = summary.notAdded
+  return SleevePrint(
+    name = tape.name ?: made.date(),
+    secondLine = summary.secondLine(tape, made),
+    duration =
+      if (notAdded >
+        0
+      ) {
+        stringResource(Res.string.sleeve_not_added, notAdded)
+      } else {
+        summary.running.tapeLength()
+      },
+    sleeveColor = tape.sleeve.color,
+    picture = picture,
+    style = tape.sleeveStyle,
+    stickers = tape.stickers,
+    blocks = summary.blocks,
+    secondLineDanger = summary.secondLineDanger,
+    durationDanger = notAdded > 0,
   )
 }
 
 @Composable
-private fun LabelPicture(picture: ImageBitmap) {
+internal fun LabelPicture(picture: ImageBitmap) {
   Image(bitmap = picture, contentDescription = null, contentScale = ContentScale.Crop)
 }

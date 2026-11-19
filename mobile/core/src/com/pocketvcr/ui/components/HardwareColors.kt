@@ -57,4 +57,10 @@ internal object HardwareColors {
   val oliveDisplayGround = Color(0xFF1A1F12)
   val socketYellow = Color(0xFFFFD400)
   val socketWhite = Color(0xFFFFFFFF)
+
+  /** The wooden case of the shelf's Shelf view: the frame and planks, their grain, the back panel and the shade under each plank. */
+  val wood = Color(0xFFC8874A)
+  val woodGrain = Color(0xFFA96A33)
+  val woodBack = Color(0xFF6E4325)
+  val woodShade = Color(0xFF4F2F19)
 }
