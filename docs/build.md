@@ -51,6 +51,11 @@ target only, which is why the desktop app exists.
 iOS builds need macOS with Xcode 16 or later. The iOS release build is `xcodebuild archive`
 against `mobile/ios/module.xcodeproj`, scheme `app`.
 
+The scheme's name is fixed by the toolchain: every iOS build runs `xcodebuild -scheme app`, and
+writes a default `xcshareddata/xcschemes/app.xcscheme` when there is none. Keep that file, the
+project's only shared scheme, and do not rename it in Xcode's Manage Schemes: a renamed copy is
+a second scheme beside the one the toolchain puts back.
+
 ## Settings to change first
 
 The toolchain's defaults are below what filmstrip needs. Put shared settings in a template so
