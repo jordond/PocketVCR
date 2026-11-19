@@ -3,6 +3,7 @@ package com.pocketvcr.ui.components.takeover
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.lerp
+import com.pocketvcr.ui.components.WellCover
 import com.pocketvcr.ui.theme.Motion
 import kotlin.math.PI
 import kotlin.math.sin
@@ -18,6 +19,13 @@ private const val DropEnd = 0.78f
 private const val SettleEnd = 0.9f
 private const val SettleDip = 0.015f
 private const val HoverScale = 0.9f / 0.802f
+
+/** A flap's cassette waits this much of its own height below its place, and a shutter's this much of its width to the left. */
+private const val FlapBelow = 0.9f
+private const val ShutterAside = 0.4f
+
+/** A door's cassette starts this much of the size it lies at, as a mark that pops does. */
+private const val DoorFrom = 0.6f
 private const val EngageEnd = 0.95f
 
 /** The lid starts to shut once the cassette lies in the well ([SettleEnd]), so it never shuts under a cassette still drawn over it. */
@@ -209,6 +217,10 @@ internal object Mechanism {
 internal class TakeoverChoreography(
   val geometry: TakeoverGeometry,
   val reducedMotion: Boolean,
+  /** What covers the deck's well, which is the way the cassette goes into it. */
+  private val cover: WellCover = WellCover.Lid,
+  /** How far up a carriage rests while its lid is open, in pixels. */
+  private val carriageRise: Float = 0f,
 ) {
   /** How much the magenta ground of step 2 covers. In step 3 it clears to the player's own ground. */
   fun magentaAlpha(
@@ -272,9 +284,57 @@ internal class TakeoverChoreography(
   }
 
   /**
+   * Where the overlay's cassette lies when the deck takes it over, with the lid still open: its
+   * place in the well, or on a carriage that far above it, which the deck brings down as the lid shuts.
+   */
+  private fun landedPose(): CassettePose {
+    val seated = geometry.seatedPose()
+    return if (cover == WellCover.Carriage) seated.copy(center = seated.center - Offset(0f, carriageRise)) else seated
+  }
+
+  /**
+   * The last of the way in, which is the cover's: where the cassette waits at the end of its
+   * glide, and how far it has got from there to where it lies. The travel may pass 1 and come back.
+   */
+  private fun wayIn(
+    q: Float,
+    landed: CassettePose,
+  ): WayIn {
+    val time = segment(q, GlideEnd, DropEnd)
+    val over = landed.copy(scale = landed.scale * HoverScale)
+    return when (cover) {
+      // Dropped in from over the well.
+      WellCover.Lid, WellCover.Carriage -> {
+        WayIn(over, easeIn(time), dips = true)
+      }
+      // Swallowed from below.
+      WellCover.Flap -> {
+        WayIn(
+          over.copy(center = over.center + Offset(0f, geometry.place.height * FlapBelow)),
+          easeBoth(time),
+          dips = true,
+        )
+      }
+      // Popped in from small, in the middle of its place.
+      WellCover.Door -> {
+        WayIn(landed.copy(scale = landed.scale * DoorFrom), DoorPop.at(time), dips = false)
+      }
+      // Slid in from the left.
+      WellCover.Shutter -> {
+        WayIn(
+          over.copy(center = over.center - Offset(geometry.place.width * ShutterAside, 0f)),
+          ShutterSlide.at(time),
+          dips = false,
+        )
+      }
+    }
+  }
+
+  /**
    * A cassette from the shelf first slides out of its sleeve, on end, as its shadow opens. Then the
-   * cassette glides to hover over the well, a little larger than it will lie and turning flat on
-   * the way, drops into it as its shadow closes, and dips once as it settles on the spindles.
+   * cassette glides to where its deck takes it from, turning flat on the way, and goes in the
+   * deck's own way ([wayIn]) as its shadow closes. A cassette that is dropped or swallowed dips
+   * once as it settles on the spindles.
    */
   private fun seatingCassette(q: Float): CassetteFrame {
     if (reducedMotion) {
@@ -282,23 +342,36 @@ internal class TakeoverChoreography(
       return CassetteFrame(geometry.restPose(), alpha, lift = 1f, seated = false)
     }
     val start = geometry.shelfPose()
-    val seated = geometry.seatedPose()
+    val landed = landedPose()
+    val way = wayIn(q, landed)
     val pull = Motion.EaseOut.transform(segment(q, 0f, GlideStart))
     val glide = Motion.EaseOut.transform(segment(q, GlideStart, GlideEnd))
-    val drop = easeIn(segment(q, GlideEnd, DropEnd))
-    val settle = sin(PI.toFloat() * segment(q, DropEnd, SettleEnd))
-    val hover = mix(start.scale, seated.scale * HoverScale, glide)
+    val settle = if (way.dips) sin(PI.toFloat() * segment(q, DropEnd, SettleEnd)) else 0f
+    val waiting = lerp(start.center + geometry.pullOut * pull, way.from.center, glide)
     return CassetteFrame(
       pose =
         CassettePose(
-          center = lerp(start.center + geometry.pullOut * pull, seated.center, glide),
-          scale = mix(hover, seated.scale, drop) - seated.scale * SettleDip * settle,
+          center = lerp(waiting, landed.center, way.travel),
+          scale =
+            mix(mix(start.scale, way.from.scale, glide), landed.scale, way.travel) - landed.scale * SettleDip * settle,
           rotation = mix(start.rotation, 0f, glide),
         ),
       alpha = 1f,
-      lift = (if (geometry.sleeve != null) pull else 1f) * (1f - drop),
+      lift = (if (geometry.sleeve != null) pull else 1f) * (1f - way.travel.coerceIn(0f, 1f)),
       seated = q >= SettleEnd,
     )
+  }
+
+  private class WayIn(
+    val from: CassettePose,
+    val travel: Float,
+    val dips: Boolean,
+  )
+
+  private companion object {
+    val WayInMillis = TakeoverStage.Seating.length.inWholeMilliseconds * (DropEnd - GlideEnd)
+    val DoorPop = SpringCurve(Motion.Pop, WayInMillis)
+    val ShutterSlide = SpringCurve(Motion.Clunk, WayInMillis)
   }
 }
 

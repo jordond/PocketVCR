@@ -8,6 +8,7 @@ import com.pocketvcr.ui.components.SleeveLayout
 import com.pocketvcr.ui.components.SleeveMeasures
 import com.pocketvcr.ui.components.SleeveOrigin
 import com.pocketvcr.ui.components.SleevePrint
+import com.pocketvcr.ui.components.WellCover
 import com.pocketvcr.ui.components.deckHeightFor
 import com.pocketvcr.ui.theme.Motion
 import com.pocketvcr.ui.theme.SleeveColor
@@ -35,15 +36,21 @@ private val Origin =
 /** The share of Seating that pulls the tape out of its sleeve: 240 of its 2400 ms. */
 private const val PullEnd = 0.1f
 private const val GlideEnd = 0.6f
+private const val DropEnd = 0.78f
+private const val SettleEnd = 0.9f
+private const val CarriageRise = 16f
 
 private fun choreography(
   reduced: Boolean = false,
   origin: SleeveOrigin? = null,
   deckBounds: Rect? = DeckBounds,
   placeInDeck: Rect? = PlaceInDeck,
+  cover: WellCover = WellCover.Lid,
 ) = TakeoverChoreography(
   TakeoverGeometry.of(Container, Offset.Zero, deckBounds, origin, Metrics, placeInDeck),
   reduced,
+  cover,
+  CarriageRise,
 )
 
 private val Samples = (0..20).map { it / 20f }
@@ -215,6 +222,102 @@ class TakeoverChoreographyTest {
     val lifts = Samples.map { c.cassette(TakeoverStage.Seating, it).lift }
     assertTrue(lifts.zipWithNext().all { (before, after) -> after <= before })
     assertEquals(0f, c.cassette(TakeoverStage.Seating, 0.78f).lift, Tolerance)
+  }
+
+  @Test
+  fun seating_everyCover_endsWithTheCassetteInItsPlaceAndThreadsFromThere() {
+    WellCover.entries.forEach { cover ->
+      val c = choreography(cover = cover)
+      val end = c.cassette(TakeoverStage.Seating, 1f)
+      val seated = c.geometry.seatedPose()
+      val lifted = if (cover == WellCover.Carriage) Offset(0f, CarriageRise) else Offset.Zero
+
+      assertPoseEquals(seated.copy(center = seated.center - lifted), end.pose)
+      assertTrue(end.seated, "$cover")
+      assertEquals(0f, end.lift, Tolerance, "$cover")
+      assertPoseEquals(seated, c.cassette(TakeoverStage.Threading, 0f).pose)
+    }
+  }
+
+  @Test
+  fun seating_everyCover_hasLandedBeforeTheDeckTakesTheCassette() {
+    WellCover.entries.forEach { cover ->
+      val c = choreography(cover = cover)
+      val landed = c.cassette(TakeoverStage.Seating, 1f).pose
+
+      assertPoseEquals(landed, c.cassette(TakeoverStage.Seating, SettleEnd).pose)
+      assertEquals(0f, c.cassette(TakeoverStage.Seating, DropEnd).lift, Tolerance, "$cover")
+    }
+  }
+
+  @Test
+  fun seating_ontoACarriage_landsWhereItRestsPoppedUp() {
+    val c = choreography(cover = WellCover.Carriage)
+    val seated = c.geometry.seatedPose()
+
+    val hovering = c.cassette(TakeoverStage.Seating, GlideEnd).pose
+    assertEquals(seated.center.y - CarriageRise, hovering.center.y, Tolerance)
+    assertEquals(seated.center.x, hovering.center.x, Tolerance)
+    assertTrue(hovering.scale > seated.scale)
+  }
+
+  @Test
+  fun seating_underAFlap_comesUpFromBelowItsPlace() {
+    val c = choreography(cover = WellCover.Flap)
+    val seated = c.geometry.seatedPose()
+
+    val waiting = c.cassette(TakeoverStage.Seating, GlideEnd).pose
+    assertEquals(seated.center.x, waiting.center.x, Tolerance)
+    assertTrue(waiting.center.y > seated.center.y + c.geometry.place.height / 2)
+
+    val heights =
+      Samples.filter { it >= GlideEnd }.map {
+        c
+          .cassette(TakeoverStage.Seating, it)
+          .pose.center.y
+      }
+    assertTrue(heights.zipWithNext().all { (before, after) -> after <= before + Tolerance })
+  }
+
+  @Test
+  fun seating_throughADoor_popsUpFromSmallWhereItLies() {
+    val c = choreography(cover = WellCover.Door)
+    val seated = c.geometry.seatedPose()
+
+    val waiting = c.cassette(TakeoverStage.Seating, GlideEnd).pose
+    assertPoseEquals(CassettePose(seated.center, waiting.scale), waiting)
+    assertTrue(waiting.scale < seated.scale)
+
+    val largest =
+      (0..100).maxOf {
+        c.cassette(TakeoverStage.Seating, GlideEnd + (DropEnd - GlideEnd) * it / 100f).pose.scale
+      }
+    assertTrue(largest > seated.scale, "the pop passes its size and comes back")
+  }
+
+  @Test
+  fun seating_underAShutter_slidesInFromTheLeft() {
+    val c = choreography(cover = WellCover.Shutter)
+    val seated = c.geometry.seatedPose()
+
+    val waiting = c.cassette(TakeoverStage.Seating, GlideEnd).pose
+    assertEquals(seated.center.y, waiting.center.y, Tolerance)
+    assertTrue(waiting.center.x < seated.center.x - c.geometry.place.width / 4)
+    assertTrue(
+      c
+        .cassette(TakeoverStage.Seating, 0.66f)
+        .pose.center.x > waiting.center.x,
+    )
+  }
+
+  @Test
+  fun unseating_everyCover_isSeatingBackwards() {
+    WellCover.entries.forEach { cover ->
+      val c = choreography(cover = cover)
+      Samples.forEach { at ->
+        assertPoseEquals(c.cassette(TakeoverStage.Seating, at).pose, c.cassette(TakeoverStage.Unseating, 1f - at).pose)
+      }
+    }
   }
 
   @Test

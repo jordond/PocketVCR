@@ -37,6 +37,7 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -81,6 +82,8 @@ import com.pocketvcr.ui.components.Deck
 import com.pocketvcr.ui.components.DeckKeys
 import com.pocketvcr.ui.components.DeckList
 import com.pocketvcr.ui.components.DeckTape
+import com.pocketvcr.ui.components.LocalHardwareSet
+import com.pocketvcr.ui.components.LocalStacked
 import com.pocketvcr.ui.components.Remote
 import com.pocketvcr.ui.components.RemoteControls
 import com.pocketvcr.ui.components.TransportBar
@@ -203,11 +206,14 @@ private fun PlayerDeck(
   dispatcher: Dispatcher<PlayerAction>,
   modifier: Modifier = Modifier,
 ) {
+  // Joined to the television over it, the deck is as wide as it and throws the same shadow.
+  val joined = LocalHardwareSet.current.joined && LocalStacked.current
+  val elevation = if (joined) Theme.elevation.lg else Theme.elevation.md
   Deck(
     readout = panel.deckReadout,
     modifier =
       modifier
-        .padding(end = Theme.elevation.md)
+        .padding(end = elevation)
         .onGloballyPositioned { panel.onDeckBounds(it.boundsInRoot()) },
     tape =
       DeckTape(
@@ -218,7 +224,7 @@ private fun PlayerDeck(
         reels = panel.mechanism.reels,
       ).takeIf { panel.transport != Transport.Empty },
     lid = panel.mechanism.lid,
-    elevation = Theme.elevation.md,
+    elevation = elevation,
     status = panel.deckStatus,
     keys = rememberDeckKeys(panel, dispatcher),
     list = rememberDeckList(panel.listTab, dispatcher),
@@ -239,8 +245,10 @@ internal fun PortraitPlayer(
   dispatcher: Dispatcher<PlayerAction>,
 ) {
   val transition = updateTransition(remote.open, label = "Remote")
+  val joined = LocalHardwareSet.current.joined
   Ground(Ground.Night, modifier = Modifier.fillMaxSize()) {
     PortraitStack(
+      joined = joined,
       // Out from the first frame it starts to come up to the last frame it goes down in.
       remoteOut = transition.currentState || transition.targetState,
       header = {
@@ -254,12 +262,14 @@ internal fun PortraitPlayer(
         )
       },
       television = {
-        parts.television(
-          Modifier
-            .widthIn(max = Theme.sizes.playerTelevisionMax)
-            .fillMaxWidth()
-            .padding(end = Theme.elevation.lg),
-        )
+        CompositionLocalProvider(LocalStacked provides true) {
+          parts.television(
+            Modifier
+              .widthIn(max = Theme.sizes.playerTelevisionMax)
+              .fillMaxWidth()
+              .padding(end = Theme.elevation.lg),
+          )
+        }
       },
       deck = {
         DeckAndRemote(
@@ -269,6 +279,7 @@ internal fun PortraitPlayer(
           deck = parts.deck,
           fit = RemoteFit.Grows,
           modifier = Modifier.widthIn(max = Theme.sizes.playerTelevisionMax),
+          stacked = true,
           transition = transition,
         ) { modifier ->
           ControlRow(panel, ControlRowShape.Filled, controls, dispatcher, modifier)
@@ -579,6 +590,8 @@ private fun DeckAndRemote(
   fit: RemoteFit,
   modifier: Modifier = Modifier,
   gap: Dp = Theme.spacing.sm,
+  /** The television stands straight on this deck ([LocalStacked]). */
+  stacked: Boolean = false,
   // One transition, so the deck gives way in step with the remote.
   transition: Transition<Boolean> = updateTransition(remote.open, label = "Remote"),
   controls: (@Composable (Modifier) -> Unit)? = null,
@@ -624,7 +637,7 @@ private fun DeckAndRemote(
           .then(if (remote.open) Modifier.clearAndSetSemantics {}.swallowPointerInput() else Modifier),
       verticalArrangement = Arrangement.spacedBy(gap),
     ) {
-      deck(Modifier.fillMaxWidth())
+      CompositionLocalProvider(LocalStacked provides stacked) { deck(Modifier.fillMaxWidth()) }
       controls?.invoke(Modifier.graphicsLayer { alpha = arrival.chromeAlpha() })
     }
     val ownWidth = Modifier.width(Theme.sizes.remoteWidth)

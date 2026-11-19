@@ -42,15 +42,24 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.unit.Dp
 import com.pocketvcr.core.domain.look.TapeSpeed
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.hardware_brand
 import com.pocketvcr.resources.picture_tape_speed
 import com.pocketvcr.resources.picture_tracking
 import com.pocketvcr.resources.picture_wear
+import com.pocketvcr.resources.remote_date_description
+import com.pocketvcr.resources.remote_date_key
+import com.pocketvcr.resources.remote_date_label
 import com.pocketvcr.resources.remote_description
+import com.pocketvcr.resources.remote_lcd_date
 import com.pocketvcr.resources.remote_lcd_index
 import com.pocketvcr.resources.remote_lcd_index_none
+import com.pocketvcr.resources.remote_lcd_off
+import com.pocketvcr.resources.remote_lcd_on
 import com.pocketvcr.resources.remote_lcd_speed
 import com.pocketvcr.resources.remote_lcd_tracking
 import com.pocketvcr.resources.remote_lcd_wear
@@ -74,6 +83,8 @@ private const val LedFlashMillis = 240
 private const val LedHold = 0.65f
 private const val RepeatMillis = 120L
 private const val Percent = 100
+private const val TallMeter = 1.5f
+private const val SpeedKeysShare = 3f
 
 /**
  * The positions the remote's keys step tracking and wear through. One press moves one
@@ -147,6 +158,9 @@ data class RemoteControls(
   /** Whether the tape has another video to wind to. A tape of one has its index keys dead. */
   val indexLive: Boolean,
   val enabled: Boolean = true,
+  /** Whether a camera stamps the date on its picture, for a remote with a key for it. */
+  val dateStamp: Boolean = true,
+  val onDateStamp: (Boolean) -> Unit = {},
 )
 
 private enum class RemoteControl {
@@ -154,6 +168,7 @@ private enum class RemoteControl {
   Wear,
   Speed,
   Index,
+  Stamp,
 }
 
 /**
@@ -167,7 +182,7 @@ fun Remote(
   modifier: Modifier = Modifier,
 ) {
   val skin = LocalHardwareSet.current.remote
-  val shape = Theme.shapes.lg
+  val shape = skin.shape ?: Theme.shapes.lg
   val description = stringResource(Res.string.remote_description)
   var touched by remember { mutableStateOf(RemoteControl.Tracking) }
   val flash = remember { Animatable(1f) }
@@ -223,21 +238,36 @@ fun Remote(
       ) {
         TrackingMeter(RemoteSteps.trackingPosition(controls.tracking))
       }
-      StepRow(
-        label = Res.string.picture_wear,
-        less = Res.string.remote_wear_less,
-        more = Res.string.remote_wear_more,
-        enabled = controls.enabled,
-        onStep = { up ->
+      if (skin.wearFader) {
+        WearFader(controls.wear, controls.enabled) { wear ->
           press(RemoteControl.Wear)
-          controls.onWear(RemoteSteps.stepWear(controls.wear, up))
-        },
-      ) {
-        WearMeter(RemoteSteps.wearPosition(controls.wear))
+          controls.onWear(wear)
+        }
+      } else {
+        StepRow(
+          label = Res.string.picture_wear,
+          less = Res.string.remote_wear_less,
+          more = Res.string.remote_wear_more,
+          enabled = controls.enabled,
+          onStep = { up ->
+            press(RemoteControl.Wear)
+            controls.onWear(RemoteSteps.stepWear(controls.wear, up))
+          },
+        ) {
+          WearMeter(RemoteSteps.wearPosition(controls.wear))
+        }
       }
-      SpeedKeys(controls) { speed ->
-        press(RemoteControl.Speed)
-        controls.onTapeSpeed(speed)
+      Row(horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
+        SpeedKeys(controls, Modifier.weight(SpeedKeysShare)) { speed ->
+          press(RemoteControl.Speed)
+          controls.onTapeSpeed(speed)
+        }
+        if (skin.stampKey) {
+          StampKey(controls, Modifier.weight(1f)) {
+            press(RemoteControl.Stamp)
+            controls.onDateStamp(!controls.dateStamp)
+          }
+        }
       }
       RemoteFoot(
         controls = controls,
@@ -299,6 +329,7 @@ private fun Lcd(
       RemoteControl.Wear -> Res.string.remote_lcd_wear
       RemoteControl.Speed -> Res.string.remote_lcd_speed
       RemoteControl.Index -> Res.string.remote_lcd_index
+      RemoteControl.Stamp -> Res.string.remote_lcd_date
     }
   val value =
     when (touched) {
@@ -314,6 +345,9 @@ private fun Lcd(
       }
       RemoteControl.Index -> {
         controls.indexReading?.toString() ?: stringResource(Res.string.remote_lcd_index_none)
+      }
+      RemoteControl.Stamp -> {
+        stringResource(if (controls.dateStamp) Res.string.remote_lcd_on else Res.string.remote_lcd_off)
       }
     }
   Row(
@@ -395,7 +429,7 @@ private fun StepKey(
 @Composable
 private fun TrackingMeter(position: Int) {
   Row(
-    modifier = Modifier.fillMaxWidth().height(Theme.sizes.remoteMeterMark),
+    modifier = Modifier.fillMaxWidth().height(meterHeight()),
     horizontalArrangement = Arrangement.SpaceBetween,
     verticalAlignment = Alignment.CenterVertically,
   ) {
@@ -410,7 +444,7 @@ private fun TrackingMeter(position: Int) {
 @Composable
 private fun WearMeter(position: Int) {
   Row(
-    modifier = Modifier.fillMaxWidth().height(Theme.sizes.remoteMeterMark),
+    modifier = Modifier.fillMaxWidth().height(meterHeight()),
     horizontalArrangement = Arrangement.SpaceBetween,
     verticalAlignment = Alignment.CenterVertically,
   ) {
@@ -420,29 +454,47 @@ private fun WearMeter(position: Int) {
   }
 }
 
+/** A meter's height: its tallest segment's. A remote with bar meters has taller segments. */
+@Composable
+private fun meterHeight(): Dp {
+  val mark = Theme.sizes.remoteMeterMark
+  return if (LocalHardwareSet.current.remote.tallMeter) mark * TallMeter else mark
+}
+
 @Composable
 private fun Segment(
   lit: Boolean,
   tall: Boolean,
 ) {
   val skin = LocalHardwareSet.current.remote
+  val height =
+    when {
+      skin.tallMeter && tall -> Theme.sizes.remoteMeterMark * TallMeter
+      skin.tallMeter -> Theme.sizes.remoteMeterMark
+      tall -> Theme.sizes.remoteMeterMark
+      else -> Theme.spacing.xs
+    }
   Spacer(
     Modifier
-      .size(
-        width = Theme.sizes.remoteMeterSegment,
-        height = if (tall) Theme.sizes.remoteMeterMark else Theme.spacing.xs,
-      ).background(if (lit) skin.meterOn else skin.meterOff, Theme.shapes.pill),
+      .size(width = Theme.sizes.remoteMeterSegment, height = height)
+      .background(
+        color = if (lit) skin.meterOn else skin.meterOff,
+        shape = if (skin.tallMeter) Theme.shapes.xs else Theme.shapes.pill,
+      ).then(
+        if (skin.tallMeter) Modifier.border(Theme.borders.thin / 2, skin.outline, Theme.shapes.xs) else Modifier,
+      ),
   )
 }
 
 @Composable
 private fun SpeedKeys(
   controls: RemoteControls,
+  modifier: Modifier = Modifier,
   onPick: (TapeSpeed) -> Unit,
 ) {
   val description = stringResource(Res.string.picture_tape_speed)
   val skin = LocalHardwareSet.current.remote
-  Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs)) {
+  Column(modifier, verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs)) {
     Text(Res.string.picture_tape_speed, color = skin.label, style = Theme.typography.caption, maxLines = 1)
     Row(
       modifier =
@@ -472,5 +524,37 @@ private fun SpeedKeys(
         )
       }
     }
+  }
+}
+
+/**
+ * A camera's date stamp key: it latches, lit while the date is stamped on the picture. A
+ * screen reader has it as a switch.
+ */
+@Composable
+private fun StampKey(
+  controls: RemoteControls,
+  modifier: Modifier = Modifier,
+  onToggle: () -> Unit,
+) {
+  val skin = LocalHardwareSet.current.remote
+  val description = stringResource(Res.string.remote_date_description)
+  val on = controls.dateStamp
+  Column(modifier, verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs)) {
+    Text(Res.string.remote_date_label, color = skin.label, style = Theme.typography.caption, maxLines = 1)
+    HardwareKey(
+      text = stringResource(Res.string.remote_date_key),
+      onClick = onToggle,
+      modifier =
+        Modifier.fillMaxWidth().height(Theme.sizes.touchTarget + Theme.elevation.sm).semantics {
+          contentDescription = description
+          toggleableState = ToggleableState(on)
+        },
+      light = if (on) KeyLight.On else KeyLight.Off,
+      latched = on,
+      enabled = controls.enabled,
+      skin = skin.speedKeys,
+      role = Role.Switch,
+    )
   }
 }

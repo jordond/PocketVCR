@@ -30,7 +30,10 @@ fun HardwarePreview(
   description: String,
   modifier: Modifier = Modifier,
 ) {
-  CompositionLocalProvider(LocalHardwareSet provides style.hardware) {
+  // A joined set is shown as the one box it is in the player.
+  val joined = style.hardware.joined
+  val gap = if (joined) -televisionJoinOverlap() else Theme.spacing.xs
+  CompositionLocalProvider(LocalHardwareSet provides style.hardware, LocalStacked provides joined) {
     Column(
       modifier =
         modifier
@@ -38,12 +41,18 @@ fun HardwarePreview(
           .padding(end = Theme.elevation.lg)
           .semantics { contentDescription = description },
       horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
+      verticalArrangement = Arrangement.spacedBy(gap),
     ) {
       Television(Modifier.fillMaxWidth().clearAndSetSemantics {}) {
         BlueScreen(Modifier.matchParentSize())
       }
-      Deck(readout = IdleReadout, modifier = Modifier.fillMaxWidth().clearAndSetSemantics {}, lid = { 1f })
+      Deck(
+        readout = IdleReadout,
+        modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
+        lid = { 1f },
+        // One box throws one shadow.
+        elevation = if (joined) Theme.elevation.lg else Theme.elevation.none,
+      )
     }
   }
 }

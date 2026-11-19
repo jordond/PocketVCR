@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -70,15 +71,18 @@ import com.pocketvcr.resources.player_error_no_space
 import com.pocketvcr.resources.player_error_retry
 import com.pocketvcr.resources.player_error_title
 import com.pocketvcr.resources.player_untitled
+import com.pocketvcr.ui.components.LocalStacked
 import com.pocketvcr.ui.components.SleeveOrigin
 import com.pocketvcr.ui.components.contents.ContentsEntry
 import com.pocketvcr.ui.components.contents.ContentsSheet
 import com.pocketvcr.ui.components.date
 import com.pocketvcr.ui.components.osd
+import com.pocketvcr.ui.components.stamp
 import com.pocketvcr.ui.components.takeover.Mechanism
 import com.pocketvcr.ui.components.takeover.TakeoverStage
 import com.pocketvcr.ui.components.takeover.TakeoverTape
 import com.pocketvcr.ui.components.takeover.TapeTakeover
+import com.pocketvcr.ui.components.timecodeFrame
 import com.pocketvcr.ui.components.toCounter
 import com.pocketvcr.ui.components.toTapeDate
 import com.pocketvcr.ui.kit.Button
@@ -198,6 +202,7 @@ internal fun PlayerScreen(
         is PlayerAction.Remote -> model.remote(action.open)
         is PlayerAction.SetWear -> model.setWear(action.wear)
         is PlayerAction.SetTapeSpeed -> model.setTapeSpeed(action.speed)
+        is PlayerAction.SetDateStamp -> model.setDateStamp(action.on)
         is PlayerAction.SetTracking -> model.setTracking(action.tracking)
         is PlayerAction.SetShape -> model.setShape(action.shape)
         is PlayerAction.SetFormat -> model.setFormat(action.format)
@@ -220,6 +225,8 @@ internal fun PlayerScreen(
   val transport = state.transport
   val loaded = transport.loaded
   val readout = if (loaded) state.counter.toCounter() else stringResource(Res.string.deck_readout_empty)
+  val runtime = state.duration
+  val frame = remember(played, runtime) { { timecodeFrame(played.value, runtime) } }
 
   PlayerScreen(
     tube =
@@ -246,6 +253,12 @@ internal fun PlayerScreen(
         indexing = state.indexTarget,
         tracking = state.look.tracking,
         trackingShown = state.trackingShown,
+        stamp =
+          state.madeAt
+            ?.takeIf { state.dateStamp }
+            ?.toTapeDate(zone)
+            ?.stamp(),
+        frame = frame,
       ),
     panel =
       Panel(
@@ -276,6 +289,7 @@ internal fun PlayerScreen(
     formats = state.formats,
     remote = state.remote,
     remoteIndex = state.remoteIndex,
+    dateStamp = state.dateStamp,
     arrival = arrival,
     takeover =
       takeover?.let {
@@ -371,6 +385,7 @@ internal fun PlayerScreen(
   formats: List<PackChoice<TapeFormat>>,
   remote: Boolean,
   remoteIndex: RemoteIndex,
+  dateStamp: Boolean = true,
   arrival: Arrival,
   takeover: PlayerTakeover?,
   wait: PlayerWait?,
@@ -392,6 +407,7 @@ internal fun PlayerScreen(
         enabled = tube.loaded,
         index = remoteIndex,
         dispatcher = dispatcher,
+        dateStamp = dateStamp,
       ),
       remote,
     )
@@ -530,18 +546,21 @@ private fun PlayerLayouts(
       }
     }
     if (takeover != null) {
-      TapeTakeover(
-        stage = takeover.stage,
-        progress = takeover.progress,
-        tape = TakeoverTape(panel.name, panel.sleeve.color),
-        origin = takeover.origin,
-        deckBounds = takeover.deckBounds,
-        reducedMotion = takeover.reducedMotion,
-        onSkip = dispatcher.rememberRelay(PlayerAction.SkipTakeover),
-        wound = takeover.wound,
-        deckStatus = panel.deckStatus,
-        deckKeys = rememberDeckKeys(panel, dispatcher),
-      )
+      // The takeover's deck is a copy of the player's, so it is joined where the player's is.
+      CompositionLocalProvider(LocalStacked provides (layout == PlayerLayout.Portrait)) {
+        TapeTakeover(
+          stage = takeover.stage,
+          progress = takeover.progress,
+          tape = TakeoverTape(panel.name, panel.sleeve.color),
+          origin = takeover.origin,
+          deckBounds = takeover.deckBounds,
+          reducedMotion = takeover.reducedMotion,
+          onSkip = dispatcher.rememberRelay(PlayerAction.SkipTakeover),
+          wound = takeover.wound,
+          deckStatus = panel.deckStatus,
+          deckKeys = rememberDeckKeys(panel, dispatcher),
+        )
+      }
     }
     if (wait != null) WaitPanel(wait, dispatcher, Modifier.align(Alignment.BottomCenter))
   }

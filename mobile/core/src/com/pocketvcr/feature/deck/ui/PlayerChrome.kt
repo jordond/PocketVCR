@@ -37,6 +37,12 @@ internal class PlayerChrome(
     flashOsd()
   }
 
+  /** The date stamp key: the date is written on the picture or not, and the display comes up to show which. */
+  fun setDateStamp(on: Boolean) {
+    appScope.launch { settings.update { it.copy(dateStamp = on) } }
+    flashOsd()
+  }
+
   /** A tap on the television brings the on-screen display up for its usual time. */
   fun flashOsd() {
     showOsd(deck.state.value.transport)

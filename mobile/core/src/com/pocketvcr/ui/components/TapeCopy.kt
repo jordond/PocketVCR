@@ -35,6 +35,7 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.Month
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.floor
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
@@ -43,6 +44,10 @@ private const val CounterFieldWidth = 2
 /** "Aug 14, 2024" */
 @Composable
 internal fun TapeDate.date(): String = stringResource(Res.string.tape_date, stringResource(month.short), day, year)
+
+/** "AUG 14 1994", as a camcorder stamps the date on its picture. */
+@Composable
+internal fun TapeDate.stamp(): String = "${stringResource(month.short).uppercase()} $day $year"
 
 /** "Wednesday evening" */
 @Composable
@@ -56,6 +61,36 @@ internal fun Duration.toCounter(): String =
     val ss = seconds.toString().padStart(CounterFieldWidth, '0')
     "$hours:$mm:$ss"
   }
+
+private const val FramesPerSecond = 30
+private const val MillisecondsInSecond = 1000.0
+private const val TimecodeFields = 3
+private const val TimecodeFieldWidth = 2
+private const val EmptyFigure = '-'
+
+/** The frame within its second that a tape [played] this far through its [runtime] is on, at 30 frames a second. */
+internal fun timecodeFrame(
+  played: Float,
+  runtime: Duration,
+): Int {
+  val seconds = runtime.inWholeMilliseconds / MillisecondsInSecond * played.coerceIn(0f, 1f)
+  return ((seconds - floor(seconds)) * FramesPerSecond).toInt().coerceIn(0, FramesPerSecond - 1)
+}
+
+/**
+ * A counter as an edit deck writes it, with two figures of hours and the [frame] after the
+ * seconds: 0:01:24 on frame 12 is 00:01:24:12. An empty counter's dashes gain the same places, and
+ * anything that is not a counter is left as it is.
+ */
+internal fun String.toTimecode(frame: Int): String {
+  val fields = split(':')
+  val counts = fields.all { field -> field.isNotEmpty() && field.all(Char::isDigit) }
+  val empty = fields.all { field -> field.isNotEmpty() && field.all { it == EmptyFigure } }
+  if (fields.size != TimecodeFields || !(counts || empty)) return this
+  val fill = if (counts) '0' else EmptyFigure
+  val frames = if (counts) frame.toString() else EmptyFigure.toString()
+  return (fields + frames).joinToString(":") { it.padStart(TimecodeFieldWidth, fill) }
+}
 
 private const val ClockSecondsWidth = 2
 

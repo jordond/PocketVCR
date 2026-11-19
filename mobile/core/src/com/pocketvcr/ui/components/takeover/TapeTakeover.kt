@@ -41,11 +41,13 @@ import com.pocketvcr.ui.components.CassetteReels
 import com.pocketvcr.ui.components.Deck
 import com.pocketvcr.ui.components.DeckKeys
 import com.pocketvcr.ui.components.DeckTape
+import com.pocketvcr.ui.components.LocalHardwareSet
 import com.pocketvcr.ui.components.OriginKind
 import com.pocketvcr.ui.components.PrintedSleeve
 import com.pocketvcr.ui.components.SleeveLayout
 import com.pocketvcr.ui.components.SleeveOrigin
 import com.pocketvcr.ui.components.SleevePrint
+import com.pocketvcr.ui.components.deckCarriageRise
 import com.pocketvcr.ui.components.deckFixedHeight
 import com.pocketvcr.ui.components.deckWellInset
 import com.pocketvcr.ui.components.rememberSleeveMeasures
@@ -106,8 +108,10 @@ internal fun TapeTakeover(
   val frame = remember { mutableStateOf(OverlayFrame(Size.Zero, Offset.Zero)) }
   val metrics = rememberDeckMetrics(keyed = deckKeys != null)
   var placeInDeck by remember { mutableStateOf<Rect?>(null) }
+  val cover = LocalHardwareSet.current.deck.cover
+  val carriageRise = with(LocalDensity.current) { deckCarriageRise().toPx() }
   val choreography by
-    remember(deckBounds, origin, reducedMotion, metrics) {
+    remember(deckBounds, origin, reducedMotion, metrics, cover, carriageRise) {
       derivedStateOf {
         TakeoverChoreography(
           TakeoverGeometry.of(
@@ -119,6 +123,8 @@ internal fun TapeTakeover(
             placeInDeck = placeInDeck,
           ),
           reducedMotion,
+          cover,
+          carriageRise,
         )
       }
     }

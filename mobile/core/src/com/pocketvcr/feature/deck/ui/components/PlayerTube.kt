@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -49,6 +51,8 @@ import com.pocketvcr.resources.osd_no_signal
 import com.pocketvcr.resources.osd_tracking
 import com.pocketvcr.resources.player_display
 import com.pocketvcr.ui.components.BlueScreen
+import com.pocketvcr.ui.components.CounterStyle
+import com.pocketvcr.ui.components.LocalHardwareSet
 import com.pocketvcr.ui.components.NoiseBarOverlay
 import com.pocketvcr.ui.components.NoiseBars
 import com.pocketvcr.ui.components.OsdOverlay
@@ -56,6 +60,7 @@ import com.pocketvcr.ui.components.RemoteControls
 import com.pocketvcr.ui.components.Television
 import com.pocketvcr.ui.components.TubeLoadingBar
 import com.pocketvcr.ui.components.osd
+import com.pocketvcr.ui.components.toTimecode
 import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.kit.Button
 import com.pocketvcr.ui.kit.ButtonSize
@@ -131,6 +136,10 @@ internal data class Osd(
   val tracking: Float,
   /** Tracking is being changed, so the display shows where it is. */
   val trackingShown: Boolean,
+  /** The date the tape was made, as a camera stamps it on its picture, or null where it is not known. */
+  val stamp: String? = null,
+  /** The frame the tape is on within its second, for a deck that counts in frames. Read while composing the counter alone. */
+  val frame: () -> Int = { 0 },
 )
 
 /**
@@ -176,8 +185,9 @@ internal fun rememberRemoteControls(
   enabled: Boolean,
   index: RemoteIndex,
   dispatcher: Dispatcher<PlayerAction>,
+  dateStamp: Boolean = true,
 ): RemoteControls =
-  remember(look.tracking, look.wear, look.tapeSpeed, enabled, index, dispatcher) {
+  remember(look.tracking, look.wear, look.tapeSpeed, enabled, index, dispatcher, dateStamp) {
     RemoteControls(
       tracking = look.tracking,
       wear = look.wear,
@@ -191,6 +201,8 @@ internal fun rememberRemoteControls(
       indexNumber = index.number,
       indexLive = index.live,
       enabled = enabled,
+      dateStamp = dateStamp,
+      onDateStamp = { dispatcher(PlayerAction.SetDateStamp(it)) },
     )
   }
 
@@ -304,19 +316,30 @@ internal fun BoxScope.TubeOsd(
       val rate = osd.searchRate?.takeIf { tube.transport.searching }?.let(::searchRateLabel)
       val index = indexWord(tube.transport, osd.indexing)
       val word = index ?: rate
+      val set = LocalHardwareSet.current
       OsdOverlay(
         modifier = Modifier.matchParentSize(),
         topLeft = if (word != null) stringResource(word.first, word.second) else stringResource(mode),
         belowTopLeft = osd.format.osd?.let { stringResource(it) },
         topRight = stringResource(osd.tapeSpeed.osd),
-        bottomLeft = osd.readout,
+        bottomLeft = if (set.deck.counter == CounterStyle.Timecode) timecode(osd) else osd.readout,
         centre = tube.transport.windLabel?.let { stringResource(it) },
+        battery = set.television.viewfinder,
+        // A camera stamps the picture, so there is no date on the blue screen.
+        stamp = osd.stamp.takeIf { set.television.viewfinder && tube.showsPicture },
       )
     }
     osd.speedShown -> {
       OsdOverlay(Modifier.matchParentSize(), topRight = stringResource(osd.tapeSpeed.osd))
     }
   }
+}
+
+/** The counter with the frame the tape is on, as the Edit Bay's deck counts. */
+@Composable
+private fun timecode(osd: Osd): String {
+  val frame by remember(osd.frame) { derivedStateOf(osd.frame) }
+  return osd.readout.toTimecode(frame)
 }
 
 private class PreviewTelevision(

@@ -29,6 +29,7 @@ internal object HardwareColors {
   val noiseStreak = Color(0xFFEDEDED)
   val osd = Color(0xFFFFFFFF)
   val osdShadow = Color(0xFF000000)
+  val osdStamp = Color(0xFFFFB000)
   val tubeFlash = Color(0xFFFFFFFF)
   val televisionBody = Color(0xFFF6EFDC)
   val televisionDetail = Color(0xFF1B1B3A)
@@ -55,6 +56,15 @@ internal object HardwareColors {
   val amberWindowGround = Color(0xFF2A1A08)
   val oliveDisplay = Color(0xFFCFE08A)
   val oliveDisplayGround = Color(0xFF1A1F12)
+  val lampDeep = Color(0xFFB00020)
+  val meterTrack = Color(0xFF3A2412)
+  val knob = Color(0xFF26262B)
+
+  /** The glass over a well, by set: the Camcorder's door, the Rec Room's lid, the Combo's window and the Edit Bay's shutter. */
+  val doorSmoke = Color(0x4755555F)
+  val carriageSmoke = Color(0x478D897F)
+  val windowTint = Color(0x292EC4C9)
+  val shutterSmoke = Color(0x4D55555F)
   val socketYellow = Color(0xFFFFD400)
   val socketWhite = Color(0xFFFFFFFF)
 

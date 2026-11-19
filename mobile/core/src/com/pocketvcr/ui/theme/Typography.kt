@@ -36,6 +36,7 @@ data class Typography(
   val deckStatusTabbed: TextStyle,
   val readoutTabbed: TextStyle,
   val readoutLarge: TextStyle,
+  val timecode: TextStyle,
 )
 
 @Composable
@@ -108,6 +109,7 @@ internal fun provideTypography(): Typography {
       deckStatusTabbed = mono(11, 13),
       readoutTabbed = mono(16, 17),
       readoutLarge = mono(32, 34),
+      timecode = mono(15, 17),
     )
   }
 }

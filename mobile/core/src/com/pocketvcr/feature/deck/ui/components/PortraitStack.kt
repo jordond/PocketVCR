@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.pocketvcr.ui.components.TelevisionHeight
 import com.pocketvcr.ui.components.televisionHeight
+import com.pocketvcr.ui.components.televisionJoinOverlap
 import com.pocketvcr.ui.theme.Theme
 
 /**
@@ -36,10 +37,14 @@ private const val MinTelevisionShare = 0.6f
  * out ([remoteOut], from the moment it starts up to the moment it is back down), everything stays
  * where it was with the remote in, and the remote, which is taller than the deck, reaches below it
  * and scrolls into view.
+ *
+ * A [joined] set is one box: its television stands straight on the deck, which reaches up under it
+ * over the room for a stand, and all the height left over is above the television.
  */
 @Composable
 internal fun PortraitStack(
   remoteOut: Boolean,
+  joined: Boolean,
   header: @Composable () -> Unit,
   television: @Composable () -> Unit,
   deck: @Composable () -> Unit,
@@ -48,6 +53,7 @@ internal fun PortraitStack(
   val widest = Theme.sizes.playerTelevisionMax
   val shadow = Theme.elevation.lg
   val gap = Theme.spacing.sm
+  val overlap = if (joined) televisionJoinOverlap() else null
   val deckIn = remember { DeckIn() }
   BoxWithConstraints(Modifier.fillMaxSize()) {
     Layout(
@@ -58,7 +64,7 @@ internal fun PortraitStack(
           .heightIn(min = if (constraints.hasBoundedHeight) maxHeight else 0.dp)
           .safeDrawingPadding()
           .padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.md),
-      measurePolicy = portraitStackPolicy(remoteOut, heightOf, widest, shadow, gap, deckIn),
+      measurePolicy = portraitStackPolicy(remoteOut, heightOf, widest, shadow, gap, overlap, deckIn),
     )
   }
 }
@@ -74,6 +80,8 @@ private fun portraitStackPolicy(
   widest: Dp,
   shadow: Dp,
   gap: Dp,
+  /** How far the deck reaches up under a television it is joined to, or null where the two stand apart. */
+  overlap: Dp?,
   deckIn: DeckIn,
 ) = MultiContentMeasurePolicy { (headers, televisions, decks), constraints ->
   val loose = constraints.copy(minWidth = 0, minHeight = 0)
@@ -81,14 +89,16 @@ private fun portraitStackPolicy(
   val deck = decks.first().measure(loose)
   if (!remoteOut || deckIn.height == 0) deckIn.height = deck.height
   val viewport = constraints.minHeight
-  val gaps = gap.roundToPx() * 2
+  val under = overlap?.roundToPx() ?: 0
+  // Joined, the only gap is the one over the television.
+  val gaps = gap.roundToPx() * (if (overlap == null) 2 else 1) - under
   // The television's modifier caps its width and leaves room at its end for its shadow.
   val full = heightOf.at(minOf(constraints.maxWidth.toDp(), widest) - shadow).roundToPx()
   val room = viewport - header.height - deckIn.height - gaps
   val tallest = if (room >= full) Constraints.Infinity else maxOf(room, (full * MinTelevisionShare).toInt())
   val television = televisions.first().measure(loose.copy(maxHeight = tallest))
   val spare = maxOf(viewport - header.height - television.height - deckIn.height, gaps)
-  val televisionTop = header.height + spare / 2
+  val televisionTop = header.height + if (overlap == null) spare / 2 else spare + under
   val deckTop = header.height + television.height + spare
   val width = constraints.maxWidth
   layout(width, maxOf(viewport, deckTop + deck.height)) {

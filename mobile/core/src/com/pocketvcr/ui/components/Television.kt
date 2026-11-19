@@ -1,5 +1,7 @@
 package com.pocketvcr.ui.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -21,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -28,18 +31,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,25 +65,33 @@ import com.pocketvcr.ui.locals.LocalReducedMotion
 import com.pocketvcr.ui.theme.Motion
 import com.pocketvcr.ui.theme.Theme
 import com.pocketvcr.ui.theme.offsetShadow
-import kotlin.math.cos
-import kotlin.math.sin
 
 private const val ScreenAspectRatio = 4f / 3f
+private const val BezelShare = 0.75f
 private const val TopWidth = 3.8f
 private const val SpeakerSlots = 8
 private const val FootInset = 26f / 350f
 private const val HandleWidth = 0.9f
-private const val TallyWidth = 0.22f
-private const val TallyLamp = 0.3f
 private const val LegWidth = 0.4f
-private const val HingeWidth = 0.42f
-private const val ScrewRadius = 0.14f
-private const val DialQuarter = 1.5708f
-private const val DialRest = -0.6f
-private const val DialKnob = 0.62f
-private const val DialPointer = 0.24f
+private const val TallyWidth = 2.1f
+private const val HingeLeft = 250f / 342f
+private const val HingeWidth = 44f / 342f
+
+/** A screen on a hinge rests folded this far round it, edge on, and flips out in this long. */
+private const val HingeFolded = -86f
+private const val HingeMiddle = 0.8f
+private const val FlipMillis = 500
+private const val FlipCameraDistance = 16f
+private const val EarWidth = 0.75f
+private const val ScrewRadius = 0.2f
+private const val DialQuarter = 90f
+private const val DialRest = 130f
+private const val PointerLength = 0.32f
+private val KnobTurns = listOf(40f, -30f, 70f)
 private val RoundTube = RoundedCornerShape(percent = 14)
-private val SocketColors = listOf(HardwareColors.socketYellow, HardwareColors.socketWhite, HardwareColors.lampRed)
+private val FlatTube = RoundedCornerShape(6.dp)
+private val MonitorTube = RoundedCornerShape(8.dp)
+private val SocketColors = listOf(HardwareColors.socketYellow, HardwareColors.socketWhite, HardwareColors.lampDeep)
 
 /** The share of the switch-on time in which the picture is a line growing across the tube. */
 private const val TubeLineShare = 0.35f
@@ -99,6 +114,9 @@ private const val TubeLineShare = 0.35f
  *
  * The body's offset shadow falls on what the television stands on, and the feet reach below the
  * shadow, so they are seen to stand on it rather than in it.
+ *
+ * A screen on a hinge is folded until it is first switched [on]. It then flips out, and its tube
+ * comes on once it is out, so a picture is never turned with it. It does not fold again.
  */
 @Composable
 fun Television(
@@ -108,13 +126,19 @@ fun Television(
   overlay: @Composable BoxScope.() -> Unit = {},
   picture: @Composable BoxScope.() -> Unit,
 ) {
-  val skin = LocalHardwareSet.current.television
-  val shape = Theme.shapes.lg
+  val set = LocalHardwareSet.current
+  val skin = set.television
+  // The top half of one box: square where it stands on the deck, which is drawn over its lower edge.
+  val joined = set.joined && LocalStacked.current
+  val shape = (skin.shape ?: Theme.shapes.lg).let { if (joined) it.squared(top = false) else it }
   val outline = Theme.colors.shadow
   val frame = Theme.borders.bold + Theme.spacing.sm
   val foot = Theme.sizes.deckFoot
   val footWidth = Theme.sizes.deckFootWidth
   val elevation = Theme.elevation.lg
+  val borderWidth = Theme.borders.regular
+  val flip = rememberFlipOut(hinged = skin.stand == TelevisionStand.Hinge, on = on)
+  val out by remember(flip) { derivedStateOf { flip == null || flip.value >= 1f } }
 
   Column(
     modifier = modifier.fitHeight(televisionFixedHeight(), frame * 2),
@@ -125,16 +149,32 @@ fun Television(
       modifier =
         Modifier
           .padding(bottom = foot + elevation)
-          .offsetShadow(elevation, shape, skin.shadow ?: Theme.colors.primary)
-          .drawBehind { drawStand(skin.stand, foot.toPx(), (foot + elevation).toPx(), footWidth.toPx()) }
-          .background(skin.body, shape)
+          .then(
+            if (flip == null) {
+              Modifier
+            } else {
+              Modifier.graphicsLayer {
+                rotationY = HingeFolded * (1f - flip.value)
+                transformOrigin = TransformOrigin(HingeMiddle, 0.5f)
+                cameraDistance = FlipCameraDistance
+              }
+            },
+          ).offsetShadow(elevation, shape, skin.shadow ?: Theme.colors.primary)
+          .drawBehind {
+            drawStand(skin.stand, foot.toPx(), (foot + elevation).toPx(), footWidth.toPx(), outline, borderWidth.toPx())
+          }.background(skin.body, shape)
           .border(Theme.borders.bold, outline, shape)
-          .drawBehind { if (skin.stand == TelevisionStand.Screws) drawScrews(frame.toPx(), skin.detail) }
-          .padding(frame),
+          .drawBehind {
+            if (skin.stand ==
+              TelevisionStand.Screws
+            ) {
+              drawEars(frame.toPx() * EarWidth, outline, borderWidth.toPx())
+            }
+          }.padding(frame),
       verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
     ) {
       Screen(
-        on = on,
+        on = on && out,
         outline = outline,
         skin = skin,
         modifier = Modifier.fillMaxWidth().aspectRatio(ScreenAspectRatio),
@@ -145,6 +185,35 @@ fun Television(
     }
   }
 }
+
+/**
+ * How far a [hinged] screen has flipped out, from 0 (folded) to 1, or null for a television that
+ * has no hinge. It starts out where the television is [on] from the first, or where nothing moves.
+ */
+@Composable
+private fun rememberFlipOut(
+  hinged: Boolean,
+  on: Boolean,
+): Animatable<Float, AnimationVector1D>? {
+  if (!hinged) return null
+  val still = LocalMotionFrozen.current || LocalReducedMotion.current
+  val flip = remember { Animatable(if (on || still) 1f else 0f) }
+  LaunchedEffect(on, still) {
+    when {
+      !on -> Unit
+      still -> flip.snapTo(1f)
+      else -> flip.animateTo(1f, tween(FlipMillis, easing = Motion.EaseOut))
+    }
+  }
+  return flip
+}
+
+/**
+ * How far a deck reaches up under the television of a joined set that stands on it: past the room
+ * for a stand and the shadow, and over the body's lower edge, so the two share one line.
+ */
+@Composable
+internal fun televisionJoinOverlap(): Dp = Theme.sizes.deckFoot + Theme.elevation.lg + Theme.borders.bold
 
 /** The part of a television's height that does not grow with its width: everything but the screen. */
 @Composable
@@ -205,10 +274,37 @@ private fun Screen(
       label = "TubePower",
     )
   val lit by remember(power) { derivedStateOf { power.value > 0f } }
-  val shape = if (skin.roundTube) RoundTube else Theme.shapes.screen
+  val shape =
+    when (skin.tube) {
+      TubeShape.Rental -> Theme.shapes.screen
+      TubeShape.Round -> RoundTube
+      TubeShape.Flat -> FlatTube
+      TubeShape.Monitor -> MonitorTube
+    }
   val lineHeight = Theme.borders.thin
+  val bezel = skin.bezel
+  val bezelWidth = Theme.spacing.xs * BezelShare
+  val bezelCorner = Theme.spacing.sm
 
-  Box(modifier.background(HardwareColors.slot)) {
+  Box(
+    modifier
+      .then(
+        if (bezel == null) {
+          Modifier
+        } else {
+          // The surround is drawn into the frame round the tube, so the tube keeps its 4:3.
+          Modifier.drawBehind {
+            val reach = bezelWidth.toPx()
+            drawRoundRect(
+              color = bezel,
+              topLeft = Offset(-reach, -reach),
+              size = Size(size.width + reach * 2, size.height + reach * 2),
+              cornerRadius = CornerRadius(bezelCorner.toPx() + reach),
+            )
+          }
+        },
+      ).background(HardwareColors.slot),
+  ) {
     if (lit) {
       Box(Modifier.matchParentSize(), content = picture)
     }
@@ -220,7 +316,7 @@ private fun Screen(
     Spacer(
       Modifier
         .matchParentSize()
-        .screenCorners(shape, skin.body)
+        .screenCorners(shape, bezel ?: skin.body)
         .border(Theme.borders.bold, outline, shape),
     )
     Box(Modifier.matchParentSize(), content = overlay)
@@ -292,7 +388,8 @@ private fun Top(
   val height = Theme.sizes.televisionTop
   val thickness = Theme.borders.bold
   val color = Theme.colors.content
-  val lamp = if (lit) skin.lightOn ?: Theme.colors.primary else skin.lightOff
+  val lamp = if (lit) skin.lampOn ?: skin.lightOn ?: Theme.colors.primary else skin.lampOff ?: skin.lightOff
+  val tallyCorner = Theme.spacing.xxs
 
   Spacer(
     Modifier
@@ -314,10 +411,24 @@ private fun Top(
             )
           }
           TelevisionTop.Tally -> {
-            val housing = Size(size.width * TallyWidth, size.height)
-            val topLeft = Offset(center.x - housing.width / 2, size.height - housing.height + stroke)
-            drawRoundRect(color, topLeft, housing, CornerRadius(stroke))
-            drawCircle(lamp, housing.height * TallyLamp, Offset(center.x, topLeft.y + housing.height / 2))
+            // A lamp the width of two of its heights, on the top edge, lit red on air.
+            val housing = Size(size.height * TallyWidth, size.height)
+            val topLeft = Offset(center.x - housing.width / 2, stroke)
+            val corner = CornerRadius(tallyCorner.toPx())
+            val lens =
+              Path().apply {
+                addRoundRect(
+                  RoundRect(
+                    rect = Rect(topLeft, housing),
+                    topLeft = corner,
+                    topRight = corner,
+                    bottomRight = CornerRadius.Zero,
+                    bottomLeft = CornerRadius.Zero,
+                  ),
+                )
+              }
+            drawPath(lens, lamp)
+            drawPath(lens, color, style = Stroke(stroke))
           }
         }
       },
@@ -333,17 +444,19 @@ private fun DrawScope.drawStand(
   tuck: Float,
   drop: Float,
   width: Float,
+  outline: Color,
+  stroke: Float,
 ) {
   val top = size.height - tuck
   val height = tuck + drop
   when (stand) {
-    TelevisionStand.Joined, TelevisionStand.Screws -> {
+    TelevisionStand.Joined -> {
       Unit
     }
-    TelevisionStand.Feet -> {
+    TelevisionStand.Feet, TelevisionStand.Screws -> {
       listOf(FootInset * size.width, (1f - FootInset) * size.width - width).forEach { left ->
         drawRoundRect(
-          color = HardwareColors.slot,
+          color = if (stand == TelevisionStand.Screws) outline else HardwareColors.slot,
           topLeft = Offset(left, top),
           size = Size(width, height),
           cornerRadius = CornerRadius(tuck / 2),
@@ -360,64 +473,73 @@ private fun DrawScope.drawStand(
       }
     }
     TelevisionStand.Hinge -> {
-      drawRoundRect(
-        color = HardwareColors.shellDetail,
-        topLeft = Offset(size.width * (1f - HingeWidth) / 2, top),
-        size = Size(size.width * HingeWidth, height),
-        cornerRadius = CornerRadius(tuck),
-      )
+      // The hinge the screen flips out on: a short block toward the right that meets the camera body.
+      val left = size.width * HingeLeft
+      val hinge = Size(size.width * HingeWidth, height)
+      drawRect(HardwareColors.shellDetail, Offset(left, top), hinge)
+      listOf(left + stroke / 2, left + hinge.width - stroke / 2).forEach { x ->
+        drawLine(outline, Offset(x, top), Offset(x, top + hinge.height), strokeWidth = stroke)
+      }
     }
   }
 }
 
-/** A screw in each corner of the frame, as a rack unit's ears have. */
-private fun DrawScope.drawScrews(
-  frame: Float,
+/** A rack unit's ears: a strip down each side, set off by a line, with a screw near each end. */
+internal fun DrawScope.drawEars(
+  ear: Float,
   color: Color,
+  stroke: Float,
 ) {
-  val radius = frame * ScrewRadius
-  listOf(frame / 2, size.width - frame / 2).forEach { x ->
-    listOf(frame / 2, size.height - frame / 2).forEach { y -> drawCircle(color, radius, Offset(x, y)) }
+  val radius = ear * ScrewRadius
+  listOf(ear, size.width - ear).forEach { x ->
+    drawLine(color, Offset(x, 0f), Offset(x, size.height), strokeWidth = stroke)
+  }
+  listOf(ear / 2, size.width - ear / 2).forEach { x ->
+    listOf(ear + radius, size.height - ear - radius).forEach { y -> drawCircle(color, radius, Offset(x, y)) }
   }
 }
 
-/** The strip under the screen: what the set has there, the name in the middle and the power light at the right. */
+/**
+ * The strip under the screen: speaker slots at the left, the name in the middle, and at the right
+ * what the set has there before its power light.
+ */
 @Composable
 private fun Chin(
   on: Boolean,
   skin: TelevisionSkin,
 ) {
   val bar = Theme.borders.regular
-  val pitch = Theme.spacing.xs
+  val pitch = Theme.spacing.xxs + Theme.borders.thin
   val plate = skin.plate
+  val outline = Theme.colors.shadow
   Box(
     Modifier
       .fillMaxWidth()
       .height(Theme.sizes.televisionChin)
-      .then(if (plate == null) Modifier else Modifier.background(plate, Theme.shapes.xs)),
+      .then(
+        if (plate == null) {
+          Modifier
+        } else {
+          Modifier
+            .background(plate, Theme.shapes.xs)
+            .border(Theme.borders.thin, outline, Theme.shapes.xs)
+            .padding(horizontal = Theme.spacing.xxs)
+        },
+      ),
   ) {
     Spacer(
       Modifier
         .align(Alignment.CenterStart)
         .fillMaxHeight()
+        .padding(vertical = Theme.borders.thin)
         .width(pitch * SpeakerSlots)
         .drawBehind {
-          when (skin.chin) {
-            TelevisionChin.Speaker, TelevisionChin.Sockets -> {
-              repeat(SpeakerSlots) { index ->
-                drawRoundRect(
-                  color = skin.detail,
-                  topLeft = Offset(index * pitch.toPx(), 0f),
-                  size = Size(bar.toPx(), size.height),
-                  cornerRadius = CornerRadius(bar.toPx() / 2),
-                )
-              }
-            }
-            TelevisionChin.Dials -> {
-              // The first dial is the channel, which clicks a quarter round when the set comes on.
-              drawDial(index = 0, turned = if (on) DialQuarter else 0f, skin = skin)
-              drawDial(index = 1, turned = DialRest, skin = skin)
-            }
+          repeat(SpeakerSlots) { index ->
+            drawRect(
+              color = skin.detail,
+              topLeft = Offset(index * pitch.toPx(), 0f),
+              size = Size(bar.toPx(), size.height),
+            )
           }
         },
     )
@@ -435,14 +557,29 @@ private fun Chin(
       horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xxs),
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      if (skin.chin == TelevisionChin.Sockets) {
-        SocketColors.forEach { socket ->
-          Spacer(
-            Modifier
-              .size(Theme.sizes.televisionLight)
-              .background(socket, Theme.shapes.circle)
-              .border(Theme.borders.thin, skin.detail, Theme.shapes.circle),
-          )
+      when (skin.chin) {
+        TelevisionChin.Speaker -> {
+          Unit
+        }
+        TelevisionChin.Sockets -> {
+          SocketColors.forEach { socket ->
+            Spacer(
+              Modifier
+                .size(Theme.sizes.televisionLight + Theme.borders.thin)
+                .background(outline, Theme.shapes.circle)
+                .border(Theme.borders.regular, socket, Theme.shapes.circle),
+            )
+          }
+        }
+        TelevisionChin.Dials -> {
+          // The first dial is the channel, which clicks a quarter round when the set comes on.
+          Dial(turned = if (on) DialQuarter else 0f, knob = HardwareColors.shell, ring = HardwareColors.dialRing)
+          Dial(turned = DialRest, knob = HardwareColors.shell, ring = HardwareColors.dialRing)
+        }
+        TelevisionChin.Knobs -> {
+          KnobTurns.forEach { turned ->
+            Dial(turned = turned, knob = HardwareColors.knob, ring = outline, pointer = HardwareColors.hub)
+          }
         }
       }
       Spacer(
@@ -457,17 +594,37 @@ private fun Chin(
   }
 }
 
-private fun DrawScope.drawDial(
-  index: Int,
+/** A round dial or trim knob [turned] by degrees, with a pointer from its rim. */
+@Composable
+private fun Dial(
   turned: Float,
-  skin: TelevisionSkin,
+  knob: Color,
+  ring: Color,
+  pointer: Color = ring,
 ) {
-  val radius = size.height / 2
-  val center = Offset(radius + index * (size.height + radius / 2), radius)
-  drawCircle(HardwareColors.dialRing, radius, center)
-  drawCircle(skin.detail, radius * DialKnob, center)
-  val tip = Offset(center.x + radius * DialKnob * sin(turned), center.y - radius * DialKnob * cos(turned))
-  drawLine(HardwareColors.dialRing, center, tip, strokeWidth = radius * DialPointer, cap = StrokeCap.Round)
+  val still = LocalMotionFrozen.current || LocalReducedMotion.current
+  val turn by animateFloatAsState(
+    targetValue = turned,
+    animationSpec = if (still) snap() else tween(Motion.Fast, easing = Motion.EaseOut),
+    label = "Dial",
+  )
+  val stroke = Theme.borders.thin
+  Spacer(
+    Modifier
+      .size(Theme.sizes.televisionChin)
+      .rotate(turn)
+      .background(knob, Theme.shapes.circle)
+      .border(Theme.borders.thin, ring, Theme.shapes.circle)
+      .drawBehind {
+        val rim = stroke.toPx()
+        drawLine(
+          color = pointer,
+          start = Offset(center.x, rim),
+          end = Offset(center.x, rim + size.height * PointerLength),
+          strokeWidth = rim,
+        )
+      },
+  )
 }
 
 private class TelevisionPowerProvider : PreviewParameterProvider<Boolean> {

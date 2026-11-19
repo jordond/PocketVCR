@@ -219,7 +219,7 @@ private fun HardwareKey(
         }.graphicsLayer { translationY = travel.toPx() * press.value }
         .drawBehind {
           val cap = shape.createOutline(size, layoutDirection, this)
-          drawOutline(cap, lerp(skin.cap, skin.capPressed, press.value.coerceIn(0f, 1f)))
+          drawOutline(cap, lerp(skin.cap, if (dead) skin.capDead else skin.capPressed, press.value.coerceIn(0f, 1f)))
         }.then(
           if (dead) {
             Modifier.dashedOutline(

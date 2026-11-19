@@ -54,6 +54,11 @@ internal sealed interface PlayerAction {
     val speed: TapeSpeed,
   ) : PlayerAction
 
+  /** The date stamp key of a remote that has one. */
+  data class SetDateStamp(
+    val on: Boolean,
+  ) : PlayerAction
+
   data class SetTracking(
     val tracking: Float,
   ) : PlayerAction

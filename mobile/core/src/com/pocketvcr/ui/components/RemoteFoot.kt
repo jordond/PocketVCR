@@ -62,7 +62,8 @@ internal fun RemoteFoot(
       modifier = Modifier.size(Theme.sizes.remoteStepKey + Theme.spacing.xs, Theme.sizes.touchTarget),
       enabled = controls.enabled,
       skin = skin.resetKeys,
-      shape = Theme.shapes.pill,
+      // The Rental's soft keys have a pill for reset; every other set's reset is cut like its keys.
+      shape = if (skin.resetKeys.shape == KeyShape.Soft) Theme.shapes.pill else skin.resetKeys.shape.outline(),
     )
   }
 }

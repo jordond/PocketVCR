@@ -60,4 +60,25 @@ class HardwareSetTest {
     assertEquals(TelevisionTop.Tally, DeckStyle.EditBay.hardware.television.top)
     assertEquals(DeckStrip.Camera, DeckStyle.Camcorder.hardware.deck.strip)
   }
+
+  @Test
+  fun hardware_ofTheEditBay_countsInFramesAndNoOtherDoes() {
+    assertEquals(
+      listOf(DeckStyle.EditBay),
+      DeckStyle.entries.filter { it.hardware.deck.counter == CounterStyle.Timecode },
+    )
+  }
+
+  @Test
+  fun hardware_onlyTheEditBay_hasAJogWheelAndAWearFader_andOnlyTheCamcorderAStampKey() {
+    assertEquals(listOf(DeckStyle.EditBay), DeckStyle.entries.filter { it.hardware.deck.jogWheel })
+    assertEquals(listOf(DeckStyle.EditBay), DeckStyle.entries.filter { it.hardware.remote.wearFader })
+    assertEquals(listOf(DeckStyle.Camcorder), DeckStyle.entries.filter { it.hardware.remote.stampKey })
+  }
+
+  @Test
+  fun hardware_ofTheCamcorder_hasAViewfinderAndTheComboIsOneBox() {
+    assertEquals(listOf(DeckStyle.Camcorder), DeckStyle.entries.filter { it.hardware.television.viewfinder })
+    assertEquals(listOf(DeckStyle.Combo), DeckStyle.entries.filter { it.hardware.joined })
+  }
 }

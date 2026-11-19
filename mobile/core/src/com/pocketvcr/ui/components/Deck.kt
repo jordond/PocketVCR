@@ -1,6 +1,7 @@
 package com.pocketvcr.ui.components
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -26,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -97,6 +99,7 @@ import kotlin.math.sin
 import kotlin.time.Duration
 
 private const val WidestReadout = "0:00:00"
+private const val WidestTimecode = "00:00:00:00"
 private const val WindKeyWeight = 50f
 private const val PlayKeyWeight = 74f
 private const val EjectKeyWeight = 44f
@@ -109,16 +112,18 @@ private const val CassetteTopInWell = 8f / 181f
 private const val SpindleRadius = 10f / 300f
 private const val SpindleCoreRadius = 4f / 300f
 private const val FootInset = 26f / 350f
-private const val FlapHeight = 0.24f
-private const val FlapLifted = 0.3f
-private const val ShutterSlats = 9
-private const val ScrewRadius = 0.22f
-private const val CameraControlHeight = 1.6f
-private const val ZoomRockerWidth = 2.4f
-private const val MeterSegments = 8
-private const val MeterWidth = 7f
+private const val EarShare = 0.6f
+private const val CarriageEdge = 2.5f
+private val CarriageClunk = CubicBezierEasing(0.3f, 1.5f, 0.5f, 1f)
+private const val FlapEdge = 4f
+private const val ShutterEdge = 3f
+private const val DoorFrame = 3f
+private const val LatchWidth = 2.5f
+private const val LatchHeight = 30f / 182f
+private const val CameraControlHeight = 14f / 6f
+private const val ZoomRockerWidth = 44f / 14f
+private const val MeterWidth = 14f
 private const val MeterGap = 0.2f
-private const val MeterSegmentFill = 0.7f
 private const val MeterOffset = 0.37f
 private const val MeterRipple = 3f
 private const val MeterRest = 0.55f
@@ -195,9 +200,13 @@ fun Deck(
   list: DeckList? = null,
   onCassetteBounds: ((Rect) -> Unit)? = null,
 ) {
-  val skin = LocalHardwareSet.current.deck
-  val shape = Theme.shapes.sm
+  val set = LocalHardwareSet.current
+  val skin = set.deck
+  // The bottom half of one box: square where the television stands on it, over the television's shadow.
+  val joined = set.joined && LocalStacked.current
+  val shape = (skin.shape ?: Theme.shapes.sm).let { if (joined) it.squared(top = true) else it }
   val outline = Theme.colors.shadow
+  val shadow = if (joined) set.television.shadow ?: Theme.colors.primary else outline
   val description = stringResource(Res.string.deck_description)
   val placed = remember { CassettePlacement() }
   val reportCassette by rememberUpdatedState(onCassetteBounds)
@@ -208,6 +217,21 @@ fun Deck(
   val bevel = Theme.borders.thin
   val wideMin = Theme.sizes.deckWideMin
   val gap = Theme.spacing.xs
+  val played = tape?.played
+  val runtime = tape?.runtime
+  // Read by a counter that shows frames, and by nothing else.
+  val frame =
+    remember(played, runtime) {
+      {
+        if (played != null &&
+          runtime != null
+        ) {
+          timecodeFrame(played(), runtime)
+        } else {
+          0
+        }
+      }
+    }
 
   BoxWithConstraints(
     modifier =
@@ -216,10 +240,10 @@ fun Deck(
         .onGloballyPositioned {
           placed.deck = it
           report()
-        }.offsetShadow(elevation, shape, outline)
-        .drawBehind { if (skin.feet) drawFeet(foot.toPx(), footWidth.toPx()) }
+        }.offsetShadow(elevation, shape, shadow)
+        .drawBehind { if (skin.feet) drawFeet(foot.toPx(), footWidth.toPx(), skin.footColor) }
         .background(skin.face, shape)
-        .drawBehind { skin.cheeks?.let { drawCheeks(it, inset.toPx() / 2, shape) } }
+        .drawBehind { skin.cheeks?.let { drawCheeks(it, inset.toPx() * EarShare, shape, outline, bevel.toPx()) } }
         .border(Theme.borders.regular, outline, shape)
         .drawBehind {
           drawLine(
@@ -229,7 +253,7 @@ fun Deck(
             strokeWidth = bevel.toPx() / 2,
             cap = StrokeCap.Round,
           )
-          if (skin.screws) drawScrews(inset.toPx(), skin.wellFrame)
+          if (skin.ears) drawEars(inset.toPx() * EarShare, outline, bevel.toPx())
         }.padding(inset)
         .semantics { contentDescription = description },
   ) {
@@ -259,7 +283,15 @@ fun Deck(
         ) {
           well(Modifier.width(wellWidth).fillMaxHeight())
           Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(gap)) {
-            Display(readout, status.orEmpty(), skin, Modifier.weight(1f).fillMaxWidth(), list = list, large = true)
+            Display(
+              readout = readout,
+              status = status.orEmpty(),
+              skin = skin,
+              frame = frame,
+              modifier = Modifier.weight(1f).fillMaxWidth(),
+              list = list,
+              large = true,
+            )
             Row(
               modifier = Modifier.height(Theme.sizes.deckKeyRow + Theme.elevation.sm),
               horizontalArrangement = Arrangement.spacedBy(gap),
@@ -278,9 +310,9 @@ fun Deck(
           LocalKeySkin provides skin.keys,
         ) {
           if (keys == null) {
-            Row { Display(readout, skin) }
+            Row { Display(readout, skin, frame) }
           } else {
-            KeyRow(readout, status.orEmpty(), keys, skin, list)
+            KeyRow(readout, status.orEmpty(), keys, skin, list, frame)
           }
         }
         BrandStrip(lit = tape != null, playing = playing, skin = skin)
@@ -296,19 +328,44 @@ private fun KeyRow(
   keys: DeckKeys,
   skin: DeckSkin,
   list: DeckList?,
+  frame: () -> Int,
 ) {
   // The row grows when text is large, and not otherwise.
   Row(
     modifier = Modifier.heightIn(min = Theme.sizes.deckKeyRow + Theme.elevation.sm).height(IntrinsicSize.Min),
     horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
   ) {
-    Display(readout, status, skin, Modifier.fillMaxHeight().padding(bottom = Theme.elevation.sm), list)
+    Display(readout, status, skin, frame, Modifier.fillMaxHeight().padding(bottom = Theme.elevation.sm), list)
     Keys(keys, skin)
   }
 }
 
 @Composable
 private fun RowScope.Keys(
+  keys: DeckKeys,
+  skin: DeckSkin,
+) {
+  if (skin.jogWheel) {
+    DeckKey(
+      button = TransportButton.PlayPause,
+      keys = keys,
+      skin = skin.playKeys,
+      modifier = Modifier.weight(PlayKeyWeight).fillMaxHeight(),
+    )
+    JogWheel(keys, skin, Modifier.weight(WindKeyWeight * 2).fillMaxHeight())
+  } else {
+    WindAndPlayKeys(keys, skin)
+  }
+  HardwareKey(
+    icon = Icons.Eject,
+    contentDescription = stringResource(Res.string.action_eject),
+    onClick = keys.onEject,
+    modifier = Modifier.weight(EjectKeyWeight).fillMaxHeight(),
+  )
+}
+
+@Composable
+private fun RowScope.WindAndPlayKeys(
   keys: DeckKeys,
   skin: DeckSkin,
 ) {
@@ -323,12 +380,6 @@ private fun RowScope.Keys(
           .fillMaxHeight(),
     )
   }
-  HardwareKey(
-    icon = Icons.Eject,
-    contentDescription = stringResource(Res.string.action_eject),
-    onClick = keys.onEject,
-    modifier = Modifier.weight(EjectKeyWeight).fillMaxHeight(),
-  )
 }
 
 /** The widest a deck in its tall arrangement can be and still be no taller than [height]. */
@@ -417,10 +468,11 @@ private class CassettePlacement {
 private fun DrawScope.drawFeet(
   height: Float,
   width: Float,
+  color: Color,
 ) {
   listOf(FootInset * size.width, (1f - FootInset) * size.width - width).forEach { left ->
     drawRoundRect(
-      color = HardwareColors.slot,
+      color = color,
       topLeft = Offset(left, size.height - height),
       size = Size(width, height * 2),
       cornerRadius = CornerRadius(height / 2),
@@ -462,6 +514,10 @@ private fun DeckKey(
   )
 }
 
+/** How far up a carriage rests while its lid is open, which is where the takeover lays the cassette on it. */
+@Composable
+internal fun deckCarriageRise(): Dp = Theme.spacing.sm
+
 /**
  * The well the cassette lies in. A cassette's place is laid out whether or not one is there, so
  * the takeover can be told where to land it.
@@ -476,7 +532,7 @@ private fun Well(
 ) {
   val frame = Theme.borders.thin
   val shape = Theme.shapes.xs
-  val rise = Theme.spacing.sm
+  val rise = deckCarriageRise()
   val emptyDescription = stringResource(Res.string.deck_well_empty)
 
   Box(
@@ -492,9 +548,9 @@ private fun Well(
           },
         ).drawWithContent {
           val shut = lid().coerceIn(0f, 1f)
-          // A carriage rests popped up and comes down as its lid shuts. Only the drawing moves, so
-          // the cassette's place is where the takeover is told it is.
-          val lift = if (skin.cover == WellCover.Carriage) rise.toPx() * (1f - shut) else 0f
+          // A carriage rests popped up and clunks down as its lid shuts, a little past its place and
+          // back. Only the drawing moves, so the cassette's place is where the takeover is told it is.
+          val lift = if (skin.cover == WellCover.Carriage) rise.toPx() * (1f - CarriageClunk.transform(shut)) else 0f
           translate(top = -lift) {
             this@drawWithContent.drawContent()
             drawCover(skin, shut, frame.toPx())
@@ -561,94 +617,109 @@ private fun DrawScope.drawCover(
   frame: Float,
 ) {
   when (skin.cover) {
-    WellCover.Lid, WellCover.Carriage -> {
-      drawLid(shut, frame, skin.wellFrame)
+    WellCover.Lid -> {
+      drawLid(shut, HardwareColors.lidSmoke, skin.wellFrame, frame)
+    }
+    WellCover.Carriage -> {
+      drawLid(shut, HardwareColors.carriageSmoke, skin.wellFrame, frame * CarriageEdge)
+    }
+    WellCover.Flap -> {
+      // A tinted window whose flap lifts from its top edge, with a solid strip along its foot.
+      drawLid(shut, HardwareColors.windowTint, skin.coverPanel, frame * FlapEdge)
     }
     WellCover.Door -> {
       if (shut > 0f) {
-        scale(scaleX = shut, scaleY = 1f, pivot = Offset.Zero) {
-          drawRect(HardwareColors.lidSmoke)
-          drawLine(
-            color = skin.wellFrame,
-            start = Offset(size.width - frame / 2, 0f),
-            end = Offset(size.width - frame / 2, size.height),
-            strokeWidth = frame,
-          )
-        }
+        scale(scaleX = shut, scaleY = 1f, pivot = Offset.Zero) { drawDoor(skin.wellFrame, frame) }
       }
-    }
-    WellCover.Flap -> {
-      drawRect(HardwareColors.lidSmoke)
-      val flap = size.height * FlapHeight * lerp(FlapLifted, 1f, shut)
-      drawRect(skin.coverPanel, size = Size(size.width, flap))
-      drawLine(skin.wellFrame, Offset(0f, flap), Offset(size.width, flap), strokeWidth = frame)
     }
     WellCover.Shutter -> {
       clipRect {
         translate(top = -size.height * (1f - shut)) {
-          drawRect(HardwareColors.lidSmoke)
-          val pitch = size.height / ShutterSlats
-          repeat(ShutterSlats) { slat ->
-            val y = pitch * (slat + 1) - frame / 2
-            drawLine(skin.wellFrame, Offset(0f, y), Offset(size.width, y), strokeWidth = frame)
-          }
+          drawGlass(HardwareColors.shutterSmoke)
+          drawEdge(skin.bevel, frame * ShutterEdge)
         }
       }
     }
   }
 }
 
-/** The smoked glass lid, hinged at the rear edge, which is the top. [shut] runs from 0 to 1. */
+/** A camcorder's tape door: smoked glass in a thick frame, with a latch at its free edge. */
+private fun DrawScope.drawDoor(
+  frameColor: Color,
+  frame: Float,
+) {
+  drawGlass(HardwareColors.doorSmoke)
+  val border = frame * DoorFrame
+  drawRect(
+    frameColor,
+    topLeft = Offset(border / 2, border / 2),
+    size = Size(size.width - border, size.height - border),
+    style = Stroke(border),
+  )
+  drawRect(HardwareColors.shellOutline, style = Stroke(frame))
+  val latch = Size(frame * LatchWidth, size.height * LatchHeight)
+  drawRoundRect(
+    color = HardwareColors.shellEmboss,
+    topLeft = Offset(size.width - frame - latch.width, (size.height - latch.height) / 2),
+    size = latch,
+    cornerRadius = CornerRadius(frame),
+  )
+}
+
+/** A glass cover hinged at the rear edge, which is the top. [shut] runs from 0 to 1. */
 private fun DrawScope.drawLid(
   shut: Float,
-  frame: Float,
+  smoke: Color,
   edge: Color,
+  edgeWidth: Float,
 ) {
   if (shut <= 0f) return
   scale(scaleX = 1f, scaleY = shut, pivot = Offset.Zero) {
-    drawRect(HardwareColors.lidSmoke)
-    clipRect {
-      LidGlints.forEach { (center, width) ->
-        val middle = Offset(center * size.width, LidGlintCenterY * size.height)
-        val reach = LidGlintReach * size.width
-        drawLine(
-          color = HardwareColors.lidGlint,
-          start = middle - reach,
-          end = middle + reach,
-          strokeWidth = width * size.width,
-        )
-      }
-    }
-    drawLine(
-      color = edge,
-      start = Offset(0f, size.height - frame / 2),
-      end = Offset(size.width, size.height - frame / 2),
-      strokeWidth = frame,
-    )
+    drawGlass(smoke)
+    drawEdge(edge, edgeWidth)
   }
 }
 
-/** A strip down each side of the face, inside its rounded corners. */
+/** Tinted glass with two glints across it. */
+private fun DrawScope.drawGlass(smoke: Color) {
+  drawRect(smoke)
+  clipRect {
+    LidGlints.forEach { (center, width) ->
+      val middle = Offset(center * size.width, LidGlintCenterY * size.height)
+      val reach = LidGlintReach * size.width
+      drawLine(
+        color = HardwareColors.lidGlint,
+        start = middle - reach,
+        end = middle + reach,
+        strokeWidth = width * size.width,
+      )
+    }
+  }
+}
+
+/** The solid strip along a cover's front edge. */
+private fun DrawScope.drawEdge(
+  color: Color,
+  width: Float,
+) {
+  drawRect(color, topLeft = Offset(0f, size.height - width), size = Size(size.width, width))
+}
+
+/** A strip down each side of the face, inside its rounded corners, set off from it by a line. */
 private fun DrawScope.drawCheeks(
   color: Color,
   width: Float,
   shape: Shape,
+  line: Color,
+  stroke: Float,
 ) {
   val face = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawCheeks)) }
   clipPath(face) {
     drawRect(color, size = Size(width, size.height))
     drawRect(color, topLeft = Offset(size.width - width, 0f), size = Size(width, size.height))
-  }
-}
-
-/** A screw in each corner of the face, as a rack unit has. */
-private fun DrawScope.drawScrews(
-  inset: Float,
-  color: Color,
-) {
-  val radius = inset * ScrewRadius
-  listOf(inset / 2, size.width - inset / 2).forEach { x ->
-    listOf(inset / 2, size.height - inset / 2).forEach { y -> drawCircle(color, radius, Offset(x, y)) }
+    listOf(width, size.width - width).forEach { x ->
+      drawLine(line, Offset(x, 0f), Offset(x, size.height), strokeWidth = stroke)
+    }
   }
 }
 
@@ -689,7 +760,7 @@ private fun CameraControls(skin: DeckSkin) {
   Spacer(
     Modifier
       .size(width = height * ZoomRockerWidth, height = height)
-      .background(skin.keys.cap, Theme.shapes.pill)
+      .background(HardwareColors.shell, Theme.shapes.pill)
       .border(Theme.borders.thin, skin.keys.outline, Theme.shapes.pill),
   )
   Spacer(
@@ -711,49 +782,46 @@ private fun LevelMeters(
 ) {
   val phase = rememberLoopPhase(Motion.BlinkLoop, label = "LevelMeters")
   val height = Theme.sizes.deckLight
+  val pad = Theme.borders.thin
   Spacer(
     Modifier
-      .size(width = height * MeterWidth, height = height * 2)
+      .size(width = height * MeterWidth, height = height * 2 + pad * 2)
+      .background(skin.displayGround, Theme.shapes.xs)
+      .padding(pad)
       .drawBehind {
         val gap = size.height * MeterGap
         val bar = (size.height - gap) / 2
-        val segment = size.width / MeterSegments
         repeat(2) { meter ->
-          val level = if (playing) meterLevel(phase.value, meter) else 0
-          repeat(MeterSegments) { index ->
-            drawRect(
-              color = if (index < level) skin.lightOn else skin.lightOff,
-              topLeft = Offset(index * segment, meter * (bar + gap)),
-              size = Size(segment * MeterSegmentFill, bar),
-            )
-          }
+          val top = meter * (bar + gap)
+          drawRect(HardwareColors.meterTrack, topLeft = Offset(0f, top), size = Size(size.width, bar))
+          val level = if (playing) meterLevel(phase.value, meter) else 0f
+          drawRect(skin.lightOn, topLeft = Offset(0f, top), size = Size(size.width * level, bar))
         }
       },
   )
 }
 
-/** How many segments of a meter are lit at [phase] of the loop. The two meters are out of step. */
+/** How full a meter is at [phase] of the loop, from 0 to 1. The two meters are out of step. */
 private fun meterLevel(
   phase: Float,
   meter: Int,
-): Int {
+): Float {
   val wave = sin((phase + meter * MeterOffset) * 2f * PI.toFloat())
   val ripple = sin((phase * MeterRipple + meter) * 2f * PI.toFloat())
-  return (MeterSegments * (MeterRest + MeterSwing * wave + MeterJitter * ripple)).roundToInt().coerceIn(
-    0,
-    MeterSegments,
-  )
+  return (MeterRest + MeterSwing * wave + MeterJitter * ripple).coerceIn(0f, 1f)
 }
 
 @Composable
-private fun rememberReadoutMinimumWidth(): Dp {
-  val style = Theme.typography.readout
+private fun rememberReadoutMinimumWidth(
+  widest: String = WidestReadout,
+  style: TextStyle = Theme.typography.readout,
+): Dp {
   val measurer = rememberTextMeasurer()
   val density = LocalDensity.current
-  return remember(measurer, style, density) {
+  return remember(measurer, widest, style, density) {
     with(density) {
       measurer
-        .measure(WidestReadout, style)
+        .measure(widest, style)
         .size.width
         .toDp()
     }
@@ -764,6 +832,7 @@ private fun rememberReadoutMinimumWidth(): Dp {
 private fun Display(
   readout: String,
   skin: DeckSkin,
+  frame: () -> Int,
 ) {
   Box(
     modifier =
@@ -771,7 +840,7 @@ private fun Display(
         .background(skin.displayGround, Theme.shapes.xs)
         .padding(horizontal = Theme.spacing.xs, vertical = Theme.spacing.xxs),
   ) {
-    Readout(readout, skin)
+    Readout(readout, skin, frame)
   }
 }
 
@@ -781,6 +850,7 @@ private fun Display(
   readout: String,
   status: String,
   skin: DeckSkin,
+  frame: () -> Int,
   modifier: Modifier = Modifier,
   list: DeckList? = null,
   large: Boolean = false,
@@ -817,7 +887,12 @@ private fun Display(
         maxLines = 1,
       )
     } else {
-      Readout(readout, skin, if (list != null && !large) Theme.typography.readoutTabbed else Theme.typography.readout)
+      Readout(
+        readout = readout,
+        skin = skin,
+        frame = frame,
+        style = if (list != null && !large) Theme.typography.readoutTabbed else Theme.typography.readout,
+      )
     }
     if (list != null) ListTab(list.label, skin)
   }
@@ -827,10 +902,14 @@ private fun Display(
 private fun Readout(
   readout: String,
   skin: DeckSkin,
+  frame: () -> Int,
   style: TextStyle = Theme.typography.readout,
 ) {
   val width = Modifier.widthIn(min = rememberReadoutMinimumWidth())
   when (skin.counter) {
+    CounterStyle.Timecode -> {
+      Timecode(readout, skin, frame)
+    }
     CounterStyle.Digits -> {
       Text(
         text = readout,
@@ -845,6 +924,28 @@ private fun Readout(
       Drums(readout, skin, style, width)
     }
   }
+}
+
+/**
+ * The counter with its frames, in smaller figures so its four fields fit the display. Only this
+ * text is written again as the frames count.
+ */
+@Composable
+private fun Timecode(
+  readout: String,
+  skin: DeckSkin,
+  frame: () -> Int,
+) {
+  val style = Theme.typography.timecode
+  val figure by remember(frame) { derivedStateOf(frame) }
+  Text(
+    text = readout.toTimecode(figure),
+    modifier = Modifier.widthIn(min = rememberReadoutMinimumWidth(WidestTimecode, style)),
+    color = skin.displayGlow,
+    style = style,
+    textAlign = TextAlign.Center,
+    maxLines = 1,
+  )
 }
 
 /**

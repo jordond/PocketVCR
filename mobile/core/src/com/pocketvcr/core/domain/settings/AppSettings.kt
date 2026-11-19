@@ -32,6 +32,8 @@ data class AppSettings(
   val introSeen: Boolean = false,
   /** The DISPLAY key: the player's on-screen display stays up and does not hide after a few seconds. */
   val osdAlwaysOn: Boolean = false,
+  /** A camera's date stamp key: the date a tape was made is written on its picture. */
+  val dateStamp: Boolean = true,
   val deckStyle: DeckStyle = DeckStyle.Rental,
   /** The sounds that were chosen, or null to match the deck. */
   val soundSet: SoundSet? = null,

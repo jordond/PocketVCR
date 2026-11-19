@@ -89,6 +89,7 @@ internal class PlayerModel(
     State(
       look = settings.settings.value.defaultLook(),
       osdAlways = settings.settings.value.osdAlwaysOn,
+      dateStamp = settings.settings.value.dateStamp,
       standing = membership.standing.value,
       selling = membership.selling,
     ),
@@ -169,7 +170,9 @@ internal class PlayerModel(
           frameShown = state.frameShown || deck.transport.showsPicture,
         ).withTakeover(deck.phase)
     }
-    settings.settings.mergeState { state, current -> state.copy(osdAlways = current.osdAlwaysOn) }
+    settings.settings.mergeState { state, current ->
+      state.copy(osdAlways = current.osdAlwaysOn, dateStamp = current.dateStamp)
+    }
     viewModelScope.launch { prepare.parts.collect(contents::follow) }
     contents.state.mergeState { state, list -> state.copy(list = list) }
     viewModelScope.launch {
@@ -335,6 +338,8 @@ internal class PlayerModel(
   fun resetLook() = look.reset()
 
   fun toggleDisplay() = chrome.toggleDisplay()
+
+  fun setDateStamp(on: Boolean) = chrome.setDateStamp(on)
 
   fun flashOsd() = chrome.flashOsd()
 
@@ -526,6 +531,8 @@ internal class PlayerModel(
     val osdVisible: Boolean = false,
     /** The DISPLAY key is on, so the on-screen display does not hide. */
     val osdAlways: Boolean = false,
+    /** The date a tape was made is written on a camera's picture. */
+    val dateStamp: Boolean = true,
     /** The deck has shown a picture, so a stopped tape can show its frame and not a black one. */
     val frameShown: Boolean = false,
     val pending: DeckButton? = null,
