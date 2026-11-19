@@ -1,5 +1,14 @@
 package com.pocketvcr.feature.library.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -46,6 +55,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.pocketvcr.core.domain.export.ExportState
 import com.pocketvcr.core.domain.store.StoreItem
@@ -126,6 +136,7 @@ import com.pocketvcr.ui.locals.LocalGate
 import com.pocketvcr.ui.locals.LocalReducedMotion
 import com.pocketvcr.ui.locals.LocalWindowClass
 import com.pocketvcr.ui.theme.Ground
+import com.pocketvcr.ui.theme.Motion
 import com.pocketvcr.ui.theme.Theme
 import com.pocketvcr.ui.theme.color
 import dev.stateholder.dispatcher.Dispatcher
@@ -399,6 +410,25 @@ private data class RemovedKey(
   val tape: TapeId,
 )
 
+/** The share of its width a view of the shelf moves as the switcher swaps it for the next. */
+private const val ViewSwitchShare = 0.08f
+
+/**
+ * One view of the shelf giving way to another: the new one fades in, moving a little from the side
+ * of its segment in the switcher, while the old one fades out the other way. Reduced motion keeps
+ * only the fade.
+ */
+private fun AnimatedContentTransitionScope<ShelfView>.viewSwitch(reducedMotion: Boolean): ContentTransform {
+  val enter = fadeIn(tween(Motion.Base, delayMillis = Motion.Fast / 2, easing = Motion.EaseOut))
+  val exit = fadeOut(tween(Motion.Fast, easing = Motion.EaseIn))
+  if (reducedMotion) return (enter togetherWith exit).using(null)
+  val sign = if (targetState.ordinal > initialState.ordinal) 1 else -1
+  val slide = tween<IntOffset>(Motion.Base, easing = Motion.Standard)
+  return (enter + slideInHorizontally(slide) { (it * ViewSwitchShare).toInt() * sign })
+    .togetherWith(exit + slideOutHorizontally(slide) { -(it * ViewSwitchShare).toInt() * sign })
+    .using(null)
+}
+
 /** What fills the shelf under its header (screens.md section 3, "States"). */
 internal enum class ShelfContent { Blank, Spinner, Empty, Tapes, Failed }
 
@@ -442,6 +472,7 @@ internal fun ShelfScreen(
   modifier: Modifier = Modifier,
 ) {
   val large = LocalWindowClass.current.large
+  val reducedMotion = LocalReducedMotion.current
   val sorted = order.takeIf { content == ShelfContent.Tapes }
   val inHand =
     pulled?.takeIf { content == ShelfContent.Tapes && view == ShelfView.Shelf }?.let { spine ->
@@ -479,21 +510,28 @@ internal fun ShelfScreen(
           ShelfContent.Tapes -> {
             val shelf = ShelfTapes(tapes, order, summaries, pictures, missing, sticker, arrival, zone)
             // Each view keeps its own scroll, so a switch starts at the top.
-            when (view) {
-              ShelfView.Sleeves -> {
-                TapeGrid(shelf, anchor, dispatcher)
-              }
-              ShelfView.Shelf -> {
-                TapeShelf(
-                  shelf,
-                  inHand?.first?.tape,
-                  { id, spine, tilt -> dispatcher(ShelfAction.Pull(id, spine, tilt)) },
-                  anchor,
-                  dispatcher,
-                )
-              }
-              ShelfView.Grid -> {
-                TapePictureGrid(shelf, anchor, dispatcher)
+            AnimatedContent(
+              targetState = view,
+              modifier = Modifier.fillMaxSize(),
+              transitionSpec = { viewSwitch(reducedMotion) },
+              label = "ShelfView",
+            ) { shown ->
+              when (shown) {
+                ShelfView.Sleeves -> {
+                  TapeGrid(shelf, anchor, dispatcher)
+                }
+                ShelfView.Shelf -> {
+                  TapeShelf(
+                    shelf,
+                    inHand?.first?.tape,
+                    { id, spine, tilt -> dispatcher(ShelfAction.Pull(id, spine, tilt)) },
+                    anchor,
+                    dispatcher,
+                  )
+                }
+                ShelfView.Grid -> {
+                  TapePictureGrid(shelf, anchor, dispatcher)
+                }
               }
             }
             ShelfFoot(full, dispatcher, Modifier.align(Alignment.BottomCenter))

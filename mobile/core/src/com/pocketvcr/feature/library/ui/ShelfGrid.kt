@@ -89,6 +89,7 @@ internal fun TapeGrid(
   // The "New" sticker overhangs a sleeve's top, and the grid cuts what is past its own top. The grid
   // reaches up into the sort control's bottom padding, and no further, so the sticker clears it.
   val stickerRoom = Theme.spacing.xs
+  val motion = shelfItemMotion()
 
   BoxWithConstraints(Modifier.fillMaxSize()) {
     LazyVerticalGrid(
@@ -111,6 +112,7 @@ internal fun TapeGrid(
           zone = shelf.zone,
           actionsAnchor = actionsAnchor,
           dispatcher = dispatcher,
+          modifier = Modifier.animateItem(motion.fadeIn, motion.placement, motion.fadeOut),
         )
       }
     }
@@ -132,6 +134,7 @@ private fun ShelfSleeve(
   zone: TimeZone,
   actionsAnchor: PanelAnchor,
   dispatcher: Dispatcher<ShelfAction>,
+  modifier: Modifier = Modifier,
 ) {
   val concealed = arrival?.concealed == true
   val place = remember { SleevePlace() }
@@ -148,7 +151,7 @@ private fun ShelfSleeve(
   if (arrival?.reports == true) SideEffect { report() }
   TapeSleeve(
     modifier =
-      Modifier
+      modifier
         .onPlaced { place.coordinates = it }
         .then(if (arrival?.reports == true) Modifier.onGloballyPositioned { report() } else Modifier)
         .graphicsLayer { alpha = if (concealed) 0f else 1f },

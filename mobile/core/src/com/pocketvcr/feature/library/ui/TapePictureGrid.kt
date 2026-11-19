@@ -45,6 +45,7 @@ internal fun TapePictureGrid(
   )
   val side = Theme.spacing.screenSide
   val grid = rememberShelfGrid()
+  val motion = shelfItemMotion()
 
   BoxWithConstraints(Modifier.fillMaxSize()) {
     LazyVerticalGrid(
@@ -66,6 +67,7 @@ internal fun TapePictureGrid(
           zone = shelf.zone,
           actionsAnchor = actionsAnchor,
           dispatcher = dispatcher,
+          modifier = Modifier.animateItem(motion.fadeIn, motion.placement, motion.fadeOut),
         )
       }
     }
@@ -84,6 +86,7 @@ private fun GridCard(
   zone: TimeZone,
   actionsAnchor: PanelAnchor,
   dispatcher: Dispatcher<ShelfAction>,
+  modifier: Modifier = Modifier,
 ) {
   val concealed = arrival?.concealed == true
   val place = remember { ItemPlace() }
@@ -95,7 +98,7 @@ private fun GridCard(
     sleeveColor = print.sleeveColor,
     // A card has no tape in it to pull out, so the player's takeover starts from below.
     onClick = { if (!concealed) dispatcher(ShelfAction.Play(tape.id, origin = null)) },
-    modifier = landingModifier(tape.id, arrival, place, print, dispatcher),
+    modifier = modifier.then(landingModifier(tape.id, arrival, place, print, dispatcher)),
     available = available,
     new = if (new && !concealed) stringResource(Res.string.shelf_sticker_new) else null,
     onLongClick = {

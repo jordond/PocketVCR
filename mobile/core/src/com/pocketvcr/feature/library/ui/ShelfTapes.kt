@@ -1,6 +1,8 @@
 package com.pocketvcr.feature.library.ui
 
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
@@ -25,6 +27,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.toSize
 import com.pocketvcr.core.domain.tape.ShelfOrder
 import com.pocketvcr.core.domain.tape.Tape
@@ -41,7 +44,9 @@ import com.pocketvcr.ui.kit.Button
 import com.pocketvcr.ui.kit.ButtonSize
 import com.pocketvcr.ui.kit.FootStrip
 import com.pocketvcr.ui.kit.bottomBarInset
+import com.pocketvcr.ui.locals.LocalReducedMotion
 import com.pocketvcr.ui.locals.LocalWindowClass
+import com.pocketvcr.ui.theme.Motion
 import com.pocketvcr.ui.theme.Theme
 import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberRelay
@@ -160,6 +165,30 @@ internal fun LazyListState.showsWhole(index: Int): Boolean {
   val item = info.visibleItemsInfo.firstOrNull { it.index == index } ?: return false
   return item.offset >= 0 && item.offset + item.size <= info.viewportEndOffset - info.afterContentPadding
 }
+
+/**
+ * How the items of every view of the shelf move when the tapes change: a tape that comes back
+ * fades in, one that goes fades out, and the rest slide to their new places, as for a new order.
+ * Reduced motion moves nothing.
+ */
+@Immutable
+internal class ShelfItemMotion(
+  val fadeIn: FiniteAnimationSpec<Float>?,
+  val placement: FiniteAnimationSpec<IntOffset>?,
+  val fadeOut: FiniteAnimationSpec<Float>?,
+)
+
+private val FullItemMotion =
+  ShelfItemMotion(
+    fadeIn = tween(Motion.Base, easing = Motion.EaseOut),
+    placement = spring(stiffness = 400f, visibilityThreshold = IntOffset(1, 1)),
+    fadeOut = tween(Motion.Fast, easing = Motion.EaseIn),
+  )
+
+private val NoItemMotion = ShelfItemMotion(null, null, null)
+
+@Composable
+internal fun shelfItemMotion(): ShelfItemMotion = if (LocalReducedMotion.current) NoItemMotion else FullItemMotion
 
 /** How long a spine or a card takes to fade in under the sleeve that the taping fades onto it. */
 private const val FadeOnShelfMillis = 200

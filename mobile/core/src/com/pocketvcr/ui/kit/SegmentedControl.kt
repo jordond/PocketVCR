@@ -1,6 +1,8 @@
 package com.pocketvcr.ui.kit
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -186,15 +188,18 @@ private fun <T> Segments(
                   enabled = enabled,
                   contentAlignment = Alignment.Center,
                 ) {
-                  segment(
-                    option,
-                    when {
-                      !selected -> colors.content
-                      enabled -> colors.onPrimary
-                      else -> colors.surface
-                    },
-                    trailing?.let { { it(option) } },
+                  // The colour follows the fill as it slides under the segment, rather than snapping ahead of it.
+                  val color by animateColorAsState(
+                    targetValue =
+                      when {
+                        !selected -> colors.content
+                        enabled -> colors.onPrimary
+                        else -> colors.surface
+                      },
+                    animationSpec = tween(Motion.Base, easing = Motion.EaseOut),
+                    label = "SegmentContent",
                   )
+                  segment(option, color, trailing?.let { { it(option) } })
                 }
               }
             }

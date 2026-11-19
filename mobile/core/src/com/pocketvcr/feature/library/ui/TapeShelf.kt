@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
@@ -76,6 +77,7 @@ internal fun TapeShelf(
   val case = rememberWoodCase()
   val caseMax = Theme.sizes.shelfCaseMax
   val minSide = Theme.spacing.sm
+  val motion = shelfItemMotion()
 
   BoxWithConstraints(Modifier.fillMaxSize()) {
     // The case is centred once the window is wider than its widest.
@@ -100,29 +102,48 @@ internal fun TapeShelf(
       contentPadding = PaddingValues(start = side, top = Theme.spacing.md, end = side, bottom = shelfFootRoom()),
     ) {
       item(key = CaseTopKey) { WoodShelfSlice(CasePart.Top) }
-      itemsIndexed(rows, key = { _, row -> RowKey + row.first().id.value }) { index, row ->
+      // A row is a plank of the case, so it is keyed by where it is; the tapes move along the planks.
+      itemsIndexed(rows, key = { index, _ -> RowKey + index }) { index, row ->
         val leaning = leans(row, last = index == rows.lastIndex, perRow = perRow)
-        WoodShelfSlice(CasePart.Compartment, row = index) {
+        WoodShelfSlice(
+          CasePart.Compartment,
+          row = index,
+          modifier = Modifier.animateItem(motion.fadeIn, motion.placement, motion.fadeOut),
+        ) {
           row.forEachIndexed { position, tape ->
-            ShelfSpine(
-              tape = tape,
-              summary = shelf.summaryOf(tape),
-              picture = shelf.pictures[tape.id],
-              available = tape.id !in shelf.missing,
-              new = shelf.sticker == tape.id,
-              lean = leaning && position == row.lastIndex,
-              taken = pulled == tape.id,
-              onPull = onPull,
-              arrival = shelf.arrivalOf(tape),
-              zone = shelf.zone,
-              actionsAnchor = actionsAnchor,
-              dispatcher = dispatcher,
-            )
+            key(tape.id) {
+              ShelfSpine(
+                tape = tape,
+                summary = shelf.summaryOf(tape),
+                picture = shelf.pictures[tape.id],
+                available = tape.id !in shelf.missing,
+                new = shelf.sticker == tape.id,
+                lean = leaning && position == row.lastIndex,
+                taken = pulled == tape.id,
+                onPull = onPull,
+                arrival = shelf.arrivalOf(tape),
+                zone = shelf.zone,
+                actionsAnchor = actionsAnchor,
+                dispatcher = dispatcher,
+              )
+            }
           }
         }
       }
-      item(key = CaseRoomKey) { WoodShelfSlice(CasePart.Compartment, plank = false, row = rows.size) }
-      item(key = CaseBottomKey) { WoodShelfSlice(CasePart.Bottom) }
+      item(key = CaseRoomKey) {
+        WoodShelfSlice(
+          CasePart.Compartment,
+          plank = false,
+          row = rows.size,
+          modifier = Modifier.animateItem(fadeInSpec = null, placementSpec = motion.placement, fadeOutSpec = null),
+        )
+      }
+      item(key = CaseBottomKey) {
+        WoodShelfSlice(
+          CasePart.Bottom,
+          modifier = Modifier.animateItem(fadeInSpec = null, placementSpec = motion.placement, fadeOutSpec = null),
+        )
+      }
     }
   }
 }
