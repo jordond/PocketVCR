@@ -3,6 +3,7 @@ package com.pocketvcr.core.platform.media
 import androidx.compose.runtime.Immutable
 import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.look.VhsLook
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.tape.PartToPlay
 import com.pocketvcr.core.domain.tape.VideoRef
 import kotlinx.coroutines.CoroutineScope

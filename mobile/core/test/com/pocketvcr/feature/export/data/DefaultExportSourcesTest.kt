@@ -3,6 +3,7 @@ package com.pocketvcr.feature.export.data
 import androidx.compose.ui.unit.IntSize
 import com.pocketvcr.core.domain.export.ExportSourcesOutcome
 import com.pocketvcr.core.domain.export.PartSource
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.tape.CopyCover
 import com.pocketvcr.core.domain.tape.CopyOutcome
 import com.pocketvcr.core.domain.tape.FakePrepareParts
@@ -20,7 +21,6 @@ import com.pocketvcr.core.platform.files.FakeVideoDownloads
 import com.pocketvcr.core.platform.files.PendingVideo
 import com.pocketvcr.core.platform.media.FakeTapeCopies
 import com.pocketvcr.core.platform.media.FakeVideoProber
-import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.core.platform.media.ProbeOutcome
 import com.pocketvcr.core.platform.media.held
 import kotlinx.coroutines.ExperimentalCoroutinesApi

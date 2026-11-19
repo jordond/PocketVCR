@@ -3,12 +3,10 @@ package com.pocketvcr.core.domain.export
 import androidx.compose.runtime.Immutable
 import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.look.VhsLook
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.domain.tape.TapePart
 import com.pocketvcr.core.domain.tape.VideoRef
-import com.pocketvcr.core.platform.media.ExportQuality
-import com.pocketvcr.core.platform.media.MediaError
-import com.pocketvcr.core.platform.media.OnScreenText
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.time.Duration
 import kotlin.time.Instant

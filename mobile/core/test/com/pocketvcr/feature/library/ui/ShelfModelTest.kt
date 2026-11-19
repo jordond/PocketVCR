@@ -2,6 +2,7 @@ package com.pocketvcr.feature.library.ui
 
 import androidx.compose.ui.geometry.Rect
 import com.pocketvcr.core.domain.export.ExportState
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.membership.FakeMembershipRepository
 import com.pocketvcr.core.domain.membership.Gate
 import com.pocketvcr.core.domain.membership.GuestLimits
@@ -17,8 +18,10 @@ import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.domain.tape.addVideo
 import com.pocketvcr.core.domain.tape.runtime
 import com.pocketvcr.core.platform.media.BlankImageBitmap
-import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.core.platform.media.ProbeOutcome
+import com.pocketvcr.feature.library.domain.DefaultLibraryWatch
+import com.pocketvcr.feature.library.domain.DefaultTapeAvailability
+import com.pocketvcr.feature.library.domain.DefaultTapeRemovals
 import com.pocketvcr.feature.library.ui.ShelfModel.Event
 import com.pocketvcr.feature.library.ui.ShelfModel.GuestCount
 import com.pocketvcr.feature.library.ui.ShelfModel.Phase
@@ -416,14 +419,6 @@ internal class ShelfModelTest : ShelfModelTestBase() {
     }
 
   @Test
-  fun shelf_whenItOpens_sweepsWhatRemovedTapesLeftBehind() =
-    test {
-      model()
-
-      assertEquals(1, repository.sweeps)
-    }
-
-  @Test
   fun restore_afterRemove_putsTheTapeBackInItsPlace() =
     test {
       val older = repository.addVideo(video, length)
@@ -513,15 +508,14 @@ internal class ShelfModelTest : ShelfModelTestBase() {
           repository,
           FakeShelveVideo(addTape),
           labels,
-          access,
+          DefaultTapeAvailability(access),
           settings,
           exports,
-          reader,
-          library,
+          DefaultLibraryWatch(library),
           closed,
           prepare,
           notices,
-          backgroundScope,
+          DefaultTapeRemovals(repository, backgroundScope),
         ).also { runCurrent() }
 
       assertNull(model.state.value.guestCount)

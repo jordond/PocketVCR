@@ -18,6 +18,8 @@ import com.pocketvcr.core.domain.tape.tape
 import com.pocketvcr.core.platform.files.FakeVideoAccess
 import com.pocketvcr.core.platform.media.FakePartPictures
 import com.pocketvcr.core.platform.media.FakeTapeLabels
+import com.pocketvcr.feature.library.domain.DefaultPartRemovals
+import com.pocketvcr.feature.library.domain.DefaultTapeAvailability
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -73,7 +75,16 @@ internal abstract class TapeContentsModelTestBase {
     made: Tape,
     membership: FakeMembershipRepository = member,
   ): TapeContentsModel =
-    TapeContentsModel(repository, access, fit, prepare, pictures, membership, labels, backgroundScope).also {
+    TapeContentsModel(
+      repository,
+      DefaultTapeAvailability(access),
+      fit,
+      prepare,
+      pictures,
+      membership,
+      labels,
+      DefaultPartRemovals(repository, prepare, backgroundScope),
+    ).also {
       it.open(made.id)
       runCurrent()
     }

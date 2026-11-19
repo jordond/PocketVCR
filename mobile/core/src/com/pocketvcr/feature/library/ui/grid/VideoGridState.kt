@@ -7,9 +7,9 @@ import com.pocketvcr.core.domain.library.PagePhase
 import com.pocketvcr.core.domain.membership.Gate
 import com.pocketvcr.core.domain.tape.AddTapeOutcome
 import com.pocketvcr.core.domain.tape.TapeId
+import com.pocketvcr.core.domain.tape.VideoKey
 import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.platform.files.VideoDownloads
-import com.pocketvcr.core.platform.files.VideoKey
 import kotlinx.coroutines.CancellationException
 
 /** Whether [video] is only in iCloud. A failure to find out counts as on the device. */

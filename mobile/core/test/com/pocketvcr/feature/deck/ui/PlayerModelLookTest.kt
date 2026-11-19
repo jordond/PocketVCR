@@ -10,10 +10,10 @@ import com.pocketvcr.core.domain.membership.FakeMembershipRepository
 import com.pocketvcr.core.domain.membership.Gate
 import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.settings.AppSettings
+import com.pocketvcr.core.domain.store.DisplayPrice
 import com.pocketvcr.core.domain.store.Ownership
 import com.pocketvcr.core.domain.store.Pack
 import com.pocketvcr.core.domain.store.StoreItem
-import com.pocketvcr.core.platform.billing.DisplayPrice
 import com.pocketvcr.ui.components.RemoteSteps
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceTimeBy

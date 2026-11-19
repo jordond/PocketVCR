@@ -1,11 +1,13 @@
 package com.pocketvcr.feature.library.domain
 
 import androidx.compose.ui.unit.IntSize
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.tape.CopyCover
 import com.pocketvcr.core.domain.tape.CopyOutcome
 import com.pocketvcr.core.domain.tape.CopyRule
 import com.pocketvcr.core.domain.tape.FakePrepareVideo
 import com.pocketvcr.core.domain.tape.FakeTapeRepository
+import com.pocketvcr.core.domain.tape.HeldCopy
 import com.pocketvcr.core.domain.tape.NewPart
 import com.pocketvcr.core.domain.tape.PartId
 import com.pocketvcr.core.domain.tape.PrepareBatch
@@ -20,8 +22,6 @@ import com.pocketvcr.core.domain.tape.addVideo
 import com.pocketvcr.core.platform.background.FakeExportBackground
 import com.pocketvcr.core.platform.media.FakeTapeCopies
 import com.pocketvcr.core.platform.media.FakeVideoProber
-import com.pocketvcr.core.platform.media.HeldCopy
-import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.core.platform.media.ProbeOutcome
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow

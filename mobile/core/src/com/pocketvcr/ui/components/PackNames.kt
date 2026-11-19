@@ -1,6 +1,7 @@
 package com.pocketvcr.ui.components
 
 import com.pocketvcr.core.domain.store.Pack
+import com.pocketvcr.core.domain.store.PackKind
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.pack_action_sleeves_line
 import com.pocketvcr.resources.pack_action_sleeves_name
@@ -42,6 +43,10 @@ import com.pocketvcr.resources.pack_wedding_sleeves_line
 import com.pocketvcr.resources.pack_wedding_sleeves_name
 import com.pocketvcr.resources.pack_workout_sleeves_line
 import com.pocketvcr.resources.pack_workout_sleeves_name
+import com.pocketvcr.resources.store_packs_decks
+import com.pocketvcr.resources.store_packs_formats
+import com.pocketvcr.resources.store_packs_sleeves
+import com.pocketvcr.resources.store_packs_sounds
 import org.jetbrains.compose.resources.StringResource
 
 /** A pack's name, wherever it is listed or chosen. */
@@ -94,4 +99,14 @@ val Pack.line: StringResource
       Pack.ComboSounds -> Res.string.pack_combo_sounds_line
       Pack.CamcorderSounds -> Res.string.pack_camcorder_sounds_line
       Pack.EditBaySounds -> Res.string.pack_edit_bay_sounds_line
+    }
+
+/** The name of a kind of pack, as the store and its rows say it. */
+internal val PackKind.label: StringResource
+  get() =
+    when (this) {
+      PackKind.Decks -> Res.string.store_packs_decks
+      PackKind.Formats -> Res.string.store_packs_formats
+      PackKind.Sleeves -> Res.string.store_packs_sleeves
+      PackKind.Sounds -> Res.string.store_packs_sounds
     }

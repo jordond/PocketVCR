@@ -38,6 +38,7 @@ import com.pocketvcr.core.domain.look.PictureShape
 import com.pocketvcr.core.domain.look.TapeFormat
 import com.pocketvcr.core.domain.look.TapeSpeed
 import com.pocketvcr.core.domain.look.VhsLook
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.store.PackChoice
 import com.pocketvcr.core.domain.tape.PartId
 import com.pocketvcr.core.domain.tape.Sleeve
@@ -46,7 +47,6 @@ import com.pocketvcr.core.platform.display.HideSystemBarsEffect
 import com.pocketvcr.core.platform.display.LockOrientationEffect
 import com.pocketvcr.core.platform.display.PaleSystemBarIconsEffect
 import com.pocketvcr.core.platform.display.ScreenOrientation
-import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.core.platform.media.PictureScale
 import com.pocketvcr.core.platform.media.TapePicture
 import com.pocketvcr.feature.deck.ui.components.Arrival
@@ -64,8 +64,6 @@ import com.pocketvcr.feature.deck.ui.components.rememberDeckKeys
 import com.pocketvcr.feature.deck.ui.components.rememberDeckMechanism
 import com.pocketvcr.feature.deck.ui.components.rememberRemoteControls
 import com.pocketvcr.feature.deck.ui.components.restingDeckMechanism
-import com.pocketvcr.feature.library.ui.contents.ContentsEntry
-import com.pocketvcr.feature.library.ui.contents.ContentsSheet
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.action_eject
 import com.pocketvcr.resources.deck_readout_empty
@@ -75,6 +73,8 @@ import com.pocketvcr.resources.player_error_retry
 import com.pocketvcr.resources.player_error_title
 import com.pocketvcr.resources.player_untitled
 import com.pocketvcr.ui.components.SleeveOrigin
+import com.pocketvcr.ui.components.contents.ContentsEntry
+import com.pocketvcr.ui.components.contents.ContentsSheet
 import com.pocketvcr.ui.components.date
 import com.pocketvcr.ui.components.osd
 import com.pocketvcr.ui.components.takeover.Mechanism

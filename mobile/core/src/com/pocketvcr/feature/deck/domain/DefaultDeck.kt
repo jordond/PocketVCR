@@ -12,8 +12,8 @@ import com.pocketvcr.core.domain.deck.Settle
 import com.pocketvcr.core.domain.deck.Transport
 import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.look.VhsLook
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.tape.PartToPlay
-import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.core.platform.media.TapeEdge
 import com.pocketvcr.core.platform.media.TapePlayer
 import com.pocketvcr.core.platform.media.TapePlayerEvent

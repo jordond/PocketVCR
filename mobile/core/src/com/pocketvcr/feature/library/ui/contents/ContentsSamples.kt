@@ -1,6 +1,7 @@
 package com.pocketvcr.feature.library.ui.contents
 
 import com.pocketvcr.core.domain.look.PictureRatio
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.tape.PartId
 import com.pocketvcr.core.domain.tape.PrepareBatch
@@ -11,7 +12,6 @@ import com.pocketvcr.core.domain.tape.Tape
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.domain.tape.TapePart
 import com.pocketvcr.core.domain.tape.VideoRef
-import com.pocketvcr.core.platform.media.MediaError
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant

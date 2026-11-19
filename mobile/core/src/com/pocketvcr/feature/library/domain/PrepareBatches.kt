@@ -1,5 +1,6 @@
 package com.pocketvcr.feature.library.domain
 
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.tape.CopyCover
 import com.pocketvcr.core.domain.tape.CopyRule
 import com.pocketvcr.core.domain.tape.PartId
@@ -10,7 +11,6 @@ import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.domain.tape.TapePart
 import com.pocketvcr.core.domain.tape.copyRule
 import com.pocketvcr.core.domain.tape.inFlight
-import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.core.platform.sync.Lock
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow

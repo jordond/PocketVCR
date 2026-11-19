@@ -1,22 +1,14 @@
 package com.pocketvcr.core.platform.files
 
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.tape.VideoIdentity
+import com.pocketvcr.core.domain.tape.VideoKey
 import com.pocketvcr.core.domain.tape.VideoRef
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
 import kotlin.jvm.JvmInline
-
-/** Tells whether two refs are one video, where the platform reaches a video by more than one way. */
-interface VideoIdentity {
-  fun key(video: VideoRef): VideoKey
-}
-
-@JvmInline
-value class VideoKey(
-  val value: String,
-)
 
 private const val FilePrefix = "file:"
 private const val UriPrefix = "uri:"

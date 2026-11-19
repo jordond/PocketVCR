@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.core.domain.export.ExportSession
 import com.pocketvcr.core.domain.export.ExportState
+import com.pocketvcr.core.domain.library.LibraryWatch
 import com.pocketvcr.core.domain.membership.Gate
 import com.pocketvcr.core.domain.membership.GuestLimits
 import com.pocketvcr.core.domain.membership.MembershipRepository
@@ -15,7 +16,6 @@ import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.membership.canAdd
 import com.pocketvcr.core.domain.settings.SettingsRepository
 import com.pocketvcr.core.domain.store.StoreItem
-import com.pocketvcr.core.domain.tape.LabelSource
 import com.pocketvcr.core.domain.tape.PartId
 import com.pocketvcr.core.domain.tape.PrepareParts
 import com.pocketvcr.core.domain.tape.ShelfNotice
@@ -24,8 +24,10 @@ import com.pocketvcr.core.domain.tape.ShelfOrder
 import com.pocketvcr.core.domain.tape.ShelfView
 import com.pocketvcr.core.domain.tape.ShelveVideo
 import com.pocketvcr.core.domain.tape.Tape
+import com.pocketvcr.core.domain.tape.TapeAvailability
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.domain.tape.TapeLabels
+import com.pocketvcr.core.domain.tape.TapeRemovals
 import com.pocketvcr.core.domain.tape.TapeRepository
 import com.pocketvcr.core.domain.tape.TapeRestore
 import com.pocketvcr.core.domain.tape.VideoLoss
@@ -33,19 +35,15 @@ import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.domain.tape.lossOf
 import com.pocketvcr.core.domain.tape.sortedFor
 import com.pocketvcr.core.domain.tape.stickerOn
-import com.pocketvcr.core.platform.files.VideoAccess
-import com.pocketvcr.core.platform.files.VideoLibrary
-import com.pocketvcr.core.platform.files.settledChanges
-import com.pocketvcr.core.platform.media.RecordedDateReader
-import com.pocketvcr.core.platform.media.recordedAtOrNull
+import com.pocketvcr.feature.library.domain.LabelPictureCache
+import com.pocketvcr.feature.library.ui.ShelfAdds.AddEnd
+import com.pocketvcr.feature.library.ui.ShelfAdds.AddStart
 import com.pocketvcr.feature.library.ui.grid.PickLimits
 import dev.stateholder.extensions.viewmodel.UiStateViewModel
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
@@ -63,37 +61,27 @@ import kotlin.time.Duration.Companion.milliseconds
 internal class ShelfModel(
   private val repository: TapeRepository,
   shelveVideo: ShelveVideo,
-  private val labels: TapeLabels,
-  private val access: VideoAccess,
+  labels: TapeLabels,
+  private val availability: TapeAvailability,
   private val settings: SettingsRepository,
   private val exports: ExportSession,
-  private val reader: RecordedDateReader,
-  private val library: VideoLibrary,
+  private val library: LibraryWatch,
   private val membership: MembershipRepository,
   private val prepare: PrepareParts,
   private val notices: ShelfNotices,
-  private val appScope: CoroutineScope,
+  private val removals: TapeRemovals,
 ) : UiStateViewModel<ShelfModel.State, ShelfModel.Event>(
     State(standing = membership.standing.value, storeOpen = membership.storeOpen),
   ) {
   private var loading: Job? = null
-  private val picturing = mutableMapOf<TapeId, Job>()
-
-  /**
-   * What each tape's picture was last read for. A picture is read again when its source on the
-   * tape changes, and one that could not be made is not tried again until then.
-   */
-  private val pictured = mutableMapOf<TapeId, LabelSource?>()
   private var checkedVideos: Set<VideoRef>? = null
   private var checking: Job? = null
   private var watching: Job? = null
 
-  private val removals = ShelfRemovals(repository, appScope, viewModelScope)
-  private val adds = ShelfAdds(shelveVideo, library, viewModelScope, state, ::updateState, ::emit, ::awaitPicture)
+  private val labelPictures = LabelPictureCache(labels, viewModelScope)
+  private val adds = ShelfAdds(shelveVideo, library)
 
   init {
-    viewModelScope.launch { repository.sweep() }
-    viewModelScope.launch { backfillRecordedDates() }
     viewModelScope.launch {
       // The shelf shows whole percent, so a step smaller than one is not worth a new state.
       exports.state
@@ -108,6 +96,7 @@ internal class ShelfModel(
         .collect { (failed, unmade) -> updateState { it.copy(adds = it.adds.copy(failed = failed), unmade = unmade) } }
     }
     removals.offered.mergeState { state, offered -> state.copy(removed = offered) }
+    labelPictures.pictures.mergeState { state, pictures -> state.copy(pictures = pictures) }
     membership.standing.mergeState { state, standing -> state.copy(standing = standing) }
     settings.settings
       .map { it.shelfView }
@@ -123,38 +112,71 @@ internal class ShelfModel(
 
   fun retry() = load()
 
-  private suspend fun backfillRecordedDates() {
-    try {
-      if (settings.stored().recordedDatesRead) return
-      repository.tapes
-        .first()
-        .filter { it.recordedAt == null }
-        .forEach { tape ->
-          val first = tape.parts.first()
-          reader.recordedAtOrNull(first.video)?.let { repository.setRecordedAt(tape.id, first.id, it) }
-        }
-      settings.update { it.copy(recordedDatesRead = true) }
-    } catch (cancelled: CancellationException) {
-      throw cancelled
-    } catch (_: Exception) {
-      return
+  /**
+   * What the system picker brought when the library cannot be listed. One video is put on the shelf
+   * as it always was, and several go to the grid, which tapes them onto one tape in the order
+   * the system hands them back.
+   */
+  fun picked(videos: List<VideoRef>) {
+    when (videos.size) {
+      0 -> Unit
+      1 -> add(videos.single())
+      else -> emit(Event.TapeSeveral(videos))
     }
   }
 
-  /** What the system picker brought when the library cannot be listed. */
-  fun picked(videos: List<VideoRef>) = adds.picked(videos)
-
   /** Puts [video] on the shelf, where the screen tapes it and leaves it. */
-  fun add(video: VideoRef) = adds.add(video)
+  fun add(video: VideoRef) {
+    viewModelScope.launch {
+      when (val end = adds.add(video)) {
+        is AddEnd.Made -> {
+          shelve(end.tape)
+        }
+        is AddEnd.Said -> {
+          updateState { it.copy(incoming = null) }
+          emit(end.event)
+        }
+      }
+    }
+  }
 
-  /** A tape that was just made is to be taped onto the shelf. */
-  fun shelve(id: TapeId) = adds.shelve(id)
+  /**
+   * A tape that was just made is to be taped onto the shelf. Its sleeve is not shown until then,
+   * and the taping starts once its picture is ready or cannot be made.
+   */
+  fun shelve(id: TapeId) {
+    if (state.value.incoming?.let { it.tape == id && it.ready } == true) return
+    updateState { it.copy(incoming = Incoming(id)) }
+    viewModelScope.launch {
+      val tape = state.first { shelf -> shelf.tapes.any { it.id == id } }.tapes.first { it.id == id }
+      labelPictures.await(tape)
+      // Taken with the word to tape, so the sleeve is not taped on before its picture is in the state.
+      val pictures = labelPictures.pictures.value
+      updateState {
+        if (it.incoming?.tape == id) it.copy(incoming = Incoming(id, ready = true), pictures = pictures) else it
+      }
+    }
+  }
 
   /** The taping of the incoming tape has begun, which shows and hides its sleeve from here. */
-  fun shelved() = adds.shelved()
+  fun shelved() {
+    updateState { it.copy(incoming = null) }
+  }
 
-  /** Whether "Add a video" may ask for access now. */
-  fun beginAddVideo(): Boolean = adds.begin()
+  /** Whether "Add a video" may ask for access now. A guest whose shelf is full is told how to keep more instead. */
+  fun beginAddVideo(): Boolean =
+    when (adds.begin(state.value.full)) {
+      AddStart.Ask -> {
+        true
+      }
+      AddStart.Waiting -> {
+        false
+      }
+      AddStart.ShelfFull -> {
+        emit(Event.OpenGate(Gate.Shelf))
+        false
+      }
+    }
 
   /**
    * Where "Add a video" leads once access has been asked for: the grid where the library can be
@@ -163,7 +185,7 @@ internal class ShelfModel(
   fun addVideo() {
     watchLibrary()
     recheck()
-    adds.open()
+    emit(adds.open(state.value.pickerRoom))
   }
 
   /** The shelf came back to the front, where a video may have gone since it was last seen. */
@@ -204,7 +226,7 @@ internal class ShelfModel(
   /** Started again once access is answered, because a library that has not been asked about reports no changes. */
   private fun watchLibrary() {
     watching?.cancel()
-    watching = viewModelScope.launch { library.settledChanges().collect { resume() } }
+    watching = viewModelScope.launch { library.changes().collect { resume() } }
   }
 
   /** The user chose to keep a tape whose video is missing. */
@@ -260,26 +282,6 @@ internal class ShelfModel(
     viewModelScope.launch { removals.remove(id) }
   }
 
-  /** Returns once the picture of [tape] is read, or cannot be. */
-  private suspend fun awaitPicture(tape: Tape) {
-    picture(listOf(tape))
-    picturing[tape.id]?.join()
-  }
-
-  private fun picture(tapes: List<Tape>) {
-    tapes
-      .filter { it.id !in picturing && (it.id !in pictured || pictured[it.id] != it.labelSource) }
-      .forEach { tape ->
-        pictured[tape.id] = tape.labelSource
-        picturing[tape.id] =
-          viewModelScope.launch {
-            val picture = labels.picture(tape)
-            if (picture != null) updateState { it.copy(pictures = it.pictures + (tape.id to picture)) }
-            picturing -= tape.id
-          }
-      }
-  }
-
   /** A guest's shelf that has filled up since does not take the tape back, which then cannot come back. */
   fun restore(tape: Tape) {
     val standing = state.value.standing
@@ -327,7 +329,7 @@ internal class ShelfModel(
                   incoming = state.incoming ?: made?.let { Incoming(it.id) },
                 ).withLosses()
             }
-            picture(tapes)
+            labelPictures.show(tapes)
             checkMissing(tapes.flatMap { tape -> tape.parts.map { it.video } }.toSet())
           }
       }
@@ -343,11 +345,10 @@ internal class ShelfModel(
     checking?.cancel()
     checking =
       viewModelScope.launch {
-        val gone = access.missing(videos.toList())
-        val limited = access.libraryLimited()
+        val losses = availability.lost(state.value.tapes)
         updateState { state ->
-          val outside = if (limited) gone.filterTo(mutableSetOf(), access::mayBeOutsideSelection) else emptySet()
-          val next = state.withLosses(state.tapes.partsOf(gone), state.tapes.partsOf(outside))
+          val outside = losses.mapValues { it.value.outside }.filterValues { it.isNotEmpty() }
+          val next = state.withLosses(losses.mapValues { it.value.gone }, outside)
           next.copy(asking = state.asking?.takeIf { it.id in next.missing })
         }
       }

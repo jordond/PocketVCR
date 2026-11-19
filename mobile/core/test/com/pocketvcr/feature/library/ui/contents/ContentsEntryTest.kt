@@ -2,6 +2,16 @@ package com.pocketvcr.feature.library.ui.contents
 
 import com.pocketvcr.core.domain.tape.PartId
 import com.pocketvcr.ui.components.OrderMarkKind
+import com.pocketvcr.ui.components.contents.ContentsEntry
+import com.pocketvcr.ui.components.contents.RowKind
+import com.pocketvcr.ui.components.contents.RowNote
+import com.pocketvcr.ui.components.contents.RowTag
+import com.pocketvcr.ui.components.contents.SheetLine
+import com.pocketvcr.ui.components.contents.markKind
+import com.pocketvcr.ui.components.contents.noteKinds
+import com.pocketvcr.ui.components.contents.sheetEntries
+import com.pocketvcr.ui.components.contents.sheetLine
+import com.pocketvcr.ui.components.contents.tagKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

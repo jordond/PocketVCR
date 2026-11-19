@@ -6,8 +6,8 @@ import com.pocketvcr.core.domain.deck.DeckState
 import com.pocketvcr.core.domain.deck.DeckTimings
 import com.pocketvcr.core.domain.deck.MechanismStep
 import com.pocketvcr.core.domain.deck.Transport
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.tape.marks
-import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.core.platform.media.TapePlayer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async

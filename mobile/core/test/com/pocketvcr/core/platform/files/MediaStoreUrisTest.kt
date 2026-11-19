@@ -1,5 +1,6 @@
 package com.pocketvcr.core.platform.files
 
+import com.pocketvcr.core.domain.tape.VideoKey
 import com.pocketvcr.core.domain.tape.VideoRef
 import kotlin.test.Test
 import kotlin.test.assertEquals

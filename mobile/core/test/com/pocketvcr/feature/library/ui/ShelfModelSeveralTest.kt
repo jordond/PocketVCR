@@ -1,5 +1,6 @@
 package com.pocketvcr.feature.library.ui
 
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.membership.Gate
 import com.pocketvcr.core.domain.membership.GuestLimits
 import com.pocketvcr.core.domain.membership.Standing
@@ -13,7 +14,6 @@ import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.domain.tape.addVideo
 import com.pocketvcr.core.domain.tape.tape
-import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.feature.library.ui.ShelfModel.Event
 import com.pocketvcr.ui.components.SleeveBlock
 import kotlinx.coroutines.ExperimentalCoroutinesApi

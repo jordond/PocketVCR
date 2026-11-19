@@ -1,6 +1,7 @@
 package com.pocketvcr.core.platform.media
 
 import androidx.compose.runtime.Immutable
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.tape.VideoInfo
 import com.pocketvcr.core.domain.tape.VideoRef
 

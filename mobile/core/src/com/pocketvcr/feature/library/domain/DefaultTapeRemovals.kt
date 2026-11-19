@@ -1,19 +1,26 @@
-package com.pocketvcr.feature.library.ui
+package com.pocketvcr.feature.library.domain
 
+import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.membership.mostAfterUndo
 import com.pocketvcr.core.domain.tape.RemovedTape
 import com.pocketvcr.core.domain.tape.Tape
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.domain.tape.TapeLimits
+import com.pocketvcr.core.domain.tape.TapeRemovals
 import com.pocketvcr.core.domain.tape.TapeRepository
 import com.pocketvcr.core.domain.tape.TapeRestore
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlin.coroutines.ContinuationInterceptor
+import kotlin.coroutines.EmptyCoroutineContext
 
 /**
  * The tapes that were removed from the shelf and can still be put back. Each offer carries
@@ -21,28 +28,28 @@ import kotlinx.coroutines.launch
  * offer that was open then carried when that was more. So the offers can be taken up in either
  * order, and nothing else is remembered for an Undo.
  *
- * Each offer keeps its own time on [scope], so it outlasts a visit away from the shelf: a guest who
- * fills the shelf from the grid and comes back inside the window is still offered the Undo, and is
- * told the shelf is full when it is refused.
+ * Each offer keeps its own time on [appScope], so it outlasts a visit away from the shelf: a guest
+ * who fills the shelf from the grid and comes back inside the window is still offered the Undo, and
+ * is told the shelf is full when it is refused. [closeAll] ends that time with the holder.
  */
-internal class ShelfRemovals(
+@ContributesBinding(AppScope::class)
+@Inject
+internal class DefaultTapeRemovals(
   private val repository: TapeRepository,
-  appScope: CoroutineScope,
-  private val scope: CoroutineScope,
-) {
+  private val appScope: CoroutineScope,
+) : TapeRemovals {
   private val offers = UndoOffers<RemovedTape>(appScope) { repository.discard(it.tape) }
   private val open = mutableMapOf<TapeId, Offer>()
   private val mutableOffered = MutableStateFlow<List<Tape>>(emptyList())
 
-  /** The removed tapes that can still be put back, oldest first. */
-  val offered: StateFlow<List<Tape>> = mutableOffered
+  override val offered: StateFlow<List<Tape>> = mutableOffered
 
-  /** Takes tape [id] off the shelf and offers to put it back. Null when it was not on the shelf. */
-  suspend fun remove(id: TapeId): Tape? {
+  override suspend fun remove(id: TapeId): Tape? {
     val removed = repository.remove(id) ?: return null
     val heldBefore = maxOf(removed.videosOnShelf, open.values.maxOfOrNull { it.heldBefore } ?: 0)
+    // On the caller's dispatcher, so an offer ends on the thread that keeps the others.
     val lapse =
-      scope.launch {
+      appScope.launch(currentCoroutineContext()[ContinuationInterceptor] ?: EmptyCoroutineContext) {
         delay(TapeLimits.UndoWindow)
         // Not through [discard]: ending the offer cancels its lapse, which is this coroutine.
         end(id, lapsed = true)?.let { repository.discard(it.removed.tape) }
@@ -53,12 +60,8 @@ internal class ShelfRemovals(
     return removed.tape
   }
 
-  /**
-   * Puts the tape back, unless a guest's shelf would then hold more than its limit and more than it
-   * held before the removal, when the tape cannot come back and what was kept for it is
-   * deleted. Null when the offer had ended.
-   */
-  suspend fun restore(
+  /** A tape that cannot come back has what was kept for it deleted. */
+  override suspend fun restore(
     id: TapeId,
     standing: Standing,
   ): TapeRestore? {
@@ -69,13 +72,11 @@ internal class ShelfRemovals(
     }
   }
 
-  /** The offer closed, so the tape cannot come back. */
-  suspend fun discard(id: TapeId) {
+  override suspend fun discard(id: TapeId) {
     end(id)?.let { repository.discard(it.removed.tape) }
   }
 
-  /** The shelf is gone for good, which is the end of every offer that is still open. */
-  fun closeAll() {
+  override fun closeAll() {
     open.values.forEach { it.lapse.cancel() }
     open.clear()
     offers.closeAll()

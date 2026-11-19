@@ -1,5 +1,9 @@
 package com.pocketvcr.core.platform.billing
 
+import com.pocketvcr.core.domain.store.BillingFailure
+import com.pocketvcr.core.domain.store.ProductId
+import com.pocketvcr.core.domain.store.PurchaseResult
+import com.pocketvcr.core.domain.store.RestoreResult
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -1,10 +1,10 @@
 package com.pocketvcr.feature.membership.domain
 
 import com.pocketvcr.core.domain.membership.FakeMembershipRepository
+import com.pocketvcr.core.domain.store.BillingFailure
 import com.pocketvcr.core.domain.store.Pack
+import com.pocketvcr.core.domain.store.PurchaseResult
 import com.pocketvcr.core.domain.store.StoreItem
-import com.pocketvcr.core.platform.billing.BillingFailure
-import com.pocketvcr.core.platform.billing.PurchaseResult
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async

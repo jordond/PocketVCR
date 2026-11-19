@@ -16,6 +16,8 @@ import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.settings.AppSettings
 import com.pocketvcr.core.domain.settings.FakeSettingsRepository
 import com.pocketvcr.core.domain.settings.SettingsRepository
+import com.pocketvcr.core.domain.store.AppUserId
+import com.pocketvcr.core.domain.store.BillingFailure
 import com.pocketvcr.core.domain.tape.FakeTapeRepository
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.domain.tape.VideoRef
@@ -25,14 +27,12 @@ import com.pocketvcr.core.platform.app.FakeAppInfo
 import com.pocketvcr.core.platform.app.Link
 import com.pocketvcr.core.platform.app.StoreListing
 import com.pocketvcr.core.platform.appicon.FakeAppIconSwitcher
-import com.pocketvcr.core.platform.billing.AppUserId
-import com.pocketvcr.core.platform.billing.BillingFailure
-import com.pocketvcr.core.platform.billing.FakeBilling
 import com.pocketvcr.core.platform.files.FakeVideoLibrary
 import com.pocketvcr.core.platform.files.VideoLibraryPermission
 import com.pocketvcr.core.platform.haptics.FakeHaptics
 import com.pocketvcr.core.platform.sound.FakeSoundEffects
 import com.pocketvcr.feature.intro.navigation.IntroRoute
+import com.pocketvcr.feature.library.data.DefaultLibraryGrant
 import com.pocketvcr.feature.library.navigation.ShelfRoute
 import com.pocketvcr.feature.settings.navigation.AppIconRoute
 import com.pocketvcr.feature.settings.navigation.LicencesRoute
@@ -75,7 +75,6 @@ class SettingsModelTest {
   private val backStack = NavBackStack<NavKey>(ShelfRoute)
   private val navigator = DefaultAppNavigator(backStack)
   private val permission = FakePermission()
-  private var billing = FakeBilling()
   private val effects = FakeEffects()
 
   @BeforeTest
@@ -91,14 +90,13 @@ class SettingsModelTest {
       repository,
       haptics,
       sounds,
-      library,
+      DefaultLibraryGrant(library),
       shelf,
       exports,
       appInfo,
       appIcons,
       membership,
       RestoreFlow(membership),
-      billing,
     ).also { runCurrent() }
 
   @Test
@@ -590,17 +588,17 @@ class SettingsModelTest {
     }
 
   @Test
-  fun supportId_billingHasAnAppUserId_isShown() =
+  fun supportId_membershipHasAnAppUserId_isShown() =
     test {
-      billing = FakeBilling(appUserId = AppUserId("\$RCAnonymousID:abc"))
+      membership = FakeMembershipRepository(appUserId = AppUserId("\$RCAnonymousID:abc"))
 
       assertEquals(AppUserId("\$RCAnonymousID:abc"), model().state.value.supportId)
     }
 
   @Test
-  fun supportId_noBilling_isHidden() =
+  fun supportId_noAppUserId_isHidden() =
     test {
-      billing = FakeBilling(available = false)
+      membership = FakeMembershipRepository(storeOpen = false)
 
       assertNull(model().state.value.supportId)
     }

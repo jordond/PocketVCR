@@ -13,8 +13,8 @@ import com.pocketvcr.core.domain.store.packChoices
 import com.pocketvcr.core.domain.tape.PartId
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.domain.tape.TapeRepository
-import com.pocketvcr.feature.library.ui.contents.sheetEntries
 import com.pocketvcr.ui.components.TransportButton
+import com.pocketvcr.ui.components.contents.sheetEntries
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -167,3 +167,20 @@ internal val PlayerModel.State.remoteIndex: RemoteIndex
 
 internal val PlayerModel.State.playingPart: PartId?
   get() = playing.getOrNull(part)
+
+/**
+ * How far the player has got with its one tape, which only ever moves on: the takeover covers it
+ * from [Begun], only the first insert counts, and from [Leaving] it takes nothing more before
+ * its deck session is [Closed]. A player that is cleared closes without leaving.
+ */
+internal enum class PlayerLifecycle {
+  Idle,
+  Begun,
+  Inserted,
+  Leaving,
+  Closed,
+  ;
+
+  val leaving: Boolean
+    get() = this >= Leaving
+}

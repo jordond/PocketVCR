@@ -1,10 +1,10 @@
 package com.pocketvcr.core.platform.media
 
+import com.pocketvcr.core.domain.tape.VideoIdentity
 import com.pocketvcr.core.domain.tape.VideoInfo
+import com.pocketvcr.core.domain.tape.VideoKey
 import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.platform.files.OwnKeyVideoIdentity
-import com.pocketvcr.core.platform.files.VideoIdentity
-import com.pocketvcr.core.platform.files.VideoKey
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asFlow

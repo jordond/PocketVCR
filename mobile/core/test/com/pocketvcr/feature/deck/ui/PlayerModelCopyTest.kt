@@ -1,12 +1,12 @@
 package com.pocketvcr.feature.deck.ui
 
 import androidx.compose.ui.unit.IntSize
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.tape.PlayedFile
 import com.pocketvcr.core.domain.tape.VideoInfo
 import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.domain.tape.addVideo
 import com.pocketvcr.core.platform.media.ExportProgress
-import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.core.platform.media.ProbeOutcome
 import com.pocketvcr.ui.components.takeover.TakeoverStage
 import kotlinx.coroutines.ExperimentalCoroutinesApi

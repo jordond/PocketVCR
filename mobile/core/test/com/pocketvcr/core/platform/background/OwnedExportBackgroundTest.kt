@@ -1,5 +1,8 @@
 package com.pocketvcr.core.platform.background
 
+import com.pocketvcr.core.domain.background.BackgroundJob
+import com.pocketvcr.core.domain.background.CoverStep
+import com.pocketvcr.core.domain.background.StoppedBy
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

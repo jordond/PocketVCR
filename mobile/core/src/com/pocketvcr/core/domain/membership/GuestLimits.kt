@@ -1,8 +1,8 @@
 package com.pocketvcr.core.domain.membership
 
 import com.pocketvcr.core.domain.appicon.AppIcon
+import com.pocketvcr.core.domain.export.ExportQuality
 import com.pocketvcr.core.domain.look.PictureShape
-import com.pocketvcr.core.platform.media.ExportQuality
 
 /** What a guest has. Everything else is the card's. */
 object GuestLimits {

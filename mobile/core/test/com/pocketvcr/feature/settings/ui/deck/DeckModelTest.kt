@@ -6,10 +6,10 @@ import com.pocketvcr.core.domain.settings.AppSettings
 import com.pocketvcr.core.domain.settings.DeckStyle
 import com.pocketvcr.core.domain.settings.FakeSettingsRepository
 import com.pocketvcr.core.domain.settings.SoundSet
+import com.pocketvcr.core.domain.store.DisplayPrice
 import com.pocketvcr.core.domain.store.Ownership
 import com.pocketvcr.core.domain.store.Pack
 import com.pocketvcr.core.domain.store.StoreItem
-import com.pocketvcr.core.platform.billing.DisplayPrice
 import com.pocketvcr.core.platform.sound.FakeSoundEffects
 import com.pocketvcr.core.platform.sound.SoundCall
 import com.pocketvcr.core.platform.sound.SoundSample

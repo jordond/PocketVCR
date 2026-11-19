@@ -4,8 +4,8 @@ import androidx.compose.runtime.Immutable
 import com.pocketvcr.core.domain.membership.MembershipRepository
 import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.membership.StorePrices
+import com.pocketvcr.core.domain.store.DisplayPrice
 import com.pocketvcr.core.domain.store.StoreItem
-import com.pocketvcr.core.platform.billing.DisplayPrice
 import com.pocketvcr.feature.membership.domain.Purchase
 
 @Immutable

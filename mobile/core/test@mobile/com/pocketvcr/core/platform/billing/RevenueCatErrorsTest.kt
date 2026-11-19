@@ -1,5 +1,7 @@
 package com.pocketvcr.core.platform.billing
 
+import com.pocketvcr.core.domain.store.BillingFailure
+import com.pocketvcr.core.domain.store.PurchaseResult
 import com.revenuecat.purchases.kmp.models.PurchasesErrorCode
 import kotlin.test.Test
 import kotlin.test.assertEquals

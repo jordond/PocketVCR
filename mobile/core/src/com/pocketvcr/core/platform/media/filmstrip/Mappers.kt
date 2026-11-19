@@ -1,14 +1,14 @@
 package com.pocketvcr.core.platform.media.filmstrip
 
 import androidx.compose.ui.unit.IntSize
+import com.pocketvcr.core.domain.export.OnScreenText
 import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.look.TapeFormat
 import com.pocketvcr.core.domain.look.TapeSound
 import com.pocketvcr.core.domain.look.TapeSpeed
 import com.pocketvcr.core.domain.look.VhsLook
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.tape.VideoRef
-import com.pocketvcr.core.platform.media.MediaError
-import com.pocketvcr.core.platform.media.OnScreenText
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.audio.AudioEffectSpec
 import dev.jordond.filmstrip.effect.EffectSpec

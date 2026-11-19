@@ -26,7 +26,6 @@ import com.pocketvcr.core.domain.store.PackKind
 import com.pocketvcr.core.domain.store.StoreItem
 import com.pocketvcr.core.domain.store.item
 import com.pocketvcr.core.platform.clipboard.setText
-import com.pocketvcr.feature.membership.ui.label
 import com.pocketvcr.feature.settings.ui.components.ActionRow
 import com.pocketvcr.feature.settings.ui.components.Group
 import com.pocketvcr.feature.settings.ui.components.StackedRow
@@ -58,6 +57,7 @@ import com.pocketvcr.resources.internal_title
 import com.pocketvcr.resources.store_card_name
 import com.pocketvcr.resources.store_own_title
 import com.pocketvcr.ui.components.ColourBar
+import com.pocketvcr.ui.components.label
 import com.pocketvcr.ui.components.title
 import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.kit.Button

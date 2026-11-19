@@ -1,6 +1,6 @@
 package com.pocketvcr.core.domain.tape
 
-import com.pocketvcr.core.platform.media.MediaError
+import com.pocketvcr.core.domain.media.MediaError
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

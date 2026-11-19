@@ -7,6 +7,8 @@ import com.pocketvcr.core.domain.tape.TapeLimits
 import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.platform.media.BlankImageBitmap
 import com.pocketvcr.feature.library.ui.contents.TapeContentsModel.Event
+import com.pocketvcr.ui.components.contents.moved
+import com.pocketvcr.ui.components.contents.reconciled
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent

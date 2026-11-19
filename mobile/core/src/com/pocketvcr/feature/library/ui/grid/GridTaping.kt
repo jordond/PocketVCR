@@ -1,21 +1,29 @@
 package com.pocketvcr.feature.library.ui.grid
 
 import androidx.compose.ui.graphics.ImageBitmap
+import co.touchlab.kermit.Logger
 import com.pocketvcr.core.domain.library.DeviceVideo
 import com.pocketvcr.core.domain.membership.Gate
 import com.pocketvcr.core.domain.tape.AddPickedOutcome
+import com.pocketvcr.core.domain.tape.PickedTaping
 import com.pocketvcr.core.domain.tape.ShelfNotice
 import com.pocketvcr.core.domain.tape.ShelfNotices
 import com.pocketvcr.core.domain.tape.Tape
 import com.pocketvcr.core.domain.tape.TapeId
+import com.pocketvcr.core.domain.tape.TapingEnd
+import com.pocketvcr.core.domain.tape.TapingProgress
 import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.ktx.nullOnFailure
 import com.pocketvcr.feature.library.ui.grid.VideoGridModel.Event
 import com.pocketvcr.feature.library.ui.grid.VideoGridModel.State
+import com.pocketvcr.ui.components.taping.TapingCount
+import com.pocketvcr.ui.components.taping.tapingCount
 import com.pocketvcr.ui.components.taping.tapingStart
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+
+private val Log = Logger.withTag("GridTaping")
 
 /**
  * The taping of several videos as the grid's Model shows it: the run whose card is up, and how each
@@ -115,7 +123,9 @@ internal class GridTaping(
         taping.run(
           videos,
           onto,
-          onCount = { count -> updateState { if (it.taping == null || mine != run) it else it.copy(taping = count) } },
+          onProgress = { progress ->
+            updateState { if (it.taping == null || mine != run) it else it.copy(taping = progress.count) }
+          },
           onLeftOff = {
             leftOffShown = true
             leaveOff(mine, it)
@@ -165,12 +175,8 @@ internal class GridTaping(
     onto: Tape?,
   ) {
     val picture =
-      try {
+      nullOnFailure(Log, "Could not read the taping card's picture") {
         if (onto != null) labelOf(onto) else first?.let { pictureOf(it) }
-      } catch (cancelled: CancellationException) {
-        throw cancelled
-      } catch (_: Exception) {
-        null
       } ?: return
     updateState { if (mine == run && it.sleeve != null) it.copy(sleeve = it.sleeve.copy(picture = picture)) else it }
   }
@@ -253,3 +259,6 @@ internal class GridTaping(
     end(event)
   }
 }
+
+private val TapingProgress.count: TapingCount
+  get() = tapingCount(added.total, added.held, mine, added.unreadable, others)

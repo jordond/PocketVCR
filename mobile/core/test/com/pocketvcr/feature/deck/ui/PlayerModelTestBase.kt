@@ -10,6 +10,7 @@ import com.pocketvcr.core.domain.deck.Transport
 import com.pocketvcr.core.domain.export.FakeExportActivity
 import com.pocketvcr.core.domain.export.FakeExportSession
 import com.pocketvcr.core.domain.look.VhsLook
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.membership.FakeMembershipRepository
 import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.settings.FakeSettingsRepository
@@ -31,13 +32,14 @@ import com.pocketvcr.core.platform.media.FakePartPictures
 import com.pocketvcr.core.platform.media.FakeTapeCopies
 import com.pocketvcr.core.platform.media.FakeTapePlayer
 import com.pocketvcr.core.platform.media.FakeVideoProber
-import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.core.platform.media.PartPictures
 import com.pocketvcr.core.platform.media.ProbeOutcome
+import com.pocketvcr.feature.deck.domain.DefaultInsertTape
 import com.pocketvcr.feature.deck.domain.DefaultSourceParts
 import com.pocketvcr.feature.library.domain.DefaultPrepareParts
 import com.pocketvcr.feature.library.domain.DefaultPrepareVideo
 import com.pocketvcr.feature.library.domain.DefaultSettleFrame
+import com.pocketvcr.feature.library.domain.DefaultTapeAvailability
 import com.pocketvcr.feature.library.domain.queueOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -128,8 +130,13 @@ abstract class PlayerModelTestBase {
       membership = membership,
       prepare = prepare,
       pictures = partPictures,
-      sources = DefaultSourceParts(prober, downloads, copies, copying, access),
-      settleFrame = DefaultSettleFrame(repository, prober, downloads),
+      insertTape =
+        DefaultInsertTape(
+          repository = repository,
+          sources = DefaultSourceParts(prober, downloads, copies, copying, DefaultTapeAvailability(access)),
+          settleFrame = DefaultSettleFrame(repository, prober, downloads),
+          appScope = this,
+        ),
     )
 
   /** The tape has [look] unless it is null, which is a tape never played. */

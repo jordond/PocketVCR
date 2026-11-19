@@ -74,6 +74,7 @@ import com.pocketvcr.ui.components.ColourBar
 import com.pocketvcr.ui.components.MemberChip
 import com.pocketvcr.ui.components.PrintedSleeve
 import com.pocketvcr.ui.components.SleeveHeightForWidth
+import com.pocketvcr.ui.components.contents.ContentsEntry
 import com.pocketvcr.ui.components.date
 import com.pocketvcr.ui.components.tapeLength
 import com.pocketvcr.ui.components.toTapeDate

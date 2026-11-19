@@ -2,11 +2,11 @@ package com.pocketvcr.feature.membership.ui
 
 import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.membership.StorePrices
+import com.pocketvcr.core.domain.store.DisplayPrice
 import com.pocketvcr.core.domain.store.Ownership
 import com.pocketvcr.core.domain.store.Pack
 import com.pocketvcr.core.domain.store.PackKind
 import com.pocketvcr.core.domain.store.StoreItem
-import com.pocketvcr.core.platform.billing.DisplayPrice
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

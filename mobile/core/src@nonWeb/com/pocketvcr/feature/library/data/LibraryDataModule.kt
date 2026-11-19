@@ -3,8 +3,8 @@ package com.pocketvcr.feature.library.data
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.core.domain.tape.TapeRepository
+import com.pocketvcr.core.domain.tape.VideoIdentity
 import com.pocketvcr.core.platform.files.VideoAccess
-import com.pocketvcr.core.platform.files.VideoIdentity
 import com.pocketvcr.core.platform.media.LabelPictures
 import com.pocketvcr.core.platform.media.PartPictures
 import com.pocketvcr.core.platform.media.TapeCopies

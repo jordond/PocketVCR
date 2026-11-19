@@ -12,7 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import com.pocketvcr.core.platform.media.MediaError
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.feature.trim.ui.Phase
 import com.pocketvcr.feature.trim.ui.Stage
 import com.pocketvcr.feature.trim.ui.Status

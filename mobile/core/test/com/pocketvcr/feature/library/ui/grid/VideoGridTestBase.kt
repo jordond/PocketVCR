@@ -30,6 +30,7 @@ import com.pocketvcr.core.platform.media.ProbeOutcome
 import com.pocketvcr.feature.library.domain.DefaultAddParts
 import com.pocketvcr.feature.library.domain.DefaultAddPicked
 import com.pocketvcr.feature.library.domain.DefaultLeftOffReader
+import com.pocketvcr.feature.library.domain.DefaultPickedTaping
 import com.pocketvcr.feature.library.domain.DefaultVideoPager
 import com.pocketvcr.feature.library.domain.NewPartReader
 import com.pocketvcr.feature.library.ui.grid.VideoGridModel.Event
@@ -108,7 +109,7 @@ internal abstract class VideoGridTestBase {
       thumbnails,
       identity,
       downloads,
-      PickedTaping(DefaultAddPicked(adding, addParts, queue, repository), queue, notices, backgroundScope),
+      DefaultPickedTaping(DefaultAddPicked(adding, addParts, queue, repository), queue, notices, backgroundScope),
       notices,
       DefaultLeftOffReader(prober, FakeRecordedDateReader(), downloads, FakeVideoThumbnailer()),
       membership,

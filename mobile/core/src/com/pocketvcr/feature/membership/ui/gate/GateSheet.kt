@@ -13,7 +13,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.pocketvcr.core.domain.membership.Gate
-import com.pocketvcr.core.platform.billing.DisplayPrice
+import com.pocketvcr.core.domain.store.DisplayPrice
 import com.pocketvcr.feature.membership.ui.Offer
 import com.pocketvcr.feature.membership.ui.SaleCopy
 import com.pocketvcr.feature.membership.ui.body

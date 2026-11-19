@@ -1,10 +1,10 @@
 package com.pocketvcr.feature.library.domain
 
-import com.pocketvcr.core.platform.background.BackgroundCover
-import com.pocketvcr.core.platform.background.BackgroundJob
-import com.pocketvcr.core.platform.background.CoverStep
+import com.pocketvcr.core.domain.background.BackgroundCover
+import com.pocketvcr.core.domain.background.BackgroundJob
+import com.pocketvcr.core.domain.background.CoverStep
+import com.pocketvcr.core.domain.background.StoppedBy
 import com.pocketvcr.core.platform.background.ExportBackground
-import com.pocketvcr.core.platform.background.StoppedBy
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock

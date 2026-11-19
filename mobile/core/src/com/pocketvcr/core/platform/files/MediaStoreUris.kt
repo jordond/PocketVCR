@@ -1,5 +1,7 @@
 package com.pocketvcr.core.platform.files
 
+import com.pocketvcr.core.domain.tape.VideoIdentity
+import com.pocketvcr.core.domain.tape.VideoKey
 import com.pocketvcr.core.domain.tape.VideoRef
 
 private const val ContentPrefix = "content://"

@@ -1,4 +1,4 @@
-package com.pocketvcr.feature.library.ui.contents
+package com.pocketvcr.ui.components.contents
 
 import androidx.compose.runtime.Immutable
 import com.pocketvcr.core.domain.tape.PartId

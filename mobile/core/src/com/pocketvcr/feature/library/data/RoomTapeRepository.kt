@@ -21,12 +21,12 @@ import com.pocketvcr.core.domain.tape.TapePart
 import com.pocketvcr.core.domain.tape.TapeRepository
 import com.pocketvcr.core.domain.tape.TapeRestore
 import com.pocketvcr.core.domain.tape.TapeReuse
+import com.pocketvcr.core.domain.tape.VideoIdentity
 import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.domain.tape.frameOf
+import com.pocketvcr.core.domain.tape.matchKey
 import com.pocketvcr.core.domain.tape.soleTapeOf
 import com.pocketvcr.core.platform.files.VideoAccess
-import com.pocketvcr.core.platform.files.VideoIdentity
-import com.pocketvcr.core.platform.files.matchKey
 import com.pocketvcr.core.platform.media.LabelPictures
 import com.pocketvcr.core.platform.media.PartPictures
 import com.pocketvcr.core.platform.media.TapeCopies

@@ -6,6 +6,7 @@ import com.pocketvcr.core.domain.deck.DeckEvent
 import com.pocketvcr.core.domain.deck.FakeDeck.Call
 import com.pocketvcr.core.domain.deck.Transport
 import com.pocketvcr.core.domain.look.PictureRatio
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.tape.CopyOutcome
 import com.pocketvcr.core.domain.tape.FakePrepareParts
 import com.pocketvcr.core.domain.tape.NewPart
@@ -17,11 +18,10 @@ import com.pocketvcr.core.domain.tape.addVideo
 import com.pocketvcr.core.platform.files.DownloadProgress
 import com.pocketvcr.core.platform.files.PendingVideo
 import com.pocketvcr.core.platform.media.ExportProgress
-import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.core.platform.media.ProbeOutcome
-import com.pocketvcr.feature.library.ui.contents.RowKind
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.osd_index
+import com.pocketvcr.ui.components.contents.RowKind
 import com.pocketvcr.ui.navigation.PlayerEntry
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi

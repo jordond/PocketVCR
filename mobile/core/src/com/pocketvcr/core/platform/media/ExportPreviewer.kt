@@ -1,5 +1,6 @@
 package com.pocketvcr.core.platform.media
 
+import com.pocketvcr.core.domain.export.OnScreenText
 import com.pocketvcr.core.domain.export.PartSource
 import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.look.VhsLook

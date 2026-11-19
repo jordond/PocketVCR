@@ -11,6 +11,8 @@ import androidx.core.app.NotificationCompat
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
+import com.pocketvcr.core.domain.background.BackgroundJob
+import com.pocketvcr.core.domain.background.StoppedBy
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.export_background_cancel
 import com.pocketvcr.resources.export_background_channel

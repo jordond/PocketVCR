@@ -24,8 +24,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import com.pocketvcr.core.domain.settings.DeckStyle
 import com.pocketvcr.core.domain.settings.SoundSet
+import com.pocketvcr.core.domain.store.DisplayPrice
 import com.pocketvcr.core.domain.store.PackChoice
-import com.pocketvcr.core.platform.billing.DisplayPrice
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.action_back
 import com.pocketvcr.resources.deck_chooser_in_use

@@ -3,11 +3,13 @@ package com.pocketvcr.feature.settings.ui
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import co.touchlab.kermit.Logger
 import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.core.domain.appicon.AppIcon
 import com.pocketvcr.core.domain.export.ExportSession
 import com.pocketvcr.core.domain.export.ExportState
 import com.pocketvcr.core.domain.library.LibraryAccess
+import com.pocketvcr.core.domain.library.LibraryGrant
 import com.pocketvcr.core.domain.look.TapeSpeed
 import com.pocketvcr.core.domain.membership.MembershipRepository
 import com.pocketvcr.core.domain.membership.RestoreFlow
@@ -15,14 +17,13 @@ import com.pocketvcr.core.domain.membership.RestoreState
 import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.settings.AppSettings
 import com.pocketvcr.core.domain.settings.SettingsRepository
+import com.pocketvcr.core.domain.store.AppUserId
 import com.pocketvcr.core.domain.tape.TapeRepository
+import com.pocketvcr.core.ktx.nullOnFailure
 import com.pocketvcr.core.platform.app.AppInfo
 import com.pocketvcr.core.platform.app.AppVersion
 import com.pocketvcr.core.platform.app.StoreListing
 import com.pocketvcr.core.platform.appicon.AppIconSwitcher
-import com.pocketvcr.core.platform.billing.AppUserId
-import com.pocketvcr.core.platform.billing.Billing
-import com.pocketvcr.core.platform.files.VideoLibrary
 import com.pocketvcr.core.platform.haptics.Haptics
 import com.pocketvcr.core.platform.sound.SoundEffects
 import dev.stateholder.extensions.viewmodel.UiStateViewModel
@@ -36,6 +37,8 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+private val Log = Logger.withTag("Settings")
+
 /** Shows the stored settings and stores each change as it is made (screens.md section 10). */
 @Inject
 @ContributesIntoMap(AppScope::class, binding<ViewModel>())
@@ -44,14 +47,13 @@ internal class SettingsModel(
   private val repository: SettingsRepository,
   haptics: Haptics,
   sounds: SoundEffects,
-  private val library: VideoLibrary,
+  private val library: LibraryGrant,
   private val tapes: TapeRepository,
   exports: ExportSession,
   appInfo: AppInfo,
   private val appIcons: AppIconSwitcher,
   membership: MembershipRepository,
   private val restoreFlow: RestoreFlow,
-  billing: Billing,
 ) : UiStateViewModel<SettingsModel.State, SettingsModel.Event>(
     State(
       repository.settings.value,
@@ -62,7 +64,7 @@ internal class SettingsModel(
       internalAvailable = appInfo.isDebugBuild,
       store = StoreRowState(membership.standing.value).takeIf { membership.storeOpen },
       storeListing = appInfo.storeListing,
-      supportId = billing.appUserId,
+      supportId = membership.appUserId,
     ),
   ) {
   private var wearWrite: Job? = null
@@ -94,7 +96,7 @@ internal class SettingsModel(
   fun refreshAppIcon() {
     if (!appIcons.isSupported) return
     viewModelScope.launch {
-      val icon = runCatching { appIcons.current() }.getOrNull() ?: return@launch
+      val icon = nullOnFailure(Log, "Reading the app icon threw") { appIcons.current() } ?: return@launch
       updateState { it.copy(appIcon = icon) }
     }
   }

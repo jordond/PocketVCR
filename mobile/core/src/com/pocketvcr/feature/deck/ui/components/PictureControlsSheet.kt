@@ -20,8 +20,8 @@ import com.pocketvcr.core.domain.look.PictureShape
 import com.pocketvcr.core.domain.look.TapeFormat
 import com.pocketvcr.core.domain.look.TapeSound
 import com.pocketvcr.core.domain.look.VhsLook
+import com.pocketvcr.core.domain.store.DisplayPrice
 import com.pocketvcr.core.domain.store.PackChoice
-import com.pocketvcr.core.platform.billing.DisplayPrice
 import com.pocketvcr.feature.deck.ui.PlayerAction
 import com.pocketvcr.feature.deck.ui.label
 import com.pocketvcr.resources.Res

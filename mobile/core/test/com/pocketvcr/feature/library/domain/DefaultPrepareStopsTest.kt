@@ -1,7 +1,10 @@
 package com.pocketvcr.feature.library.domain
 
 import androidx.compose.ui.unit.IntSize
+import com.pocketvcr.core.domain.background.BackgroundJob
+import com.pocketvcr.core.domain.background.StoppedBy
 import com.pocketvcr.core.domain.look.PictureRatio
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.tape.CopyCover
 import com.pocketvcr.core.domain.tape.CopyOutcome
 import com.pocketvcr.core.domain.tape.FakePrepareVideo
@@ -18,16 +21,13 @@ import com.pocketvcr.core.domain.tape.VideoInfo
 import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.domain.tape.addVideo
 import com.pocketvcr.core.platform.app.FakeAppForeground
-import com.pocketvcr.core.platform.background.BackgroundJob
 import com.pocketvcr.core.platform.background.FakeExportBackground
-import com.pocketvcr.core.platform.background.StoppedBy
 import com.pocketvcr.core.platform.files.FakeVideoAccess
 import com.pocketvcr.core.platform.files.FakeVideoDownloads
 import com.pocketvcr.core.platform.files.PendingVideo
 import com.pocketvcr.core.platform.media.FakeTapeCopies
 import com.pocketvcr.core.platform.media.FakeTapeLabels
 import com.pocketvcr.core.platform.media.FakeVideoProber
-import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.core.platform.media.ProbeOutcome
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch

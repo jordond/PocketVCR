@@ -2,11 +2,13 @@ package com.pocketvcr.feature.deck.domain
 
 import androidx.compose.ui.unit.IntSize
 import com.pocketvcr.core.domain.export.FakeExportActivity
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.tape.CopyOutcome
 import com.pocketvcr.core.domain.tape.CopyRule
 import com.pocketvcr.core.domain.tape.FakePrepareParts
 import com.pocketvcr.core.domain.tape.FakePrepareVideo
 import com.pocketvcr.core.domain.tape.FakeTapeRepository
+import com.pocketvcr.core.domain.tape.HeldCopy
 import com.pocketvcr.core.domain.tape.NewPart
 import com.pocketvcr.core.domain.tape.PlayWait
 import com.pocketvcr.core.domain.tape.PlayedFile
@@ -25,13 +27,12 @@ import com.pocketvcr.core.platform.files.PendingVideo
 import com.pocketvcr.core.platform.media.ExportProgress
 import com.pocketvcr.core.platform.media.FakeTapeCopies
 import com.pocketvcr.core.platform.media.FakeVideoProber
-import com.pocketvcr.core.platform.media.HeldCopy
-import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.core.platform.media.ProbeOutcome
 import com.pocketvcr.core.platform.media.VideoProber
 import com.pocketvcr.core.platform.media.held
 import com.pocketvcr.feature.library.domain.DefaultPrepareParts
 import com.pocketvcr.feature.library.domain.DefaultPrepareVideo
+import com.pocketvcr.feature.library.domain.DefaultTapeAvailability
 import com.pocketvcr.feature.library.domain.queueOf
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
@@ -64,7 +65,7 @@ class DefaultSourcePartsTest {
   private fun sources(
     with: VideoProber = prober,
     queue: PrepareParts = prepare,
-  ) = DefaultSourceParts(with, downloads, copies, queue, access)
+  ) = DefaultSourceParts(with, downloads, copies, queue, DefaultTapeAvailability(access))
 
   private suspend fun tapeOf(vararg videos: VideoRef): Tape {
     val tape = repository.addVideo(videos.first(), Length)

@@ -8,6 +8,7 @@ import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.core.domain.membership.MembershipRepository
 import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.membership.StorePrices
+import com.pocketvcr.core.domain.store.DisplayPrice
 import com.pocketvcr.core.domain.store.Pack
 import com.pocketvcr.core.domain.store.PackChoice
 import com.pocketvcr.core.domain.store.packChoices
@@ -16,12 +17,11 @@ import com.pocketvcr.core.domain.tape.LabelSticker
 import com.pocketvcr.core.domain.tape.Sleeve
 import com.pocketvcr.core.domain.tape.SleeveStyle
 import com.pocketvcr.core.domain.tape.Tape
+import com.pocketvcr.core.domain.tape.TapeAvailability
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.domain.tape.TapeLabels
 import com.pocketvcr.core.domain.tape.TapeRepository
 import com.pocketvcr.core.domain.tape.labelOutdated
-import com.pocketvcr.core.platform.billing.DisplayPrice
-import com.pocketvcr.core.platform.files.VideoAccess
 import dev.stateholder.extensions.viewmodel.UiStateViewModel
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -38,7 +38,7 @@ internal class LabelMakerModel(
   private val repository: TapeRepository,
   private val membership: MembershipRepository,
   private val labels: TapeLabels,
-  private val access: VideoAccess,
+  private val availability: TapeAvailability,
 ) : UiStateViewModel<LabelMakerModel.State, LabelMakerModel.Event>(
     State(standing = membership.standing.value, selling = membership.selling),
   ) {
@@ -65,7 +65,7 @@ internal class LabelMakerModel(
             emit(Event.Close)
           }
           state.value.tape == null -> {
-            val outdated = tape.labelOutdated && access.missing(listOf(tape.parts.first().video)).isEmpty()
+            val outdated = tape.labelOutdated && tape.parts.first().id !in availability.lost(tape).gone
             updateState {
               it.copy(
                 tape = tape,

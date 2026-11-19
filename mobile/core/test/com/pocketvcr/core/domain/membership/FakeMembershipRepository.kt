@@ -1,9 +1,10 @@
 package com.pocketvcr.core.domain.membership
 
+import com.pocketvcr.core.domain.store.AppUserId
+import com.pocketvcr.core.domain.store.DisplayPrice
 import com.pocketvcr.core.domain.store.Pack
+import com.pocketvcr.core.domain.store.PurchaseResult
 import com.pocketvcr.core.domain.store.StoreItem
-import com.pocketvcr.core.platform.billing.DisplayPrice
-import com.pocketvcr.core.platform.billing.PurchaseResult
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,6 +18,7 @@ class FakeMembershipRepository(
   var purchaseResult: PurchaseResult = PurchaseResult.Purchased,
   var restoreOutcome: RestoreOutcome = RestoreOutcome.NothingToRestore,
   override val stocked: Set<Pack> = Pack.entries.toSet(),
+  override val appUserId: AppUserId? = null,
 ) : MembershipRepository {
   override val standing = MutableStateFlow(initial)
   override val arrivals = MutableSharedFlow<StoreItem>(extraBufferCapacity = 1)

@@ -1,33 +1,34 @@
 package com.pocketvcr.feature.membership.ui.pack
 
 import androidx.compose.ui.unit.IntSize
+import com.pocketvcr.core.domain.export.OnScreenText
 import com.pocketvcr.core.domain.export.PartSource
 import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.look.TapeFormat
 import com.pocketvcr.core.domain.membership.FakeMembershipRepository
 import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.settings.SoundSet
+import com.pocketvcr.core.domain.store.DisplayPrice
 import com.pocketvcr.core.domain.store.Ownership
 import com.pocketvcr.core.domain.store.Pack
+import com.pocketvcr.core.domain.store.PurchaseResult
 import com.pocketvcr.core.domain.store.StoreItem
 import com.pocketvcr.core.domain.tape.FakeTapeRepository
 import com.pocketvcr.core.domain.tape.NewPart
 import com.pocketvcr.core.domain.tape.VideoInfo
 import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.domain.tape.addVideo
-import com.pocketvcr.core.platform.billing.DisplayPrice
-import com.pocketvcr.core.platform.billing.PurchaseResult
 import com.pocketvcr.core.platform.files.FakeVideoDownloads
 import com.pocketvcr.core.platform.media.FakeExportPreviewer
 import com.pocketvcr.core.platform.media.FakeTapeLabels
 import com.pocketvcr.core.platform.media.FakeVideoProber
-import com.pocketvcr.core.platform.media.OnScreenText
 import com.pocketvcr.core.platform.media.ProbeOutcome
 import com.pocketvcr.core.platform.sound.FakeSoundEffects
 import com.pocketvcr.core.platform.sound.SoundCall
 import com.pocketvcr.core.platform.sound.SoundSample
 import com.pocketvcr.feature.library.domain.DefaultSettleFrame
 import com.pocketvcr.feature.membership.domain.BuyFlow
+import com.pocketvcr.feature.membership.domain.DefaultFormatComparison
 import com.pocketvcr.feature.membership.domain.Purchase
 import com.pocketvcr.feature.membership.domain.PurchaseNotice
 import com.pocketvcr.feature.membership.ui.MembershipModelTest
@@ -59,7 +60,15 @@ class PackModelTest : MembershipModelTest() {
   private val settleFrame = DefaultSettleFrame(tapes, prober, FakeVideoDownloads())
 
   private fun TestScope.opened(pack: Pack = Pack.RecRoom) =
-    PackModel(repository, BuyFlow(repository), tapes, pictures, previewer, sounds, settleFrame).also {
+    PackModel(
+      repository,
+      BuyFlow(repository),
+      tapes,
+      pictures,
+      DefaultFormatComparison(previewer),
+      sounds,
+      settleFrame,
+    ).also {
       it.open(pack)
       runCurrent()
     }

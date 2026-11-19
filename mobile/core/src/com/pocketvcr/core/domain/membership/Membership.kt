@@ -1,13 +1,14 @@
 package com.pocketvcr.core.domain.membership
 
 import androidx.compose.runtime.Immutable
+import com.pocketvcr.core.domain.store.AppUserId
+import com.pocketvcr.core.domain.store.BillingFailure
+import com.pocketvcr.core.domain.store.DisplayPrice
 import com.pocketvcr.core.domain.store.Ownership
 import com.pocketvcr.core.domain.store.Pack
+import com.pocketvcr.core.domain.store.PurchaseResult
 import com.pocketvcr.core.domain.store.StoreItem
 import com.pocketvcr.core.domain.store.owns
-import com.pocketvcr.core.platform.billing.BillingFailure
-import com.pocketvcr.core.platform.billing.DisplayPrice
-import com.pocketvcr.core.platform.billing.PurchaseResult
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.datetime.LocalDate
@@ -78,6 +79,9 @@ sealed interface RestoreOutcome {
 interface MembershipRepository {
   /** False where nothing can be bought, which is desktop and web. */
   val storeOpen: Boolean
+
+  /** The customer's ID at RevenueCat, which support asks for. Null where nothing can be bought. */
+  val appUserId: AppUserId?
 
   /** The packs the store lists: the included ones, and the sold ones whose content is built. */
   val stocked: Set<Pack>

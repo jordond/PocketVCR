@@ -5,37 +5,39 @@ import kotlin.time.Duration
 /**
  * The close-up's window along the video: opened around the place, moved when the place leaves it,
  * and its pictures taken again each time. Taking pictures stutters the decoder, so they wait for the
- * picture to be paused.
+ * picture to be paused. Where the window is, the model holds: this says where it goes.
  */
 internal class CloseUpWindow(
   private val frames: CloseUpFrames,
-  private val state: () -> TrimModel.State,
-  private val update: ((TrimModel.State) -> TrimModel.State) -> Unit,
 ) {
   /** The pictures were stopped or put off while the picture plays, and are taken when it pauses. */
   private var waiting = false
 
-  fun toggle() {
-    val current = state()
-    if (!current.canZoom) return
-    if (current.zoomed) {
-      waiting = false
-      frames.clear()
-      update { it.copy(zoomed = false, notice = null) }
-    } else {
-      val start = windowAround(current.place, current.length)
-      update { it.copy(zoomed = true, windowStart = start, notice = null) }
-      load(start)
-    }
+  /** The start of a window opened around [place], whose pictures are being taken. */
+  fun open(
+    place: Duration,
+    length: Duration,
+    playing: Boolean,
+  ): Duration {
+    val start = windowAround(place, length)
+    load(start, playing)
+    return start
   }
 
-  /** The window moves when [place] leaves it, and the pictures along it are taken again. */
-  fun follow(place: Duration) {
-    val current = state()
-    if (!current.zoomed || (place >= current.windowStart && place <= current.windowEnd)) return
+  fun close() {
+    waiting = false
+    frames.clear()
+  }
+
+  /** The window's new start when [place] has left the open window of [current], whose pictures are taken again. Null when it stays. */
+  fun follow(
+    current: TrimModel.State,
+    place: Duration,
+  ): Duration? {
+    if (!current.zoomed || (place >= current.windowStart && place <= current.windowEnd)) return null
     val start = windowAround(place, current.length)
-    update { it.copy(windowStart = start) }
-    load(start)
+    load(start, current.playing)
+    return start
   }
 
   /** The picture plays: what is still being taken is cut short, to be taken again once it pauses. */
@@ -43,14 +45,17 @@ internal class CloseUpWindow(
     if (frames.pause()) waiting = true
   }
 
-  fun paused() {
-    if (waiting) load(state().windowStart)
+  fun paused(windowStart: Duration) {
+    if (waiting) load(windowStart, playing = false)
   }
 
   fun release() = frames.release()
 
-  private fun load(start: Duration) {
-    if (state().playing) {
+  private fun load(
+    start: Duration,
+    playing: Boolean,
+  ) {
+    if (playing) {
       waiting = true
       frames.clear()
       return

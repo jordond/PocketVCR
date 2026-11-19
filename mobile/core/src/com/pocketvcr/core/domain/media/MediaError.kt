@@ -1,4 +1,4 @@
-package com.pocketvcr.core.platform.media
+package com.pocketvcr.core.domain.media
 
 import androidx.compose.runtime.Immutable
 

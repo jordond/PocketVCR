@@ -42,7 +42,6 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.pocketvcr.core.domain.library.DeviceVideo
 import com.pocketvcr.core.domain.library.DeviceVideoId
-import com.pocketvcr.core.domain.tape.LeftOffReader
 import com.pocketvcr.core.domain.tape.Sleeve
 import com.pocketvcr.core.domain.tape.Tape
 import com.pocketvcr.core.domain.tape.TapeId
@@ -52,6 +51,7 @@ import com.pocketvcr.core.platform.files.rememberVideoLibraryPermission
 import com.pocketvcr.core.platform.files.rememberVideoPicker
 import com.pocketvcr.feature.library.ui.grid.components.BarLayout
 import com.pocketvcr.feature.library.ui.grid.components.CellSelection
+import com.pocketvcr.feature.library.ui.grid.components.LeftOffRows
 import com.pocketvcr.feature.library.ui.grid.components.MonthHeading
 import com.pocketvcr.feature.library.ui.grid.components.OverLimitDialog
 import com.pocketvcr.feature.library.ui.grid.components.SelectionBar
@@ -139,7 +139,7 @@ internal fun VideoGridScreen(
   selection: GridSelection,
   overLimit: OverLimit?,
   thumbnail: suspend (DeviceVideoId, Int) -> ImageBitmap?,
-  leftOff: LeftOffReader,
+  leftOff: LeftOffRows,
   inCloud: suspend (VideoRef) -> Boolean,
   zone: TimeZone,
   dispatcher: Dispatcher<VideoGridAction>,

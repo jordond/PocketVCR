@@ -9,6 +9,9 @@ import com.pocketvcr.core.domain.deck.DeckEvent
 import com.pocketvcr.core.domain.deck.DeckFeedback
 import com.pocketvcr.core.domain.deck.DeckPhase
 import com.pocketvcr.core.domain.deck.DeckSessionFactory
+import com.pocketvcr.core.domain.deck.InsertResult
+import com.pocketvcr.core.domain.deck.InsertStep
+import com.pocketvcr.core.domain.deck.InsertTape
 import com.pocketvcr.core.domain.deck.MechanismStep
 import com.pocketvcr.core.domain.deck.Settle
 import com.pocketvcr.core.domain.deck.Transport
@@ -20,6 +23,7 @@ import com.pocketvcr.core.domain.look.TapeFormat
 import com.pocketvcr.core.domain.look.TapeSound
 import com.pocketvcr.core.domain.look.TapeSpeed
 import com.pocketvcr.core.domain.look.VhsLook
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.membership.Gate
 import com.pocketvcr.core.domain.membership.MembershipRepository
 import com.pocketvcr.core.domain.membership.Standing
@@ -29,12 +33,10 @@ import com.pocketvcr.core.domain.store.Pack
 import com.pocketvcr.core.domain.store.selling
 import com.pocketvcr.core.domain.tape.PartId
 import com.pocketvcr.core.domain.tape.PrepareParts
-import com.pocketvcr.core.domain.tape.SettleFrame
 import com.pocketvcr.core.domain.tape.Sleeve
-import com.pocketvcr.core.domain.tape.SourceParts
+import com.pocketvcr.core.domain.tape.Tape
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.domain.tape.TapeRepository
-import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.core.platform.media.PartPictures
 import com.pocketvcr.core.platform.media.TapePlayer
 import com.pocketvcr.core.platform.media.TapePlayerEvent
@@ -47,6 +49,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -81,8 +84,7 @@ internal class PlayerModel(
   private val membership: MembershipRepository,
   private val prepare: PrepareParts,
   pictures: PartPictures,
-  private val sources: SourceParts,
-  settleFrame: SettleFrame,
+  private val insertTape: InsertTape,
 ) : UiStateViewModel<PlayerModel.State, PlayerModel.Event>(
     State(
       look = settings.settings.value.defaultLook(),
@@ -94,41 +96,20 @@ internal class PlayerModel(
   private val session = sessions.open(viewModelScope)
   private val deck = session.deck
   private val contents = PlayerContents(viewModelScope, pictures)
-  private var began = false
-  private var inserted = false
+  private var lifecycle = PlayerLifecycle.Idle
+  private var loading: Job? = null
   private val gate = TakeoverGate()
   private var tapeId: TapeId? = null
 
   private var entry: PlayerEntry = PlayerEntry.FromShelf
   private var markedPlayed = false
   private val looks = LookSaver(viewModelScope, appScope, repository)
-  private val loader =
-    PlayerLoader(
-      scope = viewModelScope,
-      appScope = appScope,
-      repository = repository,
-      sources = sources,
-      settleFrame = settleFrame,
-      deck = deck,
-      feedback = feedback,
-      contents = contents,
-      gate = gate,
-      state = state,
-      update = ::updateState,
-      leaving = { leaving },
-      leave = ::leave,
-      fail = ::fail,
-      takeover = { updateState { it.withTakeover() } },
-      entry = { entry },
-      tapeId = { tapeId },
-    )
   private val lists =
     PlayerListControls(
       contents = contents,
       deck = deck,
       state = state,
       update = ::updateState,
-      handed = { loader.handed },
       tapeId = { tapeId },
       position = { picture.currentPosition() },
       showControls = ::showControls,
@@ -152,8 +133,6 @@ internal class PlayerModel(
   private var markedStage: TakeoverStage? = null
   private var markedStep: MechanismStep? = null
   private var hold: SearchHold? = null
-  private var leaving = false
-  private var closed = false
 
   val picture: TapePlayer
     get() = session.picture
@@ -214,8 +193,8 @@ internal class PlayerModel(
 
   /** Covers the player from its first frame, before the tape is known. The screen calls it as it composes. */
   fun begin() {
-    if (began) return
-    began = true
+    if (lifecycle >= PlayerLifecycle.Begun) return
+    lifecycle = PlayerLifecycle.Begun
     gate.begin()
     updateState { it.withTakeover() }
   }
@@ -229,8 +208,8 @@ internal class PlayerModel(
     entry: PlayerEntry = PlayerEntry.FromShelf,
   ) {
     begin()
-    if (inserted) return
-    inserted = true
+    if (lifecycle >= PlayerLifecycle.Inserted) return
+    lifecycle = PlayerLifecycle.Inserted
     this.entry = entry
     viewModelScope.launch {
       val tape = repository.tape(id).first()
@@ -252,7 +231,7 @@ internal class PlayerModel(
           pictureAspect = tape.frame.aspect,
         )
       }
-      loader.load(tape)
+      load(tape)
       // The look is the Model's from here on, so a later emission only renames the tape.
       repository.tape(id).collect { current ->
         if (current != null) {
@@ -313,7 +292,7 @@ internal class PlayerModel(
   fun retry() {
     gate.reset()
     updateState { it.copy(failed = false, failure = null).withTakeover() }
-    if (deck.state.value.transport == Transport.Empty) loader.load() else deck.play()
+    if (deck.state.value.transport == Transport.Empty) load() else deck.play()
   }
 
   /** The picture controls are not offered in fullscreen, where there is no room beside the picture. */
@@ -381,7 +360,7 @@ internal class PlayerModel(
    */
   fun cancelWait() {
     if (state.value.wait == null) return
-    loader.cancel()
+    loading?.cancel()
     leave()
   }
 
@@ -416,11 +395,11 @@ internal class PlayerModel(
   fun eject() = ejectThen(Event.Ejected)
 
   private fun ejectThen(after: Event) {
-    if (leaving) return
-    leaving = true
+    if (lifecycle.leaving) return
+    lifecycle = PlayerLifecycle.Leaving
     updateState { it.copy(remote = false) }
     lists.close()
-    loader.cancel()
+    loading?.cancel()
     looks.flush()
     viewModelScope.launch {
       deck.eject()
@@ -435,17 +414,68 @@ internal class PlayerModel(
   }
 
   private fun leave() {
-    if (leaving) return
-    leaving = true
+    if (lifecycle.leaving) return
+    lifecycle = PlayerLifecycle.Leaving
     close()
     emit(Event.Ejected)
+  }
+
+  /**
+   * Hands the deck the videos of [from], or of the tape as the shelf has it now, that play. A copy the
+   * system interrupted ends the load quietly, without a dialog: the videos that were added are kept,
+   * and the player's own Cancel never reaches here, because it cancels the load itself.
+   */
+  private fun load(from: Tape? = null) {
+    if (lifecycle.leaving) return
+    feedback.resume()
+    loading =
+      viewModelScope.launch {
+        val id = tapeId ?: return@launch
+        val tape = from ?: repository.tape(id).first()
+        if (tape == null) {
+          leave()
+          return@launch
+        }
+        val startAt = (entry as? PlayerEntry.AtPart)?.part
+        when (val result = insertTape(tape, deck, startAt, look = { state.value.look }) { onInsertStep(tape, it) }) {
+          InsertResult.Inserted -> {
+            gate.handOff()
+            updateState { it.withTakeover() }
+          }
+          is InsertResult.Failed -> {
+            gate.handOff()
+            fail(result.error)
+          }
+          InsertResult.Interrupted -> {
+            leave()
+          }
+        }
+      }
+  }
+
+  private fun onInsertStep(
+    tape: Tape,
+    step: InsertStep,
+  ) {
+    when (step) {
+      is InsertStep.Waiting -> {
+        updateState { it.copy(wait = step.wait?.toPlayerWait()) }
+      }
+      is InsertStep.Sourced -> {
+        updateState { it.copy(playing = step.sourced.parts.map { played -> played.part.id }) }
+        contents.loaded(tape, step.sourced)
+      }
+      is InsertStep.Framed -> {
+        updateState { it.copy(pictureAspect = step.frame.aspect) }
+      }
+    }
   }
 
   private fun fail(error: MediaError? = null) = updateState { it.copy(failed = true, failure = error).withTakeover() }
 
   /** A new step restarts the overlay's progress, and its start is kept so a recreated screen can resume it (conventions 8). */
   private fun State.withTakeover(phase: DeckPhase? = deck.state.value.phase): State {
-    val stage = gate.stage(phase, failed, takeover, leaving)
+    val stage = gate.stage(phase, failed, takeover, lifecycle.leaving)
     val step = if (stage == null) null else phase?.step ?: markedStep
     if (stage == markedStage && step == markedStep) return copy(takeover = stage)
     markedStage = stage
@@ -463,8 +493,8 @@ internal class PlayerModel(
   }
 
   private fun close(quiet: Boolean = true) {
-    if (closed) return
-    closed = true
+    if (lifecycle == PlayerLifecycle.Closed) return
+    lifecycle = PlayerLifecycle.Closed
     if (quiet) feedback.quiet()
     session.close()
   }

@@ -387,7 +387,7 @@ internal class TrimModelPlayerTest : TrimModelTestBase() {
     test {
       val made = shelve()
       val noShuttle = FakeTapePlayer(supportsShuttle = false, duration = FourMinutes)
-      val model = TrimModel(repository, prepare, prober, access, TapePlayerFactory { noShuttle })
+      val model = TrimModel(repository, opening(), TapePlayerFactory { noShuttle })
       model.open(made.id, made.parts[0].id, null, TrimOrigin.Shelf)
       runCurrent()
 

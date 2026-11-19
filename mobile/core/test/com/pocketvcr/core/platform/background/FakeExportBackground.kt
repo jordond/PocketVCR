@@ -1,5 +1,10 @@
 package com.pocketvcr.core.platform.background
 
+import com.pocketvcr.core.domain.background.BackgroundCover
+import com.pocketvcr.core.domain.background.BackgroundJob
+import com.pocketvcr.core.domain.background.CoverStep
+import com.pocketvcr.core.domain.background.StoppedBy
+
 class FakeExportBackground : ExportBackground {
   val events = mutableListOf<String>()
   var cancel: ((StoppedBy) -> Unit)? = null

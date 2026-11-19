@@ -12,13 +12,13 @@ import com.pocketvcr.core.domain.membership.Gate
 import com.pocketvcr.core.domain.membership.MembershipRepository
 import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.membership.allows
+import com.pocketvcr.core.ktx.nullOnFailure
 import com.pocketvcr.core.platform.appicon.AppIconSwitcher
 import dev.stateholder.extensions.viewmodel.UiStateViewModel
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 private val Log = Logger.withTag("AppIcon")
@@ -56,7 +56,8 @@ internal class AppIconModel(
     }
     updateState { it.copy(busy = true) }
     viewModelScope.launch {
-      val closesApp = attempt("Asking whether the switch closes the app", otherwise = true) { switcher.closesApp(icon) }
+      val closesApp =
+        nullOnFailure(Log, "Asking whether the switch closes the app threw") { switcher.closesApp(icon) } ?: true
       if (closesApp) {
         updateState { it.copy(busy = false, warning = icon) }
       } else {
@@ -77,30 +78,16 @@ internal class AppIconModel(
   fun dismissWarning() = updateState { it.copy(warning = null) }
 
   private suspend fun switchTo(icon: AppIcon) {
-    val switched = attempt("Switching the app icon to ${icon.id}", otherwise = false) { switcher.set(icon) }
+    val switched = nullOnFailure(Log, "Switching the app icon to ${icon.id} threw") { switcher.set(icon) } ?: false
     readCurrent()
     updateState { it.copy(busy = false, selected = if (switched) null else it.selected) }
     if (!switched) emit(Event.Failed)
   }
 
   private suspend fun readCurrent() {
-    val current = attempt<AppIcon?>("Reading the app icon", otherwise = null) { switcher.current() } ?: return
+    val current = nullOnFailure(Log, "Reading the app icon threw") { switcher.current() } ?: return
     updateState { it.copy(current = current, selected = it.selected.takeIf { picked -> picked != current }) }
   }
-
-  private suspend fun <T> attempt(
-    what: String,
-    otherwise: T,
-    block: suspend () -> T,
-  ): T =
-    try {
-      block()
-    } catch (cancelled: CancellationException) {
-      throw cancelled
-    } catch (cause: Exception) {
-      Log.w(cause) { "$what threw" }
-      otherwise
-    }
 
   @Immutable
   internal data class State(

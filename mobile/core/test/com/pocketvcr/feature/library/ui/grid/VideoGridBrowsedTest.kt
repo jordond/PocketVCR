@@ -1,5 +1,6 @@
 package com.pocketvcr.feature.library.ui.grid
 
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.membership.Gate
 import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.tape.AddTapeOutcome
@@ -9,7 +10,6 @@ import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.domain.tape.TapeLimits
 import com.pocketvcr.core.domain.tape.TapeReuse
 import com.pocketvcr.core.domain.tape.VideoRef
-import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.feature.library.ui.grid.VideoGridModel.Event
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test

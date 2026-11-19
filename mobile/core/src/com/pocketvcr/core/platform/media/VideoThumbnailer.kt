@@ -1,6 +1,7 @@
 package com.pocketvcr.core.platform.media
 
 import androidx.compose.ui.graphics.ImageBitmap
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.tape.VideoRef
 import kotlin.time.Duration
 

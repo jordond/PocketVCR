@@ -1,8 +1,10 @@
 package com.pocketvcr.feature.export.ui
 
+import com.pocketvcr.core.domain.export.ExportQuality
 import com.pocketvcr.core.domain.export.ExportState
 import com.pocketvcr.core.domain.export.FakeExportSession
 import com.pocketvcr.core.domain.export.FakeExportSources
+import com.pocketvcr.core.domain.export.OnScreenText
 import com.pocketvcr.core.domain.membership.FakeMembershipRepository
 import com.pocketvcr.core.domain.membership.Gate
 import com.pocketvcr.core.domain.membership.GuestLimits
@@ -18,17 +20,18 @@ import com.pocketvcr.core.platform.files.FakeVideoDownloads
 import com.pocketvcr.core.platform.files.FreeSpace
 import com.pocketvcr.core.platform.files.SaveResult
 import com.pocketvcr.core.platform.media.BlankImageBitmap
-import com.pocketvcr.core.platform.media.ExportQuality
 import com.pocketvcr.core.platform.media.FakeExportPreviewer
 import com.pocketvcr.core.platform.media.FakeTapeExporter
 import com.pocketvcr.core.platform.media.FakeVideoProber
 import com.pocketvcr.core.platform.media.FakeVideoThumbnailer
-import com.pocketvcr.core.platform.media.OnScreenText
 import com.pocketvcr.core.platform.media.Thumbnail
 import com.pocketvcr.core.platform.media.ThumbnailOutcome
+import com.pocketvcr.feature.export.domain.DefaultPlanExport
+import com.pocketvcr.feature.export.domain.DefaultPreviewExport
 import com.pocketvcr.feature.export.ui.ExportModel.Event
 import com.pocketvcr.feature.export.ui.ExportModel.Step
 import com.pocketvcr.feature.library.domain.DefaultSettleFrame
+import com.pocketvcr.feature.library.domain.DefaultTapeAvailability
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -74,23 +77,21 @@ class ExportModelTest {
 
   private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
 
-  private suspend fun TestScope.model(tape: TapeId? = null): ExportModel {
-    val id = tape ?: repository.addVideo(Video, 3.minutes).id
+  private fun build(): ExportModel {
+    val settings = FakeSettingsRepository()
     return ExportModel(
       repository,
-      FakeSettingsRepository(),
-      exporter,
-      FreeSpace {
-        free
-      },
+      settings,
       session,
-      previewer,
-      thumbnailer,
       membership,
-      access,
-      sources,
-      settleFrame,
-    ).also {
+      DefaultPlanExport(settleFrame, DefaultTapeAvailability(access), settings, sources, exporter, FreeSpace { free }),
+      DefaultPreviewExport(sources, previewer, thumbnailer),
+    )
+  }
+
+  private suspend fun TestScope.model(tape: TapeId? = null): ExportModel {
+    val id = tape ?: repository.addVideo(Video, 3.minutes).id
+    return build().also {
       it.open(id)
       runCurrent()
     }
@@ -196,19 +197,7 @@ class ExportModelTest {
   fun tapeThatIsGone_closesTheScreen() =
     test {
       val model =
-        ExportModel(
-          repository,
-          FakeSettingsRepository(),
-          exporter,
-          FreeSpace { free },
-          session,
-          previewer,
-          thumbnailer,
-          membership,
-          access,
-          sources,
-          settleFrame,
-        )
+        build()
       val events = eventsOf(model)
 
       model.open(TapeId("gone"))

@@ -1,5 +1,6 @@
-package com.pocketvcr.core.platform.files
+package com.pocketvcr.core.domain.tape
 
+import com.pocketvcr.core.domain.tape.VideoKey
 import com.pocketvcr.core.domain.tape.VideoRef
 
 /** The key of [video], or null for a kept copy, which is one pick's own and never matches another video. */

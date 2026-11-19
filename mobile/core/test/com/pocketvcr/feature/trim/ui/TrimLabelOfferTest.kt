@@ -7,6 +7,8 @@ import com.pocketvcr.core.domain.tape.Tape
 import com.pocketvcr.core.domain.tape.asLabelSource
 import com.pocketvcr.core.platform.media.FakePartPictures
 import com.pocketvcr.core.platform.media.FakeTapeLabels
+import com.pocketvcr.feature.library.domain.DefaultPartRemovals
+import com.pocketvcr.feature.library.domain.DefaultTapeAvailability
 import com.pocketvcr.feature.library.ui.contents.LabelOffer
 import com.pocketvcr.feature.library.ui.contents.TapeContentsModel
 import kotlinx.coroutines.test.TestScope
@@ -25,13 +27,13 @@ internal class TrimLabelOfferTest : TrimModelTestBase() {
     val contents =
       TapeContentsModel(
         repository,
-        access,
+        DefaultTapeAvailability(access),
         FakeFitParts(),
         prepare,
         FakePartPictures(),
         FakeMembershipRepository(Standing(hasCard = true)),
         FakeTapeLabels(),
-        backgroundScope,
+        DefaultPartRemovals(repository, prepare, backgroundScope),
       )
     contents.open(made.id)
     runCurrent()

@@ -25,6 +25,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.zIndex
 import com.pocketvcr.core.domain.tape.PartId
+import com.pocketvcr.ui.components.contents.ContentsEntry
+import com.pocketvcr.ui.components.contents.moved
 import com.pocketvcr.ui.kit.Separator
 import com.pocketvcr.ui.locals.LocalReducedMotion
 import com.pocketvcr.ui.theme.Motion

@@ -2,7 +2,7 @@ package com.pocketvcr.core.domain.tape
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.unit.IntSize
-import com.pocketvcr.core.platform.media.MediaError
+import com.pocketvcr.core.domain.media.MediaError
 import kotlin.time.Duration
 
 /** How many videos are probed, or have their pictures made, at once. */

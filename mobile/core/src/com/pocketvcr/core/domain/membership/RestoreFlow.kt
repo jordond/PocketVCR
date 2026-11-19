@@ -1,7 +1,7 @@
 package com.pocketvcr.core.domain.membership
 
 import androidx.compose.runtime.Immutable
-import com.pocketvcr.core.platform.billing.BillingFailure
+import com.pocketvcr.core.domain.store.BillingFailure
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

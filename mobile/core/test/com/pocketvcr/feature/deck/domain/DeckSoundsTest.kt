@@ -2,7 +2,7 @@ package com.pocketvcr.feature.deck.domain
 
 import com.pocketvcr.core.domain.deck.DeckEvent
 import com.pocketvcr.core.domain.deck.Direction
-import com.pocketvcr.core.platform.media.MediaError
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.platform.sound.DeckLoop
 import com.pocketvcr.core.platform.sound.DeckSound
 import kotlin.test.Test

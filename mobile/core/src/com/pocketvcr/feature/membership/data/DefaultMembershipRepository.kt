@@ -6,14 +6,15 @@ import com.pocketvcr.core.domain.membership.RestoreOutcome
 import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.membership.StandingOverride
 import com.pocketvcr.core.domain.membership.StorePrices
+import com.pocketvcr.core.domain.store.AppUserId
+import com.pocketvcr.core.domain.store.EntitlementId
+import com.pocketvcr.core.domain.store.Entitlements
 import com.pocketvcr.core.domain.store.Ownership
 import com.pocketvcr.core.domain.store.Pack
+import com.pocketvcr.core.domain.store.PurchaseResult
+import com.pocketvcr.core.domain.store.RestoreResult
 import com.pocketvcr.core.domain.store.StoreItem
 import com.pocketvcr.core.platform.billing.Billing
-import com.pocketvcr.core.platform.billing.EntitlementId
-import com.pocketvcr.core.platform.billing.Entitlements
-import com.pocketvcr.core.platform.billing.PurchaseResult
-import com.pocketvcr.core.platform.billing.RestoreResult
 import com.pocketvcr.core.platform.store.StoreFactory
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -77,6 +78,8 @@ internal class DefaultMembershipRepository(
   private val arrived = MutableSharedFlow<StoreItem>(extraBufferCapacity = StoreItem.all.size)
 
   override val storeOpen: Boolean get() = billing.available
+
+  override val appUserId: AppUserId? get() = billing.appUserId
 
   override val stocked: Set<Pack> = Pack.entries.filterTo(mutableSetOf()) { it.available }
 

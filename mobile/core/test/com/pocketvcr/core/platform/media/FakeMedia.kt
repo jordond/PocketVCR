@@ -4,9 +4,12 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageBitmapConfig
 import androidx.compose.ui.graphics.colorspace.ColorSpace
 import androidx.compose.ui.graphics.colorspace.ColorSpaces
+import com.pocketvcr.core.domain.export.ExportQuality
+import com.pocketvcr.core.domain.export.OnScreenText
 import com.pocketvcr.core.domain.export.PartSource
 import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.look.VhsLook
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.tape.PartId
 import com.pocketvcr.core.domain.tape.PartToPlay
 import com.pocketvcr.core.domain.tape.Tape

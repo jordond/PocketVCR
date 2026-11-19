@@ -325,7 +325,7 @@ internal fun VideoGridScreen(
         selection = state.selection(targetName),
         overLimit = state.overLimit,
         thumbnail = model.thumbnail,
-        leftOff = model.leftOff,
+        leftOff = model.leftOffRows,
         inCloud = model.inCloud,
         zone = zone,
         dispatcher = dispatcher,

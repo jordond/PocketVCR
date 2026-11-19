@@ -13,6 +13,6 @@ fun List<Tape>.sortedFor(order: ShelfOrder): List<Tape> =
     }
     ShelfOrder.Name -> {
       val (named, unnamed) = partition { it.name != null }
-      named.sortedBy { it.name!!.lowercase() } + unnamed.sortedByDescending { it.addedAt }
+      named.sortedBy { it.name.orEmpty().lowercase() } + unnamed.sortedByDescending { it.addedAt }
     }
   }

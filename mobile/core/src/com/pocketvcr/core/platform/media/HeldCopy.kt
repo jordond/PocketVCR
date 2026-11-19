@@ -1,23 +1,12 @@
 package com.pocketvcr.core.platform.media
 
 import androidx.compose.ui.unit.IntSize
+import com.pocketvcr.core.domain.tape.HeldCopy
 import com.pocketvcr.core.domain.tape.PartToPlay
 import com.pocketvcr.core.domain.tape.TapePart
 import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.platform.files.VideoDownloads
 import kotlin.time.Duration
-
-/**
- * A stored copy that was found, plays and is whole: the file, the picture size it plays at,
- * and the [length] of the video it is of, which a part played from it is fitted to.
- */
-data class HeldCopy(
-  val file: VideoRef,
-  val size: IntSize,
-  val length: Duration,
-) {
-  fun playing(part: TapePart): PartToPlay = PartToPlay.copy(part, file, size, length)
-}
 
 /** What is found of a part's video with nothing made and nothing fetched. */
 sealed interface FoundVideo {

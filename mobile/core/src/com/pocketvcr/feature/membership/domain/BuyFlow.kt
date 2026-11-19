@@ -2,9 +2,9 @@ package com.pocketvcr.feature.membership.domain
 
 import androidx.compose.runtime.Immutable
 import com.pocketvcr.core.domain.membership.MembershipRepository
+import com.pocketvcr.core.domain.store.BillingFailure
+import com.pocketvcr.core.domain.store.PurchaseResult
 import com.pocketvcr.core.domain.store.StoreItem
-import com.pocketvcr.core.platform.billing.BillingFailure
-import com.pocketvcr.core.platform.billing.PurchaseResult
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

@@ -6,6 +6,7 @@ import com.pocketvcr.core.di.ResourceDispatcher
 import com.pocketvcr.core.domain.licences.Licence
 import com.pocketvcr.core.domain.licences.LicenceId
 import com.pocketvcr.core.domain.licences.LicenceRepository
+import com.pocketvcr.core.ktx.nullOnFailure
 import com.pocketvcr.core.platform.app.AppInfo
 import com.pocketvcr.core.platform.app.AppPlatform
 import dev.zacsweers.metro.ContributesBinding
@@ -91,16 +92,11 @@ internal class ResourceLicenceRepository(
     lock.withLock { index ?: readIndex()?.also { index = it } ?: emptyMap() }
 
   private suspend fun readIndex(): Map<LicenceId, LibraryEntry>? =
-    try {
+    nullOnFailure(LicencesLog, "Could not read the licence index") {
       withContext(dispatcher) {
         val body = files.read(IndexPath).decodeToString()
         IndexJson.decodeFromString<LibraryIndex>(body).libraries.associateBy { LicenceId(it.id) }
       }
-    } catch (failure: CancellationException) {
-      throw failure
-    } catch (failure: Exception) {
-      LicencesLog.w(failure) { "Could not read the licence index" }
-      null
     }
 
   private fun LibraryEntry.displayName(): String = if (version == null) name else "$name $version"

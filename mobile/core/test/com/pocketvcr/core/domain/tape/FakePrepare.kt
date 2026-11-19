@@ -1,8 +1,7 @@
 package com.pocketvcr.core.domain.tape
 
 import androidx.compose.ui.unit.IntSize
-import com.pocketvcr.core.platform.background.BackgroundCover
-import com.pocketvcr.core.platform.media.HeldCopy
+import com.pocketvcr.core.domain.background.BackgroundCover
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow

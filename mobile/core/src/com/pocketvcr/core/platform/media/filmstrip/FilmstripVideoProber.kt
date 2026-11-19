@@ -2,9 +2,9 @@ package com.pocketvcr.core.platform.media.filmstrip
 
 import androidx.compose.ui.unit.IntSize
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.tape.VideoInfo
 import com.pocketvcr.core.domain.tape.VideoRef
-import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.core.platform.media.ProbeOutcome
 import com.pocketvcr.core.platform.media.VideoProber
 import dev.jordond.filmstrip.Filmstrip
@@ -29,7 +29,13 @@ internal class FilmstripVideoProber(
         if (picture == null) {
           ProbeOutcome.Unplayable(MediaError.Unsupported)
         } else {
-          ProbeOutcome.Playable(VideoInfo(result.info.duration, result.displaySize()!!, picture.frameRate))
+          ProbeOutcome.Playable(
+            VideoInfo(
+              result.info.duration,
+              IntSize(picture.displaySize.width, picture.displaySize.height),
+              picture.frameRate,
+            ),
+          )
         }
       }
     }

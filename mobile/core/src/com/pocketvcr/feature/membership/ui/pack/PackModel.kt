@@ -5,11 +5,14 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.export.OnScreenText
 import com.pocketvcr.core.domain.export.exportSource
 import com.pocketvcr.core.domain.look.TapeFormat
 import com.pocketvcr.core.domain.look.VhsLook
 import com.pocketvcr.core.domain.membership.MembershipRepository
 import com.pocketvcr.core.domain.settings.SoundSet
+import com.pocketvcr.core.domain.store.ComparedFrames
+import com.pocketvcr.core.domain.store.FormatComparison
 import com.pocketvcr.core.domain.store.Pack
 import com.pocketvcr.core.domain.store.PackKind
 import com.pocketvcr.core.domain.store.item
@@ -19,7 +22,6 @@ import com.pocketvcr.core.domain.tape.Tape
 import com.pocketvcr.core.domain.tape.TapeLabels
 import com.pocketvcr.core.domain.tape.TapeRepository
 import com.pocketvcr.core.platform.media.ExportPreviewer
-import com.pocketvcr.core.platform.media.OnScreenText
 import com.pocketvcr.core.platform.media.Thumbnail
 import com.pocketvcr.core.platform.media.ThumbnailOutcome
 import com.pocketvcr.core.platform.media.tapeLabelMoment
@@ -62,14 +64,14 @@ internal class PackModel(
   buyFlow: BuyFlow,
   private val tapes: TapeRepository,
   private val labels: TapeLabels,
-  private val previewer: ExportPreviewer,
+  private val comparison: FormatComparison,
   private val sounds: SoundEffects,
   private val settleFrame: SettleFrame,
 ) : SaleModel(repository, buyFlow, item = null) {
   private var heard: SoundSet? = null
 
   private val shown = MutableStateFlow(PackSample())
-  private val frames = mutableListOf<Thumbnail>()
+  private var compared: ComparedFrames? = null
   private var opened = false
 
   val sample: StateFlow<PackSample> = shown.asStateFlow()
@@ -97,45 +99,18 @@ internal class PackModel(
     sounds.audition(heard ?: return, sample)
   }
 
-  /** Null when either half cannot be drawn, so the page never shows half a comparison. */
   private suspend fun split(
     tape: Tape,
     pack: Pack,
   ): FormatSplit? {
     val format = TapeFormat.entries.firstOrNull { it.pack == pack } ?: return null
-    val look = tape.look ?: VhsLook()
-    val house = frame(tape, look.copy(format = TapeFormat.Vhs)) ?: return null
-    val other = frame(tape, look.copy(format = format)) ?: return null
-    return FormatSplit(house, other)
-  }
-
-  private suspend fun frame(
-    tape: Tape,
-    look: VhsLook,
-  ): ImageBitmap? {
-    val part = tape.parts.first()
-    val outcome =
-      previewer.frame(
-        listOf(PartToPlay.original(part)),
-        tape.frame,
-        tape.exportSource(),
-        look,
-        OnScreenText.PlayAndCounter,
-        watermark = false,
-        part.tapeLabelMoment,
-        SplitHeightPx,
-      )
-    val thumbnail = (outcome as? ThumbnailOutcome.Made)?.thumbnail ?: return null
-    frames += thumbnail
-    return thumbnail.image
+    val frames = comparison.compare(tape, format) ?: return null
+    compared = frames
+    return FormatSplit(frames.house, frames.format)
   }
 
   override fun onCleared() {
-    frames.forEach(Thumbnail::close)
-    frames.clear()
-  }
-
-  private companion object {
-    const val SplitHeightPx = 480
+    compared?.close()
+    compared = null
   }
 }

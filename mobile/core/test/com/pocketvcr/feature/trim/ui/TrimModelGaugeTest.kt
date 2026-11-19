@@ -1,7 +1,7 @@
 package com.pocketvcr.feature.trim.ui
 
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.tape.CopyOutcome
-import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.core.platform.media.TapePlayerFactory
 import com.pocketvcr.feature.trim.ui.components.TrimScale
 import kotlinx.coroutines.CompletableDeferred
@@ -34,7 +34,7 @@ internal class TrimModelGaugeTest : TrimModelTestBase() {
   @Test
   fun state_beforeAnythingIsOpened_givesTheBarPlacesThatAreNumbers() =
     test {
-      val model = TrimModel(repository, prepare, prober, access, TapePlayerFactory { player })
+      val model = TrimModel(repository, opening(), TapePlayerFactory { player })
 
       assertEquals(Phase.Opening, model.state.value.phase)
       assertEquals(Duration.ZERO, model.state.value.length)

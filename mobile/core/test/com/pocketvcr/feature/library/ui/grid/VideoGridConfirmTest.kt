@@ -1,6 +1,7 @@
 package com.pocketvcr.feature.library.ui.grid
 
 import androidx.lifecycle.viewModelScope
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.membership.Gate
 import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.tape.AddTapeOutcome
@@ -11,7 +12,6 @@ import com.pocketvcr.core.domain.tape.TapeLimits
 import com.pocketvcr.core.domain.tape.TapeReuse
 import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.domain.tape.addVideo
-import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.feature.library.ui.grid.VideoGridModel.Event
 import com.pocketvcr.ui.components.taping.TapingCount
 import com.pocketvcr.ui.components.taping.TapingStep
@@ -266,7 +266,7 @@ internal class VideoGridConfirmTest : VideoGridTestBase() {
       runCurrent()
       val tape = repository.current.single()
       val parts = prepare.current.value.map { it.part }
-      prepare.progress(parts[0], PrepareProgress.Failed(com.pocketvcr.core.platform.media.MediaError.Unreadable))
+      prepare.progress(parts[0], PrepareProgress.Failed(com.pocketvcr.core.domain.media.MediaError.Unreadable))
       runCurrent()
       assertEquals(
         1,

@@ -1,8 +1,8 @@
 package com.pocketvcr.feature.export.ui
 
 import androidx.compose.runtime.Immutable
+import com.pocketvcr.core.domain.export.ExportQuality
 import com.pocketvcr.core.domain.tape.Tape
-import com.pocketvcr.core.platform.media.ExportQuality
 import kotlin.time.Duration
 import kotlin.time.Instant
 

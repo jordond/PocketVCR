@@ -1,8 +1,8 @@
 package com.pocketvcr.core.platform.media.filmstrip
 
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.tape.VideoRef
-import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.core.platform.media.Thumbnail
 import com.pocketvcr.core.platform.media.ThumbnailOutcome
 import com.pocketvcr.core.platform.media.VideoThumbnailer

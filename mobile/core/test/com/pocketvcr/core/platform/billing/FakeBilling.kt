@@ -1,5 +1,11 @@
 package com.pocketvcr.core.platform.billing
 
+import com.pocketvcr.core.domain.store.AppUserId
+import com.pocketvcr.core.domain.store.Entitlements
+import com.pocketvcr.core.domain.store.Product
+import com.pocketvcr.core.domain.store.ProductId
+import com.pocketvcr.core.domain.store.PurchaseResult
+import com.pocketvcr.core.domain.store.RestoreResult
 import kotlinx.coroutines.flow.MutableStateFlow
 
 class FakeBilling(

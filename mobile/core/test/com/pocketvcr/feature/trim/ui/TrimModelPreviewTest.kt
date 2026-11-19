@@ -1,7 +1,7 @@
 package com.pocketvcr.feature.trim.ui
 
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.platform.media.ClipSpan
-import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.core.platform.media.TapePlayerEvent
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.TestScope

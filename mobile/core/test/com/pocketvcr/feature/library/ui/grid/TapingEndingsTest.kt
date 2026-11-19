@@ -1,6 +1,9 @@
 package com.pocketvcr.feature.library.ui.grid
 
 import androidx.compose.ui.unit.IntSize
+import com.pocketvcr.core.domain.background.BackgroundCover
+import com.pocketvcr.core.domain.background.StoppedBy
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.tape.CopyRule
 import com.pocketvcr.core.domain.tape.PartId
 import com.pocketvcr.core.domain.tape.PrepareParts
@@ -15,11 +18,8 @@ import com.pocketvcr.core.domain.tape.TapeRepository
 import com.pocketvcr.core.domain.tape.VideoInfo
 import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.platform.app.FakeAppForeground
-import com.pocketvcr.core.platform.background.BackgroundCover
 import com.pocketvcr.core.platform.background.FakeExportBackground
-import com.pocketvcr.core.platform.background.StoppedBy
 import com.pocketvcr.core.platform.media.FakeTapeCopies
-import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.feature.library.domain.queueOf
 import com.pocketvcr.feature.library.ui.grid.VideoGridModel.Event
 import kotlinx.coroutines.CompletableDeferred

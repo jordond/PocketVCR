@@ -1,6 +1,7 @@
 package com.pocketvcr.core.platform.media
 
 import androidx.compose.ui.unit.IntSize
+import com.pocketvcr.core.domain.tape.HeldCopy
 import com.pocketvcr.core.domain.tape.PartId
 import com.pocketvcr.core.domain.tape.VideoInfo
 import com.pocketvcr.core.domain.tape.VideoRef

@@ -1,32 +1,16 @@
-package com.pocketvcr.feature.library.ui
+package com.pocketvcr.feature.library.domain
 
-import com.pocketvcr.core.domain.export.FakeExportSession
-import com.pocketvcr.core.domain.membership.FakeMembershipRepository
 import com.pocketvcr.core.domain.settings.AppSettings
 import com.pocketvcr.core.domain.settings.FakeSettingsRepository
-import com.pocketvcr.core.domain.tape.FakeAddTape
-import com.pocketvcr.core.domain.tape.FakePrepareParts
-import com.pocketvcr.core.domain.tape.FakeShelfNotices
-import com.pocketvcr.core.domain.tape.FakeShelveVideo
 import com.pocketvcr.core.domain.tape.FakeTapeRepository
 import com.pocketvcr.core.domain.tape.NewPart
 import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.domain.tape.addVideo
-import com.pocketvcr.core.platform.files.FakeVideoAccess
-import com.pocketvcr.core.platform.files.FakeVideoLibrary
-import com.pocketvcr.core.platform.media.FakeTapeLabels
 import com.pocketvcr.core.platform.media.RecordedDateReader
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -52,35 +36,17 @@ private class CountingReader(
   }
 }
 
-@OptIn(ExperimentalCoroutinesApi::class)
-class ShelfModelBackfillTest {
-  private val dispatcher = StandardTestDispatcher()
+class DefaultShelfUpkeepTest {
   private val repository = FakeTapeRepository()
   private val settings = FakeSettingsRepository()
 
-  @BeforeTest
-  fun setUp() = Dispatchers.setMain(dispatcher)
+  private fun test(body: suspend TestScope.() -> Unit) = runTest { body() }
 
-  @AfterTest
-  fun tearDown() = Dispatchers.resetMain()
-
-  private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
+  private fun TestScope.upkeep(reader: RecordedDateReader) =
+    DefaultShelfUpkeep(repository, settings, reader, backgroundScope)
 
   private fun TestScope.open(reader: RecordedDateReader) {
-    ShelfModel(
-      repository,
-      FakeShelveVideo(FakeAddTape()),
-      FakeTapeLabels(),
-      FakeVideoAccess(),
-      settings,
-      FakeExportSession(),
-      reader,
-      FakeVideoLibrary(),
-      FakeMembershipRepository(),
-      FakePrepareParts(),
-      FakeShelfNotices(),
-      backgroundScope,
-    )
+    upkeep(reader).start()
     runCurrent()
   }
 
@@ -97,7 +63,33 @@ class ShelfModelBackfillTest {
       .recordedAt
 
   @Test
-  fun init_withTheFlagUnset_storesDatesForTapesWithoutOneAndSetsTheFlag() =
+  fun start_always_sweepsWhatRemovedTapesLeftBehind() =
+    test {
+      open(CountingReader())
+
+      assertEquals(1, repository.sweeps)
+    }
+
+  @Test
+  fun start_calledAgain_doesNotSweepOrReadAgain() =
+    test {
+      val video = VideoRef.File("1")
+      repository.addVideo(video, Length)
+      val reader = CountingReader(mapOf(video to Shot))
+      val upkeep = upkeep(reader)
+
+      upkeep.start()
+      runCurrent()
+      settings.settings.value = AppSettings()
+      upkeep.start()
+      runCurrent()
+
+      assertEquals(1, repository.sweeps)
+      assertEquals<List<VideoRef>>(listOf(video), reader.read)
+    }
+
+  @Test
+  fun start_withTheFlagUnset_storesDatesForTapesWithoutOneAndSetsTheFlag() =
     test {
       val first = VideoRef.File("1")
       val second = VideoRef.File("2")
@@ -112,7 +104,7 @@ class ShelfModelBackfillTest {
     }
 
   @Test
-  fun init_withTheFlagUnset_storesTheDateOnTheVideoItWasReadFrom() =
+  fun start_withTheFlagUnset_storesTheDateOnTheVideoItWasReadFrom() =
     test {
       val video = VideoRef.File("1")
       repository.addVideo(video, Length)
@@ -123,7 +115,7 @@ class ShelfModelBackfillTest {
     }
 
   @Test
-  fun init_withAFirstVideoThatHasADate_keepsTheVideosOwn() =
+  fun start_withAFirstVideoThatHasADate_keepsTheVideosOwn() =
     test {
       val undated = VideoRef.File("1")
       val dated = VideoRef.File("2")
@@ -137,7 +129,7 @@ class ShelfModelBackfillTest {
     }
 
   @Test
-  fun init_beforeTheStoredSettingsAreRead_goesByTheStoredFlag() =
+  fun start_beforeTheStoredSettingsAreRead_goesByTheStoredFlag() =
     test {
       settings.unread = AppSettings(recordedDatesRead = true)
       val video = VideoRef.File("1")
@@ -150,7 +142,7 @@ class ShelfModelBackfillTest {
     }
 
   @Test
-  fun init_withTheFlagSet_doesNotCallTheReader() =
+  fun start_withTheFlagSet_doesNotCallTheReader() =
     test {
       settings.settings.value = AppSettings(recordedDatesRead = true)
       val video = VideoRef.File("1")
@@ -164,7 +156,7 @@ class ShelfModelBackfillTest {
     }
 
   @Test
-  fun init_withATapeThatAlreadyHasADate_leavesItAlone() =
+  fun start_withATapeThatAlreadyHasADate_leavesItAlone() =
     test {
       val dated = VideoRef.File("1")
       val bare = VideoRef.File("2")
@@ -179,7 +171,7 @@ class ShelfModelBackfillTest {
     }
 
   @Test
-  fun init_whenTheReaderFailsForOneTape_stillReadsTheOthersAndSetsTheFlag() =
+  fun start_whenTheReaderFailsForOneTape_stillReadsTheOthersAndSetsTheFlag() =
     test {
       val broken = VideoRef.File("1")
       val fine = VideoRef.File("2")
@@ -194,7 +186,7 @@ class ShelfModelBackfillTest {
     }
 
   @Test
-  fun init_whenNoTapeHasADate_stillSetsTheFlag() =
+  fun start_whenNoTapeHasADate_stillSetsTheFlag() =
     test {
       assertFalse(settings.settings.value.recordedDatesRead)
 

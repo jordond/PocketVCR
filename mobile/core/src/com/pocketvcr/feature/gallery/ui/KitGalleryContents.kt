@@ -13,8 +13,6 @@ import com.pocketvcr.core.domain.tape.Sleeve
 import com.pocketvcr.core.domain.tape.SleeveStyle
 import com.pocketvcr.feature.library.ui.contents.ContentsRows
 import com.pocketvcr.feature.library.ui.contents.ContentsSample
-import com.pocketvcr.feature.library.ui.contents.ContentsSheetBody
-import com.pocketvcr.feature.library.ui.contents.RowAction
 import com.pocketvcr.feature.library.ui.contents.contentsState
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.contents_action_down
@@ -32,6 +30,8 @@ import com.pocketvcr.resources.gallery_section_contents
 import com.pocketvcr.ui.components.BandedCard
 import com.pocketvcr.ui.components.SleeveBlock
 import com.pocketvcr.ui.components.TapeSleeve
+import com.pocketvcr.ui.components.contents.ContentsSheetBody
+import com.pocketvcr.ui.components.contents.RowAction
 import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.kit.Ground
 import com.pocketvcr.ui.kit.Text

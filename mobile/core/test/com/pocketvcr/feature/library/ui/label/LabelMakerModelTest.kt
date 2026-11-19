@@ -2,6 +2,7 @@ package com.pocketvcr.feature.library.ui.label
 
 import com.pocketvcr.core.domain.membership.FakeMembershipRepository
 import com.pocketvcr.core.domain.membership.Standing
+import com.pocketvcr.core.domain.store.DisplayPrice
 import com.pocketvcr.core.domain.store.Ownership
 import com.pocketvcr.core.domain.store.Pack
 import com.pocketvcr.core.domain.store.StoreItem
@@ -14,10 +15,10 @@ import com.pocketvcr.core.domain.tape.SleeveStyle
 import com.pocketvcr.core.domain.tape.Tape
 import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.domain.tape.addVideo
-import com.pocketvcr.core.platform.billing.DisplayPrice
 import com.pocketvcr.core.platform.files.FakeVideoAccess
 import com.pocketvcr.core.platform.media.BlankImageBitmap
 import com.pocketvcr.core.platform.media.FakeTapeLabels
+import com.pocketvcr.feature.library.domain.DefaultTapeAvailability
 import com.pocketvcr.feature.library.ui.label.LabelMakerModel.Event
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -62,7 +63,7 @@ class LabelMakerModelTest {
   private val access = FakeVideoAccess()
 
   private fun TestScope.model(tape: Tape): LabelMakerModel =
-    LabelMakerModel(repository, membership, labels, access).also {
+    LabelMakerModel(repository, membership, labels, DefaultTapeAvailability(access)).also {
       it.open(tape.id)
       runCurrent()
     }

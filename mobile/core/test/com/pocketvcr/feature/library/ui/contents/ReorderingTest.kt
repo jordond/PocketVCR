@@ -1,6 +1,8 @@
 package com.pocketvcr.feature.library.ui.contents
 
 import com.pocketvcr.core.domain.tape.PartId
+import com.pocketvcr.ui.components.contents.ContentsEntry
+import com.pocketvcr.ui.components.contents.RowKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

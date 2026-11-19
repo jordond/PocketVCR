@@ -1,18 +1,18 @@
 package com.pocketvcr.feature.export.data
 
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.background.BackgroundCover
 import com.pocketvcr.core.domain.export.ExportActivity
 import com.pocketvcr.core.domain.export.ExportRequest
 import com.pocketvcr.core.domain.export.ExportSession
 import com.pocketvcr.core.domain.export.ExportSources
 import com.pocketvcr.core.domain.export.ExportSourcesOutcome
 import com.pocketvcr.core.domain.export.ExportState
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.tape.VideoRef
-import com.pocketvcr.core.platform.background.BackgroundCover
 import com.pocketvcr.core.platform.background.ExportBackground
 import com.pocketvcr.core.platform.files.ExportFiles
 import com.pocketvcr.core.platform.media.ExportProgress
-import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.core.platform.media.TapeExporter
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject

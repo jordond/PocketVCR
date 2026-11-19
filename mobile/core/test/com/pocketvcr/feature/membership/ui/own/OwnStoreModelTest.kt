@@ -2,10 +2,10 @@ package com.pocketvcr.feature.membership.ui.own
 
 import com.pocketvcr.core.domain.membership.FakeMembershipRepository
 import com.pocketvcr.core.domain.membership.Standing
+import com.pocketvcr.core.domain.store.DisplayPrice
 import com.pocketvcr.core.domain.store.Ownership
 import com.pocketvcr.core.domain.store.Pack
 import com.pocketvcr.core.domain.store.StoreItem
-import com.pocketvcr.core.platform.billing.DisplayPrice
 import com.pocketvcr.feature.membership.domain.BuyFlow
 import com.pocketvcr.feature.membership.ui.MembershipModelTest
 import com.pocketvcr.feature.membership.ui.Offer

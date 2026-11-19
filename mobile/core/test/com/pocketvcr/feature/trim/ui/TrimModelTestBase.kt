@@ -18,6 +18,8 @@ import com.pocketvcr.core.platform.media.FakeVideoProber
 import com.pocketvcr.core.platform.media.ProbeOutcome
 import com.pocketvcr.core.platform.media.TapePlayerFactory
 import com.pocketvcr.core.platform.media.held
+import com.pocketvcr.feature.library.domain.DefaultTapeAvailability
+import com.pocketvcr.feature.trim.domain.DefaultTrimOpening
 import com.pocketvcr.feature.trim.ui.TrimModel.Event
 import com.pocketvcr.ui.navigation.TrimOrigin
 import kotlinx.coroutines.Dispatchers
@@ -77,13 +79,15 @@ internal abstract class TrimModelTestBase {
     return made
   }
 
+  internal fun opening() = DefaultTrimOpening(repository, prepare, prober, DefaultTapeAvailability(access))
+
   internal fun TestScope.open(
     made: Tape,
     index: Int = 0,
     at: Duration? = null,
     origin: TrimOrigin = TrimOrigin.Shelf,
   ): TrimModel =
-    TrimModel(repository, prepare, prober, access, TapePlayerFactory { player }).also {
+    TrimModel(repository, opening(), TapePlayerFactory { player }).also {
       it.open(made.id, made.parts[index].id, at, origin)
       runCurrent()
     }

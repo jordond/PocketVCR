@@ -1,11 +1,11 @@
 package com.pocketvcr.ui.components.taping
 
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.tape.PartId
 import com.pocketvcr.core.domain.tape.PrepareBatch
 import com.pocketvcr.core.domain.tape.PrepareProgress
 import com.pocketvcr.core.domain.tape.PreparingPart
 import com.pocketvcr.core.domain.tape.TapeId
-import com.pocketvcr.core.platform.media.MediaError
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

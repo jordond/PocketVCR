@@ -5,44 +5,32 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.export.ExportPreview
+import com.pocketvcr.core.domain.export.ExportQuality
 import com.pocketvcr.core.domain.export.ExportRequest
 import com.pocketvcr.core.domain.export.ExportSession
-import com.pocketvcr.core.domain.export.ExportSources
 import com.pocketvcr.core.domain.export.ExportState
-import com.pocketvcr.core.domain.export.PartSource
-import com.pocketvcr.core.domain.export.exportSource
+import com.pocketvcr.core.domain.export.OnScreenText
+import com.pocketvcr.core.domain.export.PlanExport
+import com.pocketvcr.core.domain.export.PreviewExport
 import com.pocketvcr.core.domain.look.PictureShape
 import com.pocketvcr.core.domain.look.VhsLook
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.membership.Gate
 import com.pocketvcr.core.domain.membership.MembershipRepository
 import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.membership.allows
 import com.pocketvcr.core.domain.membership.watermarked
 import com.pocketvcr.core.domain.settings.SettingsRepository
-import com.pocketvcr.core.domain.tape.CopyRule
 import com.pocketvcr.core.domain.tape.PartId
-import com.pocketvcr.core.domain.tape.SettleFrame
 import com.pocketvcr.core.domain.tape.Tape
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.domain.tape.TapePart
 import com.pocketvcr.core.domain.tape.TapeRepository
 import com.pocketvcr.core.domain.tape.VideoRef
-import com.pocketvcr.core.domain.tape.copyRule
 import com.pocketvcr.core.domain.tape.runtime
 import com.pocketvcr.core.platform.files.Destination
-import com.pocketvcr.core.platform.files.FreeSpace
 import com.pocketvcr.core.platform.files.SaveResult
-import com.pocketvcr.core.platform.files.VideoAccess
-import com.pocketvcr.core.platform.media.ExportPreviewer
-import com.pocketvcr.core.platform.media.ExportQuality
-import com.pocketvcr.core.platform.media.MediaError
-import com.pocketvcr.core.platform.media.OnScreenText
-import com.pocketvcr.core.platform.media.TapeExporter
-import com.pocketvcr.core.platform.media.Thumbnail
-import com.pocketvcr.core.platform.media.ThumbnailOutcome
-import com.pocketvcr.core.platform.media.VideoThumbnailer
-import com.pocketvcr.core.platform.media.labelMoment
-import com.pocketvcr.core.platform.media.tapeLabelMoment
 import dev.stateholder.extensions.viewmodel.UiStateViewModel
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -54,35 +42,28 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.time.Duration
 
-/** The preview is small on every screen, so it is rendered at the height of a label picture's slot. */
-private const val PreviewHeightPx = 360
+/** A save is reading the finished file, which must stay until it reports, and the screen may be left meanwhile. */
+private enum class SaveStage { None, Saving, LeftWhileSaving }
 
-/** Exports one tape (screens.md section 9). The export itself belongs to [ExportSession]. */
+/**
+ * Exports one tape (screens.md section 9). The export itself belongs to [ExportSession], and
+ * what is offered before it starts to [PlanExport] and [PreviewExport]: this holds the choices.
+ */
 @Inject
 @ContributesIntoMap(AppScope::class, binding<ViewModel>())
 @ViewModelKey
 internal class ExportModel(
   private val repository: TapeRepository,
   private val settings: SettingsRepository,
-  private val exporter: TapeExporter,
-  private val freeSpace: FreeSpace,
   private val session: ExportSession,
-  private val previewer: ExportPreviewer,
-  private val thumbnailer: VideoThumbnailer,
   private val membership: MembershipRepository,
-  private val access: VideoAccess,
-  private val sources: ExportSources,
-  private val settleFrame: SettleFrame,
+  private val plan: PlanExport,
+  private val previews: PreviewExport,
 ) : UiStateViewModel<ExportModel.State, ExportModel.Event>(State(standing = membership.standing.value)) {
   private var opened: TapeId? = null
   private var estimating: Job? = null
   private var previewing: Job? = null
-
-  /** The quality a guest tapped and could not have, which is selected if they then get the card. */
-  private var wanted: ExportQuality? = null
-  private var saving = false
-  private var left = false
-  private val previews = mutableListOf<Thumbnail>()
+  private var saving = SaveStage.None
 
   /** The parts the offered qualities, the estimate and the previews were made for. */
   private var laidOut: List<TapePart>? = null
@@ -106,12 +87,11 @@ internal class ExportModel(
     val before = state.value
     if (before.standing == standing) return
     val quality =
-      wanted?.takeIf { it in before.offered && standing.allows(it) }
+      before.wanted?.takeIf { it in before.offered && standing.allows(it) }
         ?: before.quality.takeIf(standing::allows)
         ?: before.offered.lastOrNull(standing::allows)
         ?: before.quality
-    wanted = null
-    updateState { it.copy(standing = standing, quality = quality) }
+    updateState { it.copy(standing = standing, quality = quality, wanted = null) }
     if (before.tape == null) return
     if (quality != before.quality) estimate()
     if (standing.watermarked != before.standing.watermarked) renderPreviews()
@@ -137,24 +117,21 @@ internal class ExportModel(
   }
 
   /**
-   * Takes the tape as it is now ([stored]), in the shape of its first video when its frame was
-   * still provisional, since the qualities, the previews and the copy are all cut to the
-   * frame. When the videos that would be in a copy are not the ones the choices were made for, the
-   * qualities, the estimate and the previews are made again.
+   * Takes the tape as it is now ([stored]), settled for a copy. When the videos that would be in a
+   * copy are not the ones the choices were made for, the qualities, the estimate and the previews
+   * are made again.
    */
   private suspend fun settle(
     stored: Tape,
     asked: ExportQuality?,
   ) {
-    val tape = settleFrame(stored)
-    val gone = access.missing(tape.parts.map { it.video })
-    val missing = tape.parts.filter { it.video in gone }.mapTo(mutableSetOf()) { it.id }
+    val (tape, missing) = plan.settle(stored)
     updateState { it.copy(tape = tape, missing = missing) }
     val included = tape.parts.filter { it.id !in missing }
     if (included.map(::asLaid) == laidOut) return
     val first = laidOut == null
     laidOut = included.map(::asLaid)
-    val offered = offeredQualities(tape, included)
+    val offered = plan.qualities(tape, included)
     updateState {
       val kept = (asked ?: it.quality.takeIf { !first })?.takeIf { quality -> quality in offered }
       it.copy(offered = offered, quality = kept ?: offered.lastOrNull(it.standing::allows) ?: offered.last())
@@ -163,60 +140,28 @@ internal class ExportModel(
     renderPreviews()
   }
 
+  /** Every choice is rendered when the screen opens, so the preview follows the choice at once. */
   private fun renderPreviews() {
     val tape = state.value.tape ?: return
     val look = state.value.look ?: return
     val included = state.value.included
     previewing?.cancel()
     updateState { it.copy(previews = emptyMap(), plainPreview = null) }
-    previews.forEach(Thumbnail::close)
-    previews.clear()
-    previewing = viewModelScope.launch { preview(tape, included, look, state.value.standing.watermarked) }
-  }
-
-  /** Every choice is rendered when the screen opens, so the preview follows the choice at once. */
-  private suspend fun preview(
-    tape: Tape,
-    included: List<TapePart>,
-    look: VhsLook,
-    watermark: Boolean,
-  ) {
-    val first = state.value.text
-    val part = included.firstOrNull() ?: return
-    val laid = sources.found(included, tape.exportSource())
-    (listOf(first) + TextChoice.entries.filter { it != first }).forEach { choice ->
-      val outcome =
-        previewer.frame(
-          laid,
-          tape.frame,
-          tape.exportSource(),
-          look,
-          choice.toOnScreenText(tape),
-          watermark,
-          part.tapeLabelMoment,
-          PreviewHeightPx,
-        )
-      if (outcome is ThumbnailOutcome.Made) {
-        previews += outcome.thumbnail
-        updateState { it.copy(previews = it.previews + (choice to outcome.thumbnail.image)) }
-      } else if (state.value.plainPreview == null) {
-        plainPreview(part)
+    previewing =
+      viewModelScope.launch {
+        val first = state.value.text
+        val texts = (listOf(first) + TextChoice.entries.filter { it != first }).map { it.toOnScreenText(tape) }
+        previews.previews(tape, included, look, texts, state.value.standing.watermarked).collect { preview ->
+          when (preview) {
+            is ExportPreview.Framed -> {
+              updateState { it.copy(previews = it.previews + (preview.text.toChoice() to preview.image)) }
+            }
+            is ExportPreview.Plain -> {
+              updateState { it.copy(plainPreview = preview.image) }
+            }
+          }
+        }
       }
-    }
-  }
-
-  /** The video's thumbnail stands in for a frame that cannot be rendered. It has no look and no text. */
-  private suspend fun plainPreview(part: TapePart) {
-    val outcome = thumbnailer.thumbnail(part.video, part.labelMoment, PreviewHeightPx)
-    if (outcome is ThumbnailOutcome.Made) {
-      previews += outcome.thumbnail
-      updateState { it.copy(plainPreview = outcome.thumbnail.image) }
-    }
-  }
-
-  override fun onCleared() {
-    previews.forEach(Thumbnail::close)
-    previews.clear()
   }
 
   /** The label can be changed until the copy is started, because the file is written under the tape's name. */
@@ -231,16 +176,16 @@ internal class ExportModel(
 
   fun confirmCancel() = session.cancel()
 
-  /** A save is under way, so the file must stay until it reports. */
   fun save() {
-    saving = true
+    saving = SaveStage.Saving
   }
 
   fun saved(
     destination: Destination,
     result: SaveResult,
   ) {
-    saving = false
+    val left = saving == SaveStage.LeftWhileSaving
+    saving = SaveStage.None
     emit(Event.Saved(destination, result))
     if (left) session.discard()
   }
@@ -251,7 +196,7 @@ internal class ExportModel(
    */
   fun back() {
     if (state.value.step.holdsAFile) {
-      if (saving) left = true else session.discard()
+      if (saving == SaveStage.Saving) saving = SaveStage.LeftWhileSaving else session.discard()
     }
     emit(Event.Close)
   }
@@ -259,12 +204,11 @@ internal class ExportModel(
   fun setQuality(quality: ExportQuality) {
     if (quality !in state.value.offered) return
     if (quality in state.value.locked) {
-      wanted = quality
+      updateState { it.copy(wanted = quality) }
       emit(Event.OpenGate(Gate.Quality))
       return
     }
-    wanted = null
-    updateState { it.copy(quality = quality) }
+    updateState { it.copy(quality = quality, wanted = null) }
     estimate()
   }
 
@@ -299,19 +243,8 @@ internal class ExportModel(
     state.value.tape?.let { settle(it, asked = null) }
     val state = state.value
     val tape = state.tape ?: return null
-    val parts = state.included.takeIf { it.isNotEmpty() } ?: return null
-    return ExportRequest(
-      tape = tape.id,
-      name = exportFileName(tape),
-      date = tape.shotAt,
-      parts = parts.toList(),
-      frame = tape.frame,
-      source = tape.exportSource(),
-      look = state.look ?: return null,
-      quality = state.quality,
-      text = state.onScreenText(tape),
-      watermark = state.standing.watermarked,
-    )
+    val look = state.look ?: return null
+    return plan.request(tape, state.included, look, state.quality, state.onScreenText(tape), state.standing.watermarked)
   }
 
   private fun estimate() {
@@ -324,33 +257,10 @@ internal class ExportModel(
     if (included.isEmpty()) return
     estimating =
       viewModelScope.launch {
-        val laid = sources.found(included, tape.exportSource())
-        updateState { it.copy(laid = laid.map { played -> played.part }) }
-        val bytes =
-          exporter.estimate(
-            laid,
-            tape.frame,
-            tape.exportSource(),
-            look,
-            state.quality,
-            state.onScreenText(tape),
-          )
-        updateState { it.copy(estimate = bytes, freeBytes = freeSpace.bytes()) }
+        plan.estimate(tape, included, look, state.quality, state.onScreenText(tape)).collect { estimate ->
+          updateState { it.copy(laid = estimate.laid, estimate = estimate.bytes, freeBytes = estimate.freeBytes) }
+        }
       }
-  }
-
-  /** The qualities up to the height of the tape's frame. All of them when that cannot be told. */
-  private suspend fun offeredQualities(
-    tape: Tape,
-    included: List<TapePart>,
-  ): List<ExportQuality> {
-    val look = tape.look ?: settings.settings.value.defaultLook()
-    val height =
-      included
-        .takeIf { it.isNotEmpty() }
-        ?.let { exporter.frameHeight(sources.found(it, tape.exportSource()), tape.frame, tape.exportSource(), look) }
-        ?: return ExportQuality.entries
-    return ExportQuality.entries.filter { it.heightPx <= height }.ifEmpty { listOf(ExportQuality.entries.first()) }
   }
 
   private fun State.onScreenText(tape: Tape): OnScreenText = text.toOnScreenText(tape)
@@ -442,6 +352,8 @@ internal class ExportModel(
     val missing: Set<PartId> = emptySet(),
     /** [included] as the estimate laid them, each fitted to its video as it is now. Null until it has. */
     val laid: List<TapePart>? = null,
+    /** The quality a guest tapped and could not have, which is selected if they then get the card. */
+    val wanted: ExportQuality? = null,
   ) {
     /** The videos a copy would hold: all but those that are gone. One not ready is made ready by the copy itself. */
     val included: List<TapePart>

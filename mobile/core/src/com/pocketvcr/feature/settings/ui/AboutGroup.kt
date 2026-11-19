@@ -8,8 +8,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import com.pocketvcr.core.domain.store.AppUserId
 import com.pocketvcr.core.platform.app.StoreListing
-import com.pocketvcr.core.platform.billing.AppUserId
 import com.pocketvcr.feature.settings.ui.components.ActionRow
 import com.pocketvcr.feature.settings.ui.components.Group
 import com.pocketvcr.feature.settings.ui.components.ValueRow

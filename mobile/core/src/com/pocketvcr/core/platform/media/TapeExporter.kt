@@ -1,22 +1,17 @@
 package com.pocketvcr.core.platform.media
 
 import androidx.compose.runtime.Immutable
+import com.pocketvcr.core.domain.export.ExportQuality
+import com.pocketvcr.core.domain.export.OnScreenText
 import com.pocketvcr.core.domain.export.PartSource
 import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.look.VhsLook
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.tape.PartToPlay
 import com.pocketvcr.core.domain.tape.VideoRef
 import kotlinx.coroutines.flow.Flow
 import kotlin.time.Duration
 import kotlin.time.Instant
-
-enum class ExportQuality(
-  val heightPx: Int,
-) {
-  P480(480),
-  P720(720),
-  P1080(1080),
-}
 
 @Immutable
 sealed interface ExportProgress {
@@ -37,25 +32,6 @@ sealed interface ExportProgress {
   data class Failed(
     val error: MediaError,
   ) : ExportProgress
-}
-
-/** What an export draws on the picture. Exports are clean by default. */
-@Immutable
-sealed interface OnScreenText {
-  data object Off : OnScreenText
-
-  /** PLAY and the tape counter, as the deck shows them. Drawn clean, after the VHS effect. */
-  data object PlayAndCounter : OnScreenText
-
-  /**
-   * A camcorder date stamp on each video, part of the recording, so the VHS effect degrades it
-   *. A video shows its own date where the composition knows it, and otherwise [undated]: the
-   * day the tape was added, which is all a caller with one whole video has to give. The clock then
-   * runs on from there through the video.
-   */
-  data class DateStamp(
-    val undated: Instant,
-  ) : OnScreenText
 }
 
 /** Writes a tape's videos back to back with its [VhsLook] to [TapeExporter.export]'s output, as H.264 and AAC in MP4. */

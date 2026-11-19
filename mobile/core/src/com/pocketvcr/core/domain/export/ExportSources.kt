@@ -1,10 +1,10 @@
 package com.pocketvcr.core.domain.export
 
 import androidx.compose.runtime.Immutable
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.tape.PartToPlay
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.domain.tape.TapePart
-import com.pocketvcr.core.platform.media.MediaError
 
 @Immutable
 sealed interface ExportSourcesOutcome {

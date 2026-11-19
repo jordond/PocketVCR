@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -24,7 +25,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.pocketvcr.core.domain.tape.LeftOffFacts
-import com.pocketvcr.core.domain.tape.LeftOffReader
 import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.feature.library.ui.grid.OverLimit
 import com.pocketvcr.feature.library.ui.grid.PickBound
@@ -50,6 +50,14 @@ import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
+/** What a row of [OverLimitDialog] reads of its video when the row is shown. They are the Model's, so the screen holds no reader. */
+@Immutable
+internal class LeftOffRows(
+  val facts: suspend (VideoRef) -> LeftOffFacts,
+  /** The first frame of a video, the given height in pixels, or null when it cannot be read. */
+  val picture: suspend (VideoRef, Int) -> ImageBitmap?,
+)
+
 /**
  * Names the videos the system picker brought that did not fit, which the picker cannot be stopped
  * from doing. The ones that fit are going on.
@@ -58,7 +66,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun OverLimitDialog(
   over: OverLimit?,
   zone: TimeZone,
-  reader: LeftOffReader,
+  reader: LeftOffRows,
   onDismiss: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -114,7 +122,7 @@ private class Holder {
 private fun LeftOffRow(
   video: VideoRef,
   zone: TimeZone,
-  reader: LeftOffReader,
+  reader: LeftOffRows,
 ) {
   val size = Theme.sizes.leftOffThumb
   val heightPx = with(LocalDensity.current) { size.height.roundToPx() }

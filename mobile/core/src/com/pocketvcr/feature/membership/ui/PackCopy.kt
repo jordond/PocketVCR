@@ -46,15 +46,6 @@ import com.pocketvcr.resources.store_packs_sounds
 import com.pocketvcr.ui.theme.Ground
 import org.jetbrains.compose.resources.StringResource
 
-internal val PackKind.label: StringResource
-  get() =
-    when (this) {
-      PackKind.Decks -> Res.string.store_packs_decks
-      PackKind.Formats -> Res.string.store_packs_formats
-      PackKind.Sleeves -> Res.string.store_packs_sleeves
-      PackKind.Sounds -> Res.string.store_packs_sounds
-    }
-
 internal val PackKind.tagline: StringResource
   get() =
     when (this) {

@@ -29,8 +29,8 @@ import com.pocketvcr.core.domain.membership.RestoreState
 import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.settings.AppSettings
 import com.pocketvcr.core.domain.settings.DeckStyle
+import com.pocketvcr.core.domain.store.AppUserId
 import com.pocketvcr.core.platform.app.StoreListing
-import com.pocketvcr.core.platform.billing.AppUserId
 import com.pocketvcr.core.platform.files.rememberVideoLibraryPermission
 import com.pocketvcr.feature.settings.navigation.LicencesRoute
 import com.pocketvcr.feature.settings.ui.appicon.label

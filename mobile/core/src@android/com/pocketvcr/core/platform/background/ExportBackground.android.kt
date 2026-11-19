@@ -4,6 +4,9 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkManager
+import com.pocketvcr.core.domain.background.BackgroundJob
+import com.pocketvcr.core.domain.background.CoverStep
+import com.pocketvcr.core.domain.background.StoppedBy
 import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.context
 import kotlinx.coroutines.flow.MutableStateFlow

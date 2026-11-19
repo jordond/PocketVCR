@@ -8,12 +8,12 @@ import com.pocketvcr.core.domain.deck.MechanismStep
 import com.pocketvcr.core.domain.deck.Transport
 import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.look.VhsLook
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.tape.PartId
 import com.pocketvcr.core.domain.tape.PartToPlay
 import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.domain.tape.wholeVideo
 import com.pocketvcr.core.platform.media.FakeTapePlayer
-import com.pocketvcr.core.platform.media.MediaError
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.toList

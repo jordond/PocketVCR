@@ -1,7 +1,7 @@
 package com.pocketvcr.feature.library.ui.grid
 
+import com.pocketvcr.core.domain.tape.VideoKey
 import com.pocketvcr.core.domain.tape.VideoRef
-import com.pocketvcr.core.platform.files.VideoKey
 
 /** What the grid does with the videos the system picker brought. */
 internal sealed interface BrowsedPlan {

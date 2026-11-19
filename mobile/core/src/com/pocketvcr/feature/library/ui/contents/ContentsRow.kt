@@ -64,6 +64,14 @@ import com.pocketvcr.ui.components.OrderMark
 import com.pocketvcr.ui.components.OrderMarkKind
 import com.pocketvcr.ui.components.PictureThumb
 import com.pocketvcr.ui.components.clock
+import com.pocketvcr.ui.components.contents.ContentsEntry
+import com.pocketvcr.ui.components.contents.RowAction
+import com.pocketvcr.ui.components.contents.RowKind
+import com.pocketvcr.ui.components.contents.RowNote
+import com.pocketvcr.ui.components.contents.RowTag
+import com.pocketvcr.ui.components.contents.markKind
+import com.pocketvcr.ui.components.contents.noteKinds
+import com.pocketvcr.ui.components.contents.tagKind
 import com.pocketvcr.ui.components.date
 import com.pocketvcr.ui.components.toTapeDate
 import com.pocketvcr.ui.icons.Icons

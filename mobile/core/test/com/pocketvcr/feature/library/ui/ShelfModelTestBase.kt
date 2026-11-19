@@ -21,6 +21,9 @@ import com.pocketvcr.core.platform.media.FakeTapeLabels
 import com.pocketvcr.core.platform.media.FakeVideoProber
 import com.pocketvcr.core.platform.media.ProbeOutcome
 import com.pocketvcr.feature.library.domain.DefaultAddTape
+import com.pocketvcr.feature.library.domain.DefaultLibraryWatch
+import com.pocketvcr.feature.library.domain.DefaultTapeAvailability
+import com.pocketvcr.feature.library.domain.DefaultTapeRemovals
 import com.pocketvcr.feature.library.domain.NewPartReader
 import com.pocketvcr.feature.library.ui.ShelfModel.Event
 import kotlinx.coroutines.Dispatchers
@@ -72,15 +75,14 @@ internal abstract class ShelfModelTestBase {
       repository,
       FakeShelveVideo(addTape),
       labels,
-      access,
+      DefaultTapeAvailability(access),
       settings,
       exports,
-      reader,
-      library,
+      DefaultLibraryWatch(library),
       membership,
       prepare,
       notices,
-      backgroundScope,
+      DefaultTapeRemovals(repository, backgroundScope),
     ).also {
       runCurrent()
     }

@@ -24,8 +24,8 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.pocketvcr.core.domain.membership.Standing
+import com.pocketvcr.core.domain.store.DisplayPrice
 import com.pocketvcr.core.domain.store.StoreItem
-import com.pocketvcr.core.platform.billing.DisplayPrice
 import com.pocketvcr.feature.membership.domain.Purchase
 import com.pocketvcr.feature.membership.domain.PurchaseNotice
 import com.pocketvcr.feature.membership.ui.Offer

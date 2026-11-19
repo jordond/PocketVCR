@@ -1,4 +1,4 @@
-package com.pocketvcr.feature.library.ui.contents
+package com.pocketvcr.ui.components.contents
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background

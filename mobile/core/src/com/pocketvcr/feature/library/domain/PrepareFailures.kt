@@ -8,10 +8,10 @@ import com.pocketvcr.core.domain.tape.TapePart
 import com.pocketvcr.core.domain.tape.TapeRepository
 import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.domain.tape.takeOff
+import com.pocketvcr.core.ktx.nullOnFailure
 import com.pocketvcr.core.platform.files.VideoAccess
 import com.pocketvcr.core.platform.files.VideoDownloads
 import dev.zacsweers.metro.Inject
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -118,13 +118,7 @@ internal class PrepareFailures(
     what: String,
     block: suspend () -> Unit,
   ) {
-    try {
-      block()
-    } catch (cancelled: CancellationException) {
-      throw cancelled
-    } catch (failure: Exception) {
-      Log.w(failure) { "$what failed" }
-    }
+    nullOnFailure(Log, "$what failed") { block() }
   }
 
   /** The tape exactly as it was before the add: the added videos off, and a tape the add made gone. */

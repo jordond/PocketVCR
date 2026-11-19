@@ -2,9 +2,8 @@ package com.pocketvcr.core.domain.tape
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.unit.IntSize
-import com.pocketvcr.core.platform.background.BackgroundCover
-import com.pocketvcr.core.platform.media.HeldCopy
-import com.pocketvcr.core.platform.media.MediaError
+import com.pocketvcr.core.domain.background.BackgroundCover
+import com.pocketvcr.core.domain.media.MediaError
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow

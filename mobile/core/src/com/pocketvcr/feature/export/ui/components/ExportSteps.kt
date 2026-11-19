@@ -20,11 +20,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.pocketvcr.core.domain.export.ExportQuality
 import com.pocketvcr.core.domain.look.PictureShape
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.platform.files.Destination
-import com.pocketvcr.core.platform.media.ExportQuality
-import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.feature.export.ui.Choices
 import com.pocketvcr.feature.export.ui.Contents
 import com.pocketvcr.feature.export.ui.ExportAction

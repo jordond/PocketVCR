@@ -4,20 +4,21 @@ import com.pocketvcr.core.domain.membership.FakeStandingOverride
 import com.pocketvcr.core.domain.membership.RestoreOutcome
 import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.membership.StorePrices
+import com.pocketvcr.core.domain.store.AppUserId
+import com.pocketvcr.core.domain.store.BillingFailure
+import com.pocketvcr.core.domain.store.DisplayPrice
+import com.pocketvcr.core.domain.store.EntitlementId
+import com.pocketvcr.core.domain.store.Entitlements
 import com.pocketvcr.core.domain.store.Ownership
 import com.pocketvcr.core.domain.store.Pack
+import com.pocketvcr.core.domain.store.Product
+import com.pocketvcr.core.domain.store.ProductId
+import com.pocketvcr.core.domain.store.PurchaseResult
+import com.pocketvcr.core.domain.store.RestoreResult
 import com.pocketvcr.core.domain.store.StoreItem
 import com.pocketvcr.core.domain.store.item
 import com.pocketvcr.core.domain.store.owns
-import com.pocketvcr.core.platform.billing.BillingFailure
-import com.pocketvcr.core.platform.billing.DisplayPrice
-import com.pocketvcr.core.platform.billing.EntitlementId
-import com.pocketvcr.core.platform.billing.Entitlements
 import com.pocketvcr.core.platform.billing.FakeBilling
-import com.pocketvcr.core.platform.billing.Product
-import com.pocketvcr.core.platform.billing.ProductId
-import com.pocketvcr.core.platform.billing.PurchaseResult
-import com.pocketvcr.core.platform.billing.RestoreResult
 import com.pocketvcr.core.platform.store.MemoryStoreFactory
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -70,6 +71,23 @@ class DefaultMembershipRepositoryTest {
   fun standing_withNothingStored_isAGuests() =
     runTest(UnconfinedTestDispatcher()) {
       assertEquals(Standing(), repository().standing.value)
+    }
+
+  @Test
+  fun appUserId_billingNamesTheCustomer_isTheirs() =
+    runTest(UnconfinedTestDispatcher()) {
+      val named = AppUserId("\$RCAnonymousID:abc")
+      val repository =
+        DefaultMembershipRepository(
+          FakeBilling(appUserId = named),
+          stores,
+          backgroundScope,
+          FixedClock,
+          { Zone },
+          override,
+        )
+
+      assertEquals(named, repository.appUserId)
     }
 
   @Test

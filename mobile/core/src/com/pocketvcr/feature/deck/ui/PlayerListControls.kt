@@ -5,9 +5,8 @@ import com.pocketvcr.core.domain.deck.videoUnder
 import com.pocketvcr.core.domain.tape.FrameGrid
 import com.pocketvcr.core.domain.tape.PartId
 import com.pocketvcr.core.domain.tape.TapeId
-import com.pocketvcr.core.domain.tape.TapePart
 import com.pocketvcr.core.domain.tape.marks
-import com.pocketvcr.feature.library.ui.contents.sheetEntries
+import com.pocketvcr.ui.components.contents.sheetEntries
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.time.Duration
 
@@ -17,7 +16,6 @@ internal class PlayerListControls(
   private val deck: Deck,
   private val state: StateFlow<PlayerModel.State>,
   private val update: ((PlayerModel.State) -> PlayerModel.State) -> Unit,
-  private val handed: () -> List<TapePart>,
   private val tapeId: () -> TapeId?,
   /** The player's own position on the tape, which the deck's counter is a tick or more behind. */
   private val position: () -> Duration,
@@ -58,10 +56,11 @@ internal class PlayerListControls(
   fun trim(part: PartId) {
     val id = tapeId() ?: return
     if (contents.row(part)?.canTrim != true) return
-    val index = handed().indexOfFirst { it.id == part }
+    val handed = contents.handed
+    val index = handed.indexOfFirst { it.id == part }
     if (index < 0) return
-    val shown = handed()[index]
-    val marks = handed().marks()
+    val shown = handed[index]
+    val marks = handed.marks()
     val current = deck.state.value
     val playhead = if (current.transport.showsPicture) position() else current.counter
     val lastFrame = (shown.length - FrameGrid.Frame).coerceAtLeast(Duration.ZERO)

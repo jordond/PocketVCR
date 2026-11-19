@@ -1,5 +1,6 @@
 package com.pocketvcr.feature.library.domain
 
+import com.pocketvcr.core.domain.background.BackgroundCover
 import com.pocketvcr.core.domain.tape.CopyRule
 import com.pocketvcr.core.domain.tape.PartId
 import com.pocketvcr.core.domain.tape.PrepareProgress
@@ -10,7 +11,6 @@ import com.pocketvcr.core.domain.tape.TapePart
 import com.pocketvcr.core.domain.tape.TapeRepository
 import com.pocketvcr.core.platform.app.AppForeground
 import com.pocketvcr.core.platform.app.FakeAppForeground
-import com.pocketvcr.core.platform.background.BackgroundCover
 import com.pocketvcr.core.platform.background.ExportBackground
 import com.pocketvcr.core.platform.files.FakeVideoAccess
 import com.pocketvcr.core.platform.files.FakeVideoDownloads

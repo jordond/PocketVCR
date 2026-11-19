@@ -8,7 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import com.pocketvcr.core.platform.media.MediaError
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.feature.export.ui.ExportAction
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.export_cancel_body

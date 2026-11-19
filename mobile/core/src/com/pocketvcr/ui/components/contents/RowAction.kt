@@ -1,4 +1,4 @@
-package com.pocketvcr.feature.library.ui.contents
+package com.pocketvcr.ui.components.contents
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable

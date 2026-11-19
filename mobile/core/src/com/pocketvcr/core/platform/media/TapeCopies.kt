@@ -2,8 +2,8 @@ package com.pocketvcr.core.platform.media
 
 import com.pocketvcr.core.domain.tape.FrameGrid
 import com.pocketvcr.core.domain.tape.VideoInfo
+import com.pocketvcr.core.domain.tape.VideoKey
 import com.pocketvcr.core.domain.tape.VideoRef
-import com.pocketvcr.core.platform.files.VideoKey
 import kotlinx.coroutines.flow.Flow
 import kotlin.jvm.JvmInline
 

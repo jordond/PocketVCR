@@ -1,6 +1,6 @@
 package com.pocketvcr.core.domain.membership
 
-import com.pocketvcr.core.platform.billing.BillingFailure
+import com.pocketvcr.core.domain.store.BillingFailure
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

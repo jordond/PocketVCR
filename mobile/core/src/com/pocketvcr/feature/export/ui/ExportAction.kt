@@ -1,9 +1,9 @@
 package com.pocketvcr.feature.export.ui
 
 import androidx.compose.runtime.Immutable
+import com.pocketvcr.core.domain.export.ExportQuality
 import com.pocketvcr.core.platform.files.Destination
 import com.pocketvcr.core.platform.files.SaveResult
-import com.pocketvcr.core.platform.media.ExportQuality
 
 @Immutable
 internal sealed interface ExportAction {

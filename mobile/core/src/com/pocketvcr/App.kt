@@ -45,6 +45,7 @@ fun App(
   LaunchedEffect(graph) {
     // Reading it builds it, which starts it watching the shelf for parts that are not ready.
     graph.prepareParts
+    graph.shelfUpkeep.start()
     graph.soundEffects.prepare()
     // The deck's sounds follow the set that is chosen and what is owned.
     combine(graph.settings.settings, graph.membership.standing) { stored, standing -> stored.sounds(standing::owns) }

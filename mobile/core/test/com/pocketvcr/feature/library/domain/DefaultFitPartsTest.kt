@@ -1,6 +1,7 @@
 package com.pocketvcr.feature.library.domain
 
 import androidx.compose.ui.unit.IntSize
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.tape.PartId
 import com.pocketvcr.core.domain.tape.ProbesAtOnce
 import com.pocketvcr.core.domain.tape.Tape
@@ -11,7 +12,6 @@ import com.pocketvcr.core.domain.tape.tape
 import com.pocketvcr.core.platform.files.FakeVideoDownloads
 import com.pocketvcr.core.platform.files.PendingVideo
 import com.pocketvcr.core.platform.media.FakeVideoProber
-import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.core.platform.media.ProbeOutcome
 import com.pocketvcr.core.platform.media.VideoProber
 import kotlinx.coroutines.CompletableDeferred

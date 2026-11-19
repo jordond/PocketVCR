@@ -43,7 +43,6 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import com.pocketvcr.core.domain.library.DeviceVideo
 import com.pocketvcr.core.domain.library.DeviceVideoId
 import com.pocketvcr.core.domain.tape.LeftOffFacts
-import com.pocketvcr.core.domain.tape.LeftOffReader
 import com.pocketvcr.core.domain.tape.Sleeve
 import com.pocketvcr.core.domain.tape.Tape
 import com.pocketvcr.core.domain.tape.TapeId
@@ -53,6 +52,7 @@ import com.pocketvcr.core.platform.files.rememberVideoLibraryPermission
 import com.pocketvcr.core.platform.files.rememberVideoPicker
 import com.pocketvcr.feature.library.ui.grid.components.BarLayout
 import com.pocketvcr.feature.library.ui.grid.components.CellSelection
+import com.pocketvcr.feature.library.ui.grid.components.LeftOffRows
 import com.pocketvcr.feature.library.ui.grid.components.MonthHeading
 import com.pocketvcr.feature.library.ui.grid.components.OverLimitDialog
 import com.pocketvcr.feature.library.ui.grid.components.SelectionBar
@@ -318,13 +318,8 @@ private const val LandscapePreviewWidth = 844
 private const val LandscapePreviewHeight = 390
 
 /** Left-off videos that read at once, for previews and the gallery. */
-internal object PreviewLeftOffs : LeftOffReader {
-  override suspend fun facts(video: VideoRef) = LeftOffFacts(3.minutes, Instant.parse("2026-10-03T10:00:00Z"))
-
-  override suspend fun picture(
-    video: VideoRef,
-    heightPx: Int,
-  ): ImageBitmap? = null
-
-  override fun release() = Unit
-}
+internal val PreviewLeftOffs =
+  LeftOffRows(
+    facts = { LeftOffFacts(3.minutes, Instant.parse("2026-10-03T10:00:00Z")) },
+    picture = { _, _ -> null },
+  )

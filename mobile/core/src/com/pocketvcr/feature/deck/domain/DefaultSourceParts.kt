@@ -2,7 +2,9 @@ package com.pocketvcr.feature.deck.domain
 
 import androidx.compose.ui.unit.IntSize
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.tape.CopyOutcome
+import com.pocketvcr.core.domain.tape.HeldCopy
 import com.pocketvcr.core.domain.tape.PartId
 import com.pocketvcr.core.domain.tape.PartToPlay
 import com.pocketvcr.core.domain.tape.PlayWait
@@ -12,6 +14,7 @@ import com.pocketvcr.core.domain.tape.ProbesAtOnce
 import com.pocketvcr.core.domain.tape.SourceParts
 import com.pocketvcr.core.domain.tape.SourcedTape
 import com.pocketvcr.core.domain.tape.Tape
+import com.pocketvcr.core.domain.tape.TapeAvailability
 import com.pocketvcr.core.domain.tape.TapePart
 import com.pocketvcr.core.domain.tape.VideoInfo
 import com.pocketvcr.core.domain.tape.VideoRef
@@ -21,10 +24,7 @@ import com.pocketvcr.core.domain.tape.fractionDone
 import com.pocketvcr.core.domain.tape.needsCopy
 import com.pocketvcr.core.domain.tape.playable
 import com.pocketvcr.core.platform.files.DownloadProgress
-import com.pocketvcr.core.platform.files.VideoAccess
 import com.pocketvcr.core.platform.files.VideoDownloads
-import com.pocketvcr.core.platform.media.HeldCopy
-import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.core.platform.media.ProbeOutcome
 import com.pocketvcr.core.platform.media.TapeCopies
 import com.pocketvcr.core.platform.media.VideoProber
@@ -48,7 +48,7 @@ internal class DefaultSourceParts(
   private val downloads: VideoDownloads,
   private val copies: TapeCopies,
   private val prepare: PrepareParts,
-  private val access: VideoAccess,
+  private val availability: TapeAvailability,
 ) : SourceParts {
   private sealed interface Copy {
     data class Found(
@@ -65,14 +65,8 @@ internal class DefaultSourceParts(
     tape: Tape,
     wait: (PlayWait?) -> Unit,
   ): SourcedTape {
-    val lost = access.missing(tape.parts.map { it.video })
-    val gone = tape.parts.filter { it.video in lost }.mapTo(mutableSetOf()) { it.id }
-    val outside =
-      if (access.libraryLimited()) {
-        tape.parts.filter { it.id in gone && access.mayBeOutsideSelection(it.video) }.mapTo(mutableSetOf()) { it.id }
-      } else {
-        emptySet()
-      }
+    val loss = availability.lost(tape)
+    val gone = loss.gone
     val failures = linkedMapOf<PartId, MediaError>()
     val away = notOnTheDevice(tape.playable(gone))
     val offDevice = heldOffDevice(tape.playable(gone).filter { it.id in away })
@@ -115,7 +109,7 @@ internal class DefaultSourceParts(
       parts = parts,
       gone = gone,
       unplayed = failures.keys,
-      outside = outside,
+      outside = loss.outside,
       probed = lengths,
       sizes = read.filter { it.displaySize == null }.associate { it.id to reading.getValue(it).displaySize },
     )

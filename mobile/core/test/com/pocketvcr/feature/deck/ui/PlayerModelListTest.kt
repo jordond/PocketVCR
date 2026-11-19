@@ -5,6 +5,7 @@ import androidx.compose.ui.unit.IntSize
 import com.pocketvcr.core.domain.deck.DeckButton
 import com.pocketvcr.core.domain.deck.FakeDeck.Call
 import com.pocketvcr.core.domain.deck.Transport
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.tape.CopyOutcome
 import com.pocketvcr.core.domain.tape.FakePrepareParts
 import com.pocketvcr.core.domain.tape.NewPart
@@ -19,12 +20,11 @@ import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.domain.tape.addVideo
 import com.pocketvcr.core.platform.media.BlankImageBitmap
 import com.pocketvcr.core.platform.media.ExportProgress
-import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.core.platform.media.PartPictures
-import com.pocketvcr.feature.library.ui.contents.RowKind
-import com.pocketvcr.feature.library.ui.contents.SheetLine
-import com.pocketvcr.feature.library.ui.contents.sheetLine
 import com.pocketvcr.ui.components.TransportButton
+import com.pocketvcr.ui.components.contents.RowKind
+import com.pocketvcr.ui.components.contents.SheetLine
+import com.pocketvcr.ui.components.contents.sheetLine
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel

@@ -1,13 +1,13 @@
 package com.pocketvcr.core.platform.media.filmstrip
 
 import androidx.compose.ui.unit.IntSize
+import com.pocketvcr.core.domain.export.OnScreenText
 import com.pocketvcr.core.domain.look.PictureShape
 import com.pocketvcr.core.domain.look.TapeFormat
 import com.pocketvcr.core.domain.look.VhsLook
 import com.pocketvcr.core.domain.tape.PartId
 import com.pocketvcr.core.domain.tape.TapePart
 import com.pocketvcr.core.domain.tape.VideoRef
-import com.pocketvcr.core.platform.media.OnScreenText
 import dev.jordond.filmstrip.media.MediaSource
 import java.awt.image.BufferedImage
 import java.io.File

@@ -1,5 +1,6 @@
 package com.pocketvcr.feature.library.ui.contents
 
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.membership.FakeMembershipRepository
 import com.pocketvcr.core.domain.membership.Gate
 import com.pocketvcr.core.domain.membership.GuestLimits
@@ -11,9 +12,13 @@ import com.pocketvcr.core.domain.tape.PreparingPart
 import com.pocketvcr.core.domain.tape.TapeLimits
 import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.domain.tape.tape
-import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.feature.library.ui.contents.TapeContentsModel.Event
 import com.pocketvcr.ui.components.SleeveBlock
+import com.pocketvcr.ui.components.contents.RowKind
+import com.pocketvcr.ui.components.contents.RowNote
+import com.pocketvcr.ui.components.contents.RowTag
+import com.pocketvcr.ui.components.contents.noteKinds
+import com.pocketvcr.ui.components.contents.tagKind
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals

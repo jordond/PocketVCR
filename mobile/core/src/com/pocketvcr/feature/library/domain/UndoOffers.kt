@@ -1,4 +1,4 @@
-package com.pocketvcr.feature.library.ui
+package com.pocketvcr.feature.library.domain
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch

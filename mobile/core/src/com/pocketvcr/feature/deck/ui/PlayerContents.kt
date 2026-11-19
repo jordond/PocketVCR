@@ -7,10 +7,11 @@ import com.pocketvcr.core.domain.tape.PreparingPart
 import com.pocketvcr.core.domain.tape.ProbesAtOnce
 import com.pocketvcr.core.domain.tape.SourcedTape
 import com.pocketvcr.core.domain.tape.Tape
+import com.pocketvcr.core.domain.tape.TapePart
 import com.pocketvcr.core.platform.media.PartPictures
-import com.pocketvcr.feature.library.ui.contents.ContentsEntry
-import com.pocketvcr.feature.library.ui.contents.RowKind
-import com.pocketvcr.feature.library.ui.contents.contentsRows
+import com.pocketvcr.ui.components.contents.ContentsEntry
+import com.pocketvcr.ui.components.contents.RowKind
+import com.pocketvcr.ui.components.contents.contentsRows
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -40,8 +41,12 @@ internal class PlayerContents(
   private val mutable = MutableStateFlow(State())
   val state: StateFlow<State> = mutable
 
+  /** The videos the deck was handed, as they play: fitted to what was found. */
+  var handed = emptyList<TapePart>()
+    private set
+
   private var tape: Tape? = null
-  private var handed = emptySet<PartId>()
+  private var handedIds = emptySet<PartId>()
   private var sourced: SourcedTape.Ready? = null
   private var preparing = emptyList<PreparingPart>()
   private val drawing = mutableSetOf<PartId>()
@@ -54,7 +59,8 @@ internal class PlayerContents(
   ) {
     // A tape delivered while the videos were being sourced is newer than the one the load began with.
     if (tape == null) tape = inserting
-    handed = sourced.parts.mapTo(mutableSetOf()) { it.part.id }
+    handed = sourced.parts.map { it.part }
+    handedIds = handed.mapTo(mutableSetOf()) { it.id }
     this.sourced = sourced
     refresh()
     // Drawn now, so the rows have their pictures when the list first opens, not a moment after.
@@ -84,7 +90,7 @@ internal class PlayerContents(
     val known = sourced ?: return
     val later =
       shown.parts
-        .filter { it.ready && it.id !in handed && it.id !in known.gone && it.id !in known.unplayed }
+        .filter { it.ready && it.id !in handedIds && it.id !in known.gone && it.id !in known.unplayed }
         .mapTo(mutableSetOf()) { it.id }
     val parked = known.unplayed.associateWith { RowKind.Skipped } + later.associateWith { RowKind.Later }
     val rows =

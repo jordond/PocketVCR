@@ -13,6 +13,7 @@ import com.pocketvcr.core.domain.library.VideoPager
 import com.pocketvcr.core.domain.membership.Gate
 import com.pocketvcr.core.domain.membership.MembershipRepository
 import com.pocketvcr.core.domain.tape.LeftOffReader
+import com.pocketvcr.core.domain.tape.PickedTaping
 import com.pocketvcr.core.domain.tape.ShelfNotices
 import com.pocketvcr.core.domain.tape.ShelveVideo
 import com.pocketvcr.core.domain.tape.Sleeve
@@ -20,12 +21,13 @@ import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.domain.tape.TapeLabels
 import com.pocketvcr.core.domain.tape.TapeRepository
 import com.pocketvcr.core.domain.tape.TapeReuse
+import com.pocketvcr.core.domain.tape.VideoIdentity
+import com.pocketvcr.core.domain.tape.VideoKey
 import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.domain.tape.soleTapes
 import com.pocketvcr.core.platform.files.VideoDownloads
-import com.pocketvcr.core.platform.files.VideoIdentity
-import com.pocketvcr.core.platform.files.VideoKey
 import com.pocketvcr.core.platform.media.DeviceThumbnails
+import com.pocketvcr.feature.library.ui.grid.components.LeftOffRows
 import com.pocketvcr.ui.components.taping.TapingCount
 import dev.stateholder.extensions.viewmodel.UiStateViewModel
 import dev.zacsweers.metro.ContributesIntoMap
@@ -54,7 +56,7 @@ internal class VideoGridModel(
   taping: PickedTaping,
   notices: ShelfNotices,
   /** What the dialog for the videos left off shows of each. It is the dialog's, so it goes with this Model. */
-  val leftOff: LeftOffReader,
+  private val leftOff: LeftOffReader,
   private val membership: MembershipRepository,
   labels: TapeLabels,
 ) : UiStateViewModel<VideoGridModel.State, VideoGridModel.Event>(
@@ -68,6 +70,9 @@ internal class VideoGridModel(
     cellPx = sizePx
     thumbnails.thumbnail(id, sizePx)
   }
+
+  /** What the rows of the dialog for the videos left off read, asked by each row like the thumbnail. */
+  val leftOffRows = LeftOffRows(facts = leftOff::facts, picture = leftOff::picture)
 
   override fun onCleared() {
     leftOff.release()

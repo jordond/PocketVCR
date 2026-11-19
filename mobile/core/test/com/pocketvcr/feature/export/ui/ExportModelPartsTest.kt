@@ -1,9 +1,11 @@
 package com.pocketvcr.feature.export.ui
 
 import androidx.compose.ui.unit.IntSize
+import com.pocketvcr.core.domain.export.ExportQuality
 import com.pocketvcr.core.domain.export.ExportState
 import com.pocketvcr.core.domain.export.FakeExportSession
 import com.pocketvcr.core.domain.export.FakeExportSources
+import com.pocketvcr.core.domain.export.OnScreenText
 import com.pocketvcr.core.domain.export.PartSource
 import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.membership.FakeMembershipRepository
@@ -18,15 +20,16 @@ import com.pocketvcr.core.domain.tape.addVideo
 import com.pocketvcr.core.platform.files.FakeVideoAccess
 import com.pocketvcr.core.platform.files.FakeVideoDownloads
 import com.pocketvcr.core.platform.files.FreeSpace
-import com.pocketvcr.core.platform.media.ExportQuality
 import com.pocketvcr.core.platform.media.FakeExportPreviewer
 import com.pocketvcr.core.platform.media.FakeTapeExporter
 import com.pocketvcr.core.platform.media.FakeVideoProber
 import com.pocketvcr.core.platform.media.FakeVideoThumbnailer
-import com.pocketvcr.core.platform.media.OnScreenText
 import com.pocketvcr.core.platform.media.ProbeOutcome
+import com.pocketvcr.feature.export.domain.DefaultPlanExport
+import com.pocketvcr.feature.export.domain.DefaultPreviewExport
 import com.pocketvcr.feature.export.ui.ExportModel.Step
 import com.pocketvcr.feature.library.domain.DefaultSettleFrame
+import com.pocketvcr.feature.library.domain.DefaultTapeAvailability
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -64,6 +67,7 @@ class ExportModelPartsTest {
   private val settleFrame = DefaultSettleFrame(repository, prober, FakeVideoDownloads())
   private val session = FakeExportSession()
   private val previewer = FakeExportPreviewer()
+  private val settings = FakeSettingsRepository()
 
   @BeforeTest
   fun setUp() = Dispatchers.setMain(dispatcher)
@@ -90,16 +94,11 @@ class ExportModelPartsTest {
   private fun TestScope.open(tape: Tape): ExportModel =
     ExportModel(
       repository,
-      FakeSettingsRepository(),
-      exporter,
-      FreeSpace { null },
+      settings,
       session,
-      previewer,
-      FakeVideoThumbnailer(),
       FakeMembershipRepository(Standing(hasCard = true)),
-      access,
-      sources,
-      settleFrame,
+      DefaultPlanExport(settleFrame, DefaultTapeAvailability(access), settings, sources, exporter, FreeSpace { null }),
+      DefaultPreviewExport(sources, previewer, FakeVideoThumbnailer()),
     ).also {
       it.open(tape.id)
       runCurrent()
@@ -393,7 +392,7 @@ class ExportModelPartsTest {
     test {
       val tape = shelve(First, Second)
       val model = open(tape)
-      session.current.value = ExportState.Failed(tape.id, com.pocketvcr.core.platform.media.MediaError.NoSpace)
+      session.current.value = ExportState.Failed(tape.id, com.pocketvcr.core.domain.media.MediaError.NoSpace)
       runCurrent()
       access.gone = setOf(First, Second)
 

@@ -12,8 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.pocketvcr.core.domain.store.DisplayPrice
 import com.pocketvcr.core.domain.store.Pack
-import com.pocketvcr.core.platform.billing.DisplayPrice
 import com.pocketvcr.core.platform.sound.SoundSample
 import com.pocketvcr.feature.membership.domain.Purchase
 import com.pocketvcr.feature.membership.ui.Offer

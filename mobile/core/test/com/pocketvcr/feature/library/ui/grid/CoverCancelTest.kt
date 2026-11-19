@@ -1,6 +1,8 @@
 package com.pocketvcr.feature.library.ui.grid
 
 import androidx.compose.ui.unit.IntSize
+import com.pocketvcr.core.domain.background.BackgroundCover
+import com.pocketvcr.core.domain.background.StoppedBy
 import com.pocketvcr.core.domain.export.FakeExportSession
 import com.pocketvcr.core.domain.settings.FakeSettingsRepository
 import com.pocketvcr.core.domain.tape.CopyRule
@@ -15,20 +17,22 @@ import com.pocketvcr.core.domain.tape.TapePart
 import com.pocketvcr.core.domain.tape.TapeRepository
 import com.pocketvcr.core.domain.tape.VideoInfo
 import com.pocketvcr.core.platform.app.FakeAppForeground
-import com.pocketvcr.core.platform.background.BackgroundCover
 import com.pocketvcr.core.platform.background.FakeExportBackground
-import com.pocketvcr.core.platform.background.StoppedBy
 import com.pocketvcr.core.platform.files.FakeVideoAccess
 import com.pocketvcr.core.platform.media.FakePartPictures
 import com.pocketvcr.core.platform.media.FakeRecordedDateReader
 import com.pocketvcr.core.platform.media.FakeTapeCopies
 import com.pocketvcr.feature.library.domain.DefaultAddTape
+import com.pocketvcr.feature.library.domain.DefaultLibraryWatch
+import com.pocketvcr.feature.library.domain.DefaultPartRemovals
+import com.pocketvcr.feature.library.domain.DefaultTapeAvailability
+import com.pocketvcr.feature.library.domain.DefaultTapeRemovals
 import com.pocketvcr.feature.library.domain.NewPartReader
 import com.pocketvcr.feature.library.domain.queueOf
 import com.pocketvcr.feature.library.ui.ShelfModel
-import com.pocketvcr.feature.library.ui.contents.RowKind
 import com.pocketvcr.feature.library.ui.contents.TapeContentsModel
 import com.pocketvcr.feature.library.ui.grid.VideoGridModel.Event
+import com.pocketvcr.ui.components.contents.RowKind
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
@@ -100,15 +104,14 @@ internal class CoverCancelTest : VideoGridTestBase() {
         DefaultAddTape(repository, NewPartReader(prober, FakeRecordedDateReader(), downloads), identity, membership),
       ),
       labels,
-      FakeVideoAccess(),
+      DefaultTapeAvailability(FakeVideoAccess()),
       FakeSettingsRepository(),
       FakeExportSession(),
-      FakeRecordedDateReader(),
-      fake,
+      DefaultLibraryWatch(fake),
       membership,
       queue,
       notices,
-      backgroundScope,
+      DefaultTapeRemovals(repository, backgroundScope),
     ).also { runCurrent() }
 
   private fun TestScope.list(
@@ -117,13 +120,13 @@ internal class CoverCancelTest : VideoGridTestBase() {
   ): TapeContentsModel =
     TapeContentsModel(
       repository,
-      FakeVideoAccess(),
+      DefaultTapeAvailability(FakeVideoAccess()),
       FakeFitParts(),
       queue,
       FakePartPictures(),
       membership,
       labels,
-      backgroundScope,
+      DefaultPartRemovals(repository, queue, backgroundScope),
     ).also {
       it.open(tape)
       runCurrent()

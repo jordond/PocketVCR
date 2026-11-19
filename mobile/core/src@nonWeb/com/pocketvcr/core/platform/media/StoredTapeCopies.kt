@@ -3,11 +3,12 @@ package com.pocketvcr.core.platform.media
 import co.touchlab.kermit.Logger
 import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.core.di.IoDispatcher
+import com.pocketvcr.core.domain.media.MediaError
+import com.pocketvcr.core.domain.tape.VideoIdentity
 import com.pocketvcr.core.domain.tape.VideoInfo
+import com.pocketvcr.core.domain.tape.VideoKey
 import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.platform.files.Directories
-import com.pocketvcr.core.platform.files.VideoIdentity
-import com.pocketvcr.core.platform.files.VideoKey
 import com.pocketvcr.core.platform.files.VideoSourceStamp
 import com.pocketvcr.core.platform.files.copiesDirectory
 import com.pocketvcr.core.platform.files.fileName

@@ -1,5 +1,6 @@
 package com.pocketvcr.feature.library.ui.contents
 
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.membership.FakeMembershipRepository
 import com.pocketvcr.core.domain.membership.GuestLimits
 import com.pocketvcr.core.domain.membership.Standing
@@ -9,7 +10,6 @@ import com.pocketvcr.core.domain.tape.PrepareProgress
 import com.pocketvcr.core.domain.tape.PreparingPart
 import com.pocketvcr.core.domain.tape.TapeLimits
 import com.pocketvcr.core.domain.tape.VideoRef
-import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.feature.library.ui.contents.TapeContentsModel.Event
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent

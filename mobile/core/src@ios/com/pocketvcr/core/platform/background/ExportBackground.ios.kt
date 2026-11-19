@@ -1,6 +1,9 @@
 package com.pocketvcr.core.platform.background
 
 import co.touchlab.kermit.Logger
+import com.pocketvcr.core.domain.background.BackgroundJob
+import com.pocketvcr.core.domain.background.CoverStep
+import com.pocketvcr.core.domain.background.StoppedBy
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.export_background_subtitle
 import com.pocketvcr.resources.prepare_background_count

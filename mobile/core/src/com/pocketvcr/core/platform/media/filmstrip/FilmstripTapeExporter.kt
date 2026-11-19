@@ -1,16 +1,16 @@
 package com.pocketvcr.core.platform.media.filmstrip
 
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.export.ExportQuality
+import com.pocketvcr.core.domain.export.OnScreenText
 import com.pocketvcr.core.domain.export.PartSource
 import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.look.VhsLook
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.tape.PartToPlay
 import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.platform.media.CopyFormat
 import com.pocketvcr.core.platform.media.ExportProgress
-import com.pocketvcr.core.platform.media.ExportQuality
-import com.pocketvcr.core.platform.media.MediaError
-import com.pocketvcr.core.platform.media.OnScreenText
 import com.pocketvcr.core.platform.media.TapeExporter
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.codec.AudioCodec

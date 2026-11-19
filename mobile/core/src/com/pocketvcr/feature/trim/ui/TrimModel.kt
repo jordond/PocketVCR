@@ -4,22 +4,23 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.tape.FrameGrid
 import com.pocketvcr.core.domain.tape.PartId
-import com.pocketvcr.core.domain.tape.PrepareParts
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.domain.tape.TapePart
 import com.pocketvcr.core.domain.tape.TapeRepository
 import com.pocketvcr.core.domain.tape.TrimResult
 import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.domain.tape.fraction
 import com.pocketvcr.core.domain.tape.withTrim
-import com.pocketvcr.core.platform.files.VideoAccess
+import com.pocketvcr.core.domain.trim.TrimOpened
+import com.pocketvcr.core.domain.trim.TrimOpening
+import com.pocketvcr.core.domain.trim.TrimStep
 import com.pocketvcr.core.platform.media.ClipSpan
-import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.core.platform.media.TapePlayer
 import com.pocketvcr.core.platform.media.TapePlayerEvent
 import com.pocketvcr.core.platform.media.TapePlayerFactory
-import com.pocketvcr.core.platform.media.VideoProber
 import com.pocketvcr.ui.navigation.TrimOrigin
 import dev.stateholder.extensions.viewmodel.UiStateViewModel
 import dev.zacsweers.metro.ContributesIntoMap
@@ -47,22 +48,14 @@ private const val UnknownAspect = 16f / 9f
 @ViewModelKey
 internal class TrimModel(
   private val repository: TapeRepository,
-  prepare: PrepareParts,
-  prober: VideoProber,
-  access: VideoAccess,
+  private val opening: TrimOpening,
   players: TapePlayerFactory,
 ) : UiStateViewModel<TrimModel.State, TrimModel.Event>(State()) {
   /** The player that holds the clip, which the screen draws the picture of. */
   val player: TapePlayer = players.create(viewModelScope)
 
-  private val opening = TrimOpening(repository, prepare, prober, access)
   private val window =
-    CloseUpWindow(
-      CloseUpFrames(player, viewModelScope) { frames -> updateState { it.copy(frames = frames) } },
-      state = { state.value },
-      update = { change -> updateState(change) },
-    )
-  private val tabs = TabMoves(update = { change -> updateState(change) }, state = { state.value })
+    CloseUpWindow(CloseUpFrames(player, viewModelScope) { frames -> updateState { it.copy(frames = frames) } })
   private val rehearsal = Rehearsal(player, viewModelScope) { copy }
 
   private var opened = false
@@ -100,28 +93,28 @@ internal class TrimModel(
     watchPlayer()
     viewModelScope.launch {
       when (val result = opening.open(tape, part, ::learned)) {
-        Opened.NotOnTape -> leave()
-        is Opened.Stopped -> updateState { it.copy(phase = result.phase) }
-        is Opened.Loaded -> load(result, at)
+        TrimOpened.NotOnTape -> leave()
+        is TrimOpened.Stopped -> updateState { it.copy(phase = result.stop.phase) }
+        is TrimOpened.Loaded -> load(result, at)
       }
     }
   }
 
-  private fun learned(step: Step) =
+  private fun learned(step: TrimStep) =
     when (step) {
-      is Step.Numbered -> {
+      is TrimStep.Numbered -> {
         updateState { it.copy(number = step.numbering.number, of = step.numbering.of, tapeMark = step.numbering.mark) }
       }
-      is Step.Shaped -> {
+      is TrimStep.Shaped -> {
         updateState { it.copy(pictureAspect = step.aspect) }
       }
-      is Step.Preparing -> {
-        updateState { it.copy(phase = it.phase.preparedTo(step.stage, step.fraction)) }
+      is TrimStep.Preparing -> {
+        updateState { it.copy(phase = it.phase.preparedTo(step.progress.stage, step.progress.fraction)) }
       }
     }
 
   private suspend fun load(
-    opened: Opened.Loaded,
+    opened: TrimOpened.Loaded,
     at: Duration?,
   ) {
     val stored = opened.stored
@@ -155,7 +148,7 @@ internal class TrimModel(
     viewModelScope.launch {
       player.state.collect { s ->
         updateState { it.copy(playing = it.ready && s.playing) }
-        if (!s.playing) window.paused()
+        if (!s.playing) window.paused(state.value.windowStart)
       }
     }
     viewModelScope.launch { player.events.collect(::onEvent) }
@@ -249,7 +242,18 @@ internal class TrimModel(
     if (!state.value.ready) return
     val at = playhead.placeNow()
     if (state.value.previewing) leavePreview(at)
-    tabs.set(tab, at)
+    setTab(tab, at)
+  }
+
+  /** Moves [tab] to the frame at [at], and gives the time it ended up at. */
+  private fun setTab(
+    tab: Tab,
+    at: Duration,
+    pushedAgainst: Stop? = null,
+  ): Duration {
+    val move = state.value.draft.tabMoved(tab, at, pushedAgainst)
+    updateState { it.copy(draft = move.draft, notice = move.notice) }
+    return move.draft.at(tab)
   }
 
   /**
@@ -275,7 +279,7 @@ internal class TrimModel(
     at: Duration,
     pushedAgainst: Stop? = null,
   ) {
-    val stopped = tabs.set(tab, at, pushedAgainst)
+    val stopped = setTab(tab, at, pushedAgainst)
     val notice = state.value.notice
     moveTo(stopped)
     if (notice != null) updateState { it.copy(notice = notice) }
@@ -367,10 +371,21 @@ internal class TrimModel(
     }
   }
 
-  fun toggleZoom() = window.toggle()
+  fun toggleZoom() {
+    val current = state.value
+    if (!current.canZoom) return
+    if (current.zoomed) {
+      window.close()
+      updateState { it.copy(zoomed = false, notice = null) }
+    } else {
+      val start = window.open(current.place, current.length, current.playing)
+      updateState { it.copy(zoomed = true, windowStart = start, notice = null) }
+    }
+  }
 
   private fun follow(place: Duration) {
-    if (!holdingTab) window.follow(place)
+    if (holdingTab) return
+    window.follow(state.value, place)?.let { start -> updateState { it.copy(windowStart = start) } }
   }
 
   fun preview() {

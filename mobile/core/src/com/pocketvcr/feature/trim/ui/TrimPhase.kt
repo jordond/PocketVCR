@@ -2,7 +2,9 @@ package com.pocketvcr.feature.trim.ui
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
-import com.pocketvcr.core.platform.media.MediaError
+import com.pocketvcr.core.domain.media.MediaError
+import com.pocketvcr.core.domain.tape.PrepareProgress
+import com.pocketvcr.core.domain.trim.TrimStop
 import kotlin.time.Duration
 
 /** Where the screen is in getting a video ready to be moved about in. */
@@ -37,6 +39,25 @@ internal sealed interface Phase {
 
 /** What making the copy is doing, which goes from getting the video from iCloud to copying it, and not back. */
 internal enum class Stage { Download, Copy }
+
+/** The stage [this] step of making the copy is in. Null for a step that is only waiting and says nothing of it. */
+internal val PrepareProgress.stage: Stage?
+  get() =
+    when (this) {
+      is PrepareProgress.Downloading -> Stage.Download
+      is PrepareProgress.Copying -> Stage.Copy
+      PrepareProgress.Waiting, PrepareProgress.Ready, PrepareProgress.Stopped, is PrepareProgress.Failed -> null
+    }
+
+/** The phase a video that cannot be trimmed is left in. */
+internal val TrimStop.phase: Phase
+  get() =
+    when (this) {
+      TrimStop.NotReady -> Phase.Unavailable(Phase.Unavailable.Why.NotReady)
+      TrimStop.Gone -> Phase.Unavailable(Phase.Unavailable.Why.Gone)
+      is TrimStop.TooShort -> Phase.TooShort(seconds)
+      is TrimStop.Failed -> Phase.Failed(error)
+    }
 
 /**
  * The phase after a step of making the copy: [fraction] is never taken back within a [stage], which

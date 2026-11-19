@@ -1,19 +1,22 @@
-package com.pocketvcr.feature.library.ui.grid
+package com.pocketvcr.feature.library.domain
 
 import co.touchlab.kermit.Logger
+import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.core.domain.tape.AddPicked
 import com.pocketvcr.core.domain.tape.AddPickedOutcome
 import com.pocketvcr.core.domain.tape.AddUndo
+import com.pocketvcr.core.domain.tape.PickedTaping
 import com.pocketvcr.core.domain.tape.PrepareBatch
 import com.pocketvcr.core.domain.tape.PrepareParts
 import com.pocketvcr.core.domain.tape.PrepareResult
 import com.pocketvcr.core.domain.tape.ShelfNotice
 import com.pocketvcr.core.domain.tape.ShelfNotices
 import com.pocketvcr.core.domain.tape.Tape
-import com.pocketvcr.core.domain.tape.TapeId
+import com.pocketvcr.core.domain.tape.TapingEnd
+import com.pocketvcr.core.domain.tape.TapingProgress
 import com.pocketvcr.core.domain.tape.VideoRef
-import com.pocketvcr.ui.components.taping.TapingCount
-import com.pocketvcr.ui.components.taping.tapingCount
+import com.pocketvcr.core.ktx.nullOnFailure
+import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -25,47 +28,15 @@ import kotlinx.coroutines.launch
 
 private val Log = Logger.withTag("PickedTaping")
 
-/** How the taping of picked videos ended, which the grid answers with its state and one event. */
-internal sealed interface TapingEnd {
-  /** Every video that could be is on [tape], ready. */
-  data class Taped(
-    val tape: TapeId,
-  ) : TapingEnd
-
-  /** None of the videos could be played, so nothing is shelved. */
-  data object AllFailed : TapingEnd
-
-  data object Cancelled : TapingEnd
-
-  /** A guest's shelf has no room. */
-  data object ShelfFull : TapingEnd
-
-  /** Some videos did not fit. They are named when the add is committed, while [added]'s copies go on. */
-  data class LeftOff(
-    val added: AddPickedOutcome.Started,
-  ) : TapingEnd
-
-  /** The system or the cover's Cancel stopped the copies, which leaves the videos on [tape], not ready. */
-  data class Stopped(
-    val tape: TapeId,
-  ) : TapingEnd
-
-  /** The user took the card away, and the work goes on without it. */
-  data object Released : TapingEnd
-}
-
-/**
- * Puts picked videos on a tape and follows the copies, for the grid's Model. Each add is a [Run]
- * of its own, so one that was released cannot write into the next.
- */
+@ContributesBinding(AppScope::class)
 @Inject
-internal class PickedTaping(
+internal class DefaultPickedTaping(
   private val addPicked: AddPicked,
   private val prepare: PrepareParts,
   private val notices: ShelfNotices,
   /** The app's scope, which a commit runs in so that leaving the grid cannot cut it between two writes. */
   private val scope: CoroutineScope,
-) {
+) : PickedTaping {
   private class Run {
     var batch: PrepareBatch? = null
     var added: AddPickedOutcome.Started? = null
@@ -76,52 +47,37 @@ internal class PickedTaping(
 
   private var current: Run? = null
 
-  /**
-   * Adds [videos], reporting the count to [onCount] while the copies are made, and the videos that
-   * did not fit to [onLeftOff] as soon as they are known, while the copies carry on. Returns when
-   * the tape is done, or the user cancelled or released it.
-   */
-  suspend fun run(
+  override suspend fun run(
     videos: List<VideoRef>,
     onto: Tape?,
-    onCount: (TapingCount) -> Unit,
+    onProgress: (TapingProgress) -> Unit,
     onLeftOff: (AddPickedOutcome.Started) -> Unit,
   ): TapingEnd {
     val run = Run().also { current = it }
     val committing =
       scope.async {
-        try {
-          addPicked(videos, onto)
-        } catch (cancelled: CancellationException) {
-          throw cancelled
-        } catch (_: Exception) {
-          AddPickedOutcome.NothingAdded
-        }
+        nullOnFailure(Log, "Adding the picked videos failed") { addPicked(videos, onto) }
+          ?: AddPickedOutcome.NothingAdded
       }
     val added = committing.await()
     return try {
       when (added) {
         AddPickedOutcome.NothingAdded -> TapingEnd.AllFailed
         AddPickedOutcome.ShelfFull -> TapingEnd.ShelfFull
-        is AddPickedOutcome.Started -> follow(run, added, onCount, onLeftOff)
+        is AddPickedOutcome.Started -> follow(run, added, onProgress, onLeftOff)
       }
     } finally {
       if (current === run) current = null
     }
   }
 
-  /** The card's own Cancel, while the card is up: the tape is left as it was. */
-  fun cancel() {
+  override fun cancel() {
     val run = current ?: return
     run.cancelRequested = true
     run.batch?.let(prepare::cancel)
   }
 
-  /**
-   * The work goes on without the card. What it reports from now on is not heard, and nothing undoes
-   * the add any more: the videos stay on the tape whatever stops their copies.
-   */
-  fun release() {
+  override fun release() {
     val run = current ?: return
     run.released = true
     run.watching?.cancel()
@@ -166,7 +122,7 @@ internal class PickedTaping(
   private suspend fun follow(
     run: Run,
     added: AddPickedOutcome.Started,
-    onCount: (TapingCount) -> Unit,
+    onProgress: (TapingProgress) -> Unit,
     onLeftOff: (AddPickedOutcome.Started) -> Unit,
   ): TapingEnd {
     val batch = added.batch
@@ -204,10 +160,9 @@ internal class PickedTaping(
           launch {
             prepare.parts.collect { all ->
               val inBatch = all.filter { it.batch == batch }
-              val mine = inBatch.filter { it.part in added.added }
               // The tape's own videos are made ready again first, which the bar covers.
-              val others = inBatch.filter { it.part !in added.added }
-              onCount(tapingCount(added.total, added.held, mine, added.unreadable, others))
+              val (mine, others) = inBatch.partition { it.part in added.added }
+              onProgress(TapingProgress(added, mine, others))
             }
           }
         prepare.results.first { it.batch == batch }.also { run.watching?.cancel() }

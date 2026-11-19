@@ -1,6 +1,7 @@
 package com.pocketvcr.feature.library.domain
 
 import androidx.compose.ui.unit.IntSize
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.membership.FakeMembershipRepository
 import com.pocketvcr.core.domain.membership.GuestLimits
 import com.pocketvcr.core.domain.membership.Standing
@@ -19,7 +20,6 @@ import com.pocketvcr.core.platform.files.FakeVideoDownloads
 import com.pocketvcr.core.platform.files.FakeVideoIdentity
 import com.pocketvcr.core.platform.media.FakeRecordedDateReader
 import com.pocketvcr.core.platform.media.FakeVideoProber
-import com.pocketvcr.core.platform.media.MediaError
 import com.pocketvcr.core.platform.media.ProbeOutcome
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

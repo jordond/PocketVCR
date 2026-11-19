@@ -1,8 +1,5 @@
 package com.pocketvcr.core.domain.tape
 
-import com.pocketvcr.core.platform.files.VideoIdentity
-import com.pocketvcr.core.platform.files.VideoKey
-import com.pocketvcr.core.platform.files.matchKey
 import kotlin.time.Duration
 
 /** The parts that play: ready, and not among those whose video is gone. */

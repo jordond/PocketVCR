@@ -1,7 +1,6 @@
 package com.pocketvcr.core.domain.store
 
 import androidx.compose.runtime.Immutable
-import com.pocketvcr.core.platform.billing.ProductId
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
