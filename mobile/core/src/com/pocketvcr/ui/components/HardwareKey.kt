@@ -18,12 +18,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -33,7 +29,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.kit.Icon
@@ -228,10 +223,10 @@ private fun HardwareKey(
         }.then(
           if (dead) {
             Modifier.dashedOutline(
-              Theme.borders.thin,
-              Theme.sizes.dashLength,
-              if (focused) Theme.colors.focusRing else skin.inkOff,
-              shape,
+              width = Theme.borders.thin,
+              color = if (focused) Theme.colors.focusRing else skin.inkOff,
+              shape = shape,
+              dash = Theme.sizes.dashLength,
             )
           } else {
             Modifier.border(
@@ -265,20 +260,6 @@ internal fun takesPress(
   dead: Boolean,
   hasOnDead: Boolean,
 ): Boolean = enabled && (!dead || hasOnDead)
-
-/** A dashed line round [shape]: what a key that does nothing is drawn with. */
-private fun Modifier.dashedOutline(
-  width: Dp,
-  dash: Dp,
-  color: Color,
-  shape: Shape,
-): Modifier =
-  drawWithContent {
-    drawContent()
-    val stroke =
-      Stroke(width = width.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash.toPx(), dash.toPx())))
-    drawOutline(shape.createOutline(size, layoutDirection, this), color, style = stroke)
-  }
 
 private class PreviewKey(
   val light: KeyLight? = null,

@@ -117,6 +117,8 @@ data class Sizes(
   val trimKey: Dp = 52.dp,
   val trimTrack: Dp = 28.dp,
   val dashLength: Dp = 6.dp,
+  /** The gap between the dashes of an empty place's outline (design-system.md section 4). */
+  val dashGap: Dp = 5.dp,
   val trimTab: DpSize = DpSize(44.dp, 36.dp),
   val trimBar: Dp = 84.dp,
   val trimStripeLit: Dp = 6.dp,

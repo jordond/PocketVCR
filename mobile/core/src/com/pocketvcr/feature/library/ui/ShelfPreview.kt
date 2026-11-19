@@ -99,7 +99,9 @@ private fun previewSeveral(notReady: Int = 0): List<Tape> {
 private class ShelfProvider : PreviewParameterProvider<PreviewShelf> {
   override val values =
     sequenceOf(
-      PreviewShelf(ShelfContent.Empty),
+      PreviewShelf(ShelfContent.Empty, view = ShelfView.Sleeves),
+      PreviewShelf(ShelfContent.Empty, view = ShelfView.Shelf),
+      PreviewShelf(ShelfContent.Empty, view = ShelfView.Grid),
       previewTapes(3).let { PreviewShelf(ShelfContent.Tapes, tapes = it, sticker = it.first().id) },
       previewTapes(12).let {
         PreviewShelf(

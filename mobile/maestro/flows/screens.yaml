@@ -264,7 +264,7 @@ tags:
 - runFlow:
     file: ../subflows/settle.yaml
     env:
-      SETTLED: No tapes yet
+      SETTLED: Add a video
 - takeScreenshot: 23-shelf-empty
 
 # The internal settings of a debug build, behind the version row at the end of Settings.
@@ -318,4 +318,4 @@ tags:
 - runFlow:
     file: ../subflows/settle.yaml
     env:
-      SETTLED: No tapes yet
+      SETTLED: Add a video

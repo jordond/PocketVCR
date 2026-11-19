@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -26,9 +27,6 @@ import com.pocketvcr.core.domain.tape.ShelfOrder
 import com.pocketvcr.core.domain.tape.ShelfView
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.action_settings
-import com.pocketvcr.resources.shelf_add
-import com.pocketvcr.resources.shelf_empty_body
-import com.pocketvcr.resources.shelf_empty_title
 import com.pocketvcr.resources.shelf_failed_body
 import com.pocketvcr.resources.shelf_failed_retry
 import com.pocketvcr.resources.shelf_failed_title
@@ -64,7 +62,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * [order] and [view] are the shelf's where the sort control and the view switcher are in the title
- * row, which is on a large window, and [guestCount] is beside them there.
+ * row, which is on a large window, and [guestCount] is beside them there. An empty
+ * shelf has the switcher and no sort control.
  */
 @Composable
 internal fun ShelfHeader(
@@ -103,11 +102,12 @@ internal fun ShelfHeader(
 /**
  * The sort control and the view switcher in their own row under the header, on a phone or small
  * window, with the guest count under them. The sort control's label gives way before the switcher
- * does.
+ * does. With no [order], on an empty shelf, the switcher is alone at the row's end, where it
+ * is with the sort control, and the row is as high, so nothing moves when the first tape lands.
  */
 @Composable
 internal fun SortControl(
-  order: ShelfOrder,
+  order: ShelfOrder?,
   view: ShelfView,
   guestCount: ShelfModel.GuestCount?,
   dispatcher: Dispatcher<ShelfAction>,
@@ -120,7 +120,11 @@ internal fun SortControl(
       horizontalArrangement = Arrangement.SpaceBetween,
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      SortMenu(order, dispatcher, Modifier.weight(1f, fill = false).padding(end = Theme.spacing.md))
+      if (order != null) {
+        SortMenu(order, dispatcher, Modifier.weight(1f, fill = false).padding(end = Theme.spacing.md))
+      } else {
+        Spacer(Modifier.weight(1f))
+      }
       ViewSwitcher(view, dispatcher)
     }
     if (guestCount != null) GuestCountLink(guestCount, dispatcher.rememberRelay(ShelfAction.OpenStore))
@@ -225,22 +229,6 @@ private fun ShelfOrder.label() =
     ShelfOrder.DateShot -> Res.string.shelf_order_date_shot
     ShelfOrder.Name -> Res.string.shelf_order_name
   }
-
-@Composable
-internal fun EmptyShelf(dispatcher: Dispatcher<ShelfAction>) {
-  EmptyState(
-    title = stringResource(Res.string.shelf_empty_title),
-    body = stringResource(Res.string.shelf_empty_body),
-    action = {
-      Button(
-        text = Res.string.shelf_add,
-        onClick = dispatcher.rememberRelay(ShelfAction.AddVideo),
-        size = ButtonSize.Large,
-        leadingIcon = Icons.Add,
-      )
-    },
-  )
-}
 
 @Composable
 internal fun FailedShelf(dispatcher: Dispatcher<ShelfAction>) {

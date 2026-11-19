@@ -20,7 +20,7 @@ tags:
 - runFlow:
     file: ../subflows/settle.yaml
     env:
-      SETTLED: No tapes yet
+      SETTLED: Add a video
 - tapOn: Add a video
 
 # A cell of the grid reads its length and the day it was added: "14 sec, Nov 12, 2026". Every run

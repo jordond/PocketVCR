@@ -73,10 +73,12 @@ import com.pocketvcr.ui.kit.Tag
 import com.pocketvcr.ui.kit.Text
 import com.pocketvcr.ui.kit.pressIntoShadow
 import com.pocketvcr.ui.kit.rememberPressProgress
+import com.pocketvcr.ui.theme.Ground
 import com.pocketvcr.ui.theme.LocalContentColor
 import com.pocketvcr.ui.theme.ShadowCast
 import com.pocketvcr.ui.theme.SleeveColor
 import com.pocketvcr.ui.theme.Theme
+import com.pocketvcr.ui.theme.colors
 import com.pocketvcr.ui.theme.fadedFill
 import com.pocketvcr.ui.theme.offsetShadow
 import org.jetbrains.compose.resources.stringResource
@@ -90,6 +92,8 @@ private const val FirstStickerTilt = -8f
 private const val SecondStickerTilt = 7f
 private const val ScanLinePitchInBorders = 2f
 private const val ScanLineWidthInBorders = 0.5f
+private const val BlankNameShare = 0.8f
+private const val BlankSecondLineShare = 0.5f
 
 /** The top view has its door edge at the bottom, and in a sleeve that edge points right. */
 internal const val CassetteOnEndDegrees: Float = -90f
@@ -257,6 +261,85 @@ internal fun PrintedSleeve(
     onWindowBounds = onWindowBounds,
     modifier = modifier.offsetShadow(Theme.elevation.md, rememberSleeveShape(), Theme.colors.shadow),
   )
+}
+
+/**
+ * A sleeve with nothing printed on it yet, for the empty shelf: the tape length and speed,
+ * a blank picture window marked with a "+", a stripe with no colour and two blank lines. There is
+ * no cassette in it, so the ground shows through the thumb notch. Like [TapeSleeve] it takes the
+ * width of a shelf cell and its height follows. It is decoration, with nothing to press or read.
+ */
+@Composable
+internal fun BlankSleeve(modifier: Modifier = Modifier) {
+  val measures = rememberSleeveMeasures()
+  val shape = rememberSleeveShape()
+  Layout(
+    content = { BlankFace(Modifier.offsetShadow(Theme.elevation.md, shape, Theme.colors.shadow)) },
+    modifier = modifier.clearAndSetSemantics {},
+  ) { measurables, constraints ->
+    val width = if (constraints.hasBoundedWidth) constraints.maxWidth else constraints.minWidth
+    val layout = SleeveLayout.of(width.toFloat(), measures)
+    val sleeve =
+      measurables
+        .single()
+        .measure(Constraints.fixed(layout.sleeve.width.roundToInt(), layout.sleeve.height.roundToInt()))
+    layout(width, layout.cell.height.roundToInt()) { sleeve.place(0, 0) }
+  }
+}
+
+/** The face of a [BlankSleeve]: the print of a missing tape's sleeve with nothing filled in. */
+@Composable
+private fun BlankFace(modifier: Modifier = Modifier) {
+  val colors = Theme.colors
+  val paper = Ground.Paper.colors.ground
+  val shape = rememberSleeveShape()
+  val inset = Theme.borders.regular + Theme.spacing.xs
+  val sides = Modifier.padding(horizontal = inset)
+  val bar = Modifier.height(Theme.spacing.xs).background(paper, Theme.shapes.xs)
+
+  Box(modifier) {
+    Column(
+      modifier =
+        Modifier
+          .fillMaxSize()
+          .clip(shape)
+          .background(colors.surface)
+          .padding(vertical = inset),
+      verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs),
+    ) {
+      SmallPrint(length = colors.content, speed = colors.contentMuted, modifier = sides)
+      Box(
+        modifier =
+          sides
+            .weight(1f, fill = false)
+            .fillMaxWidth()
+            .aspectRatio(ThumbnailAspectRatio)
+            .background(paper)
+            .dashedOutline(
+              width = Theme.borders.thin,
+              color = colors.outline,
+              shape = RectangleShape,
+              dash = Theme.sizes.dashLength,
+              gap = Theme.sizes.dashGap,
+            ),
+        contentAlignment = Alignment.Center,
+      ) {
+        Icon(icon = Icons.Add, tint = colors.contentMuted, size = Theme.sizes.iconPlay)
+      }
+      Column(Modifier.fillMaxWidth()) {
+        Band(colors.outline, Theme.borders.thin)
+        Band(paper, Theme.spacing.sm)
+        // A light grey line, the lightest of the faded accents a missing tape's stripe has.
+        Band(SleeveColor.Yellow.fadedFill, Theme.spacing.sm / 2)
+        Band(colors.outline, Theme.borders.thin)
+      }
+      Column(sides.padding(top = Theme.spacing.xxs), verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs)) {
+        Box(bar.fillMaxWidth(BlankNameShare))
+        Box(bar.fillMaxWidth(BlankSecondLineShare))
+      }
+    }
+    OutlineOverlay(shape = shape, color = colors.outline)
+  }
 }
 
 @Composable
@@ -728,6 +811,16 @@ private fun TapeSleevePreview(
         pull = { sleeve.pull },
         thumbnail = if (sleeve.picture) ({ BlueScreen() }) else null,
       )
+    }
+  }
+}
+
+@Preview(widthDp = 206)
+@Composable
+private fun BlankSleevePreview() {
+  Theme {
+    Box(Modifier.background(Theme.colors.ground).padding(Theme.spacing.lg)) {
+      BlankSleeve()
     }
   }
 }

@@ -233,8 +233,7 @@
     <string name="picture_sound_stereo">Stereo</string>
     <string name="picture_sound_mono">Mono</string>
     <string name="picture_reset">Reset picture</string>
-    <string name="shelf_empty_title">No tapes yet</string>
-    <string name="shelf_empty_body">Pick a video and we will put it on tape.</string>
+    <string name="shelf_empty_room">Room for rent</string>
     <string name="shelf_add">Add a video</string>
     <string name="gallery_close">Close the gallery</string>
     <string name="action_back">Back</string>

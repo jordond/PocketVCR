@@ -79,9 +79,6 @@ import com.pocketvcr.resources.picture_members_only
 import com.pocketvcr.resources.purchase_arrived
 import com.pocketvcr.resources.purchase_arrived_action
 import com.pocketvcr.resources.purchase_arrived_pack
-import com.pocketvcr.resources.shelf_add
-import com.pocketvcr.resources.shelf_empty_body
-import com.pocketvcr.resources.shelf_empty_title
 import com.pocketvcr.resources.shelf_failed_body
 import com.pocketvcr.resources.shelf_failed_retry
 import com.pocketvcr.resources.shelf_failed_title
@@ -114,12 +111,10 @@ import com.pocketvcr.ui.components.tapeLength
 import com.pocketvcr.ui.components.toTapeDate
 import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.kit.Button
-import com.pocketvcr.ui.kit.ButtonSize
 import com.pocketvcr.ui.kit.ButtonVariant
 import com.pocketvcr.ui.kit.Dialog
 import com.pocketvcr.ui.kit.DropdownMenu
 import com.pocketvcr.ui.kit.DropdownMenuItem
-import com.pocketvcr.ui.kit.EmptyState
 import com.pocketvcr.ui.kit.Ground
 import com.pocketvcr.ui.kit.IconButton
 import com.pocketvcr.ui.kit.Separator
@@ -418,7 +413,7 @@ private const val ViewSwitchShare = 0.08f
  * of its segment in the switcher, while the old one fades out the other way. Reduced motion keeps
  * only the fade.
  */
-private fun AnimatedContentTransitionScope<ShelfView>.viewSwitch(reducedMotion: Boolean): ContentTransform {
+internal fun AnimatedContentTransitionScope<ShelfView>.viewSwitch(reducedMotion: Boolean): ContentTransform {
   val enter = fadeIn(tween(Motion.Base, delayMillis = Motion.Fast / 2, easing = Motion.EaseOut))
   val exit = fadeOut(tween(Motion.Fast, easing = Motion.EaseIn))
   if (reducedMotion) return (enter togetherWith exit).using(null)
@@ -474,6 +469,8 @@ internal fun ShelfScreen(
   val large = LocalWindowClass.current.large
   val reducedMotion = LocalReducedMotion.current
   val sorted = order.takeIf { content == ShelfContent.Tapes }
+  // The switcher shows on an empty shelf too, so a view can be picked before the first tape.
+  val switchable = content == ShelfContent.Tapes || content == ShelfContent.Empty
   val inHand =
     pulled?.takeIf { content == ShelfContent.Tapes && view == ShelfView.Shelf }?.let { spine ->
       tapes.firstOrNull { it.id == spine.tape }?.let { spine to it }
@@ -485,11 +482,11 @@ internal fun ShelfScreen(
       ShelfHeader(
         export = export,
         order = sorted.takeIf { large },
-        view = view.takeIf { large && sorted != null },
+        view = view.takeIf { large && switchable },
         guestCount = guestCount.takeIf { large && sorted != null },
         dispatcher = dispatcher,
       )
-      if (sorted != null && !large) SortControl(sorted, view, guestCount, dispatcher)
+      if (switchable && !large) SortControl(sorted, view, guestCount.takeIf { sorted != null }, dispatcher)
       Box(
         Modifier
           .weight(1f)
@@ -505,7 +502,7 @@ internal fun ShelfScreen(
             Spinner(contentDescription = stringResource(Res.string.shelf_loading))
           }
           ShelfContent.Empty -> {
-            EmptyShelf(dispatcher)
+            EmptyShelf(view, dispatcher)
           }
           ShelfContent.Tapes -> {
             val shelf = ShelfTapes(tapes, order, summaries, pictures, missing, sticker, arrival, zone)

@@ -20,6 +20,20 @@ tags:
 - runFlow:
     file: ../subflows/settle.yaml
     env:
-      SETTLED: No tapes yet
-- assertVisible: Pick a video and we will put it on tape.
+      SETTLED: Add a video
+# No words but the button's: the view's picture, and the switcher with no sort control.
+- assertVisible: Sleeves
+- takeScreenshot: 23-shelf-empty-sleeves
+# The picture is decoration and not in the accessibility tree, so each view is checked by its
+# screenshot; the button stays.
+- tapOn: Shelf
+- waitForAnimationToEnd
 - assertVisible: Add a video
+- takeScreenshot: 23-shelf-empty-shelf
+- tapOn: Grid
+- waitForAnimationToEnd
+- assertVisible: Add a video
+- takeScreenshot: 23-shelf-empty-grid
+# Later runs start on the default view.
+- tapOn: Sleeves
+- waitForAnimationToEnd

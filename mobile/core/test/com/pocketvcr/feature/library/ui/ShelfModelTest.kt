@@ -311,6 +311,23 @@ internal class ShelfModelTest : ShelfModelTestBase() {
     }
 
   @Test
+  fun view_changedOnAnEmptyShelf_isStored() =
+    test {
+      val model = model()
+      runCurrent()
+      assertTrue(
+        model.state.value.tapes
+          .isEmpty(),
+      )
+
+      model.setView(ShelfView.Grid)
+      runCurrent()
+
+      assertEquals(ShelfView.Grid, settings.settings.value.shelfView)
+      assertEquals(ShelfView.Grid, model.state.value.view)
+    }
+
+  @Test
   fun view_storedBefore_isShownOnTheNextShelf() =
     test {
       settings.update { it.copy(shelfView = ShelfView.Grid) }
