@@ -501,9 +501,6 @@ internal fun TabletopPlayer(
             horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
           ) {
-            if (panel.loaded) {
-              DisplayKey(on = osd.displayAlways, onClick = dispatcher.rememberRelay(PlayerAction.Display))
-            }
             RemoteButton(panel, dispatcher)
             PictureControlsButton(panel, controls, dispatcher)
           }

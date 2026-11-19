@@ -23,6 +23,5 @@ internal fun DeckEvent.hapticPattern(): HapticPattern? =
     DeckEvent.WindEnded,
     DeckEvent.Ejected,
     is DeckEvent.Failed,
-    DeckEvent.FrameStepped,
     -> null
   }

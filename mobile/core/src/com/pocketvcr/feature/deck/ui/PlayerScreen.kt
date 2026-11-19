@@ -206,7 +206,6 @@ internal fun PlayerScreen(
         is PlayerAction.SetTracking -> model.setTracking(action.tracking)
         is PlayerAction.SetShape -> model.setShape(action.shape)
         is PlayerAction.SetFormat -> model.setFormat(action.format)
-        is PlayerAction.SetSound -> model.setSound(action.sound)
         is PlayerAction.SetTvGlass -> model.setTvGlass(action.on)
         PlayerAction.ResetLook -> model.resetLook()
         PlayerAction.Rename -> model.rename()
@@ -408,6 +407,7 @@ internal fun PlayerScreen(
         index = remoteIndex,
         dispatcher = dispatcher,
         dateStamp = dateStamp,
+        displayAlways = osd.displayAlways,
       ),
       remote,
     )
@@ -442,7 +442,6 @@ internal fun PlayerScreen(
     lockedShapes = lockedShapes,
     format = look.format,
     formats = formats,
-    sound = look.sound,
     anchor = controls,
     dispatcher = dispatcher,
   )

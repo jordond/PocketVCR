@@ -18,7 +18,6 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.pocketvcr.core.domain.look.PictureShape
 import com.pocketvcr.core.domain.look.TapeFormat
-import com.pocketvcr.core.domain.look.TapeSound
 import com.pocketvcr.core.domain.look.VhsLook
 import com.pocketvcr.core.domain.store.DisplayPrice
 import com.pocketvcr.core.domain.store.PackChoice
@@ -36,7 +35,6 @@ import com.pocketvcr.resources.picture_format_unpriced
 import com.pocketvcr.resources.picture_members_only
 import com.pocketvcr.resources.picture_reset
 import com.pocketvcr.resources.picture_shape
-import com.pocketvcr.resources.picture_sound
 import com.pocketvcr.resources.picture_title
 import com.pocketvcr.resources.picture_tv_glass
 import com.pocketvcr.ui.components.MemberChip
@@ -74,7 +72,6 @@ internal fun PictureControlsSheet(
   lockedShapes: Set<PictureShape>,
   format: TapeFormat,
   formats: List<PackChoice<TapeFormat>>,
-  sound: TapeSound,
   anchor: PanelAnchor,
   dispatcher: Dispatcher<PlayerAction>,
   modifier: Modifier = Modifier,
@@ -108,15 +105,6 @@ internal fun PictureControlsSheet(
           checked = tvGlass,
           onCheckedChange = { dispatcher(PlayerAction.SetTvGlass(it)) },
           contentDescription = stringResource(Res.string.picture_tv_glass),
-        )
-      }
-      Control(Res.string.picture_sound) {
-        SegmentedControl(
-          value = sound,
-          onValueChange = { dispatcher(PlayerAction.SetSound(it)) },
-          options = TapeSound.entries,
-          modifier = Modifier.fillMaxWidth(),
-          label = { stringResource(it.label) },
         )
       }
       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
@@ -215,7 +203,7 @@ private class PictureLookProvider : PreviewParameterProvider<VhsLook> {
   override val values =
     sequenceOf(
       VhsLook(),
-      VhsLook(tvGlass = false, shape = PictureShape.FourByThree, sound = TapeSound.Mono),
+      VhsLook(tvGlass = false, shape = PictureShape.FourByThree),
     )
 }
 
@@ -233,7 +221,6 @@ private fun PictureControlsSheetPreview(
         lockedShapes = PictureShape.entries.filterTo(mutableSetOf()) { it.crop != null && it != look.shape },
         format = look.format,
         formats = PreviewFormats,
-        sound = look.sound,
         anchor = rememberPanelAnchor(),
         dispatcher = {},
       )

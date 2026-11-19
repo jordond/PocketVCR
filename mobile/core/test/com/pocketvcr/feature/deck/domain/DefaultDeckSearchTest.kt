@@ -138,4 +138,24 @@ class DefaultDeckSearchTest : DefaultDeckTestBase() {
       assertNull(rig.deck.state.value.searchRate)
       assertTrue(rig.player.state.value.playing)
     }
+
+  @Test
+  fun reviewIntoTheStart_seeksThereSoAPlayAfterItPlays() =
+    runTest {
+      val rig = loaded(DeckSettings(autoPlay = true))
+      rig.player.moveTo(5.seconds)
+      rig.deck.rewind()
+      settle()
+
+      rig.player.moveTo(Duration.ZERO)
+      rig.player.emit(TapePlayerEvent.ShuttleReachedEdge(TapeEdge.Start, Duration.ZERO))
+      settle()
+      assertEquals(Transport.Stopped, rig.transport)
+      assertEquals(Duration.ZERO, rig.player.seeks.last())
+
+      rig.deck.play()
+      settle()
+      assertEquals(Transport.Playing, rig.transport)
+      assertTrue(rig.player.state.value.playing)
+    }
 }

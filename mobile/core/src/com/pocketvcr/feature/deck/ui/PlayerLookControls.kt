@@ -3,7 +3,6 @@ package com.pocketvcr.feature.deck.ui
 import com.pocketvcr.core.domain.deck.Deck
 import com.pocketvcr.core.domain.look.PictureShape
 import com.pocketvcr.core.domain.look.TapeFormat
-import com.pocketvcr.core.domain.look.TapeSound
 import com.pocketvcr.core.domain.look.TapeSpeed
 import com.pocketvcr.core.domain.look.VhsLook
 import com.pocketvcr.core.domain.membership.Gate
@@ -94,10 +93,6 @@ internal class PlayerLookControls(
       pictureControls(false)
       openPack(format.pack)
     }
-  }
-
-  fun setSound(sound: TapeSound) {
-    changeLook { it.copy(sound = sound) }
   }
 
   fun setTvGlass(on: Boolean) {

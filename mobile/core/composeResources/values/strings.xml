@@ -221,6 +221,10 @@
     <string name="remote_date_label">Date</string>
     <string name="remote_date_key">STAMP</string>
     <string name="remote_date_description">Date stamp</string>
+    <string name="remote_lcd_display">DISP</string>
+    <string name="remote_display_label">Display</string>
+    <string name="remote_display_key">DISP</string>
+    <string name="remote_display_description">Keep the on-screen display up</string>
     <string name="remote_wear_value">%1$d%%</string>
     <string name="taping_headline">Shelve it</string>
     <string name="picture_title">Picture</string>
@@ -235,9 +239,6 @@
     <string name="picture_wear_fresh">Fresh</string>
     <string name="picture_wear_worn">Worn</string>
     <string name="picture_tv_glass">TV glass</string>
-    <string name="picture_sound">Tape sound</string>
-    <string name="picture_sound_stereo">Stereo</string>
-    <string name="picture_sound_mono">Mono</string>
     <string name="picture_reset">Reset picture</string>
     <string name="shelf_empty_room">Room for rent</string>
     <string name="shelf_add">Add a video</string>

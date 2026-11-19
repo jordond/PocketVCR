@@ -3,7 +3,6 @@ package com.pocketvcr.feature.deck.ui
 import androidx.compose.runtime.Immutable
 import com.pocketvcr.core.domain.look.PictureShape
 import com.pocketvcr.core.domain.look.TapeFormat
-import com.pocketvcr.core.domain.look.TapeSound
 import com.pocketvcr.core.domain.look.TapeSpeed
 import com.pocketvcr.core.domain.tape.PartId
 import com.pocketvcr.ui.components.TransportButton
@@ -61,10 +60,6 @@ internal sealed interface PlayerAction {
 
   data class SetTracking(
     val tracking: Float,
-  ) : PlayerAction
-
-  data class SetSound(
-    val sound: TapeSound,
   ) : PlayerAction
 
   data class SetShape(

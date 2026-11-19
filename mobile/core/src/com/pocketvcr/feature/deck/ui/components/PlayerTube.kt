@@ -186,8 +186,9 @@ internal fun rememberRemoteControls(
   index: RemoteIndex,
   dispatcher: Dispatcher<PlayerAction>,
   dateStamp: Boolean = true,
+  displayAlways: Boolean = false,
 ): RemoteControls =
-  remember(look.tracking, look.wear, look.tapeSpeed, enabled, index, dispatcher, dateStamp) {
+  remember(look.tracking, look.wear, look.tapeSpeed, enabled, index, dispatcher, dateStamp, displayAlways) {
     RemoteControls(
       tracking = look.tracking,
       wear = look.wear,
@@ -203,6 +204,8 @@ internal fun rememberRemoteControls(
       enabled = enabled,
       dateStamp = dateStamp,
       onDateStamp = { dispatcher(PlayerAction.SetDateStamp(it)) },
+      displayAlways = displayAlways,
+      onDisplay = { dispatcher(PlayerAction.Display) },
     )
   }
 
@@ -235,7 +238,6 @@ internal fun PlayerTelevision(
           horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
           verticalAlignment = Alignment.CenterVertically,
         ) {
-          DisplayKey(on = osd.displayAlways, onClick = dispatcher.rememberRelay(PlayerAction.Display))
           IconButton(
             icon = Icons.Fullscreen,
             contentDescription = stringResource(Res.string.action_fullscreen),
@@ -256,7 +258,7 @@ internal fun PlayerTelevision(
   }
 }
 
-/** The DISPLAY key of a deck's remote, lit while the on-screen display is held up. */
+/** The DISPLAY key of the fullscreen player, where the remote is not, lit while the on-screen display is held up. */
 @Composable
 internal fun DisplayKey(
   on: Boolean,

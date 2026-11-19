@@ -30,7 +30,7 @@ internal fun DeckEvent.soundCue(): SoundCue =
     DeckEvent.Inserted -> SoundCue.Play(listOf(DeckSound.CassetteInsert))
     DeckEvent.Seated -> SoundCue.Play(listOf(DeckSound.LoadingMotor, DeckSound.DrumSpinUp))
     DeckEvent.PlayEngaged -> SoundCue.Play(listOf(DeckSound.PlayEngage))
-    DeckEvent.Paused, DeckEvent.FrameStepped -> SoundCue.Play(listOf(DeckSound.PauseClick))
+    DeckEvent.Paused -> SoundCue.Play(listOf(DeckSound.PauseClick))
     is DeckEvent.SearchStarted -> SoundCue.StartLoop(DeckLoop.SearchMotor)
     DeckEvent.SearchEnded -> SoundCue.StopLoop(DeckLoop.SearchMotor)
     is DeckEvent.WindStarted -> SoundCue.StartLoop(DeckLoop.WindWhine)

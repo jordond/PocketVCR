@@ -55,7 +55,11 @@ import com.pocketvcr.resources.remote_date_description
 import com.pocketvcr.resources.remote_date_key
 import com.pocketvcr.resources.remote_date_label
 import com.pocketvcr.resources.remote_description
+import com.pocketvcr.resources.remote_display_description
+import com.pocketvcr.resources.remote_display_key
+import com.pocketvcr.resources.remote_display_label
 import com.pocketvcr.resources.remote_lcd_date
+import com.pocketvcr.resources.remote_lcd_display
 import com.pocketvcr.resources.remote_lcd_index
 import com.pocketvcr.resources.remote_lcd_index_none
 import com.pocketvcr.resources.remote_lcd_off
@@ -161,6 +165,9 @@ data class RemoteControls(
   /** Whether a camera stamps the date on its picture, for a remote with a key for it. */
   val dateStamp: Boolean = true,
   val onDateStamp: (Boolean) -> Unit = {},
+  /** The DISPLAY key is on: the on-screen display stays up and does not hide. */
+  val displayAlways: Boolean = false,
+  val onDisplay: () -> Unit = {},
 )
 
 private enum class RemoteControl {
@@ -169,11 +176,12 @@ private enum class RemoteControl {
   Speed,
   Index,
   Stamp,
+  Display,
 }
 
 /**
  * The deck's remote: a minus and a plus key for tracking and for wear, which repeat while
- * held, three latching keys for the tape speed, and at its foot the index keys and reset. Its display names the control touched
+ * held, three latching keys for the tape speed, a latching DISPLAY key, and at its foot the index keys and reset. Its display names the control touched
  * last and its value, and its light flashes on every press, also on one that changes nothing.
  */
 @Composable
@@ -268,6 +276,10 @@ fun Remote(
             controls.onDateStamp(!controls.dateStamp)
           }
         }
+        DisplayKey(controls, Modifier.weight(1f)) {
+          press(RemoteControl.Display)
+          controls.onDisplay()
+        }
       }
       RemoteFoot(
         controls = controls,
@@ -330,6 +342,7 @@ private fun Lcd(
       RemoteControl.Speed -> Res.string.remote_lcd_speed
       RemoteControl.Index -> Res.string.remote_lcd_index
       RemoteControl.Stamp -> Res.string.remote_lcd_date
+      RemoteControl.Display -> Res.string.remote_lcd_display
     }
   val value =
     when (touched) {
@@ -348,6 +361,9 @@ private fun Lcd(
       }
       RemoteControl.Stamp -> {
         stringResource(if (controls.dateStamp) Res.string.remote_lcd_on else Res.string.remote_lcd_off)
+      }
+      RemoteControl.Display -> {
+        stringResource(if (controls.displayAlways) Res.string.remote_lcd_on else Res.string.remote_lcd_off)
       }
     }
   Row(
@@ -544,6 +560,38 @@ private fun StampKey(
     Text(Res.string.remote_date_label, color = skin.label, style = Theme.typography.caption, maxLines = 1)
     HardwareKey(
       text = stringResource(Res.string.remote_date_key),
+      onClick = onToggle,
+      modifier =
+        Modifier.fillMaxWidth().height(Theme.sizes.touchTarget + Theme.elevation.sm).semantics {
+          contentDescription = description
+          toggleableState = ToggleableState(on)
+        },
+      light = if (on) KeyLight.On else KeyLight.Off,
+      latched = on,
+      enabled = controls.enabled,
+      skin = skin.speedKeys,
+      role = Role.Switch,
+    )
+  }
+}
+
+/**
+ * The DISPLAY key: it latches, lit while the on-screen display is held up instead of hiding after
+ * a few seconds. A screen reader has it as a switch.
+ */
+@Composable
+private fun DisplayKey(
+  controls: RemoteControls,
+  modifier: Modifier = Modifier,
+  onToggle: () -> Unit,
+) {
+  val skin = LocalHardwareSet.current.remote
+  val description = stringResource(Res.string.remote_display_description)
+  val on = controls.displayAlways
+  Column(modifier, verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs)) {
+    Text(Res.string.remote_display_label, color = skin.label, style = Theme.typography.caption, maxLines = 1)
+    HardwareKey(
+      text = stringResource(Res.string.remote_display_key),
       onClick = onToggle,
       modifier =
         Modifier.fillMaxWidth().height(Theme.sizes.touchTarget + Theme.elevation.sm).semantics {

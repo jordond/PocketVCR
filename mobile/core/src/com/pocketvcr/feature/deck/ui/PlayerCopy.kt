@@ -4,7 +4,6 @@ import com.pocketvcr.core.domain.deck.DeckButton
 import com.pocketvcr.core.domain.deck.MechanismStep
 import com.pocketvcr.core.domain.deck.Transport
 import com.pocketvcr.core.domain.look.PictureShape
-import com.pocketvcr.core.domain.look.TapeSound
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.deck_readout_tape_in
 import com.pocketvcr.resources.osd_eject
@@ -23,8 +22,6 @@ import com.pocketvcr.resources.picture_shape_4_3
 import com.pocketvcr.resources.picture_shape_original
 import com.pocketvcr.resources.picture_shape_square
 import com.pocketvcr.resources.picture_shape_vertical
-import com.pocketvcr.resources.picture_sound_mono
-import com.pocketvcr.resources.picture_sound_stereo
 import com.pocketvcr.ui.components.TransportButton
 import org.jetbrains.compose.resources.StringResource
 import kotlin.math.abs
@@ -58,13 +55,6 @@ internal val PictureShape.label: StringResource
       PictureShape.FourByThree -> Res.string.picture_shape_4_3
       PictureShape.Square -> Res.string.picture_shape_square
       PictureShape.Vertical -> Res.string.picture_shape_vertical
-    }
-
-internal val TapeSound.label: StringResource
-  get() =
-    when (this) {
-      TapeSound.Stereo -> Res.string.picture_sound_stereo
-      TapeSound.Mono -> Res.string.picture_sound_mono
     }
 
 /** The key that stays down while the deck is in this mode. A stopped deck has none, because it has no stop key. */

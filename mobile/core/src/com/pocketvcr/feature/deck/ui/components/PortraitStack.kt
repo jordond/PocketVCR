@@ -28,8 +28,9 @@ private const val MinTelevisionShare = 0.6f
 
 /**
  * The portrait player, top to bottom: the header, the television and the deck with the row under
- * it. The television is as wide as the column, up to `playerTelevisionMax`, and takes its height
- * from that width. The header stays at the top, the deck at the bottom, and the height left over is
+ * it. The television reaches past the column's side margins to within a small margin of the
+ * window's edges, so the picture is as large as the width allows, up to `playerTelevisionMax`, and
+ * takes its height from that width. The header stays at the top, the deck at the bottom, and the height left over is
  * shared equally between the two gaps, so a tall window is filled and not bunched at the top.
  *
  * Where the window is too short for the television at full width, it narrows to fit, down to
@@ -53,6 +54,8 @@ internal fun PortraitStack(
   val widest = Theme.sizes.playerTelevisionMax
   val shadow = Theme.elevation.lg
   val gap = Theme.spacing.sm
+  // How far past the column's margins the television reaches on each side.
+  val bleed = (Theme.spacing.screenSide - Theme.spacing.xs).coerceAtLeast(0.dp)
   val overlap = if (joined) televisionJoinOverlap() else null
   val deckIn = remember { DeckIn() }
   BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -64,7 +67,7 @@ internal fun PortraitStack(
           .heightIn(min = if (constraints.hasBoundedHeight) maxHeight else 0.dp)
           .safeDrawingPadding()
           .padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.md),
-      measurePolicy = portraitStackPolicy(remoteOut, heightOf, widest, shadow, gap, overlap, deckIn),
+      measurePolicy = portraitStackPolicy(remoteOut, heightOf, widest, shadow, gap, bleed, overlap, deckIn),
     )
   }
 }
@@ -80,6 +83,8 @@ private fun portraitStackPolicy(
   widest: Dp,
   shadow: Dp,
   gap: Dp,
+  /** How far the television reaches past the column on each side. */
+  bleed: Dp,
   /** How far the deck reaches up under a television it is joined to, or null where the two stand apart. */
   overlap: Dp?,
   deckIn: DeckIn,
@@ -93,10 +98,11 @@ private fun portraitStackPolicy(
   // Joined, the only gap is the one over the television.
   val gaps = gap.roundToPx() * (if (overlap == null) 2 else 1) - under
   // The television's modifier caps its width and leaves room at its end for its shadow.
-  val full = heightOf.at(minOf(constraints.maxWidth.toDp(), widest) - shadow).roundToPx()
+  val reach = constraints.maxWidth + bleed.roundToPx() * 2
+  val full = heightOf.at(minOf(reach.toDp(), widest) - shadow).roundToPx()
   val room = viewport - header.height - deckIn.height - gaps
   val tallest = if (room >= full) Constraints.Infinity else maxOf(room, (full * MinTelevisionShare).toInt())
-  val television = televisions.first().measure(loose.copy(maxHeight = tallest))
+  val television = televisions.first().measure(loose.copy(maxWidth = reach, maxHeight = tallest))
   val spare = maxOf(viewport - header.height - television.height - deckIn.height, gaps)
   val televisionTop = header.height + if (overlap == null) spare / 2 else spare + under
   val deckTop = header.height + television.height + spare

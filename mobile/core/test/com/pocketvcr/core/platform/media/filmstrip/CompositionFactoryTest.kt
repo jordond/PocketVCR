@@ -4,7 +4,6 @@ import androidx.compose.ui.unit.IntSize
 import com.pocketvcr.core.domain.export.OnScreenText
 import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.look.PictureShape
-import com.pocketvcr.core.domain.look.TapeSound
 import com.pocketvcr.core.domain.look.TapeSpeed
 import com.pocketvcr.core.domain.look.VhsLook
 import com.pocketvcr.core.domain.tape.FrameGrid
@@ -58,7 +57,7 @@ class CompositionFactoryTest {
 
   @Test
   fun create_anyLook_putsTapeAudioOnTheComposition() {
-    val look = VhsLook(wear = 0.8f, tapeSpeed = TapeSpeed.EP, seed = 5, sound = TapeSound.Mono)
+    val look = VhsLook(wear = 0.8f, tapeSpeed = TapeSpeed.EP, seed = 5)
 
     val composition = factory.create(source, look)
 

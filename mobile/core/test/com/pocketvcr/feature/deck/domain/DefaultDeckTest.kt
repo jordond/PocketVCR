@@ -140,18 +140,28 @@ class DefaultDeckTest : DefaultDeckTestBase() {
     }
 
   @Test
-  fun fastForward_whilePaused_stepsOneFrameAndRestartsTheTimeout() =
+  fun rewind_whilePaused_searchesBackwardsAndPlayLeavesTheSearch() =
     runTest {
       val rig = loaded(DeckSettings(autoPlay = true))
       rig.deck.pause()
-      settle(Timings.pauseTimeout - 1.seconds)
+      settle()
 
-      rig.deck.fastForward()
       rig.deck.rewind()
-      settle(2.seconds)
+      settle()
 
-      assertEquals(listOf(-1), rig.player.steps)
-      assertEquals(Transport.Paused, rig.transport)
+      assertEquals(Transport.Review, rig.transport)
+      assertEquals(-Timings.searchRate, rig.player.state.value.shuttleRate)
+      assertContains(rig.events, DeckEvent.SearchStarted(Direction.Backward))
+
+      // Past the pause timeout, so a search does not run into the stop a paused deck comes to.
+      settle(Timings.pauseTimeout)
+      assertEquals(Transport.Review, rig.transport)
+
+      rig.deck.play()
+      settle()
+
+      assertEquals(Transport.Playing, rig.transport)
+      assertTrue(rig.player.state.value.playing)
     }
 
   @Test

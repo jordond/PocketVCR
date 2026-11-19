@@ -38,13 +38,6 @@ enum class PictureShape(
   Vertical(PictureRatio(9, 16)),
 }
 
-/** What the tape's sound is folded to: two channels, or the one a linear track holds. */
-@Serializable
-enum class TapeSound {
-  Stereo,
-  Mono,
-}
-
 /** How a tape looks, in playback and in an export alike. */
 @Immutable
 @Serializable
@@ -57,7 +50,6 @@ data class VhsLook(
   val tracking: Float = CenteredTracking,
   val shape: PictureShape = PictureShape.Original,
   val seed: Int = DefaultSeed,
-  val sound: TapeSound = TapeSound.Stereo,
   val format: TapeFormat = TapeFormat.Vhs,
 ) {
   init {

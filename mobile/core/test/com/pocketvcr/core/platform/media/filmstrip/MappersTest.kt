@@ -5,7 +5,6 @@ import com.pocketvcr.core.domain.export.OnScreenText
 import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.look.PictureShape
 import com.pocketvcr.core.domain.look.TapeFormat
-import com.pocketvcr.core.domain.look.TapeSound
 import com.pocketvcr.core.domain.look.TapeSpeed
 import com.pocketvcr.core.domain.look.VhsLook
 import com.pocketvcr.core.domain.tape.VideoRef
@@ -128,16 +127,6 @@ class MappersTest {
     assertEquals(1f, audio.intensity)
     assertEquals(FilmstripTapeSpeed.LP, audio.tape)
     assertEquals(7, audio.seed)
-  }
-
-  @Test
-  fun toAudioEffects_mono_foldsFullyAtAnyWear() {
-    listOf(0f, 0.5f, 1f).forEach { wear ->
-      val audio = VhsLook(wear = wear, sound = TapeSound.Mono).toAudioEffects().single() as TapeAudio
-
-      assertTrue(audio.mono)
-      assertEquals(1f, audio.intensity)
-    }
   }
 
   @Test
@@ -281,7 +270,7 @@ class MappersTest {
   fun vhsLook_storedBeforeFormats_isVhs() {
     val before =
       """{"wear":0.4,"tapeSpeed":"LP","tvGlass":false,"tracking":0.0,""" +
-        """"shape":"Original","seed":7,"sound":"Mono"}"""
+        """"shape":"Original","seed":7}"""
 
     val look = Json.decodeFromString(VhsLook.serializer(), before)
 

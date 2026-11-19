@@ -149,8 +149,6 @@ sealed interface DeckEvent {
 
   data object Paused : DeckEvent
 
-  data object FrameStepped : DeckEvent
-
   data class SearchStarted(
     val direction: Direction,
   ) : DeckEvent

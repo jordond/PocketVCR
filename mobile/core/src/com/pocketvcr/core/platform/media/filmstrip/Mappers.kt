@@ -4,7 +4,6 @@ import androidx.compose.ui.unit.IntSize
 import com.pocketvcr.core.domain.export.OnScreenText
 import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.look.TapeFormat
-import com.pocketvcr.core.domain.look.TapeSound
 import com.pocketvcr.core.domain.look.TapeSpeed
 import com.pocketvcr.core.domain.look.VhsLook
 import com.pocketvcr.core.domain.media.MediaError
@@ -225,7 +224,6 @@ internal fun VhsLook.dateStamp(
   )
 }
 
-/** Mono takes intensity 1, because filmstrip folds the channels to one by intensity. */
 internal fun VhsLook.toAudioEffects(): List<AudioEffectSpec> {
   val strength = lerp(MinTapeSound, 1f, wear)
   return listOf(
@@ -237,7 +235,7 @@ internal fun VhsLook.toAudioEffects(): List<AudioEffectSpec> {
       hiss = lerp(MinHiss, MaxHiss, wear),
       wow = Wobble(depth = strength),
       flutter = Wobble(depth = strength),
-      mono = sound == TapeSound.Mono,
+      mono = false,
     ),
   )
 }

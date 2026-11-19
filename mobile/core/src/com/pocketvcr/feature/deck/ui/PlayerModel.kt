@@ -20,7 +20,6 @@ import com.pocketvcr.core.domain.export.ExportState
 import com.pocketvcr.core.domain.look.PictureShape
 import com.pocketvcr.core.domain.look.SeedSource
 import com.pocketvcr.core.domain.look.TapeFormat
-import com.pocketvcr.core.domain.look.TapeSound
 import com.pocketvcr.core.domain.look.TapeSpeed
 import com.pocketvcr.core.domain.look.VhsLook
 import com.pocketvcr.core.domain.media.MediaError
@@ -330,8 +329,6 @@ internal class PlayerModel(
   fun setShape(shape: PictureShape) = look.setShape(shape)
 
   fun setFormat(format: TapeFormat) = look.setFormat(format)
-
-  fun setSound(sound: TapeSound) = look.setSound(sound)
 
   fun setTvGlass(on: Boolean) = look.setTvGlass(on)
 

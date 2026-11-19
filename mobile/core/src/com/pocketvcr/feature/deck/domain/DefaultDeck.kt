@@ -372,9 +372,8 @@ internal class DefaultDeck(
         if (direction == Direction.Forward) search.enter(direction)
       }
       Transport.Paused -> {
-        player.stepFrames(direction.sign.toInt())
-        pausedAt = timeSource.markNow()
-        emit(DeckEvent.FrameStepped)
+        pausedAt = null
+        search.enter(direction)
       }
       Transport.Stopped -> {
         winder.start(direction)
@@ -409,6 +408,8 @@ internal class DefaultDeck(
 
   private suspend fun tapeStart() {
     player.pause()
+    // The player can be left unable to play after a search that ran into the start; a seek there resets it.
+    player.seekTo(Duration.ZERO)
     become(Transport.Stopped)
     mutableState.update { it.copy(counter = Duration.ZERO) }
     emit(DeckEvent.TapeStart)

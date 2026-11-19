@@ -19,7 +19,6 @@ class DeckSoundsTest {
         DeckEvent.Threaded to SoundCue.None,
         DeckEvent.PlayEngaged to SoundCue.Play(listOf(DeckSound.PlayEngage)),
         DeckEvent.Paused to SoundCue.Play(listOf(DeckSound.PauseClick)),
-        DeckEvent.FrameStepped to SoundCue.Play(listOf(DeckSound.PauseClick)),
         DeckEvent.SearchStarted(Direction.Forward) to SoundCue.StartLoop(DeckLoop.SearchMotor),
         DeckEvent.SearchEnded to SoundCue.StopLoop(DeckLoop.SearchMotor),
         DeckEvent.WindStarted(Direction.Backward) to SoundCue.StartLoop(DeckLoop.WindWhine),

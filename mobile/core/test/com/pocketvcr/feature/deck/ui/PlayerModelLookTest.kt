@@ -3,7 +3,6 @@ package com.pocketvcr.feature.deck.ui
 import com.pocketvcr.core.domain.deck.Transport
 import com.pocketvcr.core.domain.look.PictureShape
 import com.pocketvcr.core.domain.look.TapeFormat
-import com.pocketvcr.core.domain.look.TapeSound
 import com.pocketvcr.core.domain.look.TapeSpeed
 import com.pocketvcr.core.domain.look.VhsLook
 import com.pocketvcr.core.domain.membership.FakeMembershipRepository
@@ -206,29 +205,6 @@ class PlayerModelLookTest : PlayerModelTestBase() {
     assertEquals("- .....|... +", trackingGraph(0.25f))
     assertEquals("- ........| +", trackingGraph(1f))
   }
-
-  @Test
-  fun setSound_mono_changesTheLookOnTheDeck() =
-    test {
-      val model = model()
-
-      model.setSound(TapeSound.Mono)
-
-      assertEquals(TapeSound.Mono, deck.look?.sound)
-      assertEquals(TapeSound.Mono, model.state.value.look.sound)
-    }
-
-  @Test
-  fun resetLook_afterMono_returnsToStereo() =
-    test {
-      val model = model()
-      model.setSound(TapeSound.Mono)
-
-      model.resetLook()
-
-      assertEquals(TapeSound.Stereo, model.state.value.look.sound)
-      assertEquals(TapeSound.Stereo, deck.look?.sound)
-    }
 
   @Test
   fun setTvGlass_off_changesTheLookOnTheDeck() =
