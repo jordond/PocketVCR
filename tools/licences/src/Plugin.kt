@@ -8,7 +8,7 @@ import org.jetbrains.amper.plugins.TaskAction
 import java.nio.file.Path
 import kotlin.io.path.readText
 
-private const val FixHint = "Run ./kotlin do licences, review the diff and commit it."
+private const val FixHint = "Run `kit kotlin do licences`, review the diff and commit it."
 
 @TaskAction(executionAvoidance = ExecutionAvoidance.Disabled)
 fun generate(

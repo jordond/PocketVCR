@@ -58,7 +58,15 @@ jobs:
           path: ~/.cache/JetBrains/Kotlin
           key: kotlin-toolchain-${{ runner.os }}-${{ hashFiles('kotlin', 'libs.versions.toml', '**/module.yaml') }}
           restore-keys: kotlin-toolchain-${{ runner.os }}-
-      - run: ./kotlin check licencesFresh
+      # A stale list fails here; the annotation and summary put the fix on the run page, not only in the log.
+      - name: Check the licence list is fresh
+        run: |
+          if ! kit kotlin check licencesFresh; then
+            fix='The committed licence list is stale. Run `kit kotlin do licences`, review the diff and commit it.'
+            echo "::error title=Licence list is stale::$fix"
+            printf '### Licence list is stale\n\n%s\n' "$fix" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
       # No wasmJs tests: the toolchain writes the test page itself, so it does not get the import
       # map in mobile/web/resources/index.html that lets mediabunny load (docs/roadmap.md, spike 0.7).
       # Put wasmJs back when the toolchain reads the browser field of package.json. It is built below.
