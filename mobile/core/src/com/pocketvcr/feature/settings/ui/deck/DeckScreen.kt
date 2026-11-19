@@ -29,7 +29,6 @@ import com.pocketvcr.core.domain.store.PackChoice
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.action_back
 import com.pocketvcr.resources.deck_chooser_in_use
-import com.pocketvcr.resources.deck_chooser_note
 import com.pocketvcr.resources.deck_chooser_tagline
 import com.pocketvcr.resources.deck_chooser_title
 import com.pocketvcr.resources.deck_sounds_hear
@@ -160,10 +159,6 @@ internal fun DeckScreen(
               )
             }
           }
-          if (decks.any { !it.usable }) {
-            Separator()
-            CardNote(Res.string.deck_chooser_note)
-          }
         }
         BandedCard(stringResource(Res.string.deck_sounds_title), SleeveColor.Yellow, icon = Icons.Sound) {
           RadioGroup(
@@ -254,17 +249,6 @@ private fun HearButton(
     variant = if (playing) ButtonVariant.Primary else ButtonVariant.Outline,
     size = ButtonSize.Small,
     leadingIcon = if (playing) Icons.Stop else Icons.Play,
-  )
-}
-
-/** A note at the foot of a card. */
-@Composable
-private fun CardNote(text: StringResource) {
-  Text(
-    text,
-    modifier = Modifier.fillMaxWidth().padding(Theme.spacing.md),
-    color = Theme.colors.contentMuted,
-    style = Theme.typography.caption,
   )
 }
 

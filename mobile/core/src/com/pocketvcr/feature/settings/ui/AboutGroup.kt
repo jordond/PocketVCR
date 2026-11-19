@@ -22,7 +22,6 @@ import com.pocketvcr.resources.settings_privacy_policy
 import com.pocketvcr.resources.settings_rate
 import com.pocketvcr.resources.settings_show_intro
 import com.pocketvcr.resources.settings_support_id
-import com.pocketvcr.resources.settings_support_id_note
 import com.pocketvcr.resources.settings_terms
 import com.pocketvcr.resources.settings_version
 import com.pocketvcr.resources.settings_version_development
@@ -104,6 +103,5 @@ private fun SupportIdRow(
   ) {
     Text(Res.string.settings_support_id, style = Theme.typography.bodyLarge)
     Text(id.value, style = Theme.typography.readoutSmall)
-    Text(Res.string.settings_support_id_note, color = Theme.colors.contentMuted, style = Theme.typography.caption)
   }
 }

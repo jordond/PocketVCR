@@ -20,7 +20,6 @@ import com.pocketvcr.feature.membership.ui.body
 import com.pocketvcr.feature.membership.ui.components.BuyButton
 import com.pocketvcr.feature.membership.ui.title
 import com.pocketvcr.resources.Res
-import com.pocketvcr.resources.gate_caption
 import com.pocketvcr.resources.gate_card_line
 import com.pocketvcr.resources.gate_closed_body
 import com.pocketvcr.resources.gate_closed_title
@@ -81,7 +80,6 @@ internal fun GateSheet(
         BuyButton(
           offer = offer,
           copy = SaleCopy.Card,
-          caption = stringResource(Res.string.gate_caption),
           onBuy = onBuy,
           modifier = Modifier.padding(top = Theme.spacing.xs, end = Theme.elevation.sm),
         )

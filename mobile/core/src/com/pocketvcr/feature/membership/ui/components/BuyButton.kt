@@ -38,50 +38,38 @@ private val Offer.offLabel: StringResource?
     }
 
 /**
- * An item's buy button with a line under it, on every page that sells one and in the members-only
- * sheet alike. Once the item is owned there is no button.
+ * An item's buy button, on every page that sells one and in the members-only sheet alike. Once the
+ * item is owned there is no button.
  */
 @Composable
 internal fun BuyButton(
   offer: Offer,
   copy: SaleCopy,
-  caption: String?,
   onBuy: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   if (offer == Offer.Owned) return
-  Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs)) {
-    val working = offer == Offer.Buying || offer == Offer.Loading
-    val workingLabel =
-      stringResource(if (offer == Offer.Buying) copy.buying else copy.loading)
-    Button(
-      onClick = onBuy,
-      modifier = if (working) Modifier.semantics { contentDescription = workingLabel } else Modifier,
-      size = ButtonSize.Large,
-      enabled = offer is Offer.Buy || working,
-      loading = working,
-      fullWidth = true,
-    ) {
-      val off = offer.offLabel
-      Text(
-        text =
-          when {
-            offer is Offer.Buy -> stringResource(copy.buy, offer.price.formatted)
-            off != null -> stringResource(off)
-            else -> workingLabel
-          },
-        maxLines = 1,
-      )
-    }
-    if (caption != null) {
-      Text(
-        caption,
-        modifier = Modifier.fillMaxWidth(),
-        color = Theme.colors.contentMuted,
-        style = Theme.typography.caption,
-        textAlign = TextAlign.Center,
-      )
-    }
+  val working = offer == Offer.Buying || offer == Offer.Loading
+  val workingLabel =
+    stringResource(if (offer == Offer.Buying) copy.buying else copy.loading)
+  Button(
+    onClick = onBuy,
+    modifier = modifier.then(if (working) Modifier.semantics { contentDescription = workingLabel } else Modifier),
+    size = ButtonSize.Large,
+    enabled = offer is Offer.Buy || working,
+    loading = working,
+    fullWidth = true,
+  ) {
+    val off = offer.offLabel
+    Text(
+      text =
+        when {
+          offer is Offer.Buy -> stringResource(copy.buy, offer.price.formatted)
+          off != null -> stringResource(off)
+          else -> workingLabel
+        },
+      maxLines = 1,
+    )
   }
 }
 
@@ -105,7 +93,7 @@ private fun BuyButtonPreview(
 ) {
   Theme {
     Ground(Ground.Paper) {
-      BuyButton(offer = offer, copy = SaleCopy.Card, caption = "Pay once. No subscription.", onBuy = {})
+      BuyButton(offer = offer, copy = SaleCopy.Card, onBuy = {})
     }
   }
 }

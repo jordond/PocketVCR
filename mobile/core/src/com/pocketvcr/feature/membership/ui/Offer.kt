@@ -25,6 +25,10 @@ internal sealed interface Prices {
 
 internal suspend fun MembershipRepository.loadPrices(): Prices = prices()?.let(Prices::Loaded) ?: Prices.Unavailable
 
+/** What a screen shows while the store is asked: the prices it last gave, so nothing loads in after. */
+internal val MembershipRepository.shownPrices: Prices
+  get() = knownPrices?.let(Prices::Loaded) ?: Prices.Loading
+
 /** What an item's buy button says, wherever it is. */
 @Immutable
 internal sealed interface Offer {

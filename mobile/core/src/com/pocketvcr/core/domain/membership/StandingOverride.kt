@@ -63,6 +63,10 @@ fun Standing.with(
       StoreItem.OwnTheStore -> {
         held.copy(ownership = ownership.copy(ownsTheStore = owned))
       }
+      is StoreItem.Bundle -> {
+        val bundles = if (owned) ownership.bundles + item.kind else ownership.bundles - item.kind
+        held.copy(ownership = ownership.copy(bundles = bundles))
+      }
       is StoreItem.OfPack -> {
         val packs = if (owned) ownership.packs + item.pack else ownership.packs - item.pack
         held.copy(ownership = ownership.copy(packs = packs))

@@ -57,6 +57,7 @@ import com.pocketvcr.resources.internal_title
 import com.pocketvcr.resources.store_card_name
 import com.pocketvcr.resources.store_own_title
 import com.pocketvcr.ui.components.ColourBar
+import com.pocketvcr.ui.components.bundleTitle
 import com.pocketvcr.ui.components.label
 import com.pocketvcr.ui.components.title
 import com.pocketvcr.ui.icons.Icons
@@ -224,7 +225,7 @@ internal fun InternalSettingsScreen(
         ItemGroup(
           heading = kind.label,
           color = bandColor(2 + index),
-          items = remember(kind) { Pack.of(kind).mapNotNull { it.item } },
+          items = remember(kind) { listOf(StoreItem.Bundle(kind)) + Pack.of(kind).mapNotNull { it.item } },
           standing = standing,
           dispatcher = dispatcher,
         )
@@ -290,6 +291,7 @@ private val StoreItem.label: StringResource
     when (this) {
       StoreItem.Card -> Res.string.store_card_name
       StoreItem.OwnTheStore -> Res.string.store_own_title
+      is StoreItem.Bundle -> kind.bundleTitle
       is StoreItem.OfPack -> pack.title
     }
 

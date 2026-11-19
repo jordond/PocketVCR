@@ -304,6 +304,7 @@ private val PreviewPrices =
         when (it) {
           StoreItem.Card -> "USD 4.99"
           StoreItem.OwnTheStore -> "USD 14.99"
+          is StoreItem.Bundle -> "USD 4.99"
           is StoreItem.OfPack -> "USD 1.99"
         },
       )

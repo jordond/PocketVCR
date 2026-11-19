@@ -3,7 +3,7 @@
     <string name="trim_title">Trim</string>
     <string name="trim_tag">Video %1$d of %2$d</string>
     <string name="trim_back_to_tape">Back to the tape</string>
-    <string name="trim_header_player">Back puts the tape in the deck again, at this video.</string>
+    <string name="trim_header_player">Tap Back to put the tape in the deck again, at this video.</string>
 
     <string name="trim_scale_whole">The whole video, %1$s</string>
     <string name="trim_scale_close_up">Close-up: %1$s to %2$s</string>
@@ -37,9 +37,9 @@
 
     <string name="trim_status_none">The whole video is on the tape. Press IN where the part should start.</string>
     <string name="trim_status_start">Start set. Press OUT where the part should end.</string>
-    <string name="trim_status_both">This part goes on the tape. PREVIEW plays it.</string>
-    <string name="trim_status_close_up">A close-up of 30 seconds. The small pictures show what is where.</string>
-    <string name="trim_status_paused">Paused. The outer keys move one frame at a time.</string>
+    <string name="trim_status_both">This part goes on the tape. Press PREVIEW to watch it.</string>
+    <string name="trim_status_close_up">A close-up of 30 seconds. Use the small frames to find the one you want.</string>
+    <string name="trim_status_paused">Paused. Press the outer keys to move one frame at a time.</string>
     <string name="trim_status_previewing">Playing your part. It stops at its end.</string>
     <string name="trim_status_minimum">Shortest part is 2 seconds</string>
     <string name="trim_status_end">That is the end of the video.</string>

@@ -27,7 +27,34 @@ class PackTest {
         .toSet()
         .size,
     )
-    assertEquals(18, StoreItem.all.size)
+    assertEquals(22, StoreItem.all.size)
+  }
+
+  @Test
+  fun product_ofABundle_namesItsKind() {
+    assertEquals(ProductId("bundle_decks"), StoreItem.Bundle(PackKind.Decks).product)
+    assertEquals(ProductId("bundle_sounds"), StoreItem.Bundle(PackKind.Sounds).product)
+  }
+
+  @Test
+  fun owns_aBundle_isEveryPackOfItsKindOnly() {
+    val formats = Ownership(bundles = setOf(PackKind.Formats))
+    assertTrue(Pack.of(PackKind.Formats).all(formats::owns))
+    assertFalse(formats.owns(Pack.HorrorSleeves))
+  }
+
+  @Test
+  fun owns_aDeck_bringsItsSoundsOnly() {
+    val recRoom = Ownership(packs = setOf(Pack.RecRoom))
+    assertTrue(recRoom.owns(Pack.TopLoaderSounds))
+    assertFalse(recRoom.owns(Pack.ComboSounds))
+    assertTrue(Ownership(bundles = setOf(PackKind.Decks)).owns(Pack.EditBaySounds))
+    assertFalse(Ownership(packs = setOf(Pack.TopLoaderSounds)).owns(Pack.RecRoom))
+  }
+
+  @Test
+  fun deck_ofEverySoldSoundPack_isADeckPack() {
+    Pack.of(PackKind.Sounds).filterNot { it.included }.forEach { assertEquals(PackKind.Decks, it.deck?.kind, "$it") }
   }
 
   @Test

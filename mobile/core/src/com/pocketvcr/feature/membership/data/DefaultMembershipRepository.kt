@@ -34,6 +34,7 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlin.concurrent.Volatile
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -89,16 +90,22 @@ internal class DefaultMembershipRepository(
 
   override val arrivals: Flow<StoreItem> = arrived.asSharedFlow()
 
+  @Volatile
+  override var knownPrices: StorePrices? = null
+    private set
+
   init {
     scope.launch { billing.entitlements.filterNotNull().collect { follow(it, endsHolds = false) } }
+    // Asked once at launch, so the store and the pickers open with their prices in place.
+    if (storeOpen) scope.launch { prices() }
   }
 
   override suspend fun prices(): StorePrices? {
-    val products = billing.products(StoreItem.all.map { it.product }) ?: return null
+    val products = billing.products(StoreItem.all.map { it.product }) ?: return knownPrices
     val priceOf = products.associate { it.id to it.price }
     return StorePrices(
       StoreItem.all.mapNotNull { item -> priceOf[item.product]?.let { item to it } }.toMap(),
-    )
+    ).also { knownPrices = it }
   }
 
   override suspend fun buy(item: StoreItem): PurchaseResult {
@@ -172,6 +179,7 @@ internal class DefaultMembershipRepository(
         Ownership(
           packs = items.filterIsInstance<StoreItem.OfPack>().mapTo(mutableSetOf()) { it.pack },
           ownsTheStore = ownsTheStore,
+          bundles = items.filterIsInstance<StoreItem.Bundle>().mapTo(mutableSetOf()) { it.kind },
         ),
     )
   }

@@ -15,6 +15,7 @@ class FakeMembershipRepository(
   initial: Standing = Standing(),
   override val storeOpen: Boolean = true,
   var prices: StorePrices? = StorePrices(),
+  override var knownPrices: StorePrices? = null,
   var purchaseResult: PurchaseResult = PurchaseResult.Purchased,
   var restoreOutcome: RestoreOutcome = RestoreOutcome.NothingToRestore,
   override val stocked: Set<Pack> = Pack.entries.toSet(),
@@ -81,6 +82,9 @@ private fun Standing.with(item: StoreItem): Standing {
     }
     StoreItem.OwnTheStore -> {
       held.copy(memberSince = FakeMembershipRepository.JoinDate, ownership = ownership.copy(ownsTheStore = true))
+    }
+    is StoreItem.Bundle -> {
+      held.copy(ownership = ownership.copy(bundles = ownership.bundles + item.kind))
     }
     is StoreItem.OfPack -> {
       held.copy(ownership = ownership.copy(packs = ownership.packs + item.pack))

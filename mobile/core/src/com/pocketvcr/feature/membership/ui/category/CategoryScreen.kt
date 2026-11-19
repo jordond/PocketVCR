@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,18 +23,26 @@ import com.pocketvcr.core.domain.store.Ownership
 import com.pocketvcr.core.domain.store.Pack
 import com.pocketvcr.core.domain.store.PackKind
 import com.pocketvcr.core.domain.store.StoreItem
+import com.pocketvcr.feature.membership.domain.Purchase
 import com.pocketvcr.feature.membership.ui.ItemStanding
+import com.pocketvcr.feature.membership.ui.Offer
 import com.pocketvcr.feature.membership.ui.Prices
+import com.pocketvcr.feature.membership.ui.SaleAction
+import com.pocketvcr.feature.membership.ui.bundleCopy
 import com.pocketvcr.feature.membership.ui.components.ItemTag
+import com.pocketvcr.feature.membership.ui.components.PurchaseNoticeDialog
+import com.pocketvcr.feature.membership.ui.components.SaleFooter
 import com.pocketvcr.feature.membership.ui.itemStanding
+import com.pocketvcr.feature.membership.ui.offerOf
 import com.pocketvcr.feature.membership.ui.offersTheStore
 import com.pocketvcr.feature.membership.ui.packStanding
+import com.pocketvcr.feature.membership.ui.rememberSaleDispatcher
+import com.pocketvcr.feature.membership.ui.sold
 import com.pocketvcr.feature.membership.ui.store.StoreModel
 import com.pocketvcr.feature.membership.ui.tagline
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.action_back
 import com.pocketvcr.resources.category_own
-import com.pocketvcr.resources.category_own_caption
 import com.pocketvcr.resources.category_own_unpriced
 import com.pocketvcr.resources.store_tagline_offline
 import com.pocketvcr.resources.store_try_again
@@ -63,19 +72,26 @@ import dev.stateholder.extensions.collectAsState
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import org.jetbrains.compose.resources.stringResource
 
-/** A category lists what the store knows of one kind, which is what the store's own model holds. */
+/**
+ * A category lists what the store knows of one kind, which is what the store's own model holds,
+ * and sells the kind's bundle at its foot.
+ */
 @Composable
 internal fun CategoryScreen(
   kind: PackKind,
   model: StoreModel = metroViewModel(),
+  bundleModel: BundleModel = metroViewModel(),
 ) {
   val navigator = LocalAppNavigator.current
   val state by model.collectAsState()
+  val bundle by bundleModel.collectAsState()
+  LaunchedEffect(bundleModel, kind) { bundleModel.open(kind) }
+  val sale = rememberSaleDispatcher(bundleModel, bundle.offer)
 
   val dispatcher =
     rememberDispatcher<CategoryAction> { action ->
       when (action) {
-        CategoryAction.Back -> navigator.back()
+        CategoryAction.Back -> sale(SaleAction.Back)
         CategoryAction.RetryPrices -> model.loadPrices()
         is CategoryAction.OpenPack -> navigator.toPack(action.pack)
         CategoryAction.OpenOwnStore -> navigator.toOwnStore()
@@ -88,7 +104,11 @@ internal fun CategoryScreen(
     prices = state.prices,
     stocked = state.stocked,
     inUse = state.inUse,
+    bundle = bundle.offer,
+    purchase = bundle.purchase,
+    checkingHold = bundle.checkingHold,
     dispatcher = dispatcher,
+    sale = sale,
   )
 }
 
@@ -100,11 +120,19 @@ internal fun CategoryScreen(
   prices: Prices,
   stocked: Set<Pack>,
   inUse: Set<Pack>,
+  bundle: Offer,
+  purchase: Purchase,
+  checkingHold: Boolean,
   dispatcher: Dispatcher<CategoryAction>,
+  sale: Dispatcher<SaleAction>,
   modifier: Modifier = Modifier,
 ) {
   val offline = prices == Prices.Unavailable
   val ownTheStore = stocked.offersTheStore() && !standing.ownership.ownsTheStore
+  // Offered while there is more than one pack to have and the customer lacks one of them.
+  val sold = stocked.sold(kind)
+  val bundled = bundle != Offer.Owned && sold.size >= Pack.FewestForBundle && !sold.all(standing::owns)
+  val foot = bundled || ownTheStore
   Ground(Ground.Till, modifier = modifier.fillMaxSize()) {
     Column(
       modifier =
@@ -118,7 +146,7 @@ internal fun CategoryScreen(
             .weight(1f)
             .scrollUnderBars(
               rememberScrollState(),
-              if (ownTheStore) WindowInsetsSides.Top else WindowInsetsSides.Vertical,
+              if (foot) WindowInsetsSides.Top else WindowInsetsSides.Vertical,
             ).padding(horizontal = Theme.spacing.screenSide)
             .padding(vertical = Theme.spacing.md),
         verticalArrangement = Arrangement.spacedBy(Theme.spacing.md),
@@ -127,6 +155,7 @@ internal fun CategoryScreen(
           icon = Icons.Back,
           contentDescription = stringResource(Res.string.action_back),
           onClick = dispatcher.rememberRelay(CategoryAction.Back),
+          enabled = bundle != Offer.Buying,
           elevation = Theme.elevation.sm,
         )
         Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs)) {
@@ -163,21 +192,45 @@ internal fun CategoryScreen(
           }
         }
       }
-      if (ownTheStore) {
-        OwnTheStoreFoot(
-          price = (itemStanding(StoreItem.OwnTheStore, standing, prices) as? ItemStanding.Price)?.price,
-          onClick = dispatcher.rememberRelay(CategoryAction.OpenOwnStore),
-          modifier = Modifier.safePadding(WindowInsetsSides.Bottom).padding(bottom = Theme.spacing.md),
-        )
+      if (foot) {
+        Column(
+          Modifier.safePadding(WindowInsetsSides.Bottom).padding(bottom = Theme.spacing.md),
+          verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
+        ) {
+          if (bundled) {
+            SaleFooter(
+              offer = bundle,
+              copy = kind.bundleCopy,
+              checkingHold = checkingHold,
+              onBuy = sale.rememberRelay(SaleAction.Buy),
+              onCheckHold = sale.rememberRelay(SaleAction.CheckHold),
+              onRetry = sale.rememberRelay(SaleAction.RetryPrice),
+            )
+          }
+          if (ownTheStore) {
+            OwnTheStoreFoot(
+              price = (itemStanding(StoreItem.OwnTheStore, standing, prices) as? ItemStanding.Price)?.price,
+              onClick = dispatcher.rememberRelay(CategoryAction.OpenOwnStore),
+              // Beside the bundle it is the second way to buy, so it steps back.
+              variant = if (bundled) ButtonVariant.Outline else ButtonVariant.Primary,
+            )
+          }
+        }
       }
     }
   }
+  PurchaseNoticeDialog(
+    purchase = purchase,
+    onClose = sale.rememberRelay(SaleAction.DismissNotice),
+    onRetry = sale.rememberRelay(SaleAction.BuyAgain),
+  )
 }
 
 @Composable
 private fun OwnTheStoreFoot(
   price: DisplayPrice?,
   onClick: () -> Unit,
+  variant: ButtonVariant,
   modifier: Modifier = Modifier,
 ) {
   Column(
@@ -185,7 +238,7 @@ private fun OwnTheStoreFoot(
     horizontalAlignment = Alignment.CenterHorizontally,
     verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
   ) {
-    Button(onClick = onClick, size = ButtonSize.Large, fullWidth = true) {
+    Button(onClick = onClick, size = ButtonSize.Large, variant = variant, fullWidth = true) {
       Text(
         text =
           if (price == null) {
@@ -196,12 +249,6 @@ private fun OwnTheStoreFoot(
         maxLines = 1,
       )
     }
-    Text(
-      Res.string.category_own_caption,
-      modifier = Modifier.fillMaxWidth(),
-      style = Theme.typography.caption,
-      textAlign = TextAlign.Center,
-    )
   }
 }
 
@@ -256,7 +303,11 @@ private fun CategoryScreenPreview(
       prices = board.prices,
       stocked = Pack.entries.toSet(),
       inUse = setOf(Pack.Rental),
+      bundle = offerOf(StoreItem.Bundle(board.kind), board.standing, board.prices, Purchase.Idle),
+      purchase = Purchase.Idle,
+      checkingHold = false,
       dispatcher = {},
+      sale = {},
     )
   }
 }

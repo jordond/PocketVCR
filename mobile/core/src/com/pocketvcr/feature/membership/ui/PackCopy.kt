@@ -3,6 +3,10 @@ package com.pocketvcr.feature.membership.ui
 import com.pocketvcr.core.domain.store.Pack
 import com.pocketvcr.core.domain.store.PackKind
 import com.pocketvcr.resources.Res
+import com.pocketvcr.resources.bundle_owned_decks
+import com.pocketvcr.resources.bundle_owned_formats
+import com.pocketvcr.resources.bundle_owned_sleeves
+import com.pocketvcr.resources.bundle_owned_sounds
 import com.pocketvcr.resources.category_decks_tagline
 import com.pocketvcr.resources.category_formats_tagline
 import com.pocketvcr.resources.category_sleeves_tagline
@@ -12,10 +16,6 @@ import com.pocketvcr.resources.pack_betamax_about
 import com.pocketvcr.resources.pack_broadcast_about
 import com.pocketvcr.resources.pack_camcorder_about
 import com.pocketvcr.resources.pack_camcorder_sounds_about
-import com.pocketvcr.resources.pack_caption_decks
-import com.pocketvcr.resources.pack_caption_formats
-import com.pocketvcr.resources.pack_caption_sleeves
-import com.pocketvcr.resources.pack_caption_sounds
 import com.pocketvcr.resources.pack_cctv_about
 import com.pocketvcr.resources.pack_combo_about
 import com.pocketvcr.resources.pack_combo_sounds_about
@@ -65,16 +65,6 @@ internal val PackKind.packTag: StringResource
       PackKind.Sounds -> Res.string.pack_tag_sound
     }
 
-/** The line under the buy button, which says where the pack is chosen once it is bought. */
-internal val PackKind.buyCaption: StringResource
-  get() =
-    when (this) {
-      PackKind.Decks -> Res.string.pack_caption_decks
-      PackKind.Formats -> Res.string.pack_caption_formats
-      PackKind.Sleeves -> Res.string.pack_caption_sleeves
-      PackKind.Sounds -> Res.string.pack_caption_sounds
-    }
-
 internal val PackKind.ownedCaption: StringResource
   get() =
     when (this) {
@@ -82,6 +72,26 @@ internal val PackKind.ownedCaption: StringResource
       PackKind.Formats -> Res.string.pack_owned_formats
       PackKind.Sleeves -> Res.string.pack_owned_sleeves
       PackKind.Sounds -> Res.string.pack_owned_sounds
+    }
+
+/** What a kind's bundle's takeover says once it is bought. */
+internal val PackKind.bundleOwnedCaption: StringResource
+  get() =
+    when (this) {
+      PackKind.Decks -> Res.string.bundle_owned_decks
+      PackKind.Formats -> Res.string.bundle_owned_formats
+      PackKind.Sleeves -> Res.string.bundle_owned_sleeves
+      PackKind.Sounds -> Res.string.bundle_owned_sounds
+    }
+
+/** The words of the buy button of a kind's bundle. */
+internal val PackKind.bundleCopy: SaleCopy
+  get() =
+    when (this) {
+      PackKind.Decks -> SaleCopy.DecksBundle
+      PackKind.Formats -> SaleCopy.FormatsBundle
+      PackKind.Sleeves -> SaleCopy.SleevesBundle
+      PackKind.Sounds -> SaleCopy.SoundsBundle
     }
 
 /** The ground of the takeover that follows a pack's purchase. */

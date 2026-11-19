@@ -33,7 +33,7 @@ internal abstract class SaleModel(
 
   fun loadPrices() {
     if (loading?.isActive == true) return
-    updateState { it.copy(prices = Prices.Loading) }
+    updateState { it.copy(prices = repository.shownPrices) }
     loading =
       viewModelScope.launch {
         val prices = repository.loadPrices()

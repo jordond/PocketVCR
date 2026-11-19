@@ -38,7 +38,6 @@ import org.jetbrains.compose.resources.stringResource
 internal fun SalePage(
   offer: Offer,
   copy: SaleCopy,
-  caption: String?,
   purchase: Purchase,
   checkingHold: Boolean,
   dispatcher: Dispatcher<SaleAction>,
@@ -81,7 +80,6 @@ internal fun SalePage(
       SaleFooter(
         offer = offer,
         copy = copy,
-        caption = caption,
         checkingHold = checkingHold,
         onBuy = dispatcher.rememberRelay(SaleAction.Buy),
         onCheckHold = dispatcher.rememberRelay(SaleAction.CheckHold),

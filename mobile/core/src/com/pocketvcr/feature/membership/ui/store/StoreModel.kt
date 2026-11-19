@@ -13,6 +13,7 @@ import com.pocketvcr.core.domain.settings.SettingsRepository
 import com.pocketvcr.core.domain.store.Pack
 import com.pocketvcr.feature.membership.ui.Prices
 import com.pocketvcr.feature.membership.ui.loadPrices
+import com.pocketvcr.feature.membership.ui.shownPrices
 import dev.stateholder.extensions.viewmodel.UiStateViewModel
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -43,7 +44,7 @@ internal class StoreModel(
 
   fun loadPrices() {
     if (loading?.isActive == true) return
-    updateState { it.copy(prices = Prices.Loading) }
+    updateState { it.copy(prices = repository.shownPrices) }
     loading =
       viewModelScope.launch {
         val prices = repository.loadPrices()

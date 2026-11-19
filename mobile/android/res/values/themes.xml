@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The shelf's ground (Palette.tealLight), so the window the app opens into is already the
+         colour of the first screen and nothing flashes white before it draws. -->
+    <color name="window_ground">#2ec4c9</color>
+
+    <style name="Theme.PocketVCR" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_ground</item>
+    </style>
+</resources>

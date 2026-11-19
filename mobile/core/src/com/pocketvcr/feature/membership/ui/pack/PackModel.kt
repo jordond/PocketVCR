@@ -47,6 +47,8 @@ internal data class PackSample(
   val picture: ImageBitmap? = null,
   /** One frame of the tape as VHS and as the pack's format, for a format pack. */
   val split: FormatSplit? = null,
+  /** The tape or its pictures are still being made, so the page keeps their place. */
+  val pending: Boolean = false,
 )
 
 @Immutable
@@ -70,7 +72,7 @@ internal class PackModel(
 ) : SaleModel(repository, buyFlow, item = null) {
   private var heard: SoundSet? = null
 
-  private val shown = MutableStateFlow(PackSample())
+  private val shown = MutableStateFlow(PackSample(pending = true))
   private var compared: ComparedFrames? = null
   private var opened = false
 
@@ -84,8 +86,14 @@ internal class PackModel(
     sell(pack.item)
     viewModelScope.launch {
       // The sample is drawn in the tape's frame, which is its first video's shape once that is known.
-      val tape = settleFrame(tapes.tapes.first().firstOrNull() ?: return@launch)
-      shown.value = PackSample(tape)
+      val newest = tapes.tapes.first().firstOrNull()
+      if (newest == null) {
+        shown.value = PackSample()
+        return@launch
+      }
+      val tape = settleFrame(newest)
+      val pictured = pack.kind == PackKind.Sleeves || pack.kind == PackKind.Formats
+      shown.value = PackSample(tape, pending = pictured)
       when (pack.kind) {
         PackKind.Sleeves -> shown.value = PackSample(tape, labels.picture(tape))
         PackKind.Formats -> shown.value = PackSample(tape, split = split(tape, pack))

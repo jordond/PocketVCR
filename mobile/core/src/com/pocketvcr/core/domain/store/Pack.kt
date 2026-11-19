@@ -49,23 +49,43 @@ enum class Pack(
 
   val included: Boolean get() = product == null
 
+  /** The deck pack that brings this sound pack with it, so a deck is heard as it is seen. */
+  val deck: Pack?
+    get() =
+      when (this) {
+        TopLoaderSounds -> RecRoom
+        ComboSounds -> Combo
+        CamcorderSounds -> Camcorder
+        EditBaySounds -> EditBay
+        else -> null
+      }
+
   companion object {
     fun of(kind: PackKind): List<Pack> = entries.filter { it.kind == kind }
 
     /** Own the Store is only a deal once this many packs are listed, so it is not offered below it. */
     const val FewestForOwnTheStore = 4
+
+    /** A kind's bundle is only a deal once this many of its packs are sold, so it is not offered below it. */
+    const val FewestForBundle = 2
   }
 }
 
-/** The packs the customer has bought. Own the Store stands for every pack, now and later. */
+/**
+ * The packs the customer has bought. Own the Store stands for every pack, now and later
+ *, and a kind's bundle for every pack of that kind, now and later.
+ */
 @Immutable
 @Serializable
 data class Ownership(
   val packs: Set<Pack> = emptySet(),
   val ownsTheStore: Boolean = false,
+  val bundles: Set<PackKind> = emptySet(),
 )
 
-fun Ownership.owns(pack: Pack): Boolean = pack.included || ownsTheStore || pack in packs
+/** A sound pack is also owned with its deck. */
+fun Ownership.owns(pack: Pack): Boolean =
+  pack.included || ownsTheStore || pack in packs || pack.kind in bundles || pack.deck?.let(::owns) == true
 
 /** Something the store sells: the card, Own the Store, or a pack that does not come with the app. */
 @Immutable
@@ -85,6 +105,15 @@ sealed interface StoreItem {
     override val product: ProductId get() = ProductId("own_the_store")
   }
 
+  /** Every pack of one [kind], now and later. */
+  @Serializable
+  @SerialName("bundle")
+  data class Bundle(
+    val kind: PackKind,
+  ) : StoreItem {
+    override val product: ProductId get() = ProductId("bundle_${kind.name.lowercase()}")
+  }
+
   @Serializable
   @SerialName("pack")
   data class OfPack(
@@ -99,7 +128,8 @@ sealed interface StoreItem {
 
   companion object {
     val all: List<StoreItem> =
-      listOf<StoreItem>(Card, OwnTheStore) + Pack.entries.filterNot { it.included }.map(::OfPack)
+      listOf<StoreItem>(Card, OwnTheStore) + PackKind.entries.map(::Bundle) +
+        Pack.entries.filterNot { it.included }.map(::OfPack)
   }
 }
 

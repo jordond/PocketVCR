@@ -40,6 +40,7 @@ internal class DeckModel(
       sounds = settings.settings.value.soundSet,
       standing = membership.standing.value,
       selling = membership.selling,
+      prices = membership.knownPrices,
       canHear = effects.available,
     ),
   ) {

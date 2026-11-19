@@ -20,8 +20,6 @@ import com.pocketvcr.feature.membership.ui.Offer
 import com.pocketvcr.feature.membership.ui.SaleAction
 import com.pocketvcr.feature.membership.ui.SaleCopy
 import com.pocketvcr.feature.membership.ui.about
-import com.pocketvcr.feature.membership.ui.buyCaption
-import com.pocketvcr.feature.membership.ui.caption
 import com.pocketvcr.feature.membership.ui.components.PackPreview
 import com.pocketvcr.feature.membership.ui.components.SalePage
 import com.pocketvcr.feature.membership.ui.ownedCaption
@@ -78,7 +76,6 @@ internal fun PackScreen(
   SalePage(
     offer = offer,
     copy = SaleCopy.Pack,
-    caption = offer.caption(SaleCopy.Pack, buy = pack.kind.buyCaption)?.let { stringResource(it) },
     purchase = purchase,
     checkingHold = checkingHold,
     dispatcher = dispatcher,

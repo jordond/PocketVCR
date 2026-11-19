@@ -39,6 +39,7 @@ data class Standing(
       buildSet {
         if (hasCard) add(StoreItem.Card)
         if (ownership.ownsTheStore) add(StoreItem.OwnTheStore)
+        ownership.bundles.forEach { add(StoreItem.Bundle(it)) }
         ownership.packs.filterNot { it.included }.forEach { add(StoreItem.OfPack(it)) }
       }
 
@@ -49,6 +50,7 @@ data class Standing(
     when (item) {
       StoreItem.Card -> isMember
       StoreItem.OwnTheStore -> ownership.ownsTheStore
+      is StoreItem.Bundle -> ownership.ownsTheStore || item.kind in ownership.bundles
       is StoreItem.OfPack -> owns(item.pack)
     }
 }
@@ -95,7 +97,13 @@ interface MembershipRepository {
    */
   val arrivals: Flow<StoreItem>
 
-  /** Null when the store did not answer. */
+  /**
+   * The prices the store last gave, held so that a screen opens with them while [prices] asks
+   * again. Null until the store has answered once.
+   */
+  val knownPrices: StorePrices?
+
+  /** Asks the store again. When it does not answer this is [knownPrices], so null only when it never has. */
   suspend fun prices(): StorePrices?
 
   suspend fun buy(item: StoreItem): PurchaseResult

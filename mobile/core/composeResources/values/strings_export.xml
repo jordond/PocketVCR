@@ -13,7 +13,6 @@
     <string name="export_picture">Picture</string>
     <string name="export_picture_original">Original shape</string>
     <string name="export_picture_cropped">Cropped to 4:3</string>
-    <string name="export_picture_note">Change this in picture controls</string>
     <string name="export_size">Estimated size</string>
     <string name="export_size_megabytes">%1$d MB</string>
     <string name="export_size_gigabytes">%1$d.%2$d GB</string>

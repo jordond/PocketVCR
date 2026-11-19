@@ -3,6 +3,10 @@ package com.pocketvcr.ui.components
 import com.pocketvcr.core.domain.store.Pack
 import com.pocketvcr.core.domain.store.PackKind
 import com.pocketvcr.resources.Res
+import com.pocketvcr.resources.bundle_title_decks
+import com.pocketvcr.resources.bundle_title_formats
+import com.pocketvcr.resources.bundle_title_sleeves
+import com.pocketvcr.resources.bundle_title_sounds
 import com.pocketvcr.resources.pack_action_sleeves_line
 import com.pocketvcr.resources.pack_action_sleeves_name
 import com.pocketvcr.resources.pack_betamax_line
@@ -99,6 +103,16 @@ val Pack.line: StringResource
       Pack.ComboSounds -> Res.string.pack_combo_sounds_line
       Pack.CamcorderSounds -> Res.string.pack_camcorder_sounds_line
       Pack.EditBaySounds -> Res.string.pack_edit_bay_sounds_line
+    }
+
+/** The name of a kind's bundle, every pack of it now and later. */
+internal val PackKind.bundleTitle: StringResource
+  get() =
+    when (this) {
+      PackKind.Decks -> Res.string.bundle_title_decks
+      PackKind.Formats -> Res.string.bundle_title_formats
+      PackKind.Sleeves -> Res.string.bundle_title_sleeves
+      PackKind.Sounds -> Res.string.bundle_title_sounds
     }
 
 /** The name of a kind of pack, as the store and its rows say it. */

@@ -17,14 +17,13 @@ import com.pocketvcr.ui.kit.ButtonVariant
 import com.pocketvcr.ui.theme.Theme
 
 /**
- * The foot of a page that sells one item: the buy button and its line, with "Check again" under
+ * The foot of a page that sells one item: the buy button, with "Check again" under
  * an order on hold and "Try again" when the store did not answer.
  */
 @Composable
 internal fun SaleFooter(
   offer: Offer,
   copy: SaleCopy,
-  caption: String?,
   checkingHold: Boolean,
   onBuy: () -> Unit,
   onCheckHold: () -> Unit,
@@ -36,7 +35,7 @@ internal fun SaleFooter(
     horizontalAlignment = Alignment.CenterHorizontally,
     verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
   ) {
-    BuyButton(offer = offer, copy = copy, caption = caption, onBuy = onBuy)
+    BuyButton(offer = offer, copy = copy, onBuy = onBuy)
     if (offer == Offer.OnHold) {
       Button(
         text = Res.string.card_check_hold,

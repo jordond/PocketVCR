@@ -52,7 +52,7 @@
     <string name="taping_ready">%1$d of %2$d ready</string>
     <string name="taping_line_copy">Making a copy that plays smoothly</string>
     <string name="taping_line_cloud">Getting video %1$d from iCloud</string>
-    <string name="taping_line_long">This can take a few minutes. It carries on if you keep browsing.</string>
+    <string name="taping_line_long">The download can take a few minutes. It carries on if you keep browsing.</string>
     <plurals name="taping_left_off">
         <item quantity="one">%1$d video couldn't be read and was left off.</item>
         <item quantity="other">%1$d videos couldn't be read and were left off.</item>

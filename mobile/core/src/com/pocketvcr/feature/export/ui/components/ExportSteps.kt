@@ -53,7 +53,6 @@ import com.pocketvcr.resources.export_leave_note
 import com.pocketvcr.resources.export_missing
 import com.pocketvcr.resources.export_picture
 import com.pocketvcr.resources.export_picture_cropped
-import com.pocketvcr.resources.export_picture_note
 import com.pocketvcr.resources.export_picture_original
 import com.pocketvcr.resources.export_progress_description
 import com.pocketvcr.resources.export_progress_minutes_left
@@ -204,7 +203,6 @@ private fun OptionsContent(
           Res.string.export_picture_cropped
         },
       )
-      Text(Res.string.export_picture_note, color = Theme.colors.contentMuted, style = Theme.typography.caption)
     }
     OptionRow(Res.string.export_size) {
       val short = step.enoughSpace == false

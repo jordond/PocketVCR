@@ -50,7 +50,6 @@ import com.pocketvcr.resources.pack_vhs_picture
 import com.pocketvcr.resources.pack_vhs_text
 import com.pocketvcr.resources.sound_eject
 import com.pocketvcr.resources.sound_hear
-import com.pocketvcr.resources.sound_note
 import com.pocketvcr.resources.sound_pause
 import com.pocketvcr.resources.sound_play
 import com.pocketvcr.resources.sound_search
@@ -155,7 +154,6 @@ private fun SoundPreview(
         }
       }
     }
-    Text(Res.string.sound_note, color = Theme.colors.contentMuted, style = Theme.typography.caption)
   }
 }
 
@@ -210,17 +208,19 @@ private fun FormatPreview(
     horizontalAlignment = Alignment.CenterHorizontally,
     verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
   ) {
-    if (split != null && tape != null && format != TapeFormat.Vhs) {
+    // The frames take a moment to make, so their place is kept from the start and they fade in.
+    if (format != TapeFormat.Vhs && (split != null || sample.pending)) {
       SplitPicture(
-        first = split.house,
-        second = split.format,
+        first = split?.house,
+        second = split?.format,
         firstName = stringResource(Res.string.pack_split_house),
         secondName = name,
         description = stringResource(Res.string.pack_split_description, name),
       )
-      val made = remember(tape.shotAt, zone) { tape.shotAt.toTapeDate(zone) }
+      val made = remember(tape?.shotAt, zone) { tape?.shotAt?.toTapeDate(zone) }
+      // Empty until the tape is known, so the line's place is kept too.
       Text(
-        stringResource(Res.string.pack_split_shown, tape.name ?: made.date(), name),
+        tape?.let { stringResource(Res.string.pack_split_shown, it.name ?: made?.date().orEmpty(), name) }.orEmpty(),
         modifier = Modifier.fillMaxWidth(),
         color = Theme.colors.contentMuted,
         style = Theme.typography.caption,
@@ -291,9 +291,10 @@ private fun SleevePreview(
   }
   Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
     samples(Modifier)
-    if (tape != null) {
+    // Kept, empty, while the tape is looked up, so the stickers below do not move when it comes.
+    if (tape != null || sample.pending) {
       Text(
-        stringResource(Res.string.pack_sleeve_shown, name),
+        if (tape != null) stringResource(Res.string.pack_sleeve_shown, name) else "",
         color = Theme.colors.contentMuted,
         style = Theme.typography.caption,
       )

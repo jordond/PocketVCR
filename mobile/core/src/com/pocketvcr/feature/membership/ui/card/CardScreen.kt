@@ -32,7 +32,6 @@ import com.pocketvcr.feature.membership.ui.Offer
 import com.pocketvcr.feature.membership.ui.Prices
 import com.pocketvcr.feature.membership.ui.SaleAction
 import com.pocketvcr.feature.membership.ui.SaleCopy
-import com.pocketvcr.feature.membership.ui.caption
 import com.pocketvcr.feature.membership.ui.components.BuyButton
 import com.pocketvcr.feature.membership.ui.components.PurchaseNoticeDialog
 import com.pocketvcr.feature.membership.ui.components.SalePage
@@ -40,12 +39,6 @@ import com.pocketvcr.feature.membership.ui.offerOf
 import com.pocketvcr.feature.membership.ui.rememberSaleDispatcher
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.action_back
-import com.pocketvcr.resources.card_caption_buying
-import com.pocketvcr.resources.card_caption_guest
-import com.pocketvcr.resources.card_caption_loading
-import com.pocketvcr.resources.card_caption_not_on_sale
-import com.pocketvcr.resources.card_caption_offline
-import com.pocketvcr.resources.card_caption_pending
 import com.pocketvcr.resources.card_check_hold
 import com.pocketvcr.resources.card_launch_price
 import com.pocketvcr.resources.card_perk_icons
@@ -125,7 +118,6 @@ internal fun CardScreen(
   SalePage(
     offer = offer,
     copy = SaleCopy.Card,
-    caption = offer.caption(SaleCopy.Card, buy = Res.string.card_caption_guest)?.let { stringResource(it) },
     purchase = purchase,
     checkingHold = checkingHold,
     dispatcher = dispatcher,

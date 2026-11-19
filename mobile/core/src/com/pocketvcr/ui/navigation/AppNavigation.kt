@@ -38,7 +38,9 @@ internal fun AppNavigation(
   val start by produceState<NavKey?>(null, navigations, startRoute) { value = navigations.chooseStartRoute(startRoute) }
   val known = start
   if (known == null) {
-    Ground(Ground.Paper, modifier.fillMaxSize()) {}
+    // The shelf's ground, which the Android window and splash screen are too, so the launch shows
+    // one colour until the first screen draws.
+    Ground(Ground.Aisle, modifier.fillMaxSize()) {}
     return
   }
   NavigationHost(navigations, known, modifier)

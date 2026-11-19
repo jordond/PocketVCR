@@ -14,6 +14,7 @@ import com.pocketvcr.feature.membership.ui.Offer
 import com.pocketvcr.feature.membership.ui.Prices
 import com.pocketvcr.feature.membership.ui.loadPrices
 import com.pocketvcr.feature.membership.ui.offerOf
+import com.pocketvcr.feature.membership.ui.shownPrices
 import dev.stateholder.extensions.viewmodel.UiStateViewModel
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -74,7 +75,7 @@ internal class GateModel(
 
   private fun loadPrices() {
     if (loading?.isActive == true) return
-    updateState { it.copy(prices = Prices.Loading) }
+    updateState { it.copy(prices = repository.shownPrices) }
     loading =
       viewModelScope.launch {
         val prices = repository.loadPrices()

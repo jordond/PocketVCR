@@ -1,10 +1,12 @@
 package com.pocketvcr.feature.membership.ui.joined
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -22,7 +24,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.pocketvcr.core.domain.store.Pack
+import com.pocketvcr.core.domain.store.PackKind
 import com.pocketvcr.core.domain.store.StoreItem
+import com.pocketvcr.feature.membership.ui.bundleOwnedCaption
 import com.pocketvcr.feature.membership.ui.components.PackPreview
 import com.pocketvcr.feature.membership.ui.ownedCaption
 import com.pocketvcr.feature.membership.ui.takeover
@@ -38,7 +42,10 @@ import com.pocketvcr.resources.purchase_owner_tag
 import com.pocketvcr.resources.purchase_owner_title
 import com.pocketvcr.resources.purchase_pack_title
 import com.pocketvcr.ui.components.MembershipCard
+import com.pocketvcr.ui.components.PackArt
 import com.pocketvcr.ui.components.StandingTag
+import com.pocketvcr.ui.components.artColor
+import com.pocketvcr.ui.components.bundleTitle
 import com.pocketvcr.ui.components.memberSinceText
 import com.pocketvcr.ui.components.title
 import com.pocketvcr.ui.kit.Button
@@ -92,6 +99,15 @@ private val StoreItem.celebration: Celebration
           title = Res.string.purchase_owner_title,
           body = Res.string.purchase_owner_body,
           sticker = Res.string.own_sticker,
+        )
+      }
+      is StoreItem.Bundle -> {
+        Celebration(
+          ground = kind.takeover,
+          tag = kind.bundleTitle,
+          title = Res.string.purchase_pack_title,
+          body = kind.bundleOwnedCaption,
+          sticker = Res.string.purchase_joined_sticker,
         )
       }
       is StoreItem.OfPack -> {
@@ -162,6 +178,16 @@ internal fun JoinedScreen(
             StoreItem.Card, StoreItem.OwnTheStore -> {
               MembershipCard(since = since, modifier = Modifier.width(Theme.sizes.cardHero))
             }
+            is StoreItem.Bundle -> {
+              Box(
+                Modifier
+                  .width(Theme.sizes.cardHero)
+                  .aspectRatio(BundleArtAspect)
+                  .background(item.kind.artColor, Theme.shapes.sm),
+              ) {
+                PackArt(item.kind, Modifier.align(Alignment.Center))
+              }
+            }
             is StoreItem.OfPack -> {
               PackPreview(item.pack, lead = true)
             }
@@ -197,11 +223,14 @@ internal fun JoinedScreen(
   }
 }
 
+private const val BundleArtAspect = 2f
+
 private class JoinedItemProvider : PreviewParameterProvider<StoreItem> {
   override val values =
     sequenceOf(
       StoreItem.Card,
       StoreItem.OwnTheStore,
+      StoreItem.Bundle(PackKind.Decks),
       StoreItem.OfPack(Pack.RecRoom),
       StoreItem.OfPack(Pack.Betamax),
       StoreItem.OfPack(Pack.HorrorSleeves),

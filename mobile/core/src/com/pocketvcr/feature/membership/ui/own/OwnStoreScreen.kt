@@ -26,7 +26,6 @@ import com.pocketvcr.feature.membership.domain.Purchase
 import com.pocketvcr.feature.membership.ui.Offer
 import com.pocketvcr.feature.membership.ui.SaleAction
 import com.pocketvcr.feature.membership.ui.SaleCopy
-import com.pocketvcr.feature.membership.ui.caption
 import com.pocketvcr.feature.membership.ui.components.SalePage
 import com.pocketvcr.feature.membership.ui.packCount
 import com.pocketvcr.feature.membership.ui.rememberSaleDispatcher
@@ -36,8 +35,6 @@ import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.own_body_fresh
 import com.pocketvcr.resources.own_body_owned
 import com.pocketvcr.resources.own_body_some
-import com.pocketvcr.resources.own_caption
-import com.pocketvcr.resources.own_caption_some
 import com.pocketvcr.resources.own_line_card
 import com.pocketvcr.resources.own_line_decks
 import com.pocketvcr.resources.own_line_formats
@@ -100,10 +97,6 @@ internal fun OwnStoreScreen(
   SalePage(
     offer = offer,
     copy = SaleCopy.OwnTheStore,
-    caption =
-      offer
-        .caption(SaleCopy.OwnTheStore, buy = if (hasSome) Res.string.own_caption_some else Res.string.own_caption)
-        ?.let { stringResource(it) },
     purchase = purchase,
     checkingHold = checkingHold,
     dispatcher = dispatcher,

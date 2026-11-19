@@ -124,8 +124,8 @@ internal fun TapeTakeover(
     }
   val currentOnSkip by rememberUpdatedState(onSkip)
   val colors = Ground.Takeover.colors
-  val seated by remember(stage) { derivedStateOf { choreography.cassette(stage, progress()).seated } }
-  val sleeveCovers by remember(stage) { derivedStateOf { choreography.sleeve(stage, progress())?.covers } }
+  val seated by remember(stage, progress) { derivedStateOf { choreography.cassette(stage, progress()).seated } }
+  val sleeveCovers by remember(stage, progress) { derivedStateOf { choreography.sleeve(stage, progress())?.covers } }
 
   Box(
     modifier =
@@ -187,7 +187,7 @@ private fun TakeoverDeck(
   choreography: () -> TakeoverChoreography,
   onCassetteBounds: (Rect) -> Unit,
 ) {
-  val tapeIn by remember(stage) { derivedStateOf { Mechanism.tapeIn(stage, progress()) } }
+  val tapeIn by remember(stage, progress) { derivedStateOf { Mechanism.tapeIn(stage, progress()) } }
   val reels =
     remember(stage, progress) {
       CassetteReels(

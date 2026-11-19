@@ -22,7 +22,7 @@
             android:icon="@mipmap/ic_launcher"
             android:label="@string/app_name"
             android:supportsRtl="true"
-            android:theme="@android:style/Theme.Material.Light.NoActionBar">
+            android:theme="@style/Theme.PocketVCR">
         <!-- A turn, a fold, a resize or a keyboard does not recreate the activity: the layout
              follows the window and the tape keeps playing on the surface it has. -->
         <activity

@@ -66,7 +66,6 @@
     <string name="category_sounds_tagline">Another deck's clunks and whirrs.</string>
     <string name="category_own">Own the store · %1$s</string>
     <string name="category_own_unpriced">Own the store</string>
-    <string name="category_own_caption">The card and every pack, now and later. Pay once.</string>
 
     <string name="pack_tag_deck">Deck pack</string>
     <string name="pack_tag_format">Format pack</string>
@@ -77,17 +76,11 @@
     <string name="pack_buy">Buy · %1$s</string>
     <string name="pack_buy_loading">Buy, price loading</string>
     <string name="pack_buying">Buying the pack</string>
-    <string name="pack_caption_decks">Yours to keep. Choose it in Settings, under Look.</string>
-    <string name="pack_caption_formats">Yours to keep. Choose it for any tape in picture controls.</string>
-    <string name="pack_caption_sleeves">Yours to keep. Put it on any tape from the label maker.</string>
-    <string name="pack_caption_sounds">Yours to keep. Choose it in Settings, under Look.</string>
-    <string name="pack_owned_decks">It is yours. Choose it in Settings, under Look.</string>
+    <string name="pack_owned_decks">It is yours, with its sounds. Choose it in Settings, under Look.</string>
     <string name="pack_owned_formats">It is yours. Choose it for any tape in picture controls.</string>
     <string name="pack_owned_sleeves">It is yours. Put it on any tape from the label maker.</string>
     <string name="pack_owned_sounds">It is yours. Choose it in Settings, under Look.</string>
     <string name="pack_included_caption">It comes with the app.</string>
-    <string name="sale_caption_not_on_sale">Not sold in your region yet.</string>
-    <string name="sale_caption_pending">Your order is in. It unlocks by itself when the payment goes through.</string>
 
     <plurals name="store_count_packs">
         <item quantity="one">%1$d pack</item>
@@ -99,7 +92,7 @@
     <string name="store_own_owner">The card and every pack are yours, and every pack to come.</string>
 
     <string name="own_body_fresh">The Membership Card and all %1$d packs, and every pack that comes later. One payment.</string>
-    <string name="own_body_some">This adds everything you do not have yet, and every pack that comes later.</string>
+    <string name="own_body_some">You get whatever you do not own yet, and every pack that comes later.</string>
     <string name="own_body_owned">The card and every pack are yours, and so is every pack that comes later.</string>
     <string name="own_sticker">Every pack, for good</string>
     <string name="own_line_card">Membership card</string>
@@ -110,8 +103,6 @@
     <string name="own_buy">Own the store · %1$s</string>
     <string name="own_buy_loading">Own the store, price loading</string>
     <string name="own_buying">Buying the store</string>
-    <string name="own_caption">Pay once. No subscription.</string>
-    <string name="own_caption_some">The price is the same whatever you already own. Pay once. No subscription.</string>
 
     <string name="purchase_owner_tag">Own the store</string>
     <string name="purchase_owner_title">You own the store</string>
@@ -188,7 +179,6 @@
     <string name="deck_chooser_title">Deck</string>
     <string name="deck_chooser_tagline">The television, deck and remote every tape plays on.</string>
     <string name="deck_chooser_in_use">In use</string>
-    <string name="deck_chooser_note">A deck you do not own opens its page in the store.</string>
     <string name="pack_deck_description">The %1$s television and deck</string>
     <string name="deck_sounds_title">Sounds</string>
     <string name="deck_sounds_match">Match the deck</string>
@@ -206,5 +196,24 @@
     <string name="sound_stop">Stop</string>
     <string name="sound_eject">Eject</string>
     <string name="sound_hear">Hear it</string>
-    <string name="sound_note">Tap one to hear it. Sounds go with any deck, and follow your volume.</string>
+    <string name="bundle_title_decks">Every deck</string>
+    <string name="bundle_title_formats">Every format</string>
+    <string name="bundle_title_sleeves">Every sleeve pack</string>
+    <string name="bundle_title_sounds">Every sound pack</string>
+    <string name="bundle_buy_decks">Every deck · %1$s</string>
+    <string name="bundle_buy_formats">Every format · %1$s</string>
+    <string name="bundle_buy_sleeves">Every sleeve pack · %1$s</string>
+    <string name="bundle_buy_sounds">Every sound pack · %1$s</string>
+    <string name="bundle_loading_decks">Every deck, price loading</string>
+    <string name="bundle_loading_formats">Every format, price loading</string>
+    <string name="bundle_loading_sleeves">Every sleeve pack, price loading</string>
+    <string name="bundle_loading_sounds">Every sound pack, price loading</string>
+    <string name="bundle_buying_decks">Buying every deck</string>
+    <string name="bundle_buying_formats">Buying every format</string>
+    <string name="bundle_buying_sleeves">Buying every sleeve pack</string>
+    <string name="bundle_buying_sounds">Buying every sound pack</string>
+    <string name="bundle_owned_decks">They are yours, with their sounds, and so is every deck that comes later. Choose one in Settings, under Look.</string>
+    <string name="bundle_owned_formats">They are yours, and so is every format that comes later. Choose one for any tape in picture controls.</string>
+    <string name="bundle_owned_sleeves">They are yours, and so is every sleeve pack that comes later. Put one on any tape from the label maker.</string>
+    <string name="bundle_owned_sounds">They are yours, and so is every sound pack that comes later. Choose one in Settings, under Look.</string>
 </resources>

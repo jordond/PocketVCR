@@ -51,19 +51,12 @@
     <string name="card_off_not_on_sale">Not on sale here</string>
     <string name="card_check_hold">Check again</string>
     <string name="card_off_pending">Waiting for payment</string>
-    <string name="card_caption_guest">Launch price, for a limited time. Pay once, yours for good.</string>
-    <string name="card_caption_loading">Asking for today's price.</string>
-    <string name="card_caption_offline">The store did not answer. Check your connection.</string>
-    <string name="card_caption_not_on_sale">The Membership Card is not sold in your region yet.</string>
-    <string name="card_caption_buying">Finish up in the payment sheet.</string>
-    <string name="card_caption_pending">Your order is in. The card unlocks by itself when the payment goes through.</string>
 
     <string name="gate_tag">Members only</string>
     <string name="gate_tag_closed">Closed</string>
     <string name="gate_closed_title">The store is closed</string>
     <string name="gate_closed_body">%1$s The card is sold in the phone app. Nothing is for sale here.</string>
     <string name="gate_card_line">Unlimited shelf, 1080p copies with no watermark, crop shapes, six icons.</string>
-    <string name="gate_caption">Pay once. No subscription.</string>
     <string name="gate_not_now">Not now</string>
     <string name="gate_ok">OK</string>
     <string name="gate_shelf_title">The shelf is full</string>
@@ -86,7 +79,7 @@
     <string name="purchase_try_again">Try again</string>
     <string name="purchase_ok">OK</string>
     <string name="purchase_on_hold_title">Order on hold</string>
-    <string name="purchase_on_hold_body">Your order is in and is waiting for the payment or an approval. It unlocks by itself when it goes through. There is nothing more to do here.</string>
+    <string name="purchase_on_hold_body">Your order is in and is waiting for the payment or an approval. You get what you bought as soon as it goes through. There is nothing more to do here.</string>
     <string name="purchase_network_title">Can't reach the store</string>
     <string name="purchase_network_body">The store did not answer. Check your connection and try again. You have not been charged.</string>
     <string name="purchase_not_allowed_title">No sale on this device</string>
