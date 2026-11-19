@@ -258,10 +258,7 @@ platforms, and a module can only depend on modules that support its platforms.
   switch: without them the app lists nothing and Add a video opens the system picker.
   Google Play asks for a declaration for `READ_MEDIA_VIDEO`.
 - Kodio needs the application context before its first player:
-  `AndroidAudioSystem.setApplicationContext`, called from `KodioPlatform.android.kt`. Kodio logs
-  through kotlin-logging, and the toolchain takes that library's JVM variant on Android, which
-  looks for slf4j when it is first used. Without `org.slf4j:slf4j-api` among the Android
-  dependencies the first sound ends the app with `NoClassDefFoundError`.
+  `AndroidAudioSystem.setApplicationContext`, called from `KodioPlatform.android.kt`.
 
 **iOS**
 

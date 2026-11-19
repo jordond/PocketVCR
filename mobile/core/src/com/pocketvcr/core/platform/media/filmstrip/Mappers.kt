@@ -39,6 +39,7 @@ import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.PlaybackError
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 import kotlin.math.abs
 import kotlin.time.Instant
@@ -220,7 +221,7 @@ internal fun VhsLook.dateStamp(
     }
   return Camcorder(
     elements = elements,
-    recordedAt = RecordedAt(local.year, local.monthNumber, local.day, local.hour, local.minute, local.second),
+    recordedAt = RecordedAt(local.year, local.month.number, local.day, local.hour, local.minute, local.second),
   )
 }
 

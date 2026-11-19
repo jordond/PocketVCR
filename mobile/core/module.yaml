@@ -71,15 +71,16 @@ test-dependencies:
 dependencies@android:
   - $compose.uiTooling
   - $libs.androidx.work.runtime.ktx
-  # The toolchain takes kotlin-logging's JVM variant on Android, which needs slf4j at run time.
-  - $libs.slf4j.api
 
 plugins:
   licences: enabled
 
 settings:
   kotlin:
-    serialization: json
+    # Pinned to the version other libraries already resolve, or the toolchain warns it is overridden.
+    serialization:
+      format: json
+      version: 1.12.0
     # Room's database constructor is an expect object.
     freeCompilerArgs: [-Xexpect-actual-classes]
     compilerPlugins:
@@ -127,3 +128,8 @@ settings@iosArm64:
       - -rpath
       - -linker-option
       - /usr/lib/swift
+
+test-settings:
+  kotlin:
+    # runTest helpers (advanceUntilIdle, runCurrent, UnconfinedTestDispatcher) are marked experimental.
+    optIns: [kotlinx.coroutines.ExperimentalCoroutinesApi]

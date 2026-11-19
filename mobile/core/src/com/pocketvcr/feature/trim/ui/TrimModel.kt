@@ -188,9 +188,7 @@ internal class TrimModel(
       is TapePlayerEvent.Failed -> {
         failed(event.error)
       }
-      TapePlayerEvent.FirstFrameShown, is TapePlayerEvent.ShuttleReachedEdge -> {
-        Unit
-      }
+      TapePlayerEvent.FirstFrameShown, is TapePlayerEvent.ShuttleReachedEdge -> {}
     }
   }
 

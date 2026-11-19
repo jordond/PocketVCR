@@ -119,9 +119,7 @@ internal class DefaultMembershipRepository(
         PurchaseResult.Pending -> {
           store.update { it.copy(holds = it.holds + item) }
         }
-        PurchaseResult.Cancelled, is PurchaseResult.Failed -> {
-          Unit
-        }
+        PurchaseResult.Cancelled, is PurchaseResult.Failed -> {}
       }
       return result
     } finally {

@@ -20,8 +20,8 @@ internal class IntroModel(
   private val repository: SettingsRepository,
 ) : ViewModel() {
   fun markSeen() {
-    // The screen is closed straight after, which clears this scope; ATOMIC lets the write start even then.
-    viewModelScope.launch(start = CoroutineStart.ATOMIC) {
+    // The screen is closed straight after, which clears this scope; UNDISPATCHED starts the write even then.
+    viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
       withContext(NonCancellable) { repository.update { it.copy(introSeen = true) } }
     }
   }

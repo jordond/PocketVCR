@@ -87,14 +87,14 @@ class FakeExportPreviewer(
   override suspend fun frame(
     parts: List<PartToPlay>,
     frame: PictureRatio,
-    source: PartSource,
+    from: PartSource,
     look: VhsLook,
     text: OnScreenText,
     watermark: Boolean,
     at: Duration,
     heightPx: Int,
   ): ThumbnailOutcome {
-    requests += Request(parts, frame, source, look, text, at, heightPx, watermark)
+    requests += Request(parts, frame, from, look, text, at, heightPx, watermark)
     if (!draws) return ThumbnailOutcome.Failed(MediaError.Unreadable)
     return ThumbnailOutcome.Made(Thumbnail(BlankImageBitmap()) { closed++ })
   }
@@ -143,14 +143,14 @@ class FakeTapeExporter(
   override fun export(
     parts: List<PartToPlay>,
     frame: PictureRatio,
-    source: PartSource,
+    from: PartSource,
     look: VhsLook,
     quality: ExportQuality,
     text: OnScreenText,
     watermark: Boolean,
     output: VideoRef,
   ): Flow<ExportProgress> {
-    requests += Request(parts, frame, source, look, quality, text, output, watermark)
+    requests += Request(parts, frame, from, look, quality, text, output, watermark)
     return live ?: script.asFlow()
   }
 
@@ -166,12 +166,12 @@ class FakeTapeExporter(
   override suspend fun estimate(
     parts: List<PartToPlay>,
     frame: PictureRatio,
-    source: PartSource,
+    from: PartSource,
     look: VhsLook,
     quality: ExportQuality,
     text: OnScreenText,
   ): Long? {
-    estimates += EstimateRequest(parts, frame, source, look, quality, text)
+    estimates += EstimateRequest(parts, frame, from, look, quality, text)
     return estimate
   }
 
@@ -181,7 +181,7 @@ class FakeTapeExporter(
   override suspend fun frameHeight(
     parts: List<PartToPlay>,
     frame: PictureRatio,
-    source: PartSource,
+    from: PartSource,
     look: VhsLook,
   ): Int? = frameHeight
 }
@@ -244,7 +244,7 @@ class FakeTapeLabels(
     if (picture != null && tape != null &&
       tape.labelOutdated
     ) {
-      repository?.setLabelSource(id, tape.parts.first().asLabelSource())
+      repository.setLabelSource(id, tape.parts.first().asLabelSource())
     }
     return picture
   }

@@ -476,7 +476,7 @@ class DefaultMembershipRepositoryTest {
     runTest(UnconfinedTestDispatcher()) {
       val before = """{"isMember":true,"memberSince":"2026-03-02","pending":false}"""
 
-      val standing = Json { ignoreUnknownKeys = true }.decodeFromString(Standing.serializer(), before)
+      val standing = Lenient.decodeFromString(Standing.serializer(), before)
 
       assertEquals(Standing(hasCard = true, memberSince = BoughtOn), standing)
     }
@@ -495,3 +495,5 @@ class DefaultMembershipRepositoryTest {
     assertEquals(standing, Json.decodeFromString(Standing.serializer(), json))
   }
 }
+
+private val Lenient = Json { ignoreUnknownKeys = true }

@@ -412,7 +412,7 @@ private object ThrowingExporter : TapeExporter {
   override fun export(
     parts: List<PartToPlay>,
     frame: PictureRatio,
-    source: PartSource,
+    from: PartSource,
     look: VhsLook,
     quality: ExportQuality,
     text: OnScreenText,
@@ -429,7 +429,7 @@ private object ThrowingExporter : TapeExporter {
   override suspend fun estimate(
     parts: List<PartToPlay>,
     frame: PictureRatio,
-    source: PartSource,
+    from: PartSource,
     look: VhsLook,
     quality: ExportQuality,
     text: OnScreenText,
@@ -438,7 +438,7 @@ private object ThrowingExporter : TapeExporter {
   override suspend fun frameHeight(
     parts: List<PartToPlay>,
     frame: PictureRatio,
-    source: PartSource,
+    from: PartSource,
     look: VhsLook,
   ): Int? = null
 }

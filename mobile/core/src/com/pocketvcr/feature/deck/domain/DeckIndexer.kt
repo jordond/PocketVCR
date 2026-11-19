@@ -41,9 +41,7 @@ internal class DeckIndexer(
         release()
         winder.startIndex(target, AfterWind.Play)
       }
-      Transport.Empty, Transport.Loading, Transport.Ejecting -> {
-        Unit
-      }
+      Transport.Empty, Transport.Loading, Transport.Ejecting -> {}
     }
   }
 

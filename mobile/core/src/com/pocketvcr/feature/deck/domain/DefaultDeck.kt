@@ -229,9 +229,7 @@ internal class DefaultDeck(
             endWind(reachedEdge = false)
             startPlay()
           }
-          else -> {
-            Unit
-          }
+          else -> {}
         }
       }
       Command.Pause -> {
@@ -296,9 +294,7 @@ internal class DefaultDeck(
         emit(DeckEvent.Failed(event.error))
         if (transport.showsPicture) stopTape()
       }
-      TapePlayerEvent.FirstFrameShown, is TapePlayerEvent.SeekCompleted -> {
-        Unit
-      }
+      TapePlayerEvent.FirstFrameShown, is TapePlayerEvent.SeekCompleted -> {}
     }
   }
 
@@ -389,9 +385,7 @@ internal class DefaultDeck(
       Transport.Rewind -> {
         if (direction == Direction.Forward) winder.start(direction)
       }
-      Transport.Empty, Transport.Loading, Transport.Ejecting -> {
-        Unit
-      }
+      Transport.Empty, Transport.Loading, Transport.Ejecting -> {}
     }
   }
 

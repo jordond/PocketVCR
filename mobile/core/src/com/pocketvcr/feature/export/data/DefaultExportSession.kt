@@ -19,6 +19,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -61,6 +62,7 @@ internal class DefaultExportSession(
 
   private val slot = MutableStateFlow(Slot(owner = null, state = ExportState.Idle))
 
+  @OptIn(ExperimentalForInheritanceCoroutinesApi::class)
   override val state: StateFlow<ExportState> =
     object : StateFlow<ExportState> {
       override val value: ExportState get() = slot.value.state

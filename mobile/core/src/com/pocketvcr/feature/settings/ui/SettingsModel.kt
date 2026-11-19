@@ -109,8 +109,8 @@ internal class SettingsModel(
     val exportStartedMeanwhile = state.value.exportRunning
     updateState { it.copy(confirmingClear = false) }
     if (exportStartedMeanwhile) return
-    // ATOMIC and NonCancellable: leaving the screen right after confirming must not stop the sweep.
-    viewModelScope.launch(start = CoroutineStart.ATOMIC) { withContext(NonCancellable) { tapes.clear() } }
+    // UNDISPATCHED and NonCancellable: leaving the screen right after confirming must not stop the sweep.
+    viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) { withContext(NonCancellable) { tapes.clear() } }
   }
 
   fun setAutoPlay(on: Boolean) = store { it.copy(autoPlay = on) }

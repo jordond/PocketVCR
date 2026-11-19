@@ -8,6 +8,7 @@ import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.export_background_subtitle
 import com.pocketvcr.resources.prepare_background_count
 import com.pocketvcr.resources.prepare_background_title
+import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCObjectVar
 import kotlinx.cinterop.alloc
@@ -56,7 +57,7 @@ private const val ProgressUnits = 100L
 private val Log = Logger.withTag("ExportBackground")
 
 /** Asks iOS 26 for a continued processing task, so that an export carries on in the background. */
-@OptIn(ExperimentalForeignApi::class)
+@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal object IosExportBackground : RawExportBackground {
   private val lock = NSLock()
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

@@ -161,9 +161,7 @@ internal class GridTaping(
         is TapingEnd.LeftOff -> {
           leaveOff(mine, end.added)
         }
-        TapingEnd.Released -> {
-          Unit
-        }
+        TapingEnd.Released -> {}
       }
     }
   }

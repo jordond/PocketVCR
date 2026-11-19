@@ -495,9 +495,7 @@ internal fun ShelfScreen(
         contentAlignment = Alignment.Center,
       ) {
         when (content) {
-          ShelfContent.Blank -> {
-            Unit
-          }
+          ShelfContent.Blank -> {}
           ShelfContent.Spinner -> {
             Spinner(contentDescription = stringResource(Res.string.shelf_loading))
           }

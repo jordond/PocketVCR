@@ -118,9 +118,7 @@ internal class PrepareCopies(
         Left.ToTheQueue -> {
           toTheQueue(batch)
         }
-        Left.Others -> {
-          Unit
-        }
+        Left.Others -> {}
       }
     }
   }

@@ -174,9 +174,7 @@ internal fun VideoGridScreen(
           contentAlignment = Alignment.Center,
         ) {
           when (content) {
-            VideoGridContent.Blank -> {
-              Unit
-            }
+            VideoGridContent.Blank -> {}
             VideoGridContent.Spinner -> {
               Spinner(contentDescription = stringResource(Res.string.grid_loading))
             }

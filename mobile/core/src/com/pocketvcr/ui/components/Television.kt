@@ -397,9 +397,7 @@ private fun Top(
       .drawBehind {
         val stroke = thickness.toPx()
         when (skin.top) {
-          TelevisionTop.None -> {
-            Unit
-          }
+          TelevisionTop.None -> {}
           TelevisionTop.Handle -> {
             val grip = Size(size.width * HandleWidth, size.height)
             drawRoundRect(
@@ -450,9 +448,7 @@ private fun DrawScope.drawStand(
   val top = size.height - tuck
   val height = tuck + drop
   when (stand) {
-    TelevisionStand.Joined -> {
-      Unit
-    }
+    TelevisionStand.Joined -> {}
     TelevisionStand.Feet, TelevisionStand.Screws -> {
       listOf(FootInset * size.width, (1f - FootInset) * size.width - width).forEach { left ->
         drawRoundRect(
@@ -558,9 +554,7 @@ private fun Chin(
       verticalAlignment = Alignment.CenterVertically,
     ) {
       when (skin.chin) {
-        TelevisionChin.Speaker -> {
-          Unit
-        }
+        TelevisionChin.Speaker -> {}
         TelevisionChin.Sockets -> {
           SocketColors.forEach { socket ->
             Spacer(

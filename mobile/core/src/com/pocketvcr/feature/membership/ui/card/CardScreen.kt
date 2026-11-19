@@ -185,9 +185,7 @@ private fun CardHero(
               .rotate(OnHoldTagTilt),
         )
       }
-      Offer.Owned, Offer.Loading, Offer.Offline, Offer.NotOnSale -> {
-        Unit
-      }
+      Offer.Owned, Offer.Loading, Offer.Offline, Offer.NotOnSale -> {}
     }
   }
 }

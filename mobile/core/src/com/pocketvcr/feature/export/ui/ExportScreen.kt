@@ -432,9 +432,7 @@ private fun TapeCassette(
           modifier = Modifier.align(Alignment.TopEnd),
         )
       }
-      CassetteMark.Renamable, CassetteMark.None -> {
-        Unit
-      }
+      CassetteMark.Renamable, CassetteMark.None -> {}
     }
   }
 }

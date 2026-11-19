@@ -578,15 +578,6 @@
       ]
     },
     {
-      "id": "kotlin-logging",
-      "name": "kotlin-logging",
-      "version": "7.0.4",
-      "licence": "Apache-2.0",
-      "licenceName": "Apache License 2.0",
-      "text": "apache-2.0.txt",
-      "url": "https://github.com/oshai/kotlin-logging"
-    },
-    {
       "id": "kotlin-web",
       "name": "kotlin-web",
       "version": "2026.4.1",
@@ -871,7 +862,6 @@
       "text": "mit-slf4j-api.txt",
       "url": "http://www.slf4j.org",
       "platforms": [
-        "android",
         "desktop"
       ]
     },

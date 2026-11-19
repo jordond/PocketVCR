@@ -116,9 +116,7 @@ internal class DefaultPrepareVideo(
           own?.progress(progress.fraction)
           emit(PrepareProgress.Copying(progress.fraction))
         }
-        else -> {
-          Unit
-        }
+        else -> {}
       }
     }
     when (val result = last) {

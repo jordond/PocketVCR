@@ -341,9 +341,7 @@ internal fun StepButton(
         fullWidth = true,
       )
     }
-    is Step.Failed -> {
-      Unit
-    }
+    is Step.Failed -> {}
   }
 }
 

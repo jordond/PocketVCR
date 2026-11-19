@@ -143,9 +143,7 @@ private fun LeftOffRow(
     }
   Row(horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm), verticalAlignment = Alignment.CenterVertically) {
     when (val state = loaded) {
-      Loaded.Missing -> {
-        Unit
-      }
+      Loaded.Missing -> {}
       Loaded.Reading -> {
         Box(Modifier.size(size).background(Theme.colors.contentMuted, Theme.shapes.xs))
       }
