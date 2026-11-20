@@ -43,7 +43,6 @@ import com.pocketvcr.resources.card_check_hold
 import com.pocketvcr.resources.card_launch_price
 import com.pocketvcr.resources.card_perk_icons
 import com.pocketvcr.resources.card_perk_quality
-import com.pocketvcr.resources.card_perk_shapes
 import com.pocketvcr.resources.card_perk_shelf
 import com.pocketvcr.resources.card_perk_watermark
 import com.pocketvcr.resources.card_tagline_member
@@ -90,7 +89,6 @@ private val Perks =
     Res.string.card_perk_shelf,
     Res.string.card_perk_quality,
     Res.string.card_perk_watermark,
-    Res.string.card_perk_shapes,
     Res.string.card_perk_icons,
   )
 

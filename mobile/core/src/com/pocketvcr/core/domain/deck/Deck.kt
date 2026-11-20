@@ -5,6 +5,7 @@ import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.look.VhsLook
 import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.tape.FrameGrid
+import com.pocketvcr.core.domain.tape.PartId
 import com.pocketvcr.core.domain.tape.PartToPlay
 import com.pocketvcr.core.domain.tape.TapePart
 import kotlinx.coroutines.flow.Flow
@@ -251,6 +252,12 @@ interface Deck {
   fun index(to: Int)
 
   fun setLook(look: VhsLook)
+
+  /** Moves where the crop of the loaded video [part] is cut from, from 0 to 1. */
+  fun setCropAt(
+    part: PartId,
+    at: Float,
+  )
 
   /** Stops if needed, then ejects. Returns once the deck is empty. */
   suspend fun eject()

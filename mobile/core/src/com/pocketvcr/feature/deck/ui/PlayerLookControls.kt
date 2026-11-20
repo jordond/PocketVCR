@@ -5,7 +5,6 @@ import com.pocketvcr.core.domain.look.PictureShape
 import com.pocketvcr.core.domain.look.TapeFormat
 import com.pocketvcr.core.domain.look.TapeSpeed
 import com.pocketvcr.core.domain.look.VhsLook
-import com.pocketvcr.core.domain.membership.Gate
 import com.pocketvcr.core.domain.membership.MembershipRepository
 import com.pocketvcr.core.domain.settings.SettingsRepository
 import com.pocketvcr.core.domain.store.Pack
@@ -31,7 +30,6 @@ internal class PlayerLookControls(
   private val update: ((PlayerModel.State) -> PlayerModel.State) -> Unit,
   private val pictureControls: (Boolean) -> Unit,
   private val membership: MembershipRepository,
-  private val askGate: (Gate) -> Unit,
   private val openPack: (Pack) -> Unit,
 ) {
   private var trackingTimer: Job? = null
@@ -74,13 +72,7 @@ internal class PlayerLookControls(
       }
   }
 
-  /** The gate's sheet takes the place of the picture controls, since the two are never up together. */
   fun setShape(shape: PictureShape) {
-    if (shape in state.value.lockedShapes) {
-      pictureControls(false)
-      askGate(Gate.Shape)
-      return
-    }
     changeLook { it.copy(shape = shape) }
   }
 

@@ -4,6 +4,7 @@ import androidx.compose.ui.unit.IntSize
 import com.pocketvcr.core.domain.export.OnScreenText
 import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.look.VhsLook
+import com.pocketvcr.core.domain.tape.CropCentre
 import com.pocketvcr.core.domain.tape.FrameGrid
 import com.pocketvcr.core.domain.tape.TapePart
 import com.pocketvcr.core.platform.media.ClipSpan
@@ -189,7 +190,7 @@ internal class CompositionFactory {
     }
   }
 
-  /** The video's shape, then its stamp on the picture that is kept. */
+  /** The video's shape, cut from where the video has it ([TapePart.cropAt]), then its stamp on the picture that is kept. */
   private fun clipEffects(
     look: VhsLook,
     text: OnScreenText,
@@ -200,8 +201,8 @@ internal class CompositionFactory {
   ): List<EffectSpec> =
     when (cut) {
       ShapeCut.None -> emptyList()
-      ShapeCut.ByAspect -> look.clipShape(size = null)
-      ShapeCut.Exact -> look.clipShape(size)
+      ShapeCut.ByAspect -> look.clipShape(size = null, at = part?.cropAt ?: CropCentre)
+      ShapeCut.Exact -> look.clipShape(size, at = part?.cropAt ?: CropCentre)
     } +
       if (text is OnScreenText.DateStamp) listOf(look.dateStamp(origin(text, part, start))) else emptyList()
 

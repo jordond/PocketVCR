@@ -72,6 +72,7 @@ internal fun TapePart.toEntity(
     ready = ready,
     widthPx = displaySize?.width,
     heightPx = displaySize?.height,
+    cropAt = cropAt,
   )
 
 private const val RatioSeparator = ":"
@@ -149,6 +150,7 @@ internal fun TapePartEntity.toPart(): TapePart? {
     recordedAt = recordedAt?.let(Instant::fromEpochMilliseconds),
     ready = ready,
     displaySize = if (widthPx != null && heightPx != null) IntSize(widthPx, heightPx) else null,
+    cropAt = cropAt.coerceIn(0f, 1f),
   )
 }
 

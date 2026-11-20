@@ -1,6 +1,7 @@
 package com.pocketvcr.feature.deck.ui
 
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pocketvcr.core.di.AppScope
@@ -23,7 +24,6 @@ import com.pocketvcr.core.domain.look.TapeFormat
 import com.pocketvcr.core.domain.look.TapeSpeed
 import com.pocketvcr.core.domain.look.VhsLook
 import com.pocketvcr.core.domain.media.MediaError
-import com.pocketvcr.core.domain.membership.Gate
 import com.pocketvcr.core.domain.membership.MembershipRepository
 import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.membership.StorePrices
@@ -115,6 +115,7 @@ internal class PlayerModel(
       showControls = ::showControls,
       ejectThen = ::ejectThen,
     )
+  private val slides = PictureSlides(appScope, repository, deck, state) { tapeId }
   private val chrome =
     PlayerChrome(viewModelScope, appScope, deck, feedback, settings, state, ::updateState, held = { hold != null })
   private val look =
@@ -127,7 +128,6 @@ internal class PlayerModel(
       update = ::updateState,
       pictureControls = ::pictureControls,
       membership = membership,
-      askGate = { emit(Event.OpenGate(it)) },
       openPack = { leaveFor(Event.OpenPack(it)) },
     )
   private var markedStage: TakeoverStage? = null
@@ -231,13 +231,18 @@ internal class PlayerModel(
           videos = tape.parts.size,
           sleeve = tape.sleeve,
           pictureAspect = tape.frame.aspect,
+          sizes = tape.sizes(),
         )
       }
+      slides.follow(tape.parts)
       load(tape)
       // The look is the Model's from here on, so a later emission only renames the tape.
       repository.tape(id).collect { current ->
         if (current != null) {
-          updateState { it.copy(name = current.name, sleeve = current.sleeve, videos = current.parts.size) }
+          updateState {
+            it.copy(name = current.name, sleeve = current.sleeve, videos = current.parts.size, sizes = current.sizes())
+          }
+          slides.follow(current.parts)
           contents.follow(current)
         }
       }
@@ -327,6 +332,11 @@ internal class PlayerModel(
   fun setTracking(tracking: Float) = look.setTracking(tracking)
 
   fun setShape(shape: PictureShape) = look.setShape(shape)
+
+  /** A finger slides the cropped picture by [by] of its length along the way it has video left over. */
+  fun slidePicture(by: Float) = slides.slide(by)
+
+  fun slideEnded() = slides.settle()
 
   fun setFormat(format: TapeFormat) = look.setFormat(format)
 
@@ -541,6 +551,8 @@ internal class PlayerModel(
     val part: Int = 0,
     /** The videos the deck was handed, in order, which are the ones that play. */
     val playing: List<PartId> = emptyList(),
+    /** The size of each video's picture, where it is known, which says how a crop cuts it. */
+    val sizes: Map<PartId, IntSize> = emptyMap(),
     /** The list of what is on the tape: its rows and whether it is open. */
     val list: PlayerContents.State = PlayerContents.State(),
     /** Why the servo is re-locking, so the picture is scrambled. */
@@ -584,10 +596,6 @@ internal class PlayerModel(
 
     data class OpenExport(
       val tape: TapeId,
-    ) : Event
-
-    data class OpenGate(
-      val gate: Gate,
     ) : Event
 
     data class OpenPack(

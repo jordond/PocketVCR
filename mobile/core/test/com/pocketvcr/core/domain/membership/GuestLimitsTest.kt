@@ -2,7 +2,6 @@ package com.pocketvcr.core.domain.membership
 
 import com.pocketvcr.core.domain.appicon.AppIcon
 import com.pocketvcr.core.domain.export.ExportQuality
-import com.pocketvcr.core.domain.look.PictureShape
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -54,16 +53,6 @@ class GuestLimitsTest {
   @Test
   fun allowsQuality_member_isEverything() {
     assertTrue(ExportQuality.entries.all { member.allows(it) })
-  }
-
-  @Test
-  fun allowsShape_guest_isTheOriginalOnly() {
-    assertEquals(listOf(PictureShape.Original), PictureShape.entries.filter { guest.allows(it) })
-  }
-
-  @Test
-  fun allowsShape_member_isEverything() {
-    assertTrue(PictureShape.entries.all { member.allows(it) })
   }
 
   @Test

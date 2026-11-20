@@ -6,7 +6,6 @@ import com.pocketvcr.core.domain.look.TapeFormat
 import com.pocketvcr.core.domain.look.TapeSpeed
 import com.pocketvcr.core.domain.look.VhsLook
 import com.pocketvcr.core.domain.membership.FakeMembershipRepository
-import com.pocketvcr.core.domain.membership.Gate
 import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.settings.AppSettings
 import com.pocketvcr.core.domain.store.DisplayPrice
@@ -137,54 +136,27 @@ class PlayerModelLookTest : PlayerModelTestBase() {
     }
 
   @Test
-  fun lockedShapes_forAGuest_isEveryCrop() =
+  fun setShape_widescreen_showsThePictureWide() =
     test {
-      membership.standing.value = Standing()
-
       val model = model()
-      runCurrent()
 
-      assertEquals(
-        setOf(PictureShape.FourByThree, PictureShape.Square, PictureShape.Vertical),
-        model.state.value.lockedShapes,
-      )
+      model.setShape(PictureShape.Widescreen)
+
+      assertEquals(PictureShape.Widescreen, deck.look?.shape)
+      assertEquals(16f / 9f, model.state.value.shownAspect)
     }
 
   @Test
-  fun lockedShapes_forAMember_isEmpty() =
-    test {
-      assertTrue(
-        model()
-          .state.value.lockedShapes
-          .isEmpty(),
-      )
-    }
-
-  @Test
-  fun setShape_aLockedOne_opensTheGateClosesTheControlsAndKeepsTheShape() =
+  fun setShape_forAGuest_cropsThePicture() =
     test {
       membership.standing.value = Standing()
       val model = model()
-      model.pictureControls(true)
 
       model.setShape(PictureShape.Square)
 
-      assertEquals(listOf<PlayerModel.Event>(PlayerModel.Event.OpenGate(Gate.Shape)), model.events.value.toList())
-      assertEquals(PictureShape.Original, model.state.value.look.shape)
-      assertFalse(model.state.value.pictureControls)
-    }
-
-  @Test
-  fun lockedShapes_afterARefundOnACroppedTape_leavesItsOwnShapeOpen() =
-    test {
-      membership.standing.value = Standing()
-
-      val model = model(look = VhsLook(shape = PictureShape.Square))
-      runCurrent()
-
       assertEquals(PictureShape.Square, model.state.value.look.shape)
       assertEquals(1f, model.state.value.shownAspect)
-      assertEquals(setOf(PictureShape.FourByThree, PictureShape.Vertical), model.state.value.lockedShapes)
+      assertTrue(model.events.value.isEmpty())
     }
 
   @Test

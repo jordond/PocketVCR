@@ -2,13 +2,11 @@ package com.pocketvcr.core.domain.membership
 
 import com.pocketvcr.core.domain.appicon.AppIcon
 import com.pocketvcr.core.domain.export.ExportQuality
-import com.pocketvcr.core.domain.look.PictureShape
 
 /** What a guest has. Everything else is the card's. */
 object GuestLimits {
   const val ShelfVideos = 6
   val MaxQuality = ExportQuality.P720
-  val Shape = PictureShape.Original
   val Icon = AppIcon.Rental
 }
 
@@ -17,7 +15,6 @@ enum class Gate {
   Shelf,
   Quality,
   Watermark,
-  Shape,
   Icons,
 }
 
@@ -41,8 +38,6 @@ val Standing.mostOnShelf: Int? get() = if (isMember) null else GuestLimits.Shelf
 fun Standing.mostAfterUndo(heldBefore: Int): Int? = mostOnShelf?.let { maxOf(it, heldBefore) }
 
 fun Standing.allows(quality: ExportQuality): Boolean = isMember || quality.heightPx <= GuestLimits.MaxQuality.heightPx
-
-fun Standing.allows(shape: PictureShape): Boolean = isMember || shape == GuestLimits.Shape
 
 fun Standing.allows(icon: AppIcon): Boolean = isMember || icon == GuestLimits.Icon
 

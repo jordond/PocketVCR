@@ -3,6 +3,7 @@ package com.pocketvcr.core.platform.media.filmstrip
 import androidx.compose.ui.unit.IntSize
 import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.tape.CopyShortSidePx
+import com.pocketvcr.core.domain.tape.CropCentre
 import dev.jordond.filmstrip.geometry.NormalizedRect
 
 /**
@@ -77,7 +78,8 @@ internal class CutRegion(
 private const val CutSlack = 0.25f
 
 /**
- * The biggest centred region of a [size] picture that is exactly in [ratio], in even whole pixels,
+ * The biggest region of a [size] picture that is exactly in [ratio], in even whole pixels, cut from
+ * [at] of what the ratio leaves over (0 its left or top edge, 1 its right or bottom, 0.5 centred),
  * or null when the picture is too small to cut. The sides are a whole number of times twice the
  * ratio's, so that a canvas of the ratio made around the region is the region itself, whichever
  * clip the tape begins with, and the tape's frame is the same in every order.
@@ -85,6 +87,7 @@ private const val CutSlack = 0.25f
 internal fun cutRegion(
   size: IntSize,
   ratio: PictureRatio,
+  at: Float = CropCentre,
 ): CutRegion? {
   val unitWidth = 2L * ratio.width
   val unitHeight = 2L * ratio.height
@@ -92,9 +95,12 @@ internal fun cutRegion(
   if (units < 1) return null
   val width = unitWidth * units
   val height = unitHeight * units
+  // Whole pixels leave a little over the other way too, and that stays centred: [at] moves the cut one way only.
+  val wider = size.width.toLong() * ratio.height
+  val taller = size.height.toLong() * ratio.width
   return CutRegion(
-    left = ((size.width - width) / 2).toInt() / 2 * 2,
-    top = ((size.height - height) / 2).toInt() / 2 * 2,
+    left = ((size.width - width) * (if (wider > taller) at else CropCentre)).toInt() / 2 * 2,
+    top = ((size.height - height) * (if (taller > wider) at else CropCentre)).toInt() / 2 * 2,
     size = IntSize(width.toInt(), height.toInt()),
   )
 }

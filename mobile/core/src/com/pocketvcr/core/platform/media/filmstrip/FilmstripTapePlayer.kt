@@ -3,6 +3,7 @@ package com.pocketvcr.core.platform.media.filmstrip
 import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.look.VhsLook
 import com.pocketvcr.core.domain.media.MediaError
+import com.pocketvcr.core.domain.tape.PartId
 import com.pocketvcr.core.domain.tape.PartToPlay
 import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.platform.media.ClipFrame
@@ -149,6 +150,12 @@ internal class FilmstripTapePlayer(
 
   override suspend fun setLook(look: VhsLook): MediaError? {
     val composition = layout.compose(look) ?: return null
+    val current = mutablePlayer.value ?: return null
+    return current.setComposition(composition).toMediaError()
+  }
+
+  override suspend fun setCrops(crops: Map<PartId, Float>): MediaError? {
+    val composition = layout.slide(crops) ?: return null
     val current = mutablePlayer.value ?: return null
     return current.setComposition(composition).toMediaError()
   }

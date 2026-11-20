@@ -33,7 +33,10 @@ enum class PictureShape(
   /** Cropped to fill a 4:3 television. */
   FourByThree(PictureRatio(4, 3)),
 
-  /** Cropped to the shapes clips are shared in. On the television they are fitted with bars. */
+  /** Cropped to a widescreen picture, which a vertical video becomes a landscape one in. */
+  Widescreen(PictureRatio(16, 9)),
+
+  /** Cropped to the shapes clips are shared in. These and widescreen are fitted on the television with bars. */
   Square(PictureRatio(1, 1)),
   Vertical(PictureRatio(9, 16)),
 }

@@ -8,6 +8,7 @@ import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.look.PictureShape
 import com.pocketvcr.core.domain.look.TapeSpeed
 import com.pocketvcr.core.domain.look.VhsLook
+import com.pocketvcr.core.domain.tape.CropCentre
 import com.pocketvcr.core.domain.tape.DefaultTapeFrame
 import com.pocketvcr.core.domain.tape.LabelSource
 import com.pocketvcr.core.domain.tape.LabelSticker
@@ -650,5 +651,23 @@ class RoomTapeRepositoryTest {
       assertEquals(listOf<VideoRef>(VideoRef.Kept("a.mp4")), access.spared)
       assertEquals(setOf(kept.id), labels.spared)
       assertEquals(setOf(copies.keyOf(VideoRef.Kept("a.mp4"))), copies.spared)
+    }
+
+  @Test
+  fun setCropAt_storesWhereTheVideosCropIsCutFrom() =
+    runTest {
+      val tape = repository.addVideo(VideoRef.File("1"), Length)
+      val part = tape.parts.single().id
+      assertEquals(CropCentre, tape.parts.single().cropAt)
+
+      repository.setCropAt(tape.id, part, 0.25f)
+
+      val stored =
+        repository
+          .tape(tape.id)
+          .first()!!
+          .parts
+          .single()
+      assertEquals(0.25f, stored.cropAt)
     }
 }

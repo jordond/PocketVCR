@@ -533,7 +533,8 @@ internal fun FullscreenPlayer(
     Box(
       Modifier
         .fillMaxSize()
-        .pointerInput(dispatcher) { detectTapGestures { dispatcher(PlayerAction.Touch) } },
+        .pointerInput(dispatcher) { detectTapGestures { dispatcher(PlayerAction.Touch) } }
+        .slidesPicture(tube.slide.takeIf { tube.showsPicture }, dispatcher),
     )
     AnimatedVisibility(
       visible = controlsVisible,

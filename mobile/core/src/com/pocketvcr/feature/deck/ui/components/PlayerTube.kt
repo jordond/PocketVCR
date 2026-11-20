@@ -1,7 +1,9 @@
 package com.pocketvcr.feature.deck.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -20,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -36,6 +39,8 @@ import com.pocketvcr.core.domain.look.TapeSpeed
 import com.pocketvcr.core.domain.look.VhsLook
 import com.pocketvcr.feature.deck.ui.PlayerAction
 import com.pocketvcr.feature.deck.ui.RemoteIndex
+import com.pocketvcr.feature.deck.ui.Slide
+import com.pocketvcr.feature.deck.ui.SlideAxis
 import com.pocketvcr.feature.deck.ui.indexWord
 import com.pocketvcr.feature.deck.ui.osd
 import com.pocketvcr.feature.deck.ui.searchRateLabel
@@ -94,6 +99,8 @@ internal data class Tube(
   val settleLength: Duration,
   val settleStartedAt: ComparableTimeMark?,
   val noise: NoiseBars?,
+  /** How a finger can slide the cropped picture, or null when it cannot. */
+  val slide: Slide? = null,
 ) {
   /**
    * A stopped tape shows its frame once there is one, so there is no black flash at the start. The
@@ -253,8 +260,43 @@ internal fun PlayerTelevision(
     Box(
       Modifier
         .matchParentSize()
-        .pointerInput(dispatcher) { detectTapGestures { dispatcher(PlayerAction.FlashDisplay) } },
+        .pointerInput(dispatcher) { detectTapGestures { dispatcher(PlayerAction.FlashDisplay) } }
+        .slidesPicture(tube.slide.takeIf { tube.showsPicture }, dispatcher),
     )
+  }
+}
+
+/**
+ * A drag along the way the cropped picture has video left over moves the crop under it. The
+ * picture is fitted in this box at its own shape, so the drag is measured against the picture and
+ * the picture keeps up with the finger.
+ */
+internal fun Modifier.slidesPicture(
+  slide: Slide?,
+  dispatcher: Dispatcher<PlayerAction>,
+): Modifier {
+  if (slide == null) return this
+  return pointerInput(slide, dispatcher) {
+    val width = minOf(size.width.toFloat(), size.height * slide.aspect)
+    val length = if (slide.axis == SlideAxis.Horizontal) width else width / slide.aspect
+    if (length <= 0f) return@pointerInput
+    val ended = { dispatcher(PlayerAction.SlideEnded) }
+    val moved = { change: PointerInputChange, by: Float ->
+      change.consume()
+      dispatcher(PlayerAction.SlidePicture(by / length))
+    }
+    when (slide.axis) {
+      SlideAxis.Horizontal -> {
+        detectHorizontalDragGestures(
+          onDragEnd = ended,
+          onDragCancel = ended,
+          onHorizontalDrag = moved,
+        )
+      }
+      SlideAxis.Vertical -> {
+        detectVerticalDragGestures(onDragEnd = ended, onDragCancel = ended, onVerticalDrag = moved)
+      }
+    }
   }
 }
 

@@ -180,6 +180,12 @@ internal class RoomTapeRepository(
     dao.setTrim(tape.value, part.value, from?.inWholeMilliseconds, to?.inWholeMilliseconds)
   }
 
+  override suspend fun setCropAt(
+    tape: TapeId,
+    part: PartId,
+    at: Float,
+  ) = dao.setCropAt(tape.value, part.value, at.coerceIn(0f, 1f))
+
   override suspend fun setDisplaySize(
     part: PartId,
     size: IntSize,

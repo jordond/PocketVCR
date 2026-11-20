@@ -32,7 +32,6 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.pocketvcr.core.domain.deck.Transport
-import com.pocketvcr.core.domain.look.PictureShape
 import com.pocketvcr.core.domain.look.TapeFormat
 import com.pocketvcr.core.domain.look.VhsLook
 import com.pocketvcr.core.domain.media.MediaError
@@ -92,7 +91,6 @@ import com.pocketvcr.ui.kit.PanelAnchor
 import com.pocketvcr.ui.kit.rememberPanelAnchor
 import com.pocketvcr.ui.ktx.rememberPhaseProgress
 import com.pocketvcr.ui.locals.LocalAppNavigator
-import com.pocketvcr.ui.locals.LocalGate
 import com.pocketvcr.ui.locals.LocalMotionFrozen
 import com.pocketvcr.ui.locals.LocalReducedMotion
 import com.pocketvcr.ui.locals.LocalWindowClass
@@ -160,14 +158,12 @@ internal fun PlayerScreen(
   LaunchedEffect(model, tape) { model.insert(tape, entry) }
   val zone = remember { TimeZone.currentSystemDefault() }
 
-  val openGate = LocalGate.current
   HandleEvents(model) { event ->
     when (event) {
       PlayerModel.Event.Ejected -> navigator.back()
       is PlayerModel.Event.OpenTrim -> navigator.toTrim(event.tape, event.part, event.at, TrimOrigin.Player)
       is PlayerModel.Event.OpenLabelMaker -> navigator.toLabelMaker(event.tape)
       is PlayerModel.Event.OpenExport -> navigator.toExport(event.tape)
-      is PlayerModel.Event.OpenGate -> openGate(event.gate)
       is PlayerModel.Event.OpenPack -> navigator.toPack(event.pack)
     }
   }
@@ -205,6 +201,8 @@ internal fun PlayerScreen(
         is PlayerAction.SetDateStamp -> model.setDateStamp(action.on)
         is PlayerAction.SetTracking -> model.setTracking(action.tracking)
         is PlayerAction.SetShape -> model.setShape(action.shape)
+        is PlayerAction.SlidePicture -> model.slidePicture(action.by)
+        PlayerAction.SlideEnded -> model.slideEnded()
         is PlayerAction.SetFormat -> model.setFormat(action.format)
         is PlayerAction.SetTvGlass -> model.setTvGlass(action.on)
         PlayerAction.ResetLook -> model.resetLook()
@@ -239,6 +237,7 @@ internal fun PlayerScreen(
         settleLength = state.settleLength,
         settleStartedAt = state.settleStartedAt,
         noise = pictureNoise(transport, state.searchRate, state.settle),
+        slide = state.slide,
       ),
     osd =
       Osd(
@@ -284,7 +283,6 @@ internal fun PlayerScreen(
         onDeckBounds = onDeckBounds,
       ),
     look = state.look,
-    lockedShapes = state.lockedShapes,
     formats = state.formats,
     remote = state.remote,
     remoteIndex = state.remoteIndex,
@@ -380,7 +378,6 @@ internal fun PlayerScreen(
   osd: Osd,
   panel: Panel,
   look: VhsLook,
-  lockedShapes: Set<PictureShape>,
   formats: List<PackChoice<TapeFormat>>,
   remote: Boolean,
   remoteIndex: RemoteIndex,
@@ -439,7 +436,6 @@ internal fun PlayerScreen(
     visible = pictureControls,
     tvGlass = look.tvGlass,
     shape = look.shape,
-    lockedShapes = lockedShapes,
     format = look.format,
     formats = formats,
     anchor = controls,

@@ -97,6 +97,13 @@ internal interface TapeDao {
     to: Long?,
   )
 
+  @Query("UPDATE tape_part SET cropAt = :at WHERE id = :id AND tapeId = :tape")
+  suspend fun setCropAt(
+    tape: String,
+    id: String,
+    at: Float,
+  )
+
   @Query("UPDATE tape_part SET widthPx = :width, heightPx = :height WHERE id = :id AND widthPx IS NULL")
   suspend fun setDisplaySize(
     id: String,

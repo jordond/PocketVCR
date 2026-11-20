@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "32c0772a69dd817688afc18fa51156ad",
+    "identityHash": "92266479196d029216d066b525a0e83d",
     "entities": [
       {
         "tableName": "tape",
@@ -87,7 +87,7 @@
       },
       {
         "tableName": "tape_part",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `tapeId` TEXT NOT NULL, `position` INTEGER NOT NULL, `video` TEXT NOT NULL, `sourceLengthMillis` INTEGER NOT NULL, `fromMillis` INTEGER, `toMillis` INTEGER, `recordedAt` INTEGER, `ready` INTEGER NOT NULL, `widthPx` INTEGER, `heightPx` INTEGER, PRIMARY KEY(`id`), FOREIGN KEY(`tapeId`) REFERENCES `tape`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `tapeId` TEXT NOT NULL, `position` INTEGER NOT NULL, `video` TEXT NOT NULL, `sourceLengthMillis` INTEGER NOT NULL, `fromMillis` INTEGER, `toMillis` INTEGER, `recordedAt` INTEGER, `ready` INTEGER NOT NULL, `widthPx` INTEGER, `heightPx` INTEGER, `cropAt` REAL NOT NULL DEFAULT 0.5, PRIMARY KEY(`id`), FOREIGN KEY(`tapeId`) REFERENCES `tape`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "id",
@@ -149,6 +149,13 @@
             "fieldPath": "heightPx",
             "columnName": "heightPx",
             "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "cropAt",
+            "columnName": "cropAt",
+            "affinity": "REAL",
+            "notNull": true,
+            "defaultValue": "0.5"
           }
         ],
         "primaryKey": {
@@ -185,7 +192,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '32c0772a69dd817688afc18fa51156ad')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '92266479196d029216d066b525a0e83d')"
     ]
   }
 }

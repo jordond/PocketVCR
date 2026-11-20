@@ -32,7 +32,17 @@ data class TapePart(
   val ready: Boolean,
   /** The picture as it is shown, read when the video was added, null when it was not known then. */
   val displaySize: IntSize? = null,
+  /**
+   * Where a cropped picture is cut from the video, along whichever way the crop leaves some of it
+   * over: from 0, its left or top edge, to 1, its right or bottom. It is the video's on
+   * this tape, as a trim is.
+   */
+  val cropAt: Float = CropCentre,
 ) {
+  init {
+    require(cropAt in 0f..1f) { "cropAt is $cropAt, outside 0 to 1" }
+  }
+
   /**
    * On the frame grid even for an untrimmed end, so the counter agrees with the clips the player
    * lays on it. Never less than nothing: a stored in point can lie past the end of a video that was
@@ -44,6 +54,9 @@ data class TapePart(
   val trimmed: Boolean
     get() = from != null || to != null
 }
+
+/** A crop cut from the middle of the video, which is where every crop starts. */
+const val CropCentre = 0.5f
 
 /** A video put on a tape whole, ready, as a tape of one has it. */
 fun wholeVideo(

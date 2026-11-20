@@ -23,6 +23,7 @@
     <string name="gallery_quality_1080">1080p</string>
     <string name="gallery_shape_original">Original</string>
     <string name="gallery_shape_four_three">4:3</string>
+    <string name="gallery_shape_wide">16:9</string>
     <string name="gallery_shape_square">1:1</string>
     <string name="gallery_shape_vertical">9:16</string>
     <string name="gallery_store_price">USD 4.99</string>

@@ -81,6 +81,12 @@ internal class UnkeptTapeRepository : TapeRepository {
     to: Duration?,
   ) = Unit
 
+  override suspend fun setCropAt(
+    tape: TapeId,
+    part: PartId,
+    at: Float,
+  ) = Unit
+
   override suspend fun setDisplaySize(
     part: PartId,
     size: IntSize,

@@ -3,6 +3,7 @@ package com.pocketvcr.core.platform.media
 import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.look.VhsLook
 import com.pocketvcr.core.domain.media.MediaError
+import com.pocketvcr.core.domain.tape.PartId
 import com.pocketvcr.core.domain.tape.PartToPlay
 import com.pocketvcr.core.domain.tape.PlayedFile
 import com.pocketvcr.core.domain.tape.TapeLimits
@@ -43,6 +44,7 @@ class FakeTapePlayer(
   var frame: PictureRatio? = null
     private set
   var look: VhsLook? = null
+  var crops: Map<PartId, Float> = emptyMap()
     private set
   var closed = false
     private set
@@ -111,6 +113,11 @@ class FakeTapePlayer(
 
   override suspend fun setLook(look: VhsLook): MediaError? {
     this.look = look
+    return null
+  }
+
+  override suspend fun setCrops(crops: Map<PartId, Float>): MediaError? {
+    this.crops = crops
     return null
   }
 

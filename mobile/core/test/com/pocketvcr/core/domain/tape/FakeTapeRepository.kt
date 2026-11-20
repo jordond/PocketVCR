@@ -151,6 +151,12 @@ class FakeTapeRepository(
     to: Duration?,
   ) = changePart(tape, part) { it.copy(from = from, to = to) }
 
+  override suspend fun setCropAt(
+    tape: TapeId,
+    part: PartId,
+    at: Float,
+  ) = changePart(tape, part) { it.copy(cropAt = at) }
+
   override suspend fun setDisplaySize(
     part: PartId,
     size: IntSize,

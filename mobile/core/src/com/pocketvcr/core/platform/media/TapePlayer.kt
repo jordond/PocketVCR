@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.look.VhsLook
 import com.pocketvcr.core.domain.media.MediaError
+import com.pocketvcr.core.domain.tape.PartId
 import com.pocketvcr.core.domain.tape.PartToPlay
 import com.pocketvcr.core.domain.tape.VideoRef
 import kotlinx.coroutines.CoroutineScope
@@ -103,6 +104,12 @@ interface TapePlayer : AutoCloseable {
 
   /** Changes the look of the loaded video in place. Returns null when it applied. */
   suspend fun setLook(look: VhsLook): MediaError?
+
+  /**
+   * Moves where the crop of each loaded part in [crops] is cut from its video, from 0 to 1
+   * ([com.pocketvcr.core.domain.tape.TapePart.cropAt]), in place. Returns null when it applied.
+   */
+  suspend fun setCrops(crops: Map<PartId, Float>): MediaError?
 
   fun play()
 

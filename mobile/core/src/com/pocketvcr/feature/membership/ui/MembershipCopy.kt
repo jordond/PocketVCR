@@ -9,8 +9,6 @@ import com.pocketvcr.resources.gate_icons_body
 import com.pocketvcr.resources.gate_icons_title
 import com.pocketvcr.resources.gate_quality_body
 import com.pocketvcr.resources.gate_quality_title
-import com.pocketvcr.resources.gate_shape_body
-import com.pocketvcr.resources.gate_shape_title
 import com.pocketvcr.resources.gate_shelf_body
 import com.pocketvcr.resources.gate_shelf_title
 import com.pocketvcr.resources.gate_watermark_body
@@ -34,7 +32,6 @@ internal val Gate.title: StringResource
       Gate.Shelf -> Res.string.gate_shelf_title
       Gate.Quality -> Res.string.gate_quality_title
       Gate.Watermark -> Res.string.gate_watermark_title
-      Gate.Shape -> Res.string.gate_shape_title
       Gate.Icons -> Res.string.gate_icons_title
     }
 
@@ -45,7 +42,6 @@ internal fun Gate.body(): String =
     Gate.Shelf -> stringResource(Res.string.gate_shelf_body, GuestLimits.ShelfVideos)
     Gate.Quality -> stringResource(Res.string.gate_quality_body, GuestLimits.MaxQuality.heightPx)
     Gate.Watermark -> stringResource(Res.string.gate_watermark_body)
-    Gate.Shape -> stringResource(Res.string.gate_shape_body)
     Gate.Icons -> stringResource(Res.string.gate_icons_body)
   }
 

@@ -78,6 +78,13 @@ interface TapeRepository {
     to: Duration?,
   )
 
+  /** Stores where [part]'s crop is cut from its video, from 0 to 1 ([TapePart.cropAt]). */
+  suspend fun setCropAt(
+    tape: TapeId,
+    part: PartId,
+    at: Float,
+  )
+
   /**
    * Stores the size of the picture of [part]'s own video, read after the part was added. A part
    * that has a size keeps it, and a part that is not on the shelf is left alone. In the same write,

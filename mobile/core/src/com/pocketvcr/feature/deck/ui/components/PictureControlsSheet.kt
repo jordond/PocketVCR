@@ -32,12 +32,10 @@ import com.pocketvcr.resources.picture_format
 import com.pocketvcr.resources.picture_format_hi8
 import com.pocketvcr.resources.picture_format_priced
 import com.pocketvcr.resources.picture_format_unpriced
-import com.pocketvcr.resources.picture_members_only
 import com.pocketvcr.resources.picture_reset
 import com.pocketvcr.resources.picture_shape
 import com.pocketvcr.resources.picture_title
 import com.pocketvcr.resources.picture_tv_glass
-import com.pocketvcr.ui.components.MemberChip
 import com.pocketvcr.ui.components.PackSwatch
 import com.pocketvcr.ui.components.PackThumb
 import com.pocketvcr.ui.kit.AdaptiveSheet
@@ -69,7 +67,6 @@ internal fun PictureControlsSheet(
   visible: Boolean,
   tvGlass: Boolean,
   shape: PictureShape,
-  lockedShapes: Set<PictureShape>,
   format: TapeFormat,
   formats: List<PackChoice<TapeFormat>>,
   anchor: PanelAnchor,
@@ -89,14 +86,14 @@ internal fun PictureControlsSheet(
       Text(Res.string.picture_title, style = Theme.typography.title)
       // The house format alone is no choice, so the row shows once there is another to pick or to buy.
       if (formats.size > 1) FormatPicker(format = format, formats = formats, dispatcher = dispatcher)
-      Control(Res.string.picture_shape, membersOnly = lockedShapes.isNotEmpty()) {
+      // Five shapes do not fit beside a label on a narrow phone, so this row's label sits above it.
+      Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs)) {
+        Text(Res.string.picture_shape, style = Theme.typography.label)
         SegmentedControl(
           value = shape,
           onValueChange = { dispatcher(PlayerAction.SetShape(it)) },
           options = PictureShape.entries,
           modifier = Modifier.fillMaxWidth(),
-          locked = lockedShapes,
-          onLockedClick = { dispatcher(PlayerAction.SetShape(it)) },
           label = { stringResource(it.label) },
         )
       }
@@ -166,25 +163,13 @@ private const val LabelShare = 0.3f
 @Composable
 private fun Control(
   label: StringResource,
-  membersOnly: Boolean = false,
   content: @Composable ColumnScope.() -> Unit,
 ) {
   Row(
     horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    Column(Modifier.weight(LabelShare), verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs)) {
-      Text(label, style = Theme.typography.label)
-      if (membersOnly) {
-        Row(
-          horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xxs),
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          MemberChip()
-          Text(Res.string.picture_members_only, color = Theme.colors.contentMuted, style = Theme.typography.caption)
-        }
-      }
-    }
+    Text(label, modifier = Modifier.weight(LabelShare), style = Theme.typography.label)
     Column(Modifier.weight(1f - LabelShare), content = content)
   }
 }
@@ -218,7 +203,6 @@ private fun PictureControlsSheetPreview(
         visible = true,
         tvGlass = look.tvGlass,
         shape = look.shape,
-        lockedShapes = PictureShape.entries.filterTo(mutableSetOf()) { it.crop != null && it != look.shape },
         format = look.format,
         formats = PreviewFormats,
         anchor = rememberPanelAnchor(),

@@ -23,6 +23,7 @@ import dev.jordond.filmstrip.effects.filters.vhs.Tracking
 import dev.jordond.filmstrip.effects.filters.vhs.Vhs
 import dev.jordond.filmstrip.effects.geometry.Crop
 import dev.jordond.filmstrip.effects.geometry.Scale
+import dev.jordond.filmstrip.geometry.Anchor
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
@@ -111,6 +112,7 @@ class MappersTest {
       mapOf(
         PictureShape.Original to null,
         PictureShape.FourByThree to 4f / 3f,
+        PictureShape.Widescreen to 16f / 9f,
         PictureShape.Square to 1f,
         PictureShape.Vertical to 9f / 16f,
       ),
@@ -276,5 +278,14 @@ class MappersTest {
 
     assertEquals(TapeFormat.Vhs, look.format)
     assertEquals(look, Json.decodeFromString(VhsLook.serializer(), Json.encodeToString(VhsLook.serializer(), look)))
+  }
+
+  @Test
+  fun clipShape_withNoSize_anchorsTheCropWhereTheVideoHasIt() {
+    val centred = VhsLook(shape = PictureShape.Widescreen).clipShape().single() as Crop
+    val slid = VhsLook(shape = PictureShape.Widescreen).clipShape(at = 0.2f).single() as Crop
+
+    assertEquals(Anchor.Center, centred.anchor)
+    assertEquals(Anchor(0.2f, 0.2f), slid.anchor)
   }
 }

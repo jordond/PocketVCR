@@ -22,6 +22,7 @@ import com.pocketvcr.resources.picture_shape_4_3
 import com.pocketvcr.resources.picture_shape_original
 import com.pocketvcr.resources.picture_shape_square
 import com.pocketvcr.resources.picture_shape_vertical
+import com.pocketvcr.resources.picture_shape_widescreen
 import com.pocketvcr.ui.components.TransportButton
 import org.jetbrains.compose.resources.StringResource
 import kotlin.math.abs
@@ -53,6 +54,7 @@ internal val PictureShape.label: StringResource
     when (this) {
       PictureShape.Original -> Res.string.picture_shape_original
       PictureShape.FourByThree -> Res.string.picture_shape_4_3
+      PictureShape.Widescreen -> Res.string.picture_shape_widescreen
       PictureShape.Square -> Res.string.picture_shape_square
       PictureShape.Vertical -> Res.string.picture_shape_vertical
     }

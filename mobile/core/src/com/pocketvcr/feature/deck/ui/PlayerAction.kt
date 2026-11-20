@@ -66,6 +66,13 @@ internal sealed interface PlayerAction {
     val shape: PictureShape,
   ) : PlayerAction
 
+  /** A finger moved the cropped picture by [by] of its length along the way it slides. */
+  data class SlidePicture(
+    val by: Float,
+  ) : PlayerAction
+
+  data object SlideEnded : PlayerAction
+
   data class SetFormat(
     val format: TapeFormat,
   ) : PlayerAction

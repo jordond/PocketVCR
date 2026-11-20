@@ -41,7 +41,6 @@
     <string name="card_perk_shelf">A shelf with no limit</string>
     <string name="card_perk_quality">1080p copies</string>
     <string name="card_perk_watermark">No watermark on copies</string>
-    <string name="card_perk_shapes">Crop shapes: 4:3, square, vertical</string>
     <string name="card_perk_icons">Six app icons</string>
     <string name="card_launch_price">Launch price</string>
     <string name="card_buy">Get the card · %1$s</string>
@@ -56,7 +55,7 @@
     <string name="gate_tag_closed">Closed</string>
     <string name="gate_closed_title">The store is closed</string>
     <string name="gate_closed_body">%1$s The card is sold in the phone app. Nothing is for sale here.</string>
-    <string name="gate_card_line">Unlimited shelf, 1080p copies with no watermark, crop shapes, six icons.</string>
+    <string name="gate_card_line">Unlimited shelf, 1080p copies with no watermark, six icons.</string>
     <string name="gate_not_now">Not now</string>
     <string name="gate_ok">OK</string>
     <string name="gate_shelf_title">The shelf is full</string>
@@ -65,8 +64,6 @@
     <string name="gate_quality_body">Guests copy at %1$dp. Members copy at 1080p, with no watermark.</string>
     <string name="gate_watermark_title">No watermark for members</string>
     <string name="gate_watermark_body">Every guest copy has a small PocketVCR watermark in a corner. A member's copies have none.</string>
-    <string name="gate_shape_title">Shapes are for members</string>
-    <string name="gate_shape_body">Guests keep the original shape. Members crop to 4:3, square or vertical, on screen and in copies.</string>
     <string name="gate_icons_title">Five more icons</string>
     <string name="gate_icons_body">Guests keep the Rental icon. Members pick from all six.</string>
 

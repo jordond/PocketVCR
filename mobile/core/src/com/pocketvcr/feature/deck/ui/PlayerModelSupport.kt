@@ -1,16 +1,16 @@
 package com.pocketvcr.feature.deck.ui
 
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.unit.IntSize
 import com.pocketvcr.core.domain.deck.Deck
 import com.pocketvcr.core.domain.deck.DeckFeedback
 import com.pocketvcr.core.domain.deck.Transport
-import com.pocketvcr.core.domain.look.PictureShape
 import com.pocketvcr.core.domain.look.TapeFormat
 import com.pocketvcr.core.domain.look.VhsLook
-import com.pocketvcr.core.domain.membership.allows
 import com.pocketvcr.core.domain.store.PackChoice
 import com.pocketvcr.core.domain.store.packChoices
 import com.pocketvcr.core.domain.tape.PartId
+import com.pocketvcr.core.domain.tape.Tape
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.domain.tape.TapeRepository
 import com.pocketvcr.ui.components.TransportButton
@@ -112,12 +112,9 @@ internal fun Deck.standByThenQuiet(feedback: DeckFeedback) {
 internal val PlayerModel.State.formats: List<PackChoice<TapeFormat>>
   get() = packChoices(TapeFormat.entries, TapeFormat::pack, look.format, standing, selling, prices)
 
-/**
- * The shapes that are the card's. The shape the tape already has is never one of them, so a
- * tape that was cropped before a refund keeps its shape.
- */
-internal val PlayerModel.State.lockedShapes: Set<PictureShape>
-  get() = PictureShape.entries.filterTo(mutableSetOf()) { !standing.allows(it) && it != look.shape }
+/** The size of each video on the tape whose picture's size is known. */
+internal fun Tape.sizes(): Map<PartId, IntSize> =
+  parts.mapNotNull { part -> part.displaySize?.let { part.id to it } }.toMap()
 
 /** The width of the picture as it is shown over its height: a cropped picture is the shape it was cropped to. */
 internal val PlayerModel.State.shownAspect: Float

@@ -279,4 +279,36 @@ class TapeLayoutTest {
       assertEquals(1, sourceProbed)
       assertEquals(0, checkNotNull(layout.compose(VhsLook())).effects.count { it is Scale })
     }
+
+  @Test
+  fun slide_aLoadedPart_cutsItFromItsNewPlaceUnderTheSameLook() =
+    runTest {
+      val first = part("a").copy(displaySize = IntSize(1920, 1080))
+      val other = part("b").copy(displaySize = IntSize(1280, 720))
+      load(listOf(first, other))
+      compose(PictureShape.Vertical)
+
+      val slid = checkNotNull(layout.slide(mapOf(first.id to 0f)))
+
+      val rects =
+        slid.clips.map { clip ->
+          clip.effects
+            .filterIsInstance<CropRect>()
+            .single()
+            .rect.left
+        }
+      assertEquals(0f, rects.first())
+      // The other video keeps the middle of its picture: a 9:16 cut of 1280x720 is 396x704 and begins at 442.
+      assertEquals(442f / 1280, rects.last())
+    }
+
+  @Test
+  fun slide_toWhereThePartAlreadyIs_laysNothing() =
+    runTest {
+      val first = part("a").copy(displaySize = IntSize(1920, 1080))
+      load(listOf(first))
+      compose(PictureShape.Vertical)
+
+      assertNull(layout.slide(mapOf(first.id to first.cropAt)))
+    }
 }

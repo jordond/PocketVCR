@@ -13,6 +13,7 @@ import com.pocketvcr.core.domain.deck.Transport
 import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.look.VhsLook
 import com.pocketvcr.core.domain.media.MediaError
+import com.pocketvcr.core.domain.tape.PartId
 import com.pocketvcr.core.domain.tape.PartToPlay
 import com.pocketvcr.core.platform.media.TapeEdge
 import com.pocketvcr.core.platform.media.TapePlayer
@@ -28,6 +29,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -77,6 +79,9 @@ internal class DefaultDeck(
   /** Only the newest look matters, so a slider that is dragged does not queue one change per step. */
   private val looks = MutableStateFlow<VhsLook?>(null)
 
+  /** Where each video's crop was last slid to. Only the newest of each matters, as with a look. */
+  private val crops = MutableStateFlow<Map<PartId, Float>>(emptyMap())
+
   override val state: StateFlow<DeckState> = mutableState.asStateFlow()
   override val events: Flow<DeckEvent> = mutableEvents.asSharedFlow()
 
@@ -91,6 +96,7 @@ internal class DefaultDeck(
       }
     }
     scope.launch { looks.filterNotNull().collect { player.setLook(it) } }
+    scope.launch { crops.filter { it.isNotEmpty() }.collect { player.setCrops(it) } }
     scope.launch { run() }
   }
 
@@ -144,6 +150,11 @@ internal class DefaultDeck(
   override fun setLook(look: VhsLook) {
     looks.value = look
   }
+
+  override fun setCropAt(
+    part: PartId,
+    at: Float,
+  ) = crops.update { it + (part to at) }
 
   override suspend fun eject() {
     val done = CompletableDeferred<Unit>()

@@ -3,6 +3,7 @@ package com.pocketvcr.core.domain.deck
 import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.look.VhsLook
 import com.pocketvcr.core.domain.media.MediaError
+import com.pocketvcr.core.domain.tape.PartId
 import com.pocketvcr.core.domain.tape.PartToPlay
 import com.pocketvcr.core.domain.tape.PlayedFile
 import com.pocketvcr.core.domain.tape.TapePart
@@ -57,6 +58,7 @@ class FakeDeck : Deck {
   val calls = mutableListOf<Call>()
   var look: VhsLook? = null
     private set
+  val crops = mutableMapOf<PartId, Float>()
 
   override val state: StateFlow<DeckState> = mutableState
   override val events: Flow<DeckEvent> = mutableEvents
@@ -117,6 +119,13 @@ class FakeDeck : Deck {
 
   override fun setLook(look: VhsLook) {
     this.look = look
+  }
+
+  override fun setCropAt(
+    part: PartId,
+    at: Float,
+  ) {
+    crops += part to at
   }
 
   override suspend fun eject() {

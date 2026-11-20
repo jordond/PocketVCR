@@ -25,6 +25,7 @@ import com.pocketvcr.core.domain.look.PictureShape
 import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.platform.files.Destination
+import com.pocketvcr.feature.deck.ui.label
 import com.pocketvcr.feature.export.ui.Choices
 import com.pocketvcr.feature.export.ui.Contents
 import com.pocketvcr.feature.export.ui.ExportAction
@@ -195,12 +196,10 @@ private fun OptionsContent(
     }
     OptionRow(Res.string.export_picture) {
       Text(
-        if (step.shape ==
-          PictureShape.Original
-        ) {
-          Res.string.export_picture_original
+        if (step.shape == PictureShape.Original) {
+          stringResource(Res.string.export_picture_original)
         } else {
-          Res.string.export_picture_cropped
+          stringResource(Res.string.export_picture_cropped, stringResource(step.shape.label))
         },
       )
     }

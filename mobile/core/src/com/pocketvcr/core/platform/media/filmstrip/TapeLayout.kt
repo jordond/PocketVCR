@@ -5,6 +5,7 @@ import com.pocketvcr.core.domain.export.OnScreenText
 import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.look.VhsLook
 import com.pocketvcr.core.domain.media.MediaError
+import com.pocketvcr.core.domain.tape.PartId
 import com.pocketvcr.core.domain.tape.PartToPlay
 import com.pocketvcr.core.domain.tape.PlayedFile
 import com.pocketvcr.core.platform.media.ProbeOutcome
@@ -40,6 +41,7 @@ internal class TapeLayout(
 ) {
   private var parts: List<PlayingPart> = emptyList()
   private var frame: PictureRatio? = null
+  private var look: VhsLook? = null
 
   /**
    * Resolves [tapeParts] in order and stops at the first that cannot be reached, leaving nothing
@@ -63,8 +65,38 @@ internal class TapeLayout(
   }
 
   /** Null when nothing is loaded. The join rolls unless the person has asked for less motion. */
-  fun compose(look: VhsLook): Composition? =
-    if (parts.isEmpty()) null else compositions.create(parts, frame, look, rollJoin = !reducedMotion.enabled.value)
+  fun compose(look: VhsLook): Composition? {
+    this.look = look
+    return if (parts.isEmpty()) {
+      null
+    } else {
+      compositions.create(
+        parts,
+        frame,
+        look,
+        rollJoin = !reducedMotion.enabled.value,
+      )
+    }
+  }
+
+  /**
+   * Moves the crop of each held part named in [crops] and lays the tape again under the look it
+   * last had. Null when nothing is loaded, no look was given yet, or no held part moved.
+   */
+  fun slide(crops: Map<PartId, Float>): Composition? {
+    val slid =
+      parts.map { playing ->
+        val at = crops[playing.part.id]?.coerceIn(0f, 1f)
+        if (at == null || at == playing.part.cropAt) {
+          playing
+        } else {
+          PlayingPart(playing.part.copy(cropAt = at), playing.source, playing.size)
+        }
+      }
+    if (slid == parts) return null
+    parts = slid
+    return look?.let(::compose)
+  }
 
   /**
    * What an export or a preview of the loaded parts lays: [compose] with [text] and a [watermark],
@@ -87,6 +119,7 @@ internal class TapeLayout(
   fun clear() {
     parts = emptyList()
     frame = null
+    look = null
   }
 
   private suspend fun sizesOf(

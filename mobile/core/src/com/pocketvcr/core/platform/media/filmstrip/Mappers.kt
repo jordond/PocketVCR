@@ -7,6 +7,7 @@ import com.pocketvcr.core.domain.look.TapeFormat
 import com.pocketvcr.core.domain.look.TapeSpeed
 import com.pocketvcr.core.domain.look.VhsLook
 import com.pocketvcr.core.domain.media.MediaError
+import com.pocketvcr.core.domain.tape.CropCentre
 import com.pocketvcr.core.domain.tape.VideoRef
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.audio.AudioEffectSpec
@@ -32,6 +33,7 @@ import dev.jordond.filmstrip.effects.geometry.CropRect
 import dev.jordond.filmstrip.effects.geometry.Scale
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
 import dev.jordond.filmstrip.effects.spatial.Vignette
+import dev.jordond.filmstrip.geometry.Anchor
 import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.media.MediaSink
@@ -103,9 +105,15 @@ internal fun VideoRef.toMediaSink(): MediaSink? =
  * `TapeLayoutTest`'s two `CropRect` assertions are re-expressed on the frame size. `PlayedSize` and
  * `PlayingPart.size` stay: they size the frame.
  */
-internal fun VhsLook.clipShape(size: IntSize? = null): List<EffectSpec> {
+internal fun VhsLook.clipShape(
+  size: IntSize? = null,
+  at: Float = CropCentre,
+): List<EffectSpec> {
   val ratio = shape.crop ?: return emptyList()
-  val cut = size?.let { cutRegion(it, ratio) } ?: return listOf(Crop(AspectRatio(ratio.width, ratio.height)))
+  // Only one way has anything left over, and filmstrip reads the anchor along that way alone.
+  val cut =
+    size?.let { cutRegion(it, ratio, at) }
+      ?: return listOf(Crop(AspectRatio(ratio.width, ratio.height), anchor = Anchor(at, at)))
   return listOf(CropRect(cut.toRect(size)))
 }
 

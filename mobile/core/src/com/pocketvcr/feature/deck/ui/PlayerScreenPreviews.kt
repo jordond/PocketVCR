@@ -193,7 +193,6 @@ private fun PreviewScreen(
       osd = screen.osd,
       panel = screen.panel,
       look = VhsLook(),
-      lockedShapes = emptySet(),
       formats = listOf(PackChoice(TapeFormat.Vhs, usable = true)),
       remote = false,
       remoteIndex = RemoteIndex(number = 1, live = true),

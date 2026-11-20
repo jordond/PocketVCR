@@ -30,6 +30,7 @@ import com.pocketvcr.resources.gallery_shape_four_three
 import com.pocketvcr.resources.gallery_shape_original
 import com.pocketvcr.resources.gallery_shape_square
 import com.pocketvcr.resources.gallery_shape_vertical
+import com.pocketvcr.resources.gallery_shape_wide
 import com.pocketvcr.resources.gallery_store_card
 import com.pocketvcr.resources.gallery_store_card_line
 import com.pocketvcr.resources.gallery_store_card_since
@@ -78,6 +79,7 @@ private enum class Shape(
 ) {
   Original(Res.string.gallery_shape_original),
   FourThree(Res.string.gallery_shape_four_three),
+  Wide(Res.string.gallery_shape_wide),
   Square(Res.string.gallery_shape_square),
   Vertical(Res.string.gallery_shape_vertical),
 }
@@ -162,7 +164,6 @@ private fun LockedSamples() {
       value = shape,
       onValueChange = { shape = it },
       options = Shape.entries,
-      locked = setOf(Shape.FourThree, Shape.Square, Shape.Vertical),
       label = { stringResource(it.label) },
     )
     Button(

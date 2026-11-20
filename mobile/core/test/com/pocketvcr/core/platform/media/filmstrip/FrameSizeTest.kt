@@ -134,4 +134,34 @@ class FrameSizeTest {
     assertEquals(cut.size.width, (picture.width * (rect.right - rect.left)).toInt())
     assertEquals(cut.size.height, (picture.height * (rect.bottom - rect.top)).toInt())
   }
+
+  @Test
+  fun cutRegion_atEitherEnd_reachesTheEdgesOfThePicture() {
+    val picture = IntSize(1920, 1080)
+    val ratio = PictureRatio(9, 16)
+
+    val first = checkNotNull(cutRegion(picture, ratio, at = 0f))
+    val middle = checkNotNull(cutRegion(picture, ratio))
+    val last = checkNotNull(cutRegion(picture, ratio, at = 1f))
+
+    assertEquals(0, first.left)
+    assertEquals(662, middle.left)
+    assertEquals(picture.width, last.left + last.size.width)
+    assertEquals(listOf(12, 12, 12), listOf(first.top, middle.top, last.top))
+    assertEquals(middle.size, first.size)
+    assertEquals(middle.size, last.size)
+  }
+
+  @Test
+  fun cutRegion_ofAnUprightVideoCutWide_movesDownIt() {
+    val picture = IntSize(1080, 1920)
+    val ratio = PictureRatio(16, 9)
+
+    val top = checkNotNull(cutRegion(picture, ratio, at = 0f))
+    val bottom = checkNotNull(cutRegion(picture, ratio, at = 1f))
+
+    assertEquals(0, top.top)
+    assertEquals(picture.height, bottom.top + bottom.size.height)
+    assertEquals(top.left, bottom.left)
+  }
 }
