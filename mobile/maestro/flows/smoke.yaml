@@ -92,7 +92,10 @@ tags:
     file: ../subflows/assert-segment.yaml
     env:
       SEGMENT: LP
-- tapOn: Put the remote away
+# The header's close button is first and can be scrolled off the top; the mark on the remote is second.
+- tapOn:
+    text: Put the remote away
+    index: 1
 - scrollUntilVisible:
     element: Picture controls
 - waitForAnimationToEnd

@@ -5,7 +5,9 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,6 +49,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.Dp
 import com.pocketvcr.core.domain.look.TapeSpeed
 import com.pocketvcr.resources.Res
+import com.pocketvcr.resources.action_remote_close
 import com.pocketvcr.resources.action_zoom
 import com.pocketvcr.resources.action_zoom_dead
 import com.pocketvcr.resources.hardware_brand
@@ -78,6 +81,7 @@ import com.pocketvcr.resources.remote_wear_more
 import com.pocketvcr.resources.remote_wear_value
 import com.pocketvcr.resources.remote_zoom
 import com.pocketvcr.ui.icons.Icons
+import com.pocketvcr.ui.kit.Icon
 import com.pocketvcr.ui.kit.Text
 import com.pocketvcr.ui.theme.Theme
 import kotlinx.coroutines.delay
@@ -178,6 +182,8 @@ data class RemoteControls(
   /** Whether ZOOM has anything to fill the tube with. With nothing, its key is dead. */
   val zoomLive: Boolean = true,
   val onZoom: () -> Unit = {},
+  /** Puts the remote away, for a remote that is out over the deck. Null leaves the remote without the mark. */
+  val onPutAway: (() -> Unit)? = null,
 )
 
 private enum class RemoteControl {
@@ -193,7 +199,8 @@ private enum class RemoteControl {
 /**
  * The deck's remote: a minus and a plus key for tracking and for wear, which repeat while
  * held, three latching keys for the tape speed, a latching DISPLAY key and a latching ZOOM key, and at its foot the index keys and reset. Its display names the control touched
- * last and its value, and its light flashes on every press, also on one that changes nothing.
+ * last and its value, and its light flashes on every press, also on one that changes nothing. A
+ * remote that can be put away has a mark for that at the end of its top row.
  */
 @Composable
 fun Remote(
@@ -243,7 +250,7 @@ fun Remote(
     verticalArrangement = Arrangement.spacedBy(if (base != null) Theme.spacing.xxs else Theme.spacing.xs),
   ) {
     CompositionLocalProvider(LocalKeySkin provides skin.keys) {
-      Emitter(flash = { flash.value })
+      Emitter(flash = { flash.value }, onPutAway = controls.onPutAway)
       Lcd(touched, controls)
       StepRow(
         label = Res.string.picture_tracking,
@@ -316,9 +323,15 @@ fun Remote(
   }
 }
 
-/** The deck's name, the window the signal leaves by, and the light beside it that flashes on a press. */
+/**
+ * The deck's name, the window the signal leaves by, and the light beside it that flashes on a press.
+ * With [onPutAway] the mark that puts the remote away is at the end.
+ */
 @Composable
-private fun Emitter(flash: () -> Float) {
+private fun Emitter(
+  flash: () -> Float,
+  onPutAway: (() -> Unit)?,
+) {
   val skin = LocalHardwareSet.current.remote
   Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
     Text(
@@ -345,6 +358,42 @@ private fun Emitter(flash: () -> Float) {
         },
       )
     }
+    if (onPutAway != null) PutAwayMark(onPutAway, Modifier.align(Alignment.CenterEnd))
+  }
+}
+
+/**
+ * The mark that puts the remote away. It is printed on the body and is not a key, so the
+ * top row stays as shallow as it was. A finger has the minimum touch target around it.
+ */
+@Composable
+private fun PutAwayMark(
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val skin = LocalHardwareSet.current.remote
+  val interactionSource = remember { MutableInteractionSource() }
+  val focused by interactionSource.collectIsFocusedAsState()
+  Box(
+    modifier =
+      modifier
+        .size(Theme.sizes.iconMedium)
+        .then(
+          if (focused) Modifier.border(Theme.borders.regular, Theme.colors.focusRing, Theme.shapes.pill) else Modifier,
+        ).clickable(
+          interactionSource = interactionSource,
+          indication = null,
+          role = Role.Button,
+          onClick = onClick,
+        ),
+    contentAlignment = Alignment.Center,
+  ) {
+    Icon(
+      icon = Icons.Close,
+      contentDescription = stringResource(Res.string.action_remote_close),
+      tint = skin.print,
+      size = Theme.sizes.iconSmall,
+    )
   }
 }
 

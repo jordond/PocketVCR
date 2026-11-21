@@ -253,6 +253,7 @@ internal fun rememberRemoteControls(
       zoom = zoom == ZoomKey.On,
       zoomLive = zoom != ZoomKey.Dead,
       onZoom = { dispatcher(PlayerAction.Zoom) },
+      onPutAway = { dispatcher(PlayerAction.Remote(false)) },
     )
   }
 
