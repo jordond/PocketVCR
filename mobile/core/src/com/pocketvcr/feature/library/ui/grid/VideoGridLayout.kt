@@ -156,53 +156,69 @@ internal fun VideoGridScreen(
         }
       var barHeight by remember { mutableStateOf(0.dp) }
       val density = LocalDensity.current
-      Column(Modifier.fillMaxSize()) {
-        Header(
-          tagline = content == VideoGridContent.Videos,
-          inline = wide,
-          showSelect = content == VideoGridContent.Videos,
-          selection = selection,
-          dispatcher = dispatcher,
-        )
-        if (sharedRow) SharedRow(dispatcher)
-        // The grid runs under the bottom bar and pads its own foot; anything else keeps clear of it.
-        Box(
-          Modifier
-            .weight(1f)
-            .fillMaxWidth()
-            .then(if (content == VideoGridContent.Videos) Modifier else Modifier.safePadding(WindowInsetsSides.Bottom)),
-          contentAlignment = Alignment.Center,
-        ) {
-          when (content) {
-            VideoGridContent.Blank -> {}
-            VideoGridContent.Spinner -> {
-              Spinner(contentDescription = stringResource(Res.string.grid_loading))
-            }
-            VideoGridContent.Videos -> {
-              VideoGrid(
-                sections = sections,
-                onShelf = onShelf,
-                opening = opening,
-                nextSleeve = nextSleeve,
-                selection = selection,
-                bottom = if (selection.bar != null && barLayout != BarLayout.Float) barHeight else bottomBarInset(),
-                thumbnail = thumbnail,
-                inCloud = inCloud,
-                zone = zone,
-                dispatcher = dispatcher,
-              )
-              if (adding && opening == null) {
-                Spinner(contentDescription = stringResource(Res.string.grid_opening))
+      if (content == VideoGridContent.Videos) {
+        // The header is the grid's first item, so it scrolls away with the videos.
+        // The grid runs under the bottom bar and pads its own foot.
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+          VideoGrid(
+            sections = sections,
+            sharedRow = sharedRow,
+            inlineHeader = wide,
+            onShelf = onShelf,
+            opening = opening,
+            nextSleeve = nextSleeve,
+            selection = selection,
+            bottom = if (selection.bar != null && barLayout != BarLayout.Float) barHeight else bottomBarInset(),
+            thumbnail = thumbnail,
+            inCloud = inCloud,
+            zone = zone,
+            dispatcher = dispatcher,
+          )
+          if (adding && opening == null) {
+            Spinner(contentDescription = stringResource(Res.string.grid_opening))
+          }
+        }
+      } else {
+        // Nothing here scrolls, so the header stays above it and the rest keeps clear of the bottom bar.
+        Column(Modifier.fillMaxSize()) {
+          Header(
+            tagline = false,
+            inline = wide,
+            showSelect = false,
+            selection = selection,
+            dispatcher = dispatcher,
+            modifier = Modifier.padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.md),
+          )
+          if (sharedRow) {
+            SharedRow(
+              dispatcher = dispatcher,
+              modifier =
+                Modifier.padding(
+                  start = Theme.spacing.screenSide,
+                  top = Theme.spacing.xs,
+                  end = Theme.spacing.screenSide,
+                  bottom = Theme.spacing.xs,
+                ),
+            )
+          }
+          Box(
+            Modifier.weight(1f).fillMaxWidth().safePadding(WindowInsetsSides.Bottom),
+            contentAlignment = Alignment.Center,
+          ) {
+            when (content) {
+              VideoGridContent.Videos, VideoGridContent.Blank -> {}
+              VideoGridContent.Spinner -> {
+                Spinner(contentDescription = stringResource(Res.string.grid_loading))
               }
-            }
-            VideoGridContent.Empty -> {
-              EmptyGrid(dispatcher)
-            }
-            VideoGridContent.Refused -> {
-              RefusedGrid(dispatcher)
-            }
-            VideoGridContent.Failed -> {
-              FailedGrid(dispatcher)
+              VideoGridContent.Empty -> {
+                EmptyGrid(dispatcher)
+              }
+              VideoGridContent.Refused -> {
+                RefusedGrid(dispatcher)
+              }
+              VideoGridContent.Failed -> {
+                FailedGrid(dispatcher)
+              }
             }
           }
         }
@@ -236,6 +252,7 @@ private fun Header(
   showSelect: Boolean,
   selection: GridSelection,
   dispatcher: Dispatcher<VideoGridAction>,
+  modifier: Modifier = Modifier,
 ) {
   val title =
     when {
@@ -244,7 +261,7 @@ private fun Header(
       else -> Res.string.grid_title
     }
   Column(
-    modifier = Modifier.fillMaxWidth().padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.md),
+    modifier = modifier.fillMaxWidth(),
     verticalArrangement = Arrangement.spacedBy(Theme.spacing.md),
   ) {
     Row(
@@ -316,18 +333,13 @@ private fun tagline(selection: GridSelection): String =
   }
 
 @Composable
-private fun SharedRow(dispatcher: Dispatcher<VideoGridAction>) {
+private fun SharedRow(
+  dispatcher: Dispatcher<VideoGridAction>,
+  modifier: Modifier = Modifier,
+) {
   // The end and bottom padding leave room for the card's shadow.
   Surface(
-    modifier =
-      Modifier
-        .fillMaxWidth()
-        .padding(
-          start = Theme.spacing.screenSide,
-          top = Theme.spacing.xs,
-          end = Theme.spacing.screenSide + Theme.elevation.md,
-          bottom = Theme.spacing.xs + Theme.elevation.md,
-        ),
+    modifier = modifier.fillMaxWidth().padding(end = Theme.elevation.md, bottom = Theme.elevation.md),
     elevation = Theme.elevation.md,
   ) {
     Row(
@@ -398,6 +410,8 @@ private fun FailedGrid(dispatcher: Dispatcher<VideoGridAction>) {
 @Composable
 private fun VideoGrid(
   sections: List<GridSection>,
+  sharedRow: Boolean,
+  inlineHeader: Boolean,
   onShelf: Map<DeviceVideoId, TapeId>,
   opening: DeviceVideoId?,
   nextSleeve: Sleeve,
@@ -420,8 +434,10 @@ private fun VideoGrid(
     }.collect { near -> if (near) dispatcher(VideoGridAction.NearEnd) }
   }
 
-  val stuck by remember(sections) {
-    derivedStateOf { sections.sectionAt(state.firstVisibleItemIndex)?.takeIf { it.month != null } }
+  // The header and the shared row are the grid's first items, ahead of the sections.
+  val lead = if (sharedRow) 2 else 1
+  val stuck by remember(sections, lead) {
+    derivedStateOf { sections.sectionAt(state.firstVisibleItemIndex - lead)?.takeIf { it.month != null } }
   }
 
   BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -435,6 +451,21 @@ private fun VideoGrid(
       verticalArrangement = Arrangement.spacedBy(gap),
       horizontalArrangement = Arrangement.spacedBy(gap),
     ) {
+      item(key = HeaderKey, span = { GridItemSpan(maxLineSpan) }, contentType = HeaderType) {
+        Header(
+          tagline = true,
+          inline = inlineHeader,
+          showSelect = true,
+          selection = selection,
+          dispatcher = dispatcher,
+          modifier = Modifier.padding(top = Theme.spacing.md),
+        )
+      }
+      if (sharedRow) {
+        item(key = SharedRowKey, span = { GridItemSpan(maxLineSpan) }, contentType = SharedRowType) {
+          SharedRow(dispatcher)
+        }
+      }
       sections.forEachIndexed { index, section ->
         val month = section.month
         if (month != null) {
@@ -498,7 +529,9 @@ private fun videoColumns(
 /** The band of the section at [index], in rotation so that no two neighbours match. */
 private fun bandColor(index: Int): SleeveColor = SleeveColor.entries[index.coerceAtLeast(0) % SleeveColor.entries.size]
 
+/** The section of the item at [index], counted from the first section's first item. */
 private fun List<GridSection>.sectionAt(index: Int): GridSection? {
+  if (index < 0) return null
   var first = 0
   return firstOrNull { section ->
     val size = section.videos.size + if (section.month != null) 1 else 0
@@ -508,5 +541,9 @@ private fun List<GridSection>.sectionAt(index: Int): GridSection? {
 
 private const val FewestColumns = 3
 private const val NearEndItems = 30
+private const val HeaderKey = "grid-header"
+private const val SharedRowKey = "grid-shared-row"
+private const val HeaderType = "header"
+private const val SharedRowType = "shared-row"
 private const val HeadingType = "heading"
 private const val CellType = "cell"
