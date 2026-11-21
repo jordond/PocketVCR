@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
@@ -67,6 +69,8 @@ fun OsdOverlay(
   val style = Theme.typography.osd
   val description = listOfNotNull(topLeft, belowTopLeft, topRight, stamp, bottomLeft, centre).joinToString()
   val blink = if (battery) rememberLoopPhase(Motion.BlinkLoop, label = "OsdBattery") else null
+  // The display is drawn again when the battery goes on or off, and not for each frame between.
+  val batteryLit = remember(blink) { blink?.let { derivedStateOf { it.value < BatteryBlinkOn } } }
 
   Spacer(
     modifier
@@ -100,10 +104,10 @@ fun OsdOverlay(
           end?.let {
             drawOsdLine(it, Offset(size.width - inset - it.size.width, inset), shadow)
           }
-          if (blink != null && size.height > 0f) {
+          if (batteryLit != null && size.height > 0f) {
             val line = end?.size?.height?.toFloat() ?: textSize
             val right = size.width - inset - (end?.let { it.size.width + textSize * BatteryGap } ?: 0f)
-            val dim = if (blink.value < BatteryBlinkOn) 1f else BatteryDim
+            val dim = if (batteryLit.value) 1f else BatteryDim
             drawBattery(textSize, Offset(right, inset + line / 2), shadow, dim)
           }
           bottom?.let {

@@ -190,6 +190,7 @@ data class DeckKeys(
  * well takes part of its width with the display beside it, and the keys are in a row of their own
  * under both. It is much the shorter for it, and the height goes to the picture.
  *
+ * [readout] is read by the counter alone, so a deck that counts writes only its counter again.
  * [status] is the line a deck with keys writes above its [readout]: the mode and the tape speed.
  * [list] makes the display a button that opens the list of what is on the tape, with a tab that says which video plays.
  * [onCassetteBounds] is told where a cassette lies in the well, inside the deck's own bounds, for
@@ -197,7 +198,7 @@ data class DeckKeys(
  */
 @Composable
 fun Deck(
-  readout: String,
+  readout: () -> String,
   modifier: Modifier = Modifier,
   tape: DeckTape? = null,
   lid: () -> Float = { 0f },
@@ -318,11 +319,12 @@ fun Deck(
         LocalKeySkin provides skin.keys,
       ) {
         Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+          // As tall as the well, and taller only where large text makes the display so.
           Row(
-            modifier = Modifier.height(wellWidth / WellAspect),
+            modifier = Modifier.height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(gap),
           ) {
-            well(Modifier.width(wellWidth).fillMaxHeight())
+            well(Modifier.width(wellWidth).aspectRatio(WellAspect))
             Display(
               readout = readout,
               status = status.orEmpty(),
@@ -362,9 +364,37 @@ fun Deck(
   }
 }
 
+/** A [Deck] whose [readout] does not count, given as it is. */
+@Composable
+fun Deck(
+  readout: String,
+  modifier: Modifier = Modifier,
+  tape: DeckTape? = null,
+  lid: () -> Float = { 0f },
+  elevation: Dp = Theme.elevation.none,
+  status: String? = null,
+  keys: DeckKeys? = null,
+  list: DeckList? = null,
+  onCassetteBounds: ((Rect) -> Unit)? = null,
+) {
+  val current by rememberUpdatedState(readout)
+  val counted: () -> String = remember { { current } }
+  Deck(
+    readout = counted,
+    modifier = modifier,
+    tape = tape,
+    lid = lid,
+    elevation = elevation,
+    status = status,
+    keys = keys,
+    list = list,
+    onCassetteBounds = onCassetteBounds,
+  )
+}
+
 @Composable
 private fun KeyRow(
-  readout: String,
+  readout: () -> String,
   status: String,
   keys: DeckKeys,
   skin: DeckSkin,
@@ -521,14 +551,15 @@ private fun DrawScope.drawFeet(
   width: Float,
   color: Color,
 ) {
-  listOf(FootInset * size.width, (1f - FootInset) * size.width - width).forEach { left ->
+  fun foot(left: Float) =
     drawRoundRect(
       color = color,
       topLeft = Offset(left, size.height - height),
       size = Size(width, height * 2),
       cornerRadius = CornerRadius(height / 2),
     )
-  }
+  foot(FootInset * size.width)
+  foot((1f - FootInset) * size.width - width)
 }
 
 @Composable
@@ -881,7 +912,7 @@ private fun rememberReadoutMinimumWidth(
 
 @Composable
 private fun Display(
-  readout: String,
+  readout: () -> String,
   skin: DeckSkin,
   frame: () -> Int,
 ) {
@@ -901,7 +932,7 @@ private fun Display(
  */
 @Composable
 private fun Display(
-  readout: String,
+  readout: () -> String,
   status: String,
   skin: DeckSkin,
   frame: () -> Int,
@@ -935,12 +966,7 @@ private fun Display(
     )
     // A counter on drums keeps its drums, at the size they are made.
     if (largeCounter && skin.counter == CounterStyle.Digits) {
-      Text(
-        text = readout,
-        color = skin.displayGlow,
-        style = Theme.typography.readoutLarge,
-        maxLines = 1,
-      )
+      LargeCounter(readout, skin)
     } else {
       Readout(
         readout = readout,
@@ -953,9 +979,23 @@ private fun Display(
   }
 }
 
+/** The counter of the wide deck's display, in its large figures. */
+@Composable
+private fun LargeCounter(
+  readout: () -> String,
+  skin: DeckSkin,
+) {
+  Text(
+    text = readout(),
+    color = skin.displayGlow,
+    style = Theme.typography.readoutLarge,
+    maxLines = 1,
+  )
+}
+
 @Composable
 private fun Readout(
-  readout: String,
+  readout: () -> String,
   skin: DeckSkin,
   frame: () -> Int,
   style: TextStyle = Theme.typography.readout,
@@ -967,7 +1007,7 @@ private fun Readout(
     }
     CounterStyle.Digits -> {
       Text(
-        text = readout,
+        text = readout(),
         modifier = width,
         color = skin.displayGlow,
         style = style,
@@ -976,7 +1016,7 @@ private fun Readout(
       )
     }
     CounterStyle.Drums -> {
-      Drums(readout, skin, style, width)
+      Drums(readout(), skin, style, width)
     }
   }
 }
@@ -987,14 +1027,14 @@ private fun Readout(
  */
 @Composable
 private fun Timecode(
-  readout: String,
+  readout: () -> String,
   skin: DeckSkin,
   frame: () -> Int,
 ) {
   val style = Theme.typography.timecode
   val figure by remember(frame) { derivedStateOf(frame) }
   Text(
-    text = readout.toTimecode(figure),
+    text = readout().toTimecode(figure),
     modifier = Modifier.widthIn(min = rememberReadoutMinimumWidth(WidestTimecode, style)),
     color = skin.displayGlow,
     style = style,

@@ -1,6 +1,6 @@
 # Build
 
-The project uses the JetBrains Kotlin Toolchain 0.13.0, which is Amper under a new name. It is
+The project uses the JetBrains Kotlin Toolchain 0.14.1, which is Amper under a new name. It is
 alpha software: every minor release so far has had breaking changes, and its defaults move with
 each release. There are no Gradle files and there is no way to apply a Gradle plugin. Two other kinds of plugin do run: a Maven plugin, on a JVM-only module (`jvm/app` or `jvm/lib`; the toolchain calls this a prototype), and a plugin of the toolchain's own, a `jvm/amper-plugin` module with a `plugin.yaml` whose tasks become commands (`./kotlin do <name>`) and checks (`./kotlin check <name>`). The licence list is made by one of the second kind (D125, `tools/licences/README.md`). The full
 reference, with sources, is [research/kotlin-toolchain.md](research/kotlin-toolchain.md).
@@ -66,7 +66,7 @@ every module gets the same values.
 settings:
   kotlin:
     version: 2.4.21          # default is 2.4.20; filmstrip is built with 2.4.21
-    serialization: json
+    serialization: enabled
   compose:
     enabled: true
     version: 1.12.2          # default is 1.12.1; filmstrip is built with 1.12.2
@@ -93,10 +93,14 @@ The iOS deployment target must be 16.0 or later. Set it in the Xcode project.
 ```yaml
 settings:
   kotlin:
-    serialization: json
+    serialization: enabled
+
+dependencies:
+  - $kotlin.serialization.json
 ```
 
-This enables the compiler plugin and adds the runtime and JSON format. It is per module.
+The setting enables the compiler plugin and adds the runtime, and the dependency adds the JSON
+format. It is per module. Toolchain 0.14 deprecated the older `serialization: json`.
 
 ### Sharing code between some platforms
 
@@ -143,7 +147,7 @@ settings:
   kotlin:
     compilerPlugins:
       - id: dev.zacsweers.metro.compiler
-        dependency: dev.zacsweers.metro:compiler:1.4.5
+        dependency: dev.zacsweers.metro:compiler:1.6.0
 dependencies:
   - $libs.metro.runtime
   - $libs.metrox.viewmodel
@@ -213,7 +217,7 @@ repositories:
   - mavenLocal
 ```
 
-filmstrip is the release `0.5.0` from Maven Central, which has the shuttle, audio effects, the public
+filmstrip is the release `0.6.0` from Maven Central, which has the shuttle, audio effects, the public
 `toImageBitmap`, `keyFrameInterval` on `ExportSpec`, the tape settle and the exact crop. Before that release the app built against a local build of filmstrip from Maven
 local, which CI could not resolve. What was learned about repositories with toolchain 0.13.0
 (spike 0.1, 2026-11-11), for the next time a library has to be used before it is released:

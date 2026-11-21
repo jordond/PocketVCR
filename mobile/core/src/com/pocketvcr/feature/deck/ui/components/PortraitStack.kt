@@ -63,6 +63,11 @@ internal fun PortraitStack(
   val bleed = (Theme.spacing.screenSide - Theme.spacing.xs).coerceAtLeast(0.dp)
   val overlap = if (joined) televisionJoinOverlap() else null
   val deckIn = remember { DeckIn() }
+  // One policy for as long as what it measures from is the same, so recomposing the stack does not measure it again.
+  val policy =
+    remember(remoteOut, measure, onRoom, widest, shadow, gap, bleed, overlap, deckIn) {
+      portraitStackPolicy(remoteOut, measure, onRoom, widest, shadow, gap, bleed, overlap, deckIn)
+    }
   BoxWithConstraints(Modifier.fillMaxSize()) {
     Layout(
       contents = listOf(header, television, deck),
@@ -72,18 +77,7 @@ internal fun PortraitStack(
           .heightIn(min = if (constraints.hasBoundedHeight) maxHeight else 0.dp)
           .safeDrawingPadding()
           .padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.md),
-      measurePolicy =
-        portraitStackPolicy(
-          remoteOut,
-          measure,
-          onRoom,
-          widest,
-          shadow,
-          gap,
-          bleed,
-          overlap,
-          deckIn,
-        ),
+      measurePolicy = policy,
     )
   }
 }

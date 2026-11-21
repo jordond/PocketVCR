@@ -20,7 +20,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CornerBasedShape
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,6 +49,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.Shape
@@ -54,6 +58,7 @@ import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
@@ -70,6 +75,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.pocketvcr.resources.Res
@@ -85,11 +91,6 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-private const val ScreenAspectRatio = 4f / 3f
-
-/** A set on its side is turned a quarter anticlockwise, so its top is at the left. */
-private const val QuarterTurn = -90f
-private const val HalfWay = 0.5f
 private const val HalfTurn = 180f
 private const val BezelShare = 0.75f
 private const val TopWidth = 3.8f
@@ -120,12 +121,6 @@ private val SocketColors = listOf(HardwareColors.socketYellow, HardwareColors.so
 /** The share of the switch-on time in which the picture is a line growing across the tube. */
 private const val TubeLineShare = 0.35f
 
-/** How a television stands: lying wide, with a 4:3 tube, or on its side, with a 3:4 one. */
-enum class TelevisionStance {
-  Wide,
-  Tall,
-}
-
 /**
  * The television that frames the picture. Lying [TelevisionStance.Wide] its screen is 4:3.
  * Under the screen is a slim chin with speaker slots, the name and a power light; it has no
@@ -135,7 +130,9 @@ enum class TelevisionStance {
  * chin and what it stands on are at the right, and what is on top of it is at the left. Only the
  * set turns. The picture, the screen's corners and the [overlay] stay upright and are laid out
  * again in the screen as it then is, because a platform video surface can be neither turned nor
- * clipped. [onStood] is told the stance once the set has come to rest in it.
+ * clipped. A change of stance tips the set over, in its own way ([TipMotion]); where [tips] is
+ * false the set is in the new stance at once. [onStood] is told the stance once the set has come
+ * to rest in it.
  *
  * [picture] is drawn inside the screen and [overlay] above everything, for controls that sit on
  * the screen. The picture may be a platform video surface, which cannot be clipped or rounded on
@@ -151,7 +148,8 @@ enum class TelevisionStance {
  *
  * The body's offset shadow falls on what the television stands on, and the feet reach below the
  * shadow, so they are seen to stand on it rather than in it. The shadow falls right and down
- * whichever way the set stands, and its reach to the right is outside the television's bounds.
+ * whichever way the set stands. Lying wide, its reach to the right is outside the television's
+ * bounds; on its side, that is the reach of what it stands on, which passes the shadow.
  *
  * A screen on a hinge is folded until it is first switched [on]. It then flips out, and its tube
  * comes on once it is out, so a picture is never turned with it. It does not fold again.
@@ -162,6 +160,7 @@ fun Television(
   on: Boolean = true,
   playing: Boolean = false,
   stance: TelevisionStance = TelevisionStance.Wide,
+  tips: Boolean = true,
   onStood: (TelevisionStance) -> Unit = {},
   overlay: @Composable BoxScope.() -> Unit = {},
   picture: @Composable BoxScope.() -> Unit,
@@ -171,24 +170,35 @@ fun Television(
   val still = LocalMotionFrozen.current || LocalReducedMotion.current
   val flip = rememberFlipOut(hinged = skin.stand == TelevisionStand.Hinge, on = on)
   val out by remember(flip) { derivedStateOf { flip == null || flip.value >= 1f } }
-  val tip = remember { Tip(stance) }
-  // The tube is off from the moment the set is to turn until it has come to rest.
+  // A set that does not tip is a new one at rest in each stance it is given, so nothing is written while composing.
+  val tip = remember(stance.takeIf { !tips }) { Tip(stance) }
   val standing = tip.rest == stance
   val power =
     animateFloatAsState(
-      targetValue = if (on && out && standing) 1f else 0f,
+      targetValue = if (on && out) 1f else 0f,
+      animationSpec = if (still) snap() else tween(Motion.Slow, easing = Motion.EaseOut),
+      label = "TubePower",
+    )
+  val dark by remember(power) { derivedStateOf { power.value <= 0f } }
+  // The tube is covered from the moment the set is to turn until it has come to rest, and the
+  // picture stays in it under the cover: a turn does not take the platform surface down.
+  val cover =
+    animateFloatAsState(
+      targetValue = if (standing) 1f else 0f,
       animationSpec =
         when {
-          still -> snap()
+          still || (dark && !standing) -> snap()
           standing -> tween(Motion.Slow, easing = Motion.EaseOut)
           else -> tween(Motion.Fast)
         },
-      label = "TubePower",
+      label = "TubeCover",
     )
   val stood by rememberUpdatedState(onStood)
+  val off by rememberUpdatedState(!on)
   LaunchedEffect(tip, stance, still) {
     if (tip.rest != stance) {
-      snapshotFlow { power.value <= 0f }.first { it }
+      // Covered first, and a screen on a hinge flips out before it twists.
+      snapshotFlow { (cover.value <= 0f || power.value <= 0f) && (out || off) }.first { it }
       tip.turnTo(stance, skin.tip, still)
     }
     stood(stance)
@@ -197,58 +207,25 @@ fun Television(
   Layout(
     contents =
       listOf(
-        { TelevisionArt(skin, on = on, lit = on && playing, flip = flip, turned = tip::degrees) },
-        { Tube(power = power, skin = skin, overlay = overlay, picture = picture) },
+        { TelevisionArt(skin, on = on, lit = on && playing, flip = flip, tip = tip) },
+        {
+          // Its corners, outline and overlay are for a tube at rest in a set that is out.
+          Tube(power, cover, atRest = tip.rest != null && out, skin = skin, overlay = overlay, picture = picture)
+        },
       ),
     modifier = modifier,
-    measurePolicy = remember(measure, tip) { televisionPolicy(measure, tip) },
+    measurePolicy = remember(measure, tip, flip) { televisionPolicy(measure, tip, folded = { !out }) },
   )
 }
 
 /**
- * Where a television is between lying wide and standing tall. Its tube is dark while it turns:
- * the picture cannot turn with it, so it is laid out again where the set comes to rest.
- */
-@Stable
-private class Tip(
-  stance: TelevisionStance,
-) {
-  /** How far it is onto its side, from 0 to 1. A set that overshoots goes past either end. */
-  val turn = Animatable(stance.turn)
-
-  /** How much of it shows, for the fade that stands in for the turn where nothing moves. */
-  val shown = Animatable(1f)
-
-  /** The stance it is at rest in, or null while it turns. */
-  var rest: TelevisionStance? by mutableStateOf(stance)
-    private set
-
-  fun degrees(): Float = turn.value * QuarterTurn
-
-  /** Turns to [stance] in the set's own [motion], or fades from one stance to the other where nothing moves. */
-  suspend fun turnTo(
-    stance: TelevisionStance,
-    motion: TipMotion,
-    still: Boolean,
-  ) {
-    rest = null
-    if (still) {
-      shown.animateTo(0f, tween(Motion.Base / 2))
-      turn.snapTo(stance.turn)
-    } else {
-      turn.animateTo(stance.turn, tween(motion.millis, easing = motion.easing))
-    }
-    shown.animateTo(1f, tween(Motion.Base / 2))
-    rest = stance
-  }
-}
-
-private val TelevisionStance.turn: Float
-  get() = if (this == TelevisionStance.Tall) 1f else 0f
-
-/**
  * Everything of the television but what its tube shows, with the tube dark in its place. It is
- * always laid out lying wide, and is drawn [turned] by degrees about the centre of its tube.
+ * always laid out lying wide, and is drawn turned about the centre of its tube, as far as [tip]
+ * says.
+ *
+ * Two things do not turn with it. A hinge stays under the screen, which twists on it. And the
+ * television of a joined set swivels on its deck, so its square corners are the two that meet the
+ * deck however far round it is.
  */
 @Composable
 private fun TelevisionArt(
@@ -256,11 +233,15 @@ private fun TelevisionArt(
   on: Boolean,
   lit: Boolean,
   flip: Animatable<Float, AnimationVector1D>?,
-  turned: () -> Float,
+  tip: Tip,
 ) {
   // The top half of one box: square where it stands on the deck, which is drawn over its lower edge.
   val joined = LocalHardwareSet.current.joined && LocalStacked.current
-  val shape = (skin.shape ?: Theme.shapes.lg).let { if (joined) it.squared(top = false) else it }
+  val round = skin.shape ?: Theme.shapes.lg
+  val shape = if (joined && round is CornerBasedShape) remember(round, tip) { OnTheDeck(round, tip) } else round
+  val turned = tip::degrees
+  val gap = Theme.spacing.sm
+  val chin = Theme.sizes.televisionChin
   val outline = Theme.colors.shadow
   val frame = Theme.borders.bold + Theme.spacing.sm
   val foot = Theme.sizes.deckFoot
@@ -291,6 +272,19 @@ private fun TelevisionArt(
           ).turnedShadow(elevation, shape, skin.shadow ?: Theme.colors.primary, turned)
           .drawBehind {
             drawStand(skin.stand, foot.toPx(), (foot + elevation).toPx(), footWidth.toPx(), outline, borderWidth.toPx())
+            if (skin.stand == TelevisionStand.Hinge) {
+              // The tube's centre, which the body turns about: half of what the frame, the gap and the chin leave.
+              val centre = Offset(size.width / 2, (size.height - (gap + chin).toPx()) / 2)
+              drawHinge(
+                foot.toPx(),
+                (foot + elevation).toPx(),
+                centre,
+                tip.share,
+                turned(),
+                outline,
+                borderWidth.toPx(),
+              )
+            }
           }.background(skin.body, shape)
           .border(Theme.borders.bold, outline, shape)
           .drawBehind {
@@ -348,92 +342,6 @@ private fun Modifier.turnedShadow(
   }
 
 /**
- * Lays the art out lying wide and draws it turned about the centre of its tube, and lays the tube
- * out upright where the art's tube is once the set is at rest. While the set turns, its size and
- * the place of its tube go from the one stance's to the other's, so what is around it moves with it.
- */
-private fun televisionPolicy(
-  measure: TelevisionMeasure,
-  tip: Tip,
-) = MultiContentMeasurePolicy { (arts, tubes), constraints ->
-  val px = measure.rounded(this)
-  val wide = px.lay(constraints, TelevisionStance.Wide)
-  val tall = px.lay(constraints, TelevisionStance.Tall)
-  val share = tip.turn.value.coerceIn(0f, 1f)
-  val nearest = if (share < HalfWay) wide else tall
-  val frame = px.frame.toInt()
-  val long = lerp(wide.long, tall.long, share)
-  val art = arts.first().measure(Constraints.fixedWidth(long + frame * 2))
-  // The art's tube is 4:3 and takes its height from its width.
-  val artCentre = Offset(art.width / 2f, px.top + frame + (long / ScreenAspectRatio).roundToInt() / 2f)
-  val centre = lerp(wide.centre, tall.centre, share)
-  val tube = tubes.first().measure(Constraints.fixed(nearest.tube.width, nearest.tube.height))
-  layout(lerp(wide.size.width, tall.size.width, share), lerp(wide.size.height, tall.size.height, share)) {
-    art.placeWithLayer(0, 0) {
-      alpha = tip.shown.value
-      translationX = centre.x - artCentre.x
-      translationY = centre.y - artCentre.y
-      rotationZ = tip.degrees()
-      if (art.width > 0 && art.height > 0) {
-        transformOrigin = TransformOrigin(artCentre.x / art.width, artCentre.y / art.height)
-      }
-    }
-    tube.placeWithLayer(nearest.tube.left, nearest.tube.top) { alpha = if (tip.rest == null) 0f else 1f }
-  }
-}
-
-/** A television at rest in a stance: its size, its tube, and the long side of that tube. */
-private class Lay(
-  val size: IntSize,
-  val tube: IntRect,
-  val long: Int,
-) {
-  val centre: Offset
-    get() = Offset(tube.left + tube.width / 2f, tube.top + tube.height / 2f)
-}
-
-/** The television of this measure, in pixels, as wide as [constraints] let it be in a [stance]. */
-private fun TelevisionMeasure.lay(
-  constraints: Constraints,
-  stance: TelevisionStance,
-): Lay {
-  val widest =
-    if (constraints.hasBoundedHeight) {
-      width(
-        constraints.maxHeight.toFloat(),
-        stance,
-      ).toInt()
-    } else {
-      Constraints.Infinity
-    }
-  val width =
-    minOf(constraints.maxWidth, widest).takeIf { it != Constraints.Infinity }?.coerceAtLeast(0) ?: constraints.minWidth
-  val across = tube(width.toFloat(), stance).width.toInt()
-  val frame = frame.toInt()
-  val top = top.toInt()
-  return when (stance) {
-    TelevisionStance.Wide -> {
-      val short = (across / ScreenAspectRatio).roundToInt()
-      Lay(
-        size = IntSize(width, top + frame * 2 + short + (gap + chin + foot + shadow).toInt()),
-        tube = IntRect(IntOffset(frame, top + frame), IntSize(across, short)),
-        long = across,
-      )
-    }
-    TelevisionStance.Tall -> {
-      // The art's tube takes its height from its width, so a tall tube is sized from its long side.
-      val long = (across * ScreenAspectRatio).roundToInt()
-      val short = (long / ScreenAspectRatio).roundToInt()
-      Lay(
-        size = IntSize(width, frame * 2 + long + shadow.toInt()),
-        tube = IntRect(IntOffset(top + frame, frame), IntSize(short, long)),
-        long = long,
-      )
-    }
-  }
-}
-
-/**
  * How far a [hinged] screen has flipped out, from 0 (folded) to 1, or null for a television that
  * has no hinge. It starts out where the television is [on] from the first, or where nothing moves.
  */
@@ -462,102 +370,6 @@ private fun rememberFlipOut(
 @Composable
 internal fun televisionJoinOverlap(): Dp = Theme.sizes.deckFoot + Theme.elevation.lg + Theme.borders.bold
 
-/**
- * The sizes of a television in either stance, from the parts of it that do not grow: what is on
- * [top] of it, the [frame] round the tube, the [gap] and the [chin] under the tube, the [foot] it
- * stands on and the [shadow] under it. The numbers are in one unit, whichever the caller has.
- *
- * Lying wide, the frame is beside the tube and the rest is above and below it. On its side the top
- * is at the left and the chin and the foot at the right, so only the frame and the shadow are above
- * and below the tube. The shadow's reach to the right is left out of both.
- */
-@Immutable
-internal data class TelevisionMeasure(
-  val top: Float,
-  val frame: Float,
-  val gap: Float,
-  val chin: Float,
-  val foot: Float,
-  val shadow: Float,
-) {
-  private fun beside(stance: TelevisionStance): Float =
-    when (stance) {
-      TelevisionStance.Wide -> frame * 2
-      TelevisionStance.Tall -> top + frame * 2 + gap + chin + foot
-    }
-
-  private fun aboveAndBelow(stance: TelevisionStance): Float =
-    when (stance) {
-      TelevisionStance.Wide -> top + frame * 2 + gap + chin + foot + shadow
-      TelevisionStance.Tall -> frame * 2 + shadow
-    }
-
-  /** How tall the television is at a [width], when its height is not limited. */
-  fun height(
-    width: Float,
-    stance: TelevisionStance,
-  ): Float = aboveAndBelow(stance) + tube(width, stance).height
-
-  /** The widest the television can be in a [height]. */
-  fun width(
-    height: Float,
-    stance: TelevisionStance,
-  ): Float = beside(stance) + (height - aboveAndBelow(stance)).coerceAtLeast(0f) * stance.tube
-
-  /** The tube of a television of a [width]. */
-  fun tube(
-    width: Float,
-    stance: TelevisionStance,
-  ): Size {
-    val across = (width - beside(stance)).coerceAtLeast(0f)
-    return Size(across, across / stance.tube)
-  }
-
-  fun height(
-    width: Dp,
-    stance: TelevisionStance,
-  ): Dp = height(width.value, stance).dp
-
-  /** The tube of the television that fits in a [room]: as wide as the room, or as its height allows. */
-  fun tube(
-    room: DpSize,
-    stance: TelevisionStance,
-  ): Size = tube(minOf(room.width.value, width(room.height.value, stance)), stance)
-
-  /** The same television in whole pixels, each part rounded as a layout rounds it. */
-  fun rounded(density: Density): TelevisionMeasure =
-    with(density) {
-      TelevisionMeasure(
-        top = top.dp.roundToPx().toFloat(),
-        frame = frame.dp.roundToPx().toFloat(),
-        gap = gap.dp.roundToPx().toFloat(),
-        chin = chin.dp.roundToPx().toFloat(),
-        foot = foot.dp.roundToPx().toFloat(),
-        shadow = shadow.dp.roundToPx().toFloat(),
-      )
-    }
-}
-
-/** The width of a tube over its height in a stance. */
-private val TelevisionStance.tube: Float
-  get() =
-    when (this) {
-      TelevisionStance.Wide -> ScreenAspectRatio
-      TelevisionStance.Tall -> 1f / ScreenAspectRatio
-    }
-
-/** The television's sizes in dp. */
-@Composable
-internal fun televisionMeasure(): TelevisionMeasure =
-  TelevisionMeasure(
-    top = Theme.sizes.televisionTop.value,
-    frame = (Theme.borders.bold + Theme.spacing.sm).value,
-    gap = Theme.spacing.sm.value,
-    chin = Theme.sizes.televisionChin.value,
-    foot = Theme.sizes.deckFoot.value,
-    shadow = Theme.elevation.lg.value,
-  )
-
 private val TubeShape.shape: Shape
   @Composable get() =
     when (this) {
@@ -570,10 +382,15 @@ private val TubeShape.shape: Shape
 /**
  * What the tube shows, upright: the picture, the switch-on effect, the tube's corners and outline,
  * and the overlay. [power] is how far it is switched on, and the picture is there only while it is.
+ * [cover] is how far the cover over the picture is open: it shuts for a turn and opens as the tube
+ * switches on does. A tube that is not [atRest] is the covered picture alone, with no corners, no
+ * outline and nothing to press.
  */
 @Composable
 private fun Tube(
   power: State<Float>,
+  cover: State<Float>,
+  atRest: Boolean,
   skin: TelevisionSkin,
   overlay: @Composable BoxScope.() -> Unit,
   picture: @Composable BoxScope.() -> Unit,
@@ -590,15 +407,17 @@ private fun Tube(
     Spacer(
       Modifier
         .matchParentSize()
-        .drawBehind { drawTubeWarmUp(power.value, lineHeight.toPx()) },
+        .drawBehind { drawTubeWarmUp(minOf(power.value, cover.value), lineHeight.toPx()) },
     )
-    Spacer(
-      Modifier
-        .matchParentSize()
-        .screenCorners(shape, skin.bezel ?: skin.body)
-        .border(Theme.borders.bold, outline, shape),
-    )
-    Box(Modifier.matchParentSize(), content = overlay)
+    if (atRest) {
+      Spacer(
+        Modifier
+          .matchParentSize()
+          .screenCorners(shape, skin.bezel ?: skin.body)
+          .border(Theme.borders.bold, outline, shape),
+      )
+      Box(Modifier.matchParentSize(), content = overlay)
+    }
   }
 }
 
@@ -727,36 +546,100 @@ private fun DrawScope.drawStand(
   val top = size.height - tuck
   val height = tuck + drop
   when (stand) {
-    TelevisionStand.Joined -> {}
+    TelevisionStand.Joined, TelevisionStand.Hinge -> {}
     TelevisionStand.Feet, TelevisionStand.Screws -> {
-      listOf(FootInset * size.width, (1f - FootInset) * size.width - width).forEach { left ->
+      fun foot(left: Float) =
         drawRoundRect(
           color = if (stand == TelevisionStand.Screws) outline else HardwareColors.slot,
           topLeft = Offset(left, top),
           size = Size(width, height),
           cornerRadius = CornerRadius(tuck / 2),
         )
-      }
+      foot(FootInset * size.width)
+      foot((1f - FootInset) * size.width - width)
     }
     TelevisionStand.Legs -> {
-      listOf(FootInset * size.width, (1f - FootInset) * size.width - width * LegWidth).forEach { left ->
+      fun leg(left: Float) =
         drawRect(
           color = HardwareColors.woodDark,
           topLeft = Offset(left, top),
           size = Size(width * LegWidth, height),
         )
-      }
-    }
-    TelevisionStand.Hinge -> {
-      // The hinge the screen flips out on: a short block toward the right that meets the camera body.
-      val left = size.width * HingeLeft
-      val hinge = Size(size.width * HingeWidth, height)
-      drawRect(HardwareColors.shellDetail, Offset(left, top), hinge)
-      listOf(left + stroke / 2, left + hinge.width - stroke / 2).forEach { x ->
-        drawLine(outline, Offset(x, top), Offset(x, top + hinge.height), strokeWidth = stroke)
-      }
+      leg(FootInset * size.width)
+      leg((1f - FootInset) * size.width - width * LegWidth)
     }
   }
+}
+
+/**
+ * The hinge the screen flips out on and twists on: a short block under it, toward the right, that
+ * meets the camera body. It is drawn with the body, under it, and stays where it is while the body
+ * turns about [centre]: it is drawn turned back by the [turned] degrees, under the edge that is
+ * then the lower one. [share] is how far the body is onto its side, where its height is its width.
+ */
+private fun DrawScope.drawHinge(
+  tuck: Float,
+  drop: Float,
+  centre: Offset,
+  share: Float,
+  turned: Float,
+  outline: Color,
+  stroke: Float,
+) {
+  val across = lerp(size.width, size.height, share)
+  val left = lerp(0f, centre.x - centre.y, share) + across * HingeLeft
+  val top = lerp(size.height, centre.y + centre.x, share) - tuck
+  val hinge = Size(across * HingeWidth, tuck + drop)
+  rotate(-turned, centre) {
+    drawRect(HardwareColors.shellDetail, Offset(left, top), hinge)
+
+    fun edge(x: Float) = drawLine(outline, Offset(x, top), Offset(x, top + hinge.height), strokeWidth = stroke)
+    edge(left + stroke / 2)
+    edge(left + hinge.width - stroke / 2)
+  }
+}
+
+/**
+ * The shape of a joined set's television however far it is onto its side: its square corners are
+ * the two that meet the deck. Lying wide those are its lower two. On its side its left edge is the
+ * lower one, so they are its two at the left, and the radius goes from the one corner to the other
+ * over the turn. It reads the turn when it is drawn, so the turn does not recompose the set, and
+ * its corners are the same in a right-to-left layout, since the set turns the same way there.
+ */
+private class OnTheDeck(
+  private val round: CornerBasedShape,
+  private val tip: Tip,
+) : Shape {
+  override fun createOutline(
+    size: Size,
+    layoutDirection: LayoutDirection,
+    density: Density,
+  ): Outline {
+    val share = tip.share
+    return round
+      .copy(
+        topStart = round.topStart.scaled(1f - share),
+        bottomEnd = round.bottomEnd.scaled(share),
+        bottomStart = ZeroCornerSize,
+      ).createOutline(size, LayoutDirection.Ltr, density)
+  }
+}
+
+private fun CornerSize.scaled(by: Float): CornerSize =
+  when {
+    by >= 1f -> this
+    by <= 0f -> ZeroCornerSize
+    else -> ScaledCorner(this, by)
+  }
+
+private data class ScaledCorner(
+  val corner: CornerSize,
+  val by: Float,
+) : CornerSize {
+  override fun toPx(
+    shapeSize: Size,
+    density: Density,
+  ): Float = corner.toPx(shapeSize, density) * by
 }
 
 /** A rack unit's ears: a strip down each side, set off by a line, with a screw near each end. */

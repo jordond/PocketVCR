@@ -115,8 +115,8 @@ import kotlin.time.Duration
 internal data class Panel(
   val name: String,
   val sleeve: Sleeve,
-  /** The deck's own display, which says what the mechanism is doing in place of the counter. */
-  val deckReadout: String,
+  /** The deck's own display, which says what the mechanism is doing in place of the counter. Read by the display alone. */
+  val deckReadout: () -> String,
   /** The line above it: the mode and the tape speed, or null with no tape in. */
   val deckStatus: String?,
   val transport: Transport,
@@ -148,7 +148,7 @@ internal data class RemotePanel(
 @Stable
 internal class PlayerParts(
   val picture: @Composable (Modifier) -> Unit,
-  val television: @Composable (Modifier, TelevisionStance) -> Unit,
+  val television: @Composable (Modifier, Standing) -> Unit,
   val deck: @Composable (Modifier) -> Unit,
 ) {
   /** The layout the parts are in, which the screen names before it places them. It is not state: only a placement reads it. */
@@ -182,11 +182,11 @@ internal fun rememberPlayerParts(
       PlayerParts(
         picture = movingPicture,
         television =
-          movableContentOf { modifier, stance ->
+          movableContentOf { modifier, standing ->
             PlayerTelevision(
               tube = currentTube,
               osd = currentOsd,
-              stance = stance,
+              standing = standing,
               arrival = currentArrival,
               picture = movingPicture,
               dispatcher = currentDispatcher,
@@ -237,14 +237,14 @@ private fun PlayerDeck(
 /**
  * The television over the deck, with export and the two control buttons under them, spread
  * over the window's height ([PortraitStack]). A short screen scrolls. [onRoom] is told the room
- * there is for the television, which its [stance] is chosen from.
+ * there is for the television, which its stance is chosen from ([standing]).
  */
 @Composable
 internal fun PortraitPlayer(
   panel: Panel,
   remote: RemotePanel,
   arrival: Arrival,
-  stance: TelevisionStance,
+  standing: Standing,
   onRoom: (DpSize) -> Unit,
   parts: PlayerParts,
   controls: PanelAnchor,
@@ -275,7 +275,7 @@ internal fun PortraitPlayer(
               .widthIn(max = Theme.sizes.playerTelevisionMax)
               .fillMaxWidth()
               .padding(end = Theme.elevation.lg),
-            stance,
+            standing,
           )
         }
       },
@@ -301,14 +301,14 @@ internal fun PortraitPlayer(
  * The player of a window of medium width that is taller than it is wide: the television
  * as large as the room over the deck allows, the deck in its wide arrangement across the window,
  * and the control buttons at the end edge. Nothing scrolls, and the remote comes out over the deck
- * at its own width. [onRoom] is told that room, which the television's [stance] is chosen from.
+ * at its own width. [onRoom] is told that room, which the television's stance is chosen from ([standing]).
  */
 @Composable
 internal fun MediumPlayer(
   panel: Panel,
   remote: RemotePanel,
   arrival: Arrival,
-  stance: TelevisionStance,
+  standing: Standing,
   onRoom: (DpSize) -> Unit,
   parts: PlayerParts,
   controls: PanelAnchor,
@@ -341,7 +341,7 @@ internal fun MediumPlayer(
             .onSizeChanged { onRoom(with(density) { DpSize(it.width.toDp(), it.height.toDp()) }) },
         contentAlignment = Alignment.Center,
       ) {
-        parts.television(Modifier, stance)
+        parts.television(Modifier, standing)
       }
       DeckAndRemote(
         panel = panel,
@@ -394,7 +394,7 @@ internal fun LandscapePlayer(
             ),
         contentAlignment = Alignment.Center,
       ) {
-        parts.television(Modifier, TelevisionStance.Wide)
+        parts.television(Modifier, Standing.Wide)
       }
       Column(
         modifier =

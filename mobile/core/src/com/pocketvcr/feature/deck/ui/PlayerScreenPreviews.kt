@@ -135,7 +135,7 @@ private class PreviewPlayerScreen(
 
   val osd =
     Osd(
-      readout = readout,
+      readout = { readout },
       tapeSpeed = TapeSpeed.SP,
       format = TapeFormat.Vhs,
       visible = true,
@@ -151,7 +151,7 @@ private class PreviewPlayerScreen(
     Panel(
       name = "Summer at the lake, 1994",
       sleeve = Sleeve.Teal,
-      deckReadout = readout,
+      deckReadout = { readout },
       deckStatus = status,
       transport = transport,
       pending = null,

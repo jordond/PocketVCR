@@ -8,8 +8,8 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onPlaced
@@ -61,26 +61,24 @@ internal class PartTravel(
   }
 
   /**
-   * How far the part is drawn from its place, and at what share of its size, now. The share is of
-   * its width alone, so a part whose shape changes with the layout, as the deck's does, is never
-   * drawn stretched.
+   * Draws the part as far from its place, and at the share of its size, that it is at now. The
+   * share is of its width alone, so a part whose shape changes with the layout, as the deck's does,
+   * is never drawn stretched.
    */
-  fun offsetAndScale(): Pair<Offset, Float>? {
-    val start = from ?: return null
+  fun GraphicsLayerScope.onTheWay() {
+    val start = from ?: return
     val end = to
-    if (end.width <= 0f) return null
+    if (end.width <= 0f) return
     val left = 1f - progress
-    return (start.topLeft - end.topLeft) * left to 1f + (start.width / end.width - 1f) * left
+    val scale = 1f + (start.width / end.width - 1f) * left
+    transformOrigin = TransformOrigin(0f, 0f)
+    translationX = (start.left - end.left) * left
+    translationY = (start.top - end.top) * left
+    scaleX = scale
+    scaleY = scale
   }
 }
 
 internal fun Modifier.travels(travel: PartTravel): Modifier =
   onPlaced { travel.placed(Rect(it.positionInRoot(), it.size.toSize())) }
-    .graphicsLayer {
-      val (offset, scale) = travel.offsetAndScale() ?: return@graphicsLayer
-      transformOrigin = TransformOrigin(0f, 0f)
-      translationX = offset.x
-      translationY = offset.y
-      scaleX = scale
-      scaleY = scale
-    }
+    .graphicsLayer { with(travel) { onTheWay() } }

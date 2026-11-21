@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -113,14 +114,16 @@ internal fun PictureGlitch(
   settleProgress: () -> Float,
   modifier: Modifier = Modifier,
 ) {
-  val field = if (headSwitching || lockingIn) rememberLoopPhase(MillisPerSecond, label = "glitch field") else null
+  val phase = if (headSwitching || lockingIn) rememberLoopPhase(MillisPerSecond, label = "glitch field") else null
+  // The faults change with the field, so the picture is drawn over again for each field and not for each frame.
+  val field = remember(phase) { phase?.let { derivedStateOf { (it.value * FieldsPerSecond).toInt() } } }
   val colors = Theme.colors
   val tints = remember(colors) { listOf(colors.primary, colors.secondary) }
 
   Spacer(
     modifier.drawBehind {
       if (field == null) return@drawBehind
-      val fieldIndex = (field.value * FieldsPerSecond).toInt()
+      val fieldIndex = field.value
       clipRect {
         if (headSwitching) {
           drawHeadSwitching(fieldIndex)

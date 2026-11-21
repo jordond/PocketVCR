@@ -197,7 +197,6 @@
     <string name="osd_speed_lp">LP</string>
     <string name="osd_speed_ep">EP</string>
     <string name="deck_readout_empty">-:--:--</string>
-    <string name="player_now_playing">Now playing</string>
     <string name="player_untitled">Untitled tape</string>
     <string name="player_export">Export</string>
     <string name="player_display">Display</string>

@@ -44,5 +44,5 @@ tags:
     timeout: 30000
 - waitForAnimationToEnd:
     timeout: 8000
-- assertNotVisible: Picture controls
+- assertNotVisible: Rename
 - assertVisible: Add a video

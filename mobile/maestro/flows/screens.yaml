@@ -161,7 +161,7 @@ tags:
     point: "50%,50%"
 - tapOn: Exit fullscreen
 - extendedWaitUntil:
-    visible: Picture controls
+    visible: Rename
     timeout: 10000
 - waitForAnimationToEnd
 
@@ -199,7 +199,7 @@ tags:
 - takeScreenshot: 15-label-maker
 - tapOn: Back
 - extendedWaitUntil:
-    visible: Picture controls
+    visible: Rename
     timeout: 10000
 
 # Export: the options, the copy under way, the stop dialog and the finished copy
@@ -231,7 +231,7 @@ tags:
 - takeScreenshot: 19-export-done
 - tapOn: Back to the tape
 - extendedWaitUntil:
-    visible: Picture controls
+    visible: Rename
     timeout: 10000
 
 # From here on there is no fixture. With nothing stored the intro is the first screen.

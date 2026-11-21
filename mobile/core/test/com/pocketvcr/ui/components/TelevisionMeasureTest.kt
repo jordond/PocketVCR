@@ -62,4 +62,13 @@ class TelevisionMeasureTest {
     assertEquals(200f, byHeight.height, absoluteTolerance = 0.01f)
     assertEquals(150f, byHeight.width, absoluteTolerance = 0.01f)
   }
+
+  @Test
+  fun aSetWithSomethingUnderIt_keepsRoomForItOnlyOnItsSide() {
+    val hinged = television.copy(under = 8f)
+
+    assertEquals(television.height(385f, TelevisionStance.Tall) + 8f, hinged.height(385f, TelevisionStance.Tall))
+    assertEquals(television.height(352f, TelevisionStance.Wide), hinged.height(352f, TelevisionStance.Wide))
+    assertEquals(television.tube(385f, TelevisionStance.Tall), hinged.tube(385f, TelevisionStance.Tall))
+  }
 }

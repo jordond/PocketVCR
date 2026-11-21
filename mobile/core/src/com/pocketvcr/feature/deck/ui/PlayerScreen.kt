@@ -15,6 +15,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,6 +57,7 @@ import com.pocketvcr.feature.deck.ui.components.PictureControlsSheet
 import com.pocketvcr.feature.deck.ui.components.PlayerParts
 import com.pocketvcr.feature.deck.ui.components.PortraitPlayer
 import com.pocketvcr.feature.deck.ui.components.RemotePanel
+import com.pocketvcr.feature.deck.ui.components.Standing
 import com.pocketvcr.feature.deck.ui.components.TabletopPlayer
 import com.pocketvcr.feature.deck.ui.components.Tube
 import com.pocketvcr.feature.deck.ui.components.WaitPanel
@@ -227,7 +229,19 @@ internal fun PlayerScreen(
 
   val transport = state.transport
   val loaded = transport.loaded
-  val readout = if (loaded) state.counter.toCounter() else stringResource(Res.string.deck_readout_empty)
+  // The counter is read through these by the two displays alone, so a count recomposes nothing else.
+  val counter by rememberUpdatedState(
+    if (loaded) state.counter.toCounter() else stringResource(Res.string.deck_readout_empty),
+  )
+  val readout = remember { { counter } }
+  val mechanismReadout by rememberUpdatedState(
+    state.phase
+      ?.step
+      ?.readout
+      ?.let { stringResource(it) },
+  )
+  val deckReadout = remember { { mechanismReadout ?: counter } }
+  val shownAspect = state.shownAspect
   val runtime = state.duration
   val frame = remember(played, runtime) { { timecodeFrame(played.value, runtime) } }
 
@@ -271,11 +285,7 @@ internal fun PlayerScreen(
       Panel(
         name = state.name ?: state.madeAt?.toTapeDate(zone)?.date() ?: stringResource(Res.string.player_untitled),
         sleeve = state.sleeve,
-        deckReadout =
-          state.phase
-            ?.step
-            ?.readout
-            ?.let { stringResource(it) } ?: readout,
+        deckReadout = deckReadout,
         deckStatus =
           indexWord(transport, state.indexTarget)?.let { stringResource(it.first, it.second) }
             ?: transport.osd?.let {
@@ -325,7 +335,7 @@ internal fun PlayerScreen(
         running = state.duration,
         playing = state.playingPart,
       ),
-    picture = { modifier -> TapePicture(model.picture, state.shownAspect, modifier, PictureScale.Fit) },
+    picture = { modifier -> TapePicture(model.picture, shownAspect, modifier, PictureScale.Fit) },
     dispatcher = dispatcher,
   )
 }
@@ -529,11 +539,25 @@ private fun PlayerLayouts(
   ) {
     val layout = playerLayout(fullscreen, window, widerThanTall = maxWidth > maxHeight)
     parts.layout = layout
-    // The room is measured by the layout the television is in, so the stance follows it a frame later.
+    // The room is measured by the layout the television is in, so a stance is known a frame after the layout is.
     var room by remember { mutableStateOf(DpSize.Zero) }
     val onRoom = remember { { now: DpSize -> room = now } }
-    val stance =
-      if (televisionLanded) stanceFor(shapedAspect, layout, room, televisionMeasure()) else TelevisionStance.Wide
+    val stacked = layout == PlayerLayout.Portrait || layout == PlayerLayout.Medium
+    val known = !stacked || room != DpSize.Zero
+    // The set is in the first stance that is known, and tips over for each change after it.
+    var settled by remember { mutableStateOf(false) }
+    LaunchedEffect(known) { if (known) settled = true }
+    val standing =
+      Standing(
+        stance =
+          if (televisionLanded) stanceFor(shapedAspect, layout, room, televisionMeasure()) else TelevisionStance.Wide,
+        known = known,
+        tips = settled,
+      )
+    // The picture over a fold has no television, and is cropped as a set lying wide crops it.
+    LaunchedEffect(layout, dispatcher) {
+      if (layout == PlayerLayout.Tabletop) dispatcher(PlayerAction.Stand(tall = false))
+    }
     when (layout) {
       PlayerLayout.Fullscreen -> {
         FullscreenPlayer(tube, osd, panel, pictureAspect, controlsVisible, parts.picture, dispatcher)
@@ -556,13 +580,13 @@ private fun PlayerLayouts(
         LandscapePlayer(panel, remote, arrival, parts, controls, wide = true, dispatcher = dispatcher)
       }
       PlayerLayout.Medium -> {
-        MediumPlayer(panel, remote, arrival, stance, onRoom, parts, controls, dispatcher)
+        MediumPlayer(panel, remote, arrival, standing, onRoom, parts, controls, dispatcher)
       }
       PlayerLayout.Landscape -> {
         LandscapePlayer(panel, remote, arrival, parts, controls, wide = false, dispatcher = dispatcher)
       }
       PlayerLayout.Portrait -> {
-        PortraitPlayer(panel, remote, arrival, stance, onRoom, parts, controls, dispatcher)
+        PortraitPlayer(panel, remote, arrival, standing, onRoom, parts, controls, dispatcher)
       }
     }
     if (takeover != null) {

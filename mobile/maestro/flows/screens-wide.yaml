@@ -117,7 +117,7 @@ tags:
 - takeScreenshot: wide-08-label-maker
 - tapOn: Back
 - extendedWaitUntil:
-    visible: Picture controls
+    visible: Rename
     timeout: 10000
 
 # Export, its options
@@ -129,7 +129,7 @@ tags:
 - takeScreenshot: wide-09-export
 - tapOn: Back
 - extendedWaitUntil:
-    visible: Picture controls
+    visible: Rename
     timeout: 10000
 - tapOn: Eject
 - runFlow:

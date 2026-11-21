@@ -13,10 +13,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -137,7 +140,8 @@ internal data class Tube(
 /** What the on-screen display writes over the picture. */
 @Immutable
 internal data class Osd(
-  val readout: String,
+  /** The counter. Read while composing the counter alone, so a count leaves the rest of the television as it is. */
+  val readout: () -> String,
   val tapeSpeed: TapeSpeed,
   /** The kind of tape, which writes its own word under the transport's. */
   val format: TapeFormat,
@@ -198,6 +202,23 @@ internal class Arrival(
   }
 }
 
+/**
+ * How the player's television is to stand. The [stance] is chosen from the room the layout has, so
+ * it is not [known] until that room has been measured, and the Model is not told a stance that is
+ * not. Where [tips] is false the set takes the stance at once: the first stance it is given is the
+ * one it is in, and it only tips over for a change the user sees happen.
+ */
+@Immutable
+internal data class Standing(
+  val stance: TelevisionStance,
+  val known: Boolean = true,
+  val tips: Boolean = true,
+) {
+  companion object {
+    val Wide = Standing(TelevisionStance.Wide)
+  }
+}
+
 /** The remote's keys, set to [look] and reporting to [dispatcher]. */
 @Composable
 internal fun rememberRemoteControls(
@@ -241,8 +262,15 @@ internal fun PlayerTelevision(
   picture: @Composable (Modifier) -> Unit,
   dispatcher: Dispatcher<PlayerAction>,
   modifier: Modifier = Modifier,
-  stance: TelevisionStance = TelevisionStance.Wide,
+  standing: Standing = Standing.Wide,
 ) {
+  // ZOOM fills the tube as it stands, so the Model is told once the set is at rest in a stance that is known.
+  var rested by remember { mutableStateOf<TelevisionStance?>(null) }
+  LaunchedEffect(rested, standing, dispatcher) {
+    if (standing.known && rested == standing.stance) {
+      dispatcher(PlayerAction.Stand(tall = rested == TelevisionStance.Tall))
+    }
+  }
   // How far the television has to rise to be out of sight: from the top of the window to its foot.
   val foot = remember { mutableFloatStateOf(0f) }
   Television(
@@ -252,9 +280,9 @@ internal fun PlayerTelevision(
         .onGloballyPositioned { foot.floatValue = it.positionInRoot().y + it.size.height }
         .graphicsLayer { translationY = -arrival.televisionRaise() * foot.floatValue },
     on = tube.on,
-    stance = stance,
-    // ZOOM fills the tube as it stands, so the Model is told once the set is at rest.
-    onStood = { dispatcher(PlayerAction.Stand(tall = it == TelevisionStance.Tall)) },
+    stance = standing.stance,
+    tips = standing.tips,
+    onStood = { rested = it },
     overlay = {
       if (tube.loaded) {
         Row(
@@ -426,7 +454,7 @@ internal fun BoxScope.TubeOsd(
           },
         belowTopLeft = osd.format.osd?.let { stringResource(it) },
         topRight = stringResource(osd.tapeSpeed.osd),
-        bottomLeft = if (set.deck.counter == CounterStyle.Timecode) timecode(osd) else osd.readout,
+        bottomLeft = if (set.deck.counter == CounterStyle.Timecode) timecode(osd) else osd.readout(),
         centre = tube.transport.windLabel?.let { stringResource(it) },
         battery = set.television.viewfinder,
         // A camera stamps the picture, so there is no date on the blue screen.
@@ -443,7 +471,7 @@ internal fun BoxScope.TubeOsd(
 @Composable
 private fun timecode(osd: Osd): String {
   val frame by remember(osd.frame) { derivedStateOf(osd.frame) }
-  return osd.readout.toTimecode(frame)
+  return osd.readout().toTimecode(frame)
 }
 
 private class PreviewTelevision(
@@ -477,7 +505,7 @@ private fun previewTube(
     ),
   osd =
     Osd(
-      readout = "0:12:34",
+      readout = { "0:12:34" },
       tapeSpeed = TapeSpeed.SP,
       format = TapeFormat.Vhs,
       visible = osdVisible,

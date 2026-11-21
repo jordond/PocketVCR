@@ -35,6 +35,7 @@ dependencies:
   - $libs.composeunstyled.modal.bottom.sheet
   - $libs.composeunstyled.dialog
   - $libs.composeunstyled.dropdown.menu
+  - $kotlin.serialization.json
   - $libs.filmstrip
   - $libs.filmstrip.effects.filters
   - $libs.filmstrip.compose
@@ -79,13 +80,13 @@ settings:
   kotlin:
     # Pinned to the version other libraries already resolve, or the toolchain warns it is overridden.
     serialization:
-      format: json
-      version: 1.12.0
+      enabled: true
+      version: 1.13.0
     # Room's database constructor is an expect object.
     freeCompilerArgs: [-Xexpect-actual-classes]
     compilerPlugins:
       - id: dev.zacsweers.metro.compiler
-        dependency: dev.zacsweers.metro:compiler:1.4.5
+        dependency: dev.zacsweers.metro:compiler:1.6.0
     ksp:
       processors:
         - $libs.room.compiler
@@ -128,6 +129,11 @@ settings@iosArm64:
       - -rpath
       - -linker-option
       - /usr/lib/swift
+
+settings@wasmJs:
+  kotlin:
+    # js(...) is experimental interop since Kotlin 2.4 under toolchain 0.14.
+    optIns: [kotlin.js.ExperimentalWasmJsInterop]
 
 test-settings:
   kotlin:

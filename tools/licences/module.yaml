@@ -5,7 +5,7 @@ pluginInfo:
 
 settings:
   kotlin:
-    serialization: json
+    serialization: enabled
 
 dependencies:
   - org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0

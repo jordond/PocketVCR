@@ -23,7 +23,7 @@
 
     "@gunshi/plugin-i18n": ["@gunshi/plugin-i18n@0.37.3", "", { "dependencies": { "@gunshi/plugin": "0.37.3" }, "peerDependencies": { "@gunshi/plugin-global": "0.37.3" }, "optionalPeers": ["@gunshi/plugin-global"] }, "sha512-gR2RT7BfC6YY1D/0oY+4bQbQUHJYm1pyn1sV8TWBj4ZcdIW/1ue6ZdaCQ8HhofxZqRu61bUkfrn+tE8hKETmKA=="],
 
-    "@jordond/kit": ["@jordond/kit@0.11.1", "", { "dependencies": { "@clack/prompts": "^1.9.0", "@gunshi/plugin-completion": "0.37.3", "gunshi": "0.37.3", "listr2": "^11.4.1", "picocolors": "^1.1.1", "smol-toml": "^1.9.1" }, "peerDependencies": { "zod": "^4.0.0" }, "bin": { "kit": "bin/kit" } }, "sha512-QvlKSWQ/xMBtu+tR1gYMvmC2E/zDU/fFRUdxIgyAB6QNXbu0BkseBnXgyefDXarkwg2qbzp4dQm6VAuUMTQ4BA=="],
+    "@jordond/kit": ["@jordond/kit@0.11.2", "", { "dependencies": { "@clack/prompts": "^1.9.0", "@gunshi/plugin-completion": "0.37.3", "gunshi": "0.37.3", "listr2": "^11.4.1", "picocolors": "^1.1.1", "smol-toml": "^1.9.1" }, "peerDependencies": { "zod": "^4.0.0" }, "bin": { "kit": "bin/kit" } }, "sha512-8Fx6aM+yz6cnRSe4m5Ef7dclgf1cGiaB3ozASTFaw+O5MAXSdSj4K6QP0e0fffD0jBA6ROjJl2Q0a9Kio+tpfA=="],
 
     "ansi-escapes": ["ansi-escapes@7.3.0", "", { "dependencies": { "environment": "^1.0.0" } }, "sha512-BvU8nYgGQBxcmMuEeUEmNTvrMVjJNSH7RgW24vXexN4Ven6qCvy4TntnvlnwnMLTVlcRQQdbRY8NKnaIoeWDNg=="],
 

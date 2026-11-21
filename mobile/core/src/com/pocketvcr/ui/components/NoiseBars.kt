@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -141,13 +143,15 @@ fun NoiseBarOverlay(
   bars: NoiseBars,
   modifier: Modifier = Modifier,
 ) {
-  val field by rememberLoopPhase(MillisPerSecond, label = "noise field")
+  val phase = rememberLoopPhase(MillisPerSecond, label = "noise field")
+  // Bars that hold their place change with the field alone, so they are drawn again for each field and not for each frame.
+  val field by remember(phase) { derivedStateOf { (phase.value * FieldsPerSecond).toInt() } }
   val drift by rememberLoopPhase(bars.driftCycleMillis, label = "noise drift")
 
   Spacer(
     modifier.drawBehind {
-      val fieldIndex = (field * FieldsPerSecond).toInt()
-      val travelled = drift * bars.drift.sign
+      val fieldIndex = field
+      val travelled = if (bars.drift == 0f) 0f else drift * bars.drift.sign
       val height = bars.thickness * size.height
       clipRect {
         repeat(bars.count) { index ->
