@@ -27,11 +27,13 @@ data class ColourStripe(
   val weight: Float,
 )
 
-/** The four sleeve colours and how much of the bar each takes, from the start. */
+/** The sleeve colours, in the order of the stripes on a blank tape's box, and how much of the bar each takes, from the start. */
 val SleeveStripes: List<ColourStripe> =
   listOf(
     ColourStripe(SleeveColor.Magenta, 3f),
+    ColourStripe(SleeveColor.Orange, 1f),
     ColourStripe(SleeveColor.Yellow, 1f),
+    ColourStripe(SleeveColor.Lime, 1f),
     ColourStripe(SleeveColor.Teal, 2f),
     ColourStripe(SleeveColor.InkSoft, 1f),
   )

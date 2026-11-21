@@ -73,7 +73,7 @@ internal class SleeveInk(
   val picture: ColorFilter,
 )
 
-/** A genre's four sleeves, one per [SleeveColor] in its order, or null for a plain sleeve. */
+/** A genre's sleeves, one per [SleeveColor] in its order, or null for a plain sleeve. */
 internal fun SleeveStyle.ink(color: SleeveColor): SleeveInk? =
   when (this) {
     SleeveStyle.Plain -> null
@@ -159,6 +159,8 @@ private val HorrorInks =
     horror(Palette.tealLight, Palette.teal, Palette.tealLight),
     horror(Palette.yellow, Palette.magenta, Palette.yellow),
     horror(Palette.paper, Palette.magentaLight, Palette.mutedOnInk),
+    horror(Palette.orange, Palette.magenta, Palette.orange),
+    horror(Palette.lime, Palette.teal, Palette.lime),
   )
 
 private fun action(
@@ -181,6 +183,8 @@ private val ActionInks =
     action(Palette.ink, Palette.teal),
     action(Palette.magenta, Palette.ink),
     action(Palette.inkSoft, Palette.white),
+    action(Palette.orange, Palette.ink),
+    action(Palette.ink, Palette.lime),
   )
 
 private fun workout(
@@ -204,6 +208,8 @@ private val WorkoutInks =
     workout(Palette.ink, Palette.yellow, Palette.magenta),
     workout(Palette.magenta, Palette.white, Palette.yellow),
     workout(Palette.inkSoft, Palette.white, Palette.magenta),
+    workout(Palette.orange, Palette.white, Palette.yellow),
+    workout(Palette.magenta, Palette.lime, Palette.white),
   )
 
 private fun wedding(
@@ -226,6 +232,8 @@ private val WeddingInks =
     wedding(Palette.tealLight, Palette.yellow),
     wedding(Palette.yellow, Palette.magentaLight),
     wedding(Palette.inkSoft, Palette.magentaLight),
+    wedding(Palette.orange, Palette.yellow),
+    wedding(Palette.lime, Palette.magentaLight),
   )
 
 /** Fills the draw area with [band], repeated from its left edge. */

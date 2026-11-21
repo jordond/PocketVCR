@@ -112,8 +112,8 @@ class TakeoverChoreographyTest {
     val c = choreography()
     assertPoseEquals(c.cassette(TakeoverStage.Seating, 1f).pose, c.cassette(TakeoverStage.Threading, 0f).pose)
     assertEquals(c.deck(TakeoverStage.Seating, 1f), c.deck(TakeoverStage.Threading, 0f))
-    assertEquals(1f, c.magentaAlpha(TakeoverStage.Seating, 1f), Tolerance)
-    assertEquals(1f, c.magentaAlpha(TakeoverStage.Threading, 0f), Tolerance)
+    assertEquals(1f, c.washAlpha(TakeoverStage.Seating, 1f), Tolerance)
+    assertEquals(1f, c.washAlpha(TakeoverStage.Threading, 0f), Tolerance)
   }
 
   @Test
@@ -349,11 +349,11 @@ class TakeoverChoreographyTest {
   @Test
   fun threading_magentaClearsToThePlayerEarlyInTheStep() {
     val c = choreography()
-    val alphas = Samples.map { c.magentaAlpha(TakeoverStage.Threading, it) }
+    val alphas = Samples.map { c.washAlpha(TakeoverStage.Threading, it) }
     assertTrue(alphas.zipWithNext().all { (before, after) -> after <= before })
-    assertEquals(0f, c.magentaAlpha(TakeoverStage.Threading, threading(0.15f)), Tolerance)
-    assertEquals(0f, c.magentaAlpha(TakeoverStage.Unthreading, 0f), Tolerance)
-    assertEquals(1f, c.magentaAlpha(TakeoverStage.Unthreading, 1f), Tolerance)
+    assertEquals(0f, c.washAlpha(TakeoverStage.Threading, threading(0.15f)), Tolerance)
+    assertEquals(0f, c.washAlpha(TakeoverStage.Unthreading, 0f), Tolerance)
+    assertEquals(1f, c.washAlpha(TakeoverStage.Unthreading, 1f), Tolerance)
   }
 
   @Test
@@ -376,10 +376,10 @@ class TakeoverChoreographyTest {
       assertEquals(0f, Mechanism.televisionRaise(TakeoverStage.Threading, it, reducedMotion = true))
       assertEquals(1f, Mechanism.chromeAlpha(TakeoverStage.Threading, it, reducedMotion = true))
     }
-    assertEquals(1f, c.magentaAlpha(TakeoverStage.Threading, 0f), Tolerance)
-    assertEquals(0f, c.magentaAlpha(TakeoverStage.Threading, 1f), Tolerance)
-    assertEquals(0f, c.magentaAlpha(TakeoverStage.Unthreading, 0f), Tolerance)
-    assertEquals(1f, c.magentaAlpha(TakeoverStage.Unthreading, 1f), Tolerance)
+    assertEquals(1f, c.washAlpha(TakeoverStage.Threading, 0f), Tolerance)
+    assertEquals(0f, c.washAlpha(TakeoverStage.Threading, 1f), Tolerance)
+    assertEquals(0f, c.washAlpha(TakeoverStage.Unthreading, 0f), Tolerance)
+    assertEquals(1f, c.washAlpha(TakeoverStage.Unthreading, 1f), Tolerance)
   }
 
   @Test
@@ -389,7 +389,7 @@ class TakeoverChoreographyTest {
       assertEquals(c.cassette(stage, 0f), c.cassette(stage, -3f))
       assertEquals(c.cassette(stage, 1f), c.cassette(stage, 7f))
       assertEquals(c.deck(stage, 0f), c.deck(stage, -1f))
-      assertEquals(c.magentaAlpha(stage, 1f), c.magentaAlpha(stage, 9f))
+      assertEquals(c.washAlpha(stage, 1f), c.washAlpha(stage, 9f))
       assertEquals(Mechanism.takeUpTurns(stage, 1f), Mechanism.takeUpTurns(stage, 4f))
     }
   }

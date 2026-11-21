@@ -104,7 +104,7 @@ internal val FormatTakeoverColors = NightColors.copy(ground = Palette.inkSoft, s
 
 internal val SleeveTakeoverColors =
   PaperColors.copy(
-    ground = Palette.tealLight,
+    ground = Palette.lime,
     contentMuted = Palette.ink,
     titleEcho = Palette.white,
   )

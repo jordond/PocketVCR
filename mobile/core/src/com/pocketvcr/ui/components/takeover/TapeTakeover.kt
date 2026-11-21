@@ -58,6 +58,7 @@ import com.pocketvcr.ui.theme.LocalColors
 import com.pocketvcr.ui.theme.SleeveColor
 import com.pocketvcr.ui.theme.Theme
 import com.pocketvcr.ui.theme.colors
+import com.pocketvcr.ui.theme.wash
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
@@ -130,7 +131,6 @@ internal fun TapeTakeover(
       }
     }
   val currentOnSkip by rememberUpdatedState(onSkip)
-  val colors = Ground.Takeover.colors
   val seated by remember(stage, progress) { derivedStateOf { choreography.cassette(stage, progress()).seated } }
   val sleeveCovers by remember(stage, progress) { derivedStateOf { choreography.sleeve(stage, progress())?.covers } }
 
@@ -147,8 +147,8 @@ internal fun TapeTakeover(
     Box(
       Modifier
         .fillMaxSize()
-        .graphicsLayer { alpha = choreography.magentaAlpha(stage, progress()) }
-        .background(colors.primary),
+        .graphicsLayer { alpha = choreography.washAlpha(stage, progress()) }
+        .background(tape.sleeveColor.wash),
     )
     TakeoverDeck(stage, progress, tape, seated, deckStatus, deckKeys, { choreography }, { placeInDeck = it })
     sleeveCovers?.let { covers ->

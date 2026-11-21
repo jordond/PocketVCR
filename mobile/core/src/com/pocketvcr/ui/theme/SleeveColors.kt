@@ -9,4 +9,6 @@ val Sleeve.color: SleeveColor
       Sleeve.Teal -> SleeveColor.Teal
       Sleeve.Yellow -> SleeveColor.Yellow
       Sleeve.InkSoft -> SleeveColor.InkSoft
+      Sleeve.Orange -> SleeveColor.Orange
+      Sleeve.Lime -> SleeveColor.Lime
     }

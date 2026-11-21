@@ -14,6 +14,8 @@ internal object Palette {
   val tealDeep = Color(0xFF00666C)
   val tealLight = Color(0xFF2EC4C9)
   val yellow = Color(0xFFFFD400)
+  val orange = Color(0xFFFF7A1A)
+  val lime = Color(0xFF9BD21E)
   val white = Color(0xFFFFFFFF)
   val black = Color(0xFF000000)
   val mutedOnPaper = Color(0xFF5A5A78)

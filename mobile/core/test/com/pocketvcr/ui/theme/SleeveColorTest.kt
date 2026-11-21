@@ -7,6 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 private const val MinimumTextContrast = 4.5f
+private const val MinimumGraphicContrast = 2f
 private const val LuminanceOffset = 0.05f
 
 class SleeveColorTest {
@@ -33,6 +34,20 @@ class SleeveColorTest {
       assertEquals(faded.red, faded.green, "$sleeve")
       assertEquals(faded.green, faded.blue, "$sleeve")
     }
+  }
+
+  @Test
+  fun wash_ofEverySleeve_standsApartFromTheInkItClearsTo() {
+    SleeveColor.entries.forEach { sleeve ->
+      val ratio = contrast(sleeve.wash, Palette.ink)
+      assertTrue(ratio >= MinimumGraphicContrast, "$sleeve is $ratio")
+    }
+  }
+
+  @Test
+  fun wash_ofTheInkSleeve_isMagenta() {
+    assertEquals(Palette.magenta, SleeveColor.InkSoft.wash)
+    assertEquals(Palette.orange, SleeveColor.Orange.wash)
   }
 
   private fun contrast(

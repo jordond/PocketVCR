@@ -431,7 +431,7 @@ class RoomTapeRepositoryTest {
   @Test
   fun add_severalTapes_givesNeighboursDifferentSleevesInRotation() =
     runTest {
-      val sleeves = List(5) { repository.addVideo(VideoRef.File("$it"), Length).sleeve }
+      val sleeves = List(Sleeve.entries.size + 1) { repository.addVideo(VideoRef.File("$it"), Length).sleeve }
 
       assertEquals(Sleeve.entries + Sleeve.entries.first(), sleeves)
     }

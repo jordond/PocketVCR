@@ -237,7 +237,7 @@ internal fun SettingsScreen(
           }
         }
       }
-      Group(Res.string.settings_group_look, SleeveColor.Yellow, Icons.PictureControls) {
+      Group(Res.string.settings_group_look, SleeveColor.Orange, Icons.PictureControls) {
         ValueRow(
           label = Res.string.settings_deck,
           value = stringResource(deck.pack.title),
@@ -313,7 +313,7 @@ internal fun SettingsScreen(
         )
       }
       if (chooseVideosShown || clearShelfShown) {
-        Group(Res.string.settings_group_videos, SleeveColor.Yellow, Icons.Video) {
+        Group(Res.string.settings_group_videos, SleeveColor.Lime, Icons.Video) {
           if (chooseVideosShown) {
             ActionRow(Res.string.settings_choose_videos, onClick = { dispatcher(SettingsAction.ChooseVideos) })
           }

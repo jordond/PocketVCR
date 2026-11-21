@@ -5,6 +5,8 @@ enum class Sleeve {
   Teal,
   Yellow,
   InkSoft,
+  Orange,
+  Lime,
   ;
 
   companion object {

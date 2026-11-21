@@ -86,6 +86,8 @@
     <string name="sleeve_color_teal">Teal</string>
     <string name="sleeve_color_yellow">Yellow</string>
     <string name="sleeve_color_ink">Ink</string>
+    <string name="sleeve_color_orange">Orange</string>
+    <string name="sleeve_color_lime">Lime</string>
     <string name="sleeve_color_picker">Tape colour</string>
     <string name="action_rewind">Rewind</string>
     <string name="action_play">Play</string>

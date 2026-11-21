@@ -10,7 +10,16 @@ enum class SleeveColor(
   Teal(Palette.teal, Palette.white),
   Yellow(Palette.yellow, Palette.ink),
   InkSoft(Palette.inkSoft, Palette.white),
+  Orange(Palette.orange, Palette.ink),
+  Lime(Palette.lime, Palette.ink),
 }
+
+/**
+ * The colour that floods the screen as a tape in this sleeve goes into the deck: the sleeve's own,
+ * or magenta for the ink sleeve, which would not show against the ink the flood clears to.
+ */
+val SleeveColor.wash: Color
+  get() = if (this == SleeveColor.InkSoft) Palette.magenta else fill
 
 private const val RedWeight = 0.213f
 private const val GreenWeight = 0.715f

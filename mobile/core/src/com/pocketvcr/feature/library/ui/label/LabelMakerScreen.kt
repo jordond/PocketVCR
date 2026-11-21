@@ -72,7 +72,9 @@ import com.pocketvcr.resources.label_tag
 import com.pocketvcr.resources.label_title
 import com.pocketvcr.resources.label_use_the_date
 import com.pocketvcr.resources.sleeve_color_ink
+import com.pocketvcr.resources.sleeve_color_lime
 import com.pocketvcr.resources.sleeve_color_magenta
+import com.pocketvcr.resources.sleeve_color_orange
 import com.pocketvcr.resources.sleeve_color_teal
 import com.pocketvcr.resources.sleeve_color_yellow
 import com.pocketvcr.resources.sleeve_videos
@@ -485,6 +487,8 @@ private val Sleeve.label: StringResource
       Sleeve.Teal -> Res.string.sleeve_color_teal
       Sleeve.Yellow -> Res.string.sleeve_color_yellow
       Sleeve.InkSoft -> Res.string.sleeve_color_ink
+      Sleeve.Orange -> Res.string.sleeve_color_orange
+      Sleeve.Lime -> Res.string.sleeve_color_lime
     }
 
 private class PreviewLabel(

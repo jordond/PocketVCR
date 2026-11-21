@@ -222,8 +222,8 @@ internal class TakeoverChoreography(
   /** How far up a carriage rests while its lid is open, in pixels. */
   private val carriageRise: Float = 0f,
 ) {
-  /** How much the magenta ground of step 2 covers. In step 3 it clears to the player's own ground. */
-  fun magentaAlpha(
+  /** How much the flood of step 2, in the colour of the tape's sleeve, covers. In step 3 it clears to the player's own ground. */
+  fun washAlpha(
     stage: TakeoverStage,
     progress: Float,
   ): Float {

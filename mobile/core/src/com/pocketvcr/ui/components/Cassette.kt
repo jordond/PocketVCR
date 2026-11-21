@@ -241,9 +241,16 @@ private class TapeInView(
   }
 }
 
-/** The colour of the thin line beside a stripe in this colour: yellow, or magenta beside yellow. */
+/**
+ * The colour of the thin line beside a stripe in this colour: yellow, or magenta beside a colour
+ * that yellow would not show against.
+ */
 internal val SleeveColor.accent: SleeveColor
-  get() = if (this == SleeveColor.Yellow) SleeveColor.Magenta else SleeveColor.Yellow
+  get() =
+    when (this) {
+      SleeveColor.Yellow, SleeveColor.Orange, SleeveColor.Lime -> SleeveColor.Magenta
+      SleeveColor.Magenta, SleeveColor.Teal, SleeveColor.InkSoft -> SleeveColor.Yellow
+    }
 
 internal val SleeveColor.stripeAccent: Color
   get() = accent.fill

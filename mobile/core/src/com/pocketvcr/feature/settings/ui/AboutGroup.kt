@@ -44,7 +44,7 @@ internal fun AboutGroup(
   licencesShown: Boolean,
   dispatcher: Dispatcher<SettingsAction>,
 ) {
-  Group(Res.string.settings_group_about, SleeveColor.InkSoft, Icons.Info) {
+  Group(Res.string.settings_group_about, SleeveColor.Yellow, Icons.Info) {
     if (version != null || internalAvailable) {
       ValueRow(
         label = Res.string.settings_version,

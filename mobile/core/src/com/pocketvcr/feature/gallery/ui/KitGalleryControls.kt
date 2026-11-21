@@ -66,7 +66,9 @@ import com.pocketvcr.resources.gallery_view_grid
 import com.pocketvcr.resources.gallery_view_recent
 import com.pocketvcr.resources.gallery_view_shelf
 import com.pocketvcr.resources.sleeve_color_ink
+import com.pocketvcr.resources.sleeve_color_lime
 import com.pocketvcr.resources.sleeve_color_magenta
+import com.pocketvcr.resources.sleeve_color_orange
 import com.pocketvcr.resources.sleeve_color_picker
 import com.pocketvcr.resources.sleeve_color_teal
 import com.pocketvcr.resources.sleeve_color_yellow
@@ -127,6 +129,8 @@ internal val SleeveColor.label: StringResource
       SleeveColor.Teal -> Res.string.sleeve_color_teal
       SleeveColor.Yellow -> Res.string.sleeve_color_yellow
       SleeveColor.InkSoft -> Res.string.sleeve_color_ink
+      SleeveColor.Orange -> Res.string.sleeve_color_orange
+      SleeveColor.Lime -> Res.string.sleeve_color_lime
     }
 
 @Composable
