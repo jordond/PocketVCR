@@ -29,5 +29,7 @@ internal class DefaultSettingsRepository(
 
   override suspend fun stored(): AppSettings = store.data.first()
 
-  override suspend fun update(block: (AppSettings) -> AppSettings) = store.update(block)
+  override suspend fun update(block: (AppSettings) -> AppSettings) {
+    store.update(block)
+  }
 }

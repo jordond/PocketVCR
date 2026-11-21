@@ -1,7 +1,7 @@
 package com.pocketvcr.feature.settings.data
 
+import com.pocketvcr.core.domain.app.AppPlatform
 import com.pocketvcr.core.domain.licences.LicenceId
-import com.pocketvcr.core.platform.app.AppPlatform
 import com.pocketvcr.core.platform.app.FakeAppInfo
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher

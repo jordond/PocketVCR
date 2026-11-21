@@ -5,7 +5,6 @@ import androidx.compose.runtime.Immutable
 import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.store.DisplayPrice
 import com.pocketvcr.core.domain.store.Pack
-import com.pocketvcr.core.domain.store.PackKind
 import com.pocketvcr.core.domain.store.StoreItem
 import com.pocketvcr.core.domain.store.item
 import com.pocketvcr.resources.Res
@@ -90,10 +89,6 @@ internal sealed interface PackCount {
   data object AllYours : PackCount
 }
 
-/** The packs of [kinds] that are sold and listed, in the order the catalog has them. */
-internal fun Set<Pack>.sold(vararg kinds: PackKind): List<Pack> =
-  Pack.entries.filter { it in this && !it.included && it.kind in kinds }
-
 internal fun packCount(
   sold: List<Pack>,
   standing: Standing,
@@ -115,6 +110,3 @@ internal fun PackCount.text(): String =
     is PackCount.Some -> stringResource(Res.string.store_count_some, owned, of)
     PackCount.AllYours -> stringResource(Res.string.store_count_all)
   }
-
-/** Own the Store is offered once enough packs are listed for it to be a deal. */
-internal fun Set<Pack>.offersTheStore(): Boolean = count { !it.included } >= Pack.FewestForOwnTheStore

@@ -3,6 +3,7 @@ package com.pocketvcr.feature.settings.ui
 import androidx.lifecycle.viewModelScope
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
+import com.pocketvcr.core.domain.app.AppVersion
 import com.pocketvcr.core.domain.appicon.AppIcon
 import com.pocketvcr.core.domain.export.ExportState
 import com.pocketvcr.core.domain.export.FakeExportSession
@@ -22,7 +23,6 @@ import com.pocketvcr.core.domain.tape.FakeTapeRepository
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.domain.tape.addVideo
-import com.pocketvcr.core.platform.app.AppVersion
 import com.pocketvcr.core.platform.app.FakeAppInfo
 import com.pocketvcr.core.platform.app.Link
 import com.pocketvcr.core.platform.app.StoreListing

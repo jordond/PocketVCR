@@ -35,7 +35,7 @@ import org.jetbrains.compose.resources.stringResource
 /** How far the leaning tape is tipped onto its neighbour, in degrees. */
 private const val LeanDegrees = -9f
 
-/** The items of the list that come before the first row of spines: the top of the case. */
+/** The items of the list that come before the first row of spines, after the flyer: the top of the case. */
 private const val ItemsBeforeRows = 1
 
 /**
@@ -74,10 +74,12 @@ internal fun TapeShelf(
 ) {
   val listState = rememberLazyListState()
   ResetOnNewOrder(shelf.order) { listState.requestScrollToItem(0) }
+  ShowArrivingFlyer(shelf.flyer != null, listState)
   val case = rememberWoodCase()
   val caseMax = Theme.sizes.shelfCaseMax
   val minSide = Theme.spacing.sm
   val motion = shelfItemMotion()
+  val flyerMotion = flyerMotion()
 
   BoxWithConstraints(Modifier.fillMaxSize()) {
     // The case is centred once the window is wider than its widest.
@@ -88,7 +90,7 @@ internal fun TapeShelf(
     val slot =
       remember(shelf.arrival?.tape, shelf.tapes, perRow) {
         val index = shelf.tapes.indexOfFirst { it.id == shelf.arrival?.tape }
-        if (index < 0) -1 else index / perRow + ItemsBeforeRows
+        if (index < 0) -1 else index / perRow + ItemsBeforeRows + shelf.itemsBeforeTapes
       }
     ScrollToArrival(
       index = slot,
@@ -101,7 +103,23 @@ internal fun TapeShelf(
       modifier = Modifier.fillMaxSize(),
       contentPadding = PaddingValues(start = side, top = Theme.spacing.md, end = side, bottom = shelfFootRoom()),
     ) {
-      item(key = CaseTopKey) { WoodShelfSlice(CasePart.Top) }
+      shelf.flyer?.let { flyer ->
+        item(key = FlyerKey) {
+          ShelfFlyer(
+            flyer,
+            dispatcher,
+            Modifier
+              .animateItem(flyerMotion.fadeIn, flyerMotion.placement, flyerMotion.fadeOut)
+              .padding(bottom = Theme.spacing.md),
+          )
+        }
+      }
+      item(key = CaseTopKey) {
+        WoodShelfSlice(
+          CasePart.Top,
+          modifier = Modifier.animateItem(fadeInSpec = null, placementSpec = motion.placement, fadeOutSpec = null),
+        )
+      }
       // A row is a plank of the case, so it is keyed by where it is; the tapes move along the planks.
       itemsIndexed(rows, key = { index, _ -> RowKey + index }) { index, row ->
         val leaning = leans(row, last = index == rows.lastIndex, perRow = perRow)

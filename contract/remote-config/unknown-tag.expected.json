@@ -1,0 +1,35 @@
+{
+  "document": {
+    "schema": 1,
+    "store": {
+      "placements": {},
+      "promos": [
+        {
+          "id": "sale",
+          "target": "card",
+          "placements": ["shelf_flyer"],
+          "tag": "half_off",
+          "audience": "anyone",
+          "dismissible": true,
+          "keepAfterTap": false
+        },
+        {
+          "id": "shouted",
+          "target": "pack:Hi8",
+          "placements": ["shelf_button"],
+          "tag": "NEW",
+          "audience": "anyone",
+          "dismissible": true,
+          "keepAfterTap": false
+        }
+      ],
+      "featured": []
+    },
+    "experiments": []
+  },
+  "placements": { "shelf_button": true, "shelf_flyer": true, "copy_ready": true, "store_top": true },
+  "promos": [
+    { "id": "sale", "target": "card", "tag": "none", "audience": "anyone" },
+    { "id": "shouted", "target": "pack:Hi8", "tag": "none", "audience": "anyone" }
+  ]
+}

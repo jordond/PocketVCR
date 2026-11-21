@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.config.SeeStore
 import com.pocketvcr.core.domain.export.OnScreenText
 import com.pocketvcr.core.domain.export.exportSource
 import com.pocketvcr.core.domain.look.TapeFormat
@@ -69,7 +70,8 @@ internal class PackModel(
   private val comparison: FormatComparison,
   private val sounds: SoundEffects,
   private val settleFrame: SettleFrame,
-) : SaleModel(repository, buyFlow, item = null) {
+  seeStore: SeeStore,
+) : SaleModel(repository, buyFlow, seeStore, item = null) {
   private var heard: SoundSet? = null
 
   private val shown = MutableStateFlow(PackSample(pending = true))

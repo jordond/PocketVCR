@@ -1,5 +1,6 @@
 package com.pocketvcr.feature.membership.ui.card
 
+import com.pocketvcr.core.domain.config.FakeSeeStore
 import com.pocketvcr.core.domain.membership.FakeMembershipRepository
 import com.pocketvcr.core.domain.membership.RestoreOutcome
 import com.pocketvcr.core.domain.membership.Standing
@@ -29,9 +30,19 @@ private val Price = DisplayPrice("$4.99")
 class CardModelTest : MembershipModelTest() {
   private val repository = FakeMembershipRepository(prices = FakeMembershipRepository.cardAt(Price))
 
-  private fun model() = CardModel(repository, BuyFlow(repository))
+  private val seeStore = FakeSeeStore()
+
+  private fun model() = CardModel(repository, BuyFlow(repository), seeStore)
 
   private fun TestScope.loaded() = model().also { runCurrent() }
+
+  @Test
+  fun opened_seesTheStore() =
+    test {
+      loaded()
+
+      assertEquals(1, seeStore.opened)
+    }
 
   @Test
   fun offer_beforeTheStoreAnswers_isLoading() =

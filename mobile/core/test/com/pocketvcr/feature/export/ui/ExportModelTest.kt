@@ -1,5 +1,7 @@
 package com.pocketvcr.feature.export.ui
 
+import com.pocketvcr.core.domain.config.FakeRemoteConfigRepository
+import com.pocketvcr.core.domain.config.FakeStoreDisplayRepository
 import com.pocketvcr.core.domain.export.ExportQuality
 import com.pocketvcr.core.domain.export.ExportState
 import com.pocketvcr.core.domain.export.FakeExportSession
@@ -26,6 +28,7 @@ import com.pocketvcr.core.platform.media.FakeVideoProber
 import com.pocketvcr.core.platform.media.FakeVideoThumbnailer
 import com.pocketvcr.core.platform.media.Thumbnail
 import com.pocketvcr.core.platform.media.ThumbnailOutcome
+import com.pocketvcr.feature.config.domain.DefaultReadDisplay
 import com.pocketvcr.feature.export.domain.DefaultPlanExport
 import com.pocketvcr.feature.export.domain.DefaultPreviewExport
 import com.pocketvcr.feature.export.ui.ExportModel.Event
@@ -50,6 +53,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 
 private val Video = VideoRef.File("holiday.mp4")
@@ -86,6 +90,7 @@ class ExportModelTest {
       membership,
       DefaultPlanExport(settleFrame, DefaultTapeAvailability(access), settings, sources, exporter, FreeSpace { free }),
       DefaultPreviewExport(sources, previewer, thumbnailer),
+      DefaultReadDisplay(FakeRemoteConfigRepository(), FakeStoreDisplayRepository(), membership, Clock.System),
     )
   }
 

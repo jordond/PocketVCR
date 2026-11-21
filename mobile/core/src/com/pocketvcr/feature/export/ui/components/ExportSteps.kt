@@ -20,14 +20,17 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.pocketvcr.core.domain.config.StoreTarget
 import com.pocketvcr.core.domain.export.ExportQuality
 import com.pocketvcr.core.domain.look.PictureShape
 import com.pocketvcr.core.domain.media.MediaError
+import com.pocketvcr.core.domain.store.DisplayPrice
 import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.platform.files.Destination
 import com.pocketvcr.feature.deck.ui.label
 import com.pocketvcr.feature.export.ui.Choices
 import com.pocketvcr.feature.export.ui.Contents
+import com.pocketvcr.feature.export.ui.CopyOffer
 import com.pocketvcr.feature.export.ui.ExportAction
 import com.pocketvcr.feature.export.ui.ExportModel.Step
 import com.pocketvcr.feature.export.ui.TextChoice
@@ -263,6 +266,7 @@ private fun DoneContent(
       )
     }
   }
+  step.offer?.let { CopyOfferRow(it, onClick = dispatcher.rememberRelay(ExportAction.OpenOffer)) }
 }
 
 /** The choices the copy was made with, as outlined chips. */
@@ -436,9 +440,16 @@ private class StepProvider : PreviewParameterProvider<Step> {
       Step.Progress(fraction = 0f, remaining = null, confirmCancel = false, waiting = true, choices = PreviewChoices),
       Step.Progress(fraction = 0.42f, remaining = 3.minutes, confirmCancel = false, choices = PreviewChoices),
       Step.Progress(fraction = 0.97f, remaining = 20.seconds, confirmCancel = false, choices = PreviewChoices),
-      Step.Done(output = VideoRef.File("summer-1994.mp4"), name = "summer-1994", choices = PreviewChoices),
+      previewDone(offer = null),
+      previewDone(CopyOffer(StoreTarget.Card, DisplayPrice("USD 4.99"), member = false)),
+      previewDone(CopyOffer(StoreTarget.OwnTheStore, DisplayPrice("USD 14.99"), member = true)),
+      previewDone(CopyOffer(StoreTarget.Card, price = null, member = false)),
     )
 }
+
+/** Done for a member, for a guest offered the card, for a member offered Own the Store, and with no price yet. */
+private fun previewDone(offer: CopyOffer?) =
+  Step.Done(output = VideoRef.File("summer-1994.mp4"), name = "summer-1994", choices = PreviewChoices, offer = offer)
 
 @Preview
 @Composable

@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.app.AppVersion
 import com.pocketvcr.core.domain.appicon.AppIcon
 import com.pocketvcr.core.domain.export.ExportSession
 import com.pocketvcr.core.domain.export.ExportState
@@ -21,7 +22,6 @@ import com.pocketvcr.core.domain.store.AppUserId
 import com.pocketvcr.core.domain.tape.TapeRepository
 import com.pocketvcr.core.ktx.nullOnFailure
 import com.pocketvcr.core.platform.app.AppInfo
-import com.pocketvcr.core.platform.app.AppVersion
 import com.pocketvcr.core.platform.app.StoreListing
 import com.pocketvcr.core.platform.appicon.AppIconSwitcher
 import com.pocketvcr.core.platform.haptics.Haptics

@@ -11,6 +11,11 @@ site/dist/
 site/.astro/
 site/.wrangler/
 site/comment.md
+api/dist/
+api/.wrangler/
+api/.dev.vars*
+# D1 dumps written by `kit db backup`
+backups/
 .env
 mobile/maestro/output/
 mobile/maestro/screenshots/

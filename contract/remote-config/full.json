@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "store": {
+    "placements": {
+      "shelf_button": { "enabled": true, "style": "foot" },
+      "shelf_flyer": { "enabled": true },
+      "copy_ready": { "enabled": true },
+      "store_top": { "enabled": false }
+    },
+    "promos": [
+      {
+        "id": "horror-launch",
+        "target": "pack:HorrorSleeves",
+        "placements": ["shelf_flyer", "shelf_button"],
+        "tag": "new",
+        "audience": "anyone",
+        "from": "2026-12-01T00:00:00Z",
+        "to": "2026-12-15T00:00:00Z",
+        "dismissible": true,
+        "keepAfterTap": true
+      },
+      {
+        "id": "own-after-copy",
+        "target": "own_the_store",
+        "placements": ["copy_ready"],
+        "tag": "none",
+        "audience": "member"
+      },
+      {
+        "id": "card-for-guests",
+        "target": "card",
+        "placements": ["copy_ready", "shelf_flyer"],
+        "tag": "pick",
+        "audience": "guest",
+        "dismissible": false
+      },
+      {
+        "id": "sleeves-back",
+        "target": "kind:sleeves",
+        "placements": ["store_top"],
+        "tag": "back"
+      },
+      {
+        "id": "store-anyway",
+        "target": "store",
+        "placements": ["shelf_button"]
+      }
+    ],
+    "featured": ["pack:Camcorder", "bundle:sleeves"]
+  },
+  "experiments": [{ "key": "shelf_button_style", "variant": "foot" }]
+}

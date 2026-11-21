@@ -5,6 +5,12 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.config.Placement
+import com.pocketvcr.core.domain.config.ReadDisplay
+import com.pocketvcr.core.domain.config.Shown
+import com.pocketvcr.core.domain.config.StoreTarget
+import com.pocketvcr.core.domain.config.item
+import com.pocketvcr.core.domain.config.shown
 import com.pocketvcr.core.domain.export.ExportPreview
 import com.pocketvcr.core.domain.export.ExportQuality
 import com.pocketvcr.core.domain.export.ExportRequest
@@ -19,6 +25,7 @@ import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.membership.Gate
 import com.pocketvcr.core.domain.membership.MembershipRepository
 import com.pocketvcr.core.domain.membership.Standing
+import com.pocketvcr.core.domain.membership.StorePrices
 import com.pocketvcr.core.domain.membership.allows
 import com.pocketvcr.core.domain.membership.watermarked
 import com.pocketvcr.core.domain.settings.SettingsRepository
@@ -37,8 +44,10 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlin.time.Duration
 
@@ -59,6 +68,7 @@ internal class ExportModel(
   private val membership: MembershipRepository,
   private val plan: PlanExport,
   private val previews: PreviewExport,
+  private val readDisplay: ReadDisplay,
 ) : UiStateViewModel<ExportModel.State, ExportModel.Event>(State(standing = membership.standing.value)) {
   private var opened: TapeId? = null
   private var estimating: Job? = null
@@ -76,6 +86,15 @@ internal class ExportModel(
       state.copy(export = export, confirmCancel = state.confirmCancel && export is ExportState.Running)
     }
     viewModelScope.launch { membership.standing.collect(::follow) }
+    viewModelScope.launch {
+      // The offer goes when the customer joins, and follows a new document and the store's prices. The
+      // clock is read again when a copy is done, as the screen may have been open since before a promo began.
+      val done = session.state.map { it is ExportState.Finished }.distinctUntilChanged()
+      readDisplay(done).collect { reading ->
+        val offer = reading?.store?.shown(Placement.CopyReady, reading.facts)
+        updateState { it.copy(offer = offer, prices = reading?.facts?.prices) }
+      }
+    }
   }
 
   /**
@@ -216,6 +235,11 @@ internal class ExportModel(
     if (state.value.standing.watermarked) emit(Event.OpenGate(Gate.Watermark))
   }
 
+  fun openOffer() {
+    if (state.value.step !is Step.Done) return
+    state.value.offer?.let { emit(Event.OpenOffer(it.target)) }
+  }
+
   fun setText(text: TextChoice) {
     updateState { it.copy(text = text) }
     estimate()
@@ -321,6 +345,8 @@ internal class ExportModel(
       val output: VideoRef,
       val name: String,
       val choices: Choices,
+      /** Null when the store shows nothing here, which is always where it is closed. */
+      val offer: CopyOffer? = null,
     ) : Step {
       override val holdsAFile: Boolean = true
     }
@@ -354,6 +380,10 @@ internal class ExportModel(
     val laid: List<TapePart>? = null,
     /** The quality a guest tapped and could not have, which is selected if they then get the card. */
     val wanted: ExportQuality? = null,
+    /** What the done step offers, null for nothing. */
+    val offer: Shown? = null,
+    /** The prices the store last gave, for the offer's tag. */
+    val prices: StorePrices? = null,
   ) {
     /** The videos a copy would hold: all but those that are gone. One not ready is made ready by the copy itself. */
     val included: List<TapePart>
@@ -363,6 +393,12 @@ internal class ExportModel(
       get() =
         tape?.parts?.takeIf { it.size > 1 }?.let { all ->
           Contents(included.size, all.size, (laid ?: included).runtime())
+        }
+
+    private val copyOffer: CopyOffer?
+      get() =
+        offer?.let { shown ->
+          CopyOffer(shown.target, shown.target.item?.let { prices?.get(it) }, standing.isMember)
         }
 
     val locked: Set<ExportQuality>
@@ -377,7 +413,7 @@ internal class ExportModel(
             Step.Progress(export.fraction, export.remaining, confirmCancel, export.waiting, choices)
           }
           export is ExportState.Finished && export.tape == mine -> {
-            Step.Done(export.output, export.name, choices.copy(bytes = export.bytes ?: estimate))
+            Step.Done(export.output, export.name, choices.copy(bytes = export.bytes ?: estimate), copyOffer)
           }
           export is ExportState.Failed && export.tape == mine -> {
             Step.Failed(export.error)
@@ -416,6 +452,10 @@ internal class ExportModel(
 
     data class OpenGate(
       val gate: Gate,
+    ) : Event
+
+    data class OpenOffer(
+      val target: StoreTarget,
     ) : Event
   }
 }

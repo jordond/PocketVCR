@@ -1,0 +1,33 @@
+{
+  "kinds": ["decks", "formats", "sleeves", "sounds"],
+  "packs": [
+    { "name": "Rental", "kind": "decks", "included": true, "available": true, "product": null },
+    { "name": "RecRoom", "kind": "decks", "included": false, "available": true, "product": "deck_rec_room" },
+    { "name": "Combo", "kind": "decks", "included": false, "available": true, "product": "deck_combo" },
+    { "name": "Camcorder", "kind": "decks", "included": false, "available": true, "product": "deck_camcorder" },
+    { "name": "EditBay", "kind": "decks", "included": false, "available": true, "product": "deck_edit_bay" },
+    { "name": "Vhs", "kind": "formats", "included": true, "available": true, "product": null },
+    { "name": "Betamax", "kind": "formats", "included": false, "available": true, "product": "format_betamax" },
+    { "name": "Hi8", "kind": "formats", "included": false, "available": true, "product": "format_hi8" },
+    { "name": "Cctv", "kind": "formats", "included": false, "available": true, "product": "format_cctv" },
+    { "name": "Broadcast", "kind": "formats", "included": false, "available": true, "product": "format_broadcast" },
+    { "name": "PlainSleeves", "kind": "sleeves", "included": true, "available": true, "product": null },
+    { "name": "HorrorSleeves", "kind": "sleeves", "included": false, "available": true, "product": "sleeves_horror" },
+    { "name": "ActionSleeves", "kind": "sleeves", "included": false, "available": true, "product": "sleeves_action" },
+    { "name": "WorkoutSleeves", "kind": "sleeves", "included": false, "available": true, "product": "sleeves_workout" },
+    { "name": "WeddingSleeves", "kind": "sleeves", "included": false, "available": true, "product": "sleeves_wedding" },
+    { "name": "RentalSounds", "kind": "sounds", "included": true, "available": true, "product": null },
+    { "name": "TopLoaderSounds", "kind": "sounds", "included": false, "available": true, "product": "sounds_top_loader" },
+    { "name": "ComboSounds", "kind": "sounds", "included": false, "available": true, "product": "sounds_combo" },
+    { "name": "CamcorderSounds", "kind": "sounds", "included": false, "available": true, "product": "sounds_camcorder" },
+    { "name": "EditBaySounds", "kind": "sounds", "included": false, "available": true, "product": "sounds_edit_bay" }
+  ],
+  "items": [
+    { "target": "card", "product": "membership_card" },
+    { "target": "own_the_store", "product": "own_the_store" },
+    { "target": "bundle:decks", "product": "bundle_decks" },
+    { "target": "bundle:formats", "product": "bundle_formats" },
+    { "target": "bundle:sleeves", "product": "bundle_sleeves" },
+    { "target": "bundle:sounds", "product": "bundle_sounds" }
+  ]
+}

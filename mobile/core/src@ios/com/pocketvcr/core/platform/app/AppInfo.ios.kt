@@ -1,5 +1,7 @@
 package com.pocketvcr.core.platform.app
 
+import com.pocketvcr.core.domain.app.AppPlatform
+import com.pocketvcr.core.domain.app.AppVersion
 import platform.Foundation.NSBundle
 
 internal actual fun platformAppInfo(): AppInfo = IosAppInfo

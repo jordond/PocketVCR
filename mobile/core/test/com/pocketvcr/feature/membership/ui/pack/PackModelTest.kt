@@ -1,6 +1,7 @@
 package com.pocketvcr.feature.membership.ui.pack
 
 import androidx.compose.ui.unit.IntSize
+import com.pocketvcr.core.domain.config.FakeSeeStore
 import com.pocketvcr.core.domain.export.OnScreenText
 import com.pocketvcr.core.domain.export.PartSource
 import com.pocketvcr.core.domain.look.PictureRatio
@@ -59,6 +60,16 @@ class PackModelTest : MembershipModelTest() {
   private val prober = FakeVideoProber()
   private val settleFrame = DefaultSettleFrame(tapes, prober, FakeVideoDownloads())
 
+  private val seeStore = FakeSeeStore()
+
+  @Test
+  fun opened_seesTheStore() =
+    test {
+      opened()
+
+      assertEquals(1, seeStore.opened)
+    }
+
   private fun TestScope.opened(pack: Pack = Pack.RecRoom) =
     PackModel(
       repository,
@@ -68,6 +79,7 @@ class PackModelTest : MembershipModelTest() {
       DefaultFormatComparison(previewer),
       sounds,
       settleFrame,
+      seeStore,
     ).also {
       it.open(pack)
       runCurrent()

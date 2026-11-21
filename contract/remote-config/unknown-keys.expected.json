@@ -1,0 +1,25 @@
+{
+  "document": {
+    "schema": 1,
+    "store": {
+      "placements": {
+        "shelf_button": { "enabled": false, "style": "foot" }
+      },
+      "promos": [
+        {
+          "id": "camcorder",
+          "target": "pack:Camcorder",
+          "placements": ["shelf_flyer"],
+          "tag": "none",
+          "audience": "anyone",
+          "dismissible": true,
+          "keepAfterTap": false
+        }
+      ],
+      "featured": ["pack:Camcorder"]
+    },
+    "experiments": [{ "key": "flyer_after_tap", "variant": "keep" }]
+  },
+  "placements": { "shelf_button": false, "shelf_flyer": true, "copy_ready": true, "store_top": true },
+  "promos": [{ "id": "camcorder", "target": "pack:Camcorder", "tag": "none", "audience": "anyone" }]
+}

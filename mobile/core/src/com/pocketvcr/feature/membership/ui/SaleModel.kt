@@ -2,6 +2,7 @@ package com.pocketvcr.feature.membership.ui
 
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.viewModelScope
+import com.pocketvcr.core.domain.config.SeeStore
 import com.pocketvcr.core.domain.membership.MembershipRepository
 import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.store.StoreItem
@@ -18,6 +19,7 @@ import kotlinx.coroutines.launch
 internal abstract class SaleModel(
   private val repository: MembershipRepository,
   private val buyFlow: BuyFlow,
+  seeStore: SeeStore,
   item: StoreItem?,
 ) : UiStateViewModel<SaleModel.State, SaleModel.Event>(State(repository.standing.value, item)) {
   private var loading: Job? = null
@@ -26,6 +28,7 @@ internal abstract class SaleModel(
     repository.standing.mergeState { state, standing -> state.copy(standing = standing) }
     buyFlow.purchase.mergeState { state, purchase -> state.copy(purchase = purchase) }
     loadPrices()
+    viewModelScope.launch { seeStore() }
   }
 
   /** [item] is null for a pack that comes with the app, which has nothing to sell. */

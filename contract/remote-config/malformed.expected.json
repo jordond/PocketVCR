@@ -1,0 +1,13 @@
+{
+  "document": {
+    "schema": 1,
+    "store": {
+      "placements": { "shelf_flyer": { "enabled": false } },
+      "promos": [],
+      "featured": []
+    },
+    "experiments": []
+  },
+  "placements": { "shelf_button": true, "shelf_flyer": false, "copy_ready": true, "store_top": true },
+  "promos": []
+}

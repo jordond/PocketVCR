@@ -12,6 +12,15 @@
     <string name="internal_holding_not_owned">Not owned</string>
     <string name="internal_holding_on_hold">On hold</string>
     <string name="internal_holding_owned">Owned</string>
+    <string name="internal_group_store_display">Store display</string>
+    <string name="internal_store_display_preset">Preview a document</string>
+    <string name="internal_store_display_default">Default</string>
+    <string name="internal_store_display_pack_flyer">Flyer for a pack</string>
+    <string name="internal_store_display_copy_offer">Copy offer: Own the Store</string>
+    <string name="internal_store_display_off">Everything off</string>
+    <string name="internal_forget_flyers">Forget put-away flyers</string>
+    <string name="internal_forget_flyers_note">Every flyer put away or followed shows again.</string>
+    <string name="internal_flyers_forgotten">Put-away flyers show again.</string>
     <string name="internal_group_tools">Tools</string>
     <string name="internal_kit_gallery">Kit gallery</string>
     <string name="internal_reset_settings">Reset settings</string>

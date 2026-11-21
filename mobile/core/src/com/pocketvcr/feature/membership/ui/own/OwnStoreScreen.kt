@@ -22,6 +22,7 @@ import com.pocketvcr.core.domain.store.Ownership
 import com.pocketvcr.core.domain.store.Pack
 import com.pocketvcr.core.domain.store.PackKind
 import com.pocketvcr.core.domain.store.StoreItem
+import com.pocketvcr.core.domain.store.sold
 import com.pocketvcr.feature.membership.domain.Purchase
 import com.pocketvcr.feature.membership.ui.Offer
 import com.pocketvcr.feature.membership.ui.SaleAction
@@ -29,7 +30,6 @@ import com.pocketvcr.feature.membership.ui.SaleCopy
 import com.pocketvcr.feature.membership.ui.components.SalePage
 import com.pocketvcr.feature.membership.ui.packCount
 import com.pocketvcr.feature.membership.ui.rememberSaleDispatcher
-import com.pocketvcr.feature.membership.ui.sold
 import com.pocketvcr.feature.membership.ui.text
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.own_body_fresh

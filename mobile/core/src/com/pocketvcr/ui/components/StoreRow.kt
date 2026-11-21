@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -36,17 +37,19 @@ import com.pocketvcr.ui.theme.colors
 
 /**
  * A thing for sale or owned, as a row of the store: a thumbnail, a name, a line under it and a tag
- * at the end. The card sits in one at [MembershipCard]'s row size and every pack sits in one at
+ * at the end. An [overline] over the name says why the row is shown, as a flyer's does. The card sits in one at [MembershipCard]'s row size and every pack sits in one at
  * the thumbnail size. It presses into its shadow and reports a tap.
  */
 @Composable
 fun StoreRow(
   name: String,
-  line: String,
+  line: String?,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
   thumbnailWidth: Dp = Theme.sizes.storeThumb,
+  color: Color = Theme.colors.surface,
   tag: (@Composable () -> Unit)? = null,
+  overline: String? = null,
   thumbnail: @Composable BoxScope.() -> Unit,
 ) {
   val interactionSource = remember { MutableInteractionSource() }
@@ -64,7 +67,7 @@ fun StoreRow(
           shadowColor = Theme.colors.shadow,
           cast = ShadowCast.Diagonal,
         ).clip(shape)
-        .background(Theme.colors.surface, shape)
+        .background(color, shape)
         .border(Theme.borders.regular, Theme.colors.outline, shape)
         .clickable(
           interactionSource = interactionSource,
@@ -76,18 +79,29 @@ fun StoreRow(
     horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    // The row is white, so what is in it takes the paper colours, whose muted text reads on white.
+    // The row is white or the highlight, so what is in it takes the paper colours, whose muted text reads on both.
     CompositionLocalProvider(LocalColors provides Ground.Paper.colors) {
       Box(Modifier.width(thumbnailWidth), contentAlignment = Alignment.Center, content = thumbnail)
       Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs)) {
+        if (overline != null) {
+          Text(
+            overline,
+            color = Theme.colors.primaryText,
+            style = Theme.typography.caption,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
         Text(name, style = Theme.typography.cardTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(
-          line,
-          color = Theme.colors.contentMuted,
-          style = Theme.typography.caption,
-          maxLines = 2,
-          overflow = TextOverflow.Ellipsis,
-        )
+        if (line != null) {
+          Text(
+            line,
+            color = Theme.colors.contentMuted,
+            style = Theme.typography.caption,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
       }
       tag?.invoke()
     }

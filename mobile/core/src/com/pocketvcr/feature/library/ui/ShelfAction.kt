@@ -15,6 +15,12 @@ internal sealed interface ShelfAction {
 
   data object OpenStore : ShelfAction
 
+  /** The flyer over the tapes was tapped, which opens what it is about. */
+  data object OpenFlyer : ShelfAction
+
+  /** The flyer's close button: it is put away for good. */
+  data object DismissFlyer : ShelfAction
+
   /**
    * [origin] is the tape's sleeve or spine as it was on the screen when it was tapped,
    * and null for a card of the grid, which has no tape to pull out.

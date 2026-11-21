@@ -23,6 +23,9 @@ import com.pocketvcr.core.domain.store.Ownership
 import com.pocketvcr.core.domain.store.Pack
 import com.pocketvcr.core.domain.store.PackKind
 import com.pocketvcr.core.domain.store.StoreItem
+import com.pocketvcr.core.domain.store.offersBundle
+import com.pocketvcr.core.domain.store.offersTheStore
+import com.pocketvcr.core.domain.store.sold
 import com.pocketvcr.feature.membership.domain.Purchase
 import com.pocketvcr.feature.membership.ui.ItemStanding
 import com.pocketvcr.feature.membership.ui.Offer
@@ -34,10 +37,8 @@ import com.pocketvcr.feature.membership.ui.components.PurchaseNoticeDialog
 import com.pocketvcr.feature.membership.ui.components.SaleFooter
 import com.pocketvcr.feature.membership.ui.itemStanding
 import com.pocketvcr.feature.membership.ui.offerOf
-import com.pocketvcr.feature.membership.ui.offersTheStore
 import com.pocketvcr.feature.membership.ui.packStanding
 import com.pocketvcr.feature.membership.ui.rememberSaleDispatcher
-import com.pocketvcr.feature.membership.ui.sold
 import com.pocketvcr.feature.membership.ui.store.StoreModel
 import com.pocketvcr.feature.membership.ui.tagline
 import com.pocketvcr.resources.Res
@@ -129,9 +130,7 @@ internal fun CategoryScreen(
 ) {
   val offline = prices == Prices.Unavailable
   val ownTheStore = stocked.offersTheStore() && !standing.ownership.ownsTheStore
-  // Offered while there is more than one pack to have and the customer lacks one of them.
-  val sold = stocked.sold(kind)
-  val bundled = bundle != Offer.Owned && sold.size >= Pack.FewestForBundle && !sold.all(standing::owns)
+  val bundled = bundle != Offer.Owned && stocked.offersBundle(kind, standing)
   val foot = bundled || ownTheStore
   Ground(Ground.Till, modifier = modifier.fillMaxSize()) {
     Column(

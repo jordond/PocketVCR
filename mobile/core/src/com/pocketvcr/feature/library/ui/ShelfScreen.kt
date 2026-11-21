@@ -130,6 +130,7 @@ import com.pocketvcr.ui.locals.LocalAppNavigator
 import com.pocketvcr.ui.locals.LocalGate
 import com.pocketvcr.ui.locals.LocalReducedMotion
 import com.pocketvcr.ui.locals.LocalWindowClass
+import com.pocketvcr.ui.navigation.toStoreTarget
 import com.pocketvcr.ui.theme.Ground
 import com.pocketvcr.ui.theme.Motion
 import com.pocketvcr.ui.theme.Theme
@@ -173,6 +174,7 @@ internal fun ShelfScreen(model: ShelfModel = metroViewModel()) {
   RemovedOffers(state.removed, snackbars, removed, undo, model::restore)
   LifecycleResumeEffect(model) {
     model.resume()
+    model.visit()
     onPauseOrDispose { }
   }
 
@@ -240,6 +242,12 @@ internal fun ShelfScreen(model: ShelfModel = metroViewModel()) {
         }
         ShelfAction.OpenStore -> {
           navigator.toStore()
+        }
+        ShelfAction.OpenFlyer -> {
+          model.openFlyer()?.let(navigator::toStoreTarget)
+        }
+        ShelfAction.DismissFlyer -> {
+          model.dismissFlyer()
         }
         is ShelfAction.Play -> {
           tapped = action.origin?.let { TappedSleeve(action.id, it) }
@@ -363,6 +371,9 @@ internal fun ShelfScreen(model: ShelfModel = metroViewModel()) {
       arrival = arrival,
       guestCount = state.guestCount,
       full = state.full,
+      storeButton = state.storeButton,
+      // A taping lands on a place in the list, which the flyer going would move.
+      flyer = state.flyer.takeIf { arrival == null },
       zone = zone,
       dispatcher = dispatcher,
     )
@@ -462,6 +473,8 @@ internal fun ShelfScreen(
   arrival: ShelfArrival?,
   guestCount: ShelfModel.GuestCount?,
   full: Boolean,
+  storeButton: StoreButton?,
+  flyer: Flyer?,
   zone: TimeZone,
   dispatcher: Dispatcher<ShelfAction>,
   modifier: Modifier = Modifier,
@@ -503,7 +516,7 @@ internal fun ShelfScreen(
             EmptyShelf(view, dispatcher)
           }
           ShelfContent.Tapes -> {
-            val shelf = ShelfTapes(tapes, order, summaries, pictures, missing, sticker, arrival, zone)
+            val shelf = ShelfTapes(tapes, order, summaries, pictures, missing, sticker, arrival, zone, flyer)
             // Each view keeps its own scroll, so a switch starts at the top.
             AnimatedContent(
               targetState = view,
@@ -529,7 +542,7 @@ internal fun ShelfScreen(
                 }
               }
             }
-            ShelfFoot(full, dispatcher, Modifier.align(Alignment.BottomCenter))
+            ShelfFoot(full, storeButton, dispatcher, Modifier.align(Alignment.BottomCenter))
           }
           ShelfContent.Failed -> {
             FailedShelf(dispatcher)

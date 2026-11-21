@@ -1,0 +1,23 @@
+{
+  "document": {
+    "schema": 2,
+    "store": {
+      "placements": { "shelf_flyer": { "enabled": true, "style": "poster" } },
+      "promos": [
+        {
+          "id": "winter",
+          "target": "bundle:sleeves",
+          "placements": ["shelf_flyer"],
+          "tag": "pick",
+          "audience": "anyone",
+          "dismissible": true,
+          "keepAfterTap": false
+        }
+      ],
+      "featured": []
+    },
+    "experiments": []
+  },
+  "placements": { "shelf_button": true, "shelf_flyer": true, "copy_ready": true, "store_top": true },
+  "promos": [{ "id": "winter", "target": "bundle:sleeves", "tag": "pick", "audience": "anyone" }]
+}

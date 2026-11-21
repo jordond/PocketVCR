@@ -357,6 +357,7 @@ files only: install lefthook (`brew install lefthook`) and run `lefthook install
 `kit doctor` reports a missing ktlint, mise or hook. The `ci` workflow runs `kit lint app`, then the JVM
 and Android tests and a JVM, Android and Wasm build, on Linux. iOS is only compiled by `distribute`.
 The site is a second kit target with its own checks and its own CI job: see [The site](#the-site).
+The api and its shared package are two more, with one CI job between them: see [The api](#the-api).
 `kit lint` checks the syntax of the Maestro flows only where Maestro is installed, and CI does not
 install it, so the flows are syntax-checked locally only.
 
@@ -560,6 +561,16 @@ targets and do not apply.
 After a deploy, check: the headers with `curl -I https://pocketvcr.com`; that `/robots.txt`,
 `/sitemap-index.xml`, `/llms.txt`, `/favicon.ico` and `/og.png` return 200; that an unknown path
 returns the 404 page with status 404; and the link preview in iMessage and Slack.
+
+## The api
+
+`api/` is a Cloudflare Worker for `api.pocketvcr.com`, the kit target `api`, and
+`packages/shared/` is the code it shares, the kit target `shared`. Both are bun packages of their
+own like `site/`; there is no root `package.json` and so no bun workspace (see [Files](#files)).
+Run `bun install --cwd packages/shared` and then `bun install --cwd api` once. `kit dev api` serves
+it locally, `kit check api shared` and `kit test api shared` lint and test both, and the `api` job
+in `ci.yml` runs those two and `kit build api`. Nothing deploys it yet. [api.md](api.md) has its routes, its bindings,
+its tests and the steps before the first deploy.
 
 ## If the toolchain blocks the project
 

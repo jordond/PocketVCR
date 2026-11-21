@@ -1,9 +1,13 @@
 package com.pocketvcr.feature.library.ui
 
 import androidx.compose.ui.unit.IntSize
+import com.pocketvcr.core.SetClock
+import com.pocketvcr.core.domain.config.FakeRemoteConfigRepository
+import com.pocketvcr.core.domain.config.FakeStoreDisplayRepository
 import com.pocketvcr.core.domain.export.FakeExportSession
 import com.pocketvcr.core.domain.library.LibraryAccess
 import com.pocketvcr.core.domain.membership.FakeMembershipRepository
+import com.pocketvcr.core.domain.membership.MembershipRepository
 import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.settings.FakeSettingsRepository
 import com.pocketvcr.core.domain.tape.FakePrepareParts
@@ -20,6 +24,7 @@ import com.pocketvcr.core.platform.media.FakeRecordedDateReader
 import com.pocketvcr.core.platform.media.FakeTapeLabels
 import com.pocketvcr.core.platform.media.FakeVideoProber
 import com.pocketvcr.core.platform.media.ProbeOutcome
+import com.pocketvcr.feature.config.domain.DefaultReadDisplay
 import com.pocketvcr.feature.library.domain.DefaultAddTape
 import com.pocketvcr.feature.library.domain.DefaultLibraryWatch
 import com.pocketvcr.feature.library.domain.DefaultTapeAvailability
@@ -37,7 +42,9 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal abstract class ShelfModelTestBase {
@@ -59,6 +66,9 @@ internal abstract class ShelfModelTestBase {
   internal val membership = FakeMembershipRepository(Standing(hasCard = true))
   internal val prepare = FakePrepareParts()
   internal val notices = FakeShelfNotices()
+  internal val remoteConfig = FakeRemoteConfigRepository()
+  internal val storeDisplay = FakeStoreDisplayRepository()
+  internal val clock = SetClock(FixedClock.Now)
   internal val addTape =
     DefaultAddTape(repository, NewPartReader(prober, reader, FakeVideoDownloads()), FakeVideoIdentity(), membership)
 
@@ -70,7 +80,7 @@ internal abstract class ShelfModelTestBase {
 
   internal fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
 
-  internal fun TestScope.model(): ShelfModel =
+  internal fun TestScope.model(membership: MembershipRepository = this@ShelfModelTestBase.membership): ShelfModel =
     ShelfModel(
       repository,
       FakeShelveVideo(addTape),
@@ -83,6 +93,8 @@ internal abstract class ShelfModelTestBase {
       prepare,
       notices,
       DefaultTapeRemovals(repository, backgroundScope),
+      DefaultReadDisplay(remoteConfig, storeDisplay, membership, clock),
+      storeDisplay,
     ).also {
       runCurrent()
     }
@@ -92,4 +104,10 @@ internal abstract class ShelfModelTestBase {
     backgroundScope.launch { model.events.collect { events += it } }
     return events
   }
+}
+
+internal object FixedClock : Clock {
+  val Now: Instant = Instant.parse("2026-11-21T12:00:00Z")
+
+  override fun now(): Instant = Now
 }

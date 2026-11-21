@@ -6,8 +6,10 @@ import com.pocketvcr.core.domain.store.Pack
 import com.pocketvcr.core.domain.store.PurchaseResult
 import com.pocketvcr.core.domain.store.StoreItem
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.datetime.LocalDate
 
@@ -15,13 +17,14 @@ class FakeMembershipRepository(
   initial: Standing = Standing(),
   override val storeOpen: Boolean = true,
   var prices: StorePrices? = StorePrices(),
-  override var knownPrices: StorePrices? = null,
+  knownPrices: StorePrices? = null,
   var purchaseResult: PurchaseResult = PurchaseResult.Purchased,
   var restoreOutcome: RestoreOutcome = RestoreOutcome.NothingToRestore,
   override val stocked: Set<Pack> = Pack.entries.toSet(),
   override val appUserId: AppUserId? = null,
 ) : MembershipRepository {
   override val standing = MutableStateFlow(initial)
+  override val knownPrices = MutableStateFlow(knownPrices)
   override val arrivals = MutableSharedFlow<StoreItem>(extraBufferCapacity = 1)
 
   /** Completed by a test to let a purchase that is in progress finish. Null finishes at once. */
@@ -32,6 +35,17 @@ class FakeMembershipRepository(
 
   /** What a restore that finds nothing does besides answering, such as ending a hold. */
   var onNothingToRestore: () -> Unit = {}
+
+  /** What [storedStanding] reads, where it differs from the standing in hand before the stored one is read. */
+  var stored: Standing? = null
+
+  override suspend fun storedStanding(): Standing = stored ?: standing.value
+
+  /** False until a test says the stored standing has been read. */
+  val standingRead = MutableStateFlow(true)
+
+  override val readStanding: Flow<Standing?> =
+    combine(standing, standingRead) { standing, read -> standing.takeIf { read } }
 
   override suspend fun prices(): StorePrices? {
     priceRequests++

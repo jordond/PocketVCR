@@ -1,5 +1,6 @@
 package com.pocketvcr.feature.membership.ui.own
 
+import com.pocketvcr.core.domain.config.FakeSeeStore
 import com.pocketvcr.core.domain.membership.FakeMembershipRepository
 import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.store.DisplayPrice
@@ -24,7 +25,17 @@ class OwnStoreModelTest : MembershipModelTest() {
   private val repository =
     FakeMembershipRepository(prices = FakeMembershipRepository.pricesOf(StoreItem.OwnTheStore to Price))
 
-  private fun TestScope.loaded() = OwnStoreModel(repository, BuyFlow(repository)).also { runCurrent() }
+  private val seeStore = FakeSeeStore()
+
+  private fun TestScope.loaded() = OwnStoreModel(repository, BuyFlow(repository), seeStore).also { runCurrent() }
+
+  @Test
+  fun opened_seesTheStore() =
+    test {
+      loaded()
+
+      assertEquals(1, seeStore.opened)
+    }
 
   @Test
   fun offer_toAGuest_isItsPrice() =

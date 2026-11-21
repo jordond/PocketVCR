@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -36,7 +37,12 @@ internal fun TapePictureGrid(
   val gridState = rememberLazyGridState()
   val tapes = shelf.tapes
   ResetOnNewOrder(shelf.order) { gridState.requestScrollToItem(0) }
-  val slot = remember(shelf.arrival?.tape, tapes) { tapes.indexOfFirst { it.id == shelf.arrival?.tape } }
+  ShowArrivingFlyer(shelf.flyer != null, gridState)
+  val before = shelf.itemsBeforeTapes
+  val slot =
+    remember(shelf.arrival?.tape, tapes, before) {
+      tapes.indexOfFirst { it.id == shelf.arrival?.tape }.let { if (it < 0) it else it + before }
+    }
   ScrollToArrival(
     index = slot,
     count = { gridState.layoutInfo.totalItemsCount },
@@ -46,6 +52,7 @@ internal fun TapePictureGrid(
   val side = Theme.spacing.screenSide
   val grid = rememberShelfGrid()
   val motion = shelfItemMotion()
+  val flyerMotion = flyerMotion()
 
   BoxWithConstraints(Modifier.fillMaxSize()) {
     LazyVerticalGrid(
@@ -56,6 +63,15 @@ internal fun TapePictureGrid(
       verticalArrangement = Arrangement.spacedBy(Theme.spacing.md),
       horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
     ) {
+      shelf.flyer?.let { flyer ->
+        item(key = FlyerKey, span = { GridItemSpan(maxLineSpan) }) {
+          ShelfFlyer(
+            flyer,
+            dispatcher,
+            Modifier.animateItem(flyerMotion.fadeIn, flyerMotion.placement, flyerMotion.fadeOut),
+          )
+        }
+      }
       items(tapes, key = { tape -> tape.id.value }) { tape ->
         GridCard(
           tape = tape,

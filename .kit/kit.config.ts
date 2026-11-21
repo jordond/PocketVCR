@@ -19,6 +19,33 @@ export default defineConfig({
       format: 'bun run format',
       test: 'bun run test',
     },
+    // The Worker behind api.pocketvcr.com (docs/api.md). Its packages install in api/, as the
+    // site's do in site/: there is no root package.json (docs/build.md, "Files").
+    api: {
+      kind: 'worker',
+      dir: 'api',
+      paths: ['packages/shared', 'contract'],
+      lint: 'bun run lint',
+      format: 'bun run format',
+      typecheck: 'bun run typecheck',
+      test: 'bun run test',
+    },
+    // The code api/ and, later, the dashboard share. api/ takes it as a file: dependency.
+    shared: {
+      kind: 'custom',
+      dir: 'packages/shared',
+      // The catalog and the config fixtures it reads and writes (docs/api.md, "The contract").
+      paths: ['contract'],
+      lint: 'bun run lint',
+      format: 'bun run format',
+      typecheck: 'bun run typecheck',
+      test: 'bun run test',
+    },
+  },
+  cloudflare: {
+    // Read from api/wrangler.jsonc, so the id is written once.
+    accountId: 'from-wrangler',
+    d1: { main: { name: 'pocketvcr-db', target: 'api', default: true } },
   },
   release: {
     fastlaneDir: 'mobile',

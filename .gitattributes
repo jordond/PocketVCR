@@ -11,3 +11,6 @@ kotlin text eol=lf
 *.db binary
 *.jpg binary
 *.ttf binary
+
+# Written by `wrangler types` (docs/api.md, "Bindings")
+api/worker-configuration.d.ts linguist-generated=true

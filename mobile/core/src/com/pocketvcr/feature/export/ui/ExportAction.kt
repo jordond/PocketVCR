@@ -35,4 +35,7 @@ internal sealed interface ExportAction {
   ) : ExportAction
 
   data object Retry : ExportAction
+
+  /** The offer under the save buttons was tapped. */
+  data object OpenOffer : ExportAction
 }

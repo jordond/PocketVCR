@@ -4,7 +4,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.pocketvcr.core.domain.config.PromoId
+import com.pocketvcr.core.domain.config.PromoTag
+import com.pocketvcr.core.domain.config.StoreTarget
 import com.pocketvcr.core.domain.export.ExportState
+import com.pocketvcr.core.domain.store.DisplayPrice
+import com.pocketvcr.core.domain.store.Pack
 import com.pocketvcr.core.domain.tape.DefaultTapeFrame
 import com.pocketvcr.core.domain.tape.PartId
 import com.pocketvcr.core.domain.tape.ShelfOrder
@@ -34,7 +39,39 @@ private class PreviewShelf(
   val gone: Set<PartId> = emptySet(),
   val notAdded: Map<TapeId, Int> = emptyMap(),
   val view: ShelfView = ShelfView.Sleeves,
+  val storeButton: StoreButton? = null,
+  val flyer: Flyer? = null,
 )
+
+private val PreviewFlyer =
+  Flyer(
+    promo = PromoId("horror-launch"),
+    target = StoreTarget.OfPack(Pack.HorrorSleeves),
+    tag = PromoTag.New,
+    price = DisplayPrice("$1.99"),
+    dismissible = true,
+    keepAfterTap = false,
+  )
+
+/** The store's button on the foot, plain and with "New", and the flyer over each view's tapes. */
+private fun previewStore(): Sequence<PreviewShelf> =
+  sequenceOf(
+    PreviewShelf(ShelfContent.Tapes, tapes = previewTapes(3), storeButton = StoreButton()),
+    PreviewShelf(
+      ShelfContent.Tapes,
+      tapes = previewTapes(3),
+      storeButton = StoreButton(PromoId("horror-launch"), fresh = true),
+    ),
+  ) +
+    ShelfView.entries.asSequence().map { view ->
+      PreviewShelf(
+        ShelfContent.Tapes,
+        tapes = previewTapes(6),
+        view = view,
+        storeButton = StoreButton(),
+        flyer = PreviewFlyer,
+      )
+    }
 
 /** Tapes for the Shelf and Grid views: the first has a long name, the third is missing. */
 private fun previewViews(view: ShelfView): Sequence<PreviewShelf> {
@@ -130,7 +167,7 @@ private class ShelfProvider : PreviewParameterProvider<PreviewShelf> {
       previewSeveral().let { PreviewShelf(ShelfContent.Tapes, tapes = it, actionsFor = it.first()) },
       PreviewShelf(ShelfContent.Spinner),
       PreviewShelf(ShelfContent.Failed),
-    ) + previewViews(ShelfView.Shelf) + previewViews(ShelfView.Grid)
+    ) + previewViews(ShelfView.Shelf) + previewViews(ShelfView.Grid) + previewStore()
 }
 
 @Composable
@@ -163,6 +200,8 @@ private fun PreviewScreen(
       arrival = null,
       guestCount = shelf.guestCount,
       full = shelf.guestCount?.let { it.videos >= it.limit } == true,
+      storeButton = shelf.storeButton,
+      flyer = shelf.flyer,
       zone = TimeZone.UTC,
       dispatcher = {},
     )

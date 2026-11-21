@@ -2,6 +2,7 @@ package com.pocketvcr.feature.membership.ui.own
 
 import androidx.lifecycle.ViewModel
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.config.SeeStore
 import com.pocketvcr.core.domain.membership.MembershipRepository
 import com.pocketvcr.core.domain.store.Pack
 import com.pocketvcr.core.domain.store.StoreItem
@@ -19,6 +20,7 @@ import dev.zacsweers.metrox.viewmodel.ViewModelKey
 internal class OwnStoreModel(
   repository: MembershipRepository,
   buyFlow: BuyFlow,
-) : SaleModel(repository, buyFlow, StoreItem.OwnTheStore) {
+  seeStore: SeeStore,
+) : SaleModel(repository, buyFlow, seeStore, StoreItem.OwnTheStore) {
   val stocked: Set<Pack> = repository.stocked
 }

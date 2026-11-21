@@ -22,6 +22,12 @@ internal sealed interface InternalSettingsAction {
     val holding: ItemHolding,
   ) : InternalSettingsAction
 
+  data class UseStoreDisplay(
+    val preset: StoreDisplayPreset,
+  ) : InternalSettingsAction
+
+  data object ForgetFlyers : InternalSettingsAction
+
   data object OpenGallery : InternalSettingsAction
 
   data object ResetSettings : InternalSettingsAction

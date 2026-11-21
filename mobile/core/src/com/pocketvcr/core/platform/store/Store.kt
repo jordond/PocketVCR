@@ -11,8 +11,8 @@ interface Store<T> {
   /** The stored value, or the default while nothing has been stored, and every change to it. */
   val data: Flow<T>
 
-  /** Replaces the value with what [block] makes of it. Changes are applied one at a time. */
-  suspend fun update(block: (T) -> T)
+  /** Replaces the value with what [block] makes of it, and gives it. Changes are applied one at a time. */
+  suspend fun update(block: (T) -> T): T
 }
 
 interface StoreFactory {

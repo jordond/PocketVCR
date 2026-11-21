@@ -5,6 +5,7 @@ import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
+import com.pocketvcr.core.domain.config.StoreTarget
 import com.pocketvcr.core.domain.store.Pack
 import com.pocketvcr.core.domain.store.PackKind
 import com.pocketvcr.core.domain.store.StoreItem
@@ -126,6 +127,18 @@ interface AppNavigator {
 
   /** The takeover that follows a purchase of [item], over the screen it was bought on. */
   fun toJoined(item: StoreItem)
+}
+
+/** Opens what a promo or an entry point names. A bundle is sold on its kind's page. */
+fun AppNavigator.toStoreTarget(target: StoreTarget) {
+  when (target) {
+    StoreTarget.Store -> toStore()
+    StoreTarget.Card -> toCard()
+    StoreTarget.OwnTheStore -> toOwnStore()
+    is StoreTarget.Category -> toCategory(target.kind)
+    is StoreTarget.Bundle -> toCategory(target.kind)
+    is StoreTarget.OfPack -> toPack(target.pack)
+  }
 }
 
 internal class DefaultAppNavigator(

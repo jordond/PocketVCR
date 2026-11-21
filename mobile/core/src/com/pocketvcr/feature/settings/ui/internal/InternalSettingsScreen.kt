@@ -35,8 +35,12 @@ import com.pocketvcr.resources.action_back
 import com.pocketvcr.resources.internal_copy_diagnostics
 import com.pocketvcr.resources.internal_diagnostics_copied
 import com.pocketvcr.resources.internal_first_launch_replays
+import com.pocketvcr.resources.internal_flyers_forgotten
+import com.pocketvcr.resources.internal_forget_flyers
+import com.pocketvcr.resources.internal_forget_flyers_note
 import com.pocketvcr.resources.internal_group_membership
 import com.pocketvcr.resources.internal_group_purchases
+import com.pocketvcr.resources.internal_group_store_display
 import com.pocketvcr.resources.internal_group_tools
 import com.pocketvcr.resources.internal_holding_not_owned
 import com.pocketvcr.resources.internal_holding_on_hold
@@ -53,6 +57,11 @@ import com.pocketvcr.resources.internal_replay_first_launch_note
 import com.pocketvcr.resources.internal_reset_settings
 import com.pocketvcr.resources.internal_reset_settings_note
 import com.pocketvcr.resources.internal_settings_reset
+import com.pocketvcr.resources.internal_store_display_copy_offer
+import com.pocketvcr.resources.internal_store_display_default
+import com.pocketvcr.resources.internal_store_display_off
+import com.pocketvcr.resources.internal_store_display_pack_flyer
+import com.pocketvcr.resources.internal_store_display_preset
 import com.pocketvcr.resources.internal_title
 import com.pocketvcr.resources.store_card_name
 import com.pocketvcr.resources.store_own_title
@@ -66,6 +75,7 @@ import com.pocketvcr.ui.kit.ButtonSize
 import com.pocketvcr.ui.kit.ButtonVariant
 import com.pocketvcr.ui.kit.Ground
 import com.pocketvcr.ui.kit.IconButton
+import com.pocketvcr.ui.kit.RadioGroup
 import com.pocketvcr.ui.kit.ScreenTitle
 import com.pocketvcr.ui.kit.SegmentedControl
 import com.pocketvcr.ui.kit.Separator
@@ -99,6 +109,7 @@ internal fun InternalSettingsScreen(model: InternalSettingsModel = metroViewMode
   val settingsReset = stringResource(Res.string.internal_settings_reset)
   val firstLaunchReplays = stringResource(Res.string.internal_first_launch_replays)
   val diagnosticsCopied = stringResource(Res.string.internal_diagnostics_copied)
+  val flyersForgotten = stringResource(Res.string.internal_flyers_forgotten)
 
   HandleEvents(model) { event ->
     when (event) {
@@ -109,6 +120,7 @@ internal fun InternalSettingsScreen(model: InternalSettingsModel = metroViewMode
               when (event.notice) {
                 InternalSettingsModel.Notice.SettingsReset -> settingsReset
                 InternalSettingsModel.Notice.FirstLaunchReplays -> firstLaunchReplays
+                InternalSettingsModel.Notice.FlyersForgotten -> flyersForgotten
               },
           ),
         )
@@ -130,6 +142,12 @@ internal fun InternalSettingsScreen(model: InternalSettingsModel = metroViewMode
         }
         is InternalSettingsAction.SetHolding -> {
           model.setHolding(action.item, action.holding)
+        }
+        is InternalSettingsAction.UseStoreDisplay -> {
+          model.useStoreDisplay(action.preset)
+        }
+        InternalSettingsAction.ForgetFlyers -> {
+          model.forgetFlyers()
         }
         InternalSettingsAction.OpenGallery -> {
           navigator.toKitGallery()
@@ -153,6 +171,7 @@ internal fun InternalSettingsScreen(model: InternalSettingsModel = metroViewMode
     InternalSettingsScreen(
       standing = state.standing,
       overriding = state.overriding,
+      storeDisplay = state.storeDisplay,
       dispatcher = dispatcher,
     )
   }
@@ -167,6 +186,7 @@ internal fun InternalSettingsScreen(model: InternalSettingsModel = metroViewMode
 internal fun InternalSettingsScreen(
   standing: Standing,
   overriding: Boolean,
+  storeDisplay: StoreDisplayPreset?,
   dispatcher: Dispatcher<InternalSettingsAction>,
   modifier: Modifier = Modifier,
 ) {
@@ -230,7 +250,8 @@ internal fun InternalSettingsScreen(
           dispatcher = dispatcher,
         )
       }
-      Group(Res.string.internal_group_tools, bandColor(2 + PackKind.entries.size)) {
+      storeDisplay?.let { StoreDisplayGroup(it, bandColor(2 + PackKind.entries.size), dispatcher) }
+      Group(Res.string.internal_group_tools, bandColor(3 + PackKind.entries.size)) {
         ActionRow(
           label = Res.string.internal_kit_gallery,
           onClick = dispatcher.rememberRelay(InternalSettingsAction.OpenGallery),
@@ -261,6 +282,34 @@ internal fun InternalSettingsScreen(
 private fun bandColor(index: Int): SleeveColor = SleeveColor.entries[index % SleeveColor.entries.size]
 
 private val MembershipItems: List<StoreItem> = listOf(StoreItem.Card, StoreItem.OwnTheStore)
+
+/** Development builds only: a display document to preview in place of the stored one, and the flyers put away. */
+@Composable
+private fun StoreDisplayGroup(
+  preset: StoreDisplayPreset,
+  color: SleeveColor,
+  dispatcher: Dispatcher<InternalSettingsAction>,
+) {
+  Group(Res.string.internal_group_store_display, color) {
+    StackedRow(Res.string.internal_store_display_preset) {
+      val description = stringResource(Res.string.internal_store_display_preset)
+      RadioGroup(
+        value = preset,
+        onValueChange = { dispatcher(InternalSettingsAction.UseStoreDisplay(it)) },
+        options = StoreDisplayPreset.entries,
+        modifier = Modifier.fillMaxWidth(),
+        contentDescription = description,
+        label = { stringResource(it.label) },
+      )
+    }
+    Separator()
+    ActionRow(
+      label = Res.string.internal_forget_flyers,
+      onClick = dispatcher.rememberRelay(InternalSettingsAction.ForgetFlyers),
+      note = Res.string.internal_forget_flyers_note,
+    )
+  }
+}
 
 @Composable
 private fun ItemGroup(
@@ -303,6 +352,15 @@ private val StandingPreset.label: StringResource
       StandingPreset.Owner -> Res.string.internal_preset_owner
     }
 
+private val StoreDisplayPreset.label: StringResource
+  get() =
+    when (this) {
+      StoreDisplayPreset.Default -> Res.string.internal_store_display_default
+      StoreDisplayPreset.PackFlyer -> Res.string.internal_store_display_pack_flyer
+      StoreDisplayPreset.CopyOfferOwnTheStore -> Res.string.internal_store_display_copy_offer
+      StoreDisplayPreset.EverythingOff -> Res.string.internal_store_display_off
+    }
+
 private val ItemHolding.label: StringResource
   get() =
     when (this) {
@@ -314,6 +372,7 @@ private val ItemHolding.label: StringResource
 private class PreviewInternal(
   val standing: Standing = Standing(),
   val overriding: Boolean = false,
+  val storeDisplay: StoreDisplayPreset? = StoreDisplayPreset.Default,
 )
 
 private class InternalProvider : PreviewParameterProvider<PreviewInternal> {
@@ -328,7 +387,9 @@ private class InternalProvider : PreviewParameterProvider<PreviewInternal> {
             holds = setOf(StoreItem.OfPack(Pack.Betamax)),
           ),
         overriding = true,
+        storeDisplay = StoreDisplayPreset.PackFlyer,
       ),
+      PreviewInternal(storeDisplay = null),
     )
 }
 
@@ -341,6 +402,7 @@ private fun InternalSettingsScreenPreview(
     InternalSettingsScreen(
       standing = preview.standing,
       overriding = preview.overriding,
+      storeDisplay = preview.storeDisplay,
       dispatcher = {},
     )
   }

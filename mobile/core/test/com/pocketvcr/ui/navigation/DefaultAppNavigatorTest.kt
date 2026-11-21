@@ -3,6 +3,7 @@ package com.pocketvcr.ui.navigation
 import androidx.compose.ui.geometry.Rect
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
+import com.pocketvcr.core.domain.config.StoreTarget
 import com.pocketvcr.core.domain.store.Pack
 import com.pocketvcr.core.domain.store.PackKind
 import com.pocketvcr.core.domain.store.StoreItem
@@ -16,6 +17,7 @@ import com.pocketvcr.feature.library.navigation.LabelMakerRoute
 import com.pocketvcr.feature.library.navigation.ShelfRoute
 import com.pocketvcr.feature.library.navigation.TapeContentsRoute
 import com.pocketvcr.feature.library.navigation.VideoGridRoute
+import com.pocketvcr.feature.membership.navigation.CardRoute
 import com.pocketvcr.feature.membership.navigation.CategoryRoute
 import com.pocketvcr.feature.membership.navigation.JoinedRoute
 import com.pocketvcr.feature.membership.navigation.OwnStoreRoute
@@ -459,5 +461,31 @@ class DefaultAppNavigatorTest {
     navigator.back()
 
     assertEquals(listOf<NavKey>(ShelfRoute), backStack.toList())
+  }
+
+  @Test
+  fun toStoreTarget_eachTarget_opensItsScreen() {
+    val opened =
+      mapOf(
+        StoreTarget.Store to StoreRoute,
+        StoreTarget.Card to CardRoute,
+        StoreTarget.OwnTheStore to OwnStoreRoute,
+        StoreTarget.Category(PackKind.Formats) to CategoryRoute(PackKind.Formats),
+        StoreTarget.OfPack(Pack.Hi8) to PackRoute(Pack.Hi8),
+      )
+
+    opened.forEach { (target, route) ->
+      val stack = NavBackStack<NavKey>(ShelfRoute)
+      DefaultAppNavigator(stack).toStoreTarget(target)
+
+      assertEquals(listOf(ShelfRoute, route), stack.toList(), "$target")
+    }
+  }
+
+  @Test
+  fun toStoreTarget_bundle_opensItsKindsCategory() {
+    navigator.toStoreTarget(StoreTarget.Bundle(PackKind.Sleeves))
+
+    assertEquals(listOf(ShelfRoute, CategoryRoute(PackKind.Sleeves)), backStack.toList())
   }
 }

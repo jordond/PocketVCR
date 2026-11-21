@@ -42,6 +42,8 @@
     <string name="export_save_file">Save to a file</string>
     <string name="export_save_share">Share</string>
     <string name="export_close">Back to the tape</string>
+    <string name="export_offer_card_title">Lose the watermark</string>
+    <string name="export_offer_card_line">Membership card: 1080p, unlimited shelf</string>
     <string name="export_saved_gallery">Saved to your gallery</string>
     <string name="export_saved_file">Saved to a file</string>
     <string name="export_save_cancelled">Not saved</string>

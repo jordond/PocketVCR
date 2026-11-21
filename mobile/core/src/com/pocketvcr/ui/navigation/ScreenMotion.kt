@@ -62,7 +62,9 @@ internal object ScreenTransitions {
           slideOutOfContainer(SlideDirection.Start, slide()) { (it * CoveredShare).toInt() }
       }
       ScreenMotion.SlideUp -> {
-        slideInVertically(tween(Motion.ScreenRise, easing = Motion.Standard)) { it } togetherWith
+        // The screen under it stays still, so this one arrives alone. An ease that starts slowly
+        // shows a sliver at the bottom edge for the first frames and then jumps.
+        slideInVertically(tween(Motion.ScreenRise, easing = Motion.EaseOut)) { it } togetherWith
           ExitTransition.KeepUntilTransitionsFinished
       }
     }

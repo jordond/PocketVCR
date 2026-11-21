@@ -21,6 +21,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import com.composeunstyled.UnstyledButton
 import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.theme.ShadowCast
@@ -37,6 +38,8 @@ fun IconButton(
   /** A colour fill in place of the surface, for a button that has to stand out; [tint] goes on it. */
   fill: Color? = null,
   tint: Color? = null,
+  /** The drawn circle. Its touch target is never smaller than [Sizes.touchTarget][com.pocketvcr.ui.theme.Sizes.touchTarget]. */
+  size: Dp = Theme.sizes.controlSmall,
 ) {
   val interactionSource = remember { MutableInteractionSource() }
   val focused by interactionSource.collectIsFocusedAsState()
@@ -59,12 +62,12 @@ fun IconButton(
     enabled = enabled,
     interactionSource = interactionSource,
     indication = null,
-    modifier = modifier.size(Theme.sizes.touchTarget),
+    modifier = modifier.size(max(Theme.sizes.touchTarget, size)),
   ) {
     Box(
       modifier =
         Modifier
-          .size(Theme.sizes.controlSmall)
+          .size(size)
           .then(
             if (raised) {
               Modifier.pressIntoShadow(press, elevation, shape, colors.shadow, ShadowCast.Diagonal)

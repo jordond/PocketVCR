@@ -184,6 +184,14 @@ object Icons {
     }
   }
 
+  /** The store's bag: a body, and a handle with its opening wound the other way so that it is a hole. */
+  val Store: ImageVector by lazy {
+    icon("Store") {
+      polygon(8f, 2f, 16f, 2f, 16f, 7f, 21f, 7f, 21f, 22f, 3f, 22f, 3f, 7f, 8f, 7f)
+      polygon(10f, 4f, 10f, 7f, 14f, 7f, 14f, 4f)
+    }
+  }
+
   /** The disclosure chevron of a settings row, pointing at the end. */
   val Chevron: ImageVector by lazy {
     icon("Chevron") { polygon(15f, 3f, 18f, 6f, 12f, 12f, 18f, 18f, 15f, 21f, 6f, 12f, flipX = true) }

@@ -3,12 +3,12 @@ package com.pocketvcr.feature.settings.data
 import co.touchlab.kermit.Logger
 import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.core.di.ResourceDispatcher
+import com.pocketvcr.core.domain.app.AppPlatform
 import com.pocketvcr.core.domain.licences.Licence
 import com.pocketvcr.core.domain.licences.LicenceId
 import com.pocketvcr.core.domain.licences.LicenceRepository
 import com.pocketvcr.core.ktx.nullOnFailure
 import com.pocketvcr.core.platform.app.AppInfo
-import com.pocketvcr.core.platform.app.AppPlatform
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn

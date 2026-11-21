@@ -1,0 +1,21 @@
+{
+  "schema": null,
+  "store": {
+    "placements": { "shelf_flyer": { "enabled": null, "style": null } },
+    "promos": [
+      {
+        "id": "nulls",
+        "target": "card",
+        "placements": null,
+        "tag": null,
+        "audience": null,
+        "from": null,
+        "to": null,
+        "dismissible": null,
+        "keepAfterTap": null
+      }
+    ],
+    "featured": null
+  },
+  "experiments": null
+}

@@ -2,6 +2,7 @@ package com.pocketvcr.feature.membership.ui.category
 
 import androidx.lifecycle.ViewModel
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.config.SeeStore
 import com.pocketvcr.core.domain.membership.MembershipRepository
 import com.pocketvcr.core.domain.store.PackKind
 import com.pocketvcr.core.domain.store.StoreItem
@@ -19,7 +20,8 @@ import dev.zacsweers.metrox.viewmodel.ViewModelKey
 internal class BundleModel(
   repository: MembershipRepository,
   buyFlow: BuyFlow,
-) : SaleModel(repository, buyFlow, item = null) {
+  seeStore: SeeStore,
+) : SaleModel(repository, buyFlow, seeStore, item = null) {
   /** Only the first call has an effect. */
   fun open(kind: PackKind) {
     if (state.value.item == null) sell(StoreItem.Bundle(kind))

@@ -1,0 +1,8 @@
+{
+  "store": {
+    "promos": [
+      { "id": "sale", "target": "card", "placements": ["shelf_flyer"], "tag": "half_off" },
+      { "id": "shouted", "target": "pack:Hi8", "placements": ["shelf_button"], "tag": "NEW" }
+    ]
+  }
+}

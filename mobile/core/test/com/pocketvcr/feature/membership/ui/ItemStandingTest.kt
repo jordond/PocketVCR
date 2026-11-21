@@ -7,11 +7,10 @@ import com.pocketvcr.core.domain.store.Ownership
 import com.pocketvcr.core.domain.store.Pack
 import com.pocketvcr.core.domain.store.PackKind
 import com.pocketvcr.core.domain.store.StoreItem
+import com.pocketvcr.core.domain.store.sold
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 private val Price = DisplayPrice("$1.99")
 private val Combo = StoreItem.OfPack(Pack.Combo)
@@ -66,15 +65,6 @@ class ItemStandingTest {
   }
 
   @Test
-  fun sold_ofAKind_leavesOutTheIncludedAndTheUnlisted() {
-    val stocked = setOf(Pack.Rental, Pack.Combo, Pack.RecRoom, Pack.Betamax)
-
-    assertEquals(listOf(Pack.RecRoom, Pack.Combo), stocked.sold(PackKind.Decks))
-    assertEquals(listOf(Pack.Betamax), stocked.sold(PackKind.Formats))
-    assertEquals(emptyList(), stocked.sold(PackKind.Sounds))
-  }
-
-  @Test
   fun packCount_ofAKind_countsWhatIsOwned() {
     val sold = Pack.entries.toSet().sold(PackKind.Decks)
 
@@ -85,15 +75,6 @@ class ItemStandingTest {
     )
     assertEquals(PackCount.AllYours, packCount(sold, Standing(ownership = Ownership(ownsTheStore = true))))
     assertEquals(PackCount.ComingSoon, packCount(emptyList(), Standing()))
-  }
-
-  @Test
-  fun offersTheStore_belowFourPacksListed_isFalse() {
-    val included = Pack.entries.filter { it.included }.toSet()
-
-    assertFalse(included.offersTheStore())
-    assertFalse((included + setOf(Pack.Combo, Pack.RecRoom, Pack.Betamax)).offersTheStore())
-    assertTrue((included + setOf(Pack.Combo, Pack.RecRoom, Pack.Betamax, Pack.Hi8)).offersTheStore())
   }
 
   @Test

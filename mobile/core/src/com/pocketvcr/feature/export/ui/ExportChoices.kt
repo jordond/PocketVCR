@@ -1,7 +1,9 @@
 package com.pocketvcr.feature.export.ui
 
 import androidx.compose.runtime.Immutable
+import com.pocketvcr.core.domain.config.StoreTarget
 import com.pocketvcr.core.domain.export.ExportQuality
+import com.pocketvcr.core.domain.store.DisplayPrice
 import com.pocketvcr.core.domain.tape.Tape
 import kotlin.time.Duration
 import kotlin.time.Instant
@@ -34,4 +36,14 @@ internal data class Choices(
   val text: TextChoice,
   /** The estimate while the copy is made, and the size it came out at once it is. */
   val bytes: Long?,
+)
+
+/** What the done step offers under the save buttons (screens.md section 9). */
+@Immutable
+internal data class CopyOffer(
+  val target: StoreTarget,
+  /** Null until the store has given one, and then the row has no price. */
+  val price: DisplayPrice?,
+  /** Own the Store says something else to a member. */
+  val member: Boolean,
 )

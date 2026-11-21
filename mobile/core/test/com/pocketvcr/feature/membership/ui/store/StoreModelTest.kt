@@ -1,5 +1,14 @@
 package com.pocketvcr.feature.membership.ui.store
 
+import com.pocketvcr.core.domain.config.FakeRemoteConfigRepository
+import com.pocketvcr.core.domain.config.FakeStoreDisplayRepository
+import com.pocketvcr.core.domain.config.Placement
+import com.pocketvcr.core.domain.config.Promo
+import com.pocketvcr.core.domain.config.PromoId
+import com.pocketvcr.core.domain.config.RemoteConfig
+import com.pocketvcr.core.domain.config.StoreDisplay
+import com.pocketvcr.core.domain.config.StoreDisplayState
+import com.pocketvcr.core.domain.config.StoreTarget
 import com.pocketvcr.core.domain.membership.FakeMembershipRepository
 import com.pocketvcr.core.domain.membership.RestoreFlow
 import com.pocketvcr.core.domain.membership.RestoreNotice
@@ -14,6 +23,8 @@ import com.pocketvcr.core.domain.store.DisplayPrice
 import com.pocketvcr.core.domain.store.Ownership
 import com.pocketvcr.core.domain.store.Pack
 import com.pocketvcr.core.domain.store.StoreItem
+import com.pocketvcr.feature.config.domain.DefaultReadDisplay
+import com.pocketvcr.feature.config.domain.DefaultSeeStore
 import com.pocketvcr.feature.membership.ui.MembershipModelTest
 import com.pocketvcr.feature.membership.ui.Prices
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -23,15 +34,72 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 private val Price = DisplayPrice("$4.99")
+
+private object FixedClock : Clock {
+  override fun now(): Instant = Instant.parse("2026-12-05T12:00:00Z")
+}
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class StoreModelTest : MembershipModelTest() {
   private val repository = FakeMembershipRepository(prices = FakeMembershipRepository.cardAt(Price))
   private val settings = FakeSettingsRepository()
 
-  private fun model() = StoreModel(repository, RestoreFlow(repository), settings)
+  private val remoteConfig = FakeRemoteConfigRepository()
+  private val storeDisplay = FakeStoreDisplayRepository()
+
+  private fun model() =
+    StoreModel(
+      repository,
+      RestoreFlow(repository),
+      settings,
+      DefaultSeeStore(DefaultReadDisplay(remoteConfig, storeDisplay, repository, FixedClock), storeDisplay),
+    )
+
+  private fun buttonPromo(id: String) =
+    RemoteConfig(
+      store =
+        StoreDisplay(
+          promos =
+            listOf(
+              Promo(PromoId(id), StoreTarget.OfPack(Pack.HorrorSleeves).text, listOf(Placement.ShelfButton.key)),
+            ),
+        ),
+    )
+
+  @Test
+  fun opened_aPromoOnTheShelfButton_isSeen() =
+    test {
+      remoteConfig.config.value = buttonPromo("horror-launch")
+
+      loaded()
+
+      assertEquals(setOf(PromoId("horror-launch")), storeDisplay.state.value?.seen)
+    }
+
+  @Test
+  fun opened_beforeTheDocumentIsRead_seesItsPromoOnceItIs() =
+    test {
+      remoteConfig.config.value = null
+      loaded()
+      assertEquals(emptySet(), storeDisplay.state.value?.seen)
+
+      remoteConfig.config.value = buttonPromo("horror-launch")
+      runCurrent()
+
+      assertEquals(setOf(PromoId("horror-launch")), storeDisplay.state.value?.seen)
+    }
+
+  @Test
+  fun opened_noPromoOnTheShelfButton_seesNothing() =
+    test {
+      loaded()
+
+      assertEquals(StoreDisplayState(), storeDisplay.state.value)
+    }
 
   private fun TestScope.loaded() = model().also { runCurrent() }
 

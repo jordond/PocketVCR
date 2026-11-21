@@ -1,0 +1,12 @@
+{
+  "store": {
+    "placements": {
+      "shelf_sign": { "enabled": false, "style": "neon" },
+      "copy_ready": { "enabled": false }
+    },
+    "promos": [
+      { "id": "sign", "target": "store", "placements": ["shelf_sign"], "tag": "new" },
+      { "id": "both", "target": "card", "placements": ["shelf_sign", "shelf_flyer"] }
+    ]
+  }
+}

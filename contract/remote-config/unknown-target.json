@@ -1,0 +1,14 @@
+{
+  "store": {
+    "promos": [
+      { "id": "rental-card", "target": "rental_card", "placements": ["shelf_flyer"] },
+      { "id": "laserdisc", "target": "pack:Laserdisc", "placements": ["shelf_flyer"] },
+      { "id": "included", "target": "pack:Rental", "placements": ["shelf_flyer"] },
+      { "id": "discs", "target": "kind:discs", "placements": ["shelf_flyer"] },
+      { "id": "disc-bundle", "target": "bundle:discs", "placements": ["shelf_flyer"] },
+      { "id": "upper", "target": "Card", "placements": ["shelf_flyer"] },
+      { "id": "next", "target": "bundle:sounds", "placements": ["shelf_flyer"] }
+    ],
+    "featured": ["pack:Laserdisc", "pack:Hi8"]
+  }
+}

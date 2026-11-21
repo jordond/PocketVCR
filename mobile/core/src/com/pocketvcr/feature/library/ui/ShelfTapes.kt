@@ -4,6 +4,11 @@ import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -35,6 +40,8 @@ import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.picture_members_only
 import com.pocketvcr.resources.shelf_add
+import com.pocketvcr.resources.shelf_store
+import com.pocketvcr.resources.shelf_store_new
 import com.pocketvcr.ui.components.MemberChip
 import com.pocketvcr.ui.components.SleeveOrigin
 import com.pocketvcr.ui.components.SleevePrint
@@ -43,6 +50,8 @@ import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.kit.Button
 import com.pocketvcr.ui.kit.ButtonSize
 import com.pocketvcr.ui.kit.FootStrip
+import com.pocketvcr.ui.kit.IconButton
+import com.pocketvcr.ui.kit.Tag
 import com.pocketvcr.ui.kit.bottomBarInset
 import com.pocketvcr.ui.locals.LocalReducedMotion
 import com.pocketvcr.ui.locals.LocalWindowClass
@@ -68,6 +77,8 @@ internal data class ShelfTapes(
   val sticker: TapeId?,
   val arrival: ShelfArrival?,
   val zone: TimeZone,
+  /** Shown as the first item of the list, so it scrolls away with the tapes. */
+  val flyer: Flyer? = null,
 ) {
   fun summaryOf(tape: Tape): TapeSummary = summaries[tape.id] ?: tape.summary()
 
@@ -78,33 +89,76 @@ internal data class ShelfTapes(
 @Composable
 internal fun shelfFootRoom(): Dp = Theme.sizes.controlLarge + Theme.spacing.md + Theme.spacing.xl + bottomBarInset()
 
+/** How far the "New" tag on the store button leans, like a sticker put on in a hurry. */
+private const val StoreNewTilt = 8f
+
 /**
- * "Add a video" under every view of the shelf. A fade to a colour looks muddy over white sleeves,
- * so the button stands on a solid foot strip. A button across a large window is a bar, so there it
- * is as wide as its label, in the end corner.
+ * "Add a video" under every view of the shelf, and the store's button beside it where the store
+ * shows one. A fade to a colour looks muddy over white sleeves, so the buttons stand on a solid
+ * foot strip. A button across a large window is a bar, so there it is as wide as its label, and
+ * the pair sits in the end corner.
  */
 @Composable
 internal fun ShelfFoot(
   full: Boolean,
+  storeButton: StoreButton?,
   dispatcher: Dispatcher<ShelfAction>,
   modifier: Modifier = Modifier,
 ) {
   val large = LocalWindowClass.current.large
   FootStrip(modifier) {
     val membersOnly = stringResource(Res.string.picture_members_only)
-    Button(
-      text = Res.string.shelf_add,
-      onClick = dispatcher.rememberRelay(ShelfAction.AddVideo),
+    Row(
       modifier =
         Modifier
           .align(Alignment.BottomEnd)
-          .padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.md)
-          .then(if (full) Modifier.semantics { stateDescription = membersOnly } else Modifier),
-      size = ButtonSize.Large,
-      fullWidth = !large,
-      leadingIcon = Icons.Add,
-      trailing = if (full) ({ MemberChip() }) else null,
+          .then(if (large) Modifier else Modifier.fillMaxWidth())
+          .padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.md),
+      horizontalArrangement = Arrangement.spacedBy(Theme.spacing.md),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Button(
+        text = Res.string.shelf_add,
+        onClick = dispatcher.rememberRelay(ShelfAction.AddVideo),
+        modifier =
+          Modifier
+            .then(if (large) Modifier else Modifier.weight(1f))
+            .then(if (full) Modifier.semantics { stateDescription = membersOnly } else Modifier),
+        size = ButtonSize.Large,
+        fullWidth = !large,
+        leadingIcon = Icons.Add,
+        trailing = if (full) ({ MemberChip() }) else null,
+      )
+      if (storeButton != null) StoreFootButton(storeButton.fresh, dispatcher.rememberRelay(ShelfAction.OpenStore))
+    }
+  }
+}
+
+/** The round store button, with "New" on its corner while a promo on it has not been seen. */
+@Composable
+private fun StoreFootButton(
+  fresh: Boolean,
+  onClick: () -> Unit,
+) {
+  Box {
+    IconButton(
+      icon = Icons.Store,
+      contentDescription = stringResource(Res.string.shelf_store),
+      onClick = onClick,
+      elevation = Theme.elevation.sm,
+      fill = Theme.colors.highlight,
+      tint = Theme.colors.contentFor(Theme.colors.highlight),
+      size = Theme.sizes.controlLarge,
     )
+    if (fresh) {
+      Tag(
+        text = Res.string.shelf_store_new,
+        // Drawn over the corner, so the strip keeps its height.
+        modifier = Modifier.align(Alignment.TopEnd).offset(x = Theme.spacing.xs, y = -Theme.spacing.xs),
+        color = Theme.colors.surface,
+        tiltDegrees = StoreNewTilt,
+      )
+    }
   }
 }
 
@@ -130,6 +184,52 @@ internal fun ResetOnNewOrder(
     }
   }
 }
+
+/** Follows whether the flyer is shown, from one laid-out list to the next. */
+internal class FlyerArrival(
+  private var shown: Boolean,
+) {
+  /** Whether the flyer is [shown] now and was not the last time. */
+  fun arrived(shown: Boolean): Boolean = (shown && !this.shown).also { this.shown = shown }
+}
+
+/**
+ * The flyer is item 0, and a keyed lazy layout holds on to the item that was first, so a flyer that
+ * arrives while the list is at its top would sit above the screen. When it arrives with the list at
+ * its top, [toTop] keeps the top in view; a list scrolled away from the top stays where it is. Like
+ * [ResetOnNewOrder], it runs before the layout that sees the flyer.
+ */
+@Composable
+private fun ShowArrivingFlyer(
+  shown: Boolean,
+  atTop: () -> Boolean,
+  toTop: () -> Unit,
+) {
+  val arrival = remember { FlyerArrival(shown) }
+  SideEffect {
+    if (arrival.arrived(shown) && atTop()) toTop()
+  }
+}
+
+@Composable
+internal fun ShowArrivingFlyer(
+  shown: Boolean,
+  state: LazyGridState,
+) = ShowArrivingFlyer(
+  shown,
+  atTop = { state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0 },
+  toTop = { state.requestScrollToItem(0) },
+)
+
+@Composable
+internal fun ShowArrivingFlyer(
+  shown: Boolean,
+  state: LazyListState,
+) = ShowArrivingFlyer(
+  shown,
+  atTop = { state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0 },
+  toTop = { state.requestScrollToItem(0) },
+)
 
 /**
  * Brings item [index] wholly into view once the lazy layout has it, for a tape that is on its way to

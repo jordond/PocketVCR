@@ -1,0 +1,420 @@
+// `kit config <action>`: the store display config (docs/api.md, "The contract" and "Publishing").
+//
+// `kit config fixtures` writes the files of contract/remote-config/ that come from the zod schema
+// in packages/shared rather than by hand: default.json (what an empty document reads as) and
+// schema.json (the JSON Schema of the served shape). The shared package's tests fail when the
+// committed ones differ, so run this after any change to the schema and commit the result.
+//
+// `get`, `set`, `history` and `rollback` read and publish the stored document. They write D1 and KV
+// through wrangler in api/, as brewd's CLI does, so no admin route is needed: the history row in D1
+// first, then the copy in KV the Worker serves, with packages/shared's merge and publish check, the
+// same the api's RemoteConfigService runs. The local stores of `kit dev api` by default; `--remote`
+// for the account's.
+import { defineCommand, ExitCode, KitError, type KitContext, runCapture, runQuiet } from '@jordond/kit'
+
+const ACTIONS = ['fixtures', 'get', 'set', 'history', 'rollback'] as const
+type Action = (typeof ACTIONS)[number]
+
+const DB = 'pocketvcr-db'
+const KV_BINDING = 'CONFIG'
+const HISTORY_LIMIT = 20
+/** The ids api/wrangler.jsonc held before the resources were made: `--remote` refuses to run on them. */
+const PLACEHOLDER_IDS = ['00000000000000000000000000000000', '00000000-0000-0000-0000-000000000000']
+
+type Written = { file: string; changed: boolean }
+
+/** What packages/shared/src/contract.ts exports, loaded at run time from the repo. */
+type Contract = {
+  FixturesDirectory: string
+  GeneratedFixtures: Record<string, () => string>
+}
+
+/** What packages/shared/src/index.ts exports that the store actions use. */
+type Shared = {
+  mergeConfig: (stored: unknown, partial: unknown) => unknown
+  checkForPublish: (document: unknown) => { ok: true; config: unknown } | { ok: false; message: string }
+  RemoteConfigKey: string
+  RemoteConfigTable: string
+}
+
+type Row = { version: number; data: string; actor: string | null; note: string | null; created_at: number }
+type Metadata = { version: number; publishedAt: number }
+
+const args = {
+  remote: { type: 'boolean', description: "The account's D1 and KV, not the local ones" },
+  note: { type: 'string', description: 'Why, kept with the version (set, rollback)' },
+  limit: { type: 'number', description: `How many versions history lists (default ${HISTORY_LIMIT})` },
+} as const
+
+type Ctx = KitContext<typeof args>
+
+async function requireInstalled(root: string, dir: string, probe: string, hint: string): Promise<void> {
+  const path = await import('node:path')
+  if (!(await Bun.file(path.join(root, dir, 'node_modules', probe, 'package.json')).exists())) {
+    throw new KitError(`${dir}'s packages are not installed`, hint, ExitCode.precondition)
+  }
+}
+
+/** Writes each generated fixture under `root`; with `dryRun` it only says which would change. */
+async function fixtures(root: string, dryRun: boolean): Promise<Written[]> {
+  const path = await import('node:path')
+  await requireInstalled(root, 'packages/shared', 'zod', 'bun install --cwd packages/shared')
+  const { FixturesDirectory, GeneratedFixtures } = (await import(
+    path.join(root, 'packages/shared/src/contract.ts')
+  )) as Contract
+  const written: Written[] = []
+  for (const [name, render] of Object.entries(GeneratedFixtures)) {
+    const file = path.join(FixturesDirectory, name)
+    const target = Bun.file(path.join(root, file))
+    const text = render()
+    const changed = !(await target.exists()) || (await target.text()) !== text
+    if (changed && !dryRun) await Bun.write(target, text)
+    written.push({ file, changed })
+  }
+  return written
+}
+
+/** The D1 database and KV namespace of api/wrangler.jsonc, local or the account's, through wrangler. */
+class Stores {
+  readonly where: string
+
+  constructor(
+    private readonly api: string,
+    private readonly shared: Shared,
+    readonly remote: boolean,
+  ) {
+    this.where = remote ? `${DB} and ${KV_BINDING} (remote)` : `${DB} and ${KV_BINDING} (local)`
+  }
+
+  private get location(): string {
+    return this.remote ? '--remote' : '--local'
+  }
+
+  private wrangler(...rest: string[]): string[] {
+    return ['bun', 'x', 'wrangler', ...rest]
+  }
+
+  /**
+   * True when the database has no history table: only on a dry run, which neither migrates nor
+   * writes, so it reads the history as empty and says so.
+   */
+  noTable = false
+
+  /** Applies api/migrations to the local database, so `kit config` works before `kit dev api` has run. */
+  async migrateLocal(): Promise<void> {
+    if (this.remote) return
+    const { code, output } = await runQuiet(this.wrangler('d1', 'migrations', 'apply', DB, '--local'), { cwd: this.api })
+    if (code !== 0) throw new KitError(`could not migrate the local ${DB}`, output.trim(), ExitCode.failed)
+  }
+
+  /** The rows of one SQL statement. */
+  async query<T>(sql: string): Promise<T[]> {
+    const { code, stdout } = await runCapture(this.wrangler('d1', 'execute', DB, this.location, '--json', '--command', sql), {
+      cwd: this.api,
+    })
+    const start = stdout.indexOf('[')
+    if (code !== 0 || start === -1) {
+      const hint = this.remote
+        ? `Is migration 0001 applied? bunx wrangler d1 migrations apply ${DB} --remote, in api/`
+        : 'wrangler wrote why above'
+      throw new KitError(`the query on ${DB} failed`, hint, ExitCode.failed)
+    }
+    const statements = parseJson(stdout.slice(start), `wrangler's answer to a query on ${DB}`) as { results?: T[] }[]
+    return statements[0]?.results ?? []
+  }
+
+  /** Whether the history table exists, read without changing anything. */
+  async hasTable(): Promise<boolean> {
+    const rows = await this.query<{ name: string }>(
+      `SELECT name FROM sqlite_master WHERE type = 'table' AND name = ${sql(this.shared.RemoteConfigTable)}`,
+    )
+    return rows.length > 0
+  }
+
+  async latest(): Promise<Row | undefined> {
+    if (this.noTable) return undefined
+    const [row] = await this.query<Row>(`SELECT * FROM ${this.shared.RemoteConfigTable} ORDER BY version DESC LIMIT 1`)
+    return row
+  }
+
+  async at(version: number): Promise<Row | undefined> {
+    if (this.noTable) return undefined
+    const [row] = await this.query<Row>(`SELECT * FROM ${this.shared.RemoteConfigTable} WHERE version = ${version}`)
+    return row
+  }
+
+  async history(limit: number): Promise<Omit<Row, 'data'>[]> {
+    if (this.noTable) return []
+    return this.query(
+      `SELECT version, actor, note, created_at FROM ${this.shared.RemoteConfigTable} ORDER BY version DESC LIMIT ${limit}`,
+    )
+  }
+
+  /** Appends [document] as the newest row and gives its version. */
+  async append(document: unknown, actor: string, note: string | null, createdAt: number): Promise<number> {
+    const [row] = await this.query<{ version: number }>(
+      `INSERT INTO ${this.shared.RemoteConfigTable} (data, actor, note, created_at) VALUES (${sql(JSON.stringify(document))}, ${sql(actor)}, ${note === null ? 'NULL' : sql(note)}, ${createdAt}) RETURNING version`,
+    )
+    if (row === undefined) throw new KitError(`${DB} gave no version for the new row`, undefined, ExitCode.failed)
+    return row.version
+  }
+
+  /** The document KV holds and its metadata, or undefined when it holds none. */
+  async read(): Promise<{ text: string; metadata: Metadata | null } | undefined> {
+    const key = this.shared.RemoteConfigKey
+    const listed = await runCapture(
+      this.wrangler('kv', 'key', 'list', '--binding', KV_BINDING, '--prefix', key, this.location),
+      { cwd: this.api },
+    )
+    if (listed.code !== 0) throw new KitError(`could not list ${KV_BINDING}`, 'wrangler wrote why above', ExitCode.failed)
+    const keys = parseJson(listed.stdout.slice(listed.stdout.indexOf('[')), `wrangler's listing of ${KV_BINDING}`) as {
+      name: string
+      metadata?: Metadata
+    }[]
+    const entry = keys.find((each) => each.name === key)
+    if (entry === undefined) return undefined
+    const got = await runCapture(this.wrangler('kv', 'key', 'get', key, '--binding', KV_BINDING, this.location), {
+      cwd: this.api,
+    })
+    if (got.code !== 0) throw new KitError(`could not read ${key} from ${KV_BINDING}`, undefined, ExitCode.failed)
+    return { text: got.stdout, metadata: entry.metadata ?? null }
+  }
+
+  async put(document: unknown, metadata: Metadata): Promise<void> {
+    const { code, output } = await runQuiet(
+      this.wrangler(
+        'kv',
+        'key',
+        'put',
+        this.shared.RemoteConfigKey,
+        JSON.stringify(document),
+        '--binding',
+        KV_BINDING,
+        '--metadata',
+        JSON.stringify(metadata),
+        this.location,
+      ),
+      { cwd: this.api },
+    )
+    if (code !== 0) throw new Error(`writing v${metadata.version} to ${KV_BINDING} failed: ${output.trim()}`)
+  }
+}
+
+/** [text] as JSON, or a KitError naming [what] when it is not. */
+function parseJson(text: string, what: string): unknown {
+  try {
+    return JSON.parse(text) as unknown
+  } catch (err) {
+    throw new KitError(`${what} is not JSON: ${(err as Error).message}`, text.slice(0, 200), ExitCode.failed)
+  }
+}
+
+/** A SQLite string literal. Every statement goes to wrangler as one argv element, never through a shell. */
+function sql(value: string): string {
+  return `'${value.replace(/'/g, "''")}'`
+}
+
+/** `--remote` runs only once api/wrangler.jsonc names the account's real namespace and database. */
+async function refusePlaceholders(api: string): Promise<void> {
+  const text = await Bun.file(`${api}/wrangler.jsonc`).text()
+  const placeholder = PLACEHOLDER_IDS.find((id) => text.includes(`"${id}"`))
+  if (placeholder !== undefined) {
+    throw new KitError(
+      `api/wrangler.jsonc still has the placeholder id ${placeholder}, so --remote has no store to write`,
+      'Make the KV namespace and the D1 database and put their ids in api/wrangler.jsonc (docs/api.md, "Deploying")',
+      ExitCode.precondition,
+    )
+  }
+}
+
+/** The document an argument names: JSON itself, or `@<file>` of JSON. */
+async function documentOf(argument: string): Promise<unknown> {
+  const text = argument.startsWith('@') ? await readFile(argument.slice(1)) : argument
+  try {
+    return JSON.parse(text) as unknown
+  } catch (err) {
+    throw new KitError(`not JSON: ${(err as Error).message}`, `kit config set '{"store":{"featured":["card"]}}'`, ExitCode.usage)
+  }
+}
+
+async function readFile(path: string): Promise<string> {
+  const file = Bun.file(path)
+  if (!(await file.exists())) throw new KitError(`no file ${path}`, undefined, ExitCode.usage)
+  return file.text()
+}
+
+async function actor(): Promise<string> {
+  const { userInfo } = await import('node:os')
+  return `cli:${userInfo().username}`
+}
+
+const versionOf = (text: string | undefined): number => {
+  const version = Number(text)
+  if (!Number.isInteger(version) || version < 1) {
+    throw new KitError('rollback takes a version number', 'kit config rollback 3', ExitCode.usage)
+  }
+  return version
+}
+
+/** Writes [document], checked, to D1 then KV. With `--dry-run`, prints what would be written. */
+async function publish(ctx: Ctx, stores: Stores, shared: Shared, document: unknown, note: string | null) {
+  const checked = shared.checkForPublish(document)
+  if (!checked.ok) {
+    throw new KitError(`not published: the document does not pass\n${checked.message}`, undefined, ExitCode.failed)
+  }
+  const by = await actor()
+  if (ctx.flags.dryRun) {
+    if (ctx.flags.json) {
+      process.stdout.write(`${JSON.stringify({ written: false, actor: by, note, config: checked.config })}\n`)
+      return
+    }
+    ctx.log.info(`would append to ${stores.where}, as ${by}${note === null ? '' : `, noted "${note}"`}:`)
+    process.stdout.write(`${JSON.stringify(checked.config, null, 2)}\n`)
+    return
+  }
+  const publishedAt = Date.now()
+  const version = await stores.append(checked.config, by, note, publishedAt)
+  // The row is in D1 now. Whatever fails from here leaves KV serving the version before, so say so.
+  try {
+    await stores.put(checked.config, { version, publishedAt })
+    // As the service does: KV has no compare-and-swap, so when another publish appended a later row
+    // while this one wrote, put that one back.
+    const newest = await stores.latest()
+    if (newest !== undefined && newest.version > version) {
+      await stores.put(parseJson(newest.data, `v${newest.version} in ${DB}`), {
+        version: newest.version,
+        publishedAt: newest.created_at,
+      })
+    }
+  } catch (err) {
+    const cause = err instanceof KitError ? err.message : (err as Error).message
+    throw new KitError(
+      `v${version} is in ${DB} but not in ${KV_BINDING}, which still serves the version before: ${cause}`,
+      `kit config rollback ${version}${stores.remote ? ' --remote' : ''}, or publishing again, writes it to ${KV_BINDING}`,
+      ExitCode.failed,
+    )
+  }
+  if (ctx.flags.json) {
+    process.stdout.write(`${JSON.stringify({ written: true, version, publishedAt, config: checked.config })}\n`)
+    return
+  }
+  ctx.log.success(`published v${version} to ${stores.where}`)
+}
+
+async function storeAction(ctx: Ctx, root: string, action: Exclude<Action, 'fixtures'>, more: string[]) {
+  const path = await import('node:path')
+  const api = path.join(root, 'api')
+  await requireInstalled(root, 'packages/shared', 'zod', 'bun install --cwd packages/shared')
+  await requireInstalled(root, 'api', 'wrangler', 'bun install --cwd api')
+  const remote = ctx.args.remote === true
+  if (remote) await refusePlaceholders(api)
+  const shared = (await import(path.join(root, 'packages/shared/src/index.ts'))) as Shared
+  const stores = new Stores(api, shared, remote)
+  if (!ctx.flags.dryRun) await stores.migrateLocal()
+  else if (action !== 'get' && !(await stores.hasTable())) {
+    stores.noTable = true
+    ctx.log.warn(
+      remote
+        ? `${DB} (remote) has no ${shared.RemoteConfigTable} table: apply migration 0001 before publishing (docs/api.md, "Deploying")`
+        : `${DB} (local) has no ${shared.RemoteConfigTable} table yet; a run without --dry-run applies the migrations. Reading the history as empty`,
+    )
+  }
+  const note = typeof ctx.args.note === 'string' ? ctx.args.note : null
+
+  switch (action) {
+    case 'get': {
+      const stored = await stores.read()
+      if (ctx.flags.json) {
+        const config = stored === undefined ? null : parseJson(stored.text, `${shared.RemoteConfigKey} in ${KV_BINDING}`)
+        process.stdout.write(`${JSON.stringify({ config, metadata: stored?.metadata ?? null })}\n`)
+        return
+      }
+      if (stored === undefined) {
+        ctx.log.warn(`${stores.where}: nothing published; the Worker serves the default`)
+        return
+      }
+      const { metadata } = stored
+      ctx.log.dim(
+        metadata === null
+          ? `${stores.where}: no version recorded`
+          : `${stores.where}: v${metadata.version}, published ${new Date(metadata.publishedAt).toISOString()}`,
+      )
+      process.stdout.write(`${JSON.stringify(parseJson(stored.text, `${shared.RemoteConfigKey} in ${KV_BINDING}`), null, 2)}\n`)
+      return
+    }
+    case 'set': {
+      const [argument] = more
+      if (argument === undefined) {
+        throw new KitError('set takes a document', `kit config set '<json>' or kit config set @file.json`, ExitCode.usage)
+      }
+      const partial = await documentOf(argument)
+      const latest = await stores.latest()
+      const base = latest === undefined ? {} : parseJson(latest.data, `v${latest.version} in ${DB}`)
+      await publish(ctx, stores, shared, shared.mergeConfig(base, partial), note)
+      return
+    }
+    case 'rollback': {
+      const version = versionOf(more[0])
+      const row = await stores.at(version)
+      if (row === undefined) throw new KitError(`there is no version ${version}`, 'kit config history', ExitCode.failed)
+      await publish(ctx, stores, shared, parseJson(row.data, `v${version} in ${DB}`), note ?? `rollback to v${version}`)
+      return
+    }
+    case 'history': {
+      const limit = typeof ctx.args.limit === 'number' && ctx.args.limit > 0 ? Math.floor(ctx.args.limit) : HISTORY_LIMIT
+      const rows = await stores.history(limit)
+      if (ctx.flags.json) {
+        process.stdout.write(`${JSON.stringify({ versions: rows })}\n`)
+        return
+      }
+      if (rows.length === 0) {
+        ctx.log.warn(`${stores.where}: nothing published yet`)
+        return
+      }
+      ctx.log.dim(stores.where)
+      for (const row of rows) {
+        const note = row.note === null ? '' : `  ${row.note}`
+        process.stdout.write(`v${row.version}  ${new Date(row.created_at).toISOString()}  ${row.actor ?? '-'}${note}\n`)
+      }
+    }
+  }
+}
+
+// It replaces kit's own `kit config`, which prints the resolved kit.config.ts; `kit config` with no
+// action still does that.
+export default defineCommand({
+  description:
+    'Print the resolved kit.config.ts; `kit config fixtures|get|set|history|rollback` works on the store display config',
+  group: 'Develop',
+  override: true,
+  args,
+  examples: [
+    'kit config                                   # the resolved kit.config.ts, as JSON',
+    'kit config fixtures                          # write the contract files the schema makes',
+    'kit config get                               # the document the local Worker serves',
+    `kit config set '{"store":{"featured":["card"]}}' --note "card first"`,
+    'kit config set @display.json --dry-run       # print the merged document, write nothing',
+    'kit config history',
+    'kit config rollback 3',
+    'kit config get --remote                      # the same, against the account',
+  ].join('\n'),
+  async run(ctx) {
+    const [action, ...more] = ctx.positionals
+    if (action === undefined) return ctx.builtin('config')
+    if (ctx.root === undefined) throw new KitError('No kit.config.ts found', 'Run `kit config` inside the repo', ExitCode.config)
+    if (!(ACTIONS as readonly string[]).includes(action)) {
+      throw new KitError(`kit config takes one action: ${ACTIONS.join(', ')}`, 'kit config --help', ExitCode.usage)
+    }
+    if (action !== 'fixtures') return storeAction(ctx, ctx.root, action as Exclude<Action, 'fixtures'>, more)
+    if (more.length > 0) throw new KitError('kit config fixtures takes no arguments', 'kit config fixtures', ExitCode.usage)
+    const written = await fixtures(ctx.root, ctx.flags.dryRun)
+    if (ctx.flags.json) {
+      process.stdout.write(`${JSON.stringify({ files: written, written: !ctx.flags.dryRun })}\n`)
+      return
+    }
+    for (const { file, changed } of written) {
+      if (!changed) ctx.log.info(`${file} is up to date`)
+      else ctx.log.success(`${ctx.flags.dryRun ? 'would write' : 'wrote'} ${file}`)
+    }
+  },
+})

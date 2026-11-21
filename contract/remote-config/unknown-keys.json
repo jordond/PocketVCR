@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "rollout": { "percent": 10 },
+  "store": {
+    "shelf_sign": true,
+    "placements": {
+      "shelf_button": { "enabled": false, "style": "foot", "colour": "magenta" }
+    },
+    "promos": [
+      {
+        "id": "camcorder",
+        "target": "pack:Camcorder",
+        "placements": ["shelf_flyer"],
+        "headline": "Shoot it yourself",
+        "priority": 3
+      }
+    ],
+    "featured": ["pack:Camcorder"],
+    "banner": { "text": "Open late" }
+  },
+  "experiments": [{ "key": "flyer_after_tap", "variant": "keep", "bucket": 42 }],
+  "conditions": [{ "id": "guests", "criteria": { "member": false } }]
+}

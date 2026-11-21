@@ -39,7 +39,7 @@ internal class PlayerLookControls(
   /** The prices on the formats that are sold, asked for once, when the controls first open. */
   fun loadPrices() {
     if (pricing != null || !membership.storeOpen) return
-    update { it.copy(prices = membership.knownPrices) }
+    update { it.copy(prices = membership.knownPrices.value) }
     pricing =
       scope.launch {
         val prices = membership.prices()

@@ -40,7 +40,7 @@ internal class LabelMakerModel(
   private val labels: TapeLabels,
   private val availability: TapeAvailability,
 ) : UiStateViewModel<LabelMakerModel.State, LabelMakerModel.Event>(
-    State(standing = membership.standing.value, selling = membership.selling, prices = membership.knownPrices),
+    State(standing = membership.standing.value, selling = membership.selling, prices = membership.knownPrices.value),
   ) {
   private var opened = false
 

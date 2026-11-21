@@ -2,7 +2,7 @@ package com.pocketvcr.core.platform.store
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.serialization.KSerializer
 
 /** A store that forgets when the test ends. */
@@ -13,7 +13,7 @@ internal class MemoryStore<T>(
 
   override val data: Flow<T> = value
 
-  override suspend fun update(block: (T) -> T) = value.update(block)
+  override suspend fun update(block: (T) -> T): T = value.updateAndGet(block)
 }
 
 internal class MemoryStoreFactory : StoreFactory {

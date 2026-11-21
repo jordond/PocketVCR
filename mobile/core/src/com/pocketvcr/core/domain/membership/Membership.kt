@@ -91,6 +91,12 @@ interface MembershipRepository {
   /** The standing now. It is a guest's until the stored one has been read. */
   val standing: StateFlow<Standing>
 
+  /** The standing once the stored one has been read, for work that must not take a guest's for it. */
+  suspend fun storedStanding(): Standing
+
+  /** Null until the stored standing has been read, then the standing, for what must not draw a guest's for a frame. */
+  val readStanding: Flow<Standing?>
+
   /**
    * An order that was on hold came through, with nobody waiting on [buy] to hear of it. It is
    * not replayed, so a collector that starts later does not hear of an earlier one.
@@ -99,11 +105,12 @@ interface MembershipRepository {
 
   /**
    * The prices the store last gave, held so that a screen opens with them while [prices] asks
-   * again. Null until the store has answered once.
+   * again, and followed by what shows a price outside the store. Null until the store has
+   * answered once, and new each time [prices] has an answer.
    */
-  val knownPrices: StorePrices?
+  val knownPrices: StateFlow<StorePrices?>
 
-  /** Asks the store again. When it does not answer this is [knownPrices], so null only when it never has. */
+  /** Asks the store again. When it does not answer this is [knownPrices]' value, so null only when it never has. */
   suspend fun prices(): StorePrices?
 
   suspend fun buy(item: StoreItem): PurchaseResult

@@ -1,6 +1,8 @@
 package com.pocketvcr.feature.export.ui
 
 import androidx.compose.ui.unit.IntSize
+import com.pocketvcr.core.domain.config.FakeRemoteConfigRepository
+import com.pocketvcr.core.domain.config.FakeStoreDisplayRepository
 import com.pocketvcr.core.domain.export.ExportQuality
 import com.pocketvcr.core.domain.export.ExportState
 import com.pocketvcr.core.domain.export.FakeExportSession
@@ -25,6 +27,7 @@ import com.pocketvcr.core.platform.media.FakeTapeExporter
 import com.pocketvcr.core.platform.media.FakeVideoProber
 import com.pocketvcr.core.platform.media.FakeVideoThumbnailer
 import com.pocketvcr.core.platform.media.ProbeOutcome
+import com.pocketvcr.feature.config.domain.DefaultReadDisplay
 import com.pocketvcr.feature.export.domain.DefaultPlanExport
 import com.pocketvcr.feature.export.domain.DefaultPreviewExport
 import com.pocketvcr.feature.export.ui.ExportModel.Step
@@ -47,6 +50,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -91,18 +95,21 @@ class ExportModelPartsTest {
     return repository.current.first { it.id == tape.id }
   }
 
-  private fun TestScope.open(tape: Tape): ExportModel =
-    ExportModel(
+  private fun TestScope.open(tape: Tape): ExportModel {
+    val membership = FakeMembershipRepository(Standing(hasCard = true))
+    return ExportModel(
       repository,
       settings,
       session,
-      FakeMembershipRepository(Standing(hasCard = true)),
+      membership,
       DefaultPlanExport(settleFrame, DefaultTapeAvailability(access), settings, sources, exporter, FreeSpace { null }),
       DefaultPreviewExport(sources, previewer, FakeVideoThumbnailer()),
+      DefaultReadDisplay(FakeRemoteConfigRepository(), FakeStoreDisplayRepository(), membership, Clock.System),
     ).also {
       it.open(tape.id)
       runCurrent()
     }
+  }
 
   private fun ExportModel.options(): Step.Options = assertIs<Step.Options>(state.value.step)
 

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.config.SeeStore
 import com.pocketvcr.core.domain.membership.MembershipRepository
 import com.pocketvcr.core.domain.membership.RestoreFlow
 import com.pocketvcr.core.domain.membership.RestoreState
@@ -30,6 +31,7 @@ internal class StoreModel(
   private val repository: MembershipRepository,
   private val restoreFlow: RestoreFlow,
   settings: SettingsRepository,
+  seeStore: SeeStore,
 ) : UiStateViewModel<StoreModel.State, StoreModel.Event>(
     State(repository.standing.value, repository.stocked, settings.settings.value),
   ) {
@@ -40,6 +42,7 @@ internal class StoreModel(
     settings.settings.mergeState { state, stored -> state.copy(settings = stored) }
     restoreFlow.state.mergeState { state, restore -> state.copy(restore = restore) }
     loadPrices()
+    viewModelScope.launch { seeStore() }
   }
 
   fun loadPrices() {

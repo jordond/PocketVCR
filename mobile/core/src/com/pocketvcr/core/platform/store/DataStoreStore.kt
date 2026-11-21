@@ -28,9 +28,7 @@ internal class DataStoreStore<T>(
 ) : Store<T> {
   override val data: Flow<T> = dataStore.data.catch { if (it is IOException) emit(default) else throw it }
 
-  override suspend fun update(block: (T) -> T) {
-    dataStore.updateData { block(it) }
-  }
+  override suspend fun update(block: (T) -> T): T = dataStore.updateData { block(it) }
 }
 
 /** Reports JSON that no longer fits [serializer] as corruption, which DataStore answers with the default. */

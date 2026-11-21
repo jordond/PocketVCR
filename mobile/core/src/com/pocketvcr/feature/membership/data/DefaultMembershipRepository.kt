@@ -26,15 +26,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import kotlin.concurrent.Volatile
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -84,15 +85,19 @@ internal class DefaultMembershipRepository(
 
   override val stocked: Set<Pack> = Pack.entries.filterTo(mutableSetOf()) { it.available }
 
-  override val standing: StateFlow<Standing> =
-    combine(store.data, override.standing) { stored, forced -> forced ?: stored }
-      .stateIn(scope, SharingStarted.Eagerly, Standing())
+  private val stored = combine(store.data, override.standing) { stored, forced -> forced ?: stored }
+
+  override val standing: StateFlow<Standing> = stored.stateIn(scope, SharingStarted.Eagerly, Standing())
+
+  override suspend fun storedStanding(): Standing = stored.first()
+
+  override val readStanding: Flow<Standing?> = stored.stateIn(scope, SharingStarted.Eagerly, null)
 
   override val arrivals: Flow<StoreItem> = arrived.asSharedFlow()
 
-  @Volatile
-  override var knownPrices: StorePrices? = null
-    private set
+  private val known = MutableStateFlow<StorePrices?>(null)
+
+  override val knownPrices: StateFlow<StorePrices?> = known.asStateFlow()
 
   init {
     scope.launch { billing.entitlements.filterNotNull().collect { follow(it, endsHolds = false) } }
@@ -101,11 +106,11 @@ internal class DefaultMembershipRepository(
   }
 
   override suspend fun prices(): StorePrices? {
-    val products = billing.products(StoreItem.all.map { it.product }) ?: return knownPrices
+    val products = billing.products(StoreItem.all.map { it.product }) ?: return known.value
     val priceOf = products.associate { it.id to it.price }
     return StorePrices(
       StoreItem.all.mapNotNull { item -> priceOf[item.product]?.let { item to it } }.toMap(),
-    ).also { knownPrices = it }
+    ).also { known.value = it }
   }
 
   override suspend fun buy(item: StoreItem): PurchaseResult {

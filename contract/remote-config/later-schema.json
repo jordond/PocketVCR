@@ -1,0 +1,18 @@
+{
+  "schema": 2,
+  "store": {
+    "placements": { "shelf_flyer": { "enabled": true, "style": "poster" } },
+    "promos": [
+      {
+        "id": "winter",
+        "target": "bundle:sleeves",
+        "placements": ["shelf_flyer"],
+        "tag": "pick",
+        "copy": { "en": "Winter sleeves" }
+      }
+    ],
+    "shelf": { "sign": "Open late" }
+  },
+  "shelf": { "sign": { "enabled": true, "text": "Open late" } },
+  "experiments": []
+}

@@ -520,20 +520,7 @@ internal class ShelfModelTest : ShelfModelTestBase() {
       val closed = FakeMembershipRepository(storeOpen = false)
       shelve(5)
 
-      val model =
-        ShelfModel(
-          repository,
-          FakeShelveVideo(addTape),
-          labels,
-          DefaultTapeAvailability(access),
-          settings,
-          exports,
-          DefaultLibraryWatch(library),
-          closed,
-          prepare,
-          notices,
-          DefaultTapeRemovals(repository, backgroundScope),
-        ).also { runCurrent() }
+      val model = model(closed)
 
       assertNull(model.state.value.guestCount)
     }

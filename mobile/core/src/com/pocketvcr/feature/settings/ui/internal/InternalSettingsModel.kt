@@ -4,6 +4,8 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.config.RemoteConfigOverride
+import com.pocketvcr.core.domain.config.StoreDisplayRepository
 import com.pocketvcr.core.domain.membership.ItemHolding
 import com.pocketvcr.core.domain.membership.MembershipRepository
 import com.pocketvcr.core.domain.membership.Standing
@@ -39,12 +41,19 @@ internal class InternalSettingsModel(
   private val appInfo: AppInfo,
   private val clock: Clock,
   private val zone: () -> TimeZone,
+  private val displayOverride: RemoteConfigOverride,
+  private val storeDisplay: StoreDisplayRepository,
 ) : UiStateViewModel<InternalSettingsModel.State, InternalSettingsModel.Event>(
     State(standing = membership.standing.value, overriding = override.standing.value != null),
   ) {
   init {
     membership.standing.mergeState { state, standing -> state.copy(standing = standing) }
     override.standing.mergeState { state, forced -> state.copy(overriding = forced != null) }
+    if (displayOverride.available) {
+      // The override is held for the run only, so a screen opened again finds the preset it was left on.
+      val current = StoreDisplayPreset.entries.firstOrNull { presetConfig(it) == displayOverride.config.value }
+      updateState { it.copy(storeDisplay = current ?: StoreDisplayPreset.Default) }
+    }
   }
 
   /** Turned on, the override starts as what the store says, so nothing changes until an item does. */
@@ -56,6 +65,22 @@ internal class InternalSettingsModel(
     item: StoreItem,
     holding: ItemHolding,
   ) = override.set(membership.standing.value.with(item, holding, today()))
+
+  fun useStoreDisplay(preset: StoreDisplayPreset) {
+    if (!displayOverride.available) return
+    displayOverride.set(presetConfig(preset))
+    updateState { it.copy(storeDisplay = preset) }
+  }
+
+  fun forgetFlyers() {
+    viewModelScope.launch {
+      storeDisplay.forget()
+      emit(Event.Done(Notice.FlyersForgotten))
+    }
+  }
+
+  private fun presetConfig(preset: StoreDisplayPreset) =
+    StoreDisplayPresets.config(preset, membership.stocked, membership.standing.value)
 
   /** The two values that are not settings stay: whether the intro was seen and whether the dates were read. */
   fun resetSettings() {
@@ -95,9 +120,11 @@ internal class InternalSettingsModel(
     /** What the app goes by: the override when there is one, and what the store says otherwise. */
     val standing: Standing,
     val overriding: Boolean,
+    /** The display document previewed, null where there is no way to preview one (a release build). */
+    val storeDisplay: StoreDisplayPreset? = null,
   )
 
-  internal enum class Notice { SettingsReset, FirstLaunchReplays }
+  internal enum class Notice { SettingsReset, FirstLaunchReplays, FlyersForgotten }
 
   internal sealed interface Event {
     data class Done(

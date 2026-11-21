@@ -6,6 +6,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.config.ReadDisplay
+import com.pocketvcr.core.domain.config.StoreDisplayRepository
+import com.pocketvcr.core.domain.config.StoreTarget
 import com.pocketvcr.core.domain.export.ExportSession
 import com.pocketvcr.core.domain.export.ExportState
 import com.pocketvcr.core.domain.library.LibraryWatch
@@ -46,11 +49,13 @@ import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -70,6 +75,8 @@ internal class ShelfModel(
   private val prepare: PrepareParts,
   private val notices: ShelfNotices,
   private val removals: TapeRemovals,
+  readDisplay: ReadDisplay,
+  private val storeDisplay: StoreDisplayRepository,
 ) : UiStateViewModel<ShelfModel.State, ShelfModel.Event>(
     State(standing = membership.standing.value, storeOpen = membership.storeOpen),
   ) {
@@ -77,6 +84,12 @@ internal class ShelfModel(
   private var checkedVideos: Set<VideoRef>? = null
   private var checking: Job? = null
   private var watching: Job? = null
+
+  /** A flyer was put away or followed on this visit, so the next one waits for the next visit. */
+  private val flyerHeld = MutableStateFlow(false)
+
+  /** Counts the visits, so the clock is read again on each and a promo that started or ended since is followed. */
+  private val visits = MutableStateFlow(0)
 
   private val labelPictures = LabelPictureCache(labels, viewModelScope)
   private val adds = ShelfAdds(shelveVideo, library)
@@ -106,6 +119,11 @@ internal class ShelfModel(
     viewModelScope.launch { membership.arrivals.collect { emit(Event.Arrived(it)) } }
     // Collected here, so what ended while another screen was in front is said on the shelf, once.
     viewModelScope.launch { notices.notices.collect { emit(Event.Noticed(it)) } }
+    combine(readDisplay(visits), flyerHeld) { reading, held ->
+      val store = reading?.store?.onShelf(reading.facts, reading.seen) ?: ShelfStore(button = null, flyer = null)
+      if (held) store.copy(flyer = null) else store
+    }.distinctUntilChanged()
+      .mergeState { state, store -> state.copy(storeButton = store.button, flyer = store.flyer) }
     watchLibrary()
     load()
   }
@@ -196,6 +214,30 @@ internal class ShelfModel(
         .toSet(),
       force = true,
     )
+
+  /** The shelf is in front again, which is a new visit: a flyer that was waiting, or whose time has come, may show now. */
+  fun visit() {
+    flyerHeld.value = false
+    visits.update { it + 1 }
+  }
+
+  /** What the flyer opens, which puts it away unless its promo keeps it until the item is bought. */
+  fun openFlyer(): StoreTarget? {
+    val flyer = state.value.flyer ?: return null
+    if (!flyer.keepAfterTap) putAway(flyer)
+    return flyer.target
+  }
+
+  fun dismissFlyer() {
+    state.value.flyer
+      ?.takeIf { it.dismissible }
+      ?.let(::putAway)
+  }
+
+  private fun putAway(flyer: Flyer) {
+    flyerHeld.value = true
+    viewModelScope.launch { storeDisplay.dismiss(flyer.promo) }
+  }
 
   fun setOrder(order: ShelfOrder) {
     viewModelScope.launch { settings.update { it.copy(shelfOrder = order) } }
@@ -392,6 +434,9 @@ internal class ShelfModel(
     val incoming: Incoming? = null,
     val standing: Standing = Standing(),
     val storeOpen: Boolean = false,
+    /** Null where the store is closed or the config switches the button off. */
+    val storeButton: StoreButton? = null,
+    val flyer: Flyer? = null,
   ) {
     /** A guest's shelf with no room for another video. A shelf over the limit keeps its videos. */
     val full: Boolean

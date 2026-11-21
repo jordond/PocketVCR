@@ -30,7 +30,7 @@ jobs:
       - uses: jordond/kit/.github/actions/setup@c59b602f5ea4ac65b0cb30d1d8805c82e8f2bf5a # v0.11.1
         with:
           mise: true
-      # The site has a job of its own, which installs its packages first.
+      # The site and the api have jobs of their own, which install their packages first.
       - run: kit lint app
 
   site:
@@ -45,6 +45,26 @@ jobs:
       - run: kit check site
       # Builds the site, then reads what it built.
       - run: kit test site
+
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: jordond/kit/.github/actions/setup@c59b602f5ea4ac65b0cb30d1d8805c82e8f2bf5a # v0.11.1
+        with:
+          mise: true
+      # Each has its own lockfile: there is no root package.json (docs/build.md, "Files").
+      - run: bun install --cwd packages/shared --frozen-lockfile
+      - run: bun install --cwd api --frozen-lockfile
+      - run: kit check api shared
+      # The tests run the Worker in workerd, with its bindings served locally. Nothing reaches Cloudflare.
+      # The shared package's fail when contract/remote-config/default.json or schema.json differs
+      # from what `kit config fixtures` writes; the app's side of the contract runs in `test`.
+      - run: kit test api shared
+      # wrangler's dry-run bundle, built locally with no secrets, so a bundle that fails shows here
+      # and not at a deploy.
+      - run: kit build api
 
   test:
     runs-on: ubuntu-latest

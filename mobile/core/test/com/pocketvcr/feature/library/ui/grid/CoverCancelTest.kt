@@ -3,6 +3,8 @@ package com.pocketvcr.feature.library.ui.grid
 import androidx.compose.ui.unit.IntSize
 import com.pocketvcr.core.domain.background.BackgroundCover
 import com.pocketvcr.core.domain.background.StoppedBy
+import com.pocketvcr.core.domain.config.FakeRemoteConfigRepository
+import com.pocketvcr.core.domain.config.FakeStoreDisplayRepository
 import com.pocketvcr.core.domain.export.FakeExportSession
 import com.pocketvcr.core.domain.settings.FakeSettingsRepository
 import com.pocketvcr.core.domain.tape.CopyRule
@@ -22,6 +24,7 @@ import com.pocketvcr.core.platform.files.FakeVideoAccess
 import com.pocketvcr.core.platform.media.FakePartPictures
 import com.pocketvcr.core.platform.media.FakeRecordedDateReader
 import com.pocketvcr.core.platform.media.FakeTapeCopies
+import com.pocketvcr.feature.config.domain.DefaultReadDisplay
 import com.pocketvcr.feature.library.domain.DefaultAddTape
 import com.pocketvcr.feature.library.domain.DefaultLibraryWatch
 import com.pocketvcr.feature.library.domain.DefaultPartRemovals
@@ -44,6 +47,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 
 /** Holds every copy while [holds], as a long video's copy is held, and makes it ready when not. */
@@ -112,6 +116,8 @@ internal class CoverCancelTest : VideoGridTestBase() {
       queue,
       notices,
       DefaultTapeRemovals(repository, backgroundScope),
+      DefaultReadDisplay(FakeRemoteConfigRepository(), FakeStoreDisplayRepository(), membership, Clock.System),
+      FakeStoreDisplayRepository(),
     ).also { runCurrent() }
 
   private fun TestScope.list(

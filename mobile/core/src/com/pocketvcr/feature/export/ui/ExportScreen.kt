@@ -29,9 +29,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.pocketvcr.core.domain.config.StoreTarget
 import com.pocketvcr.core.domain.export.ExportQuality
 import com.pocketvcr.core.domain.look.PictureShape
 import com.pocketvcr.core.domain.media.MediaError
+import com.pocketvcr.core.domain.store.DisplayPrice
 import com.pocketvcr.core.domain.tape.DefaultTapeFrame
 import com.pocketvcr.core.domain.tape.PartId
 import com.pocketvcr.core.domain.tape.Sleeve
@@ -79,6 +81,7 @@ import com.pocketvcr.ui.locals.LocalAppNavigator
 import com.pocketvcr.ui.locals.LocalGate
 import com.pocketvcr.ui.locals.LocalWindowClass
 import com.pocketvcr.ui.locals.WindowClass
+import com.pocketvcr.ui.navigation.toStoreTarget
 import com.pocketvcr.ui.theme.Ground
 import com.pocketvcr.ui.theme.Theme
 import com.pocketvcr.ui.theme.color
@@ -138,6 +141,9 @@ internal fun ExportScreen(
       is ExportModel.Event.OpenGate -> {
         openGate(event.gate)
       }
+      is ExportModel.Event.OpenOffer -> {
+        navigator.toStoreTarget(event.target)
+      }
     }
   }
 
@@ -179,6 +185,9 @@ internal fun ExportScreen(
         }
         ExportAction.Retry -> {
           model.retry()
+        }
+        ExportAction.OpenOffer -> {
+          model.openOffer()
         }
       }
     }
@@ -509,6 +518,12 @@ private class ExportStepProvider : PreviewParameterProvider<ExportModel.Step> {
         output = VideoRef.File("summer-1994.mp4"),
         name = "summer-1994",
         choices = PreviewChoices,
+      ),
+      ExportModel.Step.Done(
+        output = VideoRef.File("summer-1994.mp4"),
+        name = "summer-1994",
+        choices = PreviewChoices,
+        offer = CopyOffer(StoreTarget.Card, DisplayPrice("USD 4.99"), member = false),
       ),
       ExportModel.Step.Failed(MediaError.NoSpace),
     )

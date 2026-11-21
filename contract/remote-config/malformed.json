@@ -1,0 +1,6 @@
+{
+  "store": {
+    "placements": { "shelf_flyer": { "enabled": false } },
+    "promos": [{ "target": "card", "placements": ["shelf_flyer"] }]
+  }
+}

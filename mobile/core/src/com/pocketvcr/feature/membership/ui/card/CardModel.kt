@@ -2,6 +2,7 @@ package com.pocketvcr.feature.membership.ui.card
 
 import androidx.lifecycle.ViewModel
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.config.SeeStore
 import com.pocketvcr.core.domain.membership.MembershipRepository
 import com.pocketvcr.core.domain.store.StoreItem
 import com.pocketvcr.feature.membership.domain.BuyFlow
@@ -18,4 +19,5 @@ import dev.zacsweers.metrox.viewmodel.ViewModelKey
 internal class CardModel(
   repository: MembershipRepository,
   buyFlow: BuyFlow,
-) : SaleModel(repository, buyFlow, StoreItem.Card)
+  seeStore: SeeStore,
+) : SaleModel(repository, buyFlow, seeStore, StoreItem.Card)

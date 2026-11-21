@@ -1,0 +1,8 @@
+{
+  "store": {
+    "promos": [
+      { "id": "vip", "target": "own_the_store", "placements": ["copy_ready"], "audience": "lapsed" },
+      { "id": "next", "target": "pack:Hi8", "placements": ["copy_ready"], "audience": "guest" }
+    ]
+  }
+}

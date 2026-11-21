@@ -1,0 +1,50 @@
+import { cloudflareTest, readD1Migrations } from '@cloudflare/vitest-plugin'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { defineConfig } from 'vite-plus'
+
+// Vite+ lints, formats and tests the api, in the site's house style. Wrangler builds, runs and deploys
+// the Worker itself and does not read this file.
+
+/** Each file of contract/remote-config/ by name, as text, for the contract test (workerd has no file system). */
+const contractFixtures = (): Record<string, string> => {
+  const directory = fileURLToPath(new URL('../contract/remote-config/', import.meta.url).href)
+  return Object.fromEntries(
+    readdirSync(directory)
+      .filter((name) => name.endsWith('.json'))
+      .map((name) => [name, readFileSync(join(directory, name), 'utf8')]),
+  )
+}
+
+const ignorePatterns = ['node_modules/**', 'dist/**', '.wrangler/**', 'worker-configuration.d.ts']
+
+export default defineConfig({
+  lint: {
+    ignorePatterns,
+    options: { typeAware: true, typeCheck: true },
+  },
+  fmt: {
+    ignorePatterns,
+    singleQuote: true,
+    semi: false,
+    trailingComma: 'all',
+    printWidth: 120,
+  },
+  // Every test runs inside workerd, with the bindings of wrangler.jsonc served locally by
+  // Miniflare. Reading the config, rather than restating the compatibility date and bindings
+  // here, keeps the tests on what deploys. The migrations and the contract fixtures are read here,
+  // in Node, and handed in as bindings: src/test/setup.ts applies the migrations inside workerd.
+  plugins: [
+    cloudflareTest(async () => ({
+      wrangler: { configPath: './wrangler.jsonc' },
+      miniflare: {
+        bindings: { TEST_MIGRATIONS: await readD1Migrations('./migrations'), TEST_FIXTURES: contractFixtures() },
+      },
+    })),
+  ],
+  test: {
+    include: ['src/**/*.test.ts'],
+    setupFiles: ['src/test/setup.ts'],
+  },
+})

@@ -1,5 +1,9 @@
 package com.pocketvcr.feature.settings.ui.internal
 
+import com.pocketvcr.core.domain.app.AppPlatform
+import com.pocketvcr.core.domain.app.AppVersion
+import com.pocketvcr.core.domain.config.FakeRemoteConfigOverride
+import com.pocketvcr.core.domain.config.FakeStoreDisplayRepository
 import com.pocketvcr.core.domain.membership.FakeMembershipRepository
 import com.pocketvcr.core.domain.membership.FakeStandingOverride
 import com.pocketvcr.core.domain.membership.ItemHolding
@@ -10,8 +14,6 @@ import com.pocketvcr.core.domain.settings.DeckStyle
 import com.pocketvcr.core.domain.settings.FakeSettingsRepository
 import com.pocketvcr.core.domain.store.Pack
 import com.pocketvcr.core.domain.store.StoreItem
-import com.pocketvcr.core.platform.app.AppPlatform
-import com.pocketvcr.core.platform.app.AppVersion
 import com.pocketvcr.core.platform.app.FakeAppInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -61,7 +63,16 @@ class InternalSettingsModelTest {
   private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
 
   private fun TestScope.model() =
-    InternalSettingsModel(settings, membership, override, appInfo, FixedClock, { Zone }).also { runCurrent() }
+    InternalSettingsModel(
+      settings,
+      membership,
+      override,
+      appInfo,
+      FixedClock,
+      { Zone },
+      FakeRemoteConfigOverride(),
+      FakeStoreDisplayRepository(),
+    ).also { runCurrent() }
 
   private fun TestScope.eventsOf(model: InternalSettingsModel): List<InternalSettingsModel.Event> {
     val events = mutableListOf<InternalSettingsModel.Event>()

@@ -1,0 +1,18 @@
+{
+  "store": {
+    "promos": [
+      { "id": "month-13", "target": "card", "placements": ["shelf_flyer"], "from": "2026-13-01T00:00:00Z" },
+      { "id": "hour-24", "target": "card", "placements": ["shelf_flyer"], "to": "2026-12-01T24:00:00Z" },
+      { "id": "february-30", "target": "card", "placements": ["shelf_flyer"], "from": "2026-02-30T00:00:00Z" },
+      { "id": "second-60", "target": "card", "placements": ["shelf_flyer"], "from": "2026-12-01T00:00:60Z" },
+      { "id": "ten-digits", "target": "card", "placements": ["shelf_flyer"], "from": "2026-12-01T00:00:00.1234567891Z" },
+      {
+        "id": "real",
+        "target": "card",
+        "placements": ["shelf_flyer"],
+        "from": "2026-12-01T00:00:00Z",
+        "to": "2026-12-15T00:00:00Z"
+      }
+    ]
+  }
+}

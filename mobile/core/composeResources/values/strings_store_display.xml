@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shelf_store">The store</string>
+    <string name="shelf_store_new">New</string>
+    <string name="store_tag_new">New in the store</string>
+    <string name="store_tag_pick">Staff pick</string>
+    <string name="store_tag_back">Back in stock</string>
+    <string name="flyer_put_away">Put the flyer away</string>
+</resources>

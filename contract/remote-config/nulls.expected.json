@@ -1,0 +1,23 @@
+{
+  "document": {
+    "schema": 1,
+    "store": {
+      "placements": { "shelf_flyer": { "enabled": true } },
+      "promos": [
+        {
+          "id": "nulls",
+          "target": "card",
+          "placements": [],
+          "tag": "none",
+          "audience": "anyone",
+          "dismissible": true,
+          "keepAfterTap": false
+        }
+      ],
+      "featured": []
+    },
+    "experiments": []
+  },
+  "placements": { "shelf_button": true, "shelf_flyer": true, "copy_ready": true, "store_top": true },
+  "promos": [{ "id": "nulls", "target": "card", "tag": "none", "audience": "anyone" }]
+}
