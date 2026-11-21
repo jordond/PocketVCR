@@ -52,6 +52,9 @@ private const val MinBandShift = 0.01f
 private const val MaxBandShift = 0.08f
 private const val MinBandSnow = 0.4f
 private const val MaxBandSnow = 1f
+
+/** How often a band crosses a well-tracked tape: the chance in each of filmstrip's four second windows, at full wear. */
+private const val RestingBandChance = 0.15f
 private const val MinTapeSound = 0.7f
 private const val MinHiss = 0.25f
 private const val MaxHiss = 0.6f
@@ -261,11 +264,12 @@ internal fun VhsLook.toAudioEffects(): List<AudioEffectSpec> {
 
 /**
  * The tracking control has no direction in the picture: either side of centre rolls a band through
- * it, taller, more displaced and snowier the further the control is turned.
+ * it, taller, more displaced and snowier the further the control is turned. Centred, a band still
+ * crosses now and then, as on a tape that tracks well, and rarer the less worn the tape is.
  */
 private fun Float.toTracking(): Tracking {
   val error = abs(this)
-  if (error == 0f) return Tracking.Off
+  if (error == 0f) return Tracking.Events(chance = RestingBandChance)
   return Tracking.Rolling(
     height = lerp(MinBandHeight, MaxBandHeight, error),
     shift = lerp(MinBandShift, MaxBandShift, error),

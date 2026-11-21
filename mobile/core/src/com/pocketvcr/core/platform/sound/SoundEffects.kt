@@ -11,6 +11,10 @@ enum class DeckSound {
   StopClunk,
   TapeEndClunk,
   Eject,
+
+  /** The television switching on: its relay, the degauss coil and static on the glass. */
+  TubeOn,
+  TubeOff,
 }
 
 /** Each loop is three clips: a start, a body that repeats, and an end. */

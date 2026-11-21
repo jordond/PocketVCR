@@ -151,6 +151,17 @@ class PlayerModelTakeoverTest : PlayerModelTestBase() {
     }
 
   @Test
+  fun tubeSwitched_eachWay_isHeardThroughTheDecksFeedback() =
+    test {
+      val model = model()
+
+      model.tubeSwitched(on = true)
+      model.tubeSwitched(on = false)
+
+      assertEquals(listOf(true, false), feedback.tube)
+    }
+
+  @Test
   fun skipTakeover_whileLoading_hidesItUntilLoaded() =
     test {
       val model = model()

@@ -7,6 +7,9 @@ interface DeckFeedback {
   /** A transport button went down. The release gives nothing. */
   fun onPress()
 
+  /** The television's tube came [on] or went off, which is heard and not felt. */
+  fun onTube(on: Boolean)
+
   /** Stops every deck sound at once and mutes feedback until [resume] or the next press, for when the app leaves the foreground or the player closes. */
   fun quiet()
 

@@ -15,11 +15,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 private const val SampleRate = 44_100
-private const val SoundFileCount = 14
+private const val SoundFileCount = 16
 
 class SoundFilesTest {
   @Test
-  fun soundFiles_allFourteen_areSixteenBitMono44k() {
+  fun soundFiles_allSixteen_areSixteenBitMono44k() {
     assertEquals(SoundFileCount, SoundFileNames.size)
     SoundFileNames.forEach { name ->
       val clip = read(name)

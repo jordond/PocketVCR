@@ -48,6 +48,7 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.geometry.toRect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
@@ -121,6 +122,13 @@ private val SocketColors = listOf(HardwareColors.socketYellow, HardwareColors.so
 /** The share of the switch-on time in which the picture is a line growing across the tube. */
 private const val TubeLineShare = 0.35f
 
+/** How long the spot a tube collapses to goes on glowing after the set is off. */
+private const val AfterglowMillis = 1400
+private const val AfterglowSpot = 1.5f
+private const val AfterglowHalo = 7f
+private const val AfterglowHaloAlpha = 0.45f
+private const val AfterglowShrink = 0.5f
+
 /**
  * The television that frames the picture. Lying [TelevisionStance.Wide] its screen is 4:3.
  * Under the screen is a slim chin with speaker slots, the name and a power light; it has no
@@ -180,6 +188,7 @@ fun Television(
       label = "TubePower",
     )
   val dark by remember(power) { derivedStateOf { power.value <= 0f } }
+  val afterglow = rememberAfterglow(dark, still)
   // The tube is covered from the moment the set is to turn until it has come to rest, and the
   // picture stays in it under the cover: a turn does not take the platform surface down.
   val cover =
@@ -210,7 +219,15 @@ fun Television(
         { TelevisionArt(skin, on = on, lit = on && playing, flip = flip, tip = tip) },
         {
           // Its corners, outline and overlay are for a tube at rest in a set that is out.
-          Tube(power, cover, atRest = tip.rest != null && out, skin = skin, overlay = overlay, picture = picture)
+          Tube(
+            power = power,
+            cover = cover,
+            afterglow = afterglow,
+            atRest = tip.rest != null && out,
+            skin = skin,
+            overlay = overlay,
+            picture = picture,
+          )
         },
       ),
     modifier = modifier,
@@ -383,13 +400,15 @@ private val TubeShape.shape: Shape
  * What the tube shows, upright: the picture, the switch-on effect, the tube's corners and outline,
  * and the overlay. [power] is how far it is switched on, and the picture is there only while it is.
  * [cover] is how far the cover over the picture is open: it shuts for a turn and opens as the tube
- * switches on does. A tube that is not [atRest] is the covered picture alone, with no corners, no
- * outline and nothing to press.
+ * switches on does. [afterglow] is how bright the spot left by a tube that was switched off still
+ * is. A tube that is not [atRest] is the covered picture alone, with no corners, no outline and
+ * nothing to press.
  */
 @Composable
 private fun Tube(
   power: State<Float>,
   cover: State<Float>,
+  afterglow: State<Float>,
   atRest: Boolean,
   skin: TelevisionSkin,
   overlay: @Composable BoxScope.() -> Unit,
@@ -407,7 +426,10 @@ private fun Tube(
     Spacer(
       Modifier
         .matchParentSize()
-        .drawBehind { drawTubeWarmUp(minOf(power.value, cover.value), lineHeight.toPx()) },
+        .drawBehind {
+          drawTubeWarmUp(minOf(power.value, cover.value), lineHeight.toPx())
+          drawAfterglow(afterglow.value, lineHeight.toPx())
+        },
     )
     if (atRest) {
       Spacer(
@@ -458,6 +480,51 @@ private fun DrawScope.drawTubeWarmUp(
     size = hole,
     alpha = 1f - open,
   )
+}
+
+/**
+ * How bright the spot in the middle of a tube is once the set is switched off: full when the
+ * picture has collapsed onto it and the tube is [dark], then fading. It is 0 for a set that was
+ * never on, and where nothing moves.
+ */
+@Composable
+private fun rememberAfterglow(
+  dark: Boolean,
+  still: Boolean,
+): State<Float> {
+  val glow = remember { Animatable(0f) }
+  var wasDark by remember { mutableStateOf(dark) }
+  LaunchedEffect(dark, still) {
+    val wentDark = dark && !wasDark
+    wasDark = dark
+    if (wentDark && !still) {
+      glow.snapTo(1f)
+      glow.animateTo(0f, tween(AfterglowMillis, easing = Motion.EaseIn))
+    } else {
+      glow.snapTo(0f)
+    }
+  }
+  return glow.asState()
+}
+
+/** The spot a switched-off tube leaves in its middle, with the glow round it, shrinking as it fades. */
+private fun DrawScope.drawAfterglow(
+  glow: Float,
+  lineHeight: Float,
+) {
+  if (glow <= 0f) return
+  val spot = lineHeight * AfterglowSpot * lerp(AfterglowShrink, 1f, glow)
+  val halo = lineHeight * AfterglowHalo
+  drawCircle(
+    brush =
+      Brush.radialGradient(
+        colors = listOf(HardwareColors.tubeFlash.copy(alpha = glow * AfterglowHaloAlpha), Color.Transparent),
+        center = center,
+        radius = halo,
+      ),
+    radius = halo,
+  )
+  drawCircle(HardwareColors.tubeFlash, radius = spot, alpha = glow)
 }
 
 private fun Modifier.screenCorners(

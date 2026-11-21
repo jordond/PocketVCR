@@ -1,6 +1,7 @@
 # Deck sounds
 
-Where the 14 deck sound files come from, how each is cut, and what is still to be checked (D113
+The television's two sounds, `tube_on` and `tube_off`, are not recordings: see "The television"
+at the end. Where the 14 deck sound files come from, how each is cut, and what is still to be checked (D113
 in [decisions.md](decisions.md)). What each sound is for is in [vcr-spec.md](vcr-spec.md), under
 "Sound".
 
@@ -200,3 +201,20 @@ The uploader names fast forward and rewind and no play, so the first stretch may
 which of the other two is which is a guess.
 
 The four packs come to about 3.4 MB.
+
+## The television
+
+`tube_on` and `tube_off` are synthesised by `tools/sounds/synth_sounds.py`, which writes only them
+when they are named: `python3 tools/sounds/synth_sounds.py mobile/core/composeResources/files/sounds tube_on tube_off`.
+No recording of a television has been found and checked, so `cut_sounds.py` does not write them.
+
+| File | Length | What it is |
+|---|---|---|
+| `tube_on` | 900 ms | The relay's click, the degauss coil's 60 Hz hum dying away, and static on the glass. |
+| `tube_off` | 450 ms | The relay's click, a thump as the raster collapses, and the charge leaving the glass. |
+
+They are heard when the player's tube switches, and not on a deck event: the set comes on partway
+through threading, once the takeover has landed it, and goes dark as the tape unthreads. The player
+tells the deck's feedback (`DeckFeedback.onTube`), which plays them under the Deck sounds setting.
+A camera's viewfinder has no tube and plays neither. Every sound set plays the same two. There is no line whistle: a phone's speaker barely makes 15.7 kHz and most adults cannot hear
+it. Nobody has listened to either sound.

@@ -209,7 +209,7 @@ private fun DeckSamples(
   val tape = if (loaded) DeckTape(label, sleeve, played = played) else null
 
   SampleGroup(Res.string.gallery_section_deck) {
-    Deck(readout = readout, modifier = width, tape = tape, lid = { lid })
+    Deck(readout = readout, modifier = width, tape = tape, lid = { lid }, clockUnset = !loaded)
     SampleRow {
       LabelledControl(Res.string.gallery_deck_loaded) {
         Switch(checked = loaded, onCheckedChange = { loaded = it })
@@ -227,6 +227,7 @@ private fun DeckSamples(
       lid = { lid },
       status = stringResource(Res.string.gallery_deck_status).takeIf { loaded },
       keys = keys,
+      clockUnset = !loaded,
     )
     TransportControls(transport)
   }

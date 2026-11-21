@@ -212,6 +212,7 @@ private fun TakeoverDeck(
         .orEmpty(),
     status = status.takeIf { tapeIn },
     keys = keys,
+    clockUnset = !tapeIn,
     onCassetteBounds = onCassetteBounds,
     modifier =
       Modifier

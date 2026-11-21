@@ -122,4 +122,9 @@ internal sealed interface PlayerAction {
 
   /** A tap on the takeover, which hides the rest of the insert. */
   data object SkipTakeover : PlayerAction
+
+  /** The television's tube came on or went off, where the set has a tube to hear. */
+  data class TubeSwitched(
+    val on: Boolean,
+  ) : PlayerAction
 }

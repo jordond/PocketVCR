@@ -231,6 +231,7 @@ private fun PlayerDeck(
     status = panel.deckStatus,
     keys = rememberDeckKeys(panel, dispatcher),
     list = rememberDeckList(panel.listTab, dispatcher),
+    clockUnset = panel.transport == Transport.Empty,
   )
 }
 

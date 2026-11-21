@@ -44,6 +44,11 @@ internal class DefaultDeckFeedback(
     play(HapticPattern.Tick)
   }
 
+  override fun onTube(on: Boolean) {
+    if (quieted || !settings.settings.value.deckSounds) return
+    sounds.play(if (on) DeckSound.TubeOn else DeckSound.TubeOff)
+  }
+
   override fun quiet() {
     quieted = true
     sounds.silence()

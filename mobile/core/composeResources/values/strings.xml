@@ -184,6 +184,7 @@
     <string name="osd_rewind">REW</string>
     <string name="osd_no_signal">NO SIGNAL</string>
     <string name="osd_tracking">TRACKING</string>
+    <string name="osd_auto_tracking">AUTO TRACKING</string>
     <string name="osd_zoom">ZOOM</string>
     <string name="osd_zoom_off">ZOOM OFF</string>
     <string name="osd_eject">EJECT</string>
@@ -197,6 +198,7 @@
     <string name="osd_speed_lp">LP</string>
     <string name="osd_speed_ep">EP</string>
     <string name="deck_readout_empty">-:--:--</string>
+    <string name="deck_clock_unset">12:00</string>
     <string name="player_untitled">Untitled tape</string>
     <string name="player_export">Export</string>
     <string name="player_display">Display</string>

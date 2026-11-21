@@ -80,6 +80,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.action_eject
+import com.pocketvcr.resources.deck_clock_unset
 import com.pocketvcr.resources.deck_description
 import com.pocketvcr.resources.deck_well_empty
 import com.pocketvcr.resources.hardware_brand
@@ -192,6 +193,7 @@ data class DeckKeys(
  *
  * [readout] is read by the counter alone, so a deck that counts writes only its counter again.
  * [status] is the line a deck with keys writes above its [readout]: the mode and the tape speed.
+ * [clockUnset] is a deck with nothing in it and nothing to count, which shows the clock nobody set.
  * [list] makes the display a button that opens the list of what is on the tape, with a tab that says which video plays.
  * [onCassetteBounds] is told where a cassette lies in the well, inside the deck's own bounds, for
  * the takeover, which lands the cassette there.
@@ -206,6 +208,7 @@ fun Deck(
   status: String? = null,
   keys: DeckKeys? = null,
   list: DeckList? = null,
+  clockUnset: Boolean = false,
   onCassetteBounds: ((Rect) -> Unit)? = null,
 ) {
   val set = LocalHardwareSet.current
@@ -268,6 +271,12 @@ fun Deck(
         .semantics { contentDescription = description },
   ) {
     val playing = keys?.active == TransportButton.PlayPause && keys.playing
+    val show =
+      DisplayShow(
+        unset = clockUnset && skin.counter == CounterStyle.Digits,
+        tapeIn = tape != null,
+        run = tapeRun(keys),
+      )
     val well: @Composable (Modifier) -> Unit = { wellModifier ->
       Well(
         tape = tape,
@@ -298,6 +307,7 @@ fun Deck(
               status = status.orEmpty(),
               skin = skin,
               frame = frame,
+              show = show,
               modifier = Modifier.weight(1f).fillMaxWidth(),
               list = list,
               large = true,
@@ -330,6 +340,7 @@ fun Deck(
               status = status.orEmpty(),
               skin = skin,
               frame = frame,
+              show = show,
               modifier = Modifier.weight(1f).fillMaxHeight(),
               list = list,
               large = true,
@@ -353,9 +364,9 @@ fun Deck(
           LocalKeySkin provides skin.keys,
         ) {
           if (keys == null) {
-            Row { Display(readout, skin, frame) }
+            Row { Display(readout, skin, frame, show) }
           } else {
-            KeyRow(readout, status.orEmpty(), keys, skin, list, frame)
+            KeyRow(readout, status.orEmpty(), keys, skin, list, frame, show)
           }
         }
         BrandStrip(lit = tape != null, playing = playing, skin = skin)
@@ -375,6 +386,7 @@ fun Deck(
   status: String? = null,
   keys: DeckKeys? = null,
   list: DeckList? = null,
+  clockUnset: Boolean = false,
   onCassetteBounds: ((Rect) -> Unit)? = null,
 ) {
   val current by rememberUpdatedState(readout)
@@ -388,6 +400,7 @@ fun Deck(
     status = status,
     keys = keys,
     list = list,
+    clockUnset = clockUnset,
     onCassetteBounds = onCassetteBounds,
   )
 }
@@ -400,13 +413,14 @@ private fun KeyRow(
   skin: DeckSkin,
   list: DeckList?,
   frame: () -> Int,
+  show: DisplayShow,
 ) {
   // The row grows when text is large, and not otherwise.
   Row(
     modifier = Modifier.heightIn(min = Theme.sizes.deckKeyRow + Theme.elevation.sm).height(IntrinsicSize.Min),
     horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
   ) {
-    Display(readout, status, skin, frame, Modifier.fillMaxHeight().padding(bottom = Theme.elevation.sm), list)
+    Display(readout, status, skin, frame, show, Modifier.fillMaxHeight().padding(bottom = Theme.elevation.sm), list)
     Keys(keys, skin)
   }
 }
@@ -915,6 +929,7 @@ private fun Display(
   readout: () -> String,
   skin: DeckSkin,
   frame: () -> Int,
+  show: DisplayShow,
 ) {
   Box(
     modifier =
@@ -922,7 +937,7 @@ private fun Display(
         .background(skin.displayGround, Theme.shapes.xs)
         .padding(horizontal = Theme.spacing.xs, vertical = Theme.spacing.xxs),
   ) {
-    Readout(readout, skin, frame)
+    Readout(readout, skin, frame, show.unset)
   }
 }
 
@@ -936,6 +951,7 @@ private fun Display(
   status: String,
   skin: DeckSkin,
   frame: () -> Int,
+  show: DisplayShow,
   modifier: Modifier = Modifier,
   list: DeckList? = null,
   large: Boolean = false,
@@ -953,25 +969,38 @@ private fun Display(
     horizontalAlignment = if (large) Alignment.Start else Alignment.CenterHorizontally,
   ) {
     // With the tab, the three lines are as tall as the keys, so the deck is the same height with or without it.
-    Text(
-      text = status,
-      color = skin.displayGlow,
-      style =
-        when {
-          large -> Theme.typography.readout
-          list != null -> Theme.typography.deckStatusTabbed
-          else -> Theme.typography.readoutSmall
-        },
-      maxLines = 1,
-    )
+    val mode: @Composable (Modifier) -> Unit = { modeModifier ->
+      Text(
+        text = status,
+        modifier = modeModifier,
+        color = skin.displayGlow,
+        style =
+          when {
+            large -> Theme.typography.readout
+            list != null -> Theme.typography.deckStatusTabbed
+            else -> Theme.typography.readoutSmall
+          },
+        maxLines = 1,
+      )
+    }
+    // Only the wide deck's display has room for them, and a counter on drums has no lights.
+    if (largeCounter && skin.counter != CounterStyle.Drums) {
+      Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        mode(Modifier.weight(1f))
+        DisplayIndicators(show, skin)
+      }
+    } else {
+      mode(Modifier)
+    }
     // A counter on drums keeps its drums, at the size they are made.
     if (largeCounter && skin.counter == CounterStyle.Digits) {
-      LargeCounter(readout, skin)
+      LargeCounter(readout, skin, show.unset)
     } else {
       Readout(
         readout = readout,
         skin = skin,
         frame = frame,
+        unset = show.unset,
         style = if (list != null && !large) Theme.typography.readoutTabbed else Theme.typography.readout,
       )
     }
@@ -984,9 +1013,11 @@ private fun Display(
 private fun LargeCounter(
   readout: () -> String,
   skin: DeckSkin,
+  unset: Boolean,
 ) {
   Text(
-    text = readout(),
+    text = if (unset) stringResource(Res.string.deck_clock_unset) else readout(),
+    modifier = if (unset) Modifier.unsetClockBlink() else Modifier,
     color = skin.displayGlow,
     style = Theme.typography.readoutLarge,
     maxLines = 1,
@@ -998,6 +1029,7 @@ private fun Readout(
   readout: () -> String,
   skin: DeckSkin,
   frame: () -> Int,
+  unset: Boolean,
   style: TextStyle = Theme.typography.readout,
 ) {
   val width = Modifier.widthIn(min = rememberReadoutMinimumWidth())
@@ -1007,8 +1039,8 @@ private fun Readout(
     }
     CounterStyle.Digits -> {
       Text(
-        text = readout(),
-        modifier = width,
+        text = if (unset) stringResource(Res.string.deck_clock_unset) else readout(),
+        modifier = if (unset) width.unsetClockBlink() else width,
         color = skin.displayGlow,
         style = style,
         textAlign = TextAlign.Center,

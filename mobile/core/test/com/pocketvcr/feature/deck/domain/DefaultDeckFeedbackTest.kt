@@ -141,6 +141,37 @@ class DefaultDeckFeedbackTest {
   }
 
   @Test
+  fun onTube_onThenOff_playsTheSwitchEachWayAndNoHaptic() {
+    feedback.onTube(on = true)
+    feedback.onTube(on = false)
+
+    assertEquals<List<SoundCall>>(
+      listOf(SoundCall.Played(DeckSound.TubeOn), SoundCall.Played(DeckSound.TubeOff)),
+      sounds.calls,
+    )
+    assertEquals(emptyList(), haptics.played)
+  }
+
+  @Test
+  fun onTube_deckSoundsOff_playsNothing() {
+    settings.settings.value = AppSettings(deckSounds = false)
+
+    feedback.onTube(on = true)
+
+    assertEquals(emptyList(), sounds.calls)
+  }
+
+  @Test
+  fun onTube_whileQuiet_playsNothing() {
+    feedback.quiet()
+    sounds.calls.clear()
+
+    feedback.onTube(on = false)
+
+    assertEquals(emptyList(), sounds.calls)
+  }
+
+  @Test
   fun onPress_always_makesNoSound() {
     feedback.onPress()
 

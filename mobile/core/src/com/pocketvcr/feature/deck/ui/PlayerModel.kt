@@ -299,6 +299,8 @@ internal class PlayerModel(
     if (ended.beganSearch) deck.releaseSearch() else deck.holdSearch(false)
   }
 
+  fun tubeSwitched(on: Boolean) = feedback.onTube(on)
+
   /** A tap on the takeover hides the rest of the insert. The deck is not hurried. */
   fun skipTakeover() {
     gate.skip(state.value.takeover)

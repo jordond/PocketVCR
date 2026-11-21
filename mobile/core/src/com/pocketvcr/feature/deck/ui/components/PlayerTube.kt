@@ -55,6 +55,7 @@ import com.pocketvcr.resources.action_fullscreen
 import com.pocketvcr.resources.action_zoom
 import com.pocketvcr.resources.action_zoom_dead
 import com.pocketvcr.resources.action_zoom_on
+import com.pocketvcr.resources.osd_auto_tracking
 import com.pocketvcr.resources.osd_format_betamax
 import com.pocketvcr.resources.osd_format_broadcast
 import com.pocketvcr.resources.osd_format_cctv
@@ -90,6 +91,7 @@ import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
 
 private const val LoadingBarWidth = 0.64f
+private const val AutoTrackingFlashes = 3
 
 /**
  * What the television's tube shows of the picture. It changes with the deck's mode and not with the
@@ -452,7 +454,7 @@ internal fun BoxScope.TubeOsd(
             word != null -> stringResource(word.first, word.second)
             else -> stringResource(mode)
           },
-        belowTopLeft = osd.format.osd?.let { stringResource(it) },
+        belowTopLeft = secondLine(tube, osd.format.osd?.let { stringResource(it) }),
         topRight = stringResource(osd.tapeSpeed.osd),
         bottomLeft = if (set.deck.counter == CounterStyle.Timecode) timecode(osd) else osd.readout(),
         centre = tube.transport.windLabel?.let { stringResource(it) },
@@ -466,6 +468,24 @@ internal fun BoxScope.TubeOsd(
     }
   }
 }
+
+/**
+ * The line under the mode: the [format]'s own word, except while play locks in, when a deck writes
+ * that it is finding the tape's tracks and the word flashes. A camera has no such word.
+ */
+@Composable
+private fun secondLine(
+  tube: Tube,
+  format: String?,
+): String? {
+  if (!tube.lockingIn || LocalHardwareSet.current.television.viewfinder) return format
+  val progress = rememberSettleProgress(tube.settleStartedAt, tube.settleLength, active = true)
+  val lit by remember(progress) { derivedStateOf { autoTrackingLit(progress()) } }
+  return stringResource(Res.string.osd_auto_tracking).takeIf { lit }
+}
+
+/** Whether the flashing word is lit, [progress] of the way through the lock-in. It begins lit. */
+internal fun autoTrackingLit(progress: Float): Boolean = (progress * AutoTrackingFlashes * 2).toInt() % 2 == 0
 
 /** The counter with the frame the tape is on, as the Edit Bay's deck counts. */
 @Composable

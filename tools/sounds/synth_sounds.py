@@ -1,8 +1,10 @@
 """Synthesises the placeholder VCR mechanical sounds as 16-bit mono 44.1 kHz WAV files.
 
-Usage: python3 tools/sounds/synth_sounds.py [output-dir]
-The output directory defaults to mobile/core/composeResources/files/sounds. The output is byte-identical
-on every run. cut_sounds.py writes the real recordings under the same names (docs/sounds.md).
+Usage: python3 tools/sounds/synth_sounds.py [output-dir] [name ...]
+The output directory defaults to mobile/core/composeResources/files/sounds. With names, only those
+one-shots are written. The output is byte-identical on every run. cut_sounds.py writes the real
+recordings under the same names (docs/sounds.md), except the television's, tube_on and tube_off,
+which have no recording and are always these.
 """
 
 import math
@@ -314,6 +316,36 @@ class Loop:
         return out
 
 
+def tube_on(rng):
+    """A set switching on: the relay, the degauss coil's hum dying away, and static on the glass."""
+    n = n_of(0.9)
+    hl = n_of(0.75)
+    hum = sweep_tones(hl, lambda t: 60, [(1, 1.0), (2, 0.8), (3, 0.35), (5, 0.15)], ripple=0.5, ripple_hz=9)
+    hum = [v * e * smooth(i / SR / 0.02) for i, (v, e) in enumerate(zip(hum, decay(hl, 0.16)))]
+    crackle = highpass(ticks(rng, n_of(0.6), 45, 0.9, 0.0015, 0.5), 2500)
+    crackle = [v * e for v, e in zip(crackle, decay(len(crackle), 0.2))]
+    return mix(
+        n,
+        (0, noise_burst(rng, 0.004, n_of(0.03), 900, 7000, 0.9)),
+        (0, thump(140, 0.012, n_of(0.05), 0.5)),
+        (n_of(0.03), scaled(hum, 0.55)),
+        (n_of(0.06), crackle),
+    )
+
+
+def tube_off(rng):
+    """A set switching off: the relay, the raster collapsing, and the charge leaving the glass."""
+    n = n_of(0.45)
+    fizz = highpass(white(rng, n_of(0.35)), 3000)
+    fizz = [v * e * 0.25 for v, e in zip(fizz, decay(len(fizz), 0.07))]
+    return mix(
+        n,
+        (0, noise_burst(rng, 0.004, n_of(0.03), 900, 7000, 1.0)),
+        (0, thump(110, 0.03, n_of(0.12), 0.9)),
+        (n_of(0.02), fizz),
+    )
+
+
 def make_loop(rng, kind):
     if kind == "search":
         loop = Loop(rng, 0.2, 0.12, 0.16, 36, [(1, 1.0), (2, 0.6), (3, 0.35), (4, 0.15)],
@@ -350,16 +382,24 @@ def report(name, x, path):
 
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
-    default = os.path.join(here, "..", "..", "shared", "composeResources", "files", "sounds")
+    default = os.path.join(here, "..", "..", "mobile", "core", "composeResources", "files", "sounds")
     out_dir = sys.argv[1] if len(sys.argv) > 1 else default
+    only = set(sys.argv[2:])
     os.makedirs(out_dir, exist_ok=True)
     one_shots = [cassette_insert, loading_motor, drum_spin_up, play_engage, pause_click, stop_clunk,
-                 tape_end_clunk, eject]
+                 tape_end_clunk, eject, tube_on, tube_off]
+    unknown = only - {fn.__name__ for fn in one_shots}
+    if unknown:
+        sys.exit(f"No one-shot is named {', '.join(sorted(unknown))}")
     for index, fn in enumerate(one_shots):
+        if only and fn.__name__ not in only:
+            continue
         x = normalise(fade_ends(fn(random.Random(1000 + index))), ONE_SHOT_PEAK_DB)
         path = os.path.join(out_dir, fn.__name__ + ".wav")
         write_wav(path, x)
         report(fn.__name__, x, path)
+    if only:
+        return
     for index, (kind, prefix) in enumerate([("search", "search_motor"), ("wind", "wind_whine")]):
         start, body, end = make_loop(random.Random(2000 + index), kind)
         for suffix, x in (("start", start), ("body", body), ("end", end)):

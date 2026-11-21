@@ -74,6 +74,7 @@ import com.pocketvcr.resources.player_error_no_space
 import com.pocketvcr.resources.player_error_retry
 import com.pocketvcr.resources.player_error_title
 import com.pocketvcr.resources.player_untitled
+import com.pocketvcr.ui.components.LocalHardwareSet
 import com.pocketvcr.ui.components.LocalStacked
 import com.pocketvcr.ui.components.SleeveOrigin
 import com.pocketvcr.ui.components.TelevisionStance
@@ -224,11 +225,14 @@ internal fun PlayerScreen(
         PlayerAction.Retry -> model.retry()
         PlayerAction.CancelWait -> model.cancelWait()
         PlayerAction.SkipTakeover -> model.skipTakeover()
+        is PlayerAction.TubeSwitched -> model.tubeSwitched(action.on)
       }
     }
 
   val transport = state.transport
   val loaded = transport.loaded
+  val tubeOn = (transport != Transport.Empty || state.failed) && televisionLanded
+  TubeSwitchEffect(tubeOn) { dispatcher(PlayerAction.TubeSwitched(it)) }
   // The counter is read through these by the two displays alone, so a count recomposes nothing else.
   val counter by rememberUpdatedState(
     if (loaded) state.counter.toCounter() else stringResource(Res.string.deck_readout_empty),
@@ -249,7 +253,7 @@ internal fun PlayerScreen(
     tube =
       Tube(
         transport = transport,
-        on = (transport != Transport.Empty || state.failed) && televisionLanded,
+        on = tubeOn,
         loaded = loaded,
         failed = state.failed,
         frameShown = state.frameShown,
@@ -338,6 +342,26 @@ internal fun PlayerScreen(
     picture = { modifier -> TapePicture(model.picture, shownAspect, modifier, PictureScale.Fit) },
     dispatcher = dispatcher,
   )
+}
+
+/**
+ * Tells [onSwitch] when the tube comes on or goes off after the player opened. A camera's
+ * viewfinder has no tube to hear.
+ */
+@Composable
+private fun TubeSwitchEffect(
+  on: Boolean,
+  onSwitch: (Boolean) -> Unit,
+) {
+  val heard = !LocalHardwareSet.current.television.viewfinder
+  val switched by rememberUpdatedState(onSwitch)
+  var was by remember { mutableStateOf(on) }
+  LaunchedEffect(on) {
+    if (on != was) {
+      was = on
+      if (heard) switched(on)
+    }
+  }
 }
 
 /**

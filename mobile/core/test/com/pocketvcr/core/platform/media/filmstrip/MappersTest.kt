@@ -32,6 +32,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
@@ -43,7 +44,10 @@ class MappersTest {
     val effects = VhsLook(wear = 0.25f, tapeSpeed = TapeSpeed.LP, tvGlass = true, seed = 7).toEffects()
 
     assertEquals(
-      listOf(Vhs(intensity = 0.25f, tape = FilmstripTapeSpeed.LP, seed = 7, tracking = Tracking.Off), Crt()),
+      listOf(
+        Vhs(intensity = 0.25f, tape = FilmstripTapeSpeed.LP, seed = 7, tracking = Tracking.Events(chance = 0.15f)),
+        Crt(),
+      ),
       effects,
     )
   }
@@ -58,11 +62,24 @@ class MappersTest {
           intensity = VhsLook.DefaultWear,
           tape = FilmstripTapeSpeed.EP,
           seed = VhsLook.DefaultSeed,
-          tracking = Tracking.Off,
+          tracking = Tracking.Events(chance = 0.15f),
         ),
       ),
       effects,
     )
+  }
+
+  @Test
+  fun toEffects_trackingCentred_crossesABandNowAndThen() {
+    val tracking =
+      VhsLook(tracking = 0f, tvGlass = false)
+        .toEffects()
+        .filterIsInstance<Vhs>()
+        .single()
+        .tracking
+
+    val events = assertIs<Tracking.Events>(tracking)
+    assertTrue(events.chance > 0f && events.chance < Tracking.DEFAULT_CHANCE)
   }
 
   @Test

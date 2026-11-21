@@ -47,6 +47,8 @@ internal val DeckSound.fileName: String
       DeckSound.StopClunk -> "stop_clunk"
       DeckSound.TapeEndClunk -> "tape_end_clunk"
       DeckSound.Eject -> "eject"
+      DeckSound.TubeOn -> "tube_on"
+      DeckSound.TubeOff -> "tube_off"
     }
 
 private val DeckLoop.fileStem: String

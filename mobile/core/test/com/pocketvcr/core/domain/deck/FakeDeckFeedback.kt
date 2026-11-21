@@ -17,6 +17,12 @@ class FakeDeckFeedback : DeckFeedback {
     presses++
   }
 
+  val tube = mutableListOf<Boolean>()
+
+  override fun onTube(on: Boolean) {
+    tube += on
+  }
+
   override fun quiet() {
     quiets++
   }

@@ -281,6 +281,7 @@ internal fun PopItInIllustration(modifier: Modifier = Modifier) {
         lid = { DeckLoop.lid(loop.value) },
         elevation = Theme.elevation.lg,
         keys = keys.takeIf { keyed },
+        clockUnset = keyed && !seated,
         onCassetteBounds = { place = it },
         modifier = Modifier.fillMaxWidth(),
       )
