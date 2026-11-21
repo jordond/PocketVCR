@@ -60,6 +60,11 @@ class FakeDeck : Deck {
     private set
   val crops = mutableMapOf<PartId, Float>()
 
+  /** Every ratio the screen was asked to crop to, in order, null for none. The last is what the screen shows. */
+  val screenCrops = mutableListOf<PictureRatio?>()
+  val screenCrop: PictureRatio?
+    get() = screenCrops.lastOrNull()
+
   override val state: StateFlow<DeckState> = mutableState
   override val events: Flow<DeckEvent> = mutableEvents
 
@@ -126,6 +131,10 @@ class FakeDeck : Deck {
     at: Float,
   ) {
     crops += part to at
+  }
+
+  override fun setScreenCrop(ratio: PictureRatio?) {
+    screenCrops += ratio
   }
 
   override suspend fun eject() {

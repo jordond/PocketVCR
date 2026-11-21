@@ -33,6 +33,18 @@ class PlayerShortcutsTest {
   }
 
   @Test
+  fun z_withATapeIn_isTheZoomKey() {
+    assertEquals(PlayerAction.Zoom, shortcut(Key.Z))
+    assertEquals(PlayerAction.Zoom, shortcut(Key.Z, remoteOpen = true))
+  }
+
+  @Test
+  fun z_withNoTapeInOrInFullscreen_doesNothing() {
+    assertNull(shortcut(Key.Z, loaded = false))
+    assertNull(shortcut(Key.Z, fullscreen = true))
+  }
+
+  @Test
   fun escape_inFullscreen_leavesIt() {
     assertEquals(PlayerAction.Fullscreen(false), shortcut(Key.Escape, fullscreen = true, remoteOpen = true))
   }

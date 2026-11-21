@@ -6,7 +6,9 @@ import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.look.VhsLook
 import com.pocketvcr.core.domain.tape.CropCentre
 import com.pocketvcr.core.domain.tape.FrameGrid
+import com.pocketvcr.core.domain.tape.ShapeCut
 import com.pocketvcr.core.domain.tape.TapePart
+import com.pocketvcr.core.domain.tape.shapeCut
 import com.pocketvcr.core.platform.media.ClipSpan
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.CompositionBuilder
@@ -38,40 +40,11 @@ internal class PlayingPart(
   val size: PlayedSize? = null,
 )
 
-/** How a tape's clips are cut to the look's shape. */
-private enum class ShapeCut {
-  /** No clip is cut: the shape is not cropping, or a size is not known and the pictures sit in the shape's frame with bars. */
-  None,
-
-  /** Each clip by aspect, as one video alone is: right when every part is the same size. */
-  ByAspect,
-
-  /** Each clip by a region of whole even pixels in the shape's ratio, for parts that differ in size. */
-  Exact,
-}
-
-/**
- * Only parts of different sizes need the exact cut: filmstrip's ffmpeg backend (0.4.0, and 0.5.0
- * still) sizes a clip-scope crop so that clips that differ in size fail to join
- * (InvalidComposition). Parts that are all one size are cut by aspect, so a
- * tape of one looks as the video alone does, whether or not its size is known. With a size unknown, or too small to cut, no clip is
- * cut: a crop at the tape's scope fails on the same fault without a frame height to scale to
- * (`StampAndFrameRenderedTest`).
- */
-private fun shapeCut(
-  ratio: PictureRatio?,
-  sizes: List<IntSize?>,
-): ShapeCut {
-  if (ratio == null) return ShapeCut.None
-  if (sizes.size <= 1) return ShapeCut.ByAspect
-  val known = sizes.filterNotNull()
-  return when {
-    known.size != sizes.size -> ShapeCut.None
-    known.toSet().size <= 1 -> ShapeCut.ByAspect
-    known.all { cutRegion(it, ratio) != null } -> ShapeCut.Exact
-    else -> ShapeCut.None
-  }
-}
+/** What every clip of a tape is cut to, and how ([shapeCut]). */
+private class Cutting(
+  val ratio: PictureRatio?,
+  val how: ShapeCut,
+)
 
 /** The one place a tape and its look become what filmstrip plays and exports. */
 @Inject
@@ -81,6 +54,11 @@ internal class CompositionFactory {
    * tape's [frame] (null leaves each video its own shape). From the second part on, its first
    * second is a clip of its own under the join's look, which adds no time, so the tape lasts the
    * parts' runtime and each part starts at its mark. [rollJoin] is false for reduced motion.
+   *
+   * [screenCrop] is the screen's ratio while ZOOM is on, which only playback gives: every video is
+   * then cut to it, from the video itself and in place of the look's shape, so the two are never
+   * nested. A copy and a preview of one never give it. A tape that cannot be cut to it
+   * ([shapeCut]) is played as if it were not given.
    */
   fun create(
     parts: List<PlayingPart>,
@@ -89,29 +67,37 @@ internal class CompositionFactory {
     text: OnScreenText = OnScreenText.Off,
     watermark: ImageOverlay? = null,
     rollJoin: Boolean = true,
+    screenCrop: PictureRatio? = null,
   ): Composition {
-    val ratio = look.shape.crop
-    val frameSize = frame?.let { frameSize(parts, it, look) }
-    val cut = shapeCut(ratio, parts.map { it.size?.pixels })
+    val sizes = parts.map { it.size?.pixels }
+    val ratio = screenCrop?.takeIf { shapeCut(it, sizes) != ShapeCut.None } ?: look.shape.crop
+    val frameSize = frame?.let { frameSizeOf(parts, it, ratio) }
+    val cut = Cutting(ratio, shapeCut(ratio, sizes))
     return compositionOf {
       var start = Duration.ZERO
       parts.forEachIndexed { index, playing ->
         lay(playing, start, joined = index > 0, look, text, rollJoin, cut)
         start += playing.part.length
       }
-      applyLook(look, frame, frameSize, text, watermark)
+      applyLook(look, frame, frameSize, text, watermark, ratio)
     }
   }
 
-  /** The size of the frame [create] gives these parts under [look], or null when no part's size is known. */
+  /**
+   * The size of the frame [create] gives these parts under [look] with no screen crop, which is a
+   * copy's frame, or null when no part's size is known.
+   */
   fun frameSize(
     parts: List<PlayingPart>,
     frame: PictureRatio,
     look: VhsLook,
-  ): IntSize? {
-    val ratio = look.shape.crop
-    return frameSizeOf(ratio ?: frame, parts.mapNotNull { it.size?.pixels }, cropped = ratio != null)
-  }
+  ): IntSize? = frameSizeOf(parts, frame, look.shape.crop)
+
+  private fun frameSizeOf(
+    parts: List<PlayingPart>,
+    frame: PictureRatio,
+    crop: PictureRatio?,
+  ): IntSize? = frameSizeOf(crop ?: frame, parts.mapNotNull { it.size?.pixels }, cropped = crop != null)
 
   /**
    * One whole video as it plays on a tape of one, with nothing known of its file but where it is.
@@ -130,10 +116,19 @@ internal class CompositionFactory {
         source,
       ) {
         effects {
-          addAll(clipEffects(look, text, part, start = Duration.ZERO, size = null, cut = ShapeCut.ByAspect))
+          addAll(
+            clipEffects(
+              look,
+              text,
+              part,
+              start = Duration.ZERO,
+              size = null,
+              Cutting(look.shape.crop, ShapeCut.ByAspect),
+            ),
+          )
         }
       }
-      applyLook(look, frame = null, frameSize = null, text, watermark)
+      applyLook(look, frame = null, frameSize = null, text, watermark, look.shape.crop)
     }
 
   /** One clip of [source] as it is, or [span] of it, with no look: what the trim screen shows. */
@@ -154,8 +149,9 @@ internal class CompositionFactory {
     frameSize: IntSize?,
     text: OnScreenText,
     watermark: ImageOverlay?,
+    crop: PictureRatio?,
   ) {
-    effects { addAll(look.toEffects(text, watermark, frame, frameSize)) }
+    effects { addAll(look.toEffects(text, watermark, frame, frameSize, crop)) }
     audioEffects { addAll(look.toAudioEffects()) }
   }
 
@@ -166,7 +162,7 @@ internal class CompositionFactory {
     look: VhsLook,
     text: OnScreenText,
     rollJoin: Boolean,
-    cut: ShapeCut,
+    cut: Cutting,
   ) {
     val part = playing.part
     val from = part.from ?: Duration.ZERO
@@ -190,19 +186,19 @@ internal class CompositionFactory {
     }
   }
 
-  /** The video's shape, cut from where the video has it ([TapePart.cropAt]), then its stamp on the picture that is kept. */
+  /** The video's cut, taken from where the video has it ([TapePart.cropAt]), then its stamp on the picture that is kept. */
   private fun clipEffects(
     look: VhsLook,
     text: OnScreenText,
     part: TapePart?,
     start: Duration,
     size: IntSize?,
-    cut: ShapeCut,
+    cut: Cutting,
   ): List<EffectSpec> =
-    when (cut) {
+    when (cut.how) {
       ShapeCut.None -> emptyList()
-      ShapeCut.ByAspect -> look.clipShape(size = null, at = part?.cropAt ?: CropCentre)
-      ShapeCut.Exact -> look.clipShape(size, at = part?.cropAt ?: CropCentre)
+      ShapeCut.ByAspect -> clipCut(cut.ratio, size = null, at = part?.cropAt ?: CropCentre)
+      ShapeCut.Exact -> clipCut(cut.ratio, size, at = part?.cropAt ?: CropCentre)
     } +
       if (text is OnScreenText.DateStamp) listOf(look.dateStamp(origin(text, part, start))) else emptyList()
 

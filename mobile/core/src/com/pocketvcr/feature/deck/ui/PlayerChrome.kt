@@ -29,6 +29,7 @@ internal class PlayerChrome(
   private var osdTimer: Job? = null
   private var controlsTimer: Job? = null
   private var backgroundTimer: Job? = null
+  private var zoomTimer: Job? = null
 
   /** The DISPLAY key: the on-screen display stays up, or hides again after a few seconds. */
   fun toggleDisplay() {
@@ -43,6 +44,25 @@ internal class PlayerChrome(
     flashOsd()
   }
 
+  /**
+   * The ZOOM key: the picture fills the tube or is fitted in it again, and the on-screen display
+   * says which for a moment. It is the television's, so it is kept for the next tape. A dead key
+   * changes nothing, and fullscreen has no tube to fill.
+   */
+  fun toggleZoom() {
+    val current = state.value
+    if (current.fullscreen || current.zoomKey == ZoomKey.Dead) return
+    val on = !current.zoom
+    update { it.copy(zoom = on, zoomShown = true) }
+    appScope.launch { settings.update { it.copy(zoom = on) } }
+    zoomTimer?.cancel()
+    zoomTimer =
+      scope.launch {
+        delay(ZoomHold)
+        update { it.copy(zoomShown = false) }
+      }
+  }
+
   /** A tap on the television brings the on-screen display up for its usual time. */
   fun flashOsd() {
     showOsd(deck.state.value.transport)
@@ -55,7 +75,14 @@ internal class PlayerChrome(
   }
 
   fun fullscreen(on: Boolean) {
-    update { it.copy(fullscreen = on, pictureControls = it.pictureControls && !on, remote = it.remote && !on) }
+    update {
+      it.copy(
+        fullscreen = on,
+        pictureControls = it.pictureControls && !on,
+        remote = it.remote && !on,
+        zoomShown = it.zoomShown && !on,
+      )
+    }
     showControls()
   }
 

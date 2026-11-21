@@ -43,6 +43,9 @@ internal class TapeLayout(
   private var frame: PictureRatio? = null
   private var look: VhsLook? = null
 
+  /** The screen's ratio while ZOOM is on. It is the television's, so it outlasts a tape: [load] and [clear] leave it. */
+  private var screenCrop: PictureRatio? = null
+
   /**
    * Resolves [tapeParts] in order and stops at the first that cannot be reached, leaving nothing
    * held. Each part is sized by the file that is played, which is the [PlayedFile] it came with:
@@ -75,6 +78,7 @@ internal class TapeLayout(
         frame,
         look,
         rollJoin = !reducedMotion.enabled.value,
+        screenCrop = screenCrop,
       )
     }
   }
@@ -99,9 +103,20 @@ internal class TapeLayout(
   }
 
   /**
+   * Crops what is played to the screen's [ratio], or to nothing when it is null, and lays the tape
+   * again under the look it last had. Null when the ratio is the one held, nothing is loaded or no
+   * look was given yet; the ratio is kept all the same, for the tape that is loaded next.
+   */
+  fun setScreenCrop(ratio: PictureRatio?): Composition? {
+    if (ratio == screenCrop) return null
+    screenCrop = ratio
+    return look?.let(::compose)
+  }
+
+  /**
    * What an export or a preview of the loaded parts lays: [compose] with [text] and a [watermark],
    * and the join always whole (`rollJoin`), as a copy has it whatever the person's motion setting
-   * says, so it does not read [reducedMotion].
+   * says, so it does not read [reducedMotion]. It is never cut to the screen: ZOOM is not a copy's.
    */
   fun composeForExport(
     look: VhsLook,

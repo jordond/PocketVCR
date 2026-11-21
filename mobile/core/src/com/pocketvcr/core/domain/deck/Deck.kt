@@ -259,6 +259,12 @@ interface Deck {
     at: Float,
   )
 
+  /**
+   * Crops the picture on screen to the tube's [ratio], or to nothing when it is null: the ZOOM key.
+   * It is the television's, so it stays from tape to tape, and it never reaches a copy.
+   */
+  fun setScreenCrop(ratio: PictureRatio?)
+
   /** Stops if needed, then ejects. Returns once the deck is empty. */
   suspend fun eject()
 }

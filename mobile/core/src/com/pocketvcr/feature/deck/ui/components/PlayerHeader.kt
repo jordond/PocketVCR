@@ -3,7 +3,6 @@ package com.pocketvcr.feature.deck.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -17,11 +16,9 @@ import com.pocketvcr.feature.deck.ui.PlayerAction
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.action_remote_close
 import com.pocketvcr.resources.action_rename
-import com.pocketvcr.resources.player_now_playing
 import com.pocketvcr.ui.components.ExportTag
 import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.kit.IconButton
-import com.pocketvcr.ui.kit.Tag
 import com.pocketvcr.ui.kit.Text
 import com.pocketvcr.ui.theme.Ground
 import com.pocketvcr.ui.theme.Theme
@@ -31,8 +28,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * [exportFraction] is that of the export that is running, which need not be this tape's. While the
- * remote is out ([remoteOpen]) the button at the end puts it away. A [compact] header is the name
- * alone, for the column beside the television on a phone on its side.
+ * remote is out ([remoteOpen]) the button at the end puts it away. A [compact] header writes the
+ * name smaller, for the column beside the television on a phone on its side.
  */
 @Composable
 internal fun PlayerHeader(
@@ -48,18 +45,13 @@ internal fun PlayerHeader(
     horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    Column(
+    Text(
+      text = name,
       modifier = Modifier.weight(1f),
-      verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs),
-    ) {
-      if (!compact) Tag(Res.string.player_now_playing)
-      Text(
-        text = name,
-        style = if (compact) Theme.typography.cardTitle else Theme.typography.title,
-        overflow = TextOverflow.Ellipsis,
-        maxLines = 1,
-      )
-    }
+      style = if (compact) Theme.typography.cardTitle else Theme.typography.title,
+      overflow = TextOverflow.Ellipsis,
+      maxLines = 1,
+    )
     if (exportFraction != null) {
       ExportTag(fraction = exportFraction, onClick = dispatcher.rememberRelay(PlayerAction.ExportProgress))
     }

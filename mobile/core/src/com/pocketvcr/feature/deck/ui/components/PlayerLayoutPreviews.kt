@@ -69,6 +69,7 @@ import com.pocketvcr.ui.components.DeckList
 import com.pocketvcr.ui.components.DeckTape
 import com.pocketvcr.ui.components.Remote
 import com.pocketvcr.ui.components.RemoteControls
+import com.pocketvcr.ui.components.TelevisionStance
 import com.pocketvcr.ui.components.TransportBar
 import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.kit.Button
@@ -242,6 +243,8 @@ private fun PreviewPortraitPlayer(player: PreviewPlayer) {
         panel = player.panel,
         remote = previewRemote(player),
         arrival = Arrival.Settled,
+        stance = TelevisionStance.Wide,
+        onRoom = {},
         parts = parts,
         controls = rememberPanelAnchor(),
         dispatcher = {},
@@ -281,6 +284,8 @@ private fun MediumPlayerPreview(
         panel = player.panel,
         remote = previewRemote(player),
         arrival = Arrival.Settled,
+        stance = TelevisionStance.Wide,
+        onRoom = {},
         parts = parts,
         controls = rememberPanelAnchor(),
         dispatcher = {},

@@ -61,6 +61,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.min
 import com.pocketvcr.core.domain.deck.DeckButton
@@ -86,6 +87,7 @@ import com.pocketvcr.ui.components.LocalHardwareSet
 import com.pocketvcr.ui.components.LocalStacked
 import com.pocketvcr.ui.components.Remote
 import com.pocketvcr.ui.components.RemoteControls
+import com.pocketvcr.ui.components.TelevisionStance
 import com.pocketvcr.ui.components.TransportBar
 import com.pocketvcr.ui.components.deckWidthForHeight
 import com.pocketvcr.ui.icons.Icons
@@ -146,7 +148,7 @@ internal data class RemotePanel(
 @Stable
 internal class PlayerParts(
   val picture: @Composable (Modifier) -> Unit,
-  val television: @Composable (Modifier) -> Unit,
+  val television: @Composable (Modifier, TelevisionStance) -> Unit,
   val deck: @Composable (Modifier) -> Unit,
 ) {
   /** The layout the parts are in, which the screen names before it places them. It is not state: only a placement reads it. */
@@ -180,10 +182,11 @@ internal fun rememberPlayerParts(
       PlayerParts(
         picture = movingPicture,
         television =
-          movableContentOf { modifier ->
+          movableContentOf { modifier, stance ->
             PlayerTelevision(
               tube = currentTube,
               osd = currentOsd,
+              stance = stance,
               arrival = currentArrival,
               picture = movingPicture,
               dispatcher = currentDispatcher,
@@ -233,13 +236,16 @@ private fun PlayerDeck(
 
 /**
  * The television over the deck, with export and the two control buttons under them, spread
- * over the window's height ([PortraitStack]). A short screen scrolls.
+ * over the window's height ([PortraitStack]). A short screen scrolls. [onRoom] is told the room
+ * there is for the television, which its [stance] is chosen from.
  */
 @Composable
 internal fun PortraitPlayer(
   panel: Panel,
   remote: RemotePanel,
   arrival: Arrival,
+  stance: TelevisionStance,
+  onRoom: (DpSize) -> Unit,
   parts: PlayerParts,
   controls: PanelAnchor,
   dispatcher: Dispatcher<PlayerAction>,
@@ -249,6 +255,7 @@ internal fun PortraitPlayer(
   Ground(Ground.Night, modifier = Modifier.fillMaxSize()) {
     PortraitStack(
       joined = joined,
+      onRoom = onRoom,
       // Out from the first frame it starts to come up to the last frame it goes down in.
       remoteOut = transition.currentState || transition.targetState,
       header = {
@@ -268,6 +275,7 @@ internal fun PortraitPlayer(
               .widthIn(max = Theme.sizes.playerTelevisionMax)
               .fillMaxWidth()
               .padding(end = Theme.elevation.lg),
+            stance,
           )
         }
       },
@@ -293,17 +301,20 @@ internal fun PortraitPlayer(
  * The player of a window of medium width that is taller than it is wide: the television
  * as large as the room over the deck allows, the deck in its wide arrangement across the window,
  * and the control buttons at the end edge. Nothing scrolls, and the remote comes out over the deck
- * at its own width.
+ * at its own width. [onRoom] is told that room, which the television's [stance] is chosen from.
  */
 @Composable
 internal fun MediumPlayer(
   panel: Panel,
   remote: RemotePanel,
   arrival: Arrival,
+  stance: TelevisionStance,
+  onRoom: (DpSize) -> Unit,
   parts: PlayerParts,
   controls: PanelAnchor,
   dispatcher: Dispatcher<PlayerAction>,
 ) {
+  val density = LocalDensity.current
   Ground(Ground.Night, modifier = Modifier.fillMaxSize()) {
     Column(
       modifier =
@@ -322,10 +333,15 @@ internal fun MediumPlayer(
         modifier = Modifier.graphicsLayer { alpha = arrival.chromeAlpha() },
       )
       Box(
-        modifier = Modifier.weight(1f).fillMaxWidth().padding(end = Theme.elevation.lg),
+        modifier =
+          Modifier
+            .weight(1f)
+            .fillMaxWidth()
+            .padding(end = Theme.elevation.lg)
+            .onSizeChanged { onRoom(with(density) { DpSize(it.width.toDp(), it.height.toDp()) }) },
         contentAlignment = Alignment.Center,
       ) {
-        parts.television(Modifier)
+        parts.television(Modifier, stance)
       }
       DeckAndRemote(
         panel = panel,
@@ -378,7 +394,7 @@ internal fun LandscapePlayer(
             ),
         contentAlignment = Alignment.Center,
       ) {
-        parts.television(Modifier)
+        parts.television(Modifier, TelevisionStance.Wide)
       }
       Column(
         modifier =

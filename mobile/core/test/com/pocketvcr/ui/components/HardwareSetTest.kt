@@ -81,4 +81,28 @@ class HardwareSetTest {
     assertEquals(listOf(DeckStyle.Camcorder), DeckStyle.entries.filter { it.hardware.television.viewfinder })
     assertEquals(listOf(DeckStyle.Combo), DeckStyle.entries.filter { it.hardware.joined })
   }
+
+  @Test
+  fun hardware_ofEveryDeck_tipsItsTelevisionItsOwnWay() {
+    val tips = DeckStyle.entries.map { it.hardware.television.tip }
+
+    assertEquals(
+      listOf(TipMotion.Wobble, TipMotion.Topple, TipMotion.Swivel, TipMotion.Twist, TipMotion.Ratchet),
+      tips,
+    )
+    assertEquals(listOf(400, 650, 400, 500, 640), tips.map { it.millis })
+    tips.forEach { tip ->
+      assertEquals(0f, tip.easing.transform(0f))
+      assertEquals(1f, tip.easing.transform(1f))
+    }
+  }
+
+  @Test
+  fun tip_ofTheRental_overshootsAndTheEditBaysGoesInFourSteps() {
+    assertTrue((1..9).any { TipMotion.Wobble.easing.transform(it / 10f) > 1f })
+    assertEquals(
+      listOf(0f, 0f, 0.25f, 0.5f, 0.5f, 0.75f, 1f),
+      listOf(0f, 0.2f, 0.3f, 0.5f, 0.7f, 0.8f, 1f).map(TipMotion.Ratchet.easing::transform),
+    )
+  }
 }

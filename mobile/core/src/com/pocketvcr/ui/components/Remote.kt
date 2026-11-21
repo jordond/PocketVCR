@@ -47,6 +47,8 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.Dp
 import com.pocketvcr.core.domain.look.TapeSpeed
 import com.pocketvcr.resources.Res
+import com.pocketvcr.resources.action_zoom
+import com.pocketvcr.resources.action_zoom_dead
 import com.pocketvcr.resources.hardware_brand
 import com.pocketvcr.resources.picture_tape_speed
 import com.pocketvcr.resources.picture_tracking
@@ -67,11 +69,14 @@ import com.pocketvcr.resources.remote_lcd_on
 import com.pocketvcr.resources.remote_lcd_speed
 import com.pocketvcr.resources.remote_lcd_tracking
 import com.pocketvcr.resources.remote_lcd_wear
+import com.pocketvcr.resources.remote_lcd_zoom
+import com.pocketvcr.resources.remote_lcd_zoom_none
 import com.pocketvcr.resources.remote_tracking_down
 import com.pocketvcr.resources.remote_tracking_up
 import com.pocketvcr.resources.remote_wear_less
 import com.pocketvcr.resources.remote_wear_more
 import com.pocketvcr.resources.remote_wear_value
+import com.pocketvcr.resources.remote_zoom
 import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.kit.Text
 import com.pocketvcr.ui.theme.Theme
@@ -168,6 +173,11 @@ data class RemoteControls(
   /** The DISPLAY key is on: the on-screen display stays up and does not hide. */
   val displayAlways: Boolean = false,
   val onDisplay: () -> Unit = {},
+  /** The ZOOM key is on: the picture fills the television's tube. */
+  val zoom: Boolean = false,
+  /** Whether ZOOM has anything to fill the tube with. With nothing, its key is dead. */
+  val zoomLive: Boolean = true,
+  val onZoom: () -> Unit = {},
 )
 
 private enum class RemoteControl {
@@ -177,11 +187,12 @@ private enum class RemoteControl {
   Index,
   Stamp,
   Display,
+  Zoom,
 }
 
 /**
  * The deck's remote: a minus and a plus key for tracking and for wear, which repeat while
- * held, three latching keys for the tape speed, a latching DISPLAY key, and at its foot the index keys and reset. Its display names the control touched
+ * held, three latching keys for the tape speed, a latching DISPLAY key and a latching ZOOM key, and at its foot the index keys and reset. Its display names the control touched
  * last and its value, and its light flashes on every press, also on one that changes nothing.
  */
 @Composable
@@ -280,6 +291,14 @@ fun Remote(
           press(RemoteControl.Display)
           controls.onDisplay()
         }
+        ZoomKey(
+          controls = controls,
+          modifier = Modifier.weight(1f),
+          onDead = { press(RemoteControl.Zoom) },
+        ) {
+          press(RemoteControl.Zoom)
+          controls.onZoom()
+        }
       }
       RemoteFoot(
         controls = controls,
@@ -343,6 +362,7 @@ private fun Lcd(
       RemoteControl.Index -> Res.string.remote_lcd_index
       RemoteControl.Stamp -> Res.string.remote_lcd_date
       RemoteControl.Display -> Res.string.remote_lcd_display
+      RemoteControl.Zoom -> Res.string.remote_lcd_zoom
     }
   val value =
     when (touched) {
@@ -364,6 +384,15 @@ private fun Lcd(
       }
       RemoteControl.Display -> {
         stringResource(if (controls.displayAlways) Res.string.remote_lcd_on else Res.string.remote_lcd_off)
+      }
+      RemoteControl.Zoom -> {
+        stringResource(
+          when {
+            !controls.zoomLive -> Res.string.remote_lcd_zoom_none
+            controls.zoom -> Res.string.remote_lcd_on
+            else -> Res.string.remote_lcd_off
+          },
+        )
       }
     }
   Row(
@@ -603,6 +632,50 @@ private fun DisplayKey(
       enabled = controls.enabled,
       skin = skin.speedKeys,
       role = Role.Switch,
+    )
+  }
+}
+
+/**
+ * The ZOOM key: it latches, lit while the picture fills the television's tube. With nothing to fill
+ * the tube with it is dead, drawn as the dead index keys are, and a press only has the display say
+ * so. A screen reader has a live key as a switch.
+ */
+@Composable
+private fun ZoomKey(
+  controls: RemoteControls,
+  modifier: Modifier = Modifier,
+  onDead: () -> Unit,
+  onToggle: () -> Unit,
+) {
+  val skin = LocalHardwareSet.current.remote
+  val dead = !controls.zoomLive
+  val on = controls.zoom && !dead
+  val description = stringResource(if (dead) Res.string.action_zoom_dead else Res.string.action_zoom)
+  Column(modifier, verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs)) {
+    // The key says the same word, so a screen reader is not read it twice.
+    Text(
+      text = Res.string.action_zoom,
+      color = skin.label,
+      style = Theme.typography.caption,
+      maxLines = 1,
+      modifier = Modifier.clearAndSetSemantics {},
+    )
+    HardwareKey(
+      text = stringResource(Res.string.remote_zoom),
+      onClick = onToggle,
+      modifier =
+        Modifier.fillMaxWidth().height(Theme.sizes.touchTarget + Theme.elevation.sm).semantics {
+          contentDescription = description
+          if (!dead) toggleableState = ToggleableState(on)
+        },
+      light = if (on) KeyLight.On else KeyLight.Off,
+      latched = on,
+      enabled = controls.enabled,
+      skin = skin.speedKeys,
+      dead = dead,
+      onDead = onDead,
+      role = if (dead) Role.Button else Role.Switch,
     )
   }
 }

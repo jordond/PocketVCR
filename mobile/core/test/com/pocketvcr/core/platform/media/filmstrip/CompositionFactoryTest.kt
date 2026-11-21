@@ -4,8 +4,10 @@ import androidx.compose.ui.unit.IntSize
 import com.pocketvcr.core.domain.export.OnScreenText
 import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.look.PictureShape
+import com.pocketvcr.core.domain.look.TallTube
 import com.pocketvcr.core.domain.look.TapeSpeed
 import com.pocketvcr.core.domain.look.VhsLook
+import com.pocketvcr.core.domain.look.WideTube
 import com.pocketvcr.core.domain.tape.FrameGrid
 import com.pocketvcr.core.domain.tape.PartId
 import com.pocketvcr.core.domain.tape.TapeLimits
@@ -237,6 +239,56 @@ class CompositionFactoryTest {
 
     assertEquals(1f, (composition.effects.first() as Crop).aspect.value)
     assertTrue(composition.clips.all { clip -> clip.effects.none { it is Crop || it is CropRect } })
+  }
+
+  @Test
+  fun create_screenCrop_cutsEveryClipToTheScreenInPlaceOfTheShape() {
+    val composition =
+      factory.create(
+        listOf(part("a", size = IntSize(180, 320)), part("b", size = IntSize(180, 320))),
+        PictureRatio(9, 16),
+        VhsLook(shape = PictureShape.Square),
+        screenCrop = TallTube,
+      )
+
+    assertEquals(TallTube.aspect, (composition.effects.first() as Crop).aspect.value)
+    val cuts = composition.clips.map { clip -> clip.effects.filterIsInstance<Crop>().single() }
+    assertTrue(cuts.all { it.fit == Fit.Crop && it.aspect.value == TallTube.aspect })
+  }
+
+  @Test
+  fun create_screenCropOnPartsOfDifferentSizes_cutsEachToWholeEvenPixelsOfTheScreen() {
+    val composition =
+      factory.create(
+        listOf(part("a", size = IntSize(180, 320)), part("b", size = IntSize(320, 180))),
+        PictureRatio(9, 16),
+        VhsLook(),
+        screenCrop = WideTube,
+      )
+
+    assertEquals(WideTube.aspect, (composition.effects.first() as Crop).aspect.value, absoluteTolerance = 0.01f)
+    assertTrue(composition.clips.all { clip -> clip.effects.first() is CropRect })
+  }
+
+  @Test
+  fun create_theSamePartsWithNoScreenCrop_asACopyIsLaid_areNotCut() {
+    val parts = listOf(part("a", size = IntSize(180, 320)), part("b", size = IntSize(320, 180)))
+
+    val copy = factory.create(parts, PictureRatio(9, 16), VhsLook(), OnScreenText.PlayAndCounter, rollJoin = true)
+
+    assertEquals(9f / 16f, (copy.effects.first() as Crop).aspect.value, absoluteTolerance = 0.01f)
+    assertTrue(copy.clips.all { clip -> clip.effects.none { it is Crop || it is CropRect } })
+  }
+
+  @Test
+  fun create_screenCropOnATapeThatCannotBeCut_playsAsItDoesWithoutIt() {
+    val parts = listOf(part("a", size = IntSize(180, 320)), part("b"))
+    val look = VhsLook(shape = PictureShape.Square)
+
+    val zoomed = factory.create(parts, PictureRatio(9, 16), look, screenCrop = TallTube)
+
+    assertEquals(factory.create(parts, PictureRatio(9, 16), look).effects, zoomed.effects)
+    assertTrue(zoomed.clips.all { clip -> clip.effects.none { it is Crop || it is CropRect } })
   }
 
   @Test

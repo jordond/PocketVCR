@@ -82,6 +82,9 @@ internal class DefaultDeck(
   /** Where each video's crop was last slid to. Only the newest of each matters, as with a look. */
   private val crops = MutableStateFlow<Map<PartId, Float>>(emptyMap())
 
+  /** The tube's ratio while ZOOM is on. Only the newest matters, and it outlasts the tape. */
+  private val screenCrops = MutableStateFlow<PictureRatio?>(null)
+
   override val state: StateFlow<DeckState> = mutableState.asStateFlow()
   override val events: Flow<DeckEvent> = mutableEvents.asSharedFlow()
 
@@ -97,6 +100,7 @@ internal class DefaultDeck(
     }
     scope.launch { looks.filterNotNull().collect { player.setLook(it) } }
     scope.launch { crops.filter { it.isNotEmpty() }.collect { player.setCrops(it) } }
+    scope.launch { screenCrops.collect { player.setScreenCrop(it) } }
     scope.launch { run() }
   }
 
@@ -155,6 +159,10 @@ internal class DefaultDeck(
     part: PartId,
     at: Float,
   ) = crops.update { it + (part to at) }
+
+  override fun setScreenCrop(ratio: PictureRatio?) {
+    screenCrops.value = ratio
+  }
 
   override suspend fun eject() {
     val done = CompletableDeferred<Unit>()

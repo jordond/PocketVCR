@@ -349,6 +349,22 @@ object Icons {
     }
   }
 
+  /** The ZOOM key ([Zoom] is the trim screen's glass): the tube, and in it a picture that does not fill it. */
+  val ZoomFit: ImageVector by lazy {
+    icon("ZoomFit") {
+      tubeFrame()
+      rect(9f, 8f, 15f, 16f)
+    }
+  }
+
+  /** The ZOOM key while it is on: the picture is as wide as the tube. */
+  val ZoomFill: ImageVector by lazy {
+    icon("ZoomFill") {
+      tubeFrame()
+      rect(5f, 8f, 19f, 16f)
+    }
+  }
+
   val Fullscreen: ImageVector by lazy {
     icon("Fullscreen") {
       corners { flipX, flipY ->
@@ -391,6 +407,12 @@ private fun PathBuilder.polygon(
     if (index == 0) moveTo(x, y) else lineTo(x, y)
   }
   close()
+}
+
+/** The outline of a tube. Its inside is wound the other way, which leaves it open under the non-zero fill. */
+private fun PathBuilder.tubeFrame() {
+  rect(2f, 5f, 22f, 19f)
+  polygon(4f, 7f, 4f, 17f, 20f, 17f, 20f, 7f)
 }
 
 private fun PathBuilder.rect(

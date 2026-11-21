@@ -4,6 +4,7 @@ import androidx.compose.ui.unit.IntSize
 import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.tape.CopyShortSidePx
 import com.pocketvcr.core.domain.tape.CropCentre
+import com.pocketvcr.core.domain.tape.cutUnits
 import dev.jordond.filmstrip.geometry.NormalizedRect
 
 /**
@@ -89,12 +90,10 @@ internal fun cutRegion(
   ratio: PictureRatio,
   at: Float = CropCentre,
 ): CutRegion? {
-  val unitWidth = 2L * ratio.width
-  val unitHeight = 2L * ratio.height
-  val units = minOf(size.width / unitWidth, size.height / unitHeight)
+  val units = cutUnits(size, ratio)
   if (units < 1) return null
-  val width = unitWidth * units
-  val height = unitHeight * units
+  val width = 2L * ratio.width * units
+  val height = 2L * ratio.height * units
   // Whole pixels leave a little over the other way too, and that stays centred: [at] moves the cut one way only.
   val wider = size.width.toLong() * ratio.height
   val taller = size.height.toLong() * ratio.width

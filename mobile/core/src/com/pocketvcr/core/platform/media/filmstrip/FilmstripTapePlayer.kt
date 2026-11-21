@@ -160,6 +160,12 @@ internal class FilmstripTapePlayer(
     return current.setComposition(composition).toMediaError()
   }
 
+  override suspend fun setScreenCrop(ratio: PictureRatio?): MediaError? {
+    val composition = layout.setScreenCrop(ratio) ?: return null
+    val current = mutablePlayer.value ?: return null
+    return current.setComposition(composition).toMediaError()
+  }
+
   override fun play() {
     mutablePlayer.value?.play()
   }

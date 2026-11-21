@@ -15,6 +15,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -26,6 +27,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.unit.DpSize
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.navigationevent.NavigationEventInfo
@@ -72,6 +74,7 @@ import com.pocketvcr.resources.player_error_title
 import com.pocketvcr.resources.player_untitled
 import com.pocketvcr.ui.components.LocalStacked
 import com.pocketvcr.ui.components.SleeveOrigin
+import com.pocketvcr.ui.components.TelevisionStance
 import com.pocketvcr.ui.components.contents.ContentsEntry
 import com.pocketvcr.ui.components.contents.ContentsSheet
 import com.pocketvcr.ui.components.date
@@ -81,6 +84,7 @@ import com.pocketvcr.ui.components.takeover.Mechanism
 import com.pocketvcr.ui.components.takeover.TakeoverStage
 import com.pocketvcr.ui.components.takeover.TakeoverTape
 import com.pocketvcr.ui.components.takeover.TapeTakeover
+import com.pocketvcr.ui.components.televisionMeasure
 import com.pocketvcr.ui.components.timecodeFrame
 import com.pocketvcr.ui.components.toCounter
 import com.pocketvcr.ui.components.toTapeDate
@@ -193,6 +197,8 @@ internal fun PlayerScreen(
         is PlayerAction.Fullscreen -> model.fullscreen(action.on)
         PlayerAction.Touch -> model.touch()
         PlayerAction.Display -> model.toggleDisplay()
+        PlayerAction.Zoom -> model.toggleZoom()
+        is PlayerAction.Stand -> model.stand(action.tall)
         PlayerAction.FlashDisplay -> model.flashOsd()
         is PlayerAction.PictureControls -> model.pictureControls(action.open)
         is PlayerAction.Remote -> model.remote(action.open)
@@ -238,6 +244,7 @@ internal fun PlayerScreen(
         settleStartedAt = state.settleStartedAt,
         noise = pictureNoise(transport, state.searchRate, state.settle),
         slide = state.slide,
+        zoom = state.zoomKey,
       ),
     osd =
       Osd(
@@ -257,6 +264,8 @@ internal fun PlayerScreen(
             ?.toTapeDate(zone)
             ?.stamp(),
         frame = frame,
+        zoomShown = state.zoomShown,
+        zoomOn = state.zoom,
       ),
     panel =
       Panel(
@@ -303,6 +312,8 @@ internal fun PlayerScreen(
     failed = state.failed,
     failure = state.failure,
     pictureAspect = state.shownAspect,
+    shapedAspect = state.shapedAspect,
+    televisionLanded = televisionLanded,
     fullscreen = state.fullscreen,
     controlsVisible = state.controlsVisible,
     pictureControls = state.pictureControls,
@@ -388,6 +399,10 @@ internal fun PlayerScreen(
   failed: Boolean,
   failure: MediaError?,
   pictureAspect: Float,
+  /** The picture's shape before ZOOM, which the television stands tall or lies wide for. */
+  shapedAspect: Float = pictureAspect,
+  /** The television has arrived, so it can stand up: it rises lying wide and tips once it is down. */
+  televisionLanded: Boolean = true,
   fullscreen: Boolean,
   controlsVisible: Boolean,
   pictureControls: Boolean,
@@ -405,6 +420,7 @@ internal fun PlayerScreen(
         dispatcher = dispatcher,
         dateStamp = dateStamp,
         displayAlways = osd.displayAlways,
+        zoom = tube.zoom,
       ),
       remote,
     )
@@ -422,6 +438,8 @@ internal fun PlayerScreen(
       takeover = takeover,
       wait = wait,
       pictureAspect = pictureAspect,
+      shapedAspect = shapedAspect,
+      televisionLanded = televisionLanded,
       fullscreen = fullscreen,
       controlsVisible = controlsVisible,
       window = window,
@@ -483,6 +501,8 @@ private fun PlayerLayouts(
   takeover: PlayerTakeover?,
   wait: PlayerWait?,
   pictureAspect: Float,
+  shapedAspect: Float,
+  televisionLanded: Boolean,
   fullscreen: Boolean,
   controlsVisible: Boolean,
   window: WindowClass,
@@ -509,6 +529,11 @@ private fun PlayerLayouts(
   ) {
     val layout = playerLayout(fullscreen, window, widerThanTall = maxWidth > maxHeight)
     parts.layout = layout
+    // The room is measured by the layout the television is in, so the stance follows it a frame later.
+    var room by remember { mutableStateOf(DpSize.Zero) }
+    val onRoom = remember { { now: DpSize -> room = now } }
+    val stance =
+      if (televisionLanded) stanceFor(shapedAspect, layout, room, televisionMeasure()) else TelevisionStance.Wide
     when (layout) {
       PlayerLayout.Fullscreen -> {
         FullscreenPlayer(tube, osd, panel, pictureAspect, controlsVisible, parts.picture, dispatcher)
@@ -531,13 +556,13 @@ private fun PlayerLayouts(
         LandscapePlayer(panel, remote, arrival, parts, controls, wide = true, dispatcher = dispatcher)
       }
       PlayerLayout.Medium -> {
-        MediumPlayer(panel, remote, arrival, parts, controls, dispatcher)
+        MediumPlayer(panel, remote, arrival, stance, onRoom, parts, controls, dispatcher)
       }
       PlayerLayout.Landscape -> {
         LandscapePlayer(panel, remote, arrival, parts, controls, wide = false, dispatcher = dispatcher)
       }
       PlayerLayout.Portrait -> {
-        PortraitPlayer(panel, remote, arrival, parts, controls, dispatcher)
+        PortraitPlayer(panel, remote, arrival, stance, onRoom, parts, controls, dispatcher)
       }
     }
     if (takeover != null) {

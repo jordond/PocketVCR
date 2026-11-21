@@ -69,4 +69,24 @@ class DeckArrangementTest {
   fun overlayCassette_onAWideWindow_stopsAtItsWidest() {
     assertEquals(360f, overlayCassetteWidth(1280f, max = 360f), Tolerance)
   }
+
+  @Test
+  fun compactDeck_isShorterThanTheTallOneAndKeepsItsCassetteInItsWell() {
+    val tall = deckHeightFor(412f, FixedHeight, WellInset, Foot, WideMin)
+    val compact = deckHeightFor(412f, FixedHeight, WellInset, Foot, WideMin, compact = true)
+    val place = cassettePlaceInDeck(412f, WellInset, WideMin, compact = true)
+
+    assertTrue(compact < tall * 0.75f, "a compact deck gives a quarter of its height away")
+    assertTrue(place.right < 412f * 0.6f, "the display is beside the well")
+    assertTrue(place.bottom < compact - FixedHeight + WellInset)
+  }
+
+  @Test
+  fun wideDeck_isTheSameWhetherOrNotItIsUnderATelevision() {
+    assertEquals(
+      deckHeightFor(772f, FixedHeight, WellInset, Foot, WideMin),
+      deckHeightFor(772f, FixedHeight, WellInset, Foot, WideMin, compact = true),
+      Tolerance,
+    )
+  }
 }

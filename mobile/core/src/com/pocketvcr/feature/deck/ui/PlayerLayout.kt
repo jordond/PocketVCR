@@ -1,5 +1,9 @@
 package com.pocketvcr.feature.deck.ui
 
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.DpSize
+import com.pocketvcr.ui.components.TelevisionMeasure
+import com.pocketvcr.ui.components.TelevisionStance
 import com.pocketvcr.ui.locals.WindowClass
 import com.pocketvcr.ui.locals.WindowPosture
 
@@ -46,3 +50,30 @@ internal fun playerLayout(
     widerThanTall -> PlayerLayout.Landscape
     else -> PlayerLayout.Portrait
   }
+
+/**
+ * How the television stands for a picture of an [aspect] (its width over its height, before ZOOM)
+ * in a [layout] that has [room] for a television. It stands tall only where all of this holds:
+ * the picture is upright; the layout has the television over the deck, since beside the deck its
+ * height is what limits it and standing it up gains almost nothing; and the picture comes out
+ * larger in the tall tube than in the wide one, each fitted in the room. The room is the same for
+ * both, so standing tall never takes height the wide set would not.
+ */
+internal fun stanceFor(
+  aspect: Float,
+  layout: PlayerLayout,
+  room: DpSize,
+  television: TelevisionMeasure,
+): TelevisionStance {
+  val stacked = layout == PlayerLayout.Portrait || layout == PlayerLayout.Medium
+  if (aspect >= 1f || !stacked) return TelevisionStance.Wide
+  val tall = television.tube(room, TelevisionStance.Tall).pictureArea(aspect)
+  val wide = television.tube(room, TelevisionStance.Wide).pictureArea(aspect)
+  return if (tall > wide) TelevisionStance.Tall else TelevisionStance.Wide
+}
+
+/** The area of a picture of an [aspect] fitted in a tube of this size. */
+private fun Size.pictureArea(aspect: Float): Float {
+  val width = minOf(width, height * aspect)
+  return width * width / aspect
+}

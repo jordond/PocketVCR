@@ -46,7 +46,7 @@ tags:
 - takeScreenshot: 05-label
 - tapOn: Back
 - extendedWaitUntil:
-    visible: Now playing
+    visible: Picture controls
     timeout: 10000
 
 # 06 Export
@@ -61,7 +61,7 @@ tags:
 - takeScreenshot: 06-export
 - tapOn: Back
 - extendedWaitUntil:
-    visible: Now playing
+    visible: Picture controls
     timeout: 10000
 
 # 03 Picture search. Taken last and on Road trip, the longest tape: a tap on a moving picture

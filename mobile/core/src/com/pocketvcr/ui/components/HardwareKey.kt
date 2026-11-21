@@ -138,6 +138,7 @@ fun HardwareKey(
   interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
   label: String? = null,
   dead: Boolean = false,
+  onDead: (() -> Unit)? = null,
   role: Role = Role.Button,
 ) {
   HardwareKey(
@@ -147,6 +148,7 @@ fun HardwareKey(
     latched = latched,
     enabled = enabled,
     dead = dead,
+    onDead = onDead,
     skin = skin,
     shape = shape,
     interactionSource = interactionSource,

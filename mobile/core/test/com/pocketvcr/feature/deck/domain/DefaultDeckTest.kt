@@ -6,6 +6,7 @@ import com.pocketvcr.core.domain.deck.DeckSettings
 import com.pocketvcr.core.domain.deck.DeckTimings
 import com.pocketvcr.core.domain.deck.Direction
 import com.pocketvcr.core.domain.deck.Transport
+import com.pocketvcr.core.domain.look.TallTube
 import com.pocketvcr.core.domain.look.VhsLook
 import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.tape.PartId
@@ -189,6 +190,20 @@ class DefaultDeckTest : DefaultDeckTestBase() {
       runCurrent()
 
       assertEquals(VhsLook(wear = 0.9f), rig.player.look)
+    }
+
+  @Test
+  fun setScreenCrop_reachesThePlayerAndIsTakenOffAgain() =
+    runTest {
+      val rig = loaded()
+
+      rig.deck.setScreenCrop(TallTube)
+      runCurrent()
+      assertEquals(TallTube, rig.player.screenCrop)
+
+      rig.deck.setScreenCrop(null)
+      runCurrent()
+      assertNull(rig.player.screenCrop)
     }
 
   @Test

@@ -116,9 +116,12 @@ internal val PlayerModel.State.formats: List<PackChoice<TapeFormat>>
 internal fun Tape.sizes(): Map<PartId, IntSize> =
   parts.mapNotNull { part -> part.displaySize?.let { part.id to it } }.toMap()
 
-/** The width of the picture as it is shown over its height: a cropped picture is the shape it was cropped to. */
+/**
+ * The width of the picture as it is shown over its height: a cropped picture is the shape it was
+ * cropped to, and under ZOOM that is the tube's.
+ */
 internal val PlayerModel.State.shownAspect: Float
-  get() = look.shape.crop?.aspect ?: pictureAspect
+  get() = screenCrop?.aspect ?: shapedAspect
 
 internal val PlayerModel.State.osdShown: Boolean
   get() = osdVisible || (osdAlways && transport != Transport.Empty)

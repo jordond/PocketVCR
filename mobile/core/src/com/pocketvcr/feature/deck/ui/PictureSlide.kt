@@ -38,7 +38,14 @@ internal fun cropCut(
   crop: PictureRatio,
 ): Pair<SlideAxis, Float>? {
   if (size.width <= 0 || size.height <= 0) return null
-  val video = size.width.toFloat() / size.height
+  return cropCut(size.width.toFloat() / size.height, crop)
+}
+
+/** [cropCut] of a video whose width over its height is [video]. */
+internal fun cropCut(
+  video: Float,
+  crop: PictureRatio,
+): Pair<SlideAxis, Float>? {
   val cut =
     if (video > crop.aspect) {
       SlideAxis.Horizontal to crop.aspect / video
@@ -48,10 +55,13 @@ internal fun cropCut(
   return cut.takeIf { it.second < WholeShare }
 }
 
-/** How the video under the counter can be slid, or null when its crop leaves nothing over or there is no crop. */
+/**
+ * How the video under the counter can be slid, or null when its crop leaves nothing over or there
+ * is no crop. The crop is the one on screen, so the picture slides under ZOOM as under a shape.
+ */
 internal val PlayerModel.State.slide: Slide?
   get() {
-    val crop = look.shape.crop ?: return null
+    val crop = cropOnScreen ?: return null
     val size = playing.getOrNull(part)?.let(sizes::get) ?: return null
     return cropCut(size, crop)?.let { Slide(it.first, crop.aspect) }
   }
@@ -81,7 +91,7 @@ internal class PictureSlides(
    */
   fun slide(by: Float) {
     val current = state.value
-    val crop = current.look.shape.crop ?: return
+    val crop = current.cropOnScreen ?: return
     val part = current.playing.getOrNull(current.part) ?: return
     val kept = current.sizes[part]?.let { cropCut(it, crop) }?.second ?: return
     val from = at[part] ?: CropCentre

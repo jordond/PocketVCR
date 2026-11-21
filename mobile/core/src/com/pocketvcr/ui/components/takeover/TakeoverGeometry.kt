@@ -50,6 +50,8 @@ internal data class DeckMetrics(
   val foot: Float = 0f,
   val wideMin: Float = Float.POSITIVE_INFINITY,
   val cassetteMax: Float = Float.POSITIVE_INFINITY,
+  /** The deck is under a television that stands on it, so it is compact where it is not wide. */
+  val compact: Boolean = false,
 )
 
 /**
@@ -99,10 +101,18 @@ internal data class TakeoverGeometry(
           centeredRect(
             center = Offset(container.width / 2f, container.height * DefaultDeckCenterYFraction),
             width = width,
-            height = deckHeightFor(width, metrics.fixedHeight, metrics.wellInset, metrics.foot, metrics.wideMin),
+            height =
+              deckHeightFor(
+                width,
+                metrics.fixedHeight,
+                metrics.wellInset,
+                metrics.foot,
+                metrics.wideMin,
+                metrics.compact,
+              ),
           )
         }
-      val place = placeInDeck ?: cassettePlaceInDeck(deck.width, metrics.wellInset, metrics.wideMin)
+      val place = placeInDeck ?: cassettePlaceInDeck(deck.width, metrics.wellInset, metrics.wideMin, metrics.compact)
       return TakeoverGeometry(
         container,
         deck,

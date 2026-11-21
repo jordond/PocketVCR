@@ -1,9 +1,12 @@
 package com.pocketvcr.core.platform.media.filmstrip
 
 import androidx.compose.ui.unit.IntSize
+import com.pocketvcr.core.domain.export.OnScreenText
 import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.look.PictureShape
+import com.pocketvcr.core.domain.look.TallTube
 import com.pocketvcr.core.domain.look.VhsLook
+import com.pocketvcr.core.domain.look.WideTube
 import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.tape.PartId
 import com.pocketvcr.core.domain.tape.PartToPlay
@@ -14,8 +17,10 @@ import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.platform.media.ProbeOutcome
 import com.pocketvcr.core.platform.media.VideoProber
 import com.pocketvcr.core.platform.motion.FakeReducedMotion
+import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.effects.filters.vhs.Tracking
 import dev.jordond.filmstrip.effects.filters.vhs.Vhs
+import dev.jordond.filmstrip.effects.geometry.Crop
 import dev.jordond.filmstrip.effects.geometry.CropRect
 import dev.jordond.filmstrip.effects.geometry.Scale
 import dev.jordond.filmstrip.media.MediaSource
@@ -310,5 +315,120 @@ class TapeLayoutTest {
       compose(PictureShape.Vertical)
 
       assertNull(layout.slide(mapOf(first.id to first.cropAt)))
+    }
+
+  private fun cutsOf(composition: Composition): List<Crop> =
+    composition.clips.map { clip -> clip.effects.filterIsInstance<Crop>().single() }
+
+  @Test
+  fun setScreenCrop_aLoadedTape_laysItAgainCutToTheScreenUnderTheSameLook() =
+    runTest {
+      load(listOf(part("a").copy(displaySize = IntSize(1920, 1080))))
+      val look = VhsLook(wear = 0.3f, shape = PictureShape.Vertical)
+      layout.compose(look)
+
+      val zoomed = checkNotNull(layout.setScreenCrop(TallTube))
+
+      assertEquals(listOf(TallTube.aspect), cutsOf(zoomed).map { it.aspect.value })
+      assertEquals(
+        0.3f,
+        zoomed.effects
+          .filterIsInstance<Vhs>()
+          .single()
+          .intensity,
+      )
+    }
+
+  @Test
+  fun setScreenCrop_toNothing_laysTheTapeInTheLooksShapeAgain() =
+    runTest {
+      load(listOf(part("a").copy(displaySize = IntSize(1920, 1080))))
+      layout.compose(VhsLook())
+      layout.setScreenCrop(WideTube)
+
+      val fitted = checkNotNull(layout.setScreenCrop(null))
+
+      assertTrue(
+        fitted.clips
+          .single()
+          .effects
+          .none { it is Crop },
+      )
+    }
+
+  @Test
+  fun setScreenCrop_theRatioAlreadyHeld_laysNothing() =
+    runTest {
+      load(listOf(part("a")))
+      layout.compose(VhsLook())
+      layout.setScreenCrop(WideTube)
+
+      assertNull(layout.setScreenCrop(WideTube))
+    }
+
+  @Test
+  fun setScreenCrop_withNoTapeLoaded_isKeptForTheNextTape() =
+    runTest {
+      assertNull(layout.setScreenCrop(TallTube))
+
+      load(listOf(part("a").copy(displaySize = IntSize(1920, 1080))))
+
+      assertEquals(listOf(TallTube.aspect), cutsOf(checkNotNull(layout.compose(VhsLook()))).map { it.aspect.value })
+    }
+
+  @Test
+  fun clear_leavesTheScreenCropForTheNextTape() =
+    runTest {
+      load(listOf(part("a")))
+      layout.compose(VhsLook())
+      layout.setScreenCrop(TallTube)
+
+      layout.clear()
+      load(listOf(part("b")))
+
+      assertEquals(listOf(TallTube.aspect), cutsOf(checkNotNull(layout.compose(VhsLook()))).map { it.aspect.value })
+    }
+
+  @Test
+  fun slide_underAScreenCrop_movesTheCutOfTheScreen() =
+    runTest {
+      val first = part("a").copy(displaySize = IntSize(1920, 1080))
+      val other = part("b").copy(displaySize = IntSize(1280, 720))
+      load(listOf(first, other))
+      layout.compose(VhsLook())
+      layout.setScreenCrop(TallTube)
+
+      val slid = checkNotNull(layout.slide(mapOf(first.id to 0f)))
+
+      val lefts =
+        slid.clips.map { clip ->
+          clip.effects
+            .filterIsInstance<CropRect>()
+            .single()
+            .rect.left
+        }
+      assertEquals(0f, lefts.first())
+      // The other video keeps the middle of its picture: a 3:4 cut of 1280x720 is 540x720 and begins at 370.
+      assertEquals(370f / 1280, lefts.last())
+    }
+
+  @Test
+  fun composeForExport_underAScreenCrop_isNotCutToTheScreen() =
+    runTest {
+      load(listOf(part("a").copy(displaySize = IntSize(1920, 1080))))
+      layout.compose(VhsLook())
+      layout.setScreenCrop(TallTube)
+
+      val copy = checkNotNull(layout.composeForExport(VhsLook(), OnScreenText.Off, watermark = null))
+
+      assertTrue(copy.clips.all { clip -> clip.effects.none { it is Crop || it is CropRect } })
+      assertEquals(
+        1080,
+        copy.effects
+          .filterIsInstance<Scale>()
+          .single()
+          .heightPx,
+      )
+      assertEquals(1080, layout.frameHeight(VhsLook()))
     }
 }

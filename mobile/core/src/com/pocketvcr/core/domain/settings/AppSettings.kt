@@ -34,6 +34,8 @@ data class AppSettings(
   val osdAlwaysOn: Boolean = false,
   /** A camera's date stamp key: the date a tape was made is written on its picture. */
   val dateStamp: Boolean = true,
+  /** The television's ZOOM key: the picture fills the tube, on whichever tape is in the deck. */
+  val zoom: Boolean = false,
   val deckStyle: DeckStyle = DeckStyle.Rental,
   /** The sounds that were chosen, or null to match the deck. */
   val soundSet: SoundSet? = null,

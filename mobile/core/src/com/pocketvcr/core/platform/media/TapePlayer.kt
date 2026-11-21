@@ -111,6 +111,13 @@ interface TapePlayer : AutoCloseable {
    */
   suspend fun setCrops(crops: Map<PartId, Float>): MediaError?
 
+  /**
+   * Crops what this player shows to the screen's [ratio], in place, or to nothing when it is null:
+   * the ZOOM key. It is the television's and not the tape's, so it stays for whatever is loaded
+   * next, and nothing but the picture on screen is cut. Returns null when it applied.
+   */
+  suspend fun setScreenCrop(ratio: PictureRatio?): MediaError?
+
   fun play()
 
   fun pause()

@@ -3,7 +3,9 @@ package com.pocketvcr.feature.deck.ui
 import androidx.compose.ui.unit.IntSize
 import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.look.PictureShape
+import com.pocketvcr.core.domain.look.TallTube
 import com.pocketvcr.core.domain.look.VhsLook
+import com.pocketvcr.core.domain.look.WideTube
 import com.pocketvcr.core.domain.tape.CropCentre
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
@@ -100,5 +102,34 @@ class PictureSlideTest : PlayerModelTestBase() {
 
       assertTrue(deck.crops.isEmpty())
       assertEquals(CropCentre, stored.parts.single().cropAt)
+    }
+
+  @Test
+  fun slide_underZoom_isTheWayTheTubeLeavesVideoOver() =
+    test {
+      val model = model(look = VhsLook(shape = PictureShape.Original))
+
+      model.toggleZoom()
+
+      assertEquals(Slide(SlideAxis.Horizontal, WideTube.aspect), model.state.value.slide)
+
+      model.stand(tall = true)
+
+      assertEquals(Slide(SlideAxis.Horizontal, TallTube.aspect), model.state.value.slide)
+    }
+
+  @Test
+  fun slidePicture_underZoom_movesTheVideoUnderTheTubesCut() =
+    test {
+      val model = model(look = VhsLook(shape = PictureShape.Vertical))
+      val part = stored.parts.single().id
+      model.toggleZoom()
+      val keptByTheTube = WideTube.aspect / (16f / 9f)
+
+      model.slidePicture(0.1f)
+      runCurrent()
+
+      val expected = CropCentre - 0.1f * keptByTheTube / (1f - keptByTheTube)
+      assertTrue(abs(deck.crops.getValue(part) - expected) < 0.0001f)
     }
 }

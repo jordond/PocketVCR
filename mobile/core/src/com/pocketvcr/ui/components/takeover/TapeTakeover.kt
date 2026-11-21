@@ -42,6 +42,7 @@ import com.pocketvcr.ui.components.Deck
 import com.pocketvcr.ui.components.DeckKeys
 import com.pocketvcr.ui.components.DeckTape
 import com.pocketvcr.ui.components.LocalHardwareSet
+import com.pocketvcr.ui.components.LocalStacked
 import com.pocketvcr.ui.components.OriginKind
 import com.pocketvcr.ui.components.PrintedSleeve
 import com.pocketvcr.ui.components.SleeveLayout
@@ -168,7 +169,8 @@ private fun rememberDeckMetrics(keyed: Boolean): DeckMetrics {
   val foot = Theme.sizes.deckFoot
   val wideMin = Theme.sizes.deckWideMin
   val cassetteMax = Theme.sizes.takeoverCassetteMax
-  return remember(density, keyed, fixedHeight, wellInset, sideMargin, foot, wideMin, cassetteMax) {
+  val compact = keyed && LocalStacked.current
+  return remember(density, keyed, fixedHeight, wellInset, sideMargin, foot, wideMin, cassetteMax, compact) {
     with(density) {
       DeckMetrics(
         fixedHeight = fixedHeight.toPx(),
@@ -177,6 +179,7 @@ private fun rememberDeckMetrics(keyed: Boolean): DeckMetrics {
         foot = foot.toPx(),
         wideMin = if (keyed) wideMin.toPx() else Float.POSITIVE_INFINITY,
         cassetteMax = cassetteMax.toPx(),
+        compact = compact,
       )
     }
   }

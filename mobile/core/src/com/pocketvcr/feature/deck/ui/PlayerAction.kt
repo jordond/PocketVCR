@@ -33,6 +33,14 @@ internal sealed interface PlayerAction {
   /** The DISPLAY key, which keeps the on-screen display up or lets it hide. */
   data object Display : PlayerAction
 
+  /** The ZOOM key, on the picture, on the remote and on a keyboard: the picture fills the tube or is fitted in it again. */
+  data object Zoom : PlayerAction
+
+  /** The television has come to rest standing [tall] or lying wide. */
+  data class Stand(
+    val tall: Boolean,
+  ) : PlayerAction
+
   /** A tap on the television, which brings the on-screen display up for a moment. */
   data object FlashDisplay : PlayerAction
 

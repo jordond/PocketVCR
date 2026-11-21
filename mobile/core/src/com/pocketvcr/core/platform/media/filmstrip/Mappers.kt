@@ -96,11 +96,13 @@ internal fun VideoRef.toMediaSink(): MediaSink? =
  * in size reaches the join at sizes that do not match, which is refused as InvalidComposition. 0.4.0
  * did so through an odd size and a scale lowered ahead of the crop. 0.5.0's exact crop does not
  * lift it: cut by aspect, a 160x90 clip beside a 90x160 one under 4:3 reaches the join at 120x89
- * (`StampAndFrameRenderedTest`, measured 2026-11-17). Once a release joins them, every clip is cut
- * by aspect. Delete then: `cutRegion` and `CutRegion` (with `toRect` and its slack), `ShapeCut` with `shapeCut`
- * and the `cut` parameter of `lay` and `clipEffects` in `CompositionFactory`, the `size` argument
- * of this function and the `CropRect` import here, and in the tests the cutRegion tests of
- * `FrameSizeTest`, `create_croppedShapeOnPartsOfDifferentSizes`,
+ * (`StampAndFrameRenderedTest`, measured 2026-11-17). 0.6.0 refuses the same pair (run 2026-11-20);
+ * the fix is on filmstrip's main (`d80848dc9`) and not yet in a release. Once a release joins them,
+ * every clip is cut by aspect. Delete then: `cutRegion` and `CutRegion` (with `toRect` and its
+ * slack), `ShapeCut.Exact` and `cutUnits` in the domain, where `shapeCut` then only says whether a
+ * tape is cut at all, the `how` of `Cutting` in `CompositionFactory`, the `size` argument of this
+ * function and of `clipCut`, and the `CropRect` import here, and in the tests the cutRegion tests
+ * of `FrameSizeTest`, `create_croppedShapeOnPartsOfDifferentSizes`,
  * `create_croppedShapeWithOnePartOfNoKnownSize`, `mixes(known = false)` and `tapeScopeCrop_...`.
  * `TapeLayoutTest`'s two `CropRect` assertions are re-expressed on the frame size. `PlayedSize` and
  * `PlayingPart.size` stay: they size the frame.
@@ -108,8 +110,15 @@ internal fun VideoRef.toMediaSink(): MediaSink? =
 internal fun VhsLook.clipShape(
   size: IntSize? = null,
   at: Float = CropCentre,
+): List<EffectSpec> = clipCut(shape.crop, size, at)
+
+/** [clipShape] to any [ratio]: the look's shape, or the screen's while ZOOM is on. */
+internal fun clipCut(
+  ratio: PictureRatio?,
+  size: IntSize? = null,
+  at: Float = CropCentre,
 ): List<EffectSpec> {
-  val ratio = shape.crop ?: return emptyList()
+  if (ratio == null) return emptyList()
   // Only one way has anything left over, and filmstrip reads the anchor along that way alone.
   val cut =
     size?.let { cutRegion(it, ratio, at) }
@@ -121,17 +130,19 @@ internal fun VhsLook.clipShape(
  * What the tape does to every video, at composition scope: the fixed frame first, so that every
  * video sits in one frame of [frameSize], whichever video comes first, then the tape effect with its grade and glass.
  * The format's own text sits after them, clean, and a [watermark] is over everything. The
- * date stamp and the shape are per video, at clip scope (D191, [clipShape]).
+ * date stamp and the shape are per video, at clip scope (D191, [clipShape]). [crop] is what the
+ * videos were cut to there: the look's shape, or the screen's ratio in its place while ZOOM is on.
  */
 internal fun VhsLook.toEffects(
   text: OnScreenText = OnScreenText.Off,
   watermark: ImageOverlay? = null,
   frame: PictureRatio? = null,
   frameSize: IntSize? = null,
+  crop: PictureRatio? = shape.crop,
 ): List<EffectSpec> =
   buildList {
     if (frame != null) {
-      val fixed = frameSize?.let { PictureRatio(it.width, it.height) } ?: shape.crop ?: frame
+      val fixed = frameSize?.let { PictureRatio(it.width, it.height) } ?: crop ?: frame
       add(Crop(AspectRatio(fixed.width, fixed.height), Fit.Contain))
       if (frameSize != null) add(Scale(frameSize.height))
     }

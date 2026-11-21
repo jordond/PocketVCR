@@ -134,6 +134,9 @@ private const val DrumCount = 4
 /** The share of its width that the well of a wide deck takes, with the display and the keys beside it. */
 private const val WideWellShare = 0.46f
 
+/** The share of its width that the well of a compact deck takes, with the display beside it and the keys under both. */
+private const val CompactWellShare = 0.56f
+
 /** The lid's two glints: the centre and the width of each, in shares of the well's width. */
 private val LidGlints = listOf(77f / 326f to 34f / 326f, 110.5f / 326f to 9f / 326f)
 private const val LidGlintCenterY = 100f / 181f
@@ -183,6 +186,10 @@ data class DeckKeys(
  * at the left, and beside it the display over one row of keys. It decides that from its own width,
  * so the takeover's copy of a deck is arranged as the deck it covers.
  *
+ * A narrower deck with keys under a television that stands on it ([LocalStacked]) is compact: the
+ * well takes part of its width with the display beside it, and the keys are in a row of their own
+ * under both. It is much the shorter for it, and the height goes to the picture.
+ *
  * [status] is the line a deck with keys writes above its [readout]: the mode and the tape speed.
  * [list] makes the display a button that opens the list of what is on the tape, with a tab that says which video plays.
  * [onCassetteBounds] is told where a cassette lies in the well, inside the deck's own bounds, for
@@ -204,6 +211,8 @@ fun Deck(
   val skin = set.deck
   // The bottom half of one box: square where the television stands on it, over the television's shadow.
   val joined = set.joined && LocalStacked.current
+  // Under a television that stands on it the deck is compact, so the picture has the height.
+  val compact = keys != null && LocalStacked.current
   val shape = (skin.shape ?: Theme.shapes.sm).let { if (joined) it.squared(top = true) else it }
   val outline = Theme.colors.shadow
   val shadow = if (joined) set.television.shadow ?: Theme.colors.primary else outline
@@ -300,6 +309,38 @@ fun Deck(
             }
             BrandStrip(lit = tape != null, playing = playing, skin = skin)
           }
+        }
+      }
+    } else if (keys != null && compact) {
+      val wellWidth = maxWidth * CompactWellShare
+      CompositionLocalProvider(
+        LocalLayoutDirection provides LayoutDirection.Ltr,
+        LocalKeySkin provides skin.keys,
+      ) {
+        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+          Row(
+            modifier = Modifier.height(wellWidth / WellAspect),
+            horizontalArrangement = Arrangement.spacedBy(gap),
+          ) {
+            well(Modifier.width(wellWidth).fillMaxHeight())
+            Display(
+              readout = readout,
+              status = status.orEmpty(),
+              skin = skin,
+              frame = frame,
+              modifier = Modifier.weight(1f).fillMaxHeight(),
+              list = list,
+              large = true,
+              largeCounter = false,
+            )
+          }
+          Row(
+            modifier = Modifier.height(Theme.sizes.deckKeyRow + Theme.elevation.sm),
+            horizontalArrangement = Arrangement.spacedBy(gap),
+          ) {
+            Keys(keys, skin)
+          }
+          BrandStrip(lit = tape != null, playing = playing, skin = skin)
         }
       }
     } else {
@@ -417,7 +458,8 @@ internal fun deckWellInset(): Dp = Theme.borders.regular + Theme.spacing.xs
 /**
  * The height of a deck of [width], given its [fixedHeight] and how far its well is from its sides,
  * in pixels. A deck of [wideMin] or more is wide: it is as tall as its well, which is beside
- * its display and keys, and its [foot].
+ * its display and keys, and its [foot]. A narrower one that is [compact] has a well that takes only
+ * part of its width.
  */
 internal fun deckHeightFor(
   width: Float,
@@ -425,8 +467,9 @@ internal fun deckHeightFor(
   wellInset: Float,
   foot: Float = 0f,
   wideMin: Float = Float.POSITIVE_INFINITY,
+  compact: Boolean = false,
 ): Float {
-  val well = wellWidth(width, wellInset, wideMin)
+  val well = wellWidth(width, wellInset, wideMin, compact)
   return if (width >= wideMin) 2f * wellInset + foot + well / WellAspect else fixedHeight + well / WellAspect
 }
 
@@ -434,7 +477,14 @@ private fun wellWidth(
   width: Float,
   wellInset: Float,
   wideMin: Float,
-): Float = (width - 2f * wellInset).coerceAtLeast(0f) * if (width >= wideMin) WideWellShare else 1f
+  compact: Boolean,
+): Float =
+  (width - 2f * wellInset).coerceAtLeast(0f) *
+    when {
+      width >= wideMin -> WideWellShare
+      compact -> CompactWellShare
+      else -> 1f
+    }
 
 /**
  * Where a cassette lies inside a deck of [width] whose well is [wellInset] from its sides, in
@@ -444,8 +494,9 @@ internal fun cassettePlaceInDeck(
   width: Float,
   wellInset: Float,
   wideMin: Float = Float.POSITIVE_INFINITY,
+  compact: Boolean = false,
 ): Rect {
-  val well = wellWidth(width, wellInset, wideMin)
+  val well = wellWidth(width, wellInset, wideMin, compact)
   val cassette = well * CassetteInWell
   return Rect(
     offset = Offset(wellInset + well * CassetteLeftInWell, wellInset + well / WellAspect * CassetteTopInWell),
@@ -844,7 +895,10 @@ private fun Display(
   }
 }
 
-/** A [large] display is the wide deck's, which has room for a larger counter under the mode, from its start edge. */
+/**
+ * A [large] display is the one beside the well, which writes the mode and the counter from its
+ * start edge. The wide deck's has room for a [largeCounter] under the mode.
+ */
 @Composable
 private fun Display(
   readout: String,
@@ -854,6 +908,7 @@ private fun Display(
   modifier: Modifier = Modifier,
   list: DeckList? = null,
   large: Boolean = false,
+  largeCounter: Boolean = large,
 ) {
   Column(
     modifier =
@@ -879,7 +934,7 @@ private fun Display(
       maxLines = 1,
     )
     // A counter on drums keeps its drums, at the size they are made.
-    if (large && skin.counter == CounterStyle.Digits) {
+    if (largeCounter && skin.counter == CounterStyle.Digits) {
       Text(
         text = readout,
         color = skin.displayGlow,

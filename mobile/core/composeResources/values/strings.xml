@@ -182,6 +182,8 @@
     <string name="osd_rewind">REW</string>
     <string name="osd_no_signal">NO SIGNAL</string>
     <string name="osd_tracking">TRACKING</string>
+    <string name="osd_zoom">ZOOM</string>
+    <string name="osd_zoom_off">ZOOM OFF</string>
     <string name="osd_eject">EJECT</string>
     <string name="osd_index">INDEX %1$d</string>
     <string name="osd_wind_forward">▶\uFE0E▶\uFE0E FF</string>
@@ -225,6 +227,12 @@
     <string name="remote_display_label">Display</string>
     <string name="remote_display_key">DISP</string>
     <string name="remote_display_description">Keep the on-screen display up</string>
+    <string name="action_zoom">Zoom</string>
+    <string name="action_zoom_on">Zoom, on</string>
+    <string name="action_zoom_dead">Zoom, nothing to fill</string>
+    <string name="remote_zoom">ZOOM</string>
+    <string name="remote_lcd_zoom">ZOOM</string>
+    <string name="remote_lcd_zoom_none">--</string>
     <string name="remote_wear_value">%1$d%%</string>
     <string name="taping_headline">Shelve it</string>
     <string name="picture_title">Picture</string>

@@ -46,6 +46,8 @@ class FakeTapePlayer(
   var look: VhsLook? = null
   var crops: Map<PartId, Float> = emptyMap()
     private set
+  var screenCrop: PictureRatio? = null
+    private set
   var closed = false
     private set
   val seeks = mutableListOf<Duration>()
@@ -118,6 +120,11 @@ class FakeTapePlayer(
 
   override suspend fun setCrops(crops: Map<PartId, Float>): MediaError? {
     this.crops = crops
+    return null
+  }
+
+  override suspend fun setScreenCrop(ratio: PictureRatio?): MediaError? {
+    screenCrop = ratio
     return null
   }
 

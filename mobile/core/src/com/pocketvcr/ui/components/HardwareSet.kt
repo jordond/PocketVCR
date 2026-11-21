@@ -1,5 +1,7 @@
 package com.pocketvcr.ui.components
 
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Easing
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.ZeroCornerSize
@@ -11,7 +13,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import com.pocketvcr.core.domain.settings.DeckStyle
+import com.pocketvcr.ui.theme.Motion
 import com.pocketvcr.ui.theme.Palette
+import kotlin.math.floor
 
 /** The cut of a hardware key's cap. */
 enum class KeyShape {
@@ -89,6 +93,46 @@ enum class TelevisionChin {
   Knobs,
 }
 
+/**
+ * How a set's television turns between lying wide and standing tall. Every set turns its own way,
+ * as each drops the tape its own way. An [easing] may go past 1, which is a set that
+ * overshoots and settles.
+ */
+@Immutable
+class TipMotion(
+  val millis: Int,
+  val easing: Easing,
+) {
+  companion object {
+    /** Tips onto its side, wobbles and settles. */
+    val Wobble = TipMotion(Motion.Slow, CubicBezierEasing(0.3f, 1.5f, 0.5f, 1f))
+
+    /** Topples slow and heavy: it speeds up and stops hard. */
+    val Topple = TipMotion(millis = 650, easing = CubicBezierEasing(0.7f, 0f, 0.9f, 0.6f))
+
+    /** Swivels on the deck it stands on. */
+    val Swivel = TipMotion(Motion.Slow, Motion.EaseOut)
+
+    /** Twists on its hinge, with a little spring. */
+    val Twist = TipMotion(millis = 500, easing = CubicBezierEasing(0.3f, 1.3f, 0.5f, 1f))
+
+    /** Ratchets round in the rack, in four clicks. */
+    val Ratchet = TipMotion(millis = 640, easing = stepped(steps = 4))
+  }
+}
+
+/** An easing that holds and jumps on, [steps] times, the last jump landing at the end. */
+internal fun stepped(steps: Int): Easing =
+  Easing { fraction ->
+    if (fraction >=
+      1f
+    ) {
+      1f
+    } else {
+      floor(fraction * steps) / steps
+    }
+  }
+
 /** The corners of a television's tube. */
 enum class TubeShape {
   /** The Rental's rounded tube. */
@@ -129,6 +173,7 @@ class TelevisionSkin(
   val lampOff: Color? = null,
   /** The screen is a camera's: its on-screen text has a battery gauge and stamps the tape's date. */
   val viewfinder: Boolean = false,
+  val tip: TipMotion = TipMotion.Wobble,
 )
 
 /** What covers a deck's well, and so how the cassette goes in. */
@@ -325,6 +370,7 @@ private val RecRoomSet =
         tube = TubeShape.Round,
         bezel = HardwareColors.shell,
         shape = RoundedCornerShape(10.dp),
+        tip = TipMotion.Topple,
       ),
     deck =
       DeckSkin(
@@ -389,6 +435,7 @@ private val ComboSet =
         shadow = Palette.tealLight,
         top = TelevisionTop.Handle,
         stand = TelevisionStand.Joined,
+        tip = TipMotion.Swivel,
         chin = TelevisionChin.Sockets,
       ),
     deck =
@@ -465,6 +512,7 @@ private val CamcorderSet =
         tube = TubeShape.Flat,
         viewfinder = true,
         shape = RoundedCornerShape(14.dp),
+        tip = TipMotion.Twist,
       ),
     deck =
       DeckSkin(
@@ -536,6 +584,7 @@ private val EditBaySet =
         chin = TelevisionChin.Knobs,
         tube = TubeShape.Monitor,
         shape = RoundedCornerShape(6.dp),
+        tip = TipMotion.Ratchet,
         lampOn = HardwareColors.lampRed,
         lampOff = HardwareColors.lampDim,
       ),

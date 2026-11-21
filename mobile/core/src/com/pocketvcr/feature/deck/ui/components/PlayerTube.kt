@@ -41,6 +41,7 @@ import com.pocketvcr.feature.deck.ui.PlayerAction
 import com.pocketvcr.feature.deck.ui.RemoteIndex
 import com.pocketvcr.feature.deck.ui.Slide
 import com.pocketvcr.feature.deck.ui.SlideAxis
+import com.pocketvcr.feature.deck.ui.ZoomKey
 import com.pocketvcr.feature.deck.ui.indexWord
 import com.pocketvcr.feature.deck.ui.osd
 import com.pocketvcr.feature.deck.ui.searchRateLabel
@@ -48,12 +49,17 @@ import com.pocketvcr.feature.deck.ui.trackingGraph
 import com.pocketvcr.feature.deck.ui.windLabel
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.action_fullscreen
+import com.pocketvcr.resources.action_zoom
+import com.pocketvcr.resources.action_zoom_dead
+import com.pocketvcr.resources.action_zoom_on
 import com.pocketvcr.resources.osd_format_betamax
 import com.pocketvcr.resources.osd_format_broadcast
 import com.pocketvcr.resources.osd_format_cctv
 import com.pocketvcr.resources.osd_format_hi8
 import com.pocketvcr.resources.osd_no_signal
 import com.pocketvcr.resources.osd_tracking
+import com.pocketvcr.resources.osd_zoom
+import com.pocketvcr.resources.osd_zoom_off
 import com.pocketvcr.resources.player_display
 import com.pocketvcr.ui.components.BlueScreen
 import com.pocketvcr.ui.components.CounterStyle
@@ -63,6 +69,7 @@ import com.pocketvcr.ui.components.NoiseBars
 import com.pocketvcr.ui.components.OsdOverlay
 import com.pocketvcr.ui.components.RemoteControls
 import com.pocketvcr.ui.components.Television
+import com.pocketvcr.ui.components.TelevisionStance
 import com.pocketvcr.ui.components.TubeLoadingBar
 import com.pocketvcr.ui.components.osd
 import com.pocketvcr.ui.components.toTimecode
@@ -101,6 +108,8 @@ internal data class Tube(
   val noise: NoiseBars?,
   /** How a finger can slide the cropped picture, or null when it cannot. */
   val slide: Slide? = null,
+  /** What the ZOOM key on the picture reads. */
+  val zoom: ZoomKey = ZoomKey.Off,
 ) {
   /**
    * A stopped tape shows its frame once there is one, so there is no black flash at the start. The
@@ -147,6 +156,10 @@ internal data class Osd(
   val stamp: String? = null,
   /** The frame the tape is on within its second, for a deck that counts in frames. Read while composing the counter alone. */
   val frame: () -> Int = { 0 },
+  /** The ZOOM key was pressed, so the display says what it did in the transport word's place. */
+  val zoomShown: Boolean = false,
+  /** What [zoomShown] says: the picture fills the tube, or is fitted in it again. */
+  val zoomOn: Boolean = false,
 )
 
 /**
@@ -194,8 +207,9 @@ internal fun rememberRemoteControls(
   dispatcher: Dispatcher<PlayerAction>,
   dateStamp: Boolean = true,
   displayAlways: Boolean = false,
+  zoom: ZoomKey = ZoomKey.Off,
 ): RemoteControls =
-  remember(look.tracking, look.wear, look.tapeSpeed, enabled, index, dispatcher, dateStamp, displayAlways) {
+  remember(look.tracking, look.wear, look.tapeSpeed, enabled, index, dispatcher, dateStamp, displayAlways, zoom) {
     RemoteControls(
       tracking = look.tracking,
       wear = look.wear,
@@ -213,6 +227,9 @@ internal fun rememberRemoteControls(
       onDateStamp = { dispatcher(PlayerAction.SetDateStamp(it)) },
       displayAlways = displayAlways,
       onDisplay = { dispatcher(PlayerAction.Display) },
+      zoom = zoom == ZoomKey.On,
+      zoomLive = zoom != ZoomKey.Dead,
+      onZoom = { dispatcher(PlayerAction.Zoom) },
     )
   }
 
@@ -224,6 +241,7 @@ internal fun PlayerTelevision(
   picture: @Composable (Modifier) -> Unit,
   dispatcher: Dispatcher<PlayerAction>,
   modifier: Modifier = Modifier,
+  stance: TelevisionStance = TelevisionStance.Wide,
 ) {
   // How far the television has to rise to be out of sight: from the top of the window to its foot.
   val foot = remember { mutableFloatStateOf(0f) }
@@ -234,6 +252,9 @@ internal fun PlayerTelevision(
         .onGloballyPositioned { foot.floatValue = it.positionInRoot().y + it.size.height }
         .graphicsLayer { translationY = -arrival.televisionRaise() * foot.floatValue },
     on = tube.on,
+    stance = stance,
+    // ZOOM fills the tube as it stands, so the Model is told once the set is at rest.
+    onStood = { dispatcher(PlayerAction.Stand(tall = it == TelevisionStance.Tall)) },
     overlay = {
       if (tube.loaded) {
         Row(
@@ -245,6 +266,7 @@ internal fun PlayerTelevision(
           horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
           verticalAlignment = Alignment.CenterVertically,
         ) {
+          ZoomButton(tube.zoom, dispatcher.rememberRelay(PlayerAction.Zoom))
           IconButton(
             icon = Icons.Fullscreen,
             contentDescription = stringResource(Res.string.action_fullscreen),
@@ -300,6 +322,33 @@ internal fun Modifier.slidesPicture(
   }
 }
 
+/**
+ * The ZOOM key on the picture: the tube with a picture that does not fill it, and filled in the
+ * primary colour while the picture does. With nothing to fill the tube with it takes no press.
+ */
+@Composable
+private fun ZoomButton(
+  zoom: ZoomKey,
+  onClick: () -> Unit,
+) {
+  val on = zoom == ZoomKey.On
+  IconButton(
+    icon = if (on) Icons.ZoomFill else Icons.ZoomFit,
+    contentDescription =
+      stringResource(
+        when (zoom) {
+          ZoomKey.Off -> Res.string.action_zoom
+          ZoomKey.On -> Res.string.action_zoom_on
+          ZoomKey.Dead -> Res.string.action_zoom_dead
+        },
+      ),
+    onClick = onClick,
+    enabled = zoom != ZoomKey.Dead,
+    fill = Theme.colors.primary.takeIf { on },
+    tint = Theme.colors.onPrimary.takeIf { on },
+  )
+}
+
 /** The DISPLAY key of the fullscreen player, where the remote is not, lit while the on-screen display is held up. */
 @Composable
 internal fun DisplayKey(
@@ -345,25 +394,36 @@ internal fun BoxScope.TubeOsd(
   osd: Osd,
 ) {
   val mode = tube.transport.osd
+  val whole = osd.visible && mode != null
+  val zoom = (if (osd.zoomOn) Res.string.osd_zoom else Res.string.osd_zoom_off).takeIf { osd.zoomShown }
   when {
     tube.failed -> {
       OsdOverlay(Modifier.matchParentSize(), topLeft = stringResource(Res.string.osd_no_signal))
     }
-    osd.trackingShown && tube.showsPicture -> {
+    // The key pressed last is the one the display answers, and with the display down ZOOM is written alone.
+    zoom != null && !whole -> {
+      OsdOverlay(Modifier.matchParentSize(), topLeft = stringResource(zoom))
+    }
+    osd.trackingShown && zoom == null && tube.showsPicture -> {
       OsdOverlay(
         modifier = Modifier.matchParentSize(),
         topLeft = stringResource(Res.string.osd_tracking),
         belowTopLeft = trackingGraph(osd.tracking),
       )
     }
-    osd.visible && mode != null -> {
+    whole && mode != null -> {
       val rate = osd.searchRate?.takeIf { tube.transport.searching }?.let(::searchRateLabel)
       val index = indexWord(tube.transport, osd.indexing)
       val word = index ?: rate
       val set = LocalHardwareSet.current
       OsdOverlay(
         modifier = Modifier.matchParentSize(),
-        topLeft = if (word != null) stringResource(word.first, word.second) else stringResource(mode),
+        topLeft =
+          when {
+            zoom != null -> stringResource(zoom)
+            word != null -> stringResource(word.first, word.second)
+            else -> stringResource(mode)
+          },
         belowTopLeft = osd.format.osd?.let { stringResource(it) },
         topRight = stringResource(osd.tapeSpeed.osd),
         bottomLeft = if (set.deck.counter == CounterStyle.Timecode) timecode(osd) else osd.readout,
@@ -399,6 +459,8 @@ private fun previewTube(
   searchRate: Float? = null,
   settle: Settle? = null,
   trackingShown: Boolean = false,
+  zoom: ZoomKey = ZoomKey.Off,
+  zoomShown: Boolean = false,
 ) = PreviewTelevision(
   tube =
     Tube(
@@ -411,6 +473,7 @@ private fun previewTube(
       settleLength = Duration.ZERO,
       settleStartedAt = null,
       noise = pictureNoise(transport, searchRate, settle),
+      zoom = zoom,
     ),
   osd =
     Osd(
@@ -423,6 +486,8 @@ private fun previewTube(
       searchRate = searchRate,
       tracking = 0.25f,
       trackingShown = trackingShown,
+      zoomShown = zoomShown,
+      zoomOn = zoom == ZoomKey.On,
     ),
 )
 
@@ -453,6 +518,9 @@ private class TubeProvider : PreviewParameterProvider<PreviewTelevision> {
       previewTube(Transport.Paused),
       previewTube(Transport.Cue, searchRate = 5f),
       previewTube(Transport.Playing, trackingShown = true),
+      previewTube(Transport.Playing, zoom = ZoomKey.On, zoomShown = true),
+      previewTube(Transport.Playing, osdVisible = false, zoom = ZoomKey.Off, zoomShown = true),
+      previewTube(Transport.Paused, zoom = ZoomKey.Dead),
       previewTube(Transport.Rewind),
       previewTube(Transport.Stopped, failed = true),
       previewTube(Transport.Empty),

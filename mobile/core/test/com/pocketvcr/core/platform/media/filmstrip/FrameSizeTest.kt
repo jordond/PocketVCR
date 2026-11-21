@@ -2,6 +2,7 @@ package com.pocketvcr.core.platform.media.filmstrip
 
 import androidx.compose.ui.unit.IntSize
 import com.pocketvcr.core.domain.look.PictureRatio
+import com.pocketvcr.core.domain.look.TallTube
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -36,6 +37,13 @@ class FrameSizeTest {
   @Test
   fun frameSize_fourByThreeCutFromATallPart_doesNotComeOutAPixelShort() {
     assertEquals(IntSize(182, 136), frameSizeOf(PictureRatio(4, 3), listOf(IntSize(180, 320)), cropped = true))
+  }
+
+  @Test
+  fun frameSize_theTallTube_isCutFromUprightAndFromWideParts() {
+    assertEquals(IntSize(180, 240), frameSizeOf(TallTube, listOf(IntSize(180, 320)), cropped = true))
+    assertEquals(IntSize(136, 180), frameSizeOf(TallTube, listOf(IntSize(320, 180)), cropped = true))
+    assertEquals(IntSize(180, 240), frameSizeOf(TallTube, listOf(IntSize(320, 180), IntSize(180, 320)), cropped = true))
   }
 
   @Test

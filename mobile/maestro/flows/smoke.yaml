@@ -38,7 +38,7 @@ tags:
     file: ../subflows/open-tape.yaml
     env:
       TAPE: "Road trip.*"
-- assertVisible: Now playing
+- assertVisible: Picture controls
 - assertVisible: Road trip
 
 # 4. The transport keys. The gate is the key itself, which stays down while the deck is in its

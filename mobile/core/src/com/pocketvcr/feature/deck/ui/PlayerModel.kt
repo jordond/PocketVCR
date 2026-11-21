@@ -18,11 +18,14 @@ import com.pocketvcr.core.domain.deck.Settle
 import com.pocketvcr.core.domain.deck.Transport
 import com.pocketvcr.core.domain.export.ExportSession
 import com.pocketvcr.core.domain.export.ExportState
+import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.look.PictureShape
 import com.pocketvcr.core.domain.look.SeedSource
+import com.pocketvcr.core.domain.look.TallTube
 import com.pocketvcr.core.domain.look.TapeFormat
 import com.pocketvcr.core.domain.look.TapeSpeed
 import com.pocketvcr.core.domain.look.VhsLook
+import com.pocketvcr.core.domain.look.WideTube
 import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.membership.MembershipRepository
 import com.pocketvcr.core.domain.membership.Standing
@@ -89,6 +92,7 @@ internal class PlayerModel(
       look = settings.settings.value.defaultLook(),
       osdAlways = settings.settings.value.osdAlwaysOn,
       dateStamp = settings.settings.value.dateStamp,
+      zoom = settings.settings.value.zoom,
       standing = membership.standing.value,
       selling = membership.selling,
     ),
@@ -171,6 +175,12 @@ internal class PlayerModel(
     }
     settings.settings.mergeState { state, current ->
       state.copy(osdAlways = current.osdAlwaysOn, dateStamp = current.dateStamp)
+    }
+    viewModelScope.launch {
+      state
+        .map { it.screenCrop }
+        .distinctUntilChanged()
+        .collect(deck::setScreenCrop)
     }
     viewModelScope.launch { prepare.parts.collect(contents::follow) }
     contents.state.mergeState { state, list -> state.copy(list = list) }
@@ -347,6 +357,14 @@ internal class PlayerModel(
   fun toggleDisplay() = chrome.toggleDisplay()
 
   fun setDateStamp(on: Boolean) = chrome.setDateStamp(on)
+
+  fun toggleZoom() = chrome.toggleZoom()
+
+  /**
+   * The television has come to rest standing [tall] or lying wide, which the screen decides from
+   * the room it has. ZOOM fills the tube as it now stands.
+   */
+  fun stand(tall: Boolean) = updateState { it.copy(tube = if (tall) TallTube else WideTube) }
 
   fun flashOsd() = chrome.flashOsd()
 
@@ -540,6 +558,15 @@ internal class PlayerModel(
     val osdAlways: Boolean = false,
     /** The date a tape was made is written on a camera's picture. */
     val dateStamp: Boolean = true,
+    /**
+     * The ZOOM key is on. It is read from the settings once and is the Model's from then on, as
+     * the look is, so two quick presses never meet a stored value on its way back.
+     */
+    val zoom: Boolean = false,
+    /** The on-screen display says what the ZOOM key did, and not the transport. */
+    val zoomShown: Boolean = false,
+    /** The ratio of the television's tube as it stands, which ZOOM fills. */
+    val tube: PictureRatio = WideTube,
     /** The deck has shown a picture, so a stopped tape can show its frame and not a black one. */
     val frameShown: Boolean = false,
     val pending: DeckButton? = null,

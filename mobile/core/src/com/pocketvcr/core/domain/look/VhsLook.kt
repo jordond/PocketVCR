@@ -41,6 +41,14 @@ enum class PictureShape(
   Vertical(PictureRatio(9, 16)),
 }
 
+/**
+ * The television's tube, lying wide and standing tall. ZOOM crops what is played to the one the set
+ * is in. They are the screen's ratios and not picture shapes: [PictureShape]'s names are stored, and
+ * no copy is ever cut to the screen.
+ */
+val WideTube = PictureRatio(4, 3)
+val TallTube = PictureRatio(3, 4)
+
 /** How a tape looks, in playback and in an export alike. */
 @Immutable
 @Serializable
