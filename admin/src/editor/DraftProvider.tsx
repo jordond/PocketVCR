@@ -156,7 +156,11 @@ export function DraftProvider({ children }: { children: ReactNode }) {
 
   const edit = useCallback((change: (draft: JsonObject) => JsonObject) => dispatch({ type: 'edit', edit: change }), [])
   const replace = useCallback((next: JsonObject) => dispatch({ type: 'replace', draft: next }), [])
-  const discard = useCallback(() => dispatch({ type: 'discard' }), [])
+  // Discard throws away what was typed in the JSON tab too: it is a change that was never applied.
+  const discard = useCallback(() => {
+    dispatch({ type: 'discard' })
+    setJsonEdit(null)
+  }, [])
   const resetPublish = publishing.reset
   const keepMine = useCallback(
     (keep: string[] = []) => {

@@ -110,7 +110,7 @@ export function DraftBar() {
         open={discarding}
         onClose={() => setDiscarding(false)}
         title="Discard every change?"
-        description={`The ${changeCount(changes.length)} of the draft are thrown away, on every screen. Nothing published changes.`}
+        description={`The ${changeCount(changes.length)} of the draft ${changes.length === 1 ? 'is' : 'are'} thrown away, on every screen. Nothing published changes.`}
         footer={
           <>
             <Button variant="outline" onClick={() => setDiscarding(false)}>

@@ -46,6 +46,9 @@ export default defineConfig({
     tailwindcss(),
     cloudflare(),
   ],
+  // One copy of zod for the page and the shared package, which keeps its own under node_modules: two
+  // copies are two settings, and the one in src/lib/zod-config.ts must hold for both.
+  resolve: { dedupe: ['zod'] },
   server: {
     // The fonts are the app's own files, outside this package (docs/design-system.md, "Typography").
     fs: { allow: ['.', '../mobile/core/composeResources/font'] },

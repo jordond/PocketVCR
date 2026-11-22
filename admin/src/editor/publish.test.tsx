@@ -167,6 +167,21 @@ describe('JSON typed and not applied', () => {
     expect((screen.getByLabelText('The draft, as JSON') as HTMLTextAreaElement).value).toBe('{"schema":1}')
     expect(screen.getByRole('alert').textContent).toContain('The draft changed under these edits')
   })
+  test('is thrown away by Discard with the rest of the draft, and no longer asks before leaving', async () => {
+    renderEditor(new FakeApi({}), <Placements />)
+    await switchFlyerOff()
+    fireEvent.click(screen.getByRole('tab', { name: 'JSON' }))
+    fireEvent.change(screen.getByLabelText('The draft, as JSON'), { target: { value: '{"schema":1, broken' } })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
+    fireEvent.click(within(dialog('Discard every change?')).getByRole('button', { name: 'Discard' }))
+
+    expect(await screen.findByRole('tab', { name: 'JSON' })).toBeTruthy()
+    expect((screen.getByLabelText('The draft, as JSON') as HTMLTextAreaElement).value).not.toContain('broken')
+    const leaving = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(leaving)
+    expect(leaving.defaultPrevented).toBe(false)
+  })
 })
 
 describe('a cleared field', () => {
