@@ -63,6 +63,11 @@ dependencies@nonWeb:
 
 dependencies@mobile:
   - $libs.purchases.core
+  # The display config's request. Web and desktop ask no server, so they link none.
+  - $ktor.client.core
+
+test-dependencies@mobile:
+  - $ktor.client.mock
 
 test-dependencies:
   - $libs.kotlinx.coroutines.test
@@ -72,6 +77,10 @@ test-dependencies:
 dependencies@android:
   - $compose.uiTooling
   - $libs.androidx.work.runtime.ktx
+  - $ktor.client.okhttp
+
+dependencies@ios:
+  - $ktor.client.darwin
 
 plugins:
   licences: enabled
@@ -92,6 +101,10 @@ settings:
         - $libs.room.compiler
       processorOptions:
         room.schemaLocation: ./schemas
+  # Pinned to one whose kotlinx-coroutines is the version other libraries already resolve.
+  ktor:
+    enabled: true
+    version: 3.6.1
   compose:
     enabled: true
     resources:

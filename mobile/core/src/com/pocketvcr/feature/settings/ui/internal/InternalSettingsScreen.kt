@@ -17,6 +17,8 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.pocketvcr.core.domain.config.ServerAddress
+import com.pocketvcr.core.domain.config.SyncOutcome
 import com.pocketvcr.core.domain.membership.ItemHolding
 import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.membership.StandingPreset
@@ -56,6 +58,7 @@ import com.pocketvcr.resources.internal_replay_first_launch
 import com.pocketvcr.resources.internal_replay_first_launch_note
 import com.pocketvcr.resources.internal_reset_settings
 import com.pocketvcr.resources.internal_reset_settings_note
+import com.pocketvcr.resources.internal_server_not_an_address
 import com.pocketvcr.resources.internal_settings_reset
 import com.pocketvcr.resources.internal_store_display_copy_offer
 import com.pocketvcr.resources.internal_store_display_default
@@ -110,6 +113,7 @@ internal fun InternalSettingsScreen(model: InternalSettingsModel = metroViewMode
   val firstLaunchReplays = stringResource(Res.string.internal_first_launch_replays)
   val diagnosticsCopied = stringResource(Res.string.internal_diagnostics_copied)
   val flyersForgotten = stringResource(Res.string.internal_flyers_forgotten)
+  val serverNotAnAddress = stringResource(Res.string.internal_server_not_an_address)
 
   HandleEvents(model) { event ->
     when (event) {
@@ -121,6 +125,7 @@ internal fun InternalSettingsScreen(model: InternalSettingsModel = metroViewMode
                 InternalSettingsModel.Notice.SettingsReset -> settingsReset
                 InternalSettingsModel.Notice.FirstLaunchReplays -> firstLaunchReplays
                 InternalSettingsModel.Notice.FlyersForgotten -> flyersForgotten
+                InternalSettingsModel.Notice.ServerNotAnAddress -> serverNotAnAddress
               },
           ),
         )
@@ -149,6 +154,12 @@ internal fun InternalSettingsScreen(model: InternalSettingsModel = metroViewMode
         InternalSettingsAction.ForgetFlyers -> {
           model.forgetFlyers()
         }
+        InternalSettingsAction.FetchNow -> {
+          model.fetchNow()
+        }
+        is InternalSettingsAction.ChooseServer -> {
+          model.chooseServer(action.typed)
+        }
         InternalSettingsAction.OpenGallery -> {
           navigator.toKitGallery()
         }
@@ -172,6 +183,7 @@ internal fun InternalSettingsScreen(model: InternalSettingsModel = metroViewMode
       standing = state.standing,
       overriding = state.overriding,
       storeDisplay = state.storeDisplay,
+      server = state.server,
       dispatcher = dispatcher,
     )
   }
@@ -187,6 +199,7 @@ internal fun InternalSettingsScreen(
   standing: Standing,
   overriding: Boolean,
   storeDisplay: StoreDisplayPreset?,
+  server: ServerState?,
   dispatcher: Dispatcher<InternalSettingsAction>,
   modifier: Modifier = Modifier,
 ) {
@@ -250,7 +263,7 @@ internal fun InternalSettingsScreen(
           dispatcher = dispatcher,
         )
       }
-      storeDisplay?.let { StoreDisplayGroup(it, bandColor(2 + PackKind.entries.size), dispatcher) }
+      storeDisplay?.let { StoreDisplayGroup(it, server, bandColor(2 + PackKind.entries.size), dispatcher) }
       Group(Res.string.internal_group_tools, bandColor(3 + PackKind.entries.size)) {
         ActionRow(
           label = Res.string.internal_kit_gallery,
@@ -283,10 +296,14 @@ private fun bandColor(index: Int): SleeveColor = SleeveColor.entries[index % Sle
 
 private val MembershipItems: List<StoreItem> = listOf(StoreItem.Card, StoreItem.OwnTheStore)
 
-/** Development builds only: a display document to preview in place of the stored one, and the flyers put away. */
+/**
+ * Development builds only: a display document to preview in place of the stored one, the server's
+ * last answer and which server is asked, and the flyers put away.
+ */
 @Composable
 private fun StoreDisplayGroup(
   preset: StoreDisplayPreset,
+  server: ServerState?,
   color: SleeveColor,
   dispatcher: Dispatcher<InternalSettingsAction>,
 ) {
@@ -303,6 +320,10 @@ private fun StoreDisplayGroup(
       )
     }
     Separator()
+    if (server != null) {
+      ServerRows(server, dispatcher)
+      Separator()
+    }
     ActionRow(
       label = Res.string.internal_forget_flyers,
       onClick = dispatcher.rememberRelay(InternalSettingsAction.ForgetFlyers),
@@ -373,6 +394,7 @@ private class PreviewInternal(
   val standing: Standing = Standing(),
   val overriding: Boolean = false,
   val storeDisplay: StoreDisplayPreset? = StoreDisplayPreset.Default,
+  val server: ServerState? = ServerState(),
 )
 
 private class InternalProvider : PreviewParameterProvider<PreviewInternal> {
@@ -388,8 +410,15 @@ private class InternalProvider : PreviewParameterProvider<PreviewInternal> {
           ),
         overriding = true,
         storeDisplay = StoreDisplayPreset.PackFlyer,
+        server =
+          ServerState(
+            chosen = ServerAddress.parse("https://worker.example.com"),
+            syncedAt = "2026-11-21 09:05",
+            last = SyncOutcome.NotModified,
+            document = prettyDocument("""{"schema":1,"store":{"placements":{},"promos":[]}}"""),
+          ),
       ),
-      PreviewInternal(storeDisplay = null),
+      PreviewInternal(storeDisplay = null, server = null),
     )
 }
 
@@ -403,6 +432,7 @@ private fun InternalSettingsScreenPreview(
       standing = preview.standing,
       overriding = preview.overriding,
       storeDisplay = preview.storeDisplay,
+      server = preview.server,
       dispatcher = {},
     )
   }

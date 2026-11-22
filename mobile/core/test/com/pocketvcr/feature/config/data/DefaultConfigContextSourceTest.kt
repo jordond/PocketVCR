@@ -8,6 +8,7 @@ import com.pocketvcr.core.domain.store.AppUserId
 import com.pocketvcr.core.platform.app.AppLocale
 import com.pocketvcr.core.platform.app.FakeAppInfo
 import com.pocketvcr.core.platform.store.MemoryStoreFactory
+import com.pocketvcr.core.platform.store.StoreBackup
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -22,8 +23,17 @@ private class FixedLocale(
   override val languageTag: String,
 ) : AppLocale
 
+private class RecordedBackup : StoreBackup {
+  val excluded = mutableListOf<String>()
+
+  override fun exclude(name: String) {
+    excluded += name
+  }
+}
+
 class DefaultConfigContextSourceTest {
   private val stores = MemoryStoreFactory()
+  private val backup = RecordedBackup()
   private val membership = FakeMembershipRepository(appUserId = RevenueCatId)
 
   private fun source(membership: FakeMembershipRepository = this.membership) =
@@ -32,6 +42,7 @@ class DefaultConfigContextSourceTest {
       membership,
       FixedLocale("fr-CA"),
       stores,
+      backup,
     )
 
   @OptIn(ExperimentalUuidApi::class)
@@ -69,5 +80,13 @@ class DefaultConfigContextSourceTest {
       membership.stored = Standing(hasCard = true)
 
       assertTrue(source().current().member)
+    }
+
+  @Test
+  fun installId_isLeftOutOfBackups() =
+    runTest {
+      source().current()
+
+      assertEquals(listOf("install_id"), backup.excluded)
     }
 }

@@ -124,7 +124,7 @@
     {
       "id": "atomicfu",
       "name": "atomicfu",
-      "version": "0.32.1",
+      "version": "0.33.0",
       "licence": "Apache-2.0",
       "licenceName": "Apache License 2.0",
       "text": "apache-2.0.txt",
@@ -647,6 +647,194 @@
       "url": "https://github.com/Kotlin/kotlinx.serialization"
     },
     {
+      "id": "ktor-bom",
+      "name": "ktor-bom",
+      "version": "3.6.1",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/ktorio/ktor"
+    },
+    {
+      "id": "ktor-client-core",
+      "name": "ktor-client-core",
+      "version": "3.6.1",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/ktorio/ktor",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "ktor-client-darwin",
+      "name": "ktor-client-darwin",
+      "version": "3.6.1",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/ktorio/ktor",
+      "platforms": [
+        "ios"
+      ]
+    },
+    {
+      "id": "ktor-client-okhttp",
+      "name": "ktor-client-okhttp",
+      "version": "3.6.1",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/ktorio/ktor",
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "id": "ktor-events",
+      "name": "ktor-events",
+      "version": "3.6.1",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/ktorio/ktor",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "ktor-http",
+      "name": "ktor-http",
+      "version": "3.6.1",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/ktorio/ktor",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "ktor-http-cio",
+      "name": "ktor-http-cio",
+      "version": "3.6.1",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/ktorio/ktor",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "ktor-io",
+      "name": "ktor-io",
+      "version": "3.6.1",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/ktorio/ktor",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "ktor-network",
+      "name": "ktor-network",
+      "version": "3.6.1",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/ktorio/ktor",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "ktor-network-tls",
+      "name": "ktor-network-tls",
+      "version": "3.6.1",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/ktorio/ktor",
+      "platforms": [
+        "ios"
+      ]
+    },
+    {
+      "id": "ktor-serialization",
+      "name": "ktor-serialization",
+      "version": "3.6.1",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/ktorio/ktor",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "ktor-sse",
+      "name": "ktor-sse",
+      "version": "3.6.1",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/ktorio/ktor",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "ktor-utils",
+      "name": "ktor-utils",
+      "version": "3.6.1",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/ktorio/ktor",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "ktor-websocket-serialization",
+      "name": "ktor-websocket-serialization",
+      "version": "3.6.1",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/ktorio/ktor",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "ktor-websockets",
+      "name": "ktor-websockets",
+      "version": "3.6.1",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://github.com/ktorio/ktor",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    {
       "id": "libjpeg-turbo",
       "name": "libjpeg-turbo",
       "version": null,
@@ -720,6 +908,18 @@
       "licenceName": "Apache License 2.0",
       "text": "apache-2.0.txt",
       "url": "https://github.com/ZacSweers/metro/"
+    },
+    {
+      "id": "okhttp",
+      "name": "okhttp",
+      "version": "5.5.1",
+      "licence": "Apache-2.0",
+      "licenceName": "Apache License 2.0",
+      "text": "apache-2.0.txt",
+      "url": "https://lysine.dev/okhttp/",
+      "platforms": [
+        "android"
+      ]
     },
     {
       "id": "okio",
@@ -862,6 +1062,7 @@
       "text": "mit-slf4j-api.txt",
       "url": "http://www.slf4j.org",
       "platforms": [
+        "android",
         "desktop"
       ]
     },

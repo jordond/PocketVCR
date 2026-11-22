@@ -28,6 +28,13 @@ internal sealed interface InternalSettingsAction {
 
   data object ForgetFlyers : InternalSettingsAction
 
+  data object FetchNow : InternalSettingsAction
+
+  /** The address as typed, or null for production. */
+  data class ChooseServer(
+    val typed: String?,
+  ) : InternalSettingsAction
+
   data object OpenGallery : InternalSettingsAction
 
   data object ResetSettings : InternalSettingsAction

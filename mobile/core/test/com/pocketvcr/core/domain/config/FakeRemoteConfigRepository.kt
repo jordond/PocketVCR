@@ -1,6 +1,7 @@
 package com.pocketvcr.core.domain.config
 
 import com.pocketvcr.core.domain.app.AppPlatform
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
@@ -9,10 +10,16 @@ class FakeRemoteConfigRepository(
   initial: RemoteConfig? = RemoteConfig(),
 ) : RemoteConfigRepository {
   override val config = MutableStateFlow(initial)
+  override val sync = MutableStateFlow(ConfigSync())
   var refreshes = 0
+  val serversUsed = mutableListOf<ServerAddress?>()
 
   override suspend fun refresh() {
     refreshes++
+  }
+
+  override suspend fun useServer(address: ServerAddress?) {
+    serversUsed += address
   }
 }
 
@@ -60,17 +67,42 @@ class FakeRemoteConfigOverride(
 }
 
 class FakeRemoteConfigSource(
-  var document: RemoteConfig? = null,
+  var answer: ConfigFetch = ConfigFetch.Failed,
 ) : RemoteConfigSource {
   val asked = mutableListOf<ConfigContext>()
+
+  /** The tag each fetch was handed, in order. */
+  val tags = mutableListOf<ConfigTag?>()
 
   /** Thrown by a fetch in place of an answer. */
   var failure: Exception? = null
 
-  override suspend fun fetch(context: ConfigContext): RemoteConfig? {
+  /** Completed by a test to let a fetch that is under way answer. Null answers at once. */
+  var gate: CompletableDeferred<Unit>? = null
+
+  override suspend fun fetch(
+    context: ConfigContext,
+    tag: ConfigTag?,
+  ): ConfigFetch {
     asked += context
+    tags += tag
+    // Taken now, so a request that is held answers what it would have when it was made.
+    val answer = answer
+    gate?.await()
     failure?.let { throw it }
-    return document
+    return answer
+  }
+}
+
+class FakeConfigServer(
+  override val available: Boolean = true,
+) : ConfigServer {
+  override val chosen = MutableStateFlow<ServerAddress?>(null)
+
+  override suspend fun address(): ServerAddress = chosen.value ?: ServerAddress.Production
+
+  override suspend fun choose(address: ServerAddress?) {
+    if (available) chosen.value = address
   }
 }
 

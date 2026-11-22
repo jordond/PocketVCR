@@ -1,15 +1,20 @@
 package com.pocketvcr.feature.settings.ui.internal
 
+import com.pocketvcr.core.domain.config.ConfigSync
 import com.pocketvcr.core.domain.config.DisplayFacts
+import com.pocketvcr.core.domain.config.FakeConfigServer
 import com.pocketvcr.core.domain.config.FakeRemoteConfigOverride
+import com.pocketvcr.core.domain.config.FakeRemoteConfigRepository
 import com.pocketvcr.core.domain.config.FakeStoreDisplayRepository
 import com.pocketvcr.core.domain.config.Placement
 import com.pocketvcr.core.domain.config.PromoId
 import com.pocketvcr.core.domain.config.PromoTag
 import com.pocketvcr.core.domain.config.RemoteConfig
+import com.pocketvcr.core.domain.config.ServerAddress
 import com.pocketvcr.core.domain.config.Shown
 import com.pocketvcr.core.domain.config.StoreDisplayState
 import com.pocketvcr.core.domain.config.StoreTarget
+import com.pocketvcr.core.domain.config.SyncOutcome
 import com.pocketvcr.core.domain.config.shown
 import com.pocketvcr.core.domain.membership.FakeMembershipRepository
 import com.pocketvcr.core.domain.membership.FakeStandingOverride
@@ -52,6 +57,8 @@ class InternalSettingsStoreDisplayTest {
   private var membership = FakeMembershipRepository()
   private var displayOverride = FakeRemoteConfigOverride()
   private val display = FakeStoreDisplayRepository(StoreDisplayState(dismissed = setOf(PromoId("put-away"))))
+  private val remoteConfig = FakeRemoteConfigRepository()
+  private var server = FakeConfigServer()
 
   @BeforeTest
   fun setUp() = Dispatchers.setMain(dispatcher)
@@ -71,6 +78,8 @@ class InternalSettingsStoreDisplayTest {
       { TimeZone.UTC },
       displayOverride,
       display,
+      remoteConfig,
+      server,
     ).also { runCurrent() }
 
   private fun RemoteConfig?.shown(
@@ -181,6 +190,109 @@ class InternalSettingsStoreDisplayTest {
           InternalSettingsModel.Event.Done(InternalSettingsModel.Notice.FlyersForgotten),
         ),
         events,
+      )
+    }
+
+  @Test
+  fun server_inAReleaseBuild_isNotShown() =
+    test {
+      server = FakeConfigServer(available = false)
+
+      val model = model()
+      model.chooseServer("https://worker.example.com")
+      runCurrent()
+
+      assertNull(model.state.value.server)
+      assertEquals(emptyList(), remoteConfig.serversUsed)
+    }
+
+  @Test
+  fun server_showsTheLastAnswerIndentedAndWhen() =
+    test {
+      remoteConfig.sync.value =
+        ConfigSync(Instant.parse("2026-11-21T09:05:00Z"), """{"schema":1}""", SyncOutcome.NotModified)
+
+      val shown = assertNotNull(model().state.value.server)
+
+      assertEquals("2026-11-21 09:05", shown.syncedAt)
+      assertEquals(SyncOutcome.NotModified, shown.last)
+      assertEquals("{\n    \"schema\": 1\n}", shown.document)
+      assertNull(shown.chosen)
+    }
+
+  @Test
+  fun server_withNothingFetched_hasNoDocument() =
+    test {
+      val shown = assertNotNull(model().state.value.server)
+
+      assertNull(shown.document)
+      assertNull(shown.syncedAt)
+    }
+
+  @Test
+  fun fetchNow_refreshes() =
+    test {
+      val model = model()
+
+      model.fetchNow()
+      runCurrent()
+
+      assertEquals(1, remoteConfig.refreshes)
+    }
+
+  @Test
+  fun chooseServer_anAddress_isUsed() =
+    test {
+      val model = model()
+
+      model.chooseServer(" https://worker.example.com/ ")
+      runCurrent()
+
+      assertEquals(listOf(ServerAddress.parse("https://worker.example.com")), remoteConfig.serversUsed)
+    }
+
+  @Test
+  fun chooseServer_production_isUsed() =
+    test {
+      val model = model()
+
+      model.chooseServer(null)
+      runCurrent()
+
+      assertEquals(listOf<ServerAddress?>(null), remoteConfig.serversUsed)
+    }
+
+  @Test
+  fun chooseServer_textThatIsNotAnAddress_isRefusedAndSaidSo() =
+    test {
+      val model = model()
+      val events = mutableListOf<InternalSettingsModel.Event>()
+      backgroundScope.launch { model.events.collect { events += it } }
+      runCurrent()
+
+      model.chooseServer("worker.example.com")
+      runCurrent()
+
+      assertEquals(emptyList(), remoteConfig.serversUsed)
+      assertEquals(
+        listOf<InternalSettingsModel.Event>(
+          InternalSettingsModel.Event.Done(InternalSettingsModel.Notice.ServerNotAnAddress),
+        ),
+        events,
+      )
+    }
+
+  @Test
+  fun server_showsTheChosenAddress() =
+    test {
+      val local = ServerAddress.parse("https://worker.example.com")
+      server.choose(local)
+
+      assertEquals(
+        local,
+        model()
+          .state.value.server
+          ?.chosen,
       )
     }
 }

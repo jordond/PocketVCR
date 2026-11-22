@@ -4,7 +4,10 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.config.ConfigServer
 import com.pocketvcr.core.domain.config.RemoteConfigOverride
+import com.pocketvcr.core.domain.config.RemoteConfigRepository
+import com.pocketvcr.core.domain.config.ServerAddress
 import com.pocketvcr.core.domain.config.StoreDisplayRepository
 import com.pocketvcr.core.domain.membership.ItemHolding
 import com.pocketvcr.core.domain.membership.MembershipRepository
@@ -21,6 +24,7 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -43,6 +47,8 @@ internal class InternalSettingsModel(
   private val zone: () -> TimeZone,
   private val displayOverride: RemoteConfigOverride,
   private val storeDisplay: StoreDisplayRepository,
+  private val remoteConfig: RemoteConfigRepository,
+  private val server: ConfigServer,
 ) : UiStateViewModel<InternalSettingsModel.State, InternalSettingsModel.Event>(
     State(standing = membership.standing.value, overriding = override.standing.value != null),
   ) {
@@ -53,6 +59,10 @@ internal class InternalSettingsModel(
       // The override is held for the run only, so a screen opened again finds the preset it was left on.
       val current = StoreDisplayPreset.entries.firstOrNull { presetConfig(it) == displayOverride.config.value }
       updateState { it.copy(storeDisplay = current ?: StoreDisplayPreset.Default) }
+    }
+    if (server.available) {
+      combine(remoteConfig.sync, server.chosen) { sync, chosen -> ServerState.of(sync, chosen, zone()) }
+        .mergeState { state, server -> state.copy(server = server) }
     }
   }
 
@@ -76,6 +86,24 @@ internal class InternalSettingsModel(
     viewModelScope.launch {
       storeDisplay.forget()
       emit(Event.Done(Notice.FlyersForgotten))
+    }
+  }
+
+  /** Asks the server now, however recent its last answer. */
+  fun fetchNow() {
+    viewModelScope.launch { remoteConfig.refresh() }
+  }
+
+  /** [typed] as the server to ask, or production for null. Text that is not an address is refused, and said so. */
+  fun chooseServer(typed: String?) {
+    if (!server.available) return
+    val address = typed?.let(ServerAddress::parse)
+    viewModelScope.launch {
+      if (typed != null && address == null) {
+        emit(Event.Done(Notice.ServerNotAnAddress))
+      } else {
+        remoteConfig.useServer(address)
+      }
     }
   }
 
@@ -122,9 +150,11 @@ internal class InternalSettingsModel(
     val overriding: Boolean,
     /** The display document previewed, null where there is no way to preview one (a release build). */
     val storeDisplay: StoreDisplayPreset? = null,
+    /** The server's answers and the address asked, null where it cannot be changed (a release build). */
+    val server: ServerState? = null,
   )
 
-  internal enum class Notice { SettingsReset, FirstLaunchReplays, FlyersForgotten }
+  internal enum class Notice { SettingsReset, FirstLaunchReplays, FlyersForgotten, ServerNotAnAddress }
 
   internal sealed interface Event {
     data class Done(

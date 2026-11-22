@@ -140,6 +140,40 @@ Verified on 2026-11-14 with `purchases-kmp-core` 4.1.0:
 - Android needs `launchMode` `standard` or `singleTop` on the activity, and
   `androidx.startup.InitializationProvider` left in the manifest.
 
+### Ktor
+
+```yaml
+settings:
+  ktor:
+    enabled: true
+    version: 3.6.1
+
+dependencies@mobile:
+  - $ktor.client.core
+
+dependencies@android:
+  - $ktor.client.okhttp
+
+dependencies@ios:
+  - $ktor.client.darwin
+
+test-dependencies@mobile:
+  - $ktor.client.mock
+```
+
+Verified on 2026-11-21 with toolchain 0.14.1 and Ktor 3.6.1:
+
+- The setting applies the Ktor BOM and adds the `$ktor.*` entries to the built-in catalog, so
+  nothing goes in `libs.versions.toml`. The entries are the artifact names in dots:
+  `ktor-client-core` is `$ktor.client.core`.
+- The version is pinned, as serialization's is. 3.6.1 asks for kotlinx-coroutines 1.11.0, the
+  version the other libraries resolve, so the toolchain does not warn that it is overridden.
+- Only the phones ask the api, so the client is a `dependencies@mobile` entry and the
+  source that uses it lives in `src@mobile/`. Desktop and web link no Ktor.
+- The body is read as text and handed to `RemoteConfig.parse`, so neither content negotiation nor
+  the JSON serializer is linked.
+- `kit kotlin do licences` after a change here: CI's `licencesFresh` fails on a stale list.
+
 ### A third-party compiler plugin (Metro)
 
 ```yaml

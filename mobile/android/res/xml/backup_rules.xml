@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and earlier. Everything is backed up but the install id, which each phone
+     makes for itself. The path is the store's file under filesDir. -->
+<full-backup-content>
+    <exclude domain="file" path="store/install_id.json"/>
+</full-backup-content>

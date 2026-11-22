@@ -7,12 +7,15 @@ const privacy = `mailto:${site.privacyEmail}`
 
 <Legal
   href={site.privacyUrl}
-  description="What PocketVCR does with your data: your videos and tapes stay on your phone, and two services handle purchases and crash reports."
+  description="What PocketVCR does with your data: your videos and tapes stay on your phone, two services handle purchases and crash reports, and our own server tells the app what the store shows."
 >
   <ul slot="short">
     <li>Your videos, tapes and labels stay on your phone. We never see them.</li>
     <li>There are no accounts, no ads and no tracking.</li>
-    <li>Two services get a little data: RevenueCat for purchases, and Sentry for crash reports, which you can turn off.</li>
+    <li>
+      Three services get a little data: RevenueCat for purchases, Sentry for crash reports, which you can turn off, and
+      our own server, which tells the app what its store shows and keeps nothing.
+    </li>
   </ul>
 
   <h2>Who we are</h2>
@@ -27,7 +30,10 @@ const privacy = `mailto:${site.privacyEmail}`
   </p>
 
   <h2>What stays on your phone</h2>
-  <p>{site.name} has no server of ours behind it and no account to sign in to. These things are kept on your device only:</p>
+  <p>
+    {site.name} has no account to sign in to, and our one server only tells the app what its store shows. These things
+    are kept on your device only:
+  </p>
   <ul>
     <li>
       <strong>Your videos.</strong> The app reads the videos you pick from your photo library. It does not upload them
@@ -58,6 +64,29 @@ const privacy = `mailto:${site.privacyEmail}`
     <li>the country, language and currency of your store;</li>
     <li>when the app last got in touch, and, as with any internet request, the IP address it came from.</li>
   </ul>
+
+  <h2>What the store shows</h2>
+  <p>
+    The app asks our server, at <code>api.pocketvcr.com</code>, what its store should show, such as which pack to put
+    on the shelf's flyer. It asks when it starts and when you come back to it after some hours, and only on the phones
+    where the store is open. Each request sends:
+  </p>
+  <ul>
+    <li>
+      a random ID made for your copy of the app, which is not tied to your name, your store account or anything else,
+      and is left out of your phone's backups, so a restored or new phone makes its own;
+    </li>
+    <li>whether the app runs on iOS or Android, and the app's version;</li>
+    <li>the language the app is set to;</li>
+    <li>whether your copy holds a membership;</li>
+    <li>a tag naming the store display the app already has, so that an unchanged one is not sent again.</li>
+  </ul>
+  <p>
+    The server answers and keeps none of it: it writes no log of requests and stores no ID, and a fault it records holds
+    none of the above. It runs on Cloudflare, and
+    as with any internet request, the IP address it came from reaches Cloudflare. If the server cannot be reached, the
+    app keeps what it last had and tells you nothing.
+  </p>
 
   <h2>Crash reports and logs</h2>
   <p>
@@ -102,6 +131,10 @@ const privacy = `mailto:${site.privacyEmail}`
     <li>
       <strong>Purchase records</strong> are needed to give you what you paid for. Where European or United Kingdom law
       applies, this is the performance of a contract with you.
+    </li>
+    <li>
+      <strong>What the store shows</strong> rests on our legitimate interest in showing you what the store sells. Nothing
+      in the request is kept.
     </li>
     <li>
       <strong>Crash reports</strong> rest on our legitimate interest in keeping the app working, and on your consent

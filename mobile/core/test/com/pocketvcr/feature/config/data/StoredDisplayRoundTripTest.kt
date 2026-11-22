@@ -1,6 +1,7 @@
 package com.pocketvcr.feature.config.data
 
 import com.pocketvcr.core.domain.config.Assignment
+import com.pocketvcr.core.domain.config.ConfigTag
 import com.pocketvcr.core.domain.config.PlacementConfig
 import com.pocketvcr.core.domain.config.Promo
 import com.pocketvcr.core.domain.config.PromoId
@@ -56,6 +57,29 @@ class StoredDisplayRoundTripTest {
   fun remoteConfig_writtenAndRead_isTheSame() =
     runTest {
       assertEquals(Kept, roundTrip(RemoteConfig.serializer(), RemoteConfig(), Kept))
+    }
+
+  @Test
+  fun storedConfig_writtenAndRead_isTheSame() =
+    runTest {
+      val stored =
+        StoredConfig(
+          document = Kept,
+          tag = ConfigTag("\"869fd811\""),
+          lastSyncedAt = Instant.parse("2026-11-21T09:05:30.250Z"),
+          raw = """{"schema":1,"store":{"promos":[{"id":"horror-launch","note":"a key this release drops"}]}}""",
+        )
+
+      assertEquals(stored, roundTrip(StoredConfig.serializer(), StoredConfig(), stored))
+    }
+
+  @Test
+  fun storedConfig_ofAnOlderShape_readsAsTheDefault() =
+    runTest {
+      val json = JsonOkioSerializer(StoredConfig.serializer(), StoredConfig())
+      val buffer = Buffer().writeUtf8("""{"schema":1,"store":{"promos":[]},"experiments":[]}""")
+
+      assertEquals(StoredConfig(), json.readFrom(buffer))
     }
 
   @Test

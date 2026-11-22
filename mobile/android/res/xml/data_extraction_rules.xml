@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and later. Everything is backed up and moved to a new phone but the install id
+    , which each phone makes for itself. The path is the store's file under filesDir. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="store/install_id.json"/>
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="store/install_id.json"/>
+    </device-transfer>
+</data-extraction-rules>
