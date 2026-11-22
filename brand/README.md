@@ -56,7 +56,7 @@ On Android an icon does not change with the system theme: every ground is the li
 
 On the 1024 px iOS canvas the cassette is 710 px wide, and it sits left of centre by half its
 shadow so that the cassette and the shadow together are centred. On Android the same drawing is
-scaled to 0.4933 about the centre of the 108 dp canvas, which is 0.74 of the 72 dp a launcher's
+scaled to 0.6 about the centre of the 108 dp canvas, which is 0.9 of the 72 dp a launcher's
 mask shows and keeps the art inside the 66 dp safe zone.
 
 ### Adding or changing an icon

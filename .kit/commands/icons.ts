@@ -37,8 +37,8 @@ const CANVAS = 1024
 /** The cassette is 710 px wide on the iOS canvas, set left of centre by half its shadow. */
 const ART = 'translate(143 303) scale(1.9)'
 const MONO = 'translate(157 316) scale(1.9)'
-/** 0.74 of the 72 dp a launcher mask shows, on the 108 dp canvas, which keeps the art in the safe zone. */
-const ANDROID = 'translate(512 512) scale(0.4933) translate(-512 -512)'
+/** 0.9 of the 72 dp a launcher mask shows, on the 108 dp canvas, which keeps the art in the safe zone. */
+const ANDROID = 'translate(512 512) scale(0.6) translate(-512 -512)'
 const FULL = 'translate(0 0)'
 const ANDROID_VIEWPORT = 108
 const DENSITIES = { mdpi: 108, hdpi: 162, xhdpi: 216, xxhdpi: 324, xxxhdpi: 432 } as const
