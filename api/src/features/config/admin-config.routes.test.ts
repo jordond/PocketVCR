@@ -38,6 +38,7 @@ describe('GET /v1/admin/config', () => {
       actor: null,
       note: null,
       served: null,
+      experimentKeys: { keys: [], cap: 40 },
     })
   })
 
@@ -64,6 +65,7 @@ describe('GET /v1/admin/config', () => {
       actor: 'cli:me',
       note: null,
       served: null,
+      experimentKeys: { keys: [], cap: 40 },
     })
   })
 
@@ -221,7 +223,7 @@ describe('GET /v1/admin/config/versions/:version', () => {
       publishedAt: expect.any(Number),
       actor: Operator,
       note: 'flyer off',
-      config: RemoteConfig.parse(flyerOff),
+      config: { ...RemoteConfig.parse(flyerOff), conditions: [], overrides: {} },
     })
   })
 

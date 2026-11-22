@@ -1,41 +1,52 @@
 import { describe, expect, test } from 'vite-plus/test'
 import { RequestHeader } from './headers'
 import { DefaultRemoteConfig } from './remote-config'
-import { factsFromHeaders, readStoredRemoteConfig, resolveRemoteConfig, servedRemoteConfig } from './stored-config'
+import { DefaultStoredRemoteConfig, factsFromHeaders, readStoredRemoteConfig } from './stored-config'
 
 describe('readStoredRemoteConfig', () => {
   test('reads anything that is not an object as the default', () => {
     for (const input of [undefined, null, 'text', 3, [], [{}]]) {
-      expect(readStoredRemoteConfig(input)).toEqual(DefaultRemoteConfig)
+      expect(readStoredRemoteConfig(input)).toEqual(DefaultStoredRemoteConfig)
     }
   })
 
-  test('keeps a server-only section for the resolver to read', () => {
-    const stored = readStoredRemoteConfig({ conditions: [{ id: 'guests' }], store: { featured: ['card'] } })
-
-    expect(stored.conditions).toEqual([{ id: 'guests' }])
-    expect(stored.store.featured).toEqual(['card'])
-  })
-})
-
-describe('servedRemoteConfig', () => {
-  test('strips every server-only section', () => {
-    const stored = readStoredRemoteConfig({
-      conditions: [{ id: 'guests' }],
-      overrides: { 'store.placements.shelf_flyer.enabled': { guests: false } },
-      store: { featured: ['card'] },
-    })
-
-    expect(servedRemoteConfig(stored, {})).toEqual({
+  test('reads a document in the served shape with no conditions, overrides or experiments', () => {
+    expect(readStoredRemoteConfig(DefaultRemoteConfig)).toEqual({
       ...DefaultRemoteConfig,
-      store: { ...DefaultRemoteConfig.store, featured: ['card'] },
+      conditions: [],
+      overrides: {},
+      experiments: [],
     })
   })
 
-  test('resolves to the stored document whatever the facts, until targeting', () => {
-    const stored = readStoredRemoteConfig({ store: { featured: ['card'] } })
+  test('keeps the server-only sections for the resolver, and a criterion as written', () => {
+    const stored = readStoredRemoteConfig({
+      conditions: [{ id: 'guests', label: 'Guests', criteria: { member: false, later: 1 } }],
+      overrides: { 'store.placements.shelf_flyer.enabled': { guests: false } },
+      experiments: [{ key: 'k', arms: [{ variant: 'a', percent: { min: 0, max: 100 } }] }],
+      store: { promos: [{ id: 'p', target: 'card', conditionIds: ['guests'] }], featured: ['card'] },
+    })
 
-    expect(resolveRemoteConfig(stored, { platform: 'ios', member: true })).toBe(stored)
+    expect(stored.conditions).toEqual([{ id: 'guests', label: 'Guests', criteria: { member: false, later: 1 } }])
+    expect(stored.overrides).toEqual({ 'store.placements.shelf_flyer.enabled': { guests: false } })
+    expect(stored.experiments).toEqual([
+      { key: 'k', enabled: true, arms: [{ variant: 'a', percent: { min: 0, max: 100 } }] },
+    ])
+    expect(stored.store.promos[0]?.conditionIds).toEqual(['guests'])
+  })
+
+  test('skips what does not read, so what was aimed at it reaches no one', () => {
+    const stored = readStoredRemoteConfig({
+      conditions: [{ id: 'no-criteria' }, 'text'],
+      overrides: { 'store.placements.shelf_flyer.enabled': 'off' },
+      experiments: [{ key: 'assignment', variant: 'keep' }],
+      store: { promos: [{ id: 'p', target: 'card', conditionIds: 'guests' }] },
+    })
+
+    expect(stored.conditions).toEqual([])
+    expect(stored.overrides).toEqual({})
+    expect(stored.experiments).toEqual([])
+    expect(stored.store.promos).toEqual([])
   })
 })
 

@@ -62,7 +62,11 @@ const privacy = `mailto:${site.privacyEmail}`
     <li>what you bought and when, with the receipt or purchase token from the store;</li>
     <li>your device type, operating system version and app version;</li>
     <li>the country, language and currency of your store;</li>
-    <li>when the app last got in touch, and, as with any internet request, the IP address it came from.</li>
+    <li>when the app last got in touch, and, as with any internet request, the IP address it came from;</li>
+    <li>
+      which version of the store a test shows your copy, when our server puts it in one, such as whether a flyer stays
+      after a tap, so we can tell which version sells better. It names the test and the version, nothing more.
+    </li>
   </ul>
 
   <h2>What the store shows</h2>
@@ -76,14 +80,16 @@ const privacy = `mailto:${site.privacyEmail}`
       a random ID made for your copy of the app, which is not tied to your name, your store account or anything else,
       and is left out of your phone's backups, so a restored or new phone makes its own;
     </li>
-    <li>whether the app runs on iOS or Android, and the app's version;</li>
+    <li>whether the app runs on iOS or Android, and the app's version and build number;</li>
     <li>the language the app is set to;</li>
     <li>whether your copy holds a membership;</li>
     <li>a tag naming the store display the app already has, so that an unchanged one is not sent again.</li>
   </ul>
   <p>
-    The server answers and keeps none of it: it writes no log of requests and stores no ID, and a fault it records holds
-    none of the above. It runs on Cloudflare, and
+    The server answers and keeps none of it: it writes no log of requests and does not keep the ID your app sends, and
+    a fault it records holds none of the above. The only IDs it holds are a few we type in ourselves, for our own test
+    phones. It can show some copies one thing and others another, to test which works better: the random
+    ID decides which, the same way each time, and the answer says which version your copy is shown. It runs on Cloudflare, and
     as with any internet request, the IP address it came from reaches Cloudflare. If the server cannot be reached, the
     app keeps what it last had and tells you nothing.
   </p>

@@ -1,0 +1,78 @@
+[
+  {
+    "facts": {
+      "install": "00000000-0000-4000-8000-000000000001",
+      "platform": "ios",
+      "version": "1.2.0",
+      "locale": "en-CA",
+      "member": false
+    },
+    "at": "2026-12-01T12:00:00Z",
+    "served": {
+      "schema": 1,
+      "store": {
+        "placements": {
+          "shelf_button": {
+            "enabled": true,
+            "style": "foot"
+          }
+        },
+        "promos": [
+          {
+            "id": "card-flyer",
+            "target": "card",
+            "placements": [
+              "shelf_flyer"
+            ],
+            "tag": "pick",
+            "audience": "guest",
+            "dismissible": true,
+            "keepAfterTap": false
+          }
+        ],
+        "featured": [
+          "card",
+          "own_the_store"
+        ]
+      },
+      "experiments": []
+    },
+    "matched": [],
+    "arms": []
+  },
+  {
+    "facts": {},
+    "at": "2026-12-01T12:00:00Z",
+    "served": {
+      "schema": 1,
+      "store": {
+        "placements": {
+          "shelf_button": {
+            "enabled": true,
+            "style": "foot"
+          }
+        },
+        "promos": [
+          {
+            "id": "card-flyer",
+            "target": "card",
+            "placements": [
+              "shelf_flyer"
+            ],
+            "tag": "pick",
+            "audience": "guest",
+            "dismissible": true,
+            "keepAfterTap": false
+          }
+        ],
+        "featured": [
+          "card",
+          "own_the_store"
+        ]
+      },
+      "experiments": []
+    },
+    "matched": [],
+    "arms": []
+  }
+]

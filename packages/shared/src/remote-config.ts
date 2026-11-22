@@ -35,6 +35,14 @@ export type Audience = (typeof Audiences)[number]
 /** The shelf button's styles this release builds. An unknown one is the foot. */
 export const ShelfButtonStyles = ['foot'] as const
 
+/** The styles each placement knows. A style on any other placement is an error at publish. */
+export const PlacementStyles: Record<Placement, readonly string[]> = {
+  shelf_button: ShelfButtonStyles,
+  shelf_flyer: [],
+  copy_ready: [],
+  store_top: [],
+}
+
 /**
  * The instants `kotlin.time.Instant.parse` reads, with or without fractional seconds. Write them in
  * UTC with whole seconds: the app writes an instant back in that form, so another reads the same
@@ -80,21 +88,21 @@ export function isInstant(text: string): boolean {
 }
 
 /** A null reads as absent, so a field's default or its absence applies, as in the app's reader. */
-const nullAsAbsent = <T extends z.ZodType>(schema: T) =>
+export const nullAsAbsent = <T extends z.ZodType>(schema: T) =>
   z.preprocess((value) => (value === null ? undefined : value), schema)
 
 /** A list whose items that do not parse as [item] are skipped. Anything but a list reads as absent. */
-const skipping = <T extends z.ZodType>(item: T) =>
+export const skipping = <T extends z.ZodType>(item: T) =>
   z.preprocess(
     (value) => (Array.isArray(value) ? value.filter((entry) => item.safeParse(entry).success) : undefined),
     z.array(item).default([]),
   )
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
+export const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
 /** A record whose entries that do not parse as [entry] are skipped. Anything but an object reads as absent. */
-const skippingRecord = <T extends z.ZodType>(entry: T) =>
+export const skippingRecord = <T extends z.ZodType>(entry: T) =>
   z.preprocess(
     (value) =>
       isObject(value)
@@ -104,10 +112,10 @@ const skippingRecord = <T extends z.ZodType>(entry: T) =>
   )
 
 /** A value that does not parse as [schema] reads as absent, so the default applies. */
-const orAbsent = <T extends z.ZodType>(schema: T) =>
+export const orAbsent = <T extends z.ZodType>(schema: T) =>
   z.preprocess((value) => (schema.safeParse(value).success ? value : undefined), schema)
 
-const instant = z
+export const instant = z
   .string()
   .regex(InstantPattern, 'an ISO-8601 instant, such as 2026-12-01T00:00:00Z')
   .refine(isInstant, 'an instant that exists, such as 2026-12-01T00:00:00Z')

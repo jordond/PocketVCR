@@ -1,5 +1,6 @@
 package com.pocketvcr.feature.config.data
 
+import com.pocketvcr.core.domain.app.AppBuild
 import com.pocketvcr.core.domain.app.AppPlatform
 import com.pocketvcr.core.domain.app.AppVersion
 import com.pocketvcr.core.domain.membership.FakeMembershipRepository
@@ -38,7 +39,7 @@ class DefaultConfigContextSourceTest {
 
   private fun source(membership: FakeMembershipRepository = this.membership) =
     DefaultConfigContextSource(
-      FakeAppInfo(version = AppVersion("1.2.0"), platform = AppPlatform.Ios),
+      FakeAppInfo(version = AppVersion("1.2.0"), platform = AppPlatform.Ios, build = AppBuild.parse("42")),
       membership,
       FixedLocale("fr-CA"),
       stores,
@@ -71,6 +72,7 @@ class DefaultConfigContextSourceTest {
 
       assertEquals(AppPlatform.Ios, context.platform)
       assertEquals(AppVersion("1.2.0"), context.appVersion)
+      assertEquals(AppBuild.parse("42"), context.build)
       assertEquals("fr-CA", context.locale)
     }
 

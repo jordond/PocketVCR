@@ -1,5 +1,10 @@
 // The two stores against the local D1 and KV, emptied and migrated before every test.
-import { DefaultRemoteConfig, RemoteConfigKey } from '@pocketvcr/shared'
+import {
+  DefaultRemoteConfig,
+  DefaultStoredRemoteConfig,
+  readStoredRemoteConfig,
+  RemoteConfigKey,
+} from '@pocketvcr/shared'
 import { env } from 'cloudflare:workers'
 import { describe, expect, test } from 'vitest'
 import { D1RemoteConfigHistoryRepo } from './remote-config.history.repo'
@@ -56,14 +61,17 @@ describe('KvRemoteConfigRepo', () => {
   const repo = () => new KvRemoteConfigRepo(env.CONFIG)
 
   test('reads the default and no metadata when nothing is stored', async () => {
-    expect(await repo().read()).toEqual({ config: DefaultRemoteConfig, metadata: null })
+    expect(await repo().read()).toEqual({ config: DefaultStoredRemoteConfig, metadata: null })
   })
 
   test('reads back what it wrote, with its metadata', async () => {
     const config = { ...DefaultRemoteConfig, store: { ...DefaultRemoteConfig.store, featured: ['card'] } }
     await repo().put(config, { version: 4, publishedAt: 99 })
 
-    expect(await repo().read()).toEqual({ config, metadata: { version: 4, publishedAt: 99 } })
+    expect(await repo().read()).toEqual({
+      config: readStoredRemoteConfig(config),
+      metadata: { version: 4, publishedAt: 99 },
+    })
   })
 
   test('reads a value with no metadata, written by hand, with null metadata', async () => {
@@ -75,6 +83,6 @@ describe('KvRemoteConfigRepo', () => {
   test('reads a failed KV read as the default', async () => {
     const failing = { getWithMetadata: () => Promise.reject(new Error('KV is down')) } as unknown as KVNamespace
 
-    expect(await new KvRemoteConfigRepo(failing).read()).toEqual({ config: DefaultRemoteConfig, metadata: null })
+    expect(await new KvRemoteConfigRepo(failing).read()).toEqual({ config: DefaultStoredRemoteConfig, metadata: null })
   })
 })

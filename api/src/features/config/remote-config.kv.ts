@@ -44,7 +44,7 @@ export class KvRemoteConfigRepo {
   }
 
   /** Replaces the stored document. The caller has checked it for publishing; this is only the write. */
-  async put(config: StoredRemoteConfig, metadata: StoredMetadata): Promise<void> {
+  async put(config: unknown, metadata: StoredMetadata): Promise<void> {
     await this.kv.put(RemoteConfigKey, JSON.stringify(config), { metadata })
   }
 }

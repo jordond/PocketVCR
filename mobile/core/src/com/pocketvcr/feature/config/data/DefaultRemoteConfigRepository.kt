@@ -30,8 +30,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -65,7 +67,8 @@ internal data class StoredConfig(
 /**
  * The bundled default, then the stored document, then a fetched one, which is stored; an override
  * wins over all three. It asks at launch and on a return to the front once the last answer is
- * [SyncInterval] old, and never where the store is closed.
+ * [SyncInterval] old, and never where the store is closed. The stored document's
+ * experiment arms go to [reporter] each time they change.
  */
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
@@ -80,6 +83,7 @@ internal class DefaultRemoteConfigRepository(
   foreground: AppForeground,
   private val clock: Clock,
   private val scope: CoroutineScope,
+  private val reporter: ExperimentReporter,
 ) : RemoteConfigRepository {
   private val store = stores.create(StoreName, StoredConfig.serializer(), StoredConfig())
 
@@ -102,6 +106,13 @@ internal class DefaultRemoteConfigRepository(
     scope.launch { refresh() }
     // The first arrival is the launch itself, which has asked already.
     scope.launch { foreground.arrivals.filter { it > 1 }.collect { if (stale()) refresh() } }
+    // The server's arms, never an override's: a preview is not an arm the install is in.
+    scope.launch {
+      store.data
+        .map { it.document.experiments }
+        .distinctUntilChanged()
+        .collect { reporter.report(it) }
+    }
   }
 
   override suspend fun refresh() {

@@ -10,14 +10,20 @@
 // history row in D1 first, with its audit row in the same request, then the copy in KV the Worker
 // serves, with packages/shared's merge and publish check, the same the api's RemoteConfigService runs.
 // The local stores of `kit dev api` by default; `--remote` for the account's.
+//
+// `simulate` reads the document KV holds and runs packages/shared's resolveRemoteConfig over it, the
+// function the Worker runs, for the facts given as flags: it prints the served document, the
+// conditions that matched and each experiment's bucket and arm. With `--spread <key>` it resolves that
+// many random install ids and counts them by arm. It only ever reads, `--remote` included.
 import { defineCommand, ExitCode, KitError, type KitContext, runCapture, runQuiet } from '@jordond/kit'
 
-const ACTIONS = ['fixtures', 'get', 'set', 'history', 'rollback'] as const
+const ACTIONS = ['fixtures', 'get', 'set', 'history', 'rollback', 'simulate'] as const
 type Action = (typeof ACTIONS)[number]
 
 const DB = 'pocketvcr-db'
 const KV_BINDING = 'CONFIG'
 const HISTORY_LIMIT = 20
+const SPREAD_COUNT = 1000
 /** The ids api/wrangler.jsonc held before the resources were made: `--remote` refuses to run on them. */
 const PLACEHOLDER_IDS = ['00000000000000000000000000000000', '00000000-0000-0000-0000-000000000000']
 
@@ -32,11 +38,33 @@ type Contract = {
 /** What packages/shared/src/index.ts exports that the store actions use. */
 type Shared = {
   mergeConfig: (stored: unknown, partial: unknown) => unknown
-  checkForPublish: (document: unknown) => { ok: true; config: unknown } | { ok: false; message: string }
+  checkForPublish: (
+    document: unknown,
+    history: { experimentKeysEverPublished: string[] },
+  ) =>
+    | { ok: true; config: unknown; warnings: { path: (string | number)[]; message: string }[] }
+    | { ok: false; message: string }
   RemoteConfigKey: string
   RemoteConfigTable: string
+  ExperimentKeysQuery: string
   AdminAuditTable: string
   AdminAuditEvent: { ConfigPublish: AuditEvent; ConfigRollback: AuditEvent }
+  readStoredRemoteConfig: (input: unknown) => unknown
+  resolveRemoteConfig: (stored: unknown, facts: Facts, now: number) => Resolution
+  isInstant: (text: string) => boolean
+}
+
+/** `ConfigFacts` in packages/shared/src/conditions.ts. */
+type Facts = { install?: string; platform?: string; version?: string; build?: string; locale?: string; member?: boolean }
+
+/** `Resolution` in packages/shared/src/resolve-config.ts. */
+type Resolution = {
+  config: { experiments: { key: string; variant: string }[] }
+  matched: string[]
+  overrides: { path: string; conditionId: string }[]
+  experiments: { key: string; bucket: number | null; variant: string | null; reason: string }[]
+  droppedPromos: string[]
+  skipped: string[]
 }
 
 /** The audit log's event types, `AdminAuditEvent` in packages/shared/src/admin.ts. */
@@ -49,6 +77,15 @@ const args = {
   remote: { type: 'boolean', description: "The account's D1 and KV, not the local ones" },
   note: { type: 'string', description: 'Why, kept with the version (set, rollback)' },
   limit: { type: 'number', description: `How many versions history lists (default ${HISTORY_LIMIT})` },
+  platform: { type: 'string', description: 'simulate: the platform fact, android or ios' },
+  'app-version': { type: 'string', description: "simulate: the app's version, as 1.2.0 (kit keeps --version for its own)" },
+  build: { type: 'string', description: 'simulate: the build number' },
+  member: { type: 'string', description: 'simulate: whether the install is a member, true or false' },
+  locale: { type: 'string', description: 'simulate: the language tag, as en-CA' },
+  install: { type: 'string', description: 'simulate: the install id' },
+  at: { type: 'string', description: 'simulate: the time to resolve at, an ISO-8601 instant (now by default)' },
+  spread: { type: 'string', description: 'simulate: count random install ids by the arm of this experiment' },
+  count: { type: 'number', description: `simulate --spread: how many install ids (default ${SPREAD_COUNT})` },
 } as const
 
 type Ctx = KitContext<typeof args>
@@ -144,6 +181,12 @@ class Stores {
     if (this.noTable) return undefined
     const [row] = await this.query<Row>(`SELECT * FROM ${this.shared.RemoteConfigTable} ORDER BY version DESC LIMIT 1`)
     return row
+  }
+
+  /** The distinct experiment keys of every version, for the cap on keys ever published. A read. */
+  async experimentKeys(): Promise<string[]> {
+    if (this.noTable) return []
+    return (await this.query<{ key: string }>(this.shared.ExperimentKeysQuery)).map(({ key }) => key)
   }
 
   async at(version: number): Promise<Row | undefined> {
@@ -296,10 +339,11 @@ async function publish(
   eventType: AuditEvent,
   base: number,
 ) {
-  const checked = shared.checkForPublish(document)
+  const checked = shared.checkForPublish(document, { experimentKeysEverPublished: await stores.experimentKeys() })
   if (!checked.ok) {
     throw new KitError(`not published: the document does not pass\n${checked.message}`, undefined, ExitCode.failed)
   }
+  for (const warning of checked.warnings) ctx.log.warn(`${warning.path.join('.')}: ${warning.message}`)
   const by = await actor()
   if (ctx.flags.dryRun) {
     if (ctx.flags.json) {
@@ -355,10 +399,11 @@ async function storeAction(ctx: Ctx, root: string, action: Exclude<Action, 'fixt
   if (remote) await refusePlaceholders(api)
   const shared = (await import(path.join(root, 'packages/shared/src/index.ts'))) as Shared
   const stores = new Stores(api, shared, remote)
-  if (!ctx.flags.dryRun) await stores.migrateLocal()
+  const readOnly = action === 'get' || action === 'simulate'
+  if (!ctx.flags.dryRun && !readOnly) await stores.migrateLocal()
   // Before anything is written: a database without the history or the audit log (migration 0001 or
   // 0002 not applied) gets the hint, and no version row lands without its audit row.
-  const missing = action === 'get' ? [] : await stores.missingTables()
+  const missing = readOnly ? [] : await stores.missingTables()
   if (missing.length > 0 && !ctx.flags.dryRun && (action === 'set' || action === 'rollback')) {
     throw new KitError(
       `${DB} (${remote ? 'remote' : 'local'}) has no ${missing.join(' or ')} table, so nothing was published`,
@@ -424,6 +469,10 @@ async function storeAction(ctx: Ctx, root: string, action: Exclude<Action, 'fixt
       )
       return
     }
+    case 'simulate': {
+      await simulate(ctx, stores, shared)
+      return
+    }
     case 'history': {
       const limit = typeof ctx.args.limit === 'number' && ctx.args.limit > 0 ? Math.floor(ctx.args.limit) : HISTORY_LIMIT
       const rows = await stores.history(limit)
@@ -444,11 +493,106 @@ async function storeAction(ctx: Ctx, root: string, action: Exclude<Action, 'fixt
   }
 }
 
+/** The facts the flags give, as the Worker reads them from the headers. */
+function factsOf(ctx: Ctx): Facts {
+  const facts: Facts = {}
+  const text = (value: unknown): string | undefined =>
+    typeof value === 'string' && value.trim() !== ''
+      ? value.trim()
+      : typeof value === 'number'
+        ? String(value)
+        : undefined
+  const { platform, build, locale, install, member } = ctx.args
+  const version = ctx.args['app-version']
+  const set = (key: Exclude<keyof Facts, 'member'>, value: unknown) => {
+    const given = text(value)
+    if (given !== undefined) facts[key] = given
+  }
+  set('platform', platform)
+  set('version', version)
+  set('build', build)
+  set('locale', locale)
+  set('install', install)
+  if (member !== undefined) {
+    if (member !== 'true' && member !== 'false') {
+      throw new KitError('--member takes true or false', 'kit config simulate --member false', ExitCode.usage)
+    }
+    facts.member = member === 'true'
+  }
+  return facts
+}
+
+/**
+ * Resolves the document KV holds for the facts of the flags, through packages/shared's
+ * resolveRemoteConfig, and prints what the Worker would serve and why. Reads only.
+ */
+async function simulate(ctx: Ctx, stores: Stores, shared: Shared) {
+  const at = typeof ctx.args.at === 'string' ? ctx.args.at : undefined
+  if (at !== undefined && !shared.isInstant(at)) {
+    throw new KitError(`--at ${at} is not an instant`, 'kit config simulate --at 2026-12-24T09:00:00Z', ExitCode.usage)
+  }
+  const now = at === undefined ? Date.now() : Date.parse(at)
+  const kept = await stores.read()
+  const stored = shared.readStoredRemoteConfig(
+    kept === undefined ? {} : parseJson(kept.text, `${shared.RemoteConfigKey} in ${KV_BINDING}`),
+  )
+  const facts = factsOf(ctx)
+  const source =
+    kept === undefined
+      ? `${stores.where}: nothing published, so the default`
+      : `${stores.where}: v${kept.metadata?.version ?? '?'}`
+
+  const key = typeof ctx.args.spread === 'string' ? ctx.args.spread : undefined
+  if (key !== undefined) {
+    const count = typeof ctx.args.count === 'number' && ctx.args.count > 0 ? Math.floor(ctx.args.count) : SPREAD_COUNT
+    const arms: Record<string, number> = {}
+    let known = false
+    for (let n = 0; n < count; n++) {
+      const outcome = shared
+        .resolveRemoteConfig(stored, { ...facts, install: crypto.randomUUID() }, now)
+        .experiments.find((each) => each.key === key)
+      if (outcome !== undefined) known = true
+      const arm = outcome?.variant ?? `(none: ${outcome?.reason ?? 'no such experiment'})`
+      arms[arm] = (arms[arm] ?? 0) + 1
+    }
+    if (!known) {
+      throw new KitError(`${source} has no experiment ${key}`, 'kit config simulate --json lists them', ExitCode.failed)
+    }
+    if (ctx.flags.json) {
+      process.stdout.write(`${JSON.stringify({ experiment: key, count, facts, at: new Date(now).toISOString(), arms })}\n`)
+      return
+    }
+    ctx.log.dim(`${source}; ${count} random install ids, at ${new Date(now).toISOString()}`)
+    for (const [arm, n] of Object.entries(arms).sort(([a], [b]) => a.localeCompare(b))) {
+      process.stdout.write(`${arm.padEnd(24)} ${String(n).padStart(6)}  ${((n / count) * 100).toFixed(1)}%\n`)
+    }
+    return
+  }
+
+  const resolved = shared.resolveRemoteConfig(stored, facts, now)
+  if (ctx.flags.json) {
+    process.stdout.write(`${JSON.stringify({ facts, at: new Date(now).toISOString(), ...resolved })}\n`)
+    return
+  }
+  ctx.log.dim(`${source}; resolved at ${new Date(now).toISOString()} for ${JSON.stringify(facts)}`)
+  process.stdout.write(`${JSON.stringify(resolved.config, null, 2)}\n`)
+  process.stdout.write(`\nconditions matched: ${resolved.matched.length === 0 ? 'none' : resolved.matched.join(', ')}\n`)
+  for (const { path, conditionId } of resolved.overrides) process.stdout.write(`override ${path} by ${conditionId}\n`)
+  for (const { key: name, bucket, variant, reason } of resolved.experiments) {
+    const where = bucket === null ? '' : `, bucket ${bucket}`
+    process.stdout.write(`experiment ${name}: ${variant ?? `no arm (${reason})`}${where}\n`)
+  }
+  if (resolved.droppedPromos.length > 0) process.stdout.write(`promos dropped: ${resolved.droppedPromos.join(', ')}\n`)
+  if (resolved.skipped.length > 0) {
+    process.stdout.write(`skipped, not a leaf or not its type: ${resolved.skipped.join(', ')}\n`)
+  }
+}
+
 // It replaces kit's own `kit config`, which prints the resolved kit.config.ts; `kit config` with no
 // action still does that.
 export default defineCommand({
   description:
-    'Print the resolved kit.config.ts; `kit config fixtures|get|set|history|rollback` works on the store display config',
+    'Print the resolved kit.config.ts; `kit config fixtures|get|set|history|rollback|simulate` works on the store display config',
   group: 'Develop',
   override: true,
   args,
@@ -461,6 +605,8 @@ export default defineCommand({
     'kit config history',
     'kit config rollback 3',
     'kit config get --remote                      # the same, against the account',
+    'kit config simulate --platform ios --app-version 1.2 --member false --install <id>',
+    'kit config simulate --spread flyer_after_tap --count 1000',
   ].join('\n'),
   async run(ctx) {
     const [action, ...more] = ctx.positionals

@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "store": {
+    "placements": { "shelf_flyer": { "enabled": true } },
+    "promos": [
+      {
+        "id": "horror-launch",
+        "target": "pack:HorrorSleeves",
+        "placements": ["shelf_flyer"],
+        "tag": "new",
+        "conditionIds": ["guests"]
+      },
+      { "id": "card-everywhere", "target": "card", "placements": ["copy_ready"] }
+    ],
+    "featured": ["card"]
+  },
+  "conditions": [
+    { "id": "ios-1-2", "label": "iOS 1.2 and up", "criteria": { "platforms": ["ios"], "minVersion": "1.2" } },
+    { "id": "guests", "label": "Guests", "criteria": { "member": false } },
+    {
+      "id": "holidays",
+      "label": "The holidays",
+      "criteria": { "from": "2026-12-20T00:00:00Z", "to": "2027-01-02T00:00:00Z" }
+    }
+  ],
+  "overrides": {
+    "store.placements.shelf_flyer.enabled": { "ios-1-2": false },
+    "store.placements.store_top.enabled": { "holidays": false }
+  },
+  "experiments": [
+    {
+      "key": "flyer_after_tap",
+      "conditionIds": ["guests"],
+      "arms": [
+        { "variant": "put_away", "percent": { "min": 0, "max": 50 } },
+        {
+          "variant": "keep",
+          "percent": { "min": 50, "max": 100 },
+          "overrides": { "store.placements.shelf_button.style": "foot" },
+          "promos": { "horror-launch": { "keepAfterTap": true } }
+        }
+      ]
+    },
+    {
+      "key": "paused",
+      "enabled": false,
+      "arms": [{ "variant": "on", "percent": { "min": 0, "max": 100 } }]
+    }
+  ]
+}

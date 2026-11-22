@@ -16,3 +16,11 @@ export const FixturesDirectory = 'contract/remote-config'
 function json(value: unknown): string {
   return `${JSON.stringify(value, null, 2)}\n`
 }
+
+/**
+ * The stored documents of `contract/stored-config/`, from the repo root: each `<name>.json` is a
+ * document an operator could publish, beside `<name>.cases.json`, the requests it is resolved for and
+ * what each must be served. The shared package and the Worker test them; the app never sees a stored
+ * document, so it does not.
+ */
+export const StoredFixturesDirectory = 'contract/stored-config'

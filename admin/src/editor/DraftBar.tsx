@@ -1,4 +1,6 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
+import { draftWarnings } from '../lib/draft'
+import { Notice } from '../ui/Notice'
 import { Button } from '../ui/Button'
 import { Dialog } from '../ui/Dialog'
 import { useDraft } from './DraftProvider'
@@ -19,6 +21,7 @@ export function DraftBar() {
   const [published, setPublished] = useState<number | null>(null)
   const problemsId = useId()
   const { changes, problems, dirty, base, conflict } = editor
+  const warnings = useMemo(() => (reviewing ? draftWarnings(editor.draft) : []), [reviewing, editor.draft])
 
   useEffect(() => {
     if (dirty) setPublished(null)
@@ -92,7 +95,17 @@ export function DraftBar() {
             setReviewing(false)
           }
         }}
-      />
+      >
+        {warnings.length > 0 && (
+          <Notice tone="warning" title="Worth a look before publishing">
+            {warnings.map((warning) => (
+              <p key={`${warning.path} ${warning.message}`} className="text-sm">
+                {warning.message}
+              </p>
+            ))}
+          </Notice>
+        )}
+      </ReviewDialog>
       <Dialog
         open={discarding}
         onClose={() => setDiscarding(false)}

@@ -72,7 +72,7 @@ internal class HttpRemoteConfigSource(
           header(ConfigHeader.Install, context.installId.value)
           header(ConfigHeader.Platform, context.platform.name.lowercase())
           context.appVersion?.let { header(ConfigHeader.Version, it.value) }
-          context.build?.let { header(ConfigHeader.Build, it) }
+          context.build?.let { header(ConfigHeader.Build, it.value) }
           header(ConfigHeader.Locale, context.locale)
           header(ConfigHeader.Member, context.member.toString())
           tag?.let { header(HttpHeaders.IfNoneMatch, it.value) }

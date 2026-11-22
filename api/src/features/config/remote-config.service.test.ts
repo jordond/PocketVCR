@@ -1,6 +1,6 @@
 // The publish service against the local D1 and KV of wrangler.jsonc, emptied and migrated before
 // every test (src/test/setup.ts).
-import { DefaultRemoteConfig, RemoteConfig } from '@pocketvcr/shared'
+import { DefaultRemoteConfig, readStoredRemoteConfig, RemoteConfig } from '@pocketvcr/shared'
 import { env } from 'cloudflare:workers'
 import { describe, expect, test } from 'vitest'
 import { AppError } from '../../errors'
@@ -44,12 +44,16 @@ describe('publish', () => {
 
     const published = await service.publish({ store: { featured: ['card'] } }, { actor: 'cli:me', note: 'first' })
 
-    const expected = RemoteConfig.parse({ store: { featured: ['card'] } })
-    expect(published).toEqual({ version: 1, config: expected, publishedAt: At })
+    // The stored shape: the served sections with their defaults, and no targeting.
+    const expected = { ...RemoteConfig.parse({ store: { featured: ['card'] } }), conditions: [], overrides: {} }
+    expect(published).toEqual({ version: 1, config: expected, publishedAt: At, warnings: [] })
     expect(await history.history(10)).toEqual([
       { version: 1, data: expected, actor: 'cli:me', note: 'first', createdAt: At },
     ])
-    expect(await served.read()).toEqual({ config: expected, metadata: { version: 1, publishedAt: At } })
+    expect(await served.read()).toEqual({
+      config: readStoredRemoteConfig(expected),
+      metadata: { version: 1, publishedAt: At },
+    })
   })
 
   test('merges over the newest row: objects merge, arrays and scalars replace, null resets', async () => {
@@ -162,7 +166,10 @@ describe('two publishes at once', () => {
     const published = await service.publish({ store: { featured: ['card'] } }, { actor: null })
 
     expect(published.version).toBe(1)
-    expect(await served.read()).toEqual({ config: newer, metadata: { version: 2, publishedAt: At + 10 } })
+    expect(await served.read()).toEqual({
+      config: readStoredRemoteConfig(newer),
+      metadata: { version: 2, publishedAt: At + 10 },
+    })
   })
 })
 

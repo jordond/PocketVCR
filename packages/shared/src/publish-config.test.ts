@@ -11,6 +11,13 @@ const promo = (fields: Record<string, unknown> = {}) => ({
   ...fields,
 })
 
+/** What a check that passes gives for [served], a document in the served shape: no targeting, no warning. */
+const published = (served: RemoteConfig) => ({
+  ok: true,
+  config: { ...served, conditions: [], overrides: {} },
+  warnings: [],
+})
+
 /** The message for [document], failing the test when it passes. */
 function refusal(document: unknown): string {
   const result = checkForPublish(document)
@@ -20,7 +27,7 @@ function refusal(document: unknown): string {
 
 describe('checkForPublish passes', () => {
   test('an empty document, as the default with every field filled', () => {
-    expect(checkForPublish({})).toEqual({ ok: true, config: DefaultRemoteConfig })
+    expect(checkForPublish({})).toEqual(published(DefaultRemoteConfig))
   })
 
   test('a full document, in the served shape', () => {
@@ -45,7 +52,7 @@ describe('checkForPublish passes', () => {
 
     const result = checkForPublish(document)
 
-    expect(result).toEqual({ ok: true, config: RemoteConfig.parse(document) })
+    expect(result).toEqual(published(RemoteConfig.parse(document)))
   })
 
   test('a promo shown only on the store top', () => {
@@ -54,7 +61,7 @@ describe('checkForPublish passes', () => {
 
   test('an absent, null or empty experiments list, as an empty one', () => {
     for (const experiments of [undefined, null, []]) {
-      expect(checkForPublish({ experiments })).toEqual({ ok: true, config: DefaultRemoteConfig })
+      expect(checkForPublish({ experiments })).toEqual(published(DefaultRemoteConfig))
     }
   })
 
@@ -65,12 +72,9 @@ describe('checkForPublish passes', () => {
       experiments: null,
     })
 
-    expect(result).toEqual({
-      ok: true,
-      config: RemoteConfig.parse({
-        store: { placements: { copy_ready: {} }, promos: [promo()] },
-      }),
-    })
+    expect(result).toEqual(
+      published(RemoteConfig.parse({ store: { placements: { copy_ready: {} }, promos: [promo()] } })),
+    )
   })
 })
 
@@ -172,9 +176,9 @@ describe('checkForPublish refuses', () => {
     ],
     ['a promo with no placements', { store: { promos: [promo({ placements: [] })] } }, 'at least one placement'],
     [
-      'an experiment assignment, until milestone 6',
+      'an experiment assignment, which the server writes',
       { experiments: [{ key: 'flyer_after_tap', variant: 'keep' }] },
-      'cannot be published yet',
+      'this is an assignment, { key, variant }, which the server writes for each install',
     ],
     ['a document that is not an object', [1], 'object'],
   ])('%s', (_, document, expected) => {
@@ -207,7 +211,8 @@ describe('the contract fixtures', () => {
     .filter((name) => name.endsWith('.json') && !name.endsWith('.expected.json') && name !== 'schema.json')
     .sort()
 
-  // full.json assigns an experiment and nulls.json has a promo with null placements: both refused.
+  // full.json assigns an experiment, which only the server writes, and nulls.json has a promo with null
+  // placements: both refused.
   test('the valid ones are the default and the empty', () => {
     const valid = fixtures.filter(
       (name) => checkForPublish(JSON.parse(readFileSync(new URL(name, directory), 'utf8'))).ok,

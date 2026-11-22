@@ -140,6 +140,51 @@ describe('the promos screen', () => {
   })
 })
 
+describe("the form's own state", () => {
+  test('belongs to its promo: a date half typed is not shown against the next promo after a delete', async () => {
+    renderEditor(new FakeApi({ store: { promos: [promo('a'), promo('b')] } }), <Promos />)
+
+    const from = (await screen.findByLabelText('From')) as HTMLInputElement
+    fireEvent.change(from, { target: { value: '0002-12-01T00:00' } })
+    expect(from.value).toBe('0002-12-01T00:00')
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Delete a?' })).getByRole('button', { name: 'Delete' }))
+
+    expect(await screen.findByRole('heading', { name: 'b' })).toBeTruthy()
+    expect((screen.getByLabelText('From') as HTMLInputElement).value).toBe('')
+    expect(screen.queryByText(/Not a date yet/)).toBeNull()
+  })
+
+  test('stays while the id of a new promo is typed, so a half-typed date is kept', async () => {
+    renderEditor(new FakeApi({ store: { promos: [] } }), <Promos />)
+    fireEvent.click(await screen.findByRole('button', { name: 'New promo' }))
+
+    const from = (await screen.findByLabelText('From')) as HTMLInputElement
+    fireEvent.change(from, { target: { value: '0002-12-01T00:00' } })
+    fireEvent.change(screen.getByLabelText('Id'), { target: { value: '' } })
+    fireEvent.change(screen.getByLabelText('Id'), { target: { value: 'horror' } })
+
+    expect(screen.getByLabelText('From')).toBe(from)
+    expect(from.value).toBe('0002-12-01T00:00')
+  })
+
+  test("keeps a promo's conditions, which the form does not edit, through an edit", async () => {
+    const api = new FakeApi({
+      conditions: [{ id: 'guests', label: 'Guests', criteria: { member: false } }],
+      store: { promos: [promo('a', { conditionIds: ['guests'] })] },
+    })
+    renderEditor(api, <Promos />)
+
+    fireEvent.click(await screen.findByRole('radio', { name: /Staff pick/ }))
+
+    const saved = JSON.parse(sessionStorage.getItem('pocketvcr-admin-draft') ?? '{}') as {
+      draft: { store: { promos: Record<string, unknown>[] } }
+    }
+    expect(saved.draft.store.promos[0]).toMatchObject({ tag: 'pick', conditionIds: ['guests'] })
+    expect(screen.getByText(/Shown only where one of its conditions matches: guests/)).toBeTruthy()
+  })
+})
+
 describe('an entry of the promos list the form cannot read', () => {
   test('stays in its place through form edits, and problems stay on the promo they belong to', async () => {
     const api = new FakeApi({ store: { promos: [promo('a')] } })

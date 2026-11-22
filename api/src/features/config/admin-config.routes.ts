@@ -12,7 +12,12 @@ import { jsonBody, parseOr400, query } from '../../validate'
 import type { Published } from './remote-config.service'
 import { serviceOf } from './remote-config.routes'
 
-const published = ({ version, publishedAt, config }: Published): AdminPublished => ({ version, publishedAt, config })
+const published = ({ version, publishedAt, config, warnings }: Published): AdminPublished => ({
+  version,
+  publishedAt,
+  config,
+  warnings,
+})
 
 /**
  * `/v1/admin/config`: the dashboard's reads and writes of the store display config (docs/api.md,

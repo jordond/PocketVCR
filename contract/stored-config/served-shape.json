@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "store": {
+    "placements": { "shelf_button": { "enabled": true, "style": "foot" } },
+    "promos": [
+      {
+        "id": "card-flyer",
+        "target": "card",
+        "placements": ["shelf_flyer"],
+        "tag": "pick",
+        "audience": "guest",
+        "dismissible": true,
+        "keepAfterTap": false
+      }
+    ],
+    "featured": ["card", "own_the_store"]
+  },
+  "experiments": []
+}

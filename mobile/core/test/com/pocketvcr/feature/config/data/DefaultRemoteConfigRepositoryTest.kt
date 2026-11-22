@@ -1,11 +1,13 @@
 package com.pocketvcr.feature.config.data
 
 import com.pocketvcr.core.SetClock
+import com.pocketvcr.core.domain.config.Assignment
 import com.pocketvcr.core.domain.config.ConfigFetch
 import com.pocketvcr.core.domain.config.ConfigSync
 import com.pocketvcr.core.domain.config.ConfigTag
 import com.pocketvcr.core.domain.config.FakeConfigContextSource
 import com.pocketvcr.core.domain.config.FakeConfigServer
+import com.pocketvcr.core.domain.config.FakeExperimentAttributes
 import com.pocketvcr.core.domain.config.FakeRemoteConfigOverride
 import com.pocketvcr.core.domain.config.FakeRemoteConfigSource
 import com.pocketvcr.core.domain.config.Promo
@@ -55,6 +57,7 @@ class DefaultRemoteConfigRepositoryTest {
   private val clock = SetClock(Launch)
   private var storeOpen = true
   private val server = FakeConfigServer()
+  private val attributes = FakeExperimentAttributes()
 
   private fun TestScope.repository(factory: StoreFactory = stores) =
     DefaultRemoteConfigRepository(
@@ -67,6 +70,7 @@ class DefaultRemoteConfigRepositoryTest {
       foreground = foreground,
       clock = clock,
       scope = backgroundScope,
+      reporter = ExperimentReporter(factory, attributes, FakeMembershipRepository(storeOpen = storeOpen)),
     )
 
   private fun storedConfig() = stores.create(RemoteConfigStore, StoredConfig.serializer(), StoredConfig())
@@ -79,6 +83,30 @@ class DefaultRemoteConfigRepositoryTest {
   fun config_beforeTheStoreIsRead_isNull() =
     runTest(UnconfinedTestDispatcher()) {
       assertNull(repository(UnreadStoreFactory).config.value)
+    }
+
+  @Test
+  fun experiments_ofTheStoredAndThenTheFetchedDocument_areReported_andAnOverridesAreNot() =
+    runTest(UnconfinedTestDispatcher()) {
+      store(StoredConfig(Stored.copy(experiments = listOf(Assignment("flyer_after_tap", "keep")))))
+      override.set(Forced.copy(experiments = listOf(Assignment("preview", "on"))))
+      val repository = repository()
+
+      source.answer =
+        ConfigFetch.Changed(
+          Fetched.copy(experiments = listOf(Assignment("flyer_after_tap", "put_away"))),
+          FetchedTag,
+          "{}",
+        )
+      repository.refresh()
+
+      assertEquals(
+        listOf(
+          mapOf("exp_flyer_after_tap" to "keep"),
+          mapOf("exp_flyer_after_tap" to "put_away"),
+        ),
+        attributes.sets,
+      )
     }
 
   @Test
@@ -234,6 +262,7 @@ class DefaultRemoteConfigRepositoryTest {
           foreground = foreground,
           clock = clock,
           scope = backgroundScope,
+          reporter = ExperimentReporter(stores, attributes, FakeMembershipRepository()),
         )
 
       repository.useServer(ServerAddress.parse("https://worker.example.com"))

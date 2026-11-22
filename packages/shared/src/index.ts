@@ -21,18 +21,53 @@ export { parseTarget } from './store-target'
 export type { StoreTarget } from './store-target'
 export { mergeConfig } from './merge-config'
 export { checkForPublish, PlacementStyles, PublishRemoteConfig, PublishSchema } from './publish-config'
-export type { PublishProblem, PublishResult } from './publish-config'
+export type {
+  PublishedRemoteConfig,
+  PublishHistory,
+  PublishProblem,
+  PublishResult,
+  PublishWarning,
+} from './publish-config'
+export {
+  ExperimentKeyMax,
+  ExperimentKeyPattern,
+  ExperimentKeysEverMax,
+  ExperimentsMax,
+  leafProblem,
+  VariantMax,
+} from './publish-targeting'
+export {
+  bucketOf,
+  compareVersions,
+  ConditionCriteria,
+  ConditionIdPattern,
+  ConditionPlatforms,
+  InstallsMax,
+  matchesCondition,
+} from './conditions'
+export type { ConfigFacts } from './conditions'
 export {
   DefaultStoredRemoteConfig,
+  ExperimentKeysQuery,
   factsFromHeaders,
   readStoredRemoteConfig,
   RemoteConfigKey,
   RemoteConfigTable,
-  resolveRemoteConfig,
-  servedRemoteConfig,
+  StoredArm,
+  StoredExperiment,
+  StoredPromo,
   StoredRemoteConfig,
 } from './stored-config'
-export type { ConfigFacts, StoredMetadata } from './stored-config'
+export type { StoredMetadata } from './stored-config'
+export {
+  experimentSeed,
+  OverrideFields,
+  overrideLeaf,
+  PromoPatchFields,
+  resolveRemoteConfig,
+  servedRemoteConfig,
+} from './resolve-config'
+export type { ExperimentOutcome, ExperimentReason, OverrideLeaf, Resolution } from './resolve-config'
 export {
   AdminAuditEntry,
   AdminAuditEvent,

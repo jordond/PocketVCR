@@ -6,6 +6,7 @@ import type { JsonObject } from '../../lib/json'
 import { placementEntry } from '../../lib/placement-draft'
 import { placementEnabled, type Shown, shown, type Viewer } from '../../lib/preview'
 import { promosOf, promoStatus } from '../../lib/promo-draft'
+import { hasTargeting, placementTargeting } from '../../lib/targeting'
 import { describeTarget, targetName } from '../../lib/targets'
 import { Card } from '../../ui/Card'
 import { Tag } from '../../ui/Tag'
@@ -42,14 +43,15 @@ const Viewers: { viewer: Viewer; label: string }[] = [
 /**
  * What is live in [config], the published document, now: each placement's switch and what it shows
  * a guest and a member (the first promo that passes, dates applied, as the preview reads the app's
- * checks), then the promos running and those scheduled, and any experiments the document holds.
+ * checks), read from the base document, with what of its targeting can change that; then the promos
+ * running and those scheduled, and the conditions, overrides and experiments the document holds.
  */
 export function LiveNow({ config, servedAs }: { config: JsonObject; servedAs: string }) {
   const [now] = useState(() => Date.now())
   const promos = promosOf(config)
   const running = promos.filter((promo) => promoStatus(promo, now) === 'live')
   const scheduled = promos.filter((promo) => promoStatus(promo, now) === 'scheduled')
-  const experiments = Array.isArray(config.experiments) ? config.experiments : []
+  const targeted = hasTargeting(config)
   return (
     <>
       <Card title="Live now">
@@ -59,16 +61,25 @@ export function LiveNow({ config, servedAs }: { config: JsonObject; servedAs: st
           customer who put a promo away, or who owns what it is about, is shown the next one, and a pack the store does
           not stock is passed over.
         </p>
+        {targeted && (
+          <p className="mb-4 text-sm text-muted">
+            This is the base document, before any condition or experiment: what an install that matches no condition and
+            is in no experiment is served, with each promo counted whatever its conditions. The last column names what
+            can change it for some installs.
+          </p>
+        )}
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left">
             <caption className="sr-only">What each placement shows now</caption>
             <thead>
               <tr>
-                {['Placement', 'Switch', ...Viewers.map((each) => each.label)].map((heading) => (
-                  <th key={heading} scope="col" className="border-b-3 border-ink px-3 py-2 text-sm font-bold">
-                    {heading}
-                  </th>
-                ))}
+                {['Placement', 'Switch', ...Viewers.map((each) => each.label), ...(targeted ? ['Can change'] : [])].map(
+                  (heading) => (
+                    <th key={heading} scope="col" className="border-b-3 border-ink px-3 py-2 text-sm font-bold">
+                      {heading}
+                    </th>
+                  ),
+                )}
               </tr>
             </thead>
             <tbody>
@@ -85,6 +96,11 @@ export function LiveNow({ config, servedAs }: { config: JsonObject; servedAs: st
                       <ShownText shown={shown(config, placement, { viewer, now })} />
                     </td>
                   ))}
+                  {targeted && (
+                    <td className="px-3 py-2 text-sm">
+                      <TargetingText lines={placementTargeting(config, placement)} />
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -107,22 +123,37 @@ export function LiveNow({ config, servedAs }: { config: JsonObject; servedAs: st
           />
         </div>
       </Card>
-      {experiments.length > 0 && (
-        <Card title="Experiments">
+      {targeted && (
+        <Card title="Targeting">
           <p className="mb-3 text-sm text-muted">
-            The stored document holds experiments, which this release cannot publish. They are shown as they are and not
-            edited here.
+            The conditions, overrides and experiments of the stored document, which the api resolves for each install
+            before it is sent. Their editors are to come; the JSON tab edits them, and the publish check reads them.
           </p>
           <pre
             tabIndex={0}
-            aria-label="The experiments, as JSON"
+            aria-label="The targeting, as JSON"
             className="max-h-[40vh] overflow-auto rounded-xs border-2 border-ink bg-paper p-4 text-sm leading-5"
           >
-            {JSON.stringify(experiments, null, 2)}
+            {JSON.stringify(
+              { conditions: config.conditions, overrides: config.overrides, experiments: config.experiments },
+              null,
+              2,
+            )}
           </pre>
         </Card>
       )}
     </>
+  )
+}
+
+function TargetingText({ lines }: { lines: string[] }) {
+  if (lines.length === 0) return <span className="text-muted">Nothing</span>
+  return (
+    <ul className="flex flex-col gap-1">
+      {lines.map((line) => (
+        <li key={line}>{line}</li>
+      ))}
+    </ul>
   )
 }
 

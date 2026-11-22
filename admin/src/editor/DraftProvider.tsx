@@ -141,8 +141,11 @@ export function DraftProvider({ children }: { children: ReactNode }) {
   const { base, draft, conflict, refused } = state
   const changes = useMemo(() => (base === null ? [] : reviewChanges(base.config, draft)), [base, draft])
   const local = useMemo(
-    () => [...draftProblems(draft), ...idProblems(draft, base === null ? [] : promosOf(base.config))],
-    [draft, base],
+    () => [
+      ...draftProblems(draft, stored.data?.experimentKeys.keys ?? []),
+      ...idProblems(draft, base === null ? [] : promosOf(base.config)),
+    ],
+    [draft, base, stored.data],
   )
   const problems = useMemo(() => {
     const known = new Set(local.map((problem) => `${problem.path}\n${problem.message}`))

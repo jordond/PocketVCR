@@ -8,9 +8,9 @@ import { experimental_readRawConfig } from 'wrangler'
 // Vite+ lints, formats and tests the api, in the site's house style. Wrangler builds, runs and deploys
 // the Worker itself and does not read this file.
 
-/** Each file of contract/remote-config/ by name, as text, for the contract test (workerd has no file system). */
-const contractFixtures = (): Record<string, string> => {
-  const directory = fileURLToPath(new URL('../contract/remote-config/', import.meta.url).href)
+/** Each file of a contract/ directory by name, as text, for the contract tests (workerd has no file system). */
+const contractFixtures = (folder: string): Record<string, string> => {
+  const directory = fileURLToPath(new URL(`../contract/${folder}/`, import.meta.url).href)
   return Object.fromEntries(
     readdirSync(directory)
       .filter((name) => name.endsWith('.json'))
@@ -49,7 +49,8 @@ export default defineConfig({
       miniflare: {
         bindings: {
           TEST_MIGRATIONS: await readD1Migrations('./migrations'),
-          TEST_FIXTURES: contractFixtures(),
+          TEST_FIXTURES: contractFixtures('remote-config'),
+          TEST_STORED_FIXTURES: contractFixtures('stored-config'),
           INTERNAL_API_SECRET: TestInternalSecret,
           // wrangler.jsonc as committed, for the test of its settings (src/config.test.ts).
           TEST_WRANGLER: JSON.stringify(experimental_readRawConfig({ config: './wrangler.jsonc' }).rawConfig),

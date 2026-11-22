@@ -74,6 +74,41 @@ export function duplicatePromo(promo: DraftPromo, taken: string[]): DraftPromo {
   return { ...structuredClone(promo), id: freeId(`${base}-copy`, taken) }
 }
 
+/**
+ * The keys the promo form is made under, so its own state (a date still being typed, a rename under
+ * way) belongs to one promo and is not shown against another after a delete or a move. A promo is
+ * keyed by its id; an entry with no id, or with the id of an earlier entry (one being typed, or two
+ * left so by the JSON tab), by its position. A promo whose id is being typed keeps the key it had, so
+ * the field being typed in is not made again on each key. [ids] is each entry's id by position, null
+ * for an entry that is not a promo.
+ */
+export class PromoFormKeys {
+  private readonly keys = new Map<string, string>()
+  private made = 0
+
+  private slot = (id: string, index: number, ids: readonly (string | null)[]): string =>
+    id === '' || ids.indexOf(id) < index ? `#${index}` : `id:${id}`
+
+  /** The key of the form for the promo [id] at [index]: one made for it the first time it is asked for. */
+  keyOf(id: string, index: number, ids: readonly (string | null)[]): string {
+    const slot = this.slot(id, index, ids)
+    const known = this.keys.get(slot)
+    if (known !== undefined) return known
+    const key = `promo-form-${++this.made}`
+    this.keys.set(slot, key)
+    return key
+  }
+
+  /** The promo at [index] was given the id [to] in place of [from]: its form keeps its key. */
+  renamed(from: string, to: string, index: number, ids: readonly (string | null)[]): void {
+    if (from === to) return
+    const key = this.keyOf(from, index, ids)
+    const after = ids.map((each, at) => (at === index ? to : each))
+    this.keys.delete(this.slot(from, index, ids))
+    this.keys.set(this.slot(to, index, after), key)
+  }
+}
+
 /** [list] with the item at [from] moved to [to]. */
 export function moveItem<T>(list: T[], from: number, to: number): T[] {
   if (from === to || from < 0 || to < 0 || from >= list.length || to >= list.length) return list

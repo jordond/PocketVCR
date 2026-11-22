@@ -58,6 +58,34 @@ describe('live now', () => {
   })
 })
 
+describe('live now, with targeting', () => {
+  test('says it shows the base document and names what can change each placement', async () => {
+    renderWith(async () =>
+      Response.json({
+        config: {
+          store: { promos: [] },
+          conditions: [{ id: 'ios', label: 'iOS', criteria: { platforms: ['ios'] } }],
+          overrides: { 'store.placements.shelf_flyer.enabled': { ios: false } },
+          experiments: [],
+        },
+        version: 2,
+        publishedAt: 1,
+        actor: null,
+        note: null,
+        served: { version: 2, publishedAt: 1 },
+      }),
+    )
+
+    const live = (await screen.findByRole('heading', { name: 'Live now' })).closest('section')
+    expect(live?.textContent).toContain('This is the base document, before any condition or experiment')
+    expect(screen.getByRole('columnheader', { name: 'Can change' })).toBeTruthy()
+    expect(screen.getByRole('row', { name: /Flyer on the shelf/ }).textContent).toContain(
+      'Its enabled is overridden for ios',
+    )
+    expect(screen.getByLabelText('The targeting, as JSON').textContent).toContain('"ios"')
+  })
+})
+
 describe('the overview', () => {
   test('says it is reading while the read is in flight', () => {
     renderWith(() => new Promise(() => {}))
@@ -92,6 +120,7 @@ describe('the overview', () => {
     expect(screen.queryByRole('alert')).toBeNull()
     expect(screen.getByText('ops@pocketvcr.com')).toBeTruthy()
     expect(screen.getByText('card first')).toBeTruthy()
+    expect(screen.getByText(/^0 of 40 experiment keys used/)).toBeTruthy()
     expect(screen.getByLabelText('The stored document, as JSON').textContent).toContain('"featured"')
     expect(screen.getByText((_, element) => element?.tagName === 'TIME').getAttribute('datetime')).toBe(
       '2026-11-21T12:00:00.000Z',

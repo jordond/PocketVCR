@@ -59,6 +59,14 @@ function Published({ stored }: { stored: AdminStoredConfig }) {
           <dd>{stored.actor ?? 'Not recorded'}</dd>
           <dt className="font-bold">Note</dt>
           <dd>{stored.note ?? 'None'}</dd>
+          <dt className="font-bold">Experiment keys</dt>
+          <dd>
+            {stored.experimentKeys.keys.length} of {stored.experimentKeys.cap} experiment keys used
+            <span className="block text-sm text-muted">
+              Every key ever published, in any version. Each can stay on a customer as a RevenueCat attribute for good,
+              so a retired key is reused only for the same test.
+            </span>
+          </dd>
         </dl>
       </Card>
       <Card title="The stored document">

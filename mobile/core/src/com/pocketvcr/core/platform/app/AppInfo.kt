@@ -1,6 +1,7 @@
 package com.pocketvcr.core.platform.app
 
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.app.AppBuild
 import com.pocketvcr.core.domain.app.AppPlatform
 import com.pocketvcr.core.domain.app.AppVersion
 import dev.zacsweers.metro.BindingContainer
@@ -13,6 +14,13 @@ interface AppInfo {
 
   /** Null where the platform cannot say, which is desktop and web. */
   val version: AppVersion?
+
+  /**
+   * The build number, as the store counts builds: android's version code, ios's bundle version. Null
+   * where the platform cannot say, which is desktop and web. Sent with the config request, where a
+   * condition can name a range of builds on one platform.
+   */
+  val build: AppBuild? get() = null
 
   /** True in a build made for development, where the switches of the kit gallery work. */
   val isDebugBuild: Boolean

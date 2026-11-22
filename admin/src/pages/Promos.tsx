@@ -8,6 +8,7 @@ import {
   isPublished,
   moveItem,
   newPromo,
+  PromoFormKeys,
   promosOf,
   rawPromos,
   withPromos,
@@ -46,6 +47,7 @@ function PromoEditor() {
   const [selected, setSelected] = useState(0)
   const [deleting, setDeleting] = useState(false)
   const [now] = useState(() => Date.now())
+  const [formKeys] = useState(() => new PromoFormKeys())
   const index = Math.min(selected, items.length - 1)
   const promo = promos[index] ?? null
 
@@ -53,6 +55,7 @@ function PromoEditor() {
   const setPromos = (next: (items: unknown[]) => unknown[]) =>
     edit((document) => withPromos(document, next(rawPromos(document))))
   const ids = promos.flatMap((each) => (each === null ? [] : [each.id]))
+  const entryIds = promos.map((each) => each?.id ?? null)
 
   const add = () => {
     setPromos((list) => [...list, newPromo(ids)])
@@ -133,13 +136,16 @@ function PromoEditor() {
             </div>
             <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_280px]">
               <PromoForm
-                key={index}
+                key={formKeys.keyOf(promo.id, index, entryIds)}
                 promo={promo}
                 index={index}
                 published={isPublished(promo.id, published)}
                 otherIds={promos.flatMap((each, at) => (each === null || at === index ? [] : [each.id]))}
                 problems={problems}
-                onChange={(next) => setPromos((list) => list.map((each, at) => (at === index ? next : each)))}
+                onChange={(next) => {
+                  formKeys.renamed(promo.id, next.id, index, entryIds)
+                  setPromos((list) => list.map((each, at) => (at === index ? next : each)))
+                }}
               />
               <PromoPreview draft={draft} promo={promo} index={index} now={now} />
             </div>

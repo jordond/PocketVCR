@@ -41,7 +41,7 @@ internal class DefaultConfigContextSource(
       installId = installId(),
       platform = appInfo.platform,
       appVersion = appInfo.version,
-      build = null,
+      build = appInfo.build,
       locale = locale.languageTag,
       // The stored standing, since at launch the one in hand is a guest's until it has been read.
       member = membership.storedStanding().isMember,

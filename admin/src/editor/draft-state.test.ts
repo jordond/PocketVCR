@@ -9,6 +9,7 @@ const stored = (version: number | null, featured: string[]): AdminStoredConfig =
   actor: null,
   note: null,
   served: null,
+  experimentKeys: { keys: [], cap: 40 },
 })
 
 const loaded = (version: number | null, featured: string[], state: DraftState = InitialDraftState) =>

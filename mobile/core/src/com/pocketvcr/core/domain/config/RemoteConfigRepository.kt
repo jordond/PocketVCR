@@ -1,5 +1,6 @@
 package com.pocketvcr.core.domain.config
 
+import com.pocketvcr.core.domain.app.AppBuild
 import com.pocketvcr.core.domain.app.AppPlatform
 import com.pocketvcr.core.domain.app.AppVersion
 import kotlinx.coroutines.flow.Flow
@@ -141,7 +142,7 @@ data class ConfigContext(
   val platform: AppPlatform,
   val appVersion: AppVersion?,
   /** Null where the platform does not say. */
-  val build: String?,
+  val build: AppBuild?,
   /** A BCP 47 language tag. */
   val locale: String,
   val member: Boolean,

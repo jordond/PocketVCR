@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest'
 import {
   diffDocuments,
   draftProblems,
+  draftWarnings,
   problemsFromMessage,
   publishBody,
   rebase,
@@ -22,11 +23,27 @@ const promo = (id: string, fields: Record<string, unknown> = {}) => ({
 })
 
 /** A document as the publish check writes it: every section there. */
-const doc = (store: Record<string, unknown>) => ({
+const doc = (store: Record<string, unknown>, targeting: Record<string, unknown> = {}) => ({
   schema: 1,
   store: { placements: {}, promos: [], featured: [], ...store },
+  conditions: [],
+  overrides: {},
   experiments: [],
+  ...targeting,
 })
+
+const guests = { id: 'guests', label: 'Guests', criteria: { member: false } }
+const ios = { id: 'ios', label: 'iOS', criteria: { platforms: ['ios'] } }
+const arm = (variant: string, min: number, max: number, fields: Record<string, unknown> = {}) => ({
+  variant,
+  percent: { min, max },
+  ...fields,
+})
+const flyerTest = {
+  key: 'flyer_after_tap',
+  conditionIds: ['guests'],
+  arms: [arm('put_away', 0, 50), arm('keep', 50, 100, { promos: { a: { keepAfterTap: true } } })],
+}
 
 describe('the diff', () => {
   test('names each changed leaf by its path, and nothing when the documents are the same', () => {
@@ -107,6 +124,11 @@ describe('what a publish sends', () => {
   test('nothing when the draft is the base, and a removed top-level key as null', () => {
     expect(publishBody(doc({}), doc({}))).toEqual({})
     expect(publishBody({ schema: 1, experiments: [] }, { schema: 1 })).toEqual({ experiments: null })
+    expect(publishBody(doc({}), { schema: 1, store: doc({}).store })).toEqual({
+      conditions: null,
+      overrides: null,
+      experiments: null,
+    })
   })
 })
 
@@ -143,6 +165,7 @@ describe('a publish, merged by the api over the base, stores the draft and nothi
       doc({ placements: { store_top: { enabled: false } }, promos: [promo('n')] }),
     ],
     ['a first publish over nothing', {}, { store: { promos: [promo('n')], placements: { shelf_flyer: {} } } }],
+    ...targetingCases(),
   ]
 
   test.each(cases)('%s', (_, base, draft) => {
@@ -156,6 +179,8 @@ describe('a publish, merged by the api over the base, stores the draft and nothi
   test('a null for each key a draft can remove is accepted and reads as its default', () => {
     const removed = {
       schema: null,
+      conditions: null,
+      overrides: null,
       experiments: null,
       store: {
         featured: null,
@@ -167,8 +192,9 @@ describe('a publish, merged by the api over the base, stores the draft and nothi
     expect(checkForPublish(mergeConfig(full, removed))).toEqual({
       ok: true,
       config: doc({ placements: { shelf_button: { enabled: true }, copy_ready: { enabled: true } } }),
+      warnings: [],
     })
-    expect(checkForPublish(mergeConfig(full, { store: null }))).toEqual({ ok: true, config: doc({}) })
+    expect(checkForPublish(mergeConfig(full, { store: null }))).toEqual({ ok: true, config: doc({}), warnings: [] })
   })
 
   test('the review shows a cleared field as the default it is stored as', () => {
@@ -275,5 +301,98 @@ describe('the problems of a draft', () => {
 
   test('keep a message with no path as a problem of the document', () => {
     expect(problemsFromMessage('Note is too long')).toEqual([{ path: '', message: 'Note is too long' }])
+  })
+})
+
+/**
+ * The cases of the merge mirror for the stored-only sections: `conditions` and `experiments` are lists,
+ * sent whole; `overrides` is an object, merged key by key, so a removed override goes as `null`, which
+ * the publish check reads as no override.
+ */
+function targetingCases(): [string, Record<string, unknown>, Record<string, unknown>][] {
+  const overrides = {
+    'store.placements.shelf_flyer.enabled': { ios: false, guests: true },
+    'store.placements.shelf_button.style': { guests: 'foot' },
+  }
+  const targeted = {
+    ...doc({ promos: [promo('a', { conditionIds: ['guests'] }), promo('b')] }),
+    conditions: [ios, guests],
+    overrides,
+    experiments: [flyerTest],
+  }
+  const { conditions: _conditions, ...withoutConditions } = targeted
+  const { overrides: _overrides, ...withoutOverrides } = targeted
+  const { experiments: _experiments, ...withoutExperiments } = targeted
+  const plain = { ...targeted.store, promos: [promo('a'), promo('b')] }
+  const untargeted = { ...targeted, store: plain }
+  return [
+    ['conditions, overrides and an experiment added', doc({ promos: [promo('a'), promo('b')] }), targeted],
+    [
+      'one override of a leaf removed',
+      targeted,
+      { ...targeted, overrides: { ...overrides, 'store.placements.shelf_flyer.enabled': { ios: false } } },
+    ],
+    [
+      'every override of a leaf removed',
+      targeted,
+      {
+        ...targeted,
+        overrides: { 'store.placements.shelf_flyer.enabled': overrides['store.placements.shelf_flyer.enabled'] },
+      },
+    ],
+    ['the overrides emptied', targeted, { ...targeted, overrides: {} }],
+    ['the overrides removed', targeted, withoutOverrides],
+    [
+      'an override value changed',
+      targeted,
+      { ...targeted, overrides: { ...overrides, 'store.placements.shelf_flyer.enabled': { ios: true, guests: true } } },
+    ],
+    ['the experiments emptied', targeted, { ...targeted, experiments: [] }],
+    ['the experiments removed', targeted, withoutExperiments],
+    [
+      'an arm changed',
+      targeted,
+      { ...targeted, experiments: [{ ...flyerTest, arms: [arm('put_away', 0, 30), arm('keep', 30, 100)] }] },
+    ],
+    ['an experiment switched off', targeted, { ...targeted, experiments: [{ ...flyerTest, enabled: false }] }],
+    [
+      'the conditions and what names them removed',
+      targeted,
+      { ...withoutConditions, overrides: {}, experiments: [], store: plain },
+    ],
+    [
+      'a promo no longer conditioned',
+      targeted,
+      { ...targeted, store: { ...targeted.store, promos: [promo('a'), promo('b')] } },
+    ],
+    ['the conditions reordered', targeted, { ...targeted, conditions: [guests, ios] }],
+    ['every stored-only section removed', targeted, { schema: 1, store: plain }],
+    ['every stored-only section emptied', targeted, { ...untargeted, conditions: [], overrides: {}, experiments: [] }],
+  ]
+}
+
+describe('the problems of a draft, with the history', () => {
+  test('hold the draft to the cap on experiment keys ever published', () => {
+    const experiment = (key: string) => ({ key, arms: [arm('a', 0, 100)] })
+    const ever = Array.from({ length: 40 }, (_, at) => `old${at}`)
+
+    expect(draftProblems(doc({}, { experiments: [experiment('old1')] }), ever)).toEqual([])
+    expect(draftProblems(doc({}, { experiments: [experiment('fresh')] }), ever)).toEqual([
+      { path: 'experiments.0.key', message: expect.stringContaining('past the cap of 40 (40 so far)') },
+    ])
+  })
+})
+
+describe('the warnings of a draft', () => {
+  test('are the publish check’s: two experiments that may share installs and change the same leaf', () => {
+    const off = (key: string) => ({
+      key,
+      arms: [arm('off', 0, 100, { overrides: { 'store.placements.shelf_flyer.enabled': false } })],
+    })
+
+    expect(draftWarnings(doc({}, { experiments: [off('first'), off('second')] }))).toEqual([
+      { path: 'experiments.1', message: expect.stringContaining('the later in the list, wins') },
+    ])
+    expect(draftWarnings(doc({}, { experiments: [off('first')] }))).toEqual([])
   })
 })

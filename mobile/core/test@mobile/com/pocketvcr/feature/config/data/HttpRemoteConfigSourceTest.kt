@@ -1,5 +1,6 @@
 package com.pocketvcr.feature.config.data
 
+import com.pocketvcr.core.domain.app.AppBuild
 import com.pocketvcr.core.domain.app.AppPlatform
 import com.pocketvcr.core.domain.app.AppVersion
 import com.pocketvcr.core.domain.config.ConfigContext
@@ -40,7 +41,7 @@ private val Context =
     installId = InstallId("install-1"),
     platform = AppPlatform.Ios,
     appVersion = AppVersion("1.2.0"),
-    build = "42",
+    build = AppBuild.parse("42"),
     locale = "en-CA",
     member = true,
   )

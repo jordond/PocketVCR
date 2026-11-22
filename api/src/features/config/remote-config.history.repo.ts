@@ -1,4 +1,10 @@
-import { type AdminAuditEvent, AdminAuditTable, RemoteConfigTable, UnknownAdminActor } from '@pocketvcr/shared'
+import {
+  type AdminAuditEvent,
+  AdminAuditTable,
+  ExperimentKeysQuery,
+  RemoteConfigTable,
+  UnknownAdminActor,
+} from '@pocketvcr/shared'
 
 /** One published document, as `history` lists it. `data` is as written: parse it to read it. */
 export type RemoteConfigVersion = {
@@ -42,6 +48,12 @@ export class D1RemoteConfigHistoryRepo {
       .prepare(`SELECT ${Columns} FROM ${RemoteConfigTable} ORDER BY version DESC LIMIT 1`)
       .first<RemoteConfigRow>()
     return row === null ? undefined : toVersion(row)
+  }
+
+  /** The distinct experiment keys of every row, in one query (`ExperimentKeysQuery`). */
+  async experimentKeys(): Promise<string[]> {
+    const { results } = await this.db.prepare(ExperimentKeysQuery).all<{ key: string }>()
+    return results.map(({ key }) => key)
   }
 
   /** Row [version], or undefined when there is none. */

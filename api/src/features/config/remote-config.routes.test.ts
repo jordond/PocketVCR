@@ -86,22 +86,26 @@ describe('GET /v1/config', () => {
     }
   })
 
-  test('never serves a server-only section the stored document carries', async () => {
-    await env.CONFIG.put(
-      RemoteConfigKey,
-      JSON.stringify({
-        ...flyerOff,
-        conditions: [{ id: 'guests', criteria: { member: false } }],
-        overrides: { 'store.placements.shelf_flyer.enabled': { guests: true } },
-        experiments: [{ key: 'flyer_after_tap', variant: 'keep', arms: [{ percent: { min: 0, max: 50 } }] }],
-      }),
-    )
+  test('never serves a server-only key the stored document carries', async () => {
+    await publish({
+      ...flyerOff,
+      conditions: [{ id: 'guests', label: 'Guests', criteria: { member: false } }],
+      overrides: { 'store.placements.shelf_flyer.enabled': { guests: true } },
+      experiments: [{ key: 'flyer_after_tap', arms: [{ variant: 'keep', percent: { min: 0, max: 100 } }] }],
+    })
+    await publish({
+      store: { promos: [{ id: 'p', target: 'card', placements: ['shelf_flyer'], conditionIds: ['guests'] }] },
+    })
 
-    const body = (await (await get()).json()) as Record<string, unknown>
+    const body = (await (
+      await get({ [RequestHeader.Install]: 'install-1', [RequestHeader.Member]: 'false' })
+    ).json()) as Record<string, unknown>
 
     expect(Object.keys(body).sort()).toEqual(['experiments', 'schema', 'store'])
     expect(body.experiments).toEqual([{ key: 'flyer_after_tap', variant: 'keep' }])
-    expect(JSON.stringify(body)).not.toContain('guests')
+    for (const key of ['conditions', 'overrides', 'conditionIds', 'arms', 'percent', 'criteria', 'guests']) {
+      expect(JSON.stringify(body)).not.toContain(key)
+    }
   })
 
   test('serves a rolled-back document again', async () => {

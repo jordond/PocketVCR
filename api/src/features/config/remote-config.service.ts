@@ -3,16 +3,25 @@ import {
   type AdminConfigVersionDocument,
   type AdminStoredConfig,
   checkForPublish,
+  ExperimentKeysEverMax,
   mergeConfig,
-  readStoredRemoteConfig,
-  type StoredRemoteConfig,
+  type PublishedRemoteConfig,
+  type PublishWarning,
 } from '@pocketvcr/shared'
 import { AppError, ErrorCode } from '../../errors'
 import type { D1RemoteConfigHistoryRepo, RemoteConfigVersion } from './remote-config.history.repo'
 import type { KvRemoteConfigRepo, StoredSnapshot } from './remote-config.kv'
 
-/** What a publish or a rollback wrote: the new history row, its document and when, in epoch ms. */
-export type Published = { version: number; config: StoredRemoteConfig; publishedAt: number }
+/**
+ * What a publish or a rollback wrote: the new history row, its document and when, in epoch ms, and
+ * what the check warned of, which did not stop it.
+ */
+export type Published = {
+  version: number
+  config: PublishedRemoteConfig
+  publishedAt: number
+  warnings: PublishWarning[]
+}
 
 export type Author = { actor: string | null; note?: string | null }
 
@@ -120,9 +129,16 @@ export class RemoteConfigService {
    * null when nothing is published.
    */
   async stored(): Promise<AdminStoredConfig> {
-    const [latest, { metadata }] = await Promise.all([this.history.latest(), this.kv.read()])
+    const [latest, { metadata }, keys] = await Promise.all([
+      this.history.latest(),
+      this.kv.read(),
+      this.history.experimentKeys(),
+    ])
     const served = metadata === null ? null : { version: metadata.version, publishedAt: metadata.publishedAt }
-    if (latest === undefined) return { config: {}, version: null, publishedAt: null, actor: null, note: null, served }
+    const experimentKeys = { keys, cap: ExperimentKeysEverMax }
+    if (latest === undefined) {
+      return { config: {}, version: null, publishedAt: null, actor: null, note: null, served, experimentKeys }
+    }
     return {
       config: asObject(latest.data),
       version: latest.version,
@@ -130,6 +146,7 @@ export class RemoteConfigService {
       actor: latest.actor,
       note: latest.note,
       served,
+      experimentKeys,
     }
   }
 
@@ -151,7 +168,9 @@ export class RemoteConfigService {
       const latest = await this.history.latest()
       newest = latest?.version ?? 0
       if (expected !== undefined && newest !== expected) throw conflict(expected, newest)
-      const checked = checkForPublish(documentOf(latest))
+      const checked = checkForPublish(documentOf(latest), {
+        experimentKeysEverPublished: await this.history.experimentKeys(),
+      })
       if (!checked.ok) throw new AppError(ErrorCode.BadRequest, checked.message, 400)
       const publishedAt = this.now()
       const version = await this.history.appendIfNewest(
@@ -159,14 +178,19 @@ export class RemoteConfigService {
         { actor, note, createdAt: publishedAt },
         { eventType, base: newest },
       )
-      if (version !== null) return this.serve(version, checked.config, publishedAt)
+      if (version !== null)
+        return { ...(await this.serve(version, checked.config, publishedAt)), warnings: checked.warnings }
       if (expected !== undefined) throw conflict(expected, (await this.history.latest())?.version ?? 0)
     }
     throw conflict(newest, newest)
   }
 
   /** Writes the version just appended to KV, then brings KV level with any later one. */
-  private async serve(version: number, config: StoredRemoteConfig, publishedAt: number): Promise<Published> {
+  private async serve(
+    version: number,
+    config: PublishedRemoteConfig,
+    publishedAt: number,
+  ): Promise<Omit<Published, 'warnings'>> {
     await this.kv.put(config, { version, publishedAt })
     await this.levelKv(version)
     return { version, config, publishedAt }
@@ -182,6 +206,7 @@ export class RemoteConfigService {
   private async levelKv(written: number): Promise<void> {
     const [newest] = await this.history.history(1)
     if (newest === undefined || newest.version <= written) return
-    await this.kv.put(readStoredRemoteConfig(newest.data), { version: newest.version, publishedAt: newest.createdAt })
+    // As it was written: it passed the check when it was appended, and the Worker reads it leniently.
+    await this.kv.put(newest.data, { version: newest.version, publishedAt: newest.createdAt })
   }
 }

@@ -228,10 +228,23 @@ export type Problem = { path: string; message: string }
 
 const joinPath = (path: (string | number)[]): string => path.join('.')
 
-/** What the publish check, the server's own (`checkForPublish`), says of [draft]: nothing when it would pass. */
-export function draftProblems(draft: JsonObject): Problem[] {
-  const checked = checkForPublish(draft)
+/**
+ * What the publish check, the server's own (`checkForPublish`), says of [draft]: nothing when it would
+ * pass. [experimentKeys] are the keys of every version published, as `GET /api/config` gives them, so
+ * the cap on keys ever published is checked here as the api checks it.
+ */
+export function draftProblems(draft: JsonObject, experimentKeys: readonly string[] = []): Problem[] {
+  const checked = checkForPublish(draft, { experimentKeysEverPublished: experimentKeys })
   return checked.ok ? [] : checked.problems.map(({ path, message }) => ({ path: joinPath(path), message }))
+}
+
+/**
+ * What the publish check warns of in [draft], which does not stop a publish: two experiments that may
+ * share installs and change the same thing. Nothing while the draft does not pass.
+ */
+export function draftWarnings(draft: JsonObject): Problem[] {
+  const checked = checkForPublish(draft)
+  return checked.ok ? checked.warnings.map(({ path, message }) => ({ path: joinPath(path), message })) : []
 }
 
 const DotPathPart = /\.?([A-Za-z_$][\w$]*)|\[(\d+)\]|\["((?:[^"\\]|\\.)*)"\]/y

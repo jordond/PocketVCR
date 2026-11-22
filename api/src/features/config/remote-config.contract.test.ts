@@ -26,8 +26,8 @@ const expectedDocument = (name: string) =>
   (read(name.replace(/\.json$/, '.expected.json')) as { document: Record<string, unknown> }).document
 
 describe('a contract fixture published and then served', () => {
-  // full.json is refused for its experiment assignment, which cannot be published until milestone 6,
-  // and nulls.json for its promo with null placements (a promo names at least one). The rest are
+  // full.json is refused for its experiment assignment, which is the server's to write, not an
+  // operator's (the stored `experiments` are the experiments themselves), and nulls.json for its promo with null placements (a promo names at least one). The rest are
   // awkward on purpose and refused for it. full.json is still published below, without its experiments.
   test('the publishable fixtures are found', () => {
     expect(publishable).toEqual(['default.json', 'empty.json'])

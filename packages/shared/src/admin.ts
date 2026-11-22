@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ExperimentKeysEverMax } from './publish-targeting'
 
 /**
  * The wire shapes of the api's `/v1/admin/*` routes, which only the dashboard calls (docs/admin.md).
@@ -48,6 +49,14 @@ export const AdminStoredConfig = z.object({
    * holds none. It is behind `version` when a KV write failed after its row was appended.
    */
   served: z.object({ version: z.number().int(), publishedAt: z.number() }).nullable(),
+  /**
+   * The distinct experiment keys of every version published, and the cap on them
+   * (`ExperimentKeysEverMax`), for the dashboard to count and to run the publish check with. Absent
+   * from an api before the cap: no keys.
+   */
+  experimentKeys: z
+    .object({ keys: z.array(z.string()), cap: z.number().int() })
+    .default({ keys: [], cap: ExperimentKeysEverMax }),
 })
 export type AdminStoredConfig = z.infer<typeof AdminStoredConfig>
 
@@ -99,8 +108,16 @@ export const AdminRollbackBody = z.strictObject({
 })
 export type AdminRollbackBody = z.infer<typeof AdminRollbackBody>
 
-/** What a publish or a rollback wrote. */
-export const AdminPublished = z.object({ version: z.number().int(), publishedAt: z.number(), config: JsonObject })
+/**
+ * What a publish or a rollback wrote, and what the check warned of, which did not stop it: two
+ * experiments that may share installs and change the same thing. Absent from an api before targeting.
+ */
+export const AdminPublished = z.object({
+  version: z.number().int(),
+  publishedAt: z.number(),
+  config: JsonObject,
+  warnings: z.array(z.object({ path: z.array(z.union([z.string(), z.number()])), message: z.string() })).default([]),
+})
 export type AdminPublished = z.infer<typeof AdminPublished>
 
 /** The kinds of change the audit log records. */

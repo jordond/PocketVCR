@@ -54,6 +54,7 @@ export function PromoForm({
   const error = (field: string) => errorAt(problems, `${path}.${field}`)
   const set = (field: string, value: unknown) => onChange({ ...promo, [field]: value })
   const placements = listOf(promo.placements)
+  const conditionIds = listOf(promo.conditionIds)
   const zone = localZone()
   const target = typeof promo.target === 'string' ? promo.target : ''
   const known = TargetGroups.some((group) => group.options.some((option) => option.value === target))
@@ -143,6 +144,13 @@ export function PromoForm({
           />
         ))}
       </FieldSet>
+
+      {conditionIds.length > 0 && (
+        <p className="text-sm">
+          Shown only where one of its conditions matches: {conditionIds.join(', ')}. The api decides this for each
+          install; the JSON tab edits it, and this form keeps it as it is.
+        </p>
+      )}
 
       <div className="grid gap-4 2xl:grid-cols-2">
         <DateField

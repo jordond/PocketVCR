@@ -1,5 +1,7 @@
 package com.pocketvcr.core.platform.app
 
+import android.os.Build
+import com.pocketvcr.core.domain.app.AppBuild
 import com.pocketvcr.core.domain.app.AppPlatform
 import com.pocketvcr.core.domain.app.AppVersion
 import io.github.vinceglb.filekit.FileKit
@@ -24,5 +26,18 @@ internal object AndroidAppInfo : AppInfo {
       val context = FileKit.context
       context.packageManager.getPackageInfo(context.packageName, 0).versionName
     }.getOrNull()?.let(::AppVersion)
+  }
+
+  override val build: AppBuild? by lazy {
+    runCatching {
+      val context = FileKit.context
+      val info = context.packageManager.getPackageInfo(context.packageName, 0)
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        info.longVersionCode
+      } else {
+        @Suppress("DEPRECATION")
+        info.versionCode.toLong()
+      }
+    }.getOrNull()?.toString().let(AppBuild::parse)
   }
 }
