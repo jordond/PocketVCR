@@ -1,0 +1,71 @@
+/*
+ * The dashboard's look is the app's (docs/design-system.md): print colours, Bungee and Rubik, thick ink
+ * outlines and hard offset shadows with no blur. Only the tokens this page uses are here. The palette
+ * replaces Tailwind's, so a class can name only these colours.
+ */
+@import 'tailwindcss';
+
+/* The app's own font files, bundled by the build: nothing is fetched from another origin. */
+@font-face {
+  font-family: 'Bungee';
+  src: url('../../mobile/core/composeResources/font/bungee_regular.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Rubik';
+  src: url('../../mobile/core/composeResources/font/rubik.ttf') format('truetype');
+  font-weight: 300 900;
+  font-display: swap;
+}
+
+@theme {
+  --color-*: initial;
+  --color-paper: #f6efdc;
+  --color-ink: #1b1b3a;
+  --color-ink-deep: #0c0c22;
+  --color-ink-soft: #34346a;
+  --color-magenta: #d6006f;
+  --color-magenta-deep: #b3005c;
+  --color-magenta-light: #ff5fa8;
+  --color-teal: #007f86;
+  --color-teal-deep: #00666c;
+  --color-yellow: #ffd400;
+  --color-white: #ffffff;
+  /* Secondary text on paper and on ink. */
+  --color-muted: #5a5a78;
+  --color-muted-on-ink: #b9b6cf;
+  --color-danger: #b00020;
+
+  --font-display: 'Bungee', system-ui, sans-serif;
+  --font-body: 'Rubik', system-ui, sans-serif;
+
+  /* shapes.xs, shapes.sm; buttons are pills. */
+  --radius-xs: 4px;
+  --radius-sm: 10px;
+
+  /* elevation.sm and elevation.md: a copy of the shape in ink, moved right and down. */
+  --shadow-sm: 4px 4px 0 0 var(--color-ink);
+  --shadow-md: 5px 5px 0 0 var(--color-ink);
+  --shadow-rail: 4px 4px 0 0 var(--color-ink-deep);
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    font-weight: 500;
+  }
+
+  /* focusRing: magenta on paper, yellow on ink. Never the outline alone of a colour. */
+  :focus-visible {
+    outline: 3px solid var(--color-magenta);
+    outline-offset: 3px;
+  }
+
+  .on-ink :focus-visible {
+    outline-color: var(--color-yellow);
+  }
+}

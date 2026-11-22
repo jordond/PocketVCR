@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite-plus'
+import { experimental_readRawConfig } from 'wrangler'
 
 // Vite+ lints, formats and tests the api, in the site's house style. Wrangler builds, runs and deploys
 // the Worker itself and does not read this file.
@@ -18,6 +19,13 @@ const contractFixtures = (): Record<string, string> => {
 }
 
 const ignorePatterns = ['node_modules/**', 'dist/**', '.wrangler/**', 'worker-configuration.d.ts']
+
+/**
+ * The internal secret the tests' Worker holds (`requireAdmin`). A throwaway: the real one is a Worker
+ * secret, and `.dev.vars`, which holds it locally, is never committed. The tests read it from the
+ * binding.
+ */
+const TestInternalSecret = 'test-internal-secret-not-a-real-one-0123456789abcdef'
 
 export default defineConfig({
   lint: {
@@ -39,7 +47,13 @@ export default defineConfig({
     cloudflareTest(async () => ({
       wrangler: { configPath: './wrangler.jsonc' },
       miniflare: {
-        bindings: { TEST_MIGRATIONS: await readD1Migrations('./migrations'), TEST_FIXTURES: contractFixtures() },
+        bindings: {
+          TEST_MIGRATIONS: await readD1Migrations('./migrations'),
+          TEST_FIXTURES: contractFixtures(),
+          INTERNAL_API_SECRET: TestInternalSecret,
+          // wrangler.jsonc as committed, for the test of its settings (src/config.test.ts).
+          TEST_WRANGLER: JSON.stringify(experimental_readRawConfig({ config: './wrangler.jsonc' }).rawConfig),
+        },
       },
     })),
   ],

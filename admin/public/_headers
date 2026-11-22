@@ -1,0 +1,8 @@
+# Security headers for the SPA's files, which Cloudflare serves without running the Worker. The same
+# policy as the Worker's answers (worker/index.ts): everything from this origin, nothing framed.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Cross-Origin-Opener-Policy: same-origin

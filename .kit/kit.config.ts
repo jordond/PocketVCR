@@ -29,8 +29,22 @@ export default defineConfig({
       format: 'bun run format',
       typecheck: 'bun run typecheck',
       test: 'bun run test',
+      // `wrangler dev` with the dev registry the dashboard's `vp dev` also uses, so its API binding
+      // finds this Worker: wrangler and the Cloudflare Vite plugin default to different ones.
+      dev: 'bun run dev',
     },
-    // The code api/ and, later, the dashboard share. api/ takes it as a file: dependency.
+    // The dashboard at admin.pocketvcr.com (docs/admin.md): a Vite SPA on a Worker of its own, which
+    // proxies to the api's /v1/admin/* over a service binding. Its packages install in admin/.
+    admin: {
+      kind: 'vite',
+      dir: 'admin',
+      paths: ['packages/shared', 'mobile/core/composeResources/font'],
+      lint: 'bun run lint',
+      format: 'bun run format',
+      typecheck: 'bun run typecheck',
+      test: 'bun run test',
+    },
+    // The code api/ and admin/ share. Each takes it as a file: dependency.
     shared: {
       kind: 'custom',
       dir: 'packages/shared',
@@ -41,6 +55,17 @@ export default defineConfig({
       typecheck: 'bun run typecheck',
       test: 'bun run test',
     },
+  },
+  // The internal secret the dashboard's Worker stamps on its calls to the api's /v1/admin/* (docs/admin.md).
+  // `kit env sync` writes each Worker's .dev.vars from .env, and `kit env push` sets it on both Workers.
+  // admin/.dev.vars also opens the dashboard's dev bypass: ENVIRONMENT "dev" and a blank audience, two
+  // lines that exist only in that git-ignored file. No schema: the key is the only one kit renders.
+  env: {
+    outputs: {
+      'api/.dev.vars': { pick: ['INTERNAL_API_SECRET'] },
+      'admin/.dev.vars': { vars: { ENVIRONMENT: 'dev', CF_ACCESS_AUD: '' }, pick: ['INTERNAL_API_SECRET'] },
+    },
+    workerSecrets: { api: ['INTERNAL_API_SECRET'], admin: ['INTERNAL_API_SECRET'] },
   },
   cloudflare: {
     // Read from api/wrangler.jsonc, so the id is written once.

@@ -6,10 +6,10 @@
 // committed ones differ, so run this after any change to the schema and commit the result.
 //
 // `get`, `set`, `history` and `rollback` read and publish the stored document. They write D1 and KV
-// through wrangler in api/, as brewd's CLI does, so no admin route is needed: the history row in D1
-// first, then the copy in KV the Worker serves, with packages/shared's merge and publish check, the
-// same the api's RemoteConfigService runs. The local stores of `kit dev api` by default; `--remote`
-// for the account's.
+// through wrangler in api/, as brewd's CLI does, so they need neither the api nor the dashboard: the
+// history row in D1 first, with its audit row in the same request, then the copy in KV the Worker
+// serves, with packages/shared's merge and publish check, the same the api's RemoteConfigService runs.
+// The local stores of `kit dev api` by default; `--remote` for the account's.
 import { defineCommand, ExitCode, KitError, type KitContext, runCapture, runQuiet } from '@jordond/kit'
 
 const ACTIONS = ['fixtures', 'get', 'set', 'history', 'rollback'] as const
@@ -35,7 +35,12 @@ type Shared = {
   checkForPublish: (document: unknown) => { ok: true; config: unknown } | { ok: false; message: string }
   RemoteConfigKey: string
   RemoteConfigTable: string
+  AdminAuditTable: string
+  AdminAuditEvent: { ConfigPublish: AuditEvent; ConfigRollback: AuditEvent }
 }
+
+/** The audit log's event types, `AdminAuditEvent` in packages/shared/src/admin.ts. */
+type AuditEvent = 'config.publish' | 'config.rollback'
 
 type Row = { version: number; data: string; actor: string | null; note: string | null; created_at: number }
 type Metadata = { version: number; publishedAt: number }
@@ -95,8 +100,8 @@ class Stores {
   }
 
   /**
-   * True when the database has no history table: only on a dry run, which neither migrates nor
-   * writes, so it reads the history as empty and says so.
+   * True when the database lacks a table the publish needs: only on a dry run, which neither
+   * migrates nor writes, so it reads the history as empty and says so.
    */
   noTable = false
 
@@ -107,28 +112,32 @@ class Stores {
     if (code !== 0) throw new KitError(`could not migrate the local ${DB}`, output.trim(), ExitCode.failed)
   }
 
-  /** The rows of one SQL statement. */
-  async query<T>(sql: string): Promise<T[]> {
+  /** The rows of one SQL statement, or of statement [index] of several. */
+  async query<T>(sql: string, index = 0): Promise<T[]> {
     const { code, stdout } = await runCapture(this.wrangler('d1', 'execute', DB, this.location, '--json', '--command', sql), {
       cwd: this.api,
     })
     const start = stdout.indexOf('[')
     if (code !== 0 || start === -1) {
       const hint = this.remote
-        ? `Is migration 0001 applied? bunx wrangler d1 migrations apply ${DB} --remote, in api/`
+        ? `Are the migrations applied? kit db list --remote shows what is pending (docs/api.md, "Deploying")`
         : 'wrangler wrote why above'
       throw new KitError(`the query on ${DB} failed`, hint, ExitCode.failed)
     }
     const statements = parseJson(stdout.slice(start), `wrangler's answer to a query on ${DB}`) as { results?: T[] }[]
-    return statements[0]?.results ?? []
+    return statements[index]?.results ?? []
   }
 
-  /** Whether the history table exists, read without changing anything. */
-  async hasTable(): Promise<boolean> {
+  /**
+   * The tables a publish writes that the database lacks, read without changing anything: the history
+   * (migration 0001) and the audit log (0002).
+   */
+  async missingTables(): Promise<string[]> {
+    const wanted = [this.shared.RemoteConfigTable, this.shared.AdminAuditTable]
     const rows = await this.query<{ name: string }>(
-      `SELECT name FROM sqlite_master WHERE type = 'table' AND name = ${sql(this.shared.RemoteConfigTable)}`,
+      `SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (${wanted.map(sql).join(', ')})`,
     )
-    return rows.length > 0
+    return wanted.filter((name) => !rows.some((row) => row.name === name))
   }
 
   async latest(): Promise<Row | undefined> {
@@ -150,13 +159,31 @@ class Stores {
     )
   }
 
-  /** Appends [document] as the newest row and gives its version. */
-  async append(document: unknown, actor: string, note: string | null, createdAt: number): Promise<number> {
+  /**
+   * Appends [document] as version `base + 1`, with the audit log's row for it ([eventType]), only
+   * while [base] (0 for none) is still the newest version, as the api's service does
+   * (`D1RemoteConfigHistoryRepo.appendIfNewest`). Gives the version, or null when another publish
+   * landed since [base] was read, in which case neither row is written.
+   *
+   * Both statements go in one `wrangler d1 execute` and carry the same condition. The audit row goes
+   * first and does not touch the history, so both see the same newest version and both land or
+   * neither does, whether or not D1 runs them as one transaction (docs/api.md, "Publishing").
+   */
+  async appendIfNewest(
+    document: unknown,
+    { actor, note, createdAt }: { actor: string; note: string | null; createdAt: number },
+    { eventType, base }: { eventType: AuditEvent; base: number },
+  ): Promise<number | null> {
+    const history = this.shared.RemoteConfigTable
+    const noted = note === null ? 'NULL' : sql(note)
+    const newest = `(SELECT coalesce(max(version), 0) FROM ${history})`
+    const version = base + 1
     const [row] = await this.query<{ version: number }>(
-      `INSERT INTO ${this.shared.RemoteConfigTable} (data, actor, note, created_at) VALUES (${sql(JSON.stringify(document))}, ${sql(actor)}, ${note === null ? 'NULL' : sql(note)}, ${createdAt}) RETURNING version`,
+      `INSERT INTO ${this.shared.AdminAuditTable} (at, actor, event_type, subject_id, data) SELECT ${createdAt}, ${sql(actor)}, ${sql(eventType)}, ${sql(history)}, json_object('version', ${version}, 'note', ${noted}) WHERE ${newest} = ${base}; ` +
+        `INSERT INTO ${history} (version, data, actor, note, created_at) SELECT ${version}, ${sql(JSON.stringify(document))}, ${sql(actor)}, ${noted}, ${createdAt} WHERE ${newest} = ${base} RETURNING version`,
+      1,
     )
-    if (row === undefined) throw new KitError(`${DB} gave no version for the new row`, undefined, ExitCode.failed)
-    return row.version
+    return row?.version ?? null
   }
 
   /** The document KV holds and its metadata, or undefined when it holds none. */
@@ -256,8 +283,19 @@ const versionOf = (text: string | undefined): number => {
   return version
 }
 
-/** Writes [document], checked, to D1 then KV. With `--dry-run`, prints what would be written. */
-async function publish(ctx: Ctx, stores: Stores, shared: Shared, document: unknown, note: string | null) {
+/**
+ * Writes [document], checked, to D1 with its audit row ([eventType]), then KV. With `--dry-run`,
+ * prints what would be written.
+ */
+async function publish(
+  ctx: Ctx,
+  stores: Stores,
+  shared: Shared,
+  document: unknown,
+  note: string | null,
+  eventType: AuditEvent,
+  base: number,
+) {
   const checked = shared.checkForPublish(document)
   if (!checked.ok) {
     throw new KitError(`not published: the document does not pass\n${checked.message}`, undefined, ExitCode.failed)
@@ -273,7 +311,14 @@ async function publish(ctx: Ctx, stores: Stores, shared: Shared, document: unkno
     return
   }
   const publishedAt = Date.now()
-  const version = await stores.append(checked.config, by, note, publishedAt)
+  const version = await stores.appendIfNewest(checked.config, { actor: by, note, createdAt: publishedAt }, { eventType, base })
+  if (version === null) {
+    throw new KitError(
+      `not published: another version was published after v${base} was read, and nothing was written`,
+      'Run it again: it merges over the newest version',
+      ExitCode.failed,
+    )
+  }
   // The row is in D1 now. Whatever fails from here leaves KV serving the version before, so say so.
   try {
     await stores.put(checked.config, { version, publishedAt })
@@ -311,12 +356,22 @@ async function storeAction(ctx: Ctx, root: string, action: Exclude<Action, 'fixt
   const shared = (await import(path.join(root, 'packages/shared/src/index.ts'))) as Shared
   const stores = new Stores(api, shared, remote)
   if (!ctx.flags.dryRun) await stores.migrateLocal()
-  else if (action !== 'get' && !(await stores.hasTable())) {
-    stores.noTable = true
+  // Before anything is written: a database without the history or the audit log (migration 0001 or
+  // 0002 not applied) gets the hint, and no version row lands without its audit row.
+  const missing = action === 'get' ? [] : await stores.missingTables()
+  if (missing.length > 0 && !ctx.flags.dryRun && (action === 'set' || action === 'rollback')) {
+    throw new KitError(
+      `${DB} (${remote ? 'remote' : 'local'}) has no ${missing.join(' or ')} table, so nothing was published`,
+      `Apply the migrations first: kit db list${remote ? ' --remote' : ''} shows what is pending (docs/api.md, "Deploying")`,
+      ExitCode.precondition,
+    )
+  }
+  if (missing.length > 0 && ctx.flags.dryRun) {
+    stores.noTable = missing.includes(shared.RemoteConfigTable)
     ctx.log.warn(
       remote
-        ? `${DB} (remote) has no ${shared.RemoteConfigTable} table: apply migration 0001 before publishing (docs/api.md, "Deploying")`
-        : `${DB} (local) has no ${shared.RemoteConfigTable} table yet; a run without --dry-run applies the migrations. Reading the history as empty`,
+        ? `${DB} (remote) has no ${missing.join(' or ')} table: apply the migrations before publishing; the real run refuses (docs/api.md, "Deploying")`
+        : `${DB} (local) has no ${missing.join(' or ')} table yet; a run without --dry-run applies the migrations`,
     )
   }
   const note = typeof ctx.args.note === 'string' ? ctx.args.note : null
@@ -350,14 +405,23 @@ async function storeAction(ctx: Ctx, root: string, action: Exclude<Action, 'fixt
       const partial = await documentOf(argument)
       const latest = await stores.latest()
       const base = latest === undefined ? {} : parseJson(latest.data, `v${latest.version} in ${DB}`)
-      await publish(ctx, stores, shared, shared.mergeConfig(base, partial), note)
+      const merged = shared.mergeConfig(base, partial)
+      await publish(ctx, stores, shared, merged, note, shared.AdminAuditEvent.ConfigPublish, latest?.version ?? 0)
       return
     }
     case 'rollback': {
       const version = versionOf(more[0])
       const row = await stores.at(version)
       if (row === undefined) throw new KitError(`there is no version ${version}`, 'kit config history', ExitCode.failed)
-      await publish(ctx, stores, shared, parseJson(row.data, `v${version} in ${DB}`), note ?? `rollback to v${version}`)
+      await publish(
+        ctx,
+        stores,
+        shared,
+        parseJson(row.data, `v${version} in ${DB}`),
+        note ?? `rollback to v${version}`,
+        shared.AdminAuditEvent.ConfigRollback,
+        (await stores.latest())?.version ?? 0,
+      )
       return
     }
     case 'history': {

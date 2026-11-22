@@ -1,0 +1,42 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "pocketvcr-admin",
+  "main": "./worker/index.ts",
+  "compatibility_date": "2026-11-14",
+  "account_id": "REDACTED",
+  // Cloudflare Access sits in front of the hostname admin.pocketvcr.com and of nothing else. A
+  // workers.dev address or a per-version preview URL reaches this same Worker with no Access in the
+  // way: `cfAccess` still refuses /api/* there for want of a token, but the assets would be handed to
+  // anyone who asks. So this Worker has the one origin.
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "admin.pocketvcr.com", "custom_domain": true }],
+  // The SPA's files, built by `vp build`. Every path that is not a file answers index.html, so the
+  // router's paths load the page. Only /api/* reaches the Worker first; public/_headers gives the
+  // files their security headers.
+  "assets": {
+    "directory": "./dist/client",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"],
+  },
+  // /api/* goes to the api's /v1/admin/* over this binding, never over the internet. The binding names
+  // the api's AdminApi entrypoint, the only place those routes are served: api.pocketvcr.com answers
+  // them 404.
+  "services": [{ "binding": "API", "service": "pocketvcr-api", "entrypoint": "AdminApi" }],
+  // As the api: the Worker's own logs and errors are kept, the per-request summary line is not.
+  "observability": {
+    "enabled": true,
+    "logs": { "invocation_logs": false },
+  },
+  // `cfAccess` verifies the Access token against the team's keys, for the application whose audience
+  // tag is CF_ACCESS_AUD. Until the owner makes that application and pastes its tag here, the value is
+  // a placeholder no token carries, so every request is refused. Never set it blank here: a blank
+  // audience with ENVIRONMENT "dev" is the local bypass, and only the git-ignored .dev.vars that
+  // `kit env sync` writes sets both (docs/admin.md, "The dev bypass").
+  "vars": {
+    "CF_ACCESS_TEAM_DOMAIN": "REDACTED.cloudflareaccess.com",
+    "CF_ACCESS_AUD": "replace-with-the-access-application-aud",
+    "ENVIRONMENT": "production",
+  },
+}

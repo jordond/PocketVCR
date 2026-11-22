@@ -37,6 +37,7 @@ export function notFound(c: Context<AppEnv>): Response {
 
 /** The code of a 4xx `HTTPException`'s status. */
 function codeFor(status: number): ErrorCode {
+  if (status === 401) return ErrorCode.Unauthorized
   if (status === 404) return ErrorCode.NotFound
   if (status === 429) return ErrorCode.RateLimited
   return ErrorCode.BadRequest

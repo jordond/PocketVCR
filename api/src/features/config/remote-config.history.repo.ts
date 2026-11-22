@@ -1,4 +1,4 @@
-import { RemoteConfigTable } from '@pocketvcr/shared'
+import { type AdminAuditEvent, AdminAuditTable, RemoteConfigTable, UnknownAdminActor } from '@pocketvcr/shared'
 
 /** One published document, as `history` lists it. `data` is as written: parse it to read it. */
 export type RemoteConfigVersion = {
@@ -50,16 +50,50 @@ export class D1RemoteConfigHistoryRepo {
     return row === null ? undefined : toVersion(row)
   }
 
-  /** Adds [data] as the newest row and gives its version. */
+  /** Adds [data] as the newest row, whatever is newest now, and gives its version. Unaudited: for tests and repair. */
   async append(
     data: unknown,
     { actor, note, createdAt }: { actor: string | null; note: string | null; createdAt: number },
   ): Promise<number> {
-    const result = await this.db
-      .prepare(`INSERT INTO ${RemoteConfigTable} (data, actor, note, created_at) VALUES (?, ?, ?, ?)`)
+    const row = await this.db
+      .prepare(`INSERT INTO ${RemoteConfigTable} (data, actor, note, created_at) VALUES (?, ?, ?, ?) RETURNING version`)
       .bind(JSON.stringify(data), actor, note, createdAt)
-      .run()
-    return result.meta.last_row_id
+      .first<{ version: number }>()
+    if (row === null) throw new Error(`${RemoteConfigTable} gave no version for the new row`)
+    return row.version
+  }
+
+  /**
+   * Adds [data] as version `base + 1`, with the audit log's row for it ([eventType]), only while
+   * [base] is still the newest version (0 for none). Gives the new version, or null when another
+   * version was appended since [base] was read, in which case neither row is written.
+   *
+   * One D1 batch, which is one transaction. Both statements carry the same condition, evaluated on
+   * the same table: the audit row goes first and does not touch `remote_config`, so both see the same
+   * newest version and both land or neither does, without either reading the other's result. The
+   * version is written explicitly, so the audit row names it without asking the table afterwards.
+   */
+  async appendIfNewest(
+    data: unknown,
+    { actor, note, createdAt }: { actor: string | null; note: string | null; createdAt: number },
+    { eventType, base }: { eventType: AdminAuditEvent; base: number },
+  ): Promise<number | null> {
+    const newest = `(SELECT coalesce(max(version), 0) FROM ${RemoteConfigTable})`
+    const version = base + 1
+    const record = this.db
+      .prepare(
+        `INSERT INTO ${AdminAuditTable} (at, actor, event_type, subject_id, data) ` +
+          `SELECT ?, ?, ?, ?, json_object('version', ?, 'note', ?) WHERE ${newest} = ?`,
+      )
+      .bind(createdAt, actor ?? UnknownAdminActor, eventType, RemoteConfigTable, version, note, base)
+    const append = this.db
+      .prepare(
+        `INSERT INTO ${RemoteConfigTable} (version, data, actor, note, created_at) ` +
+          `SELECT ?, ?, ?, ?, ? WHERE ${newest} = ? RETURNING version`,
+      )
+      .bind(version, JSON.stringify(data), actor, note, createdAt, base)
+    const [, appended] = await this.db.batch<{ version: number }>([record, append])
+    return appended?.results[0]?.version ?? null
   }
 }
 

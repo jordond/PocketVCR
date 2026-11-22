@@ -1,4 +1,11 @@
-import { checkForPublish, mergeConfig, readStoredRemoteConfig, type StoredRemoteConfig } from '@pocketvcr/shared'
+import {
+  AdminAuditEvent,
+  type AdminStoredConfig,
+  checkForPublish,
+  mergeConfig,
+  readStoredRemoteConfig,
+  type StoredRemoteConfig,
+} from '@pocketvcr/shared'
 import { AppError, ErrorCode } from '../../errors'
 import type { D1RemoteConfigHistoryRepo, RemoteConfigVersion } from './remote-config.history.repo'
 import type { KvRemoteConfigRepo, StoredSnapshot } from './remote-config.kv'
@@ -8,7 +15,25 @@ export type Published = { version: number; config: StoredRemoteConfig; published
 
 export type Author = { actor: string | null; note?: string | null }
 
+/**
+ * The newest version a change was made against: a version, or `null` or `0` for nothing published.
+ * Absent, the service uses the version it reads itself.
+ */
+export type BaseVersion = number | null | undefined
+
 const DefaultHistoryLimit = 20
+
+/** How many times a change with no base of the caller's is tried again when another lands first. */
+const MaxAttempts = 3
+
+const conflict = (base: number, newest: number): AppError =>
+  new AppError(
+    ErrorCode.Conflict,
+    newest === base
+      ? `The config kept changing while this was published; nothing was written. Try again.`
+      : `This was made against ${base === 0 ? 'nothing published' : `v${base}`}, but v${newest} is the newest now; nothing was written. Reload and try again.`,
+    409,
+  )
 
 /**
  * Publishing the store display config (docs/api.md, "Publishing"). D1 keeps every published document
@@ -17,8 +42,18 @@ const DefaultHistoryLimit = 20
  * A write goes to D1 first and KV second, so a published document always has its history row: when
  * the KV write fails, the error reaches the caller, KV serves the document before, and the next
  * publish brings it level. `kit config` writes the stores through wrangler in the same order with the
- * same shared merge and check (`.kit/commands/config.ts`). No route writes yet: the dashboard's admin
- * routes (milestone 7) will call this.
+ * same shared merge and check (`.kit/commands/config.ts`). The dashboard's admin routes call it
+ * (`admin-config.routes.ts`).
+ *
+ * Every publish and rollback writes its row of the audit log (`admin_audit`) in the same D1 batch as
+ * its version, so the log has a row for each version this service writes.
+ *
+ * No lost updates. A version is appended only while the version the change was based on is still the
+ * newest (`appendIfNewest`). A caller that names its base ([BaseVersion]) gets a 409 `CONFLICT` when
+ * another version has landed since. A caller that does not is protected all the same: the service
+ * bases the change on the version it read, and when another lands between the read and the write it
+ * reads, merges and checks again, up to [MaxAttempts] times, so a merge is never applied over a stale
+ * document.
  */
 export class RemoteConfigService {
   constructor(
@@ -40,12 +75,13 @@ export class RemoteConfigService {
   /**
    * Merges [partial] over the newest published document, read from D1 and not from KV, which may be
    * behind; checks the whole result for publishing; appends it to D1, then writes it to KV. Throws a
-   * 400 `AppError` naming every problem when the merged document does not pass.
+   * 400 `AppError` naming every problem when the merged document does not pass, and a 409 one when
+   * [base] is given and is not the newest version, before or during the write.
    */
-  async publish(partial: unknown, author: Author): Promise<Published> {
-    const latest = await this.history.latest()
-    const merged = mergeConfig(latest?.data ?? {}, partial)
-    return this.write(merged, author.actor, author.note ?? null)
+  async publish(partial: unknown, author: Author, base?: BaseVersion): Promise<Published> {
+    return this.attempt(base, AdminAuditEvent.ConfigPublish, author.actor, author.note ?? null, (latest) =>
+      mergeConfig(latest?.data ?? {}, partial),
+    )
   }
 
   /**
@@ -53,20 +89,73 @@ export class RemoteConfigService {
    * `rollback to v<version>`. Throws a 404 `AppError` when there is no such version, and a 400 one
    * when the document no longer passes the check (it names a pack this release has dropped, say).
    */
-  async rollback(version: number, author: Author): Promise<Published> {
+  async rollback(version: number, author: Author, base?: BaseVersion): Promise<Published> {
     const row = await this.history.at(version)
     if (row === undefined) throw new AppError(ErrorCode.NotFound, `There is no config version ${version}`, 404)
-    return this.write(row.data, author.actor, author.note ?? `rollback to v${version}`)
+    const note = author.note ?? `rollback to v${version}`
+    return this.attempt(base, AdminAuditEvent.ConfigRollback, author.actor, note, () => row.data)
   }
 
-  private async write(document: unknown, actor: string | null, note: string | null): Promise<Published> {
-    const checked = checkForPublish(document)
-    if (!checked.ok) throw new AppError(ErrorCode.BadRequest, checked.message, 400)
-    const publishedAt = this.now()
-    const version = await this.history.append(checked.config, { actor, note, createdAt: publishedAt })
-    await this.kv.put(checked.config, { version, publishedAt })
+  /**
+   * The newest published document as D1 holds it, the truth, with who wrote it and why: what the
+   * dashboard edits. Not the served document and not KV's copy, which may be behind. `{}` at version
+   * null when nothing is published.
+   */
+  async stored(): Promise<AdminStoredConfig> {
+    const [latest, { metadata }] = await Promise.all([this.history.latest(), this.kv.read()])
+    const served = metadata === null ? null : { version: metadata.version, publishedAt: metadata.publishedAt }
+    if (latest === undefined) return { config: {}, version: null, publishedAt: null, actor: null, note: null, served }
+    const config =
+      typeof latest.data === 'object' && latest.data !== null && !Array.isArray(latest.data)
+        ? (latest.data as Record<string, unknown>)
+        : {}
+    return {
+      config,
+      version: latest.version,
+      publishedAt: latest.createdAt,
+      actor: latest.actor,
+      note: latest.note,
+      served,
+    }
+  }
+
+  /**
+   * Reads the newest version, makes the document from it ([documentOf]), checks it and appends it
+   * only while that version is still the newest. With a [base] of the caller's, a newest version that
+   * is not [base] is a 409 at once. Without one, a version that lands first sends it round again.
+   */
+  private async attempt(
+    base: BaseVersion,
+    eventType: AdminAuditEvent,
+    actor: string | null,
+    note: string | null,
+    documentOf: (latest: RemoteConfigVersion | undefined) => unknown,
+  ): Promise<Published> {
+    const expected = base === undefined ? undefined : (base ?? 0)
+    let newest = 0
+    for (let attempt = 0; attempt < MaxAttempts; attempt++) {
+      const latest = await this.history.latest()
+      newest = latest?.version ?? 0
+      if (expected !== undefined && newest !== expected) throw conflict(expected, newest)
+      const checked = checkForPublish(documentOf(latest))
+      if (!checked.ok) throw new AppError(ErrorCode.BadRequest, checked.message, 400)
+      const publishedAt = this.now()
+      const version = await this.history.appendIfNewest(
+        checked.config,
+        { actor, note, createdAt: publishedAt },
+        { eventType, base: newest },
+      )
+      if (version !== null) return this.serve(version, checked.config, publishedAt)
+      if (expected !== undefined) throw conflict(expected, (await this.history.latest())?.version ?? 0)
+    }
+    throw conflict(newest, newest)
+  }
+
+  /** Writes the version just appended to KV, then brings KV level with any later one. */
+  private async serve(version: number, config: StoredRemoteConfig, publishedAt: number): Promise<Published> {
+    await this.kv.put(config, { version, publishedAt })
     await this.levelKv(version)
-    return { version, config: checked.config, publishedAt }
+    return { version, config, publishedAt }
   }
 
   /**

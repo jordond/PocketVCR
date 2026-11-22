@@ -14,6 +14,10 @@ site/comment.md
 api/dist/
 api/.wrangler/
 api/.dev.vars*
+admin/dist/
+admin/.wrangler/
+# Written by `kit env sync`: the internal secret, and the dashboard's dev bypass (docs/admin.md)
+admin/.dev.vars*
 # D1 dumps written by `kit db backup`
 backups/
 .env

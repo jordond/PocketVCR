@@ -33,3 +33,21 @@ export {
   StoredRemoteConfig,
 } from './stored-config'
 export type { ConfigFacts, StoredMetadata } from './stored-config'
+export {
+  AdminAuditEntry,
+  AdminAuditEvent,
+  AdminAuditList,
+  AdminAuditTable,
+  AdminConfigHistory,
+  AdminConfigVersion,
+  AdminErrorBody,
+  AdminHeader,
+  AdminListLimit,
+  AdminListQuery,
+  AdminMe,
+  AdminPublishBody,
+  AdminPublished,
+  AdminRollbackBody,
+  AdminStoredConfig,
+  UnknownAdminActor,
+} from './admin'

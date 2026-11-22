@@ -224,3 +224,79 @@ describe('versions', () => {
     ])
   })
 })
+
+describe('a publish made over a version that has since been replaced', () => {
+  /** A history whose first conditional append is overtaken: [other] publishes just before it lands. */
+  function overtaken(other: () => Promise<unknown>) {
+    const history = new D1RemoteConfigHistoryRepo(env.DB)
+    let raced = false
+    const appendIfNewest = history.appendIfNewest.bind(history)
+    history.appendIfNewest = async (...args) => {
+      if (!raced) {
+        raced = true
+        await other()
+      }
+      return appendIfNewest(...args)
+    }
+    let clock = At
+    return new RemoteConfigService(new KvRemoteConfigRepo(env.CONFIG), history, () => clock++)
+  }
+
+  test('without a base of its own, is merged again over the newer one, so both changes survive', async () => {
+    const { service: other } = make()
+    await other.publish({ store: { featured: ['card'] } }, { actor: 'a' })
+    const service = overtaken(() =>
+      other.publish({ store: { placements: { shelf_flyer: { enabled: false } } } }, { actor: 'b' }),
+    )
+
+    const published = await service.publish({ store: { promos: [promo('p')] } }, { actor: 'c' })
+
+    expect(published.version).toBe(3)
+    expect(published.config.store.featured).toEqual(['card'])
+    expect(published.config.store.placements).toEqual({ shelf_flyer: { enabled: false } })
+    expect(published.config.store.promos.map((each) => each.id)).toEqual(['p'])
+  })
+
+  test('with a stale base, is refused with 409 CONFLICT and writes neither row', async () => {
+    const { history, service } = make()
+    await service.publish({ store: { featured: ['card'] } }, { actor: null })
+    await service.publish({ store: { featured: ['store'] } }, { actor: null })
+
+    const error = await refusal(service.publish({ schema: 1 }, { actor: null }, 1))
+
+    expect(error.status).toBe(409)
+    expect(error.code).toBe('CONFLICT')
+    expect(error.message).toContain('v2 is the newest')
+    expect((await history.history(10)).map((row) => row.version)).toEqual([2, 1])
+    const audit = await env.DB.prepare('SELECT count(*) AS n FROM admin_audit').first<{ n: number }>()
+    expect(audit?.n).toBe(2)
+  })
+
+  test('with a base that is overtaken between the read and the write, is refused with 409', async () => {
+    const { service: other } = make()
+    await other.publish({ store: { featured: ['card'] } }, { actor: null })
+    const service = overtaken(() => other.publish({ store: { featured: ['store'] } }, { actor: null }))
+
+    const error = await refusal(service.publish({ schema: 1 }, { actor: null }, 1))
+
+    expect(error.status).toBe(409)
+    expect((await other.versions(10)).map((row) => row.version)).toEqual([2, 1])
+  })
+
+  test('with the current base, publishes; null and 0 mean nothing published', async () => {
+    const { service } = make()
+
+    expect((await service.publish({ schema: 1 }, { actor: null }, null)).version).toBe(1)
+    expect((await service.publish({ schema: 1 }, { actor: null }, 1)).version).toBe(2)
+    expect((await refusal(service.publish({ schema: 1 }, { actor: null }, 0))).status).toBe(409)
+  })
+
+  test('a rollback with a stale base is refused too', async () => {
+    const { service } = make()
+    await service.publish({ store: { featured: ['card'] } }, { actor: null })
+    await service.publish({ store: { featured: ['store'] } }, { actor: null })
+
+    expect((await refusal(service.rollback(1, { actor: null }, 1))).status).toBe(409)
+    expect((await service.rollback(1, { actor: null }, 2)).version).toBe(3)
+  })
+})

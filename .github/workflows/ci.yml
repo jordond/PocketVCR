@@ -30,7 +30,7 @@ jobs:
       - uses: jordond/kit/.github/actions/setup@c59b602f5ea4ac65b0cb30d1d8805c82e8f2bf5a # v0.11.1
         with:
           mise: true
-      # The site and the api have jobs of their own, which install their packages first.
+      # The site, the api and the dashboard have jobs of their own, which install their packages first.
       - run: kit lint app
 
   site:
@@ -65,6 +65,23 @@ jobs:
       # wrangler's dry-run bundle, built locally with no secrets, so a bundle that fails shows here
       # and not at a deploy.
       - run: kit build api
+
+  admin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: jordond/kit/.github/actions/setup@c59b602f5ea4ac65b0cb30d1d8805c82e8f2bf5a # v0.11.1
+        with:
+          mise: true
+      # Its own lockfile, as the api's: there is no root package.json (docs/build.md, "Files").
+      - run: bun install --cwd packages/shared --frozen-lockfile
+      - run: bun install --cwd admin --frozen-lockfile
+      - run: kit check admin
+      # The Worker's tests run in workerd against a fake api; the SPA's in Node with a DOM.
+      - run: kit test admin
+      # The SPA and the Worker built, then wrangler's dry-run bundle, with no secrets.
+      - run: kit build admin
 
   test:
     runs-on: ubuntu-latest
