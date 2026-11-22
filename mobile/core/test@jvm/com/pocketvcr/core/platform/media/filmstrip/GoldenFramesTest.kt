@@ -40,6 +40,7 @@ class GoldenFramesTest {
         check(
           "${format.name.lowercase()}-plain-$slot",
           render(source, format, PictureShape.Original, OnScreenText.Off, slot),
+          levelsFor(format),
         )
       }
     }
@@ -51,7 +52,11 @@ class GoldenFramesTest {
     val source = RenderedMedia.kept("golden.mp4")
     for (format in TapeFormat.entries) {
       for (slot in slots) {
-        check("${format.name.lowercase()}-stamp-$slot", render(source, format, PictureShape.Original, stamp, slot))
+        check(
+          "${format.name.lowercase()}-stamp-$slot",
+          render(source, format, PictureShape.Original, stamp, slot),
+          levelsFor(format),
+        )
       }
     }
   }
@@ -63,7 +68,7 @@ class GoldenFramesTest {
     for (format in shapedFormats) {
       for (shape in PictureShape.entries.filter { it.crop != null }) {
         val name = "${format.name.lowercase()}-stamp-$ShapedSlot-${shape.name.lowercase()}"
-        check(name, render(source, format, shape, stamp, ShapedSlot))
+        check(name, render(source, format, shape, stamp, ShapedSlot), levelsFor(format))
       }
     }
   }
@@ -115,8 +120,10 @@ class GoldenFramesTest {
         RenderedMedia.render(CompositionFactory().create(source, look, next), ShapedSlot)
       }
 
-    val clock = now.shareDiffering(later, Levels)
-    val crop = now.shareDiffering(now.shifted(1), Levels)
+    // At the looser count a graded frame is held to, which is the one that could miss them.
+    val levels = levelsFor(TapeFormat.Cctv)
+    val clock = now.shareDiffering(later, levels)
+    val crop = now.shareDiffering(now.shifted(1), levels)
 
     println("a second of the clock moves ${clock * 100} percent of pixels, a one pixel shift ${crop * 100} percent")
     assertTrue(clock > Tolerance * SensitivityMargin, "the metric would not see the clock move: $clock")
@@ -148,6 +155,7 @@ class GoldenFramesTest {
   private fun check(
     name: String,
     actual: Rendered,
+    levels: Int,
   ) {
     val written = System.getenv(WriteGoldens)
     if (written != null && "-stamp-" in name) {
@@ -156,8 +164,8 @@ class GoldenFramesTest {
     }
     val stream = checkNotNull(javaClass.getResourceAsStream("/goldens/$name.png")) { "no golden $name" }
     val golden = stream.use { ImageIO.read(it) }.toRendered()
-    val share = actual.shareDiffering(golden, Levels)
-    println("golden $name: ${share * 100} percent of pixels differ by more than $Levels levels")
+    val share = actual.shareDiffering(golden, levels)
+    println("golden $name: ${share * 100} percent of pixels differ by more than $levels levels")
     assertTrue(share <= Tolerance, "$name has ${share * 100} percent of its pixels off its golden")
   }
 
@@ -170,16 +178,30 @@ class GoldenFramesTest {
     const val Levels = 4
 
     /**
+     * [Levels] for a format with a grade, which is every format but VHS ([levelsFor]). filmstrip
+     * 0.6.0 lowers a grade that mixes channels to a bare `lut3d`, and ffmpeg converts the frame to
+     * RGB and back around it with swscale's default flags, whose x86_64 and arm64 SIMD paths round
+     * apart. On the Linux runner every graded golden has 0.45 to 2.1 percent of its pixels more than
+     * 4 levels off, and none more than 8; a VHS one has at most 0.03 percent more than 4 off, and
+     * none more than 5. Drop this once filmstrip pins the conversions around `lut3d` as it does
+     * around its other RGB filters.
+     */
+    const val GradedLevels = 8
+
+    /**
      * The share of pixels that may be off their golden: 0.05 percent, which is 0.0005 as a share.
      * The goldens are made by ffmpeg 9.0.2 and CI installs that build, so a golden does not move
      * with the machine. What is left is the decoder's and the filters' arithmetic, which a
-     * different SIMD path moves by a level or two, not by more than [Levels]. The sensitivity
-     * test holds the margin: a second of the stamp's clock moves 3.6 times this share, and a one
-     * pixel shift far more.
+     * different SIMD path moves by a level or two, and by up to [GradedLevels] under a grade. The
+     * sensitivity test holds the margin at [GradedLevels]: a second of the stamp's clock moves 3.2
+     * times this share, and a one pixel shift far more.
      */
     const val Tolerance = 0.0005
     const val WriteGoldens = "POCKETVCR_WRITE_GOLDENS"
     val stamp = OnScreenText.DateStamp(Instant.parse("1998-07-04T15:30:00Z"))
+
+    /** How far a pixel of [format] may be off its golden: VHS has no grade (`Mappers.kt`, `picture`). */
+    fun levelsFor(format: TapeFormat): Int = if (format == TapeFormat.Vhs) Levels else GradedLevels
   }
 }
 
