@@ -39,6 +39,8 @@ const arm = (variant: string, min: number, max: number, fields: Record<string, u
   percent: { min, max },
   ...fields,
 })
+const spare = { id: 'spare', label: 'Spare', criteria: {} }
+const secondTest = { key: 'second', enabled: false, arms: [arm('a', 0, 10), arm('b', 10, 20)] }
 const flyerTest = {
   key: 'flyer_after_tap',
   conditionIds: ['guests'],
@@ -252,7 +254,7 @@ describe('carrying a draft over a newer version', () => {
       deletedUnderneath: [{ path: 'store.promos', id: 'a' }],
       orders: [],
     })
-    expect(rebase(base, mine, theirs, ['a']).document).toEqual(
+    expect(rebase(base, mine, theirs, ['store.promos[a]']).document).toEqual(
       doc({ promos: [promo('a', { tag: 'new' }), promo('b')], featured: ['card'] }),
     )
   })
@@ -279,6 +281,206 @@ describe('carrying a draft over a newer version', () => {
       clashes: ['store.promos[a].tag', 'store.featured'],
       ...none,
     })
+  })
+})
+
+describe('carrying targeting over a newer version', () => {
+  const targetedBase = doc(
+    { promos: [promo('a')] },
+    {
+      conditions: [ios, guests],
+      overrides: { 'store.placements.shelf_flyer.enabled': { ios: false } },
+      experiments: [flyerTest, secondTest],
+    },
+  )
+  const withTargeting = (targeting: Record<string, unknown>) => ({ ...targetedBase, ...targeting })
+
+  test('matches conditions by id: an edit on each side is kept, and a condition either side added', () => {
+    const mine = withTargeting({ conditions: [ios, { ...guests, label: 'Not members' }, spare] })
+    const theirs = withTargeting({ conditions: [{ ...ios, criteria: { platforms: ['android'] } }, guests] })
+
+    expect(rebase(targetedBase, mine, theirs)).toEqual({
+      document: withTargeting({
+        conditions: [{ ...ios, criteria: { platforms: ['android'] } }, { ...guests, label: 'Not members' }, spare],
+      }),
+      clashes: [],
+      deletedUnderneath: [],
+      orders: [],
+    })
+  })
+
+  test('matches experiments by key and their arms by variant', () => {
+    const mine = withTargeting({ experiments: [{ ...flyerTest, enabled: false }, secondTest] })
+    const theirs = withTargeting({
+      experiments: [flyerTest, { ...secondTest, arms: [arm('a', 0, 10), arm('b', 10, 30)] }],
+    })
+
+    expect(rebase(targetedBase, mine, theirs).document).toEqual(
+      withTargeting({
+        experiments: [
+          { ...flyerTest, enabled: false },
+          { ...secondTest, arms: [arm('a', 0, 10), arm('b', 10, 30)] },
+        ],
+      }),
+    )
+    const armMine = withTargeting({
+      experiments: [{ ...flyerTest, arms: [arm('put_away', 0, 40), flyerTest.arms[1]] }, secondTest],
+    })
+    const armTheirs = withTargeting({
+      experiments: [{ ...flyerTest, arms: [arm('keep', 50, 100), flyerTest.arms[0]] }, secondTest],
+    })
+
+    const rebased = rebase(targetedBase, armMine, armTheirs)
+
+    // Theirs put keep first; the arms come back in ascending order, which the check holds them to.
+    expect(rebased).toEqual({
+      document: withTargeting({
+        experiments: [{ ...flyerTest, arms: [arm('put_away', 0, 40), arm('keep', 50, 100)] }, secondTest],
+      }),
+      clashes: [],
+      deletedUnderneath: [],
+      orders: [],
+    })
+    expect(draftProblems(rebased.document)).toEqual([])
+  })
+
+  test('names an experiment the draft edited that was deleted underneath, kept only when asked', () => {
+    const mine = withTargeting({ experiments: [flyerTest, { ...secondTest, enabled: true }] })
+    const theirs = withTargeting({ experiments: [flyerTest] })
+
+    expect(rebase(targetedBase, mine, theirs).deletedUnderneath).toEqual([{ path: 'experiments', id: 'second' }])
+    expect(rebase(targetedBase, mine, theirs).document).toEqual(theirs)
+    expect(rebase(targetedBase, mine, theirs, ['experiments[second]']).document).toEqual(mine)
+    expect(rebase(targetedBase, mine, theirs, ['store.promos[second]']).document).toEqual(theirs)
+  })
+
+  test('merges overrides path by path and condition by condition', () => {
+    const flyer = 'store.placements.shelf_flyer.enabled'
+    const mine = withTargeting({ overrides: { [flyer]: { ios: false, guests: true } } })
+    const theirs = withTargeting({
+      overrides: { [flyer]: { ios: false }, 'store.placements.store_top.enabled': { guests: false } },
+    })
+
+    expect(rebase(targetedBase, mine, theirs)).toEqual({
+      document: withTargeting({
+        overrides: { [flyer]: { ios: false, guests: true }, 'store.placements.store_top.enabled': { guests: false } },
+      }),
+      clashes: [],
+      deletedUnderneath: [],
+      orders: [],
+    })
+    const clash = rebase(
+      targetedBase,
+      withTargeting({ overrides: { [flyer]: { ios: true } } }),
+      withTargeting({ overrides: { [flyer]: { ios: 'x' } } }),
+    )
+
+    expect(clash.clashes).toEqual([`overrides.${flyer}.ios`])
+  })
+
+  test('keeps a deletion against an edit as a named clash, never a fragment, outside the override maps', () => {
+    const placed = (placements: Record<string, unknown>) =>
+      withTargeting({ store: { ...targetedBase.store, placements } })
+    const base = withTargeting({
+      store: {
+        ...targetedBase.store,
+        promos: [promo('a'), promo('b')],
+        placements: { shelf_flyer: { enabled: true } },
+      },
+      conditions: [ios, guests],
+      experiments: [flyerTest, secondTest],
+    })
+    const at = (document: Record<string, unknown>, fields: Record<string, unknown>) => ({ ...document, ...fields })
+    const store = base.store as Record<string, unknown>
+    const cases: [string, Record<string, unknown>, Record<string, unknown>, string][] = [
+      [
+        'a promo deleted against a promo given conditions',
+        at(base, { store: { ...store, promos: [promo('b')] } }),
+        at(base, { store: { ...store, promos: [promo('a', { conditionIds: ['ios'] }), promo('b')] } }),
+        'store.promos[a]',
+      ],
+      [
+        'a condition deleted against a description added',
+        at(base, { conditions: [ios] }),
+        at(base, { conditions: [ios, { ...guests, description: 'Not members' }] }),
+        'conditions[guests]',
+      ],
+      [
+        'an experiment deleted against an audience added',
+        at(base, { experiments: [flyerTest] }),
+        at(base, { experiments: [flyerTest, { ...secondTest, conditionIds: ['ios'] }] }),
+        'experiments[second]',
+      ],
+      [
+        'an arm removed against overrides added',
+        at(base, { experiments: [flyerTest, { ...secondTest, arms: [arm('a', 0, 10)] }] }),
+        at(base, {
+          experiments: [
+            flyerTest,
+            {
+              ...secondTest,
+              arms: [arm('a', 0, 10), arm('b', 10, 20, { overrides: { 'store.placements.store_top.enabled': false } })],
+            },
+          ],
+        }),
+        'experiments[second].arms[b]',
+      ],
+      [
+        "a placement put back to the app's default against a style added",
+        placed({}),
+        placed({ shelf_flyer: { enabled: true, style: 'tape' } }),
+        'store.placements.shelf_flyer',
+      ],
+    ]
+    for (const [name, mine, theirs, clash] of cases) {
+      const rebased = rebase(base, mine, theirs)
+
+      expect(rebased.document, name).toEqual(mine)
+      expect(rebased.clashes, name).toContain(clash)
+    }
+  })
+
+  test("merges an arm's overrides when one side removed its last and the other added one", () => {
+    const leaf = 'store.placements.store_top.enabled'
+    const other = 'store.placements.copy_ready.enabled'
+    const withArm = (overrides?: Record<string, unknown>) =>
+      withTargeting({
+        experiments: [
+          flyerTest,
+          { ...secondTest, arms: [arm('a', 0, 10), arm('b', 10, 20, overrides === undefined ? {} : { overrides })] },
+        ],
+      })
+    const base = withArm({ [leaf]: false })
+
+    expect(rebase(base, withArm(), withArm({ [leaf]: false, [other]: true }))).toEqual({
+      document: withArm({ [other]: true }),
+      clashes: [],
+      deletedUnderneath: [],
+      orders: [],
+    })
+    expect(rebase(base, withArm({ [leaf]: false, [other]: true }), withArm()).document).toEqual(
+      withArm({ [other]: true }),
+    )
+  })
+
+  test('keeps what one side added to a leaf whose last override the other side removed', () => {
+    const flyer = 'store.placements.shelf_flyer.enabled'
+    const removed = withTargeting({ overrides: {} })
+    const added = withTargeting({ overrides: { [flyer]: { ios: false, guests: true } } })
+    const both = withTargeting({ overrides: { [flyer]: { guests: true } } })
+
+    // Mine removes the last override of the leaf while theirs adds one for guests.
+    expect(rebase(targetedBase, removed, added)).toEqual({
+      document: both,
+      clashes: [],
+      deletedUnderneath: [],
+      orders: [],
+    })
+    // Theirs removes it while mine adds one: the removal stays.
+    expect(rebase(targetedBase, added, removed).document).toEqual(both)
+    // Both leave the leaf empty: it goes.
+    expect(rebase(targetedBase, removed, removed).document).toEqual(removed)
+    expect(draftProblems(rebase(targetedBase, removed, added).document)).toEqual([])
   })
 })
 
@@ -368,6 +570,54 @@ function targetingCases(): [string, Record<string, unknown>, Record<string, unkn
     ['the conditions reordered', targeted, { ...targeted, conditions: [guests, ios] }],
     ['every stored-only section removed', targeted, { schema: 1, store: plain }],
     ['every stored-only section emptied', targeted, { ...untargeted, conditions: [], overrides: {}, experiments: [] }],
+    // The edits of the conditions, placements and experiments screens.
+    ['a condition added', targeted, { ...targeted, conditions: [ios, guests, spare] }],
+    ['a condition added first', targeted, { ...targeted, conditions: [spare, ios, guests] }],
+    ['an unused condition deleted', { ...targeted, conditions: [ios, spare, guests] }, targeted],
+    [
+      "a condition's criteria edited",
+      targeted,
+      { ...targeted, conditions: [ios, { ...guests, criteria: { member: true } }] },
+    ],
+    [
+      'an override added to a leaf',
+      targeted,
+      { ...targeted, overrides: { ...overrides, 'store.placements.store_top.enabled': { ios: false } } },
+    ],
+    [
+      'an override removed and another added',
+      targeted,
+      {
+        ...targeted,
+        overrides: {
+          'store.placements.shelf_flyer.enabled': { guests: true },
+          'store.placements.copy_ready.enabled': { ios: true },
+        },
+      },
+    ],
+    ['an experiment added', targeted, { ...targeted, experiments: [flyerTest, secondTest] }],
+    ['an experiment added first', targeted, { ...targeted, experiments: [secondTest, flyerTest] }],
+    ['an experiment deleted', { ...targeted, experiments: [flyerTest, secondTest] }, targeted],
+    [
+      "an experiment's audience and arms edited",
+      targeted,
+      { ...targeted, experiments: [{ ...flyerTest, conditionIds: ['ios', 'guests'], arms: [arm('put_away', 0, 50)] }] },
+    ],
+    [
+      'an arm added',
+      targeted,
+      {
+        ...targeted,
+        experiments: [{ ...flyerTest, arms: [...flyerTest.arms.slice(0, 1), arm('keep', 50, 90), arm('x', 90, 100)] }],
+      },
+    ],
+    ['an arm deleted', targeted, { ...targeted, experiments: [{ ...flyerTest, arms: flyerTest.arms.slice(1) }] }],
+    [
+      "an arm's overrides and patches removed",
+      targeted,
+      { ...targeted, experiments: [{ ...flyerTest, arms: [arm('put_away', 0, 50), arm('keep', 50, 100)] }] },
+    ],
+    ['an audience removed', targeted, { ...targeted, experiments: [{ key: flyerTest.key, arms: flyerTest.arms }] }],
   ]
 }
 

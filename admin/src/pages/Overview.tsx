@@ -1,6 +1,8 @@
 import type { AdminStoredConfig } from '@pocketvcr/shared'
 import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { StoredConfigQuery, versionQuery } from '../lib/queries'
+import { SimulatorAnchor } from '../lib/simulator'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 import { ScreenTitle } from '../ui/ScreenTitle'
@@ -47,6 +49,13 @@ function Published({ stored }: { stored: AdminStoredConfig }) {
     <>
       <Served stored={stored} />
       <ServedLiveNow stored={stored} />
+      <p className="text-sm">
+        What one install is served, conditions and experiments applied:{' '}
+        <Link to="/conditions" hash={SimulatorAnchor} className="underline">
+          the simulator
+        </Link>
+        .
+      </p>
       <Card title="Newest version">
         <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2">
           <dt className="font-bold">Version</dt>

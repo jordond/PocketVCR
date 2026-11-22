@@ -1,4 +1,5 @@
 import { Placements, type Placement } from '@pocketvcr/shared'
+import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { PlacementMetadata } from '../../lib/config-metadata'
 import { showInstant } from '../../lib/datetime'
@@ -6,12 +7,13 @@ import type { JsonObject } from '../../lib/json'
 import { placementEntry } from '../../lib/placement-draft'
 import { placementEnabled, type Shown, shown, type Viewer } from '../../lib/preview'
 import { promosOf, promoStatus } from '../../lib/promo-draft'
-import { hasTargeting, placementTargeting } from '../../lib/targeting'
+import { SimulatorAnchor } from '../../lib/simulator'
+import { hasTargeting, lineText, placementTargeting, type TargetingLine, type TargetingName } from '../../lib/targeting'
 import { describeTarget, targetName } from '../../lib/targets'
 import { Card } from '../../ui/Card'
 import { Tag } from '../../ui/Tag'
 
-function ShownText({ shown: what }: { shown: Shown }) {
+export function ShownText({ shown: what }: { shown: Shown }) {
   switch (what.kind) {
     case 'promo':
       return (
@@ -127,7 +129,23 @@ export function LiveNow({ config, servedAs }: { config: JsonObject; servedAs: st
         <Card title="Targeting">
           <p className="mb-3 text-sm text-muted">
             The conditions, overrides and experiments of the stored document, which the api resolves for each install
-            before it is sent. Their editors are to come; the JSON tab edits them, and the publish check reads them.
+            before it is sent. Edit them on{' '}
+            <Link to="/conditions" className="underline">
+              Conditions
+            </Link>
+            ,{' '}
+            <Link to="/placements" className="underline">
+              Placements
+            </Link>{' '}
+            and{' '}
+            <Link to="/experiments" className="underline">
+              Experiments
+            </Link>
+            , and see what one install is served in{' '}
+            <Link to="/experiments" hash={SimulatorAnchor} className="underline">
+              the simulator
+            </Link>
+            .
           </p>
           <pre
             tabIndex={0}
@@ -146,18 +164,50 @@ export function LiveNow({ config, servedAs }: { config: JsonObject; servedAs: st
   )
 }
 
-function TargetingText({ lines }: { lines: string[] }) {
+function TargetingText({ lines }: { lines: TargetingLine[] }) {
   if (lines.length === 0) return <span className="text-muted">Nothing</span>
   return (
     <ul className="flex flex-col gap-1">
       {lines.map((line) => (
-        <li key={line}>{line}</li>
+        <li key={lineText(line)}>
+          {line.text}{' '}
+          {line.names.map((name, at) => (
+            <span key={name.kind === 'experiment' ? name.key : name.id}>
+              {at > 0 && ', '}
+              <NameLink name={name} />
+            </span>
+          ))}
+        </li>
       ))}
     </ul>
   )
 }
 
-function SwitchState({ config, placement }: { config: JsonObject; placement: Placement }) {
+/** A condition, an experiment or a promo the overview names, as a link to where it is edited. */
+function NameLink({ name }: { name: TargetingName }) {
+  switch (name.kind) {
+    case 'condition':
+      return (
+        <Link to="/conditions" search={{ id: name.id }} className="underline">
+          {name.id}
+        </Link>
+      )
+    case 'experiment':
+      return (
+        <Link to="/experiments" search={{ key: name.key }} className="underline">
+          {name.key}
+        </Link>
+      )
+    case 'promo':
+      return (
+        <Link to="/promos" search={{ id: name.id }} className="underline">
+          {name.id}
+        </Link>
+      )
+  }
+}
+
+export function SwitchState({ config, placement }: { config: JsonObject; placement: Placement }) {
   const on = placementEnabled(config, placement)
   return (
     <span className="flex flex-wrap items-center gap-2">

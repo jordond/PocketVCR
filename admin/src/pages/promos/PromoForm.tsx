@@ -3,7 +3,9 @@ import { useState } from 'react'
 import { errorAt, problemsAt } from '../../editor/ProblemList'
 import { AppStrings } from '../../lib/app-strings'
 import { PlacementMetadata } from '../../lib/config-metadata'
-import { fromLocalInput, localZone, toLocalInput, YearRange } from '../../lib/datetime'
+import { localZone } from '../../lib/datetime'
+import { AudiencePicker, type ConditionChoice } from '../../editor/AudiencePicker'
+import { DateField } from '../../editor/DateField'
 import type { Problem } from '../../lib/draft'
 import { type DraftPromo, idProblem } from '../../lib/promo-draft'
 import { TargetGroups } from '../../lib/targets'
@@ -40,10 +42,13 @@ export function PromoForm({
   published,
   otherIds,
   problems,
+  conditions,
   onChange,
 }: {
   promo: DraftPromo
   index: number
+  /** The draft's conditions, for "Shown to". */
+  conditions: ConditionChoice[]
   /** Whether a promo with this id is in the published document. */
   published: boolean
   otherIds: string[]
@@ -62,7 +67,7 @@ export function PromoForm({
     (problem) =>
       !/^store\.promos\.\d+\.(id|target|placements(\.\d+)?|tag|audience|from|to|dismissible|keepAfterTap)$/.test(
         problem.path,
-      ),
+      ) && !problem.path.startsWith(`${path}.conditionIds`),
   )
 
   return (
@@ -145,12 +150,20 @@ export function PromoForm({
         ))}
       </FieldSet>
 
-      {conditionIds.length > 0 && (
-        <p className="text-sm">
-          Shown only where one of its conditions matches: {conditionIds.join(', ')}. The api decides this for each
-          install; the JSON tab edits it, and this form keeps it as it is.
-        </p>
-      )}
+      <AudiencePicker
+        legend="Shown to"
+        name={`promo-${index}-shown-to`}
+        everyone="Everyone the audience above allows."
+        some="Only installs that match one of the conditions picked. The api decides it for each install before the app is sent the promo."
+        picked={promo.conditionIds === undefined ? undefined : conditionIds}
+        conditions={conditions}
+        error={
+          problemsAt(problems, `${path}.conditionIds`)
+            .map(({ message }) => message)
+            .join(' ') || undefined
+        }
+        onChange={(ids) => set('conditionIds', ids)}
+      />
 
       <div className="grid gap-4 2xl:grid-cols-2">
         <DateField
@@ -192,60 +205,6 @@ export function PromoForm({
         </ErrorText>
       ))}
     </div>
-  )
-}
-
-function DateField({
-  label,
-  hint,
-  value,
-  zone,
-  error,
-  onChange,
-}: {
-  label: string
-  hint: string
-  value: unknown
-  zone: string
-  error: string | undefined
-  onChange: (value: string | undefined) => void
-}) {
-  const instant = typeof value === 'string' ? value : undefined
-  // What was typed, and the stored value it was typed over. A date still being typed (its year not yet
-  // in range) is kept here and not written to the draft; a change from elsewhere shows the stored one.
-  const [typed, setTyped] = useState<{ text: string; over: string | undefined } | null>(null)
-  const shown = typed !== null && typed.over === instant ? typed.text : toLocalInput(instant, zone)
-  const pending =
-    typed !== null && typed.over === instant && typed.text !== '' && fromLocalInput(typed.text, zone) === undefined
-  return (
-    <Field label={label} hint={hint} error={error}>
-      {(ids) => (
-        <>
-          <TextInput
-            ids={ids}
-            type="datetime-local"
-            value={shown}
-            onChange={(event) => {
-              const text = event.target.value
-              const next = text === '' ? undefined : fromLocalInput(text, zone)
-              if (text !== '' && next === undefined) {
-                setTyped({ text, over: instant })
-                return
-              }
-              setTyped({ text, over: next })
-              onChange(next)
-            }}
-          />
-          <span className="text-sm text-muted">
-            {pending
-              ? `Not a date yet: a year from ${YearRange.from} to ${YearRange.to}. Nothing is written until it is one.`
-              : instant === undefined
-                ? 'Not set'
-                : `Stored as ${instant}`}
-          </span>
-        </>
-      )}
-    </Field>
   )
 }
 

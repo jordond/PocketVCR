@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { PromoFormKeys } from './promo-draft'
-import { hasTargeting, placementTargeting } from './targeting'
+import { hasTargeting, lineText, placementTargeting } from './targeting'
 
 const promo = (id: string, fields: Record<string, unknown> = {}) => ({
   id,
@@ -34,12 +34,16 @@ describe('what can change a placement', () => {
   }
 
   test('names the overrides of its fields, the experiments that touch it and its promos with conditions', () => {
-    expect(placementTargeting(document, 'shelf_flyer')).toEqual([
+    expect(placementTargeting(document, 'shelf_flyer').map(lineText)).toEqual([
       'Its enabled is overridden for guests',
       'Experiment flyer_after_tap',
       'Promo a only for guests',
     ])
-    expect(placementTargeting(document, 'shelf_button')).toEqual(['Experiment (off) button'])
+    expect(placementTargeting(document, 'shelf_flyer')[1]).toEqual({
+      text: 'Experiment',
+      names: [{ kind: 'experiment', key: 'flyer_after_tap' }],
+    })
+    expect(placementTargeting(document, 'shelf_button').map(lineText)).toEqual(['Experiment (off) button'])
     expect(placementTargeting(document, 'copy_ready')).toEqual([])
   })
 

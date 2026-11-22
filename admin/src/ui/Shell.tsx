@@ -2,7 +2,10 @@ import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
 /** A screen of the side rail, by its route. */
-export type RailEntry = { label: string; to: '/' | '/placements' | '/promos' | '/history' | '/audit' }
+export type RailEntry = {
+  label: string
+  to: '/' | '/placements' | '/promos' | '/conditions' | '/experiments' | '/history' | '/audit'
+}
 
 /**
  * The page around every screen: a skip link, a header with who is signed in, the side rail on the

@@ -11,6 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuditRouteImport } from './routes/audit'
+import { Route as ConditionsRouteImport } from './routes/conditions'
+import { Route as ExperimentsRouteImport } from './routes/experiments'
 import { Route as HistoryRouteImport } from './routes/history'
 import { Route as PlacementsRouteImport } from './routes/placements'
 import { Route as PromosRouteImport } from './routes/promos'
@@ -23,6 +25,16 @@ const IndexRoute = IndexRouteImport.update({
 const AuditRoute = AuditRouteImport.update({
   id: '/audit',
   path: '/audit',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConditionsRoute = ConditionsRouteImport.update({
+  id: '/conditions',
+  path: '/conditions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExperimentsRoute = ExperimentsRouteImport.update({
+  id: '/experiments',
+  path: '/experiments',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HistoryRoute = HistoryRouteImport.update({
@@ -44,6 +56,8 @@ const PromosRoute = PromosRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/audit': typeof AuditRoute
+  '/conditions': typeof ConditionsRoute
+  '/experiments': typeof ExperimentsRoute
   '/history': typeof HistoryRoute
   '/placements': typeof PlacementsRoute
   '/promos': typeof PromosRoute
@@ -51,6 +65,8 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/audit': typeof AuditRoute
+  '/conditions': typeof ConditionsRoute
+  '/experiments': typeof ExperimentsRoute
   '/history': typeof HistoryRoute
   '/placements': typeof PlacementsRoute
   '/promos': typeof PromosRoute
@@ -59,21 +75,47 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/audit': typeof AuditRoute
+  '/conditions': typeof ConditionsRoute
+  '/experiments': typeof ExperimentsRoute
   '/history': typeof HistoryRoute
   '/placements': typeof PlacementsRoute
   '/promos': typeof PromosRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/audit' | '/history' | '/placements' | '/promos'
+  fullPaths:
+    | '/'
+    | '/audit'
+    | '/conditions'
+    | '/experiments'
+    | '/history'
+    | '/placements'
+    | '/promos'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/audit' | '/history' | '/placements' | '/promos'
-  id: '__root__' | '/' | '/audit' | '/history' | '/placements' | '/promos'
+  to:
+    | '/'
+    | '/audit'
+    | '/conditions'
+    | '/experiments'
+    | '/history'
+    | '/placements'
+    | '/promos'
+  id:
+    | '__root__'
+    | '/'
+    | '/audit'
+    | '/conditions'
+    | '/experiments'
+    | '/history'
+    | '/placements'
+    | '/promos'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuditRoute: typeof AuditRoute
+  ConditionsRoute: typeof ConditionsRoute
+  ExperimentsRoute: typeof ExperimentsRoute
   HistoryRoute: typeof HistoryRoute
   PlacementsRoute: typeof PlacementsRoute
   PromosRoute: typeof PromosRoute
@@ -93,6 +135,20 @@ declare module '@tanstack/react-router' {
       path: '/audit'
       fullPath: '/audit'
       preLoaderRoute: typeof AuditRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/conditions': {
+      id: '/conditions'
+      path: '/conditions'
+      fullPath: '/conditions'
+      preLoaderRoute: typeof ConditionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/experiments': {
+      id: '/experiments'
+      path: '/experiments'
+      fullPath: '/experiments'
+      preLoaderRoute: typeof ExperimentsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/history': {
@@ -122,6 +178,8 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuditRoute: AuditRoute,
+  ConditionsRoute: ConditionsRoute,
+  ExperimentsRoute: ExperimentsRoute,
   HistoryRoute: HistoryRoute,
   PlacementsRoute: PlacementsRoute,
   PromosRoute: PromosRoute,

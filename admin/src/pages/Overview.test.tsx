@@ -1,17 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, test, vi } from 'vitest'
+import { inRouter } from '../test/fake-api'
 import { Overview } from './Overview'
 
 /** The page with a fresh query cache, over a fetch that answers [response]. */
 function renderWith(response: () => Promise<Response>) {
   vi.stubGlobal('fetch', vi.fn(response))
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return render(
-    <QueryClientProvider client={client}>
-      <Overview />
-    </QueryClientProvider>,
-  )
+  return render(<QueryClientProvider client={client}>{inRouter(<Overview />)}</QueryClientProvider>)
 }
 
 afterEach(() => {
@@ -44,11 +41,7 @@ describe('live now', () => {
       ),
     )
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    render(
-      <QueryClientProvider client={client}>
-        <Overview />
-      </QueryClientProvider>,
-    )
+    render(<QueryClientProvider client={client}>{inRouter(<Overview />)}</QueryClientProvider>)
 
     const live = (await screen.findByRole('heading', { name: 'Live now' })).closest('section')
     expect(live?.textContent).toContain('from v3, the document the app is served')
@@ -82,15 +75,16 @@ describe('live now, with targeting', () => {
     expect(screen.getByRole('row', { name: /Flyer on the shelf/ }).textContent).toContain(
       'Its enabled is overridden for ios',
     )
+    expect(screen.getByRole('link', { name: 'ios' }).getAttribute('href')).toBe('/conditions?id=ios')
     expect(screen.getByLabelText('The targeting, as JSON').textContent).toContain('"ios"')
   })
 })
 
 describe('the overview', () => {
-  test('says it is reading while the read is in flight', () => {
+  test('says it is reading while the read is in flight', async () => {
     renderWith(() => new Promise(() => {}))
 
-    expect(screen.getByRole('status').textContent).toBe('Reading the stored config…')
+    expect((await screen.findByRole('status')).textContent).toBe('Reading the stored config…')
   })
 
   test('says nothing is published at version null', async () => {

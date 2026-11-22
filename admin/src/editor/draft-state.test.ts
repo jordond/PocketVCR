@@ -17,6 +17,20 @@ const loaded = (version: number | null, featured: string[], state: DraftState = 
 
 const featuring = (featured: string[]) => (draft: Record<string, unknown>) => ({ ...draft, store: { featured } })
 
+describe('the generation of the draft', () => {
+  test('changes when the whole draft is replaced, and not on an edit', () => {
+    const read = loaded(1, ['card'])
+    const edited = draftReducer(read, { type: 'edit', edit: featuring(['store']) })
+    const discarded = draftReducer(edited, { type: 'discard' })
+    const replaced = draftReducer(discarded, { type: 'replace', draft: { store: { featured: ['card'] } } })
+
+    expect(read.generation).toBe(1)
+    expect(edited.generation).toBe(1)
+    expect(discarded.generation).toBe(2)
+    expect(replaced.generation).toBe(3)
+  })
+})
+
 describe('the draft', () => {
   test('is seeded from the stored document, with nothing changed', () => {
     const state = loaded(3, ['card'])
@@ -154,7 +168,7 @@ describe('the draft', () => {
     })
 
     expect(draftReducer(conflicted, { type: 'keep-mine' }).draft).toEqual({ store: { promos: [] } })
-    expect(draftReducer(conflicted, { type: 'keep-mine', keep: ['a'] }).draft).toEqual({
+    expect(draftReducer(conflicted, { type: 'keep-mine', keep: ['store.promos[a]'] }).draft).toEqual({
       store: { promos: [{ ...promo, tag: 'new' }] },
     })
   })

@@ -24,6 +24,8 @@ export type DraftEditor = {
   loadError: Error | null
   reload: () => void
   base: Base | null
+  /** Changes whenever the whole draft is replaced (`DraftState.generation`). */
+  generation: number
   draft: JsonObject
   changes: Change[]
   dirty: boolean
@@ -45,7 +47,7 @@ export type DraftEditor = {
    */
   jsonEdit: JsonEdit | null
   setJsonEdit: (edit: JsonEdit | null) => void
-  /** Keeps the draft's changes over the newer version, with the promos deleted underneath named in [keep]. */
+  /** Keeps the draft's changes over the newer version, with the items deleted underneath named in [keep] (`keptKey`). */
   keepMine: (keep?: string[]) => void
   takeTheirs: () => void
 }
@@ -174,6 +176,7 @@ export function DraftProvider({ children }: { children: ReactNode }) {
     loadError: stored.error,
     reload: () => void stored.refetch(),
     base,
+    generation: state.generation,
     draft,
     changes,
     dirty,

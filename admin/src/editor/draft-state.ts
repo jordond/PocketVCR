@@ -23,6 +23,12 @@ export type DraftState = {
   conflict: Conflict | null
   /** The problems of the last refused publish, read from the api's `400`, until the next edit. */
   refused: Problem[]
+  /**
+   * Counts the times the whole draft was replaced (read, discarded, replaced from the JSON tab,
+   * published, rolled back, a conflict settled), so a screen that decided something when an entry
+   * was picked decides again over a draft that is no longer the one it decided over.
+   */
+  generation: number
 }
 
 export type DraftAction =
@@ -33,11 +39,11 @@ export type DraftAction =
   | { type: 'published'; base: Base }
   | { type: 'rolled-back'; base: Base }
   | { type: 'refused'; problems: Problem[] }
-  /** Keeps the draft's changes over the newer version, with the promos deleted underneath whose ids are in [keep]. */
+  /** Keeps the draft's changes over the newer version, with the items deleted underneath whose `keptKey` is in [keep]. */
   | { type: 'keep-mine'; keep?: string[] }
   | { type: 'take-theirs' }
 
-export const InitialDraftState: DraftState = { base: null, draft: {}, conflict: null, refused: [] }
+export const InitialDraftState: DraftState = { base: null, draft: {}, conflict: null, refused: [], generation: 0 }
 
 const baseOf = (stored: AdminStoredConfig): Base => ({ config: stored.config, version: stored.version })
 
@@ -53,6 +59,11 @@ function meet(state: DraftState, from: Base, mine: JsonObject, theirs: Base): Dr
 }
 
 export function draftReducer(state: DraftState, action: DraftAction): DraftState {
+  const next = step(state, action)
+  return action.type !== 'edit' && next.draft !== state.draft ? { ...next, generation: state.generation + 1 } : next
+}
+
+function step(state: DraftState, action: DraftAction): DraftState {
   switch (action.type) {
     case 'loaded': {
       const theirs = baseOf(action.stored)

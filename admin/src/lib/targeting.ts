@@ -4,9 +4,22 @@ import { promosOf } from './promo-draft'
 
 /**
  * What of the stored document's targeting (docs/api.md, "Targeting") can change what a placement
- * shows, for the overview, which reads the base document. The editors of conditions and experiments,
- * and the simulator, are milestone 7c; until then the JSON tab edits them and this only names them.
+ * shows, for the overview, which reads the base document, with each condition and experiment named
+ * so the overview can link to where it is edited.
  */
+
+/** What a line names: a condition by its id, an experiment by its key, a promo by its id. */
+export type TargetingName =
+  | { kind: 'condition'; id: string }
+  | { kind: 'experiment'; key: string }
+  | { kind: 'promo'; id: string }
+
+/** One thing that can change a placement: words, then the names they are about. */
+export type TargetingLine = { text: string; names: TargetingName[] }
+
+/** [line] as one line of text, as the overview read it before it linked the names. */
+export const lineText = (line: TargetingLine): string =>
+  `${line.text} ${line.names.map((name) => (name.kind === 'experiment' ? name.key : name.id)).join(', ')}`
 
 const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
 const strings = (value: unknown): string[] => listOf(value).filter((each): each is string => typeof each === 'string')
@@ -24,13 +37,14 @@ const promosOn = (document: JsonObject, placement: Placement): Set<string> =>
  * condition override of one of its fields, an experiment whose arms set one of its fields or patch a
  * promo on it, and a promo on it shown only where its conditions match. Empty when nothing can.
  */
-export function placementTargeting(document: JsonObject, placement: Placement): string[] {
-  const lines: string[] = []
+export function placementTargeting(document: JsonObject, placement: Placement): TargetingLine[] {
+  const lines: TargetingLine[] = []
+  const conditionNames = (ids: string[]): TargetingName[] => ids.map((id) => ({ kind: 'condition', id }))
   const overrides = isObject(document.overrides) ? document.overrides : {}
   for (const [path, byCondition] of Object.entries(overrides)) {
     if (overrideLeaf(path)?.placement !== placement || !isObject(byCondition)) continue
     const field = path.slice(path.lastIndexOf('.') + 1)
-    lines.push(`Its ${field} is overridden for ${Object.keys(byCondition).join(', ')}`)
+    lines.push({ text: `Its ${field} is overridden for`, names: conditionNames(Object.keys(byCondition)) })
   }
   const promos = promosOn(document, placement)
   for (const experiment of listOf(document.experiments)) {
@@ -41,11 +55,18 @@ export function placementTargeting(document: JsonObject, placement: Placement): 
       const patched = Object.keys(isObject(arm.promos) ? arm.promos : {})
       return leaves.some((path) => overrideLeaf(path)?.placement === placement) || patched.some((id) => promos.has(id))
     })
-    if (touches) lines.push(`${experiment.enabled === false ? 'Experiment (off)' : 'Experiment'} ${experiment.key}`)
+    if (touches) {
+      lines.push({
+        text: experiment.enabled === false ? 'Experiment (off)' : 'Experiment',
+        names: [{ kind: 'experiment', key: experiment.key }],
+      })
+    }
   }
   for (const promo of promosOf(document)) {
     const conditions = strings(promo.conditionIds)
-    if (promos.has(promo.id) && conditions.length > 0) lines.push(`Promo ${promo.id} only for ${conditions.join(', ')}`)
+    if (promos.has(promo.id) && conditions.length > 0) {
+      lines.push({ text: `Promo ${promo.id} only for`, names: conditionNames(conditions) })
+    }
   }
   return lines
 }

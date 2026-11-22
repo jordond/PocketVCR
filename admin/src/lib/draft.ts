@@ -13,18 +13,32 @@ import { isObject, type JsonObject, sameJson, unionKeys } from './json'
  */
 export type Change = { path: string; before: unknown; after: unknown; note?: string }
 
-/** A list whose items are objects with an id each, all different: promos, matched by id in a diff. */
-function idsOf(value: unknown): string[] | null {
+/**
+ * The field that names an item of the list at [path]: an experiment by its `key`, an arm by its
+ * `variant`, anything else (a promo, a condition) by its `id`.
+ */
+export function idFieldAt(path: string): string {
+  if (path === 'experiments') return 'key'
+  if (/^experiments\[[^\]]*\]\.arms$/.test(path)) return 'variant'
+  return 'id'
+}
+
+/**
+ * A list whose items are objects named by [field] each, all different: promos and conditions by id,
+ * experiments by key, matched by that name in a diff and a rebase.
+ */
+function idsOf(value: unknown, field = 'id'): string[] | null {
   if (!Array.isArray(value)) return null
   const ids: string[] = []
   for (const item of value) {
-    if (!isObject(item) || typeof item.id !== 'string') return null
-    ids.push(item.id)
+    if (!isObject(item) || typeof item[field] !== 'string') return null
+    ids.push(item[field])
   }
   return new Set(ids).size === ids.length ? ids : null
 }
 
-const byId = (list: unknown[], id: string): unknown => list.find((item) => isObject(item) && item.id === id)
+const byId = (list: unknown[], id: string, field = 'id'): unknown =>
+  list.find((item) => isObject(item) && item[field] === id)
 
 const child = (path: string, key: string): string => (path === '' ? key : `${path}.${key}`)
 
@@ -32,7 +46,15 @@ const child = (path: string, key: string): string => (path === '' ? key : `${pat
  * The sections a diff lists entry by entry even when the base does not have them yet (nothing
  * published): the document, `store`, `store.placements` and `store.promos`.
  */
-const ExpandedSections: ReadonlySet<string> = new Set(['', 'store', 'store.placements', 'store.promos'])
+const ExpandedSections: ReadonlySet<string> = new Set([
+  '',
+  'store',
+  'store.placements',
+  'store.promos',
+  'conditions',
+  'overrides',
+  'experiments',
+])
 
 const placementsOf = (item: unknown): string[] =>
   isObject(item) && Array.isArray(item.placements)
@@ -59,20 +81,21 @@ function standing(list: unknown[], ids: string[], id: string): string {
  */
 export function diffDocuments(before: unknown, after: unknown, path = ''): Change[] {
   if (sameJson(before, after)) return []
+  const field = idFieldAt(path)
   if (before === undefined && ExpandedSections.has(path)) {
     if (isObject(after)) return diffDocuments({}, after, path)
-    if (idsOf(after) !== null) return diffDocuments([], after, path)
+    if (idsOf(after, field) !== null) return diffDocuments([], after, path)
   }
   if (isObject(before) && isObject(after)) {
     return unionKeys(before, after).flatMap((key) => diffDocuments(before[key], after[key], child(path, key)))
   }
-  const beforeIds = idsOf(before)
-  const afterIds = idsOf(after)
+  const beforeIds = idsOf(before, field)
+  const afterIds = idsOf(after, field)
   if (beforeIds !== null && afterIds !== null) {
     const list = { before: before as unknown[], after: after as unknown[] }
     const changes = [...new Set([...beforeIds, ...afterIds])].flatMap((id): Change[] => {
-      const was = byId(list.before, id)
-      const is = byId(list.after, id)
+      const was = byId(list.before, id, field)
+      const is = byId(list.after, id, field)
       if (was === undefined) {
         return [{ path: `${path}[${id}]`, before: undefined, after: is, note: standing(list.after, afterIds, id) }]
       }
@@ -123,7 +146,8 @@ export function publishBody(base: JsonObject, draft: JsonObject): JsonObject {
 
 /**
  * A draft carried over a newer version. `clashes` are the places both changed. `deletedUnderneath`
- * are the promos the draft edited and the newer version deleted, left out unless kept. `orders` are
+ * are the items (promos, conditions, experiments) the draft edited and the newer version deleted,
+ * left out unless kept; each is kept by its `${path}[${id}]` ([keptKey]). `orders` are
  * the lists both reordered differently, with each side's order; the draft's is kept.
  */
 export type Rebased = {
@@ -135,14 +159,19 @@ export type Rebased = {
 
 type Merge = Omit<Rebased, 'document'> & { keep: readonly string[] }
 
+/** How [rebase]'s `keep` names an item deleted underneath: its list's path and its id, as a diff does. */
+export const keptKey = (path: string, id: string): string => `${path}[${id}]`
+
 /**
  * [mine], a draft of [base], carried over [theirs], a version published since. Each change of the
  * draft is applied where it still applies: a value only one side changed takes that side's; objects
  * are merged key by key and promos id by id, keeping the order the draft gave them when it reordered
- * them and the newer version's when not, with a promo only one side added kept in its place. Where
- * both changed the same value differently, or both reordered, the draft's is kept and the place is
- * named in `clashes`. A promo the draft edited and the newer version deleted stays deleted unless its
- * id is in [keep], and is named in `deletedUnderneath` either way.
+ * them and the newer version's when not, with a promo only one side added kept in its place.
+ * Conditions are matched by id, experiments by key and their arms by variant, as promos are by id,
+ * and overrides, an object, path by path. Where both changed the same value differently, or both
+ * reordered, the draft's is kept and the place is named in `clashes`. An item the draft edited and
+ * the newer version deleted stays deleted unless its [keptKey] is in [keep], and is named in
+ * `deletedUnderneath` either way.
  */
 export function rebase(base: JsonObject, mine: JsonObject, theirs: JsonObject, keep: readonly string[] = []): Rebased {
   const merge: Merge = { clashes: [], deletedUnderneath: [], orders: [], keep }
@@ -162,16 +191,25 @@ function merge3(base: unknown, mine: unknown, theirs: unknown, path: string, mer
   if (sameJson(mine, base)) return theirs
   if (sameJson(theirs, base) || sameJson(mine, theirs)) return mine
   const objects = [base, mine, theirs].every((value) => value === undefined || isObject(value))
-  if (objects && mine !== undefined && theirs !== undefined) {
-    const [b, m, t] = [base, mine, theirs] as (JsonObject | undefined)[]
+  // A map the editor removes when its last entry goes (an override path's conditions, an arm's
+  // overrides or promo patches) is merged, when one side removed it, as an empty one: what the other
+  // side added beside is kept, what it removed stays removed, and a result left empty is removed, as
+  // that side had it. Anywhere else a removed object against an edited one stays a clash, the
+  // removal kept, so a deleted promo or a placement put back to the app's default is never brought
+  // back as a fragment.
+  const oneSideRemoved =
+    isObject(base) && (mine === undefined) !== (theirs === undefined) && EmptiedMaps.some((map) => map.test(path))
+  if (objects && ((mine !== undefined && theirs !== undefined) || oneSideRemoved)) {
+    const [b, m, t] = [base, mine ?? {}, theirs ?? {}] as (JsonObject | undefined)[]
     const merged: JsonObject = {}
     for (const key of new Set([...unionKeys(b, m), ...Object.keys(t ?? {})])) {
       const value = merge3(b?.[key], m?.[key], t?.[key], child(path, key), merge)
       if (value !== undefined) merged[key] = value
     }
-    return merged
+    return oneSideRemoved && Object.keys(merged).length === 0 ? undefined : merged
   }
-  const [baseIds, mineIds, theirIds] = [base ?? [], mine, theirs].map(idsOf)
+  const field = idFieldAt(path)
+  const [baseIds, mineIds, theirIds] = [base ?? [], mine, theirs].map((list) => idsOf(list, field))
   if (baseIds && mineIds && theirIds) {
     const lists = { base: (base ?? []) as unknown[], mine: mine as unknown[], theirs: theirs as unknown[] }
     const mineMoved = reordered(mineIds, baseIds)
@@ -182,28 +220,54 @@ function merge3(base: unknown, mine: unknown, theirs: unknown, path: string, mer
     }
     // Edited here and deleted there: named, and kept only when asked.
     const deleted = mineIds.filter(
-      (id) => baseIds.includes(id) && !theirIds.includes(id) && !sameJson(byId(lists.mine, id), byId(lists.base, id)),
+      (id) =>
+        baseIds.includes(id) &&
+        !theirIds.includes(id) &&
+        !sameJson(byId(lists.mine, id, field), byId(lists.base, id, field)),
     )
     for (const id of deleted) {
       merge.clashes.push(`${path}[${id}]`)
       merge.deletedUnderneath.push({ path, id })
     }
-    const kept = deleted.filter((id) => merge.keep.includes(id))
+    const kept = deleted.filter((id) => merge.keep.includes(keptKey(path, id)))
     const order = mergeOrder(mineMoved ? mineIds : theirIds, mineMoved ? theirIds : mineIds, baseIds).filter(
       (id) => !deleted.includes(id) || kept.includes(id),
     )
     for (const id of kept) if (!order.includes(id)) insertAfterPredecessor(order, mineIds, id)
-    return order
+    const items = order
       .map((id) =>
         kept.includes(id)
-          ? byId(lists.mine, id)
-          : merge3(byId(lists.base, id), byId(lists.mine, id), byId(lists.theirs, id), `${path}[${id}]`, merge),
+          ? byId(lists.mine, id, field)
+          : merge3(
+              byId(lists.base, id, field),
+              byId(lists.mine, id, field),
+              byId(lists.theirs, id, field),
+              `${path}[${id}]`,
+              merge,
+            ),
       )
       .filter((item) => item !== undefined)
+    // An experiment's arms ascend by range, which the publish check holds them to, whichever side's
+    // order the merge kept.
+    return field === 'variant' ? items.sort((a, b) => lowerBound(a) - lowerBound(b)) : items
   }
   merge.clashes.push(path)
   return mine
 }
+
+/**
+ * The maps the editor removes whole when their last entry goes: one override path's map of conditions
+ * (`withOverride`) and an arm's `overrides` and `promos` (`withArmMap`). Not a promo patch inside an
+ * arm's `promos`: one removed against one edited stays a clash.
+ */
+const EmptiedMaps: readonly RegExp[] = [
+  /^overrides\.store\.placements\.[^.]+\.[^.]+$/,
+  /^experiments\[[^\]]*\]\.arms\[[^\]]*\]\.(overrides|promos)$/,
+]
+
+/** The lower bound of an arm's range, or 0 when it has none that reads. */
+const lowerBound = (arm: unknown): number =>
+  isObject(arm) && isObject(arm.percent) && typeof arm.percent.min === 'number' ? arm.percent.min : 0
 
 /** Puts [id] into [order] after the nearest id before it in [source] that [order] has, or first. */
 function insertAfterPredecessor(order: string[], source: string[], id: string) {

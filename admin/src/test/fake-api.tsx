@@ -1,5 +1,6 @@
 import { checkForPublish, mergeConfig } from '@pocketvcr/shared'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router'
 import { render } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { vi } from 'vitest'
@@ -33,6 +34,20 @@ export class FakeApi {
     return version
   }
 
+  /** The distinct experiment keys of every version, as `ExperimentKeysQuery` reads them. */
+  experimentKeys(): string[] {
+    const keys = this.rows.flatMap((row) =>
+      Array.isArray(row.config.experiments)
+        ? row.config.experiments.flatMap((each: unknown) =>
+            typeof each === 'object' && each !== null && 'key' in each && typeof each.key === 'string'
+              ? [each.key]
+              : [],
+          )
+        : [],
+    )
+    return [...new Set(keys)].sort()
+  }
+
   get newest(): Row | undefined {
     return this.rows.at(-1)
   }
@@ -56,6 +71,7 @@ export class FakeApi {
         actor: newest?.actor ?? null,
         note: newest?.note ?? null,
         served: newest === undefined ? null : { version: newest.version, publishedAt: newest.publishedAt },
+        experimentKeys: { keys: this.experimentKeys(), cap: 40 },
       })
     }
     if (method === 'GET' && path === '/api/config/history') {
@@ -109,6 +125,16 @@ export class FakeApi {
 
 const error = (status: number, code: string, message: string) => Response.json({ error: { code, message } }, { status })
 
+/**
+ * [screen] in a router of its own, at every path, so a link it draws has a router to go through; a
+ * link followed changes the router's location and leaves [screen] in place.
+ */
+export function inRouter(screen: ReactNode) {
+  const root = createRootRoute({ component: () => screen })
+  const router = createRouter({ routeTree: root, history: createMemoryHistory({ initialEntries: ['/'] }) })
+  return <RouterProvider router={router} />
+}
+
 /** [screen] under the one draft, its bar and its conflict dialog, over [api] in place of `fetch`. */
 export function renderEditor(api: FakeApi, screen: ReactNode) {
   vi.stubGlobal('fetch', api.fetch)
@@ -116,9 +142,13 @@ export function renderEditor(api: FakeApi, screen: ReactNode) {
   return render(
     <QueryClientProvider client={client}>
       <DraftProvider>
-        {screen}
-        <DraftBar />
-        <ConflictDialog />
+        {inRouter(
+          <>
+            {screen}
+            <DraftBar />
+            <ConflictDialog />
+          </>,
+        )}
       </DraftProvider>
     </QueryClientProvider>,
   )

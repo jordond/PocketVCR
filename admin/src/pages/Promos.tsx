@@ -13,6 +13,7 @@ import {
   rawPromos,
   withPromos,
 } from '../lib/promo-draft'
+import { conditionChoices } from '../lib/condition-draft'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 import { Dialog } from '../ui/Dialog'
@@ -28,23 +29,28 @@ import { Tag } from '../ui/Tag'
  * duplicate, delete, and reorder by dragging or from the keyboard: on each placement the first promo
  * the app can show wins, so the order is the priority.
  */
-export function Promos() {
+export function Promos({ selectId }: { selectId?: string | undefined }) {
   return (
     <div className="flex flex-col gap-8">
       <ScreenTitle>Promos</ScreenTitle>
       <EditorScreen formLabel="Promos">
-        <PromoEditor />
+        <PromoEditor selectId={selectId} />
       </EditorScreen>
     </div>
   )
 }
 
-function PromoEditor() {
+function PromoEditor({ selectId }: { selectId: string | undefined }) {
   const { draft, base, edit, problems } = useDraft()
   const items = rawPromos(draft)
   const promos = items.map(asPromo)
   const published = base === null ? [] : promosOf(base.config)
-  const [selected, setSelected] = useState(0)
+  const [selected, setSelected] = useState(() =>
+    Math.max(
+      0,
+      promos.findIndex((each) => each !== null && each.id === selectId),
+    ),
+  )
   const [deleting, setDeleting] = useState(false)
   const [now] = useState(() => Date.now())
   const [formKeys] = useState(() => new PromoFormKeys())
@@ -142,6 +148,7 @@ function PromoEditor() {
                 published={isPublished(promo.id, published)}
                 otherIds={promos.flatMap((each, at) => (each === null || at === index ? [] : [each.id]))}
                 problems={problems}
+                conditions={conditionChoices(draft)}
                 onChange={(next) => {
                   formKeys.renamed(promo.id, next.id, index, entryIds)
                   setPromos((list) => list.map((each, at) => (at === index ? next : each)))

@@ -1,0 +1,177 @@
+import { cleanup, fireEvent, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { FakeApi, promo, renderEditor } from '../test/fake-api'
+import { Conditions } from './Conditions'
+
+beforeEach(() => sessionStorage.clear())
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+/** The error tied to [control] by `aria-describedby`, or null. */
+function errorOf(control: HTMLElement): string | null {
+  const ids = control.getAttribute('aria-describedby')?.split(' ') ?? []
+  const text = ids.map((id) => document.getElementById(id)?.textContent ?? '').find((each) => each.startsWith('✖'))
+  return text === undefined ? null : text.replace(/^✖\s*/, '')
+}
+
+const saved = () =>
+  (JSON.parse(sessionStorage.getItem('pocketvcr-admin-draft') ?? '{}') as { draft?: Record<string, unknown> }).draft
+
+const review = () => screen.getByRole('button', { name: 'Review' }) as HTMLButtonElement
+
+const guests = { id: 'guests', label: 'Guests', criteria: { member: false } }
+const ios = { id: 'ios', label: 'iOS', criteria: { platforms: ['ios'] } }
+
+describe('the conditions screen', () => {
+  test('with none, says what a condition is, and a new one matches everyone', async () => {
+    renderEditor(new FakeApi({}), <Conditions />)
+
+    expect(await screen.findByRole('heading', { name: 'No conditions yet' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'New condition' }))
+
+    expect(await screen.findByRole('heading', { name: 'new-condition' })).toBeTruthy()
+    expect(screen.getByText('No criteria: it matches everyone.')).toBeTruthy()
+    expect(review().disabled).toBe(false)
+  })
+
+  test('says each criterion in words, and shows the check’s problem at its field', async () => {
+    renderEditor(new FakeApi({ conditions: [ios] }), <Conditions />)
+
+    expect(await screen.findByText('On iOS.')).toBeTruthy()
+    const version = screen.getByLabelText('From version')
+    fireEvent.change(version, { target: { value: '1.x' } })
+    expect(errorOf(version)).toBe('a version, such as 1.2 or 1.10.3')
+    expect(review().disabled).toBe(true)
+    fireEvent.change(version, { target: { value: '1.2' } })
+    expect(errorOf(version)).toBeNull()
+    expect(screen.getByText('App version 1.2 or later.')).toBeTruthy()
+
+    const build = screen.getByLabelText('From build') as HTMLInputElement
+    expect(build.disabled).toBe(false)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Android' }))
+    expect((screen.getByLabelText('From build') as HTMLInputElement).disabled).toBe(true)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Android' }))
+    fireEvent.change(screen.getByLabelText('From build'), { target: { value: '40' } })
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Android' }))
+    expect(errorOf(screen.getByLabelText('From build'))).toBe(
+      'a build bound names exactly one platform: android and ios number their builds apart',
+    )
+    expect(saved()?.conditions).toEqual([
+      { ...ios, criteria: { platforms: ['android', 'ios'], minVersion: '1.2', minBuild: 40 } },
+    ])
+  })
+
+  test('takes languages and our own phones a line each, and draws the slice of installs', async () => {
+    renderEditor(new FakeApi({ conditions: [guests] }), <Conditions />)
+
+    fireEvent.change(await screen.findByLabelText('Languages'), { target: { value: 'en\nfr-CA\n' } })
+    fireEvent.click(screen.getByRole('checkbox', { name: /Only a slice of installs/ }))
+    fireEvent.change(screen.getByLabelText('Below bucket'), { target: { value: '10' } })
+
+    expect(saved()?.conditions).toEqual([
+      { ...guests, criteria: { member: false, locales: ['en', 'fr-CA'], percent: { min: 0, max: 10 } } },
+    ])
+    expect(screen.getByRole('img', { name: /The slice of the 100 buckets: In the slice, buckets 0 to 9/ })).toBeTruthy()
+    expect((screen.getByLabelText('Languages') as HTMLTextAreaElement).value).toBe('en\nfr-CA\n')
+  })
+
+  test('keeps a new condition’s id open while it is typed through a published one', async () => {
+    renderEditor(new FakeApi({ conditions: [guests] }), <Conditions />)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'New condition' }))
+    await screen.findByRole('heading', { name: 'new-condition' })
+    for (const text of ['g', 'guests', 'guests-2'])
+      fireEvent.change(screen.getByLabelText('Id'), { target: { value: text } })
+
+    expect(screen.getByLabelText('Id').hasAttribute('readonly')).toBe(false)
+    expect((saved()?.conditions as { id: string }[]).map(({ id }) => id)).toEqual(['guests', 'guests-2'])
+  })
+
+  test('decides again whether an id is fixed after a discard puts a published, used condition back', async () => {
+    const api = new FakeApi({
+      conditions: [ios, guests],
+      store: { promos: [promo('a', { conditionIds: ['guests'] })] },
+    })
+    renderEditor(api, <Conditions />)
+    const base = api.newest?.config as Record<string, unknown>
+
+    // In the JSON tab, guests goes, with the promo's use of it, and a new condition takes its place.
+    fireEvent.click(await screen.findByRole('tab', { name: 'JSON' }))
+    const replaced = {
+      ...base,
+      conditions: [ios, { id: 'new-one', label: 'New', criteria: {} }],
+      store: { ...(base.store as object), promos: [promo('a')] },
+    }
+    fireEvent.change(screen.getByLabelText('The draft, as JSON'), { target: { value: JSON.stringify(replaced) } })
+    fireEvent.click(screen.getByRole('button', { name: 'Apply to the draft' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Conditions' }))
+    fireEvent.click(
+      within(await screen.findByRole('list', { name: 'Conditions, first match first' })).getByText('new-one'),
+    )
+    expect(await screen.findByRole('heading', { name: 'new-one' })).toBeTruthy()
+    expect(screen.getByLabelText('Id').hasAttribute('readonly')).toBe(false)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
+    fireEvent.click(
+      within(await screen.findByRole('dialog', { name: 'Discard every change?' })).getByRole('button', {
+        name: 'Discard',
+      }),
+    )
+
+    expect(await screen.findByRole('heading', { name: 'guests' })).toBeTruthy()
+    expect(screen.getByLabelText('Id').hasAttribute('readonly')).toBe(true)
+  })
+
+  test('lists where a condition is used, and refuses to delete it until nothing names it', async () => {
+    renderEditor(
+      new FakeApi({
+        conditions: [guests],
+        store: { promos: [promo('a', { conditionIds: ['guests'] })] },
+        overrides: { 'store.placements.shelf_flyer.enabled': { guests: false } },
+      }),
+      <Conditions />,
+    )
+
+    const used = (await screen.findByRole('heading', { name: 'Used by' })).closest('section') as HTMLElement
+    expect(within(used).getByRole('link', { name: 'a' }).getAttribute('href')).toBe('/promos?id=a')
+    expect(within(used).getByRole('link', { name: 'store.placements.shelf_flyer.enabled' })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    const refused = await screen.findByRole('dialog', { name: 'guests is still used' })
+    expect(refused.textContent).toContain('Promos: a')
+    expect(refused.textContent).toContain('Overrides: store.placements.shelf_flyer.enabled')
+    expect(within(refused).queryByRole('button', { name: 'Delete' })).toBeNull()
+  })
+
+  test('gives a used condition a new id, and every reference in the draft follows it', async () => {
+    renderEditor(
+      new FakeApi({ conditions: [guests], store: { promos: [promo('a', { conditionIds: ['guests'] })] } }),
+      <Conditions />,
+    )
+
+    expect((await screen.findByLabelText('Id')).hasAttribute('readonly')).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Give it a new id' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Give the condition a new id' })
+    fireEvent.change(within(dialog).getByLabelText('New id'), { target: { value: 'not-members' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Use the new id' }))
+
+    const draft = saved() as { conditions: { id: string }[]; store: { promos: { conditionIds: string[] }[] } }
+    expect(draft.conditions[0]?.id).toBe('not-members')
+    expect(draft.store.promos[0]?.conditionIds).toEqual(['not-members'])
+    expect(review().disabled).toBe(false)
+  })
+
+  test('lists the conditions on the rail in their order, which is the overrides’ priority', async () => {
+    renderEditor(new FakeApi({ conditions: [ios, guests] }), <Conditions />)
+
+    const rail = await screen.findByRole('list', { name: 'Conditions, first match first' })
+    expect(
+      within(rail)
+        .getAllByRole('button', { name: /^Move/ })
+        .map((each) => each.getAttribute('aria-label')),
+    ).toEqual(['Move ios, position 1 of 2', 'Move guests, position 2 of 2'])
+  })
+})

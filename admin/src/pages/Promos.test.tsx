@@ -168,7 +168,7 @@ describe("the form's own state", () => {
     expect(from.value).toBe('0002-12-01T00:00')
   })
 
-  test("keeps a promo's conditions, which the form does not edit, through an edit", async () => {
+  test("keeps a promo's conditions through an edit of another field, and shows them under Shown to", async () => {
     const api = new FakeApi({
       conditions: [{ id: 'guests', label: 'Guests', criteria: { member: false } }],
       store: { promos: [promo('a', { conditionIds: ['guests'] })] },
@@ -181,7 +181,38 @@ describe("the form's own state", () => {
       draft: { store: { promos: Record<string, unknown>[] } }
     }
     expect(saved.draft.store.promos[0]).toMatchObject({ tag: 'pick', conditionIds: ['guests'] })
-    expect(screen.getByText(/Shown only where one of its conditions matches: guests/)).toBeTruthy()
+    const shownTo = screen.getByRole('group', { name: 'Shown to' })
+    expect((within(shownTo).getByRole('radio', { name: /Some conditions/ }) as HTMLInputElement).checked).toBe(true)
+    expect((within(shownTo).getByRole('checkbox', { name: /Guests/ }) as HTMLInputElement).checked).toBe(true)
+  })
+
+  test('aims a promo at a condition, and back at everyone, under Shown to', async () => {
+    const api = new FakeApi({
+      conditions: [
+        { id: 'guests', label: 'Guests', criteria: { member: false } },
+        { id: 'ios', label: 'iOS', criteria: { platforms: ['ios'] } },
+      ],
+      store: { promos: [promo('a')] },
+    })
+    renderEditor(api, <Promos />)
+    const saved = () =>
+      (
+        JSON.parse(sessionStorage.getItem('pocketvcr-admin-draft') ?? '{}') as {
+          draft?: { store: { promos: Record<string, unknown>[] } }
+        }
+      ).draft?.store.promos[0]
+
+    const shownTo = await screen.findByRole('group', { name: 'Shown to' })
+    expect((within(shownTo).getByRole('radio', { name: /Everyone/ }) as HTMLInputElement).checked).toBe(true)
+    fireEvent.click(within(shownTo).getByRole('radio', { name: /Some conditions/ }))
+    expect(within(shownTo).getByText(/None picked yet/)).toBeTruthy()
+    fireEvent.click(within(shownTo).getByRole('checkbox', { name: /iOS/ }))
+
+    expect(saved()).toMatchObject({ conditionIds: ['ios'] })
+    expect(review().disabled).toBe(false)
+
+    fireEvent.click(within(shownTo).getByRole('radio', { name: /Everyone/ }))
+    expect(saved()).toBeUndefined()
   })
 })
 
