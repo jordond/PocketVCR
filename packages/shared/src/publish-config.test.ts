@@ -74,6 +74,20 @@ describe('checkForPublish passes', () => {
   })
 })
 
+describe('checkForPublish names each problem at its path', () => {
+  test('one problem a field, with the keys and list indexes down to it', () => {
+    const result = checkForPublish({
+      store: { promos: [promo(), promo({ id: 'q', target: 'pack:Laserdisc', tag: 'hot' })] },
+    })
+    if (result.ok) throw new Error('published')
+
+    expect(result.problems).toEqual([
+      { path: ['store', 'promos', 1, 'target'], message: 'pack:Laserdisc is not a store target this release knows' },
+      { path: ['store', 'promos', 1, 'tag'], message: expect.stringContaining('hot is not a tag') },
+    ])
+  })
+})
+
 describe('checkForPublish refuses', () => {
   test.each([
     ['an unknown top-level key', { rollout: { percent: 10 } }, 'rollout'],

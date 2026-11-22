@@ -4,10 +4,11 @@ import {
   AdminPublishBody,
   type AdminPublished,
   AdminRollbackBody,
+  AdminVersionParam,
 } from '@pocketvcr/shared'
 import { Hono } from 'hono'
 import type { AdminEnv } from '../../env'
-import { jsonBody, query } from '../../validate'
+import { jsonBody, parseOr400, query } from '../../validate'
 import type { Published } from './remote-config.service'
 import { serviceOf } from './remote-config.routes'
 
@@ -21,7 +22,8 @@ const published = ({ version, publishedAt, config }: Published): AdminPublished 
  *
  * - `GET /`: the stored document, D1's newest row, with its version, time, actor and note, and the
  *   version KV serves beside it.
- * - `GET /history?limit=`: the newest versions, newest first.
+ * - `GET /history?limit=&before=`: the newest versions, newest first; with `before`, those older than it.
+ * - `GET /versions/:version`: one version with its document as written, for a diff. 404 when there is none.
  * - `PUT /` `{ config, note?, baseVersion? }`: publishes, merged over the newest and checked whole. A document that
  *   does not pass is a 400 naming every problem with its path.
  * - `POST /rollback` `{ version, note?, baseVersion? }`: publishes that version again.
@@ -31,8 +33,8 @@ const published = ({ version, publishedAt, config }: Published): AdminPublished 
 export const adminConfigRoutes = new Hono<AdminEnv>()
   .get('/', async (c) => c.json(await serviceOf(c.env).stored()))
   .get('/history', async (c) => {
-    const { limit } = query(c, AdminListQuery)
-    const versions = await serviceOf(c.env).versions(limit)
+    const { limit, before } = query(c, AdminListQuery)
+    const versions = await serviceOf(c.env).versions(limit, before)
     const body: AdminConfigHistory = {
       versions: versions.map(({ version, createdAt, actor, note }) => ({
         version,
@@ -42,6 +44,10 @@ export const adminConfigRoutes = new Hono<AdminEnv>()
       })),
     }
     return c.json(body)
+  })
+  .get('/versions/:version', async (c) => {
+    const { version } = parseOr400(AdminVersionParam, c.req.param())
+    return c.json(await serviceOf(c.env).version(version))
   })
   .put('/', async (c) => {
     const { config, note, baseVersion } = await jsonBody(c, AdminPublishBody)

@@ -24,12 +24,15 @@ const Columns = 'version, data, actor, note, created_at'
 export class D1RemoteConfigHistoryRepo {
   constructor(private readonly db: D1Database) {}
 
-  /** The newest [limit] rows, newest first. */
-  async history(limit: number): Promise<RemoteConfigVersion[]> {
-    const { results } = await this.db
-      .prepare(`SELECT ${Columns} FROM ${RemoteConfigTable} ORDER BY version DESC LIMIT ?`)
-      .bind(limit)
-      .all<RemoteConfigRow>()
+  /** The newest [limit] rows, newest first; with [before], only the rows older than that version. */
+  async history(limit: number, before?: number): Promise<RemoteConfigVersion[]> {
+    const statement =
+      before === undefined
+        ? this.db.prepare(`SELECT ${Columns} FROM ${RemoteConfigTable} ORDER BY version DESC LIMIT ?`).bind(limit)
+        : this.db
+            .prepare(`SELECT ${Columns} FROM ${RemoteConfigTable} WHERE version < ? ORDER BY version DESC LIMIT ?`)
+            .bind(before, limit)
+    const { results } = await statement.all<RemoteConfigRow>()
     return results.map(toVersion)
   }
 

@@ -181,14 +181,29 @@ export const PublishRemoteConfig = z.strictObject({
   ),
 })
 
-export type PublishResult = { ok: true; config: StoredRemoteConfig } | { ok: false; message: string }
+/**
+ * One problem the check found: where, as the keys and list indexes down to the field
+ * (`['store', 'promos', 0, 'target']`), and what, in the words of the message.
+ */
+export type PublishProblem = { path: (string | number)[]; message: string }
+
+export type PublishResult =
+  | { ok: true; config: StoredRemoteConfig }
+  | { ok: false; message: string; problems: PublishProblem[] }
 
 /**
  * [document], the merged one, checked for publishing: the document to store, or a message that names
- * every problem with its path, one a line.
+ * every problem with its path, one a line, and the same problems one by one for a form to show at
+ * their fields.
  */
 export function checkForPublish(document: unknown): PublishResult {
   const result = PublishRemoteConfig.safeParse(document)
-  if (!result.success) return { ok: false, message: z.prettifyError(result.error) }
+  if (!result.success) {
+    const problems = result.error.issues.map((issue) => ({
+      path: issue.path.map((key) => (typeof key === 'symbol' ? String(key) : key)),
+      message: issue.message,
+    }))
+    return { ok: false, message: z.prettifyError(result.error), problems }
+  }
   return { ok: true, config: result.data }
 }

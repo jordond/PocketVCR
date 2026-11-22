@@ -21,7 +21,7 @@ export { parseTarget } from './store-target'
 export type { StoreTarget } from './store-target'
 export { mergeConfig } from './merge-config'
 export { checkForPublish, PlacementStyles, PublishRemoteConfig, PublishSchema } from './publish-config'
-export type { PublishResult } from './publish-config'
+export type { PublishProblem, PublishResult } from './publish-config'
 export {
   DefaultStoredRemoteConfig,
   factsFromHeaders,
@@ -40,6 +40,7 @@ export {
   AdminAuditTable,
   AdminConfigHistory,
   AdminConfigVersion,
+  AdminConfigVersionDocument,
   AdminErrorBody,
   AdminHeader,
   AdminListLimit,
@@ -49,5 +50,6 @@ export {
   AdminPublished,
   AdminRollbackBody,
   AdminStoredConfig,
+  AdminVersionParam,
   UnknownAdminActor,
 } from './admin'

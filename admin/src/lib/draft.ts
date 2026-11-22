@@ -1,0 +1,273 @@
+import { checkForPublish } from '@pocketvcr/shared'
+import { isObject, type JsonObject, sameJson, unionKeys } from './json'
+
+/**
+ * The editor's one draft of the stored document (docs/admin.md, "The draft"). These are the pure
+ * parts: what changed against the document the draft was read from, what a publish sends, how a
+ * draft is carried over a version published since, and what the publish check says about it.
+ */
+
+/**
+ * One line of a diff: where, as it reads (`store.promos[horror-launch].tag`), the two values, and for
+ * an added item of a list with ids, where it stands and which it is now shown before.
+ */
+export type Change = { path: string; before: unknown; after: unknown; note?: string }
+
+/** A list whose items are objects with an id each, all different: promos, matched by id in a diff. */
+function idsOf(value: unknown): string[] | null {
+  if (!Array.isArray(value)) return null
+  const ids: string[] = []
+  for (const item of value) {
+    if (!isObject(item) || typeof item.id !== 'string') return null
+    ids.push(item.id)
+  }
+  return new Set(ids).size === ids.length ? ids : null
+}
+
+const byId = (list: unknown[], id: string): unknown => list.find((item) => isObject(item) && item.id === id)
+
+const child = (path: string, key: string): string => (path === '' ? key : `${path}.${key}`)
+
+/**
+ * The sections a diff lists entry by entry even when the base does not have them yet (nothing
+ * published): the document, `store`, `store.placements` and `store.promos`.
+ */
+const ExpandedSections: ReadonlySet<string> = new Set(['', 'store', 'store.placements', 'store.promos'])
+
+const placementsOf = (item: unknown): string[] =>
+  isObject(item) && Array.isArray(item.placements)
+    ? item.placements.filter((each): each is string => typeof each === 'string')
+    : []
+
+/** Where the item [id] of [list] stands, and the later items sharing a placement with it, which it is shown before. */
+function standing(list: unknown[], ids: string[], id: string): string {
+  const index = ids.indexOf(id)
+  const its = placementsOf(list[index])
+  const beaten = ids
+    .slice(index + 1)
+    .filter((_, at) => placementsOf(list[index + 1 + at]).some((each) => its.includes(each)))
+  const position = `Position ${index + 1} of ${ids.length}.`
+  return beaten.length === 0 ? position : `${position} Shown before ${beaten.join(', ')} where they share a placement.`
+}
+
+/**
+ * The changes from [before] to [after]. Objects are compared key by key. A list of objects with ids
+ * is compared item by item: an added item is one line with its position, a removed one is one line,
+ * and when the ids stand in any order other than the kept ones in their old order followed by the
+ * added ones, one more line gives the whole order before and after. Any other value that differs is
+ * one line.
+ */
+export function diffDocuments(before: unknown, after: unknown, path = ''): Change[] {
+  if (sameJson(before, after)) return []
+  if (before === undefined && ExpandedSections.has(path)) {
+    if (isObject(after)) return diffDocuments({}, after, path)
+    if (idsOf(after) !== null) return diffDocuments([], after, path)
+  }
+  if (isObject(before) && isObject(after)) {
+    return unionKeys(before, after).flatMap((key) => diffDocuments(before[key], after[key], child(path, key)))
+  }
+  const beforeIds = idsOf(before)
+  const afterIds = idsOf(after)
+  if (beforeIds !== null && afterIds !== null) {
+    const list = { before: before as unknown[], after: after as unknown[] }
+    const changes = [...new Set([...beforeIds, ...afterIds])].flatMap((id): Change[] => {
+      const was = byId(list.before, id)
+      const is = byId(list.after, id)
+      if (was === undefined) {
+        return [{ path: `${path}[${id}]`, before: undefined, after: is, note: standing(list.after, afterIds, id) }]
+      }
+      return diffDocuments(was, is, `${path}[${id}]`)
+    })
+    const expected = [
+      ...beforeIds.filter((id) => afterIds.includes(id)),
+      ...afterIds.filter((id) => !beforeIds.includes(id)),
+    ]
+    if (!sameJson(expected, afterIds)) changes.push({ path: `${path} (order)`, before: beforeIds, after: afterIds })
+    return changes
+  }
+  return [{ path, before, after }]
+}
+
+/** [document] as the publish check would store it, defaults filled in, or as it is when it would not pass. */
+export function storedForm(document: JsonObject): JsonObject {
+  const checked = checkForPublish(document)
+  return checked.ok ? checked.config : document
+}
+
+/**
+ * What the review shows: the change from [base] to what publishing [draft] stores, both in the form
+ * the publish check writes, so a field the draft cleared reads as the default it is stored as.
+ */
+export const reviewChanges = (base: JsonObject, draft: JsonObject): Change[] =>
+  diffDocuments(storedForm(base), storedForm(draft))
+
+/**
+ * The `config` of the `PUT` that turns [base] into [draft] (docs/api.md, "Publishing"). It mirrors
+ * `mergeConfig`, which merges every plain object key by key at every depth and replaces anything
+ * else: where both sides are objects the body names only the keys that differ, at any depth; a list
+ * or a scalar that changed goes whole; and a key the draft removed goes as `null`, never left out,
+ * since a key left out keeps its stored value. The publish check reads a `null` as the default.
+ */
+export function publishBody(base: JsonObject, draft: JsonObject): JsonObject {
+  const body: JsonObject = {}
+  for (const key of unionKeys(base, draft)) {
+    const before = base[key]
+    const after = draft[key]
+    if (sameJson(before, after)) continue
+    if (after === undefined) body[key] = null
+    else if (isObject(before) && isObject(after)) body[key] = publishBody(before, after)
+    else body[key] = after
+  }
+  return body
+}
+
+/**
+ * A draft carried over a newer version. `clashes` are the places both changed. `deletedUnderneath`
+ * are the promos the draft edited and the newer version deleted, left out unless kept. `orders` are
+ * the lists both reordered differently, with each side's order; the draft's is kept.
+ */
+export type Rebased = {
+  document: JsonObject
+  clashes: string[]
+  deletedUnderneath: { path: string; id: string }[]
+  orders: { path: string; mine: string[]; theirs: string[] }[]
+}
+
+type Merge = Omit<Rebased, 'document'> & { keep: readonly string[] }
+
+/**
+ * [mine], a draft of [base], carried over [theirs], a version published since. Each change of the
+ * draft is applied where it still applies: a value only one side changed takes that side's; objects
+ * are merged key by key and promos id by id, keeping the order the draft gave them when it reordered
+ * them and the newer version's when not, with a promo only one side added kept in its place. Where
+ * both changed the same value differently, or both reordered, the draft's is kept and the place is
+ * named in `clashes`. A promo the draft edited and the newer version deleted stays deleted unless its
+ * id is in [keep], and is named in `deletedUnderneath` either way.
+ */
+export function rebase(base: JsonObject, mine: JsonObject, theirs: JsonObject, keep: readonly string[] = []): Rebased {
+  const merge: Merge = { clashes: [], deletedUnderneath: [], orders: [], keep }
+  const merged = merge3(base, mine, theirs, '', merge)
+  const { clashes, deletedUnderneath, orders } = merge
+  return { document: isObject(merged) ? merged : {}, clashes, deletedUnderneath, orders }
+}
+
+/** Whether [ids] moved any of [base]'s ids against each other. */
+const reordered = (ids: string[], base: string[]): boolean =>
+  !sameJson(
+    ids.filter((id) => base.includes(id)),
+    base.filter((id) => ids.includes(id)),
+  )
+
+function merge3(base: unknown, mine: unknown, theirs: unknown, path: string, merge: Merge): unknown {
+  if (sameJson(mine, base)) return theirs
+  if (sameJson(theirs, base) || sameJson(mine, theirs)) return mine
+  const objects = [base, mine, theirs].every((value) => value === undefined || isObject(value))
+  if (objects && mine !== undefined && theirs !== undefined) {
+    const [b, m, t] = [base, mine, theirs] as (JsonObject | undefined)[]
+    const merged: JsonObject = {}
+    for (const key of new Set([...unionKeys(b, m), ...Object.keys(t ?? {})])) {
+      const value = merge3(b?.[key], m?.[key], t?.[key], child(path, key), merge)
+      if (value !== undefined) merged[key] = value
+    }
+    return merged
+  }
+  const [baseIds, mineIds, theirIds] = [base ?? [], mine, theirs].map(idsOf)
+  if (baseIds && mineIds && theirIds) {
+    const lists = { base: (base ?? []) as unknown[], mine: mine as unknown[], theirs: theirs as unknown[] }
+    const mineMoved = reordered(mineIds, baseIds)
+    const common = (ids: string[]) => ids.filter((id) => mineIds.includes(id) && theirIds.includes(id))
+    if (mineMoved && reordered(theirIds, baseIds) && !sameJson(common(mineIds), common(theirIds))) {
+      merge.clashes.push(`${path} (order)`)
+      merge.orders.push({ path, mine: mineIds, theirs: theirIds })
+    }
+    // Edited here and deleted there: named, and kept only when asked.
+    const deleted = mineIds.filter(
+      (id) => baseIds.includes(id) && !theirIds.includes(id) && !sameJson(byId(lists.mine, id), byId(lists.base, id)),
+    )
+    for (const id of deleted) {
+      merge.clashes.push(`${path}[${id}]`)
+      merge.deletedUnderneath.push({ path, id })
+    }
+    const kept = deleted.filter((id) => merge.keep.includes(id))
+    const order = mergeOrder(mineMoved ? mineIds : theirIds, mineMoved ? theirIds : mineIds, baseIds).filter(
+      (id) => !deleted.includes(id) || kept.includes(id),
+    )
+    for (const id of kept) if (!order.includes(id)) insertAfterPredecessor(order, mineIds, id)
+    return order
+      .map((id) =>
+        kept.includes(id)
+          ? byId(lists.mine, id)
+          : merge3(byId(lists.base, id), byId(lists.mine, id), byId(lists.theirs, id), `${path}[${id}]`, merge),
+      )
+      .filter((item) => item !== undefined)
+  }
+  merge.clashes.push(path)
+  return mine
+}
+
+/** Puts [id] into [order] after the nearest id before it in [source] that [order] has, or first. */
+function insertAfterPredecessor(order: string[], source: string[], id: string) {
+  const before = source
+    .slice(0, source.indexOf(id))
+    .reverse()
+    .find((each) => order.includes(each))
+  order.splice(before === undefined ? 0 : order.indexOf(before) + 1, 0, id)
+}
+
+/** [first]'s order, with each id only [second] added (it is not in [base]) placed after the one before it in [second]. */
+function mergeOrder(first: string[], second: string[], base: string[]): string[] {
+  const order = [...first]
+  for (const id of second) {
+    if (!order.includes(id) && !base.includes(id)) insertAfterPredecessor(order, second, id)
+  }
+  return order
+}
+
+/** A problem the publish check found, at its path as a form names its fields (`store.promos.0.target`). */
+export type Problem = { path: string; message: string }
+
+const joinPath = (path: (string | number)[]): string => path.join('.')
+
+/** What the publish check, the server's own (`checkForPublish`), says of [draft]: nothing when it would pass. */
+export function draftProblems(draft: JsonObject): Problem[] {
+  const checked = checkForPublish(draft)
+  return checked.ok ? [] : checked.problems.map(({ path, message }) => ({ path: joinPath(path), message }))
+}
+
+const DotPathPart = /\.?([A-Za-z_$][\w$]*)|\[(\d+)\]|\["((?:[^"\\]|\\.)*)"\]/y
+
+/** A dot path as zod prints one (`store.promos[1].target`, `store.placements["a b"]`) as its keys. */
+function readDotPath(text: string): (string | number)[] | null {
+  const path: (string | number)[] = []
+  DotPathPart.lastIndex = 0
+  while (DotPathPart.lastIndex < text.length) {
+    const match = DotPathPart.exec(text)
+    if (match === null) return null
+    if (match[1] !== undefined) path.push(match[1])
+    else if (match[2] !== undefined) path.push(Number(match[2]))
+    else path.push(JSON.parse(`"${match[3] ?? ''}"`) as string)
+  }
+  return path
+}
+
+/**
+ * The problems of a `400` from a publish, read back out of its message, which is the publish check's
+ * (`✖ <message>` and, under it, `→ at <path>`). A problem with no path is at the document.
+ */
+export function problemsFromMessage(message: string): Problem[] {
+  const problems: Problem[] = []
+  for (const line of message.split('\n')) {
+    const problem = /^✖ (.*)$/.exec(line)
+    if (problem !== null) {
+      problems.push({ path: '', message: problem[1] ?? '' })
+      continue
+    }
+    const at = /^\s*→ at (.+)$/.exec(line)
+    const last = problems.at(-1)
+    if (at !== null && last !== undefined) {
+      const path = readDotPath(at[1] ?? '')
+      last.path = path === null ? (at[1] ?? '') : joinPath(path)
+    }
+  }
+  return problems.length > 0 ? problems : [{ path: '', message }]
+}

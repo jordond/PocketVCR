@@ -31,6 +31,8 @@
   --color-magenta-light: #ff5fa8;
   --color-teal: #007f86;
   --color-teal-deep: #00666c;
+  /* The shelf's ground (Aisle), in the preview's drawings. */
+  --color-teal-light: #2ec4c9;
   --color-yellow: #ffd400;
   --color-white: #ffffff;
   /* Secondary text on paper and on ink. */
@@ -44,6 +46,9 @@
   /* shapes.xs, shapes.sm; buttons are pills. */
   --radius-xs: 4px;
   --radius-sm: 10px;
+  /* shapes.md: dialogs; shapes.lg: the preview's phone. */
+  --radius-md: 16px;
+  --radius-lg: 26px;
 
   /* elevation.sm and elevation.md: a copy of the shape in ink, moved right and down. */
   --shadow-sm: 4px 4px 0 0 var(--color-ink);

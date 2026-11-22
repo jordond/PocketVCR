@@ -19,6 +19,45 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+describe('live now', () => {
+  test('resolves the version the app is served when KV is behind, not the newest', async () => {
+    const promo = (id: string) => ({ id, target: 'pack:HorrorSleeves', placements: ['shelf_flyer'] })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) =>
+        (input instanceof URL ? input.href : input instanceof Request ? input.url : input) === '/api/config/versions/3'
+          ? Response.json({
+              version: 3,
+              publishedAt: 1,
+              actor: null,
+              note: null,
+              config: { store: { promos: [promo('served')] } },
+            })
+          : Response.json({
+              config: { store: { promos: [promo('newest')] } },
+              version: 4,
+              publishedAt: 2,
+              actor: null,
+              note: null,
+              served: { version: 3, publishedAt: 1 },
+            }),
+      ),
+    )
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={client}>
+        <Overview />
+      </QueryClientProvider>,
+    )
+
+    const live = (await screen.findByRole('heading', { name: 'Live now' })).closest('section')
+    expect(live?.textContent).toContain('from v3, the document the app is served')
+    expect(live?.textContent).toContain('served: Horror')
+    expect(live?.textContent).not.toContain('newest:')
+    expect(live?.textContent).toContain('Unless the customer already owns it')
+  })
+})
+
 describe('the overview', () => {
   test('says it is reading while the read is in flight', () => {
     renderWith(() => new Promise(() => {}))

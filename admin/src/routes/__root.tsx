@@ -1,15 +1,18 @@
 import { useQuery } from '@tanstack/react-query'
-import { createRootRoute, Outlet, useRouterState } from '@tanstack/react-router'
+import { createRootRoute, Outlet } from '@tanstack/react-router'
+import { ConflictDialog } from '../editor/ConflictDialog'
+import { DraftBar } from '../editor/DraftBar'
+import { DraftProvider } from '../editor/DraftProvider'
 import { getMe } from '../lib/api'
 import { type RailEntry, Shell } from '../ui/Shell'
 
-/** The rail: the overview, then the screens the editor brings (epic milestone 7b), shown as to come. */
-const screens = (path: string): RailEntry[] => [
-  { label: 'Overview', href: '/', current: path === '/' },
-  { label: 'Placements' },
-  { label: 'Promos' },
-  { label: 'History' },
-  { label: 'Audit' },
+/** The rail: the overview, the two editors, and the record of what was published. */
+const Screens: RailEntry[] = [
+  { label: 'Overview', to: '/' },
+  { label: 'Placements', to: '/placements' },
+  { label: 'Promos', to: '/promos' },
+  { label: 'History', to: '/history' },
+  { label: 'Audit', to: '/audit' },
 ]
 
 function SignedIn() {
@@ -23,12 +26,15 @@ function SignedIn() {
   )
 }
 
+/** Every screen, under the one draft that the editors share (docs/admin.md, "The draft"). */
 function Root() {
-  const path = useRouterState({ select: (state) => state.location.pathname })
   return (
-    <Shell rail={screens(path)} signedIn={<SignedIn />}>
-      <Outlet />
-    </Shell>
+    <DraftProvider>
+      <Shell rail={Screens} signedIn={<SignedIn />} footer={<DraftBar />}>
+        <Outlet />
+      </Shell>
+      <ConflictDialog />
+    </DraftProvider>
   )
 }
 

@@ -72,6 +72,8 @@ export default defineConfig({
       {
         extends: false,
         plugins: [react()],
+        // The app's string files, which app-strings.test.ts holds the preview's copies against.
+        server: { fs: { allow: ['.', '../mobile/core/composeResources/values'] } },
         test: { name: 'spa', include: ['src/**/*.test.{ts,tsx}'], environment: 'happy-dom' },
       },
     ],

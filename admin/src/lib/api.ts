@@ -1,4 +1,14 @@
-import { AdminErrorBody, AdminMe, AdminStoredConfig } from '@pocketvcr/shared'
+import {
+  AdminAuditList,
+  AdminConfigHistory,
+  AdminConfigVersionDocument,
+  AdminErrorBody,
+  AdminMe,
+  AdminPublished,
+  type AdminPublishBody,
+  type AdminRollbackBody,
+  AdminStoredConfig,
+} from '@pocketvcr/shared'
 import type { z } from 'zod'
 
 /**
@@ -65,3 +75,30 @@ export const getMe = () => request('/me', AdminMe)
 
 /** The stored store display config: D1's newest version, with when, who and why. */
 export const getStoredConfig = () => request('/config', AdminStoredConfig)
+
+/** One page of the history, newest first: [limit] versions, older than [before] when given. */
+export const getHistory = (limit: number, before?: number) =>
+  request(`/config/history?${page(limit, before)}`, AdminConfigHistory)
+
+/** One version with its document, for a diff. */
+export const getVersion = (version: number) => request(`/config/versions/${version}`, AdminConfigVersionDocument)
+
+/** One page of the audit log, newest first: [limit] rows, older than the id [before] when given. */
+export const getAudit = (limit: number, before?: number) => request(`/audit?${page(limit, before)}`, AdminAuditList)
+
+/** Publishes a change: a partial document merged over the newest version, made against `baseVersion`. */
+export const publishConfig = (body: AdminPublishBody) =>
+  request('/config', AdminPublished, { method: 'PUT', body: JSON.stringify(body) })
+
+/** Publishes a version again, made against `baseVersion`. */
+export const rollbackConfig = (body: AdminRollbackBody) =>
+  request('/config/rollback', AdminPublished, { method: 'POST', body: JSON.stringify(body) })
+
+function page(limit: number, before: number | undefined): string {
+  const query = new URLSearchParams({ limit: String(limit) })
+  if (before !== undefined) query.set('before', String(before))
+  return query.toString()
+}
+
+/** The codes of the api's own errors that the editor answers in its own way. */
+export const ApiErrorCode = { Conflict: 'CONFLICT', BadRequest: 'BAD_REQUEST', NotFound: 'NOT_FOUND' } as const

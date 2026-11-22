@@ -196,6 +196,42 @@ describe('GET /v1/admin/config/history', () => {
     expect((await call('GET', '/v1/admin/config/history?limit=0')).status).toBe(400)
     expect((await call('GET', '/v1/admin/config/history?limit=1000')).status).toBe(400)
   })
+
+  test('lists the next page with before: the versions older than it', async () => {
+    for (const featured of ['card', 'store', 'own_the_store']) {
+      await call('PUT', '/v1/admin/config', { config: { store: { featured: [featured] } }, note: featured })
+    }
+
+    const body = await json(await call('GET', '/v1/admin/config/history?limit=5&before=3'))
+
+    expect((body.versions as { version: number }[]).map((row) => row.version)).toEqual([2, 1])
+    expect((await call('GET', '/v1/admin/config/history?before=0')).status).toBe(400)
+  })
+})
+
+describe('GET /v1/admin/config/versions/:version', () => {
+  test('answers that version with its document as written', async () => {
+    await call('PUT', '/v1/admin/config', { config: flyerOff, note: 'flyer off' })
+    await call('PUT', '/v1/admin/config', { config: { store: { featured: ['card'] } } })
+
+    const body = await json(await call('GET', '/v1/admin/config/versions/1'))
+
+    expect(body).toEqual({
+      version: 1,
+      publishedAt: expect.any(Number),
+      actor: Operator,
+      note: 'flyer off',
+      config: RemoteConfig.parse(flyerOff),
+    })
+  })
+
+  test('answers 404 for a version that does not exist, and 400 for one that is not a version', async () => {
+    const missing = await call('GET', '/v1/admin/config/versions/9')
+    expect(missing.status).toBe(404)
+    expect(await json(missing)).toMatchObject({ error: { code: 'NOT_FOUND' } })
+    expect((await call('GET', '/v1/admin/config/versions/zero')).status).toBe(400)
+    expect((await call('GET', '/v1/admin/config/versions/0')).status).toBe(400)
+  })
 })
 
 describe('GET /v1/admin/audit', () => {
@@ -223,6 +259,16 @@ describe('GET /v1/admin/audit', () => {
         data: { version: 1, note: 'flyer off' },
       },
     ])
+  })
+
+  test('lists the next page with before: the rows older than that id', async () => {
+    for (const featured of ['card', 'store', 'own_the_store']) {
+      await call('PUT', '/v1/admin/config', { config: { store: { featured: [featured] } } })
+    }
+
+    const body = await json(await call('GET', '/v1/admin/audit?limit=1&before=3'))
+
+    expect((body.entries as { id: number }[]).map((entry) => entry.id)).toEqual([2])
   })
 
   test('writes no row for a publish that was refused', async () => {

@@ -20,9 +20,14 @@ export const UnknownAdminActor = 'admin:unknown'
 /** The most rows a history or audit route lists at once, and how many it lists when not told. */
 export const AdminListLimit = { max: 100, default: 20 } as const
 
-/** `?limit=`: a whole number from 1 to [AdminListLimit.max], [AdminListLimit.default] when absent. */
+/**
+ * `?limit=&before=`. `limit` is a whole number from 1 to [AdminListLimit.max], [AdminListLimit.default]
+ * when absent. `before`, for the next page, lists only the rows older than the one it names: a version
+ * for the history, an id for the audit log.
+ */
 export const AdminListQuery = z.strictObject({
   limit: z.coerce.number().int().min(1).max(AdminListLimit.max).default(AdminListLimit.default),
+  before: z.coerce.number().int().min(1).optional(),
 })
 
 /** A JSON object, as the config routes take and give a document: anything else is refused. */
@@ -57,6 +62,16 @@ export type AdminConfigVersion = z.infer<typeof AdminConfigVersion>
 
 export const AdminConfigHistory = z.object({ versions: z.array(AdminConfigVersion) })
 export type AdminConfigHistory = z.infer<typeof AdminConfigHistory>
+
+/**
+ * `GET /v1/admin/config/versions/:version`: one version of the history with its document as written,
+ * for the dashboard's diff of a version against the one before.
+ */
+export const AdminConfigVersionDocument = AdminConfigVersion.extend({ config: JsonObject })
+export type AdminConfigVersionDocument = z.infer<typeof AdminConfigVersionDocument>
+
+/** The `:version` of `GET /v1/admin/config/versions/:version`: a whole number from 1. */
+export const AdminVersionParam = z.strictObject({ version: z.coerce.number().int().min(1) })
 
 /** A note kept with a version: trimmed, at most 500 characters. */
 const Note = z.string().trim().min(1).max(500)

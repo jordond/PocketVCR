@@ -1,14 +1,25 @@
+import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import { Tag } from './Tag'
 
-/** A screen of the side rail. One without `href` is to come, shown and not a link. */
-export type RailEntry = { label: string; href?: string; current?: boolean }
+/** A screen of the side rail, by its route. */
+export type RailEntry = { label: string; to: '/' | '/placements' | '/promos' | '/history' | '/audit' }
 
 /**
  * The page around every screen: a skip link, a header with who is signed in, the side rail on the
- * ink ground, and the main region on paper.
+ * ink ground, the main region on paper, and under it [footer], the draft's bar, which stays in view.
+ * The rail's links move within the page, so the draft above the routes is kept.
  */
-export function Shell({ rail, signedIn, children }: { rail: RailEntry[]; signedIn: ReactNode; children: ReactNode }) {
+export function Shell({
+  rail,
+  signedIn,
+  footer,
+  children,
+}: {
+  rail: RailEntry[]
+  signedIn: ReactNode
+  footer?: ReactNode
+  children: ReactNode
+}) {
   return (
     <div className="min-h-screen md:grid md:grid-cols-[240px_1fr]">
       <a
@@ -23,26 +34,16 @@ export function Shell({ rail, signedIn, children }: { rail: RailEntry[]; signedI
           <p className="text-sm text-muted-on-ink">Store display admin</p>
         </header>
         <nav aria-label="Screens" className="px-3 py-4">
-          <ul className="flex flex-col gap-2">
+          <ul className="flex flex-wrap gap-2 md:flex-col">
             {rail.map((entry) => (
-              <li key={entry.label}>
-                {entry.href === undefined ? (
-                  <span
-                    aria-disabled="true"
-                    className="flex items-center justify-between gap-2 rounded-xs px-3 py-2 text-muted-on-ink"
-                  >
-                    {entry.label}
-                    <Tag tone="white">Soon</Tag>
-                  </span>
-                ) : (
-                  <a
-                    href={entry.href}
-                    aria-current={entry.current === true ? 'page' : undefined}
-                    className="block rounded-xs border-3 border-transparent px-3 py-2 font-bold aria-[current=page]:border-ink-deep aria-[current=page]:bg-yellow aria-[current=page]:text-ink aria-[current=page]:shadow-rail"
-                  >
-                    {entry.label}
-                  </a>
-                )}
+              <li key={entry.to}>
+                <Link
+                  to={entry.to}
+                  activeOptions={{ exact: entry.to === '/' }}
+                  className="block rounded-xs border-3 border-transparent px-3 py-2 font-bold aria-[current=page]:border-ink-deep aria-[current=page]:bg-yellow aria-[current=page]:text-ink aria-[current=page]:shadow-rail"
+                >
+                  {entry.label}
+                </Link>
               </li>
             ))}
           </ul>
@@ -53,6 +54,7 @@ export function Shell({ rail, signedIn, children }: { rail: RailEntry[]; signedI
         <main id="main" tabIndex={-1} className="flex-1 px-6 py-8">
           {children}
         </main>
+        {footer}
       </div>
     </div>
   )

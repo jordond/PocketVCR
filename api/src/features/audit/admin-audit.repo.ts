@@ -10,12 +10,16 @@ type AdminAuditRow = { id: number; at: number; actor: string; event_type: string
 export class AdminAuditRepo {
   constructor(private readonly db: D1Database) {}
 
-  /** The newest [limit] rows, newest first. */
-  async list(limit: number): Promise<AdminAuditEntry[]> {
-    const { results } = await this.db
-      .prepare(`SELECT id, at, actor, event_type, subject_id, data FROM ${AdminAuditTable} ORDER BY id DESC LIMIT ?`)
-      .bind(limit)
-      .all<AdminAuditRow>()
+  /** The newest [limit] rows, newest first; with [before], only the rows older than that id. */
+  async list(limit: number, before?: number): Promise<AdminAuditEntry[]> {
+    const columns = 'id, at, actor, event_type, subject_id, data'
+    const statement =
+      before === undefined
+        ? this.db.prepare(`SELECT ${columns} FROM ${AdminAuditTable} ORDER BY id DESC LIMIT ?`).bind(limit)
+        : this.db
+            .prepare(`SELECT ${columns} FROM ${AdminAuditTable} WHERE id < ? ORDER BY id DESC LIMIT ?`)
+            .bind(before, limit)
+    const { results } = await statement.all<AdminAuditRow>()
     return results.map((row) => ({
       id: row.id,
       at: row.at,

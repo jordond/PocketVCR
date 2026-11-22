@@ -1,5 +1,6 @@
 import {
   AdminAuditEvent,
+  type AdminConfigVersionDocument,
   type AdminStoredConfig,
   checkForPublish,
   mergeConfig,
@@ -22,6 +23,10 @@ export type Author = { actor: string | null; note?: string | null }
 export type BaseVersion = number | null | undefined
 
 const DefaultHistoryLimit = 20
+
+/** A row's document as the admin routes answer it: a JSON object, or `{}` for a row that holds anything else. */
+const asObject = (data: unknown): Record<string, unknown> =>
+  typeof data === 'object' && data !== null && !Array.isArray(data) ? (data as Record<string, unknown>) : {}
 
 /** How many times a change with no base of the caller's is tried again when another lands first. */
 const MaxAttempts = 3
@@ -67,9 +72,22 @@ export class RemoteConfigService {
     return this.kv.read()
   }
 
-  /** The newest [limit] published documents, newest first. */
-  async versions(limit = DefaultHistoryLimit): Promise<RemoteConfigVersion[]> {
-    return this.history.history(limit)
+  /** The newest [limit] published documents, newest first; with [before], only those older than that version. */
+  async versions(limit = DefaultHistoryLimit, before?: number): Promise<RemoteConfigVersion[]> {
+    return this.history.history(limit, before)
+  }
+
+  /** Version [version] as written, its document a JSON object (`{}` when the row holds anything else). */
+  async version(version: number): Promise<AdminConfigVersionDocument> {
+    const row = await this.history.at(version)
+    if (row === undefined) throw new AppError(ErrorCode.NotFound, `There is no config version ${version}`, 404)
+    return {
+      version: row.version,
+      publishedAt: row.createdAt,
+      actor: row.actor,
+      note: row.note,
+      config: asObject(row.data),
+    }
   }
 
   /**
@@ -105,12 +123,8 @@ export class RemoteConfigService {
     const [latest, { metadata }] = await Promise.all([this.history.latest(), this.kv.read()])
     const served = metadata === null ? null : { version: metadata.version, publishedAt: metadata.publishedAt }
     if (latest === undefined) return { config: {}, version: null, publishedAt: null, actor: null, note: null, served }
-    const config =
-      typeof latest.data === 'object' && latest.data !== null && !Array.isArray(latest.data)
-        ? (latest.data as Record<string, unknown>)
-        : {}
     return {
-      config,
+      config: asObject(latest.data),
       version: latest.version,
       publishedAt: latest.createdAt,
       actor: latest.actor,

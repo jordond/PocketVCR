@@ -1,17 +1,16 @@
 import type { AdminStoredConfig } from '@pocketvcr/shared'
 import { useQuery } from '@tanstack/react-query'
-import { getStoredConfig } from '../lib/api'
+import { StoredConfigQuery, versionQuery } from '../lib/queries'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 import { ScreenTitle } from '../ui/ScreenTitle'
 import { Tag } from '../ui/Tag'
-
-export const StoredConfigQuery = { queryKey: ['config', 'stored'], queryFn: getStoredConfig } as const
+import { LiveNow } from './overview/LiveNow'
 
 /**
- * `/`: the stored store display config, read-only. Its version, when it was published, by whom and
- * why, and the document as JSON. Loading, nothing published and a failed read each have their own
- * state.
+ * `/`: the stored store display config as published. What each placement shows a guest and a member
+ * now, the promos running and scheduled, then the version, when it was published, by whom and why,
+ * and the document as JSON. Loading, nothing published and a failed read each have their own state.
  */
 export function Overview() {
   const stored = useQuery(StoredConfigQuery)
@@ -32,8 +31,8 @@ export function Overview() {
       ) : stored.data.version === null ? (
         <Card title="Nothing published yet">
           <p className="text-muted">
-            The api serves the app's default until a version is published. Publishing from here arrives with the editor;
-            until then, <code className="font-bold text-ink">kit config set</code> publishes.
+            The api serves the app's default until a version is published. Set the placements or make a promo, then
+            review and publish from the bar at the foot of the page.
           </p>
         </Card>
       ) : (
@@ -47,6 +46,7 @@ function Published({ stored }: { stored: AdminStoredConfig }) {
   return (
     <>
       <Served stored={stored} />
+      <ServedLiveNow stored={stored} />
       <Card title="Newest version">
         <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2">
           <dt className="font-bold">Version</dt>
@@ -98,6 +98,37 @@ function Served({ stored }: { stored: AdminStoredConfig }) {
       </p>
     </div>
   )
+}
+
+/**
+ * "Live now" for the document the app is served: the newest version when KV holds it, the version KV
+ * holds when it is behind, read for the purpose, or the app's default when KV holds none.
+ */
+function ServedLiveNow({ stored }: { stored: AdminStoredConfig }) {
+  const servedVersion = stored.served?.version ?? null
+  const behind = servedVersion !== null && servedVersion !== stored.version
+  const older = useQuery({ ...versionQuery(servedVersion ?? 0), enabled: behind })
+  if (servedVersion === null) return <LiveNow config={{}} servedAs="the app's default" />
+  if (!behind) return <LiveNow config={stored.config} servedAs={`v${servedVersion}`} />
+  if (older.isPending)
+    return (
+      <p role="status" className="text-muted">
+        Reading v{servedVersion}, the version the app is served…
+      </p>
+    )
+  if (older.isError) {
+    return (
+      <Card title="Live now">
+        <div role="alert" className="flex flex-col items-start gap-4">
+          <p className="text-danger">
+            v{servedVersion} could not be read: {older.error.message}
+          </p>
+          <Button onClick={() => void older.refetch()}>Try again</Button>
+        </div>
+      </Card>
+    )
+  }
+  return <LiveNow config={older.data.config} servedAs={`v${servedVersion}`} />
 }
 
 function PublishedAt({ at }: { at: number }) {
