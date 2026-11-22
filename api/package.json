@@ -7,8 +7,8 @@
     "dev": "CLOUDFLARE_DEV_REGISTRY_PATH=.wrangler/dev-registry wrangler dev",
     "build": "wrangler deploy --dry-run --outdir dist",
     "deploy": "wrangler deploy",
-    "types": "wrangler types --env-file /dev/null",
-    "typecheck": "wrangler types --env-file /dev/null --check && tsc --noEmit",
+    "types": "wrangler types --strict-vars false --env-file /dev/null",
+    "typecheck": "wrangler types --strict-vars false --env-file /dev/null --check && tsc --noEmit",
     "lint": "vp lint",
     "format": "vp fmt",
     "test": "vp test"

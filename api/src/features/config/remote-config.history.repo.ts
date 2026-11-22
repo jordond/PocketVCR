@@ -56,6 +56,26 @@ export class D1RemoteConfigHistoryRepo {
     return results.map(({ key }) => key)
   }
 
+  /**
+   * Experiment [key] across the history: when the first version that carried it was published, and
+   * the experiment as the newest such version holds it, unparsed. Undefined when no version ever
+   * carried it. One query, guarded as `ExperimentKeysQuery` is against a row or an entry of any shape.
+   */
+  async experimentSpan(key: string): Promise<{ firstPublishedAt: number; experiment: unknown } | undefined> {
+    const row = await this.db
+      .prepare(
+        `SELECT e.value AS experiment, min(r.created_at) OVER () AS first FROM ${RemoteConfigTable} AS r, ` +
+          `json_each(CASE WHEN json_valid(r.data) AND json_type(r.data, '$.experiments') = 'array' ` +
+          `THEN json_extract(r.data, '$.experiments') ELSE '[]' END) AS e ` +
+          `WHERE e.type = 'object' AND (CASE WHEN e.type = 'object' THEN json_extract(e.value, '$.key') END) = ? ` +
+          `ORDER BY r.version DESC LIMIT 1`,
+      )
+      .bind(key)
+      .first<{ experiment: string; first: number }>()
+    if (row === null) return undefined
+    return { firstPublishedAt: row.first, experiment: JSON.parse(row.experiment) as unknown }
+  }
+
   /** Row [version], or undefined when there is none. */
   async at(version: number): Promise<RemoteConfigVersion | undefined> {
     const row = await this.db

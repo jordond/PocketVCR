@@ -26,6 +26,7 @@ import { Dialog } from '../ui/Dialog'
 import { ScreenTitle } from '../ui/ScreenTitle'
 import { Tag } from '../ui/Tag'
 import { ExperimentForm } from './experiments/ExperimentForm'
+import { ResultsPanel } from './experiments/ResultsPanel'
 import { Simulator } from './simulator/Simulator'
 
 /**
@@ -74,6 +75,15 @@ function ExperimentEditor({ selectKey }: { selectKey: string | undefined }) {
   const experiment = experiments[index] ?? null
   const keys = experiments.flatMap((each) => (each === null ? [] : [each.key]))
   const everKeys = stored?.experimentKeys.keys ?? []
+  // The key whose results show: one ever published, decided when the entry is selected, so a key typed
+  // through a published one on the way to another asks RevenueCat for nothing.
+  const resultsKey = useLatched(
+    `${generation}:${index}:${items.length}:${base?.version ?? 'none'}:${everKeys.length}`,
+    () => {
+      const entry = experiments[index]
+      return entry !== null && entry !== undefined && everKeys.includes(entry.key) ? entry.key : null
+    },
+  )
 
   const setList = (next: (items: unknown[]) => unknown[]) =>
     edit((document) => withExperiments(document, next(rawExperiments(document))))
@@ -167,48 +177,51 @@ function ExperimentEditor({ selectKey }: { selectKey: string | undefined }) {
           onDelete={() => setDeleting(true)}
         />
       ) : (
-        <Card>
-          <div className="flex flex-col gap-6">
-            <div className="flex flex-wrap items-center gap-3">
-              <h2 className="mr-auto font-display text-xl leading-6 break-all">
-                {experiment.key === '' ? 'No key yet' : experiment.key}
-              </h2>
-              <Tag tone="white">
-                {index + 1} of {items.length}
-              </Tag>
-              <Button
-                variant="outline"
-                small
-                onClick={() => {
-                  setList((list) => [
-                    ...list.slice(0, index + 1),
-                    duplicateExperiment(experiment, takenKeys(keys, everKeys)),
-                    ...list.slice(index + 1),
-                  ])
-                  setSelected(index + 1)
-                }}
-              >
-                Duplicate
-              </Button>
-              <Button variant="danger" small onClick={() => setDeleting(true)}>
-                Delete
-              </Button>
+        <div className="flex flex-col gap-6">
+          <Card>
+            <div className="flex flex-col gap-6">
+              <div className="flex flex-wrap items-center gap-3">
+                <h2 className="mr-auto font-display text-xl leading-6 break-all">
+                  {experiment.key === '' ? 'No key yet' : experiment.key}
+                </h2>
+                <Tag tone="white">
+                  {index + 1} of {items.length}
+                </Tag>
+                <Button
+                  variant="outline"
+                  small
+                  onClick={() => {
+                    setList((list) => [
+                      ...list.slice(0, index + 1),
+                      duplicateExperiment(experiment, takenKeys(keys, everKeys)),
+                      ...list.slice(index + 1),
+                    ])
+                    setSelected(index + 1)
+                  }}
+                >
+                  Duplicate
+                </Button>
+                <Button variant="danger" small onClick={() => setDeleting(true)}>
+                  Delete
+                </Button>
+              </div>
+              <ExperimentForm
+                experiment={experiment}
+                index={index}
+                published={published}
+                everKeys={everKeys}
+                publishedKeys={publishedKeys}
+                draftKeys={keys}
+                conditions={conditionChoices(draft)}
+                promoIds={promosOf(draft).map(({ id }) => id)}
+                problems={problems}
+                warnings={warningsFor(warnings, index, experiment.key)}
+                onChange={(next) => setList((list) => list.map((each, at) => (at === index ? next : each)))}
+              />
             </div>
-            <ExperimentForm
-              experiment={experiment}
-              index={index}
-              published={published}
-              everKeys={everKeys}
-              publishedKeys={publishedKeys}
-              draftKeys={keys}
-              conditions={conditionChoices(draft)}
-              promoIds={promosOf(draft).map(({ id }) => id)}
-              problems={problems}
-              warnings={warningsFor(warnings, index, experiment.key)}
-              onChange={(next) => setList((list) => list.map((each, at) => (at === index ? next : each)))}
-            />
-          </div>
-        </Card>
+          </Card>
+          {resultsKey !== null && <ResultsPanel key={resultsKey} experimentKey={resultsKey} />}
+        </div>
       )}
 
       <Dialog

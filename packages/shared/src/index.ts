@@ -88,3 +88,11 @@ export {
   AdminVersionParam,
   UnknownAdminActor,
 } from './admin'
+export {
+  AdminExperimentKeyParam,
+  AdminExperimentResults,
+  AdminExperimentResultsQuery,
+  ExperimentArmResult,
+  ExperimentResultsState,
+  ResultsKvPrefix,
+} from './admin-results'

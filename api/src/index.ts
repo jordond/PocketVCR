@@ -4,6 +4,7 @@ import type { AppEnv } from './env'
 import { adminAuditRoutes } from './features/audit/admin-audit.routes'
 import { adminConfigRoutes } from './features/config/admin-config.routes'
 import { configRoutes } from './features/config/remote-config.routes'
+import { experimentResultsRoutes } from './features/results/experiment-results.routes'
 import { notFound, onError } from './middleware/error-handler'
 import { limitByIp } from './middleware/rate-limit'
 import { requireAdmin } from './middleware/require-admin'
@@ -40,6 +41,7 @@ adminApp.use('*', limitByIp)
 adminApp.use('*', requireAdmin)
 adminApp.route('/v1/admin/config', adminConfigRoutes)
 adminApp.route('/v1/admin/audit', adminAuditRoutes)
+adminApp.route('/v1/admin/experiments', experimentResultsRoutes)
 
 /**
  * The api's named entrypoint for the dashboard. No route on the internet reaches it: only a service

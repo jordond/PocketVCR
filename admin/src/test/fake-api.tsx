@@ -20,6 +20,20 @@ export class FakeApi {
   rows: Row[] = []
   /** Every call, as `METHOD /path` and its JSON body. */
   calls: { call: string; body: unknown }[] = []
+  /**
+   * What `GET /api/experiments/:key/results` answers for a key ever published: by default what the api
+   * answers with no RevenueCat key, `not_connected`; [refresh] is whether `?refresh=1` was asked.
+   */
+  results: (key: string, refresh: boolean) => Response = () =>
+    Response.json({
+      state: 'not_connected',
+      window: { from: '2026-11-20', to: '2026-11-22' },
+      arms: [],
+      other: null,
+      incompleteFrom: null,
+      fetchedAt: Date.UTC(2026, 10, 22, 12),
+      cached: false,
+    })
 
   constructor(...documents: Record<string, unknown>[]) {
     for (const document of documents) this.append(document, 'ops@pocketvcr.com', null)
@@ -88,6 +102,13 @@ export class FakeApi {
       const row = this.rows.find((each) => each.version === Number(at[1]))
       if (row === undefined) return error(404, 'NOT_FOUND', `There is no config version ${at[1]}`)
       return Response.json(row)
+    }
+    const results = /^\/api\/experiments\/([^/]+)\/results$/.exec(path)
+    if (method === 'GET' && results !== null) {
+      const key = decodeURIComponent(results[1] ?? '')
+      if (!this.experimentKeys().includes(key))
+        return error(404, 'NOT_FOUND', `No experiment ${key} was ever published`)
+      return this.results(key, url.searchParams.get('refresh') === '1')
     }
     if (method === 'PUT' && path === '/api/config') {
       const stale = this.stale(body?.baseVersion)

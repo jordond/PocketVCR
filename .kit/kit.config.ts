@@ -59,13 +59,16 @@ export default defineConfig({
   // The internal secret the dashboard's Worker stamps on its calls to the api's /v1/admin/* (docs/admin.md).
   // `kit env sync` writes each Worker's .dev.vars from .env, and `kit env push` sets it on both Workers.
   // admin/.dev.vars also opens the dashboard's dev bypass: ENVIRONMENT "dev" and a blank audience, two
-  // lines that exist only in that git-ignored file. No schema: the key is the only one kit renders.
+  // lines that exist only in that git-ignored file. No schema: kit renders only the keys named here.
+  // REVENUECAT_API_KEY, a v2 secret key with charts_metrics:charts:read only, is the api's alone: the
+  // experiment results read RevenueCat's charts with it (docs/api.md, "Results"). Absent from .env, sync
+  // writes it commented out, and the results answer `not_connected`.
   env: {
     outputs: {
-      'api/.dev.vars': { pick: ['INTERNAL_API_SECRET'] },
+      'api/.dev.vars': { pick: ['INTERNAL_API_SECRET', 'REVENUECAT_API_KEY'] },
       'admin/.dev.vars': { vars: { ENVIRONMENT: 'dev', CF_ACCESS_AUD: '' }, pick: ['INTERNAL_API_SECRET'] },
     },
-    workerSecrets: { api: ['INTERNAL_API_SECRET'], admin: ['INTERNAL_API_SECRET'] },
+    workerSecrets: { api: ['INTERNAL_API_SECRET', 'REVENUECAT_API_KEY'], admin: ['INTERNAL_API_SECRET'] },
   },
   cloudflare: {
     // Read from api/wrangler.jsonc, so the id is written once.

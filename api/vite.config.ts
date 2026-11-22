@@ -52,8 +52,13 @@ export default defineConfig({
           TEST_FIXTURES: contractFixtures('remote-config'),
           TEST_STORED_FIXTURES: contractFixtures('stored-config'),
           INTERNAL_API_SECRET: TestInternalSecret,
+          // Blank whatever api/.dev.vars holds, so a real RevenueCat key on this machine never reaches a
+          // test: blank is `not_connected`, and a test that needs a key sets a made-up one itself.
+          REVENUECAT_API_KEY: '',
+          REVENUECAT_PROJECT_ID: '',
           // wrangler.jsonc as committed, for the test of its settings (src/config.test.ts).
           TEST_WRANGLER: JSON.stringify(experimental_readRawConfig({ config: './wrangler.jsonc' }).rawConfig),
+          TEST_WRANGLER_TEXT: readFileSync('./wrangler.jsonc', 'utf8'),
         },
       },
     })),

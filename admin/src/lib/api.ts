@@ -3,6 +3,7 @@ import {
   AdminConfigHistory,
   AdminConfigVersionDocument,
   AdminErrorBody,
+  AdminExperimentResults,
   AdminMe,
   AdminPublished,
   type AdminPublishBody,
@@ -93,6 +94,13 @@ export const publishConfig = (body: AdminPublishBody) =>
 /** Publishes a version again, made against `baseVersion`. */
 export const rollbackConfig = (body: AdminRollbackBody) =>
   request('/config/rollback', AdminPublished, { method: 'POST', body: JSON.stringify(body) })
+
+/**
+ * One experiment's purchases per arm, read from RevenueCat by the api and cached there. With
+ * [refresh], the api reads RevenueCat again, at most once a minute for each experiment.
+ */
+export const getExperimentResults = (key: string, refresh = false) =>
+  request(`/experiments/${encodeURIComponent(key)}/results${refresh ? '?refresh=1' : ''}`, AdminExperimentResults)
 
 function page(limit: number, before: number | undefined): string {
   const query = new URLSearchParams({ limit: String(limit) })
