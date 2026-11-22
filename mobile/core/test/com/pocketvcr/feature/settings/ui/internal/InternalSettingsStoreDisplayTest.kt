@@ -2,10 +2,12 @@ package com.pocketvcr.feature.settings.ui.internal
 
 import com.pocketvcr.core.domain.config.ConfigSync
 import com.pocketvcr.core.domain.config.DisplayFacts
+import com.pocketvcr.core.domain.config.FakeConfigContextSource
 import com.pocketvcr.core.domain.config.FakeConfigServer
 import com.pocketvcr.core.domain.config.FakeRemoteConfigOverride
 import com.pocketvcr.core.domain.config.FakeRemoteConfigRepository
 import com.pocketvcr.core.domain.config.FakeStoreDisplayRepository
+import com.pocketvcr.core.domain.config.InstallId
 import com.pocketvcr.core.domain.config.Placement
 import com.pocketvcr.core.domain.config.PromoId
 import com.pocketvcr.core.domain.config.PromoTag
@@ -59,6 +61,7 @@ class InternalSettingsStoreDisplayTest {
   private val display = FakeStoreDisplayRepository(StoreDisplayState(dismissed = setOf(PromoId("put-away"))))
   private val remoteConfig = FakeRemoteConfigRepository()
   private var server = FakeConfigServer()
+  private val contexts = FakeConfigContextSource()
 
   @BeforeTest
   fun setUp() = Dispatchers.setMain(dispatcher)
@@ -80,6 +83,7 @@ class InternalSettingsStoreDisplayTest {
       display,
       remoteConfig,
       server,
+      contexts,
     ).also { runCurrent() }
 
   private fun RemoteConfig?.shown(
@@ -204,6 +208,7 @@ class InternalSettingsStoreDisplayTest {
 
       assertNull(model.state.value.server)
       assertEquals(emptyList(), remoteConfig.serversUsed)
+      assertEquals(0, contexts.reads)
     }
 
   @Test
@@ -294,5 +299,26 @@ class InternalSettingsStoreDisplayTest {
           .state.value.server
           ?.chosen,
       )
+    }
+
+  @Test
+  fun server_showsTheInstallIdTheFetchIsSentWith() =
+    test {
+      assertEquals(
+        InstallIdRead.Read(InstallId("install-1")),
+        model()
+          .state.value.server
+          ?.installId,
+      )
+    }
+
+  @Test
+  fun server_whenTheInstallIdCannotBeRead_saysSoAndShowsTheRest() =
+    test {
+      contexts.failure = IllegalStateException("unreadable")
+
+      val shown = assertNotNull(model().state.value.server)
+
+      assertEquals(InstallIdRead.Failed, shown.installId)
     }
 }

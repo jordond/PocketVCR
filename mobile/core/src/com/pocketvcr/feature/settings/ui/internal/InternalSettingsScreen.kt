@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.pocketvcr.core.domain.config.InstallId
 import com.pocketvcr.core.domain.config.ServerAddress
 import com.pocketvcr.core.domain.config.SyncOutcome
 import com.pocketvcr.core.domain.membership.ItemHolding
@@ -47,6 +48,7 @@ import com.pocketvcr.resources.internal_group_tools
 import com.pocketvcr.resources.internal_holding_not_owned
 import com.pocketvcr.resources.internal_holding_on_hold
 import com.pocketvcr.resources.internal_holding_owned
+import com.pocketvcr.resources.internal_install_id_copied
 import com.pocketvcr.resources.internal_kit_gallery
 import com.pocketvcr.resources.internal_override
 import com.pocketvcr.resources.internal_override_note
@@ -112,6 +114,7 @@ internal fun InternalSettingsScreen(model: InternalSettingsModel = metroViewMode
   val settingsReset = stringResource(Res.string.internal_settings_reset)
   val firstLaunchReplays = stringResource(Res.string.internal_first_launch_replays)
   val diagnosticsCopied = stringResource(Res.string.internal_diagnostics_copied)
+  val installIdCopied = stringResource(Res.string.internal_install_id_copied)
   val flyersForgotten = stringResource(Res.string.internal_flyers_forgotten)
   val serverNotAnAddress = stringResource(Res.string.internal_server_not_an_address)
 
@@ -159,6 +162,15 @@ internal fun InternalSettingsScreen(model: InternalSettingsModel = metroViewMode
         }
         is InternalSettingsAction.ChooseServer -> {
           model.chooseServer(action.typed)
+        }
+        InternalSettingsAction.CopyInstallId -> {
+          val read = state.server?.installId
+          if (read is InstallIdRead.Read) {
+            scope.launch {
+              clipboard.setText(read.id.value)
+              snackbars.show(SnackbarMessage(text = installIdCopied))
+            }
+          }
         }
         InternalSettingsAction.OpenGallery -> {
           navigator.toKitGallery()
@@ -416,6 +428,7 @@ private class InternalProvider : PreviewParameterProvider<PreviewInternal> {
             syncedAt = "2026-11-21 09:05",
             last = SyncOutcome.NotModified,
             document = prettyDocument("""{"schema":1,"store":{"placements":{},"promos":[]}}"""),
+            installId = InstallIdRead.Read(InstallId("3f2b8c1e-7a4d-4e9b-9c61-0d5a2e8f4b17")),
           ),
       ),
       PreviewInternal(storeDisplay = null, server = null),

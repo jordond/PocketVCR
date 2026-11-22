@@ -2,6 +2,7 @@ package com.pocketvcr.feature.settings.ui.internal
 
 import com.pocketvcr.core.domain.app.AppPlatform
 import com.pocketvcr.core.domain.app.AppVersion
+import com.pocketvcr.core.domain.config.FakeConfigContextSource
 import com.pocketvcr.core.domain.config.FakeConfigServer
 import com.pocketvcr.core.domain.config.FakeRemoteConfigOverride
 import com.pocketvcr.core.domain.config.FakeRemoteConfigRepository
@@ -76,6 +77,7 @@ class InternalSettingsModelTest {
       FakeStoreDisplayRepository(),
       FakeRemoteConfigRepository(),
       FakeConfigServer(),
+      FakeConfigContextSource(),
     ).also { runCurrent() }
 
   private fun TestScope.eventsOf(model: InternalSettingsModel): List<InternalSettingsModel.Event> {

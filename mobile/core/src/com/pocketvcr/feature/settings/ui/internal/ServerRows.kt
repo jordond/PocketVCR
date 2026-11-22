@@ -17,6 +17,10 @@ import com.pocketvcr.feature.settings.ui.components.StackedRow
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.internal_fetch_now
 import com.pocketvcr.resources.internal_fetch_now_note
+import com.pocketvcr.resources.internal_install_id
+import com.pocketvcr.resources.internal_install_id_copy
+import com.pocketvcr.resources.internal_install_id_failed
+import com.pocketvcr.resources.internal_install_id_unread
 import com.pocketvcr.resources.internal_last_synced
 import com.pocketvcr.resources.internal_last_synced_never
 import com.pocketvcr.resources.internal_server
@@ -42,7 +46,10 @@ import dev.stateholder.dispatcher.rememberRelay
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** The store display group's rows about the server: its last answer, a fetch, and which server is asked. */
+/**
+ * The store display group's rows about the server: its last answer, a fetch, which server is asked,
+ * and the install id it is asked with.
+ */
 @Composable
 internal fun ColumnScope.ServerRows(
   server: ServerState,
@@ -95,6 +102,28 @@ internal fun ColumnScope.ServerRows(
       Button(
         text = Res.string.internal_server_production,
         onClick = dispatcher.rememberRelay(InternalSettingsAction.ChooseServer(null)),
+        variant = ButtonVariant.Outline,
+        size = ButtonSize.Small,
+      )
+    }
+  }
+  Separator()
+  // Too long to sit beside its label, as the support id in Settings.
+  StackedRow(Res.string.internal_install_id) {
+    val read = server.installId
+    Text(
+      when (read) {
+        is InstallIdRead.Read -> read.id.value
+        InstallIdRead.Unread -> stringResource(Res.string.internal_install_id_unread)
+        InstallIdRead.Failed -> stringResource(Res.string.internal_install_id_failed)
+      },
+      color = Theme.colors.contentMuted,
+      style = Theme.typography.readoutSmall,
+    )
+    if (read is InstallIdRead.Read) {
+      Button(
+        text = Res.string.internal_install_id_copy,
+        onClick = dispatcher.rememberRelay(InternalSettingsAction.CopyInstallId),
         variant = ButtonVariant.Outline,
         size = ButtonSize.Small,
       )

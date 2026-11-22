@@ -37,6 +37,11 @@
     <string name="internal_server_production">Production</string>
     <string name="internal_server_placeholder">https://worker.example.com</string>
     <string name="internal_server_not_an_address">That is not an http or https address.</string>
+    <string name="internal_install_id">Install ID</string>
+    <string name="internal_install_id_unread">Not read yet</string>
+    <string name="internal_install_id_failed">Could not be read</string>
+    <string name="internal_install_id_copy">Copy</string>
+    <string name="internal_install_id_copied">Install ID copied.</string>
     <string name="internal_group_tools">Tools</string>
     <string name="internal_kit_gallery">Kit gallery</string>
     <string name="internal_reset_settings">Reset settings</string>

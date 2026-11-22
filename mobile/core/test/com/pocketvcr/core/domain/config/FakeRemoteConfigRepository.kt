@@ -120,5 +120,12 @@ class FakeConfigContextSource(
   /** Thrown in place of a context. */
   var failure: Exception? = null
 
-  override suspend fun current(): ConfigContext = failure?.let { throw it } ?: context
+  /** How many times [current] was called. */
+  var reads = 0
+    private set
+
+  override suspend fun current(): ConfigContext {
+    reads++
+    return failure?.let { throw it } ?: context
+  }
 }

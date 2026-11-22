@@ -2,6 +2,7 @@ package com.pocketvcr.feature.settings.ui.internal
 
 import androidx.compose.runtime.Immutable
 import com.pocketvcr.core.domain.config.ConfigSync
+import com.pocketvcr.core.domain.config.InstallId
 import com.pocketvcr.core.domain.config.ServerAddress
 import com.pocketvcr.core.domain.config.SyncOutcome
 import kotlinx.datetime.TimeZone
@@ -21,12 +22,15 @@ internal data class ServerState(
   val last: SyncOutcome? = null,
   /** The last document as the server sent it, indented, null while nothing has been fetched. */
   val document: String? = null,
+  /** This install's id, the one the id allowlist lists. */
+  val installId: InstallIdRead = InstallIdRead.Unread,
 ) {
   companion object {
     fun of(
       sync: ConfigSync,
       chosen: ServerAddress?,
       zone: TimeZone,
+      installId: InstallIdRead = InstallIdRead.Unread,
     ): ServerState =
       ServerState(
         chosen = chosen,
@@ -36,8 +40,22 @@ internal data class ServerState(
           },
         last = sync.last,
         document = sync.raw?.let(::prettyDocument),
+        installId = installId,
       )
   }
+}
+
+/** Where the read of the install id stands. */
+@Immutable
+internal sealed interface InstallIdRead {
+  data object Unread : InstallIdRead
+
+  /** Its store could not be read; the screen opened again tries again. */
+  data object Failed : InstallIdRead
+
+  data class Read(
+    val id: InstallId,
+  ) : InstallIdRead
 }
 
 /** [raw] indented, or as it came when it is not JSON. */

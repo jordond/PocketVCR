@@ -35,6 +35,8 @@ internal sealed interface InternalSettingsAction {
     val typed: String?,
   ) : InternalSettingsAction
 
+  data object CopyInstallId : InternalSettingsAction
+
   data object OpenGallery : InternalSettingsAction
 
   data object ResetSettings : InternalSettingsAction

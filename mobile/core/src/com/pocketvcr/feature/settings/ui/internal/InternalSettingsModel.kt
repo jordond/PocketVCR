@@ -3,7 +3,9 @@ package com.pocketvcr.feature.settings.ui.internal
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import co.touchlab.kermit.Logger
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.config.ConfigContextSource
 import com.pocketvcr.core.domain.config.ConfigServer
 import com.pocketvcr.core.domain.config.RemoteConfigOverride
 import com.pocketvcr.core.domain.config.RemoteConfigRepository
@@ -18,6 +20,7 @@ import com.pocketvcr.core.domain.membership.with
 import com.pocketvcr.core.domain.settings.AppSettings
 import com.pocketvcr.core.domain.settings.SettingsRepository
 import com.pocketvcr.core.domain.store.StoreItem
+import com.pocketvcr.core.ktx.nullOnFailure
 import com.pocketvcr.core.platform.app.AppInfo
 import dev.stateholder.extensions.viewmodel.UiStateViewModel
 import dev.zacsweers.metro.ContributesIntoMap
@@ -25,6 +28,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -49,6 +53,7 @@ internal class InternalSettingsModel(
   private val storeDisplay: StoreDisplayRepository,
   private val remoteConfig: RemoteConfigRepository,
   private val server: ConfigServer,
+  private val contexts: ConfigContextSource,
 ) : UiStateViewModel<InternalSettingsModel.State, InternalSettingsModel.Event>(
     State(standing = membership.standing.value, overriding = override.standing.value != null),
   ) {
@@ -61,7 +66,18 @@ internal class InternalSettingsModel(
       updateState { it.copy(storeDisplay = current ?: StoreDisplayPreset.Default) }
     }
     if (server.available) {
-      combine(remoteConfig.sync, server.chosen) { sync, chosen -> ServerState.of(sync, chosen, zone()) }
+      // Read through the fetch's own context, so the id shown is the one sent, made by the first read if no fetch has.
+      val installId =
+        flow {
+          emit(InstallIdRead.Unread)
+          val id = nullOnFailure(Log, "Could not read the install id") { contexts.current().installId }
+          emit(id?.let(InstallIdRead::Read) ?: InstallIdRead.Failed)
+        }
+      combine(
+        remoteConfig.sync,
+        server.chosen,
+        installId,
+      ) { sync, chosen, id -> ServerState.of(sync, chosen, zone(), id) }
         .mergeState { state, server -> state.copy(server = server) }
     }
   }
@@ -164,5 +180,6 @@ internal class InternalSettingsModel(
 
   private companion object {
     const val NoValue = "none"
+    val Log = Logger.withTag("InternalSettings")
   }
 }
