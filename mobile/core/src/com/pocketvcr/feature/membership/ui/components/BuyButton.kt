@@ -20,8 +20,8 @@ import com.pocketvcr.resources.card_off_offline
 import com.pocketvcr.resources.card_off_pending
 import com.pocketvcr.ui.kit.Button
 import com.pocketvcr.ui.kit.ButtonSize
+import com.pocketvcr.ui.kit.FittedText
 import com.pocketvcr.ui.kit.Ground
-import com.pocketvcr.ui.kit.Text
 import com.pocketvcr.ui.theme.Ground
 import com.pocketvcr.ui.theme.Theme
 import org.jetbrains.compose.resources.StringResource
@@ -61,7 +61,8 @@ internal fun BuyButton(
     fullWidth = true,
   ) {
     val off = offer.offLabel
-    Text(
+    // The label carries the price, so on a narrow phone it shrinks to stay whole on its one line.
+    FittedText(
       text =
         when {
           offer is Offer.Buy -> stringResource(copy.buy, offer.price.formatted)

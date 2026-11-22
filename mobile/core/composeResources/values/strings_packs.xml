@@ -81,6 +81,7 @@
     <string name="pack_owned_sleeves">It is yours. Put it on any tape from the label maker.</string>
     <string name="pack_owned_sounds">It is yours. Choose it in Settings, under Look.</string>
     <string name="pack_included_caption">It comes with the app.</string>
+    <string name="pack_on_display">On display</string>
 
     <plurals name="store_count_packs">
         <item quantity="one">%1$d pack</item>
@@ -94,12 +95,13 @@
     <string name="own_body_fresh">The Membership Card and all %1$d packs, and every pack that comes later. One payment.</string>
     <string name="own_body_some">You get whatever you do not own yet, and every pack that comes later.</string>
     <string name="own_body_owned">The card and every pack are yours, and so is every pack that comes later.</string>
-    <string name="own_sticker">Every pack, for good</string>
+    <string name="own_sticker">Every pack</string>
     <string name="own_line_card">Membership card</string>
     <string name="own_line_decks">Every deck</string>
     <string name="own_line_formats">Every format</string>
     <string name="own_line_sleeves_sounds">Every sleeve and sound</string>
     <string name="own_line_later">Every pack still to come</string>
+    <string name="own_total">Total</string>
     <string name="own_buy">Own the store · %1$s</string>
     <string name="own_buy_loading">Own the store, price loading</string>
     <string name="own_buying">Buying the store</string>

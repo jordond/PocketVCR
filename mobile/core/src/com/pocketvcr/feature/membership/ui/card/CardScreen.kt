@@ -45,12 +45,14 @@ import com.pocketvcr.resources.card_perk_icons
 import com.pocketvcr.resources.card_perk_quality
 import com.pocketvcr.resources.card_perk_shelf
 import com.pocketvcr.resources.card_perk_watermark
+import com.pocketvcr.resources.card_perks_title
 import com.pocketvcr.resources.card_tagline_member
 import com.pocketvcr.resources.card_title
 import com.pocketvcr.resources.store_card_on_hold
 import com.pocketvcr.resources.store_member
 import com.pocketvcr.resources.store_tagline
 import com.pocketvcr.resources.store_try_again
+import com.pocketvcr.ui.components.BandedCard
 import com.pocketvcr.ui.components.MembershipCard
 import com.pocketvcr.ui.components.StandingTag
 import com.pocketvcr.ui.components.memberSinceText
@@ -68,6 +70,7 @@ import com.pocketvcr.ui.kit.Tag
 import com.pocketvcr.ui.kit.Text
 import com.pocketvcr.ui.locals.LocalAppNavigator
 import com.pocketvcr.ui.theme.Ground
+import com.pocketvcr.ui.theme.SleeveColor
 import com.pocketvcr.ui.theme.Theme
 import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberDispatcher
@@ -137,14 +140,24 @@ internal fun CardScreen(
       offer = offer,
       modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = Theme.spacing.md),
     )
-    Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs)) {
-      Perks.forEach { perk ->
-        Row(
-          horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          Icon(Icons.Check, tint = Theme.colors.secondary, size = Theme.sizes.iconSmall)
-          Text(perk, style = Theme.typography.body)
+    // The card's shadow hangs past its right edge.
+    BandedCard(
+      heading = stringResource(Res.string.card_perks_title),
+      color = SleeveColor.Magenta,
+      modifier = Modifier.padding(end = Theme.elevation.md),
+    ) {
+      Column(
+        Modifier.padding(Theme.spacing.md),
+        verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
+      ) {
+        Perks.forEach { perk ->
+          Row(
+            horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Icon(Icons.Check, tint = Theme.colors.secondary, size = Theme.sizes.iconSmall)
+            Text(perk, style = Theme.typography.body)
+          }
         }
       }
     }

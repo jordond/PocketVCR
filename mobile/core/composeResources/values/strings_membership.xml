@@ -15,12 +15,14 @@
     <string name="store_card_on_hold">On hold</string>
     <string name="store_card_not_sold">Not sold here</string>
     <string name="store_card_loading">…</string>
-    <string name="store_packs">Packs</string>
     <string name="store_packs_decks">Decks</string>
     <string name="store_packs_formats">Formats</string>
     <string name="store_packs_sleeves">Sleeves</string>
     <string name="store_packs_sounds">Sounds</string>
     <string name="store_restore">Restore purchases</string>
+    <string name="store_open">Open</string>
+    <string name="store_counter">At the counter</string>
+    <string name="store_sticker">Be kind, rewind</string>
 
     <string name="shelf_guest_count">%1$d of %2$d videos</string>
     <string name="shelf_guest_count_description">%1$s. Guests keep %2$d. See the membership card.</string>
@@ -42,6 +44,7 @@
     <string name="card_perk_quality">1080p copies</string>
     <string name="card_perk_watermark">No watermark on copies</string>
     <string name="card_perk_icons">Six app icons</string>
+    <string name="card_perks_title">With the card</string>
     <string name="card_launch_price">Launch price</string>
     <string name="card_buy">Get the card · %1$s</string>
     <string name="card_buy_loading">Get the card, price loading</string>

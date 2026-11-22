@@ -2,6 +2,7 @@ package com.pocketvcr.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -15,11 +16,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
 import com.pocketvcr.ui.icons.Icons
+import com.pocketvcr.ui.kit.FittedText
 import com.pocketvcr.ui.kit.Ground
 import com.pocketvcr.ui.kit.Icon
 import com.pocketvcr.ui.kit.Separator
@@ -93,13 +96,17 @@ private fun BandTop(
     verticalAlignment = Alignment.CenterVertically,
   ) {
     if (icon != null) Icon(icon, tint = color.content, size = Theme.sizes.iconSmall)
-    Text(
-      heading,
-      modifier = Modifier.weight(1f).semantics { heading() },
-      color = color.content,
-      style = Theme.typography.cardTitle,
-      maxLines = 1,
-    )
+    // The band is a fixed height, so a heading too long for its one line shrinks to stay whole.
+    Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+      FittedText(
+        text = heading,
+        modifier = Modifier.semantics { heading() },
+        color = color.content,
+        style = Theme.typography.cardTitle,
+        textAlign = TextAlign.Start,
+        maxLines = 1,
+      )
+    }
     if (trailing != null) {
       Text(trailing, color = color.content, style = Theme.typography.caption, maxLines = 1)
     }

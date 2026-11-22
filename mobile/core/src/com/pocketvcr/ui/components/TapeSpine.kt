@@ -238,7 +238,7 @@ private fun Foot(
  * Lays the text out along the height it is given and turns it a quarter clockwise, so it reads top
  * to bottom as a spine's does.
  */
-private fun Modifier.downwards(): Modifier =
+internal fun Modifier.downwards(): Modifier =
   layout { measurable, constraints ->
     val placeable =
       measurable.measure(

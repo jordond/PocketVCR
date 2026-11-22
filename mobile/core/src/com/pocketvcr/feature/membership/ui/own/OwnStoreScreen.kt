@@ -3,16 +3,17 @@ package com.pocketvcr.feature.membership.ui.own
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
@@ -32,6 +33,7 @@ import com.pocketvcr.feature.membership.ui.packCount
 import com.pocketvcr.feature.membership.ui.rememberSaleDispatcher
 import com.pocketvcr.feature.membership.ui.text
 import com.pocketvcr.resources.Res
+import com.pocketvcr.resources.hardware_brand
 import com.pocketvcr.resources.own_body_fresh
 import com.pocketvcr.resources.own_body_owned
 import com.pocketvcr.resources.own_body_some
@@ -41,18 +43,17 @@ import com.pocketvcr.resources.own_line_formats
 import com.pocketvcr.resources.own_line_later
 import com.pocketvcr.resources.own_line_sleeves_sounds
 import com.pocketvcr.resources.own_sticker
+import com.pocketvcr.resources.own_total
 import com.pocketvcr.resources.pack_included
 import com.pocketvcr.resources.store_card_yours
 import com.pocketvcr.resources.store_member
 import com.pocketvcr.resources.store_own_title
-import com.pocketvcr.ui.components.MembershipCard
-import com.pocketvcr.ui.components.memberSinceText
-import com.pocketvcr.ui.icons.Icons
-import com.pocketvcr.ui.kit.Icon
+import com.pocketvcr.resources.store_title
+import com.pocketvcr.ui.components.Barcode
+import com.pocketvcr.ui.components.Receipt
+import com.pocketvcr.ui.components.ReceiptRule
 import com.pocketvcr.ui.kit.ScreenTitle
-import com.pocketvcr.ui.kit.Separator
 import com.pocketvcr.ui.kit.Sticker
-import com.pocketvcr.ui.kit.Surface
 import com.pocketvcr.ui.kit.Tag
 import com.pocketvcr.ui.kit.Text
 import com.pocketvcr.ui.theme.Theme
@@ -64,9 +65,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val MemberTagTilt = 4f
-private const val CardTilt = -3f
 private const val StickerTilt = 12f
-private const val CardShare = 0.8f
 
 @Composable
 internal fun OwnStoreScreen(model: OwnStoreModel = metroViewModel()) {
@@ -81,7 +80,10 @@ internal fun OwnStoreScreen(model: OwnStoreModel = metroViewModel()) {
   )
 }
 
-/** Own the Store's page: what it holds, what the customer already has of it, and one price. */
+/**
+ * Own the Store's page: what it holds and what the customer already has of it, as a till receipt
+ * with one total.
+ */
 @Composable
 internal fun OwnStoreScreen(
   standing: Standing,
@@ -118,56 +120,71 @@ internal fun OwnStoreScreen(
         style = Theme.typography.body,
       )
     }
+    // The sticker stands up past the receipt's top, and the receipt's shadow past its right edge.
     Box(
       Modifier
         .align(Alignment.CenterHorizontally)
-        .padding(vertical = Theme.spacing.md)
-        .width(Theme.sizes.cardHero * CardShare)
-        .rotate(CardTilt),
+        .padding(top = Theme.spacing.lg, bottom = Theme.spacing.md)
+        .widthIn(max = Theme.sizes.receiptMax)
+        .fillMaxWidth(),
     ) {
-      MembershipCard(
-        since = standing.memberSince.takeIf { standing.isMember }?.memberSinceText(),
-        shadow = Theme.colors.primary,
-      )
+      Receipt(Modifier.fillMaxWidth().padding(end = Theme.elevation.md)) {
+        // The head and the total are the shop's print: the title and the button say both.
+        Column(
+          Modifier.fillMaxWidth().clearAndSetSemantics {},
+          horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+          Text(Res.string.hardware_brand, style = Theme.typography.cardTitle)
+          Text(Res.string.store_title, color = Theme.colors.contentMuted, style = Theme.typography.caption)
+        }
+        ReceiptRule(Modifier.padding(vertical = Theme.spacing.sm))
+        Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs)) {
+          val yours = stringResource(Res.string.store_card_yours)
+          val included = stringResource(Res.string.pack_included)
+          StoreLine(Res.string.own_line_card, if (standing.isMember) yours else included)
+          StoreLine(Res.string.own_line_decks, packCount(stocked.sold(PackKind.Decks), standing).text())
+          StoreLine(Res.string.own_line_formats, packCount(stocked.sold(PackKind.Formats), standing).text())
+          StoreLine(
+            Res.string.own_line_sleeves_sounds,
+            packCount(stocked.sold(PackKind.Sleeves, PackKind.Sounds), standing).text(),
+          )
+          StoreLine(Res.string.own_line_later, included)
+        }
+        ReceiptRule(Modifier.padding(vertical = Theme.spacing.sm))
+        // There is a total only while there is a price; otherwise the button says how the sale stands.
+        if (offer is Offer.Buy) {
+          FlowRow(
+            Modifier.fillMaxWidth().clearAndSetSemantics {},
+            horizontalArrangement = Arrangement.SpaceBetween,
+          ) {
+            Text(Res.string.own_total, style = Theme.typography.button)
+            Text(offer.price.formatted, style = Theme.typography.button)
+          }
+        }
+        Barcode(Modifier.align(Alignment.CenterHorizontally).padding(top = Theme.spacing.sm))
+      }
       Sticker(
         text = stringResource(Res.string.own_sticker),
-        color = Theme.colors.surface,
-        modifier = Modifier.align(Alignment.TopEnd).offset(x = Theme.spacing.lg, y = -Theme.spacing.lg),
+        color = Theme.colors.primary,
+        modifier = Modifier.align(Alignment.TopEnd).offset(x = Theme.spacing.md, y = -Theme.spacing.xl),
         tiltDegrees = StickerTilt,
+        elevation = Theme.elevation.sm,
       )
-    }
-    Surface(Modifier.fillMaxWidth().padding(end = Theme.elevation.sm), elevation = Theme.elevation.sm) {
-      Column {
-        val yours = stringResource(Res.string.store_card_yours)
-        val included = stringResource(Res.string.pack_included)
-        StoreLine(Res.string.own_line_card, if (standing.isMember) yours else included)
-        Separator()
-        StoreLine(Res.string.own_line_decks, packCount(stocked.sold(PackKind.Decks), standing).text())
-        Separator()
-        StoreLine(Res.string.own_line_formats, packCount(stocked.sold(PackKind.Formats), standing).text())
-        Separator()
-        StoreLine(
-          Res.string.own_line_sleeves_sounds,
-          packCount(stocked.sold(PackKind.Sleeves, PackKind.Sounds), standing).text(),
-        )
-        Separator()
-        StoreLine(Res.string.own_line_later, included)
-      }
     }
   }
 }
 
+/** One line of the receipt: what is in the store, and what the customer has of it. */
 @Composable
 private fun StoreLine(
   name: StringResource,
   note: String,
 ) {
   Row(
-    Modifier.fillMaxWidth().padding(horizontal = Theme.spacing.sm, vertical = Theme.spacing.xs),
+    Modifier.fillMaxWidth(),
     horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    Icon(Icons.Check, tint = Theme.colors.secondary, size = Theme.sizes.iconSmall)
     Text(name, modifier = Modifier.weight(1f), style = Theme.typography.body)
     Text(note, color = Theme.colors.contentMuted, style = Theme.typography.caption)
   }

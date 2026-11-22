@@ -42,7 +42,7 @@ tags:
     env:
       SETTLED: Buy once, keep it. No subscription.
 - assertVisible: Own the store
-- assertVisible: Packs
+- assertVisible: At the counter
 - takeScreenshot: store-01-store
 
 # The card's page
@@ -57,7 +57,7 @@ tags:
 - runFlow:
     file: ../subflows/settle.yaml
     env:
-      SETTLED: Packs
+      SETTLED: At the counter
 - tapOn: Back
 - runFlow:
     file: ../subflows/settle.yaml

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -20,10 +21,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.kit.Icon
 import com.pocketvcr.ui.kit.Text
@@ -38,7 +42,9 @@ import com.pocketvcr.ui.theme.colors
 /**
  * A thing for sale or owned, as a row of the store: a thumbnail, a name, a line under it and a tag
  * at the end. An [overline] over the name says why the row is shown, as a flyer's does. The card sits in one at [MembershipCard]'s row size and every pack sits in one at
- * the thumbnail size. It presses into its shadow and reports a tap.
+ * the thumbnail size. It presses into its shadow and reports a tap. With [tagOnCorner] the tag
+ * stands on the row's top corner, half over its edge, and takes no room from the name: the row
+ * starts half a tag lower, and what is in it starts under the tag.
  */
 @Composable
 fun StoreRow(
@@ -50,60 +56,84 @@ fun StoreRow(
   color: Color = Theme.colors.surface,
   tag: (@Composable () -> Unit)? = null,
   overline: String? = null,
+  tagOnCorner: Boolean = false,
   thumbnail: @Composable BoxScope.() -> Unit,
 ) {
   val interactionSource = remember { MutableInteractionSource() }
   val press = rememberPressProgress(interactionSource)
   val shape = Theme.shapes.sm
+  // Read on the ground the row stands on, before its content takes the paper colours.
+  val shadow = Theme.colors.shadow
+  val outline = Theme.colors.outline
+  // How far a tag on the corner stands over the row's top edge: half of a tag, which is one line of
+  // `tag` type in its padding, so it follows the system's text size.
+  val tagLine =
+    with(LocalDensity.current) {
+      Theme.typography.tag.lineHeight
+        .toDp()
+    }
+  val overhang = if (tagOnCorner && tag != null) (tagLine + Theme.spacing.xxs * 2) / 2 else 0.dp
 
-  Row(
-    modifier =
+  // The row is white or the highlight, so what is in it takes the paper colours, whose muted text reads on both.
+  CompositionLocalProvider(LocalColors provides Ground.Paper.colors) {
+    Box(
       modifier
         .fillMaxWidth()
+        .padding(top = overhang)
         .pressIntoShadow(
           progress = press,
           elevation = Theme.elevation.md,
           shape = shape,
-          shadowColor = Theme.colors.shadow,
+          shadowColor = shadow,
           cast = ShadowCast.Diagonal,
-        ).clip(shape)
-        .background(color, shape)
-        .border(Theme.borders.regular, Theme.colors.outline, shape)
-        .clickable(
+        ).clickable(
           interactionSource = interactionSource,
           indication = null,
           role = Role.Button,
           onClick = onClick,
-        ).heightIn(min = Theme.sizes.storeThumb + Theme.spacing.md)
-        .padding(horizontal = Theme.spacing.sm, vertical = Theme.spacing.xs),
-    horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    // The row is white or the highlight, so what is in it takes the paper colours, whose muted text reads on both.
-    CompositionLocalProvider(LocalColors provides Ground.Paper.colors) {
-      Box(Modifier.width(thumbnailWidth), contentAlignment = Alignment.Center, content = thumbnail)
-      Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs)) {
-        if (overline != null) {
-          Text(
-            overline,
-            color = Theme.colors.primaryText,
-            style = Theme.typography.caption,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-          )
+        ),
+    ) {
+      Row(
+        modifier =
+          Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(color, shape)
+            .border(Theme.borders.regular, outline, shape)
+            .heightIn(min = Theme.sizes.storeThumb + Theme.spacing.md)
+            .padding(horizontal = Theme.spacing.sm)
+            .padding(top = max(Theme.spacing.xs, overhang), bottom = Theme.spacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Box(Modifier.width(thumbnailWidth), contentAlignment = Alignment.Center, content = thumbnail)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs)) {
+          if (overline != null) {
+            Text(
+              overline,
+              color = Theme.colors.primaryText,
+              style = Theme.typography.caption,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
+          Text(name, style = Theme.typography.cardTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+          if (line != null) {
+            Text(
+              line,
+              color = Theme.colors.contentMuted,
+              style = Theme.typography.caption,
+              maxLines = 2,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
         }
-        Text(name, style = Theme.typography.cardTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (line != null) {
-          Text(
-            line,
-            color = Theme.colors.contentMuted,
-            style = Theme.typography.caption,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-          )
-        }
+        if (!tagOnCorner) tag?.invoke()
       }
-      tag?.invoke()
+      if (tagOnCorner && tag != null) {
+        // Drawn after the row and outside its clip, so it stands over the row's edge.
+        Box(Modifier.align(Alignment.TopEnd).offset(x = -Theme.spacing.sm, y = -overhang)) { tag() }
+      }
     }
   }
 }
@@ -122,6 +152,16 @@ private fun StoreRowPreview() {
         onClick = {},
         thumbnailWidth = Theme.sizes.cardRow,
         tag = { PriceTag("USD 4.99") },
+      ) {
+        MembershipCard(since = null)
+      }
+      StoreRow(
+        name = "Membership card",
+        line = "Unlimited shelf, 1080p, no watermark",
+        onClick = {},
+        thumbnailWidth = Theme.sizes.cardRow,
+        tag = { PriceTag("USD 4.99") },
+        tagOnCorner = true,
       ) {
         MembershipCard(since = null)
       }

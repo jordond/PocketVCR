@@ -7,19 +7,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.pocketvcr.core.domain.settings.DeckStyle
 import com.pocketvcr.core.domain.store.DisplayPrice
 import com.pocketvcr.core.domain.store.Pack
+import com.pocketvcr.core.domain.store.PackKind
 import com.pocketvcr.core.platform.sound.SoundSample
 import com.pocketvcr.feature.membership.domain.Purchase
 import com.pocketvcr.feature.membership.ui.Offer
 import com.pocketvcr.feature.membership.ui.SaleAction
 import com.pocketvcr.feature.membership.ui.SaleCopy
 import com.pocketvcr.feature.membership.ui.about
+import com.pocketvcr.feature.membership.ui.components.DisplayShelf
 import com.pocketvcr.feature.membership.ui.components.PackPreview
 import com.pocketvcr.feature.membership.ui.components.SalePage
 import com.pocketvcr.feature.membership.ui.ownedCaption
@@ -61,7 +65,10 @@ internal fun PackScreen(
   )
 }
 
-/** A pack's page: what it is, what it looks or sounds like, and the button that buys it. */
+/**
+ * A pack's page: what it is, what it looks or sounds like, and on the counter the button
+ * that buys it. A deck is on display beside its box.
+ */
 @Composable
 internal fun PackScreen(
   pack: Pack,
@@ -86,12 +93,21 @@ internal fun PackScreen(
       ScreenTitle(pack.title)
       Text(pack.about, color = Theme.colors.contentMuted, style = Theme.typography.body)
     }
-    PackPreview(
-      pack = pack,
-      modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = Theme.spacing.md),
-      sample = sample,
-      onHear = onHear,
-    )
+    // A deck stands on display beside its box; every other kind is shown as it was.
+    val deck = remember(pack) { DeckStyle.entries.firstOrNull { it.pack == pack } }
+    if (pack.kind == PackKind.Decks && deck != null) {
+      DisplayShelf(
+        deck = deck,
+        modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = Theme.spacing.md),
+      )
+    } else {
+      PackPreview(
+        pack = pack,
+        modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = Theme.spacing.md),
+        sample = sample,
+        onHear = onHear,
+      )
+    }
     if (offer == Offer.Owned) {
       Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs)) {
         StandingTag(stringResource(if (pack.included) Res.string.pack_included else Res.string.store_card_yours))

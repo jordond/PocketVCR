@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,8 +14,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.pocketvcr.core.domain.store.Pack
+import com.pocketvcr.core.domain.store.PackKind
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.action_back
+import com.pocketvcr.resources.bundle_title_sleeves
 import com.pocketvcr.resources.gallery_button_add
 import com.pocketvcr.resources.gallery_ground_band
 import com.pocketvcr.resources.gallery_ground_band_count
@@ -41,24 +45,40 @@ import com.pocketvcr.resources.gallery_store_pack
 import com.pocketvcr.resources.gallery_store_pack_line
 import com.pocketvcr.resources.gallery_store_price
 import com.pocketvcr.resources.gallery_store_rows
+import com.pocketvcr.resources.gallery_store_shop
 import com.pocketvcr.resources.gallery_store_yours
+import com.pocketvcr.resources.store_sticker
+import com.pocketvcr.ui.components.Awning
 import com.pocketvcr.ui.components.Band
 import com.pocketvcr.ui.components.BandedCard
-import com.pocketvcr.ui.components.CategoryTile
+import com.pocketvcr.ui.components.Barcode
+import com.pocketvcr.ui.components.BundleBox
 import com.pocketvcr.ui.components.ColourBar
+import com.pocketvcr.ui.components.HangingCords
+import com.pocketvcr.ui.components.HangingSign
 import com.pocketvcr.ui.components.MemberChip
 import com.pocketvcr.ui.components.MembershipCard
+import com.pocketvcr.ui.components.PackBox
 import com.pocketvcr.ui.components.PriceTag
+import com.pocketvcr.ui.components.Receipt
+import com.pocketvcr.ui.components.ReceiptRule
+import com.pocketvcr.ui.components.ShelfBay
+import com.pocketvcr.ui.components.ShelfPlank
+import com.pocketvcr.ui.components.ShopCarpet
 import com.pocketvcr.ui.components.StandingTag
 import com.pocketvcr.ui.components.StoreRow
+import com.pocketvcr.ui.components.StoreSign
+import com.pocketvcr.ui.components.artColor
 import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.kit.Button
 import com.pocketvcr.ui.kit.ButtonSize
 import com.pocketvcr.ui.kit.ButtonVariant
+import com.pocketvcr.ui.kit.CounterFoot
 import com.pocketvcr.ui.kit.Ground
 import com.pocketvcr.ui.kit.Icon
 import com.pocketvcr.ui.kit.IconButton
 import com.pocketvcr.ui.kit.SegmentedControl
+import com.pocketvcr.ui.kit.Sticker
 import com.pocketvcr.ui.kit.Text
 import com.pocketvcr.ui.theme.SleeveColor
 import com.pocketvcr.ui.theme.Theme
@@ -91,6 +111,7 @@ internal fun StoreSamples() {
       LockedSamples()
       CardSamples()
       RowSamples()
+      ShopSamples()
     }
   }
 }
@@ -217,14 +238,96 @@ private fun RowSamples() {
       ) {
         Icon(Icons.Card, size = Theme.sizes.iconPlay)
       }
-      CategoryTile(
-        name = stringResource(Res.string.gallery_store_category),
-        count = stringResource(Res.string.gallery_store_category_count),
-        artColor = Theme.colors.secondary,
-        onClick = {},
-        modifier = Modifier.width(Theme.sizes.cardHero),
-      ) {
-        Icon(Icons.Card, tint = Theme.colors.onSecondary, size = Theme.sizes.iconPlay)
+    }
+  }
+}
+
+/** The parts the store is drawn with as a rental shop, on the ground they stand on. */
+@Composable
+private fun ShopSamples() {
+  SampleGroup(Res.string.gallery_store_shop) {
+    Ground(GroundKind.Till, Modifier.fillMaxWidth()) {
+      Column {
+        Column(
+          // The end padding leaves room for the shadows.
+          modifier = Modifier.padding(Theme.spacing.md).padding(end = Theme.elevation.md),
+          verticalArrangement = Arrangement.spacedBy(Theme.spacing.lg),
+        ) {
+          Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
+            StoreSign(stringResource(Res.string.gallery_section_store))
+            Awning()
+          }
+          Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
+            HangingSign(
+              name = stringResource(Res.string.gallery_store_category),
+              count = stringResource(Res.string.gallery_store_category_count),
+              color = PackKind.Decks.artColor,
+            )
+            ShelfBay(Modifier.fillMaxWidth()) {
+              Row(
+                Modifier
+                  .wrapContentWidth(Alignment.Start, unbounded = true)
+                  .padding(start = Theme.spacing.md, top = Theme.spacing.md),
+                horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
+              ) {
+                Pack.of(PackKind.Decks).forEach { PackBox(it, Modifier.width(Theme.sizes.packBoxFloor)) }
+              }
+            }
+          }
+          Column {
+            HangingCords(chain = true)
+            HangingSign(
+              name = stringResource(Res.string.gallery_store_category),
+              count = null,
+              color = PackKind.Sleeves.artColor,
+              title = true,
+            )
+          }
+          Column {
+            Row(
+              Modifier.padding(horizontal = Theme.spacing.md),
+              horizontalArrangement = Arrangement.spacedBy(Theme.spacing.md),
+            ) {
+              PackBox(Pack.HorrorSleeves, Modifier.width(Theme.sizes.packBoxDisplay))
+              BundleBox(
+                title = stringResource(Res.string.bundle_title_sleeves),
+                color = PackKind.Sleeves.artColor,
+                modifier = Modifier.width(Theme.sizes.packBoxDisplay),
+              )
+            }
+            ShelfPlank()
+          }
+          Receipt(Modifier.width(Theme.sizes.cardHero)) {
+            Text(
+              Res.string.gallery_store_card,
+              modifier = Modifier.align(Alignment.CenterHorizontally),
+              style = Theme.typography.cardTitle,
+            )
+            ReceiptRule(Modifier.padding(vertical = Theme.spacing.sm))
+            Text(Res.string.gallery_store_card_line, style = Theme.typography.body)
+            ReceiptRule(Modifier.padding(vertical = Theme.spacing.sm))
+            Barcode(Modifier.align(Alignment.CenterHorizontally))
+          }
+        }
+        CounterFoot {
+          Button(
+            Res.string.gallery_ground_button,
+            onClick = {},
+            modifier = Modifier.padding(Theme.spacing.md),
+            size = ButtonSize.Large,
+            fullWidth = true,
+          )
+        }
+        ShopCarpet {
+          Button(
+            Res.string.gallery_ground_button,
+            onClick = {},
+            variant = ButtonVariant.Outline,
+            size = ButtonSize.Small,
+            elevation = Theme.elevation.sm,
+          )
+          Sticker(stringResource(Res.string.store_sticker), elevation = Theme.elevation.sm)
+        }
       }
     }
   }

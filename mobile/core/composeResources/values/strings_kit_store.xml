@@ -11,7 +11,8 @@
     <string name="gallery_section_store">The store</string>
     <string name="gallery_store_locked">Locked choices</string>
     <string name="gallery_store_card">The card</string>
-    <string name="gallery_store_rows">Rows and tiles</string>
+    <string name="gallery_store_rows">Rows</string>
+    <string name="gallery_store_shop">The shop</string>
     <string name="gallery_section_grounds">Colour grounds</string>
     <string name="gallery_ground_card">The deck</string>
     <string name="gallery_ground_row">A row in a card</string>

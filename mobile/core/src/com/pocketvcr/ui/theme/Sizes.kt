@@ -135,6 +135,39 @@ data class Sizes(
   val groupAccent: Dp = 6.dp,
   val band: Dp = 32.dp,
   val colourBar: Dp = 14.dp,
+  /** A pack's box on a shelf of the store's floor, and on the display shelf of a deck's page. */
+  val packBoxFloor: Dp = 92.dp,
+  val packBoxDisplay: Dp = 108.dp,
+  /** The narrowest a pack's slot on a category's shelf gets before a slot is taken off the shelf. */
+  val packBoxSlotMin: Dp = 132.dp,
+  /** The white band at a box's foot that holds its name. */
+  val packBoxLabel: Dp = 34.dp,
+  /** The narrowest a deck's display set is drawn beside its box before the box is left out. */
+  val displaySetMin: Dp = 200.dp,
+  /** The plank of a shelf bay, between its rules. */
+  val shelfPlank: Dp = 12.dp,
+  /** The cords a hanging sign hangs by: how long they are and how far in from the sign's sides. */
+  val signCord: Dp = 16.dp,
+  val signCordInset: Dp = 40.dp,
+  /** The hook and cords of the door sign, opposite the store's back button. */
+  val doorSignHook: DpSize = DpSize(44.dp, 12.dp),
+  /** A bulb of the store's sign, and the least room between two. */
+  val signBulb: Dp = 10.dp,
+  val signBulbGap: Dp = 22.dp,
+  /** The band of the awning, the drop of its scallops and the width one scallop aims for. */
+  val awningBand: Dp = 14.dp,
+  val awningDrop: Dp = 20.dp,
+  val awningScallop: Dp = 38.dp,
+  /** The white lip along the top of a counter, between its rules. */
+  val counterLip: Dp = 9.dp,
+  /** A receipt: its widest, one tooth of its zigzag foot, and its barcode. */
+  val receiptMax: Dp = 320.dp,
+  val receiptTooth: DpSize = DpSize(24.dp, 12.dp),
+  val barcode: DpSize = DpSize(180.dp, 34.dp),
+  /** The shop's carpet: the baseboard over it, the least it is tall and one repeat of its pattern. */
+  val baseboard: Dp = 10.dp,
+  val carpetMin: Dp = 140.dp,
+  val carpetRepeat: DpSize = DpSize(78.dp, 64.dp),
 )
 
 internal val DefaultSizes = Sizes()

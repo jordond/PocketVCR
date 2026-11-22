@@ -1,10 +1,14 @@
 package com.pocketvcr.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -36,7 +40,7 @@ private const val Line = 2f
 private val SoundBars = listOf(16f, 34f, 52f, 26f, 44f, 20f, 36f, 12f)
 private const val TallestSoundBar = 2
 
-/** A category's picture, drawn on a 168 by 84 grid that fills the tile's art panel. */
+/** A kind's picture, drawn on a 168 by 84 grid that fills the height of the panel it is given. */
 @Composable
 fun PackArt(
   kind: PackKind,
@@ -112,19 +116,20 @@ private fun DrawScope.sounds(unit: Float) {
   }
 }
 
-private const val ThumbGrid = 66f
+/** The side of the square a pack's thumbnail is drawn on, in its units. */
+internal const val PackThumbGrid = 66f
 private const val ThumbRadius = 4f
 private val ThumbSoundBars = listOf(14f, 30f, 44f, 22f, 36f, 12f)
 private const val ThumbAccentBar = 2
 
 /** The three colours of a pack's thumbnail: the panel, the thing drawn on it, and its accent. */
-private class ThumbColors(
+internal class ThumbColors(
   val ground: Color,
   val body: Color,
   val accent: Color,
 )
 
-private val Pack.thumb: ThumbColors
+internal val Pack.thumb: ThumbColors
   get() =
     when (this) {
       Pack.Rental -> ThumbColors(Palette.ink, HardwareColors.televisionBody, HardwareColors.shellEmboss)
@@ -156,16 +161,11 @@ fun PackThumb(
   modifier: Modifier = Modifier,
 ) {
   Canvas(modifier.aspectRatio(1f)) {
-    val unit = size.width / ThumbGrid
+    val unit = size.width / PackThumbGrid
     val colors = pack.thumb
     val corner = CornerRadius(ThumbRadius * unit)
     drawRoundRect(colors.ground, cornerRadius = corner)
-    when (pack.kind) {
-      PackKind.Decks -> deckThumb(colors, unit)
-      PackKind.Formats -> formatThumb(colors, unit)
-      PackKind.Sleeves -> sleeveThumb(colors, unit)
-      PackKind.Sounds -> soundThumb(colors, unit)
-    }
+    packThumbArt(pack.kind, colors, unit)
     val inset = Line * unit / 2
     drawRoundRect(
       Palette.ink,
@@ -174,6 +174,23 @@ fun PackThumb(
       corner,
       style = Stroke(Line * unit),
     )
+  }
+}
+
+/**
+ * What a pack's thumbnail shows of its [kind], on the thumbnail's 66 unit square with its top left
+ * at the origin and no panel behind it. A pack's box prints the same picture on its front.
+ */
+internal fun DrawScope.packThumbArt(
+  kind: PackKind,
+  colors: ThumbColors,
+  unit: Float,
+) {
+  when (kind) {
+    PackKind.Decks -> deckThumb(colors, unit)
+    PackKind.Formats -> formatThumb(colors, unit)
+    PackKind.Sleeves -> sleeveThumb(colors, unit)
+    PackKind.Sounds -> soundThumb(colors, unit)
   }
 }
 
@@ -215,11 +232,11 @@ private fun DrawScope.soundThumb(
 ) {
   val barWidth = 6f
   val gap = 4f
-  val start = (ThumbGrid - (ThumbSoundBars.size * barWidth + (ThumbSoundBars.size - 1) * gap)) / 2
+  val start = (PackThumbGrid - (ThumbSoundBars.size * barWidth + (ThumbSoundBars.size - 1) * gap)) / 2
   ThumbSoundBars.forEachIndexed { index, height ->
     drawRect(
       if (index == ThumbAccentBar) colors.accent else colors.body,
-      Offset((start + index * (barWidth + gap)) * unit, (ThumbGrid - height) / 2 * unit),
+      Offset((start + index * (barWidth + gap)) * unit, (PackThumbGrid - height) / 2 * unit),
       Size(barWidth * unit, height * unit),
     )
   }
@@ -235,7 +252,7 @@ private fun PackArtPreview(
   @PreviewParameter(PackKindProvider::class) kind: PackKind,
 ) {
   Theme {
-    CategoryTile(name = kind.name, count = null, artColor = kind.artColor, onClick = {}) {
+    Box(Modifier.height(Theme.sizes.storeThumb).background(kind.artColor), contentAlignment = Alignment.Center) {
       PackArt(kind)
     }
   }
