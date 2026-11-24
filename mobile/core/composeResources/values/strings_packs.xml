@@ -92,9 +92,9 @@
     <string name="store_count_none">Coming soon</string>
     <string name="store_own_owner">The card and every pack are yours, and every pack to come.</string>
 
-    <string name="own_body_fresh">The Membership Card and all %1$d packs, and every pack that comes later. One payment.</string>
-    <string name="own_body_some">You get whatever you do not own yet, and every pack that comes later.</string>
-    <string name="own_body_owned">The card and every pack are yours, and so is every pack that comes later.</string>
+    <string name="own_body_fresh">The Membership Card and all %1$d packs. One payment.</string>
+    <string name="own_body_some">You get whatever you do not own yet.</string>
+    <string name="own_body_owned">The card and every pack are yours.</string>
     <string name="own_sticker">Every pack</string>
     <string name="own_line_card">Membership card</string>
     <string name="own_line_decks">Every deck</string>
@@ -108,7 +108,7 @@
 
     <string name="purchase_owner_tag">Own the store</string>
     <string name="purchase_owner_title">You own the store</string>
-    <string name="purchase_owner_body">The card, every pack, and every pack that comes later are yours. Thanks for keeping the shop open.</string>
+    <string name="purchase_owner_body">The card and every pack are yours. Thanks for keeping the shop open.</string>
     <string name="purchase_pack_title">It's yours</string>
     <string name="sticker_dont_watch_alone">Don't watch alone</string>
     <string name="sticker_midnight">Mid-night</string>
@@ -214,8 +214,8 @@
     <string name="bundle_buying_formats">Buying every format</string>
     <string name="bundle_buying_sleeves">Buying every sleeve pack</string>
     <string name="bundle_buying_sounds">Buying every sound pack</string>
-    <string name="bundle_owned_decks">They are yours, with their sounds, and so is every deck that comes later. Choose one in Settings, under Look.</string>
-    <string name="bundle_owned_formats">They are yours, and so is every format that comes later. Choose one for any tape in picture controls.</string>
-    <string name="bundle_owned_sleeves">They are yours, and so is every sleeve pack that comes later. Put one on any tape from the label maker.</string>
-    <string name="bundle_owned_sounds">They are yours, and so is every sound pack that comes later. Choose one in Settings, under Look.</string>
+    <string name="bundle_owned_decks">They are yours, with their sounds. Choose one in Settings, under Look.</string>
+    <string name="bundle_owned_formats">They are yours. Choose one for any tape in picture controls.</string>
+    <string name="bundle_owned_sleeves">They are yours. Put one on any tape from the label maker.</string>
+    <string name="bundle_owned_sounds">They are yours. Choose one in Settings, under Look.</string>
 </resources>
