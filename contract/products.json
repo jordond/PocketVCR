@@ -1,0 +1,161 @@
+{
+  "$schema": "https://cdn.jsdelivr.net/npm/@jordond/kit@0.12/schemas/iap.schema.json",
+  "locale": "en-US",
+  "products": [
+    {
+      "id": "membership_card",
+      "type": "non_consumable",
+      "name": "Membership Card",
+      "description": "Unlimited shelf, 1080p, no watermark.",
+      "price": "7.99",
+      "entitlement": "membership"
+    },
+    {
+      "id": "own_the_store",
+      "type": "non_consumable",
+      "name": "Own the Store",
+      "description": "The card and every pack.",
+      "price": "14.99"
+    },
+    {
+      "id": "bundle_decks",
+      "type": "non_consumable",
+      "name": "Every deck",
+      "description": "Every deck, with its sounds.",
+      "price": "4.99"
+    },
+    {
+      "id": "bundle_formats",
+      "type": "non_consumable",
+      "name": "Every format",
+      "description": "Every picture format.",
+      "price": "4.99"
+    },
+    {
+      "id": "bundle_sleeves",
+      "type": "non_consumable",
+      "name": "Every sleeve pack",
+      "description": "Every sleeve pack and its stickers.",
+      "price": "2.99"
+    },
+    {
+      "id": "bundle_sounds",
+      "type": "non_consumable",
+      "name": "Every sound pack",
+      "description": "Every deck sound pack.",
+      "price": "2.99"
+    },
+    {
+      "id": "deck_rec_room",
+      "type": "non_consumable",
+      "name": "Deck: The Rec Room",
+      "description": "A 1978 console TV, top-loader and remote.",
+      "price": "1.99"
+    },
+    {
+      "id": "deck_combo",
+      "type": "non_consumable",
+      "name": "Deck: The Combo",
+      "description": "A 1996 TV with the deck built in.",
+      "price": "1.99"
+    },
+    {
+      "id": "deck_camcorder",
+      "type": "non_consumable",
+      "name": "Deck: The Camcorder",
+      "description": "A 1994 camcorder with a flip-out screen.",
+      "price": "1.99"
+    },
+    {
+      "id": "deck_edit_bay",
+      "type": "non_consumable",
+      "name": "Deck: The Edit Bay",
+      "description": "A 1989 studio monitor, deck and jog wheel.",
+      "price": "1.99"
+    },
+    {
+      "id": "format_betamax",
+      "type": "non_consumable",
+      "name": "Format: Betamax",
+      "description": "Sharper, cooler picture and its own text.",
+      "price": "1.99"
+    },
+    {
+      "id": "format_hi8",
+      "type": "non_consumable",
+      "name": "Format: Hi8 camcorder",
+      "description": "Warm, bright picture with a date stamp.",
+      "price": "1.99"
+    },
+    {
+      "id": "format_cctv",
+      "type": "non_consumable",
+      "name": "Format: CCTV",
+      "description": "Grey, hard picture with a time stamp.",
+      "price": "1.99"
+    },
+    {
+      "id": "format_broadcast",
+      "type": "non_consumable",
+      "name": "Format: Broadcast",
+      "description": "Clean, loud colour and a LIVE bug.",
+      "price": "1.99"
+    },
+    {
+      "id": "sleeves_horror",
+      "type": "non_consumable",
+      "name": "Sleeves: Horror",
+      "description": "Four horror sleeves and six label stickers.",
+      "price": "0.99"
+    },
+    {
+      "id": "sleeves_action",
+      "type": "non_consumable",
+      "name": "Sleeves: Action",
+      "description": "Four action sleeves and six label stickers.",
+      "price": "0.99"
+    },
+    {
+      "id": "sleeves_workout",
+      "type": "non_consumable",
+      "name": "Sleeves: Workout",
+      "description": "Four workout sleeves and six label stickers.",
+      "price": "0.99"
+    },
+    {
+      "id": "sleeves_wedding",
+      "type": "non_consumable",
+      "name": "Sleeves: Wedding",
+      "description": "Four wedding sleeves and six label stickers.",
+      "price": "0.99"
+    },
+    {
+      "id": "sounds_top_loader",
+      "type": "non_consumable",
+      "name": "Sounds: Top-loader",
+      "description": "A 1978 deck's clunks, keys and motor.",
+      "price": "0.99"
+    },
+    {
+      "id": "sounds_combo",
+      "type": "non_consumable",
+      "name": "Sounds: Combo",
+      "description": "A quiet front slot and a soft motor.",
+      "price": "0.99"
+    },
+    {
+      "id": "sounds_camcorder",
+      "type": "non_consumable",
+      "name": "Sounds: Camcorder",
+      "description": "A tape door and a small, busy motor.",
+      "price": "0.99"
+    },
+    {
+      "id": "sounds_edit_bay",
+      "type": "non_consumable",
+      "name": "Sounds: Edit bay",
+      "description": "A studio deck threading, shuttling, humming.",
+      "price": "0.99"
+    }
+  ]
+}

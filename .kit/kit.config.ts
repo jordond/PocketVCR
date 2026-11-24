@@ -92,6 +92,14 @@ export default defineConfig({
       metadata: 'mobile/fastlane/metadata/android',
     },
   },
+  // In-app products as code (`kit iap`): contract/products.json is the source of truth for App Store
+  // Connect, Play and RevenueCat. Bundle id and package name come from `release`.
+  iap: {
+    products: 'contract/products.json',
+    apple: { familySharing: true },
+    play: {},
+    revenuecat: { projectId: 'projd2d1fc4a' },
+  },
   devices: { android: { emulatorArgs: ['-feature', '-HardwareDecoder'] } },
   maestro: {
     dir: 'mobile/maestro',
