@@ -20,6 +20,6 @@
       "migrations_dir": "migrations",
     },
   ],
-  "vars": { "REVENUECAT_PROJECT_ID": "" },
+  "vars": { "REVENUECAT_PROJECT_ID": "projd2d1fc4a" },
   "ratelimits": [{ "name": "LIMIT_IP", "namespace_id": "2001", "simple": { "limit": 120, "period": 60 } }],
 }
