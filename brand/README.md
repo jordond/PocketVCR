@@ -45,7 +45,8 @@ as it was. A run that changes nothing leaves no diff.
 | `mobile/android/res/mipmap-<density>/ic_launcher_monochrome.webp` | The silhouette, which every adaptive icon names. |
 | `mobile/android/res/mipmap-anydpi-v26/<launcher>.xml` | The adaptive icon: background, foreground and monochrome. |
 | `mobile/android/res/values/<launcher>_background.xml` | The ground colour. Stripes has `drawable/ic_launcher_stripes_background.xml` instead, a vector with one path for each band. |
-| `brand/mark.svg` | The mark. |
+| `brand/mark.svg`, `.idea/icon.svg` | The mark. IntelliJ shows `.idea/icon.svg` as the project's icon; `.gitignore` lets that one file through. |
+| `brand/icon.png` | The default app icon on its ground, opaque, 1024 px: for the store consoles, RevenueCat and the Access application. |
 | `site/public/favicon.svg`, `favicon.ico` | The small cut in the default icon's colours, on transparent. The `.ico` holds 16, 32 and 48 px. |
 | `site/public/icon-192.png`, `icon-512.png` | The mark, on transparent. |
 | `site/public/apple-touch-icon.png` (180 px), `icon-192-maskable.png`, `icon-512-maskable.png` | The default app icon on its ground, opaque and full bleed: iOS fills a transparent touch icon with black, and a maskable icon is cropped by the launcher. |

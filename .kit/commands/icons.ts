@@ -247,6 +247,11 @@ async function generate(root: string, dryRun: boolean): Promise<{ files: string[
     if (standard === undefined) throw new Error(`no ${DEFAULT_ID} recipe`)
     const mark = svg(style(colours(standard.light)) + masters.colour.defs + masters.colour.art, MARK_VIEWBOX)
     await put('brand/mark.svg', mark)
+    // IntelliJ shows .idea/icon.svg as the project's icon in its title bar and project list.
+    await put('.idea/icon.svg', mark)
+    // The default app icon as one opaque 1024 px PNG, for the places that ask for an app's icon:
+    // the store consoles, RevenueCat, the Access application.
+    await opaquePng(colourSvg(masters, colours(standard.light), FULL, standard.light.ground), 'brand/icon.png')
 
     // The site's icons. A browser tab gets the small cut, which still reads at 16 px. A home screen
     // gets the app's own icon, because iOS fills a transparent touch icon with black and a maskable
