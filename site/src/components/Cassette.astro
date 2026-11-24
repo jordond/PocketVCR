@@ -1,0 +1,213 @@
+---
+import { TapeReels } from '../scripts/reels'
+
+// The app's cassette, top view (mobile/core/src/com/pocketvcr/ui/components/Cassette.kt), on its
+// grid of two units to the millimetre: 374 by 206. The reels are ReelDrawing.kt's `drawReel`. It is
+// an <svg> of its own, so it can be nested in a deck's drawing or a stage's at any size. At rest it
+// shows `played` of the tape on the right reel; the page's script turns the hubs and resizes the
+// packs through the `data-*` hooks.
+
+export type Sleeve = 'magenta' | 'yellow' | 'teal'
+
+interface Props {
+  /** Unique on the page, for the clip paths. */
+  uid: string
+  label: string
+  sleeve: Sleeve
+  /** How much of the tape has passed onto the right reel, from 0 to 1. */
+  played?: number
+  /** In a deck's well: the outline is lighter, so it reads against the well. */
+  seated?: boolean
+  /** The offset shadow, in the cassette's units, and its colour. */
+  shadow?: number
+  shadowColor?: string
+  x?: number
+  y?: number
+  width?: number
+  class?: string
+}
+
+const {
+  uid,
+  label,
+  sleeve,
+  played = 0,
+  seated = false,
+  shadow = 0,
+  shadowColor = 'var(--magenta)',
+  x,
+  y,
+  width,
+  class: className,
+} = Astro.props
+
+// `SleeveColor.fill`, and `accent`: yellow, or magenta beside a colour yellow would not show against.
+const fills: Record<Sleeve, string> = { magenta: '#d6006f', yellow: '#ffd400', teal: '#007f86' }
+const accents: Record<Sleeve, string> = { magenta: '#ffd400', yellow: '#d6006f', teal: '#ffd400' }
+
+// TopUnits.
+const UnitsPerMm = 66 / TapeReels.FullRadiusMm
+const PackEdgeWidth = 1.5
+const pack = (share: number): number => TapeReels.packRadiusMm(share) * UnitsPerMm
+const supply = pack(1 - played)
+const takeUp = pack(played)
+
+// ReelProportions, for a hub of radius 19.
+const Hub = 19
+const teeth = Array.from({ length: 6 }, (_, i) => (360 * i) / 6)
+const holes = Array.from({ length: 3 }, (_, i) => {
+  const angle = 2 * Math.PI * (1 / 12 + i / 3)
+  return { cx: +(14 * Math.sin(angle)).toFixed(2), cy: +(-14 * Math.cos(angle)).toFixed(2) }
+})
+
+// A D-shaped reel window: rounded towards the cassette's side and nearly square towards its label.
+const window = (left: number, top: number, right: number, bottom: number, outerAtLeft: boolean, grow: number) => {
+  const [l, t, r, b] = [left - grow, top - grow, right + grow, bottom + grow]
+  const outer = 28 + grow
+  const inner = 5 + grow
+  const [a, c] = outerAtLeft ? [outer, inner] : [inner, outer]
+  return `M${l + a} ${t} H${r - c} A${c} ${c} 0 0 1 ${r} ${t + c} V${b - c} A${c} ${c} 0 0 1 ${r - c} ${b} H${l + a} A${a} ${a} 0 0 1 ${l} ${b - a} V${t + a} A${a} ${a} 0 0 1 ${l + a} ${t} Z`
+}
+
+const reels = [
+  {
+    side: 'supply',
+    window: window(12, 40, 96, 134, true, 0),
+    ring: window(12, 40, 96, 134, true, 1),
+    cx: 80,
+    radius: supply,
+    ticks: [19, 24, 29, 34],
+    glare: 35,
+  },
+  {
+    side: 'take-up',
+    window: window(278, 40, 362, 134, false, 0),
+    ring: window(278, 40, 362, 134, false, 1),
+    cx: 294,
+    radius: takeUp,
+    ticks: [338.5, 343.5, 348.5, 353.5],
+    glare: 329,
+  },
+]
+// `measureName`: the name is written at 22 if it fits the 136 wide line, smaller (19, then 16) if
+// not. The advances are Permanent Marker's (1024 to the em), for the letters of the page's names;
+// the font is cut to them (astro.config.mjs). Its baseline sits where Compose's proportional line
+// height puts it: 1136 / (1136 + 325) of a 24/22 line, from the top of the name's row.
+const advances: Record<string, number> = {
+  ' ': 379, H: 712, L: 648, a: 595, d: 509, e: 534, i: 328, k: 661, m: 834, n: 578, o: 644, v: 497, w: 845,
+}
+const em = [...label].reduce((sum, letter) => sum + (advances[letter] ?? 600), 0) / 1024
+const nameSize = [22, 19, 16].find((size) => em * size <= 136) ?? 16
+const nameBaseline = 40 + 22 + ((nameSize * 24) / 22) * (1136 / (1136 + 325))
+const description = `VHS cassette labelled ${label}`
+const height = width === undefined ? undefined : (width * 206) / 374
+---
+
+<svg
+  class={className}
+  viewBox="0 0 374 206"
+  x={x}
+  y={y}
+  width={width}
+  height={height}
+  overflow="visible"
+  role="img"
+  aria-label={description}
+  data-cassette={uid}
+>
+  <defs>
+    <clipPath id={`${uid}-label`}><rect x="108" y="40" width="158" height="94" rx="3"></rect></clipPath>
+    {reels.map((reel) => <clipPath id={`${uid}-${reel.side}`}><path d={reel.window} /></clipPath>)}
+    <clipPath id={`${uid}-name`}><rect data-name-clip x="0" y="56" width="374" height="56"></rect></clipPath>
+  </defs>
+  <rect
+    data-shadow
+    width="374"
+    height="206"
+    rx="15"
+    fill={shadowColor}
+    transform={`translate(${shadow} ${shadow})`}
+    visibility={shadow > 0 ? 'visible' : 'hidden'}></rect>
+  <rect x="2" y="2" width="370" height="202" rx="13" fill="#1d1d21"></rect>
+  <path d="M16 9 H358" stroke="#2d2d34" stroke-width="2" stroke-linecap="round"></path>
+  <path
+    d="M15 142 H359 M15 147 H359 M15 152 H359 M15 157 H359 M15 162 H359"
+    stroke="#3d3d46"
+    stroke-width="2"
+    stroke-linecap="round"></path>
+  <path d="M4 168 H370 V194 A8 8 0 0 1 362 202 H12 A8 8 0 0 1 4 194 Z" fill="#2d2d34"></path>
+  <path d="M4 168 H370" stroke="#000000" stroke-width="2"></path>
+  <path d="M16 174.75 H358" stroke="#3d3d46" stroke-width="1.5" stroke-linecap="round"></path>
+  <polygon points="187,198 175,180 199,180" fill="#55555f"></polygon>
+  <g clip-path={`url(#${uid}-label)`}>
+    <rect x="108" y="40" width="158" height="94" fill="#f6efdc"></rect>
+    <rect x="108" y="53" width="158" height="1.5" fill={fills[sleeve]}></rect>
+    <path d="M118 85.5 H256" stroke="#1c2a6b" stroke-width="1" stroke-opacity="0.25"></path>
+    <rect x="108" y="112" width="158" height="4" fill={accents[sleeve]}></rect>
+    <rect x="108" y="116" width="158" height="18" fill={fills[sleeve]}></rect>
+  </g>
+  <text class="print" x="118" y="49">T-120</text>
+  <text class="print" x="256" y="49" text-anchor="end">SP</text>
+  <text class="name" data-name x="120" y={nameBaseline.toFixed(2)} font-size={nameSize} clip-path={`url(#${uid}-name)`}>{label}</text>
+  {
+    reels.map((reel) => (
+      <>
+        <path d={reel.window} fill="#060607" />
+        <g clip-path={`url(#${uid}-${reel.side})`} data-reel={reel.side}>
+          <circle data-edge cx={reel.cx} cy="87" r={reel.radius + PackEdgeWidth} fill="#2e201a" />
+          <circle data-pack cx={reel.cx} cy="87" r={reel.radius} fill="#4a342a" />
+          <circle cx={reel.cx} cy="87" r={Hub} fill="#f1efe9" />
+          <circle cx={reel.cx} cy="87" r="9" fill="#060607" />
+          {/* At speed the teeth smear into a ring (`blur`): the script fades this in and the hub out. */}
+          <g data-blur opacity="0">
+            <circle cx={reel.cx} cy="87" r="9" fill="#f1efe9" opacity="0.55" />
+            <circle cx={reel.cx} cy="87" r="5" fill="#060607" />
+          </g>
+          <g data-hub transform={`translate(${reel.cx} 87)`}>
+            {teeth.map((turn) => (
+              <path d="M-2 -10 H2 V-5 H-2 Z" fill="#f1efe9" transform={`rotate(${turn})`} />
+            ))}
+            {holes.map((hole) => (
+              <circle cx={hole.cx} cy={hole.cy} r="1.8" fill="#060607" />
+            ))}
+          </g>
+          <path
+            d={reel.ticks.map((left) => `M${left} 84 h1.5 v6 h-1.5 Z`).join(' ')}
+            fill="#f1efe9"
+          />
+          <path
+            d={`M${reel.glare - 37.6} 160.6 L${reel.glare + 37.6} 19.4`}
+            stroke="#ffffff"
+            stroke-opacity="0.078"
+            stroke-width="14"
+          />
+        </g>
+        <path d={reel.ring} fill="none" stroke="#2d2d34" stroke-width="2" />
+      </>
+    ))
+  }
+  <rect
+    x="2"
+    y="2"
+    width="370"
+    height="202"
+    rx="13"
+    fill="none"
+    stroke={seated ? '#2d2d34' : '#0c0c22'}
+    stroke-width="4"></rect>
+</svg>
+
+<style>
+  .print {
+    font-family: var(--font-body);
+    font-weight: 700;
+    font-size: 8px;
+    fill: #5a5a78;
+  }
+
+  /* `Theme.typography.hand`, in the marker's ink. */
+  .name {
+    font-family: var(--font-hand);
+    fill: #1c2a6b;
+  }
+</style>

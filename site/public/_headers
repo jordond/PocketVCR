@@ -1,6 +1,6 @@
 # Cloudflare Workers Static Assets honours this file; a static build has no server to set headers
-# from. 'unsafe-inline' covers the styles Astro inlines. The page ships no script, so script-src
-# stays strict.
+# from. 'unsafe-inline' covers the styles Astro inlines. The home page's one script is bundled to
+# /_astro/, so script-src stays 'self'. The footage is /video/, under default-src.
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
@@ -15,3 +15,7 @@ https://*.workers.dev/*
 # Astro names these files by content hash.
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
+
+# The footage changes only with a new file name, so a day is safe and a week is not needed.
+/video/*
+  Cache-Control: public, max-age=86400

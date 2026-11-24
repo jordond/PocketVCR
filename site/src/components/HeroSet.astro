@@ -1,0 +1,133 @@
+---
+import { getImage } from 'astro:assets'
+import tape from '../assets/tape-lake.jpg'
+import Deck from './Deck.astro'
+import Stripes from './Stripes.astro'
+import Television from './Television.astro'
+
+// The hero's hardware: the Rental television stacked on the Rental's wide deck, with "Lake weekend"
+// in the well, the stripe band coming out from behind the set and the "Be kind rewind" sticker.
+// It is drawn on a 600 by 672 grid that scales to the column, so a phone sees the same set smaller.
+// The television is on the poster frame until the page's script plays the footage; with no script,
+// or with reduced motion, that frame is what shows.
+
+const poster = await getImage({ src: tape, width: 480, height: 360, format: 'webp' })
+const label = 'The television playing a home video of a mountain lake, with the look of a VHS tape'
+---
+
+<div class="set" data-hero>
+  <div class="band"><Stripes height={[30, 40]} bordered /></div>
+  <div class="frame">
+    <div class="tv">
+      <Television width={580} label={label} osd={{ topLeft: 'PLAY', topRight: 'SP', bottomLeft: '0:00:00' }}>
+        <video muted loop playsinline preload="metadata" poster={poster.src} width="640" height="480" data-footage>
+          <source src="/video/lake-vhs.webm" type="video/webm" />
+          <source src="/video/lake-vhs.mp4" type="video/mp4" />
+        </video>
+      </Television>
+    </div>
+    <div class="deck">
+      <Deck
+        uid="hero"
+        width={580}
+        layout="wide"
+        tape={{ label: 'Lake weekend', sleeve: 'magenta', played: 0 }}
+        status="PLAY SP"
+        readout="0:00:00"
+        active="play"
+        playing
+        run="play"
+        buttons
+      />
+    </div>
+    <div class="sticker" aria-hidden="true">Be kind rewind</div>
+  </div>
+  <p class="status visually-hidden" role="status" data-announce></p>
+</div>
+
+<style>
+  .set {
+    position: relative;
+    width: 100%;
+    max-width: 600px;
+    margin: 0 auto;
+    flex: 1 1 440px;
+    container-type: inline-size;
+  }
+
+  /* Beside the words, the set is as tall as the first screen leaves it: the screen less the stripe
+     bar, the header and main's padding. */
+  @media (min-width: 720px) {
+    .set {
+      max-width: min(600px, calc((100svh - 90px - 64px) * 600 / 672));
+    }
+  }
+
+  /* One unit of the 600 wide drawing. */
+  .frame {
+    --u: calc(100cqw / 600);
+    position: relative;
+    aspect-ratio: 600 / 672;
+  }
+
+  .tv,
+  .deck {
+    position: absolute;
+    left: 0;
+    width: 98%;
+  }
+
+  .tv {
+    top: 0;
+  }
+
+  .deck {
+    top: calc(499 * var(--u));
+  }
+
+  video {
+    object-fit: cover;
+    background: #060607;
+  }
+
+  /* Anchored at the right of the set, so it never shows through the gap between the television and
+     the deck. The header's `overflow: hidden` clips what runs past the page. */
+  .band {
+    position: absolute;
+    top: 45%;
+    left: 85%;
+    width: 300%;
+    transform: translateY(-50%) rotate(-10deg);
+    transform-origin: 0 50%;
+  }
+
+  .sticker {
+    position: absolute;
+    right: 0;
+    top: calc(8 * var(--u));
+    width: calc(92 * var(--u));
+    height: calc(92 * var(--u));
+    padding: calc(8 * var(--u));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    background: var(--yellow);
+    border: calc(3 * var(--u)) solid var(--ink);
+    border-radius: 50%;
+    box-shadow: calc(4 * var(--u)) calc(4 * var(--u)) 0 var(--ink);
+    font-family: var(--font-display);
+    font-size: calc(13 * var(--u));
+    line-height: calc(16 * var(--u));
+    transform: rotate(calc(12deg - var(--wobble, 0) * 1deg));
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+</style>

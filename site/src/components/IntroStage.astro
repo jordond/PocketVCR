@@ -1,0 +1,214 @@
+---
+// The picture of one intro card, as the app's IntroStage.kt draws it: a sunburst disc that turns
+// slowly, the card's illustration on it, a few stars that twinkle (IntroLook.kt) and one badge. It
+// is decoration, so it says nothing to a screen reader: the words under it carry the content. It
+// is drawn on a 348 grid (a 340 disc and its shadow) that scales to its card; the page's script
+// moves it while it is on screen, and without the script it is its rest frame.
+
+export type Card = 'pick' | 'pop' | 'copy'
+
+interface Props {
+  card: Card
+}
+
+const { card } = Astro.props
+
+const Disc = 340
+const Radius = Disc / 2
+const Shadow = 8
+
+interface Look {
+  disc: string
+  rays: string
+  outline: string
+  shadow: string
+  clockwise: boolean
+  twinkles: { x: number; y: number; radius: number; fill: string; behind: number }[]
+}
+
+const looks: Record<Card, Look> = {
+  pick: {
+    disc: '#007f86',
+    rays: '#2ec4c9',
+    outline: '#1b1b3a',
+    shadow: '#1b1b3a',
+    clockwise: true,
+    twinkles: [
+      { x: -0.78, y: -0.8, radius: 0.085, fill: '#ffffff', behind: 0 },
+      { x: -0.69, y: 0.7, radius: 0.065, fill: '#d6006f', behind: 0.32 },
+      { x: 0.71, y: 0.68, radius: 0.075, fill: '#ffffff', behind: 0.64 },
+    ],
+  },
+  pop: {
+    disc: '#ffd400',
+    rays: '#f6efdc',
+    outline: '#1b1b3a',
+    shadow: '#1b1b3a',
+    clockwise: false,
+    twinkles: [
+      { x: -0.81, y: 0.82, radius: 0.075, fill: '#ffffff', behind: 0.23 },
+      { x: -0.5, y: -1.05, radius: 0.06, fill: '#ffd400', behind: 0.55 },
+    ],
+  },
+  copy: {
+    disc: '#2ec4c9',
+    rays: '#34346a',
+    outline: '#f6efdc',
+    shadow: '#0c0c22',
+    clockwise: true,
+    twinkles: [
+      { x: -0.8, y: -0.95, radius: 0.08, fill: '#ffd400', behind: 0 },
+      { x: 0.77, y: -0.88, radius: 0.065, fill: '#ff5fa8', behind: 0.36 },
+      { x: -0.75, y: 0.88, radius: 0.07, fill: '#f6efdc', behind: 0.68 },
+    ],
+  },
+}
+const look = looks[card]
+
+// Twelve rays, each half of its share of the turn.
+const point = (degrees: number) => {
+  const angle = (degrees * Math.PI) / 180
+  return `${(Radius + Radius * Math.cos(angle)).toFixed(2)} ${(Radius + Radius * Math.sin(angle)).toFixed(2)}`
+}
+const rays = Array.from(
+  { length: 12 },
+  (_, ray) => `M${Radius} ${Radius} L${point(ray * 30)} A${Radius} ${Radius} 0 0 1 ${point(ray * 30 + 15)} Z`,
+).join(' ')
+
+// A four-pointed star of radius 1, its inner points at 0.35.
+const star = Array.from({ length: 8 }, (_, i) => {
+  const angle = (i * Math.PI) / 4 - Math.PI / 2
+  const reach = i % 2 === 0 ? 1 : 0.35
+  return `${(reach * Math.cos(angle)).toFixed(4)} ${(reach * Math.sin(angle)).toFixed(4)}`
+})
+const starPath = `M${star.join(' L')} Z`
+// At rest a star is fully grown and square to the page.
+const twinkle = (t: Look['twinkles'][number]) => {
+  const reach = t.radius * Radius
+  return { transform: `translate(${Radius + t.x * Radius} ${Radius + t.y * Radius}) scale(${reach})`, stroke: 2 / reach }
+}
+
+// The badge, by card: a sticker, the play key, or a sticker. Places are BiasAbsoluteAlignment's in
+// the disc's box: (1 + bias) / 2 of the room left beside the badge.
+const Sticker = 92
+const Badge = 80
+const place = (size: number, x: number, y: number) => ({
+  left: ((1 + x) / 2) * (Disc - size),
+  top: ((1 + y) / 2) * (Disc - size),
+})
+type Badge =
+  | { kind: 'sticker'; words: string[]; tilt: number; fill: string; ink: string; ring: string; shadow: string; left: number; top: number }
+  | { kind: 'play'; tilt: number; left: number; top: number }
+const badge: Badge =
+  card === 'pick'
+    ? { kind: 'sticker', words: ['Any', 'video!'], tilt: -12, fill: '#d6006f', ink: '#ffffff', ring: '#1b1b3a', shadow: '#1b1b3a', ...place(Sticker, 0.89, -1) }
+    : card === 'copy'
+      ? { kind: 'sticker', words: ['Share', 'it!'], tilt: 10, fill: '#ffd400', ink: '#1b1b3a', ring: '#f6efdc', shadow: '#0c0c22', ...place(Sticker, 0.92, 0.79) }
+      : { kind: 'play', tilt: 0, ...place(Badge, 0.92, -0.96) }
+---
+
+<div class="stage" aria-hidden="true" data-stage={card} data-clockwise={look.clockwise ? '1' : '-1'}>
+  <svg class="layer" viewBox="0 0 348 348">
+    <circle cx={Radius + Shadow} cy={Radius + Shadow} r={Radius} fill={look.shadow}></circle>
+    <circle cx={Radius} cy={Radius} r={Radius} fill={look.disc}></circle>
+    <path data-rays d={rays} fill={look.rays}></path>
+    <circle cx={Radius} cy={Radius} r={Radius - 1.5} fill="none" stroke={look.outline} stroke-width="3"></circle>
+  </svg>
+  <div class="room">
+    <slot />
+  </div>
+  <svg class="layer" viewBox="0 0 348 348">
+    {
+      look.twinkles.map((t) => {
+        const at = twinkle(t)
+        return (
+          <path
+            data-twinkle={JSON.stringify(t)}
+            d={starPath}
+            fill={t.fill}
+            stroke={look.shadow}
+            stroke-width={at.stroke}
+            stroke-linejoin="round"
+            transform={at.transform}
+          />
+        )
+      })
+    }
+  </svg>
+  {
+    badge.kind === 'sticker' ? (
+      <svg
+        class="badge"
+        data-badge="sticker"
+        data-tilt={badge.tilt}
+        viewBox={`-2 -2 ${Sticker + 8} ${Sticker + 8}`}
+        style={`left: calc(${badge.left - 2} * var(--u)); top: calc(${badge.top - 2} * var(--u)); width: calc(${Sticker + 8} * var(--u)); --tilt: ${badge.tilt}deg`}
+      >
+        <circle cx={Sticker / 2 + 4} cy={Sticker / 2 + 4} r={Sticker / 2} fill={badge.shadow} />
+        <circle cx={Sticker / 2} cy={Sticker / 2} r={Sticker / 2 - 1.5} fill={badge.fill} stroke={badge.ring} stroke-width="3" />
+        <text x={Sticker / 2} y={Sticker / 2 - 4} fill={badge.ink} text-anchor="middle">
+          {badge.words?.map((word, i) => (
+            <tspan x={Sticker / 2} dy={i === 0 ? 0 : 16}>
+              {word}
+            </tspan>
+          ))}
+        </text>
+      </svg>
+    ) : (
+      <svg
+        class="badge"
+        data-badge="play"
+        viewBox={`-2 -2 ${Badge + 4} ${Badge + 8}`}
+        style={`left: calc(${badge.left - 2} * var(--u)); top: calc(${badge.top - 2} * var(--u)); width: calc(${Badge + 4} * var(--u))`}
+      >
+        <circle cx={Badge / 2} cy={Badge / 2 + 4} r={Badge / 2} fill="#1b1b3a" />
+        <circle cx={Badge / 2} cy={Badge / 2} r={Badge / 2 - 1.5} fill="#ffd400" stroke="#1b1b3a" stroke-width="3" />
+        <path d="M6 3 L21 12 L6 21 Z" fill="#1b1b3a" transform={`translate(${Badge / 2 - 14} ${Badge / 2 - 14}) scale(${28 / 24})`} />
+      </svg>
+    )
+  }
+</div>
+
+<style>
+  .stage {
+    position: relative;
+    width: 100%;
+    max-width: 348px;
+    aspect-ratio: 1;
+    container-type: inline-size;
+  }
+
+  .stage > * {
+    --u: calc(100cqw / 348);
+  }
+
+  .layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  /* IntroStage's room for the illustration: 0.85 by 0.95 of the disc, in its middle. */
+  .room {
+    position: absolute;
+    left: calc(25.5 * var(--u));
+    top: calc(8.5 * var(--u));
+    width: calc(289 * var(--u));
+    height: calc(323 * var(--u));
+  }
+
+  .badge {
+    position: absolute;
+    height: auto;
+    overflow: visible;
+    transform: translateY(calc(var(--bob, 0) * var(--u))) rotate(calc(var(--tilt, 0deg) + var(--wobble, 0) * 1deg))
+      scale(var(--arrival, 1));
+  }
+
+  .badge text {
+    font-family: var(--font-display);
+    font-size: 13px;
+  }
+</style>

@@ -1,304 +1,147 @@
 ---
-import { Picture } from 'astro:assets'
-import cassette from '../assets/cassette-hw.svg'
-import tape from '../assets/tape-lake.jpg'
-import Sticker from './Sticker.astro'
-import Stripes from './Stripes.astro'
+// The app's television, the Rental's (mobile/core/src/com/pocketvcr/ui/components/Television.kt): a
+// cream body on two feet with a magenta shadow, the 4:3 tube in a frame, and a chin with speaker
+// slots, the name and a power light. No set has an aerial. Sizes are the app's dp, drawn at
+// `width` and scaled with the drawing. The slot is the picture, which fills the tube; over it go
+// the noise bars, the blue screen and the deck's on-screen display (OsdOverlay.kt).
+
+interface Props {
+  width: number
+  /** What the tube shows, for a screen reader. */
+  label: string
+  /** The on-screen display's three corners. */
+  osd?: { topLeft?: string; topRight?: string; bottomLeft?: string }
+  /** The tube shows the blue screen in place of the picture. */
+  blue?: boolean
+  /** The body's outline: the theme's shadow, or ink on a light ground. */
+  outline?: string
+  class?: string
+}
+
+const { width, label, osd = {}, blue = false, outline = 'var(--ink)', class: className } = Astro.props
+
+// Theme sizes: a bold border and a 12 gap round the tube, the chin 16 tall under a 12 gap, and the
+// feet 8 tucked under the body and 16 below it, inset 26/350 of the width.
+const Frame = 16
+const Chin = 16
+const Elevation = 8
+const Foot = 8
+const FootWidth = 44
+const FootInset = 26 / 350
+
+const tube = { x: Frame, y: Frame, width: width - 2 * Frame, height: ((width - 2 * Frame) * 3) / 4 }
+const bodyHeight = tube.height + 12 + Chin + 2 * Frame
+const chinY = tube.y + tube.height + 12
+const viewWidth = width + Elevation
+const viewHeight = bodyHeight + Foot + Elevation
+
+// OsdOverlay: text 8% of the picture's height, 5% in from its corners, with a hard shadow 2/22 of
+// the text's size.
+const text = tube.height * 0.08
+const inset = tube.height * 0.05
+const shadow = (text * 2) / 22
+const pct = (value: number, of: number): string => `${((value / of) * 100).toFixed(4)}%`
 ---
 
-<div class="stage">
-  <div class="set">
-    <div class="band"><Stripes height={[30, 40]} bordered /></div>
-    <svg class="antenna" aria-hidden="true" viewBox="0 0 160 60">
-      <path d="M80 58 L22 6 M80 58 L132 4" fill="none" stroke="#1b1b3a" stroke-width="4" stroke-linecap="round"></path>
-      <circle cx="22" cy="6" r="5" fill="#1b1b3a"></circle>
-      <circle cx="132" cy="4" r="5" fill="#1b1b3a"></circle>
-      <path d="M60 60 a20 14 0 0 1 40 0 z" fill="#1b1b3a"></path>
+<div class:list={['television', className]} style={`aspect-ratio: ${viewWidth} / ${viewHeight}`}>
+  <svg class="art" viewBox={`0 0 ${viewWidth} ${viewHeight}`} aria-hidden="true">
+    <rect x={FootInset * width} y={bodyHeight - Foot} width={FootWidth} height={Foot + Foot + Elevation} rx="4" fill="#060607"
+    ></rect>
+    <rect
+      x={(1 - FootInset) * width - FootWidth}
+      y={bodyHeight - Foot}
+      width={FootWidth}
+      height={Foot + Foot + Elevation}
+      rx="4"
+      fill="#060607"></rect>
+    <rect x={Elevation} y={Elevation} width={width} height={bodyHeight} rx="26" fill="var(--magenta)"></rect>
+    <rect x="2" y="2" width={width - 4} height={bodyHeight - 4} rx="24" fill="var(--cream)" stroke={outline} stroke-width="4"
+    ></rect>
+    <rect x={tube.x} y={tube.y} width={tube.width} height={tube.height} rx="22" fill="#060607"></rect>
+    {/* The chin: eight speaker slots, the name in `caption`, and the power light, on. */}
+    <path
+      d={Array.from({ length: 8 }, (_, i) => `M${Frame + i * 6} ${chinY + 2}h3v12h-3z`).join(' ')}
+      fill="var(--ink)"></path>
+    <text class="brand" x={width / 2} y={chinY + 12} text-anchor="middle">PocketVCR</text>
+    <circle cx={width - Frame - 4} cy={chinY + Chin / 2} r="4" fill="var(--magenta)"></circle>
+  </svg>
+
+  <div
+    class="tube"
+    role="img"
+    aria-label={label}
+    data-tube
+    style={`left: ${pct(tube.x, viewWidth)}; top: ${pct(tube.y, viewHeight)}; width: ${pct(tube.width, viewWidth)}; height: ${pct(tube.height, viewHeight)}; border-radius: ${pct(22, tube.width)} / ${pct(22, tube.height)}`}
+  >
+    <slot />
+    <svg class="glass" viewBox={`0 0 ${tube.width} ${tube.height}`} aria-hidden="true">
+      <g data-noise fill="#ededed"></g>
+      <rect data-blue width={tube.width} height={tube.height} fill="#1414b8" visibility={blue ? 'visible' : 'hidden'}
+      ></rect>
+      <g class="osd" font-size={text}>
+        {
+          (
+            [
+              ['top-left', osd.topLeft, inset, inset + text * 0.82, 'start'],
+              ['top-right', osd.topRight, tube.width - inset, inset + text * 0.82, 'end'],
+              ['bottom-left', osd.bottomLeft, inset, tube.height - inset - text * 0.22, 'start'],
+            ] as const
+          ).map(([corner, value, x, y, anchor]) => (
+            <>
+              <text data-osd-shadow={corner} x={x + shadow} y={y + shadow} text-anchor={anchor} fill="#000000">
+                {value}
+              </text>
+              <text data-osd={corner} x={x} y={y} text-anchor={anchor} fill="#ffffff">
+                {value}
+              </text>
+            </>
+          ))
+        }
+      </g>
+      <rect x="2" y="2" width={tube.width - 4} height={tube.height - 4} rx="20" fill="none" stroke={outline} stroke-width="4"
+      ></rect>
     </svg>
-    <div class="body">
-      <div class="screen">
-        <Picture
-          src={tape}
-          formats={['avif', 'webp']}
-          width={480}
-          height={360}
-          loading="eager"
-          fetchpriority="high"
-          decoding="async"
-          alt="A lake below a wooded hill, playing with the look of a VHS recording"
-        />
-        <span class="osd play">PLAY</span>
-        <span class="osd counter">SP 0:01:24</span>
-      </div>
-      <div class="deck" aria-hidden="true">
-        <div class="vents"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-        <div class="knob up"><i></i></div>
-        <div class="knob side"><i></i></div>
-        <div class="led"></div>
-      </div>
-    </div>
-    <img
-      class="cassette"
-      src={cassette.src}
-      width="404"
-      height="236"
-      alt="A VHS cassette with a handwritten label"
-    />
-    <Sticker />
   </div>
 </div>
 
 <style>
-  .stage {
-    min-width: 0;
-    margin-top: 24px;
-    display: flex;
-    justify-content: center;
-  }
-
-  .set {
+  .television {
     position: relative;
     width: 100%;
-    max-width: 520px;
-    /* Room for the body's offset shadow. */
-    padding: 8px 8px 0 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
   }
 
-  /* The header's `overflow: hidden` clips what runs past the page. */
-  .band {
-    position: absolute;
-    top: 54%;
-    left: -30%;
-    width: 160%;
-    transform: translateY(-50%) rotate(-10deg);
-  }
-
-  .antenna {
-    position: relative;
-    width: 128px;
-    height: 48px;
-    margin-bottom: -4px;
-  }
-
-  .body {
-    position: relative;
-    width: 100%;
-    padding: 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    background: var(--cream);
-    border: 4px solid var(--ink);
-    border-radius: 26px;
-    box-shadow: 8px 8px 0 var(--ink);
-  }
-
-  .screen {
-    position: relative;
-    width: 100%;
-    aspect-ratio: 4 / 3;
-    overflow: hidden;
-    background: var(--screen);
-    border: 4px solid var(--ink);
-    border-radius: 22px;
-  }
-
-  .screen :global(img) {
+  .art {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    overflow: visible;
+  }
+
+  /* The picture is square-cornered; the tube's corners and outline are drawn over it. */
+  .tube {
+    position: absolute;
+    overflow: hidden;
+    background: #060607;
+  }
+
+  .tube > :global(*) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .glass {
+    overflow: visible;
   }
 
   .osd {
-    position: absolute;
-    color: #ffffff;
     font-family: var(--font-mono);
-    font-weight: 400;
-    font-size: 20px;
-    line-height: 22px;
-    text-shadow: 2px 2px 0 #000000;
   }
 
-  .play {
-    top: 12px;
-    left: 16px;
-  }
-
-  .counter {
-    bottom: 12px;
-    right: 16px;
-  }
-
-  /* One deck: a row under the screen here, a column beside it on a wide page. */
-  .deck {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 0 6px 2px;
-  }
-
-  .deck i {
-    display: block;
-    background: var(--ink);
-  }
-
-  .vents {
-    flex: 1 1 0;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-  }
-
-  .vents i {
-    height: 4px;
-    border-radius: 2px;
-  }
-
-  .vents i:nth-child(n + 5) {
-    display: none;
-  }
-
-  .led {
-    order: 1;
-    width: 12px;
-    height: 12px;
-    background: var(--magenta);
-    border: 2px solid var(--ink);
-    border-radius: 50%;
-  }
-
-  .knob {
-    order: 2;
-    width: 36px;
-    height: 36px;
-    display: flex;
-    background: #ffffff;
-    border: 3px solid var(--ink);
-    border-radius: 50%;
-  }
-
-  .up {
-    justify-content: center;
-  }
-
-  .up i {
-    width: 4px;
-    height: 11px;
-  }
-
-  .side {
-    align-items: center;
-  }
-
-  .side i {
-    width: 11px;
-    height: 4px;
-  }
-
-  .cassette {
-    position: relative;
-    align-self: flex-start;
-    width: 210px;
-    max-width: 70%;
-    height: auto;
-    margin-top: -18px;
-    margin-left: -6px;
-  }
-
-  @media (min-width: 720px) {
-    .stage {
-      flex: 1 1 420px;
-      margin-top: 0;
-    }
-
-    .set {
-      padding: 0;
-    }
-
-    .band {
-      top: 60%;
-      left: 30%;
-      width: 300%;
-      transform-origin: 0 50%;
-    }
-
-    .antenna {
-      width: 160px;
-      height: 60px;
-    }
-
-    .body {
-      flex-direction: row;
-      gap: 20px;
-      padding: 20px;
-    }
-
-    .screen {
-      flex: 1 1 0;
-      width: auto;
-      min-width: 0;
-    }
-
-    .osd {
-      font-size: 24px;
-      line-height: 26px;
-    }
-
-    .play {
-      top: 14px;
-      left: 18px;
-    }
-
-    .counter {
-      bottom: 14px;
-      right: 18px;
-    }
-
-    .deck {
-      flex: none;
-      width: 72px;
-      flex-direction: column;
-      gap: 18px;
-      padding: 8px 0 0;
-    }
-
-    .vents {
-      flex: none;
-      width: 100%;
-      gap: 6px;
-    }
-
-    .vents i:nth-child(n + 5) {
-      display: block;
-    }
-
-    .led {
-      order: 3;
-      width: 14px;
-      height: 14px;
-    }
-
-    .knob {
-      width: 44px;
-      height: 44px;
-    }
-
-    .up i {
-      height: 14px;
-    }
-
-    .side i {
-      width: 14px;
-    }
-
-    .cassette {
-      width: 300px;
-      margin-top: -56px;
-      margin-left: -36px;
-    }
+  .brand {
+    font-family: var(--font-body);
+    font-weight: 700;
+    font-size: 12px;
+    fill: #5a5a78;
   }
 </style>

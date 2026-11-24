@@ -11,9 +11,11 @@ interface Props {
   title?: string
   description?: string
   noindex?: boolean
+  /** The first screen is the header and the main part alone, filling the viewport. */
+  fill?: boolean
 }
 
-const { title = site.title, description = site.description, noindex = false } = Astro.props
+const { title = site.title, description = site.description, noindex = false, fill = false } = Astro.props
 
 // `build.format: 'file'` puts the file name in the path (`/index.html`); the served URL has none.
 const canonical = new URL(Astro.url.pathname.replace(/(index)?\.html$/, ''), site.url).href
@@ -36,6 +38,7 @@ const ogImage = new URL(site.ogImage, site.url).href
     <Font cssVariable="--font-display" preload />
     <Font cssVariable="--font-body" />
     <Font cssVariable="--font-mono" />
+    <Font cssVariable="--font-hand" />
 
     <SEO
       title={title}
@@ -57,10 +60,11 @@ const ogImage = new URL(site.ogImage, site.url).href
     <Stripes height={[12, 14]} />
     <header>
       <SiteHeader />
-      <main id="top">
+      <main id="top" class:list={{ fill }}>
         <slot />
       </main>
     </header>
+    <slot name="after" />
     <Stripes height={[16, 24]} bordered />
     <Footer />
   </body>
@@ -89,13 +93,31 @@ const ogImage = new URL(site.ogImage, site.url).href
     gap: 20px;
   }
 
+  /* Less the stripe bar (12 and its 4 rule) and the header bar (12 and 48). */
+  .fill {
+    min-height: calc(100svh - 76px);
+    justify-content: center;
+  }
+
   @media (min-width: 720px) {
+    /* Less the stripe bar (14 and its 4 rule) and the header bar (24 and 48). */
+    .fill {
+      min-height: calc(100svh - 90px);
+      align-content: center;
+    }
+
     main {
       padding-block: 64px 104px;
       flex-direction: row;
       flex-wrap: wrap;
       align-items: center;
       gap: 72px;
+    }
+
+    /* The first screen keeps its height for the set, as the design's does. */
+    main.fill {
+      padding-block: 16px 48px;
+      gap: 48px;
     }
   }
 </style>

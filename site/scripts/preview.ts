@@ -43,6 +43,9 @@ const TYPES: Record<string, string> = {
   '.avif': 'image/avif',
   '.ico': 'image/x-icon',
   '.woff2': 'font/woff2',
+  '.js': 'text/javascript',
+  '.webm': 'video/webm',
+  '.mp4': 'video/mp4',
 }
 
 const file = (page: string, view: string): string => `${page}-${view}.png`

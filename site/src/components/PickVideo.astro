@@ -1,0 +1,110 @@
+---
+import { TapeWind, thumbnailFlight } from '../scripts/curves'
+import Cassette from './Cassette.astro'
+
+// The first card's illustration (PickVideoIllustration in IntroIllustrations.kt): a cassette that
+// bobs while home videos fly into it from all sides, one a beat. It swallows each one and its
+// reels wind the tape on, its name written as the first goes in; after the last it rewinds
+// (TapeWind). The pictures are VideoPictures.kt's. At rest the tape is half wound and each video
+// is part way in.
+
+// The room IntroStage gives it, and the cassette 0.94 of its width, in the middle.
+const Room = { width: 289, height: 323 }
+const tape = { width: Room.width * 0.94, height: (Room.width * 0.94 * 206) / 374 }
+const origin = { x: (Room.width - tape.width) / 2, y: (Room.height - tape.height) / 2 }
+const centre = { x: Room.width / 2, y: Room.height / 2 }
+
+// A thumbnail is 92/320 of the box: a 4:3 picture in a white frame 4 deep.
+const ThumbnailShare = 92 / 320
+const ThumbnailLift = 34 / 320
+const thumb = { width: tape.width * ThumbnailShare, height: ((tape.width * ThumbnailShare - 8) * 3) / 4 + 8 }
+const ThumbnailRest = 0.3
+
+// Each video's far place, in widths of the box, and its tilt there, in the order they reach the tape.
+const videos = [
+  {
+    start: [-0.59, -0.53, -16],
+    picture:
+      '<rect width="400" height="300" fill="#d6006f"/><circle cx="200" cy="186" r="90" fill="#ffd400"/><rect y="186" width="400" height="114" fill="#34346a"/><rect x="120" y="213" width="160" height="12" fill="#ffd400"/><rect x="160" y="249" width="80" height="12" fill="#ffd400"/>',
+  },
+  {
+    start: [0.59, 0.53, -10],
+    picture:
+      '<rect width="400" height="300" fill="#2ec4c9"/><circle cx="320" cy="72" r="39" fill="#ffd400"/><rect y="150" width="400" height="150" fill="#007f86"/><rect y="222" width="400" height="78" fill="#f6efdc"/><rect x="116" y="150" width="12" height="108" fill="#1b1b3a"/><polygon points="40,162 122,90 204,162" fill="#d6006f"/>',
+  },
+  {
+    start: [0.59, -0.47, 14],
+    picture:
+      '<rect width="400" height="300" fill="#34346a"/><rect x="70" y="114" width="6" height="96" fill="#f6efdc"/><circle cx="72" cy="81" r="42" fill="#2ec4c9"/><rect x="334" y="90" width="6" height="90" fill="#f6efdc"/><circle cx="336" cy="60" r="36" fill="#d6006f"/><rect x="120" y="180" width="160" height="96" fill="#d6006f"/><rect x="120" y="168" width="160" height="30" fill="#ffffff"/><rect x="192" y="108" width="16" height="60" fill="#ffffff"/><circle cx="200" cy="87" r="21" fill="#ffd400"/>',
+  },
+  {
+    start: [-0.59, 0.47, 12],
+    picture:
+      '<rect width="400" height="300" fill="#ffd400"/><rect y="246" width="400" height="54" fill="#007f86"/><rect x="264" y="126" width="20" height="114" fill="#1b1b3a"/><ellipse cx="208" cy="207" rx="80" ry="51" fill="#1b1b3a"/><circle cx="144" cy="138" r="45" fill="#1b1b3a"/><polygon points="100,126 112,60 144,102" fill="#1b1b3a"/><polygon points="144,102 176,60 188,126" fill="#1b1b3a"/>',
+  },
+].map((video) => {
+  const flight = thumbnailFlight(ThumbnailRest)
+  const [x = 0, y = 0, tilt = 0] = video.start
+  const tx = x * flight.reach * tape.width
+  const ty = (y * flight.reach - ThumbnailLift * flight.lift) * tape.width
+  return {
+    ...video,
+    transform: `translate(${(centre.x + tx).toFixed(2)} ${(centre.y + ty).toFixed(2)}) rotate(${(tilt * flight.turn).toFixed(2)}) scale(${flight.scale.toFixed(4)})`,
+    opacity: flight.alpha,
+  }
+})
+---
+
+<svg
+  class="illustration"
+  viewBox={`0 0 ${Room.width} ${Room.height}`}
+  data-pick={JSON.stringify({ centre, width: tape.width, lift: ThumbnailLift, starts: videos.map((v) => v.start) })}
+>
+  <g data-tape transform="">
+    <Cassette
+      uid="pick"
+      label="Home video"
+      sleeve="magenta"
+      played={TapeWind.RestPlayed}
+      shadow={(8 * 374) / tape.width}
+      x={origin.x}
+      y={origin.y}
+      width={tape.width}
+    />
+  </g>
+  {
+    videos.map((video) => (
+      <g data-thumb transform={video.transform} opacity={video.opacity}>
+        <rect x={-thumb.width / 2} y={-thumb.height / 2} width={thumb.width} height={thumb.height} rx="4" fill="#ffffff" />
+        <svg
+          x={-thumb.width / 2 + 4}
+          y={-thumb.height / 2 + 4}
+          width={thumb.width - 8}
+          height={thumb.height - 8}
+          viewBox="0 0 400 300"
+          preserveAspectRatio="none"
+        >
+          <Fragment set:html={video.picture} />
+        </svg>
+        <rect
+          x={-thumb.width / 2 + 5.5}
+          y={-thumb.height / 2 + 5.5}
+          width={thumb.width - 11}
+          height={thumb.height - 11}
+          rx="3"
+          fill="none"
+          stroke="#1b1b3a"
+          stroke-width="3"
+        />
+      </g>
+    ))
+  }
+</svg>
+
+<style>
+  .illustration {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+</style>

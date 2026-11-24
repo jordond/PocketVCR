@@ -39,5 +39,17 @@ export default defineConfig({
       subsets: ['latin'],
       fallbacks: ['ui-monospace', 'Menlo', 'monospace'],
     },
+    // The cassette label's handwriting, from the app's own file, cut down to the letters of the two
+    // names the page writes ("Lake weekend", "Home video"): 3 KB. A new name needs a new cut:
+    // pyftsubset permanent_marker_regular.ttf --text="..." --flavor=woff2 --layout-features='*'
+    {
+      provider: fontProviders.local(),
+      name: 'Permanent Marker',
+      cssVariable: '--font-hand',
+      options: {
+        variants: [{ src: ['./src/assets/fonts/permanent-marker-label.woff2'], weight: 400, style: 'normal' }],
+      },
+      fallbacks: ['cursive'],
+    },
   ],
 })

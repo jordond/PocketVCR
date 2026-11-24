@@ -1,0 +1,156 @@
+---
+// One of the deck's keys, drawn as the app's HardwareKey.kt draws the Rental's: a dark cap with
+// soft corners on a lip, which it travels down onto while it is pressed or held, with a light bar
+// over its icon (Icons.kt). It is an <svg> of its own, so a deck can nest it in its drawing or put
+// it in a button. A `latched` key is down; `.down` on the cap is what the page's script moves.
+
+export type KeyIcon = 'rewind' | 'play' | 'pause' | 'fastForward' | 'eject'
+export type KeyLight = 'off' | 'on' | 'blinking'
+
+interface Props {
+  width: number
+  icon: KeyIcon
+  /** The bar above the icon, or none for the eject key. */
+  light?: KeyLight
+  latched?: boolean
+  x?: number
+  y?: number
+  class?: string
+}
+
+const { width, icon, light, latched = false, x, y, class: className } = Astro.props
+
+// Icons.kt, on its 24 unit grid.
+const icons: Record<KeyIcon, string> = {
+  rewind: 'M12 4 L2 12 L12 20 Z M22 4 L12 12 L22 20 Z',
+  play: 'M6 3 L21 12 L6 21 Z',
+  pause: 'M5 4 H10 V20 H5 Z M14 4 H19 V20 H14 Z',
+  fastForward: 'M2 4 L12 12 L2 20 Z M12 4 L22 12 L12 20 Z',
+  eject: 'M12 3 L21 14 L3 14 Z M3 17 H21 V21 H3 Z',
+}
+
+// The key is 52 tall: a 48 cap on a 4 deep lip. Its light (14 by 3) and its 22 icon are a column
+// with 4 between them, in the middle of the cap.
+const Cap = 48
+const Lip = 4
+const IconSize = 22
+const LightWidth = 14
+const LightHeight = 3
+const column = light === undefined ? IconSize : LightHeight + 4 + IconSize
+const top = (Cap - column) / 2
+const iconTop = light === undefined ? top : top + LightHeight + 4
+---
+
+<svg
+  class:list={['key', className]}
+  viewBox={`0 0 ${width} ${Cap + Lip}`}
+  x={x}
+  y={y}
+  width={x === undefined ? undefined : width}
+  height={x === undefined ? undefined : Cap + Lip}
+  aria-hidden="true"
+>
+  <rect y={Lip} width={width} height={Cap} rx="4" fill="#060607"></rect>
+  <g class:list={['cap', { down: latched }]} data-cap>
+    <rect class="face" x="1" y="1" width={width - 2} height={Cap - 2} rx="3" stroke="#0c0c22" stroke-width="2"
+    ></rect>
+    {
+      light !== undefined && (
+        <rect
+          class:list={['light', light]}
+          data-light
+          x={(width - LightWidth) / 2}
+          y={top}
+          width={LightWidth}
+          height={LightHeight}
+          rx="1.5"
+        />
+      )
+    }
+    <g data-icon>
+      {
+        (['play', 'pause'] as const).includes(icon as 'play') ? (
+          <>
+            <path
+              data-glyph="play"
+              d={icons.play}
+              fill="#f1efe9"
+              transform={`translate(${(width - IconSize) / 2} ${iconTop}) scale(${IconSize / 24})`}
+              visibility={icon === 'play' ? 'visible' : 'hidden'}
+            />
+            <path
+              data-glyph="pause"
+              d={icons.pause}
+              fill="#f1efe9"
+              transform={`translate(${(width - IconSize) / 2} ${iconTop}) scale(${IconSize / 24})`}
+              visibility={icon === 'pause' ? 'visible' : 'hidden'}
+            />
+          </>
+        ) : (
+          <path
+            d={icons[icon]}
+            fill="#f1efe9"
+            transform={`translate(${(width - IconSize) / 2} ${iconTop}) scale(${IconSize / 24})`}
+          />
+        )
+      }
+    </g>
+  </g>
+</svg>
+
+<style>
+  .key {
+    overflow: visible;
+  }
+
+  /* `rememberPressProgress`: the cap travels down onto its lip, and darkens, in Motion.Fast. */
+  .cap {
+    transition: transform 90ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .face {
+    fill: #2d2d34;
+    transition: fill 90ms;
+  }
+
+  .cap.down,
+  :global(button:active) > .key .cap {
+    transform: translateY(4px);
+  }
+
+  .cap.down .face,
+  :global(button:active) > .key .face {
+    fill: #3d3d46;
+  }
+
+  .light {
+    fill: #3d3d46;
+  }
+
+  .light.on,
+  .light.blinking {
+    fill: #5ef2d6;
+  }
+
+  /* `rememberPausedBlink`: on for half of Motion.BlinkLoop, then dimmed to 0.35. */
+  .light.blinking {
+    animation: paused-blink 1s steps(1) infinite;
+  }
+
+  @keyframes paused-blink {
+    50% {
+      opacity: 0.35;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cap,
+    .face {
+      transition: none;
+    }
+
+    .light.blinking {
+      animation: none;
+    }
+  }
+</style>

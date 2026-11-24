@@ -1,0 +1,408 @@
+---
+import Cassette, { type Sleeve } from './Cassette.astro'
+import HardwareKey, { type KeyIcon, type KeyLight } from './HardwareKey.astro'
+
+// The app's deck, the Rental's (mobile/core/src/com/pocketvcr/ui/components/Deck.kt): a well under a
+// smoked lid with the cassette lying in it, the display (DeckDisplay.kt) and the four keys
+// (HardwareKey.kt). `wide` is the layout of a deck 520 or more across, with the display and the
+// keys beside the well; `plain` has them in a row under it. Sizes are the app's dp, drawn at
+// `width` and scaled with the drawing. With `buttons` the keys are real buttons over the drawing,
+// for the page's script; without, they are drawn and do nothing.
+
+export type DeckKey = 'rewind' | 'play' | 'fastForward' | 'eject'
+export type TapeRun = 'still' | 'play' | 'forward' | 'reverse'
+
+interface Props {
+  uid: string
+  width: number
+  layout: 'wide' | 'plain'
+  tape?: { label: string; sleeve: Sleeve; played: number } | undefined
+  /** How far the lid is shut, from 0 to 1. */
+  lid?: number
+  status: string
+  readout: string
+  /** A deck with nothing to count shows the clock nobody set, which flashes. */
+  unset?: boolean
+  /** The key whose mode runs, which stays down with its light on. */
+  active?: DeckKey | undefined
+  playing?: boolean
+  run?: TapeRun
+  buttons?: boolean
+  class?: string
+}
+
+const {
+  uid,
+  width,
+  layout,
+  tape,
+  lid = 1,
+  status,
+  readout,
+  unset = false,
+  active,
+  playing = false,
+  run = 'still',
+  buttons = false,
+  class: className,
+} = Astro.props
+
+// Theme sizes: the well is the frame (3) and a gap (8) in from the panel's edge.
+const Inset = 11
+const Gap = 8
+const KeyRow = 52
+const Strip = 16
+const Elevation = 8
+const Foot = 8
+const FootWidth = 44
+const FootInset = 26 / 350
+const WellAspect = 326 / 181
+const WideWellShare = 0.46
+
+const inner = width - 2 * Inset
+const wellWidth = layout === 'wide' ? inner * WideWellShare : inner
+const wellHeight = wellWidth / WellAspect
+const panelHeight =
+  layout === 'wide' ? 2 * Inset + wellHeight : 2 * Inset + wellHeight + Gap + KeyRow + Gap + Strip
+
+// The display and the keys: beside the well, or in a row under it.
+const column =
+  layout === 'wide'
+    ? { x: Inset + wellWidth + 12, y: Inset, width: inner - wellWidth - 12 }
+    : { x: Inset, y: Inset + wellHeight + Gap, width: inner }
+const display =
+  layout === 'wide'
+    ? { x: column.x, y: column.y, width: column.width, height: wellHeight - KeyRow - Strip - 2 * Gap }
+    : // The small display is as wide as its widest readout, "0:00:00", and as tall as a key's cap.
+      { x: column.x, y: column.y, width: 71, height: 48 }
+const keysY = layout === 'wide' ? display.y + display.height + Gap : column.y
+const keysX = layout === 'wide' ? column.x : display.x + display.width + Gap
+const keysWidth = column.x + column.width - keysX
+const stripY = keysY + KeyRow + Gap
+
+// The keys' weights, in the order the tape runs: rewind, play and pause, fast forward and eject.
+const weights: [DeckKey, number][] = [
+  ['rewind', 50],
+  ['play', 74],
+  ['fastForward', 50],
+  ['eject', 44],
+]
+const share = (keysWidth - Gap * (weights.length - 1)) / weights.reduce((sum, [, weight]) => sum + weight, 0)
+let left = keysX
+const keys = weights.map(([key, weight]) => {
+  const placed = { key, x: left, width: share * weight }
+  left += placed.width + Gap
+  const isActive = key === active
+  const icon: KeyIcon = key === 'play' ? (playing ? 'pause' : 'play') : key
+  const light: KeyLight | undefined =
+    key === 'eject' ? undefined : !isActive ? 'off' : key === 'play' && !playing ? 'blinking' : 'on'
+  return { ...placed, icon, light, latched: isActive }
+})
+const names: Record<DeckKey, string> = {
+  rewind: 'Rewind',
+  play: playing ? 'Pause' : 'Play',
+  fastForward: 'Fast forward',
+  eject: 'Eject',
+}
+
+// The cassette's place in the well, and the cassette's own size.
+const place = {
+  x: (wellWidth * 13) / 326,
+  y: (wellHeight * 8) / 181,
+  width: (wellWidth * 300) / 326,
+}
+const placeHeight = (place.width * 206) / 374
+
+// LidGlints: the centre and the width of each, in shares of the well's width, on a line that
+// reaches (75, -141) / 326 of the width each way from its middle.
+const glints = [
+  [77 / 326, 34 / 326],
+  [110.5 / 326, 9 / 326],
+].map(([centre = 0, across = 0]) => {
+  const mx = centre * wellWidth
+  const my = (100 / 181) * wellHeight
+  const rx = (75 / 326) * wellWidth
+  const ry = (-141 / 326) * wellWidth
+  return { d: `M${mx - rx} ${my - ry} L${mx + rx} ${my + ry}`, width: across * wellWidth }
+})
+
+// The display's lights (DisplayIndicators): 2.6 times as wide as the mode line is tall.
+const Line = 20
+const IndicatorGhost = 0.14
+const ring = Array.from({ length: 8 }, (_, segment) => {
+  const radius = Line * 0.34
+  const cx = Line * 2.6 - radius - Line * 0.09
+  const from = ((segment * 45 - 14 - 90) * Math.PI) / 180
+  const to = ((segment * 45 + 14 - 90) * Math.PI) / 180
+  const at = (angle: number) => `${cx + radius * Math.cos(angle)} ${Line / 2 + radius * Math.sin(angle)}`
+  return `M${at(from)} A${radius} ${radius} 0 0 1 ${at(to)}`
+})
+const tapeIn = tape !== undefined
+const runLit = (segment: number): boolean => tapeIn && (run !== 'play' || segment < 3)
+
+const viewWidth = width + Elevation
+const viewHeight = panelHeight + Foot
+const pct = (value: number, of: number): string => `${((value / of) * 100).toFixed(4)}%`
+---
+
+<div
+  class:list={['deck', className]}
+  style={`aspect-ratio: ${viewWidth} / ${viewHeight}`}
+  data-deck={uid}
+  data-place={JSON.stringify({ x: Inset + place.x, y: Inset + place.y, width: place.width })}
+>
+  <svg class="art" viewBox={`0 0 ${viewWidth} ${viewHeight}`} aria-hidden="true">
+    <defs>
+      <clipPath id={`${uid}-well`}><rect width={wellWidth} height={wellHeight} rx="4"></rect></clipPath>
+    </defs>
+    {/* The feet show under the panel, which is drawn over their upper half. */}
+    <rect x={FootInset * width} y={panelHeight - Foot} width={FootWidth} height={Foot * 2} rx="4" fill="#060607"
+    ></rect>
+    <rect
+      x={(1 - FootInset) * width - FootWidth}
+      y={panelHeight - Foot}
+      width={FootWidth}
+      height={Foot * 2}
+      rx="4"
+      fill="#060607"></rect>
+    <rect x={Elevation} y={Elevation} width={width} height={panelHeight} rx="10" fill="var(--ink)"></rect>
+    <rect x="1.5" y="1.5" width={width - 3} height={panelHeight - 3} rx="8.5" fill="#26262b" stroke="var(--ink)" stroke-width="3"
+    ></rect>
+    <path d={`M${Inset} ${Inset / 2} H${width - Inset}`} stroke="#3d3d46" stroke-width="1" stroke-linecap="round"></path>
+
+    <g transform={`translate(${Inset} ${Inset})`}>
+      <g clip-path={`url(#${uid}-well)`}>
+        <rect width={wellWidth} height={wellHeight} fill="#060607"></rect>
+        <g data-empty visibility={tapeIn ? 'hidden' : 'visible'}>
+          <rect
+            x={place.x + 1}
+            y={place.y + 1}
+            width={place.width - 2}
+            height={placeHeight - 2}
+            rx={(13 / 374) * place.width}
+            fill="none"
+            stroke="#2d2d34"
+            stroke-width="2"></rect>
+          {
+            [80, 294].map((hub) => (
+              <>
+                <circle
+                  cx={place.x + (hub / 374) * place.width}
+                  cy={place.y + (87 / 206) * placeHeight}
+                  r={(10 / 300) * place.width}
+                  fill="#f1efe9"
+                />
+                <circle
+                  cx={place.x + (hub / 374) * place.width}
+                  cy={place.y + (87 / 206) * placeHeight}
+                  r={(4 / 300) * place.width}
+                  fill="#060607"
+                />
+              </>
+            ))
+          }
+        </g>
+        {
+          tape && (
+            <g data-seated>
+              <Cassette
+                uid={`${uid}-in`}
+                label={tape.label}
+                sleeve={tape.sleeve}
+                played={tape.played}
+                seated
+                x={place.x}
+                y={place.y}
+                width={place.width}
+              />
+            </g>
+          )
+        }
+        {/* The lid, hinged at its rear edge: the script scales it from the top as it opens. */}
+        <g data-lid transform={`scale(1 ${Math.max(0.0001, lid)})`}>
+          <rect width={wellWidth} height={wellHeight} fill="#2d2d34" fill-opacity="0.2"></rect>
+          {glints.map((glint) => <path d={glint.d} stroke="#ffffff" stroke-opacity="0.05" stroke-width={glint.width} />)}
+          <rect y={wellHeight - 2} width={wellWidth} height="2" fill="#3d3d46"></rect>
+        </g>
+        <rect x="1" y="1" width={wellWidth - 2} height={wellHeight - 2} rx="3" fill="none" stroke="#3d3d46" stroke-width="2"
+        ></rect>
+      </g>
+    </g>
+
+    <rect x={display.x} y={display.y} width={display.width} height={display.height} rx="4" fill="#04100e"></rect>
+    {
+      layout === 'wide' ? (
+        <g transform={`translate(${display.x + 12} ${display.y + (display.height - (Line + 4 + 34)) / 2})`}>
+          <text class="readout" data-status y="15">
+            {status}
+          </text>
+          <g transform={`translate(${display.width - 24 - Line * 2.6} 0)`} fill="none" stroke="#5ef2d6" stroke-width={Line * 0.09}>
+            <g data-tape-lights opacity={tapeIn ? 1 : IndicatorGhost}>
+              <rect x={Line * 0.045} y={(Line - Line * 0.72) / 2 + Line * 0.045} width={Line * 1.4 - Line * 0.09} height={Line * 0.72 - Line * 0.09} rx={Line * 0.12} />
+              <circle cx={Line * 1.4 * 0.28} cy={Line / 2} r={Line * 0.13} />
+              <circle cx={Line * 1.4 * 0.72} cy={Line / 2} r={Line * 0.13} />
+            </g>
+            {ring.map((d, segment) => (
+              <path data-ring={segment} d={d} opacity={runLit(segment) ? 1 : IndicatorGhost} />
+            ))}
+          </g>
+          <text class:list={['counter', { unset }]} data-counter y={Line + 4 + 27}>
+            {unset ? '12:00' : readout}
+          </text>
+        </g>
+      ) : (
+        <g transform={`translate(${display.x + display.width / 2} ${display.y + (display.height - 36) / 2})`} text-anchor="middle">
+          <text class="readout small" data-status y="12">
+            {status}
+          </text>
+          <text class:list={['readout', { unset }]} data-counter y="31">
+            {unset ? '12:00' : readout}
+          </text>
+        </g>
+      )
+    }
+
+    {
+      !buttons &&
+        keys.map((key) => (
+          <HardwareKey x={key.x} y={keysY} width={key.width} icon={key.icon} light={key.light} latched={key.latched} />
+        ))
+    }
+
+    <text class="brand" x={column.x} y={stripY + 12}>PocketVCR</text>
+    <circle
+      data-tape-light
+      cx={column.x + column.width - 3}
+      cy={stripY + 8}
+      r="3"
+      fill={tapeIn ? '#5ef2d6' : '#3d3d46'}></circle>
+  </svg>
+
+  {
+    buttons && (
+      <div class="keys" role="group" aria-label="Deck keys">
+        {keys.map((key) => (
+          <button
+            type="button"
+            data-key={key.key}
+            aria-label={names[key.key]}
+            aria-pressed={key.key === 'eject' ? undefined : key.latched}
+            style={`left: ${pct(key.x, viewWidth)}; top: ${pct(keysY, viewHeight)}; width: ${pct(key.width, viewWidth)}; height: ${pct(KeyRow, viewHeight)}`}
+          >
+            <HardwareKey width={key.width} icon={key.icon} light={key.light} latched={key.latched} />
+          </button>
+        ))}
+      </div>
+    )
+  }
+
+  {
+    tape && (
+      <Cassette
+        class="hover"
+        uid={`${uid}-out`}
+        label={tape.label}
+        sleeve={tape.sleeve}
+        played={tape.played}
+        shadow={(Elevation * 374) / place.width}
+        shadowColor="var(--ink)"
+      />
+    )
+  }
+</div>
+
+<style
+  define:vars={{
+    hoverLeft: pct(Inset + place.x, viewWidth),
+    hoverTop: pct(Inset + place.y, viewHeight),
+    hoverWidth: pct(place.width, viewWidth),
+  }}
+>
+  .deck {
+    position: relative;
+    width: 100%;
+  }
+
+  .art {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .readout,
+  .counter {
+    font-family: var(--font-mono);
+    fill: #5ef2d6;
+  }
+
+  /* Theme.typography.readout, readoutSmall and readoutLarge. */
+  .readout {
+    font-size: 18px;
+  }
+
+  .readout.small {
+    font-size: 13px;
+  }
+
+  .counter {
+    font-size: 32px;
+  }
+
+  /* `unsetClockBlink`: a clock nobody set flashes, as a deck's does after the power has been off. */
+  .unset {
+    animation: paused-blink 1s steps(1) infinite;
+  }
+
+  @keyframes paused-blink {
+    50% {
+      opacity: 0.35;
+    }
+  }
+
+  /* `caption` in the panel's print. */
+  .brand {
+    font-family: var(--font-body);
+    font-weight: 700;
+    font-size: 12px;
+    fill: #8a8a96;
+  }
+
+  .keys button {
+    position: absolute;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .keys button :global(.key) {
+    width: 100%;
+    height: 100%;
+  }
+
+  .keys button:focus-visible {
+    outline: 3px solid var(--magenta);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  /* A cassette out of the well, over it: hidden until the script lifts one out. */
+  .deck > :global(.hover) {
+    position: absolute;
+    left: var(--hoverLeft);
+    top: var(--hoverTop);
+    width: var(--hoverWidth);
+    height: auto;
+    visibility: hidden;
+    pointer-events: none;
+    transform-origin: 50% 50%;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .unset {
+      animation: none;
+    }
+  }
+</style>

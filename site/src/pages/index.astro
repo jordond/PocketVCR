@@ -1,6 +1,7 @@
 ---
 import Hero from '../components/Hero.astro'
-import Television from '../components/Television.astro'
+import HeroSet from '../components/HeroSet.astro'
+import HowItWorks from '../components/HowItWorks.astro'
 import BaseLayout from '../layouts/BaseLayout.astro'
 import { site } from '../site'
 
@@ -24,8 +25,13 @@ const jsonLd = {
 }
 ---
 
-<BaseLayout>
+<BaseLayout fill>
   <script type="application/ld+json" slot="head" is:inline set:html={JSON.stringify(jsonLd)} />
   <Hero />
-  <Television />
+  <HeroSet />
+  <HowItWorks slot="after" />
 </BaseLayout>
+
+<script>
+  import '../scripts/page'
+</script>

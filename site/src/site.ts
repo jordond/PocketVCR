@@ -4,7 +4,7 @@ export const site = {
   url: 'https://pocketvcr.com',
   title: 'PocketVCR: your videos, on tape',
   description:
-    'PocketVCR turns the videos on your phone into VHS tapes. Pop one in, work the deck, then export and share.',
+    'PocketVCR turns the videos on your phone into VHS tapes. Pop one in, press play, then export and share.',
   locale: 'en_US',
   themeColor: '#ffd400',
   ogImage: '/og.png',

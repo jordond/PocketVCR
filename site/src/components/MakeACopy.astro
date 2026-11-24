@@ -1,0 +1,101 @@
+---
+import { copyFlight } from '../scripts/curves'
+import Television from './Television.astro'
+
+// The third card's illustration (MakeACopyIllustration in IntroIllustrations.kt): the television
+// bobbing while the home video (HomeVideoScene.kt) plays on it, with the deck's on-screen display
+// and a band of tracking noise, and copies of the tape flying out of it one after another. At rest
+// the copies are part way out and the counter is at 24 seconds.
+
+const Room = { width: 289, height: 323 }
+const tube = { width: Room.width - 32, height: ((Room.width - 32) * 3) / 4 }
+const at = (x: number, y: number) => ({ x: tube.width * x, y: tube.height * y })
+const sun = at(0.72, 0.3)
+const backHill = at(0.2, 1.1)
+const frontHill = at(0.85, 1.35)
+const glyph = { ...at(0.5, 0.5), radius: tube.height * 0.2 }
+// The play triangle: half its size 0.55 of the disc's radius, nudged right by 0.12 of that.
+const half = glyph.radius * 0.55
+const left = glyph.x - half + half * 0.12
+const triangle = `${left},${glyph.y - half} ${left + half * 2},${glyph.y} ${left},${glyph.y + half}`
+
+// A copy is 0.165 of the room's width, a slipcase 56 by 78, flying from the middle to its end.
+const CopyShare = 0.165
+const copy = { width: Room.width * CopyShare, height: (Room.width * CopyShare * 78) / 56 }
+const CopyRest = 0.45
+const copies = [
+  { end: [-0.44, -0.56, -14], window: '#2ec4c9', stripe: '#d6006f', line: '#ffd400' },
+  { end: [0.44, -0.59, 16], window: '#d6006f', stripe: '#007f86', line: '#ffd400' },
+  { end: [-0.5, 0.44, 12], window: '#34346a', stripe: '#ffd400', line: '#d6006f' },
+].map((c) => {
+  const flight = copyFlight(CopyRest)
+  const [x = 0, y = 0, tilt = 0] = c.end
+  return {
+    ...c,
+    transform: `translate(${(Room.width / 2 + x * flight.reach * Room.width).toFixed(2)} ${(Room.height / 2 + y * flight.reach * Room.width).toFixed(2)}) rotate(${(tilt * flight.turn).toFixed(2)}) scale(${flight.scale.toFixed(4)})`,
+    opacity: flight.alpha,
+  }
+})
+const u = copy.width / 56
+---
+
+<div class="room" data-copy={JSON.stringify({ width: Room.width, height: Room.height, ends: copies.map((c) => c.end) })}>
+  <div class="tv" data-tv>
+    <Television
+      width={Room.width}
+      label="A home video playing"
+      osd={{ topLeft: 'PLAY', topRight: 'SP', bottomLeft: '0:00:24' }}
+      outline="#0c0c22"
+    >
+      <svg viewBox={`0 0 ${tube.width} ${tube.height}`} preserveAspectRatio="none" aria-hidden="true">
+        <rect width={tube.width} height={tube.height} fill="#34346a"></rect>
+        <circle data-sun cx={sun.x} cy={sun.y} r={tube.height * 0.14} fill="#ffd400"></circle>
+        <circle data-back-hill cx={backHill.x} cy={backHill.y} r={tube.width * 0.6} fill="#2ec4c9"></circle>
+        <circle data-front-hill cx={frontHill.x} cy={frontHill.y} r={tube.width * 0.75} fill="#d6006f"></circle>
+        <circle cx={glyph.x} cy={glyph.y} r={glyph.radius} fill="#f6efdc"></circle>
+        <polygon points={triangle} fill="#1b1b3a"></polygon>
+      </svg>
+    </Television>
+  </div>
+  <svg class="copies" viewBox={`0 0 ${Room.width} ${Room.height}`} aria-hidden="true">
+    {
+      copies.map((c) => (
+        <g data-copy-of={c.window} transform={c.transform} opacity={c.opacity}>
+          <g transform={`translate(${-copy.width / 2} ${-copy.height / 2})`}>
+            <rect x="4" y="4" width={copy.width} height={copy.height} rx="4" fill="#0c0c22" />
+            <rect width={copy.width} height={copy.height} rx="4" fill="#ffffff" />
+            <rect x={6 * u} y={6 * u} width={copy.width - 12 * u} height={30 * u} fill={c.window} stroke="#0c0c22" stroke-width="2" />
+            <rect y={42 * u} width={copy.width} height={8 * u} fill={c.stripe} />
+            <rect y={50 * u} width={copy.width} height={3 * u} fill={c.line} />
+            <rect x="1.5" y="1.5" width={copy.width - 3} height={copy.height - 3} rx="2.5" fill="none" stroke="#0c0c22" stroke-width="3" />
+          </g>
+        </g>
+      ))
+    }
+  </svg>
+</div>
+
+<style>
+  .room {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+  }
+
+  /* The body and its shadow, which reaches 8 past the room as the app's does. */
+  .tv {
+    flex: none;
+    width: calc(297 * var(--u));
+    transform: translateY(calc(var(--bob, 0) * var(--u)));
+  }
+
+  .copies {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+</style>

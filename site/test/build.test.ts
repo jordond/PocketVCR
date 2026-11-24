@@ -1,5 +1,6 @@
 // Reads the built site, so `astro build` runs first: the `test` script does that.
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { gzipSync } from 'node:zlib'
 import path from 'node:path'
 import { describe, expect, test } from 'vite-plus/test'
 import { legal, site } from '../src/site'
@@ -29,9 +30,66 @@ describe('index.html', () => {
     expect(graph.map((node) => node['@type'])).toEqual(['WebSite', 'SoftwareApplication'])
   })
 
-  test('ships no script', () => {
-    const scripts = html.match(/<script[^>]*>/g) ?? []
-    expect(scripts.filter((tag) => !tag.includes('application/ld+json'))).toEqual([])
+  // Decision 1 of the landing plan: the deck and the stages need one script, bundled by Astro so
+  // that `script-src 'self'` holds. Nothing inline, nothing from elsewhere.
+  test('ships only its own bundled script', () => {
+    const scripts = (html.match(/<script[^>]*>/g) ?? []).filter((tag) => !tag.includes('application/ld+json'))
+    expect(scripts).toHaveLength(1)
+    expect(scripts[0]).toMatch(/^<script type="module" src="\/_astro\/[\w.-]+\.js">$/)
+  })
+
+  test('its script is under 12 KB gzipped', () => {
+    const src = attr(html, /<script type="module" src="([^"]+)"/) ?? ''
+    expect(gzipSync(readFileSync(path.join(dist, src))).length).toBeLessThan(12 * 1024)
+  })
+
+  test('plays footage that exists, under 1.5 MB, on a poster that exists', () => {
+    const sources = [...html.matchAll(/<source src="([^"]+)" type="video\/(webm|mp4)"/g)].map((m) => m[1] ?? '')
+    expect(sources).toEqual(['/video/lake-vhs.webm', '/video/lake-vhs.mp4'])
+    for (const source of sources) expect(statSync(path.join(dist, source)).size).toBeLessThan(1.5 * 1024 * 1024)
+    const poster = attr(html, /<video[^>]* poster="([^"]+)"/) ?? ''
+    expect(existsSync(path.join(dist, poster)), poster).toBe(true)
+    // Reduced motion is the script's to honour: the footage never starts on its own.
+    expect(html).not.toMatch(/<video[^>]* autoplay/)
+  })
+
+  test('the deck renders its rest frame with no script: playing, with working keys', () => {
+    expect(html).toMatch(/data-status[^>]*>\s*PLAY SP\s*</)
+    expect(html).toMatch(/data-osd="top-left"[^>]*>\s*PLAY\s*</)
+    for (const name of ['Rewind', 'Pause', 'Fast forward', 'Eject']) {
+      expect(html).toMatch(new RegExp(`<button[^>]*aria-label="${name}"`))
+    }
+    expect(html).toMatch(
+      /<button[^>]*data-key="play"[^>]*aria-pressed="true"|<button[^>]*aria-pressed="true"[^>]*data-key="play"/,
+    )
+  })
+
+  test('each intro stage renders its rest frame with no script', () => {
+    expect(html.match(/data-stage="(pick|pop|copy)"/g)).toEqual([
+      'data-stage="pick"',
+      'data-stage="pop"',
+      'data-stage="copy"',
+    ])
+    // Pick a video: the name is written in full (TapeWind's still tape).
+    expect(html).toMatch(/data-name-clip[^>]*width="374"|width="374"[^>]*data-name-clip/)
+    // Pop it in: DeckLoop.RestPhase, the first playing step.
+    expect(html).toMatch(/data-status[^>]*>\s*PLAY SP\s*<\/text>[\s\S]*data-counter[^>]*>\s*0:00:01\s*</)
+    // Make a copy: the counter at its rest second.
+    expect(html).toMatch(/data-osd="bottom-left"[^>]*>\s*0:00:24\s*</)
+  })
+
+  test("the intro cards carry the app's words", () => {
+    for (const words of [
+      'Step 1 of 3',
+      'Pick a video',
+      'Any video on this device becomes a tape.',
+      'Pop it in',
+      'Press play and watch it on the VCR.',
+      'Make a copy',
+      'Save it with the VHS look and share it.',
+    ]) {
+      expect(html.replace(/\s+/g, ' ')).toContain(words)
+    }
   })
 
   test('names icons that exist', () => {
@@ -128,7 +186,8 @@ test('the 404 page is not indexed', () => {
   expect(read('404.html')).toMatch(/<meta name="robots" content="noindex, nofollow"/)
 })
 
-test('no client JavaScript is built', () => {
-  const files = readdirSync(dist, { recursive: true, encoding: 'utf8' })
-  expect(files.filter((file) => /\.m?js$/.test(file))).toEqual([])
+test('the only client JavaScript built is the home page script', () => {
+  const files = readdirSync(dist, { recursive: true, encoding: 'utf8' }).filter((file) => /\.m?js$/.test(file))
+  expect(files).toHaveLength(1)
+  expect(read('index.html')).toContain(`/${files[0]}`)
 })

@@ -1,0 +1,44 @@
+---
+import { DeckLoop } from '../scripts/curves'
+import Deck from './Deck.astro'
+
+// The second card's illustration (PopItInIllustration in IntroIllustrations.kt): the deck on a loop
+// of eight one-second steps (DeckLoop). The lid opens, the cassette comes out of the well, hangs
+// over it and drops back in, the lid shuts, and the tape plays while the counter runs. Its keys
+// are for show. At rest it is in its first playing step.
+
+// The room IntroStage gives it; the deck is as wide as the room less the room for its shadow, and
+// sits in the middle.
+const Room = { width: 289, height: 323 }
+const width = Room.width - 8
+const step = DeckLoop.step(DeckLoop.RestPhase)
+---
+
+<div class="room" data-pop>
+  <div class="deck" style={`width: calc(${width + 8} * var(--u))`}>
+    <Deck
+      uid="pop"
+      width={width}
+      layout="plain"
+      tape={{ label: 'Home video', sleeve: 'yellow', played: 0 }}
+      status="PLAY SP"
+      readout={`0:00:0${step - DeckLoop.LoadedStep}`}
+      active="play"
+      playing
+      run="play"
+    />
+  </div>
+</div>
+
+<style>
+  .room {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+  }
+
+  .deck {
+    position: relative;
+  }
+</style>

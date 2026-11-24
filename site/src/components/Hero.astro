@@ -10,6 +10,7 @@ import StoreButton from './StoreButton.astro'
     <StoreButton href={site.appStoreUrl} store="apple">App Store</StoreButton>
     <StoreButton href={site.playStoreUrl} store="google">Google Play</StoreButton>
   </div>
+  <p class="hint">The keys on the deck work. Try rewind, or eject the tape.</p>
 </div>
 
 <style>
@@ -40,6 +41,12 @@ import StoreButton from './StoreButton.astro'
     /* 17px on a 390px screen, 20px at 1440px. */
     font-size: clamp(17px, 15.89px + 0.286vw, 20px);
     line-height: 1.4;
+  }
+
+  .hint {
+    font-weight: 700;
+    font-size: 14px;
+    line-height: 18px;
   }
 
   .stores {
