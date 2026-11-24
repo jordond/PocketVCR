@@ -27,7 +27,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: jordond/kit/.github/actions/setup@505633e9accbc02345c55e0a3391d9c2390565b5 # v0.12.0
+      - uses: jordond/kit/.github/actions/setup@532b4a18b0e337e7511766e68702726605c11c48 # v0.12.1
         with:
           mise: true
       # The site, the api and the dashboard have jobs of their own, which install their packages first.
@@ -38,7 +38,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: jordond/kit/.github/actions/setup@505633e9accbc02345c55e0a3391d9c2390565b5 # v0.12.0
+      - uses: jordond/kit/.github/actions/setup@532b4a18b0e337e7511766e68702726605c11c48 # v0.12.1
         with:
           mise: true
       - run: bun install --cwd site --frozen-lockfile
@@ -51,7 +51,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: jordond/kit/.github/actions/setup@505633e9accbc02345c55e0a3391d9c2390565b5 # v0.12.0
+      - uses: jordond/kit/.github/actions/setup@532b4a18b0e337e7511766e68702726605c11c48 # v0.12.1
         with:
           mise: true
       # Each has its own lockfile: there is no root package.json (docs/build.md, "Files").
@@ -71,7 +71,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: jordond/kit/.github/actions/setup@505633e9accbc02345c55e0a3391d9c2390565b5 # v0.12.0
+      - uses: jordond/kit/.github/actions/setup@532b4a18b0e337e7511766e68702726605c11c48 # v0.12.1
         with:
           mise: true
       # Its own lockfile, as the api's: there is no root package.json (docs/build.md, "Files").
@@ -88,7 +88,7 @@ jobs:
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: jordond/kit/.github/actions/setup@505633e9accbc02345c55e0a3391d9c2390565b5 # v0.12.0
+      - uses: jordond/kit/.github/actions/setup@532b4a18b0e337e7511766e68702726605c11c48 # v0.12.1
       # The wrapper downloads its own JRE and the toolchain its JDK; only the caches need restoring.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
