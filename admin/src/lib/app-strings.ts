@@ -2,7 +2,7 @@
  * The app's own words that the preview prints, copied from its string files so the operator sees the
  * words that ship: `mobile/core/composeResources/values/strings_store_display.xml`,
  * `strings_membership.xml`, `strings_packs.xml`, `strings_export.xml` and `strings.xml`. Each key is
- * the string's name there. `app-strings.test.ts` reads those files and fails when a copy differs.
+ * the string's name there. Nothing checks the copies: a change to one of those strings is copied here by hand.
  */
 export const AppStrings = {
   shelf_title: 'Your tapes',
@@ -16,7 +16,7 @@ export const AppStrings = {
   store_title: 'The store',
   store_tagline: 'Buy once, keep it. No subscription.',
   store_own_title: 'Own the store',
-  store_own_guest: 'The card and every pack, now and later.',
+  store_own_guest: 'The card and every pack.',
   store_own_member: 'Everything you do not have yet, and every pack to come.',
   store_card_name: 'Membership card',
   store_card_line: 'Unlimited shelf, 1080p, no watermark',

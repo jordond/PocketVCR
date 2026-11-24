@@ -58,7 +58,6 @@ export default defineConfig({
           REVENUECAT_PROJECT_ID: '',
           // wrangler.jsonc as committed, for the test of its settings (src/config.test.ts).
           TEST_WRANGLER: JSON.stringify(experimental_readRawConfig({ config: './wrangler.jsonc' }).rawConfig),
-          TEST_WRANGLER_TEXT: readFileSync('./wrangler.jsonc', 'utf8'),
         },
       },
     })),

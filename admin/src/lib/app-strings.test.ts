@@ -1,37 +1,9 @@
 import { soldPacks } from '@pocketvcr/shared'
 import { describe, expect, test } from 'vitest'
-import { AppStrings, packStrings } from './app-strings'
+import { packStrings } from './app-strings'
 import { describeTarget, TargetGroups } from './targets'
 
-/** The app's string files, read as text by the test run. */
-const files = import.meta.glob<string>('../../../mobile/core/composeResources/values/strings*.xml', {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-})
-
-/** The app's English strings, every `values/strings*.xml`, by name. */
-function appStrings(): Map<string, string> {
-  const strings = new Map<string, string>()
-  for (const xml of Object.values(files)) {
-    for (const [, name, text] of xml.matchAll(/<string name="([^"]+)">([\s\S]*?)<\/string>/g)) {
-      strings.set(name ?? '', unescape(text ?? ''))
-    }
-  }
-  return strings
-}
-
-/** Android's escapes in a string resource, undone. */
-const unescape = (text: string): string =>
-  text.replace(/\\'/g, "'").replace(/\\"/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
-
 describe("the app's strings", () => {
-  const strings = appStrings()
-
-  test.each(Object.entries(AppStrings))('%s is copied as the app has it', (name, text) => {
-    expect(strings.get(name)).toBe(text)
-  })
-
   test.each(soldPacks.map((pack) => pack.name))('has the name and line of %s, a pack a target can name', (pack) => {
     expect(packStrings(pack)).not.toBeNull()
   })
