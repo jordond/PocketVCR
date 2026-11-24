@@ -67,8 +67,16 @@ const ogImage = new URL(site.ogImage, site.url).href
 </html>
 
 <style>
+  /* A short page still puts the footer at the bottom of the screen. */
+  body {
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+
   /* Clips the rotated stripe band, so the page never scrolls sideways. */
   header {
+    flex: 1 0 auto;
     overflow: hidden;
   }
 
