@@ -1,0 +1,273 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro'
+import { site } from '../site'
+
+interface Props {
+  /** The page's own path, marked as current in `links`. */
+  href: string
+  title: string
+  description: string
+  /** The date the page last changed, as `YYYY-MM-DD`. Left out, the page shows no date. */
+  updated?: string
+  /** The pages this one links to at its foot, itself included. */
+  links: { href: string; title: string }[]
+  linksLabel: string
+}
+
+const { href, title, description, updated, links, linksLabel } = Astro.props
+
+const updatedText =
+  updated &&
+  new Date(`${updated}T00:00:00Z`).toLocaleDateString('en-CA', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'UTC',
+  })
+---
+
+<BaseLayout title={`${title} | ${site.name}`} description={description}>
+  <article class="page">
+    <header>
+      <h1>{title}</h1>
+      {updated && <p class="updated">Last updated <time datetime={updated}>{updatedText}</time></p>}
+    </header>
+
+    <section class="short" aria-labelledby="short">
+      <h2 id="short">The short version</h2>
+      <slot name="short" />
+    </section>
+
+    <div class="sheet">
+      <slot />
+    </div>
+
+    <nav aria-label={linksLabel}>
+      {
+        links.map((entry) => (
+          <a href={entry.href} aria-current={entry.href === href ? 'page' : undefined}>
+            {entry.title}
+          </a>
+        ))
+      }
+    </nav>
+  </article>
+</BaseLayout>
+
+<style>
+  .page {
+    /* The layout's main is a wrapping row on a wide screen. This takes the whole row. */
+    flex: 1 1 100%;
+    min-width: 0;
+    max-width: 760px;
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  h1 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    /* 32px on a 390px screen, 52px at 1440px. */
+    font-size: clamp(32px, 24.57px + 1.905vw, 52px);
+    line-height: 1.06;
+    overflow-wrap: break-word;
+  }
+
+  .updated {
+    margin-top: 12px;
+    font-family: var(--font-mono);
+    font-weight: 400;
+    font-size: 15px;
+    line-height: 20px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .short,
+  .sheet {
+    border: 3px solid var(--ink);
+    border-radius: 16px;
+    box-shadow: 5px 5px 0 var(--ink);
+  }
+
+  .short {
+    padding: 20px;
+    background: var(--ink);
+    color: var(--cream);
+  }
+
+  .short h2 {
+    margin: 0 0 12px;
+    color: var(--yellow);
+    font-family: var(--font-mono);
+    font-weight: 400;
+    font-size: 15px;
+    line-height: 20px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .short :global(ul) {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 17px;
+    line-height: 24px;
+  }
+
+  .short :global(li) {
+    display: flex;
+    gap: 12px;
+  }
+
+  /* A play triangle, as on the deck's key. */
+  .short :global(li)::before {
+    content: '';
+    flex: none;
+    align-self: flex-start;
+    margin-top: 6px;
+    border-block: 6px solid transparent;
+    border-left: 10px solid var(--pink);
+  }
+
+  .short :global(a) {
+    color: var(--cream);
+    overflow-wrap: anywhere;
+  }
+
+  .short :global(a:hover) {
+    color: var(--pink);
+  }
+
+  .short :global(a:focus-visible) {
+    outline-color: var(--cream);
+  }
+
+  .sheet {
+    padding: 8px 20px 24px;
+    background: var(--cream);
+    counter-reset: section;
+    font-size: 17px;
+    line-height: 26px;
+  }
+
+  .sheet :global(h2) {
+    counter-increment: section;
+    margin: 28px 0 10px;
+    padding-top: 20px;
+    border-top: 3px solid var(--ink);
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 20px;
+    line-height: 26px;
+  }
+
+  .sheet :global(h2:first-child) {
+    margin-top: 12px;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  /* The section number, set like a tape counter. */
+  .sheet :global(h2)::before {
+    content: counter(section, decimal-leading-zero);
+    display: block;
+    margin-bottom: 2px;
+    color: var(--magenta-deep);
+    font-family: var(--font-mono);
+    font-size: 15px;
+    line-height: 20px;
+    letter-spacing: 0.08em;
+  }
+
+  .sheet :global(h3) {
+    margin: 20px 0 6px;
+    font-size: 17px;
+    line-height: 24px;
+    font-weight: 700;
+  }
+
+  .sheet :global(p),
+  .sheet :global(ul),
+  .sheet :global(ol) {
+    margin: 0 0 14px;
+  }
+
+  .sheet :global(ul),
+  .sheet :global(ol) {
+    padding-left: 22px;
+  }
+
+  .sheet :global(li) {
+    margin-bottom: 6px;
+  }
+
+  .sheet :global(li)::marker {
+    color: var(--magenta-deep);
+    font-weight: 700;
+  }
+
+  .sheet :global(strong) {
+    font-weight: 700;
+  }
+
+  .sheet :global(a) {
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  /* The one thing to do on a page, such as the address a request goes to. */
+  .sheet :global(.callout) {
+    margin: 18px 0;
+    padding: 16px;
+    background: var(--yellow);
+    border: 3px solid var(--ink);
+    border-radius: 12px;
+  }
+
+  .sheet :global(.callout > :last-child) {
+    margin-bottom: 0;
+  }
+
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 24px;
+    font-weight: 700;
+  }
+
+  nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+  }
+
+  nav a[aria-current] {
+    text-decoration: none;
+  }
+
+  @media (min-width: 720px) {
+    .page {
+      gap: 32px;
+    }
+
+    .short {
+      padding: 28px 32px;
+    }
+
+    .sheet {
+      padding: 16px 40px 36px;
+    }
+
+    .sheet :global(h2) {
+      font-size: 22px;
+      line-height: 28px;
+    }
+  }
+</style>

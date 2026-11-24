@@ -7,7 +7,7 @@ import { legal, site } from '../site'
     <span>© 2026 {site.name}</span>
     <nav aria-label="Footer">
       {legal.pages.map((page) => <a href={page.href}>{page.label}</a>)}
-      <a href={`mailto:${site.contactEmail}`}>Contact</a>
+      <a href={site.helpUrl}>Help</a>
     </nav>
   </div>
 </footer>

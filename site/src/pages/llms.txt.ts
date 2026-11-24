@@ -20,6 +20,7 @@ export const GET: APIRoute = () => {
     '',
     `- [${site.name}](${site.url}): the home page`,
     ...stores.map(([name, url]) => `- [${name}](${url}): ${site.name} on the ${name}`),
+    `- [Help](${site.url}${site.helpUrl}): how to contact support`,
     ...legal.pages.map((page) => `- [${page.title}](${site.url}${page.href})`),
     '',
   ]

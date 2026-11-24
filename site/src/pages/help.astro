@@ -1,0 +1,71 @@
+---
+import Sheet from '../components/Sheet.astro'
+import { legal, site } from '../site'
+
+const write = `mailto:${site.contactEmail}?subject=${encodeURIComponent(`${site.name} help`)}`
+const links = [{ href: site.helpUrl, title: 'Help' }, ...legal.pages]
+---
+
+<Sheet
+  href={site.helpUrl}
+  title="Help"
+  description="How to reach PocketVCR support, what to put in your email, and what to do about purchases and your data."
+  links={links}
+  linksLabel="Help and legal pages"
+>
+  <ul slot="short">
+    <li><span>Email us at <a href={write}>{site.contactEmail}</a>.</span></li>
+    <li>Say what happened and which phone you have.</li>
+    <li>About a purchase? Include your Support ID from Settings.</li>
+  </ul>
+
+  <h2>Write to us</h2>
+  <p>{site.name} has no accounts and no chat. Support is by email, and a person reads every message.</p>
+  <div class="callout">
+    <p>
+      <a href={write}>{site.contactEmail}</a>
+    </p>
+    <p>Bugs, questions, ideas and purchases all go to this one address.</p>
+  </div>
+
+  <h2>What to put in your email</h2>
+  <p>The more of these you include, the sooner we can help:</p>
+  <ul>
+    <li><strong>What happened</strong>, and what you expected to happen instead.</li>
+    <li><strong>How to make it happen again</strong>, step by step, if you can.</li>
+    <li><strong>Your phone</strong>: its model and the version of iOS or Android it runs.</li>
+    <li><strong>The app's version</strong>: in {site.name}, open Settings. It is listed under About.</li>
+    <li><strong>A screenshot or a screen recording</strong>, if it shows the problem.</li>
+  </ul>
+  <p>Please do not send the video itself unless we ask. We do not need it to fix most problems.</p>
+
+  <h2>Purchases</h2>
+  <ul>
+    <li>
+      <strong>A purchase is missing:</strong> open Settings and tap Restore purchases. Use the same Apple ID or Google
+      account you bought it with.
+    </li>
+    <li>
+      <strong>It is still missing:</strong> email us with your Support ID. It is in Settings under About, and tapping it copies it.
+      We cannot find your purchase without it, because we do not have your name or email address on file.
+    </li>
+    <li>
+      <strong>Refunds</strong> are handled by the store you paid. Ask{' '}
+      <a href="https://reportaproblem.apple.com">Apple</a> or{' '}
+      <a href="https://support.google.com/googleplay/answer/2479637">Google Play</a>.
+    </li>
+  </ul>
+
+  <h2>Your tapes</h2>
+  <p>
+    Your tapes, labels and settings are kept only on your phone. We hold no copy, so we cannot bring back a tape that
+    was removed, or move your shelf to a new phone. Your original videos stay in your photo library whatever happens
+    to a tape.
+  </p>
+
+  <h2>Your data</h2>
+  <p>
+    The <a href={site.privacyUrl}>privacy policy</a> says what {site.name} collects. To have your purchase record
+    and crash reports deleted, follow <a href={site.deletionUrl}>Delete your data</a>.
+  </p>
+</Sheet>

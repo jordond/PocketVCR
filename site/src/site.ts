@@ -14,6 +14,7 @@ export const site = {
   privacyUrl: '/privacy',
   termsUrl: '/terms',
   deletionUrl: '/data-deletion',
+  helpUrl: '/help',
   contactEmail: 'contact@pocketvcr.com',
   privacyEmail: 'privacy@pocketvcr.com',
 }
