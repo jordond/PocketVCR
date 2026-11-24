@@ -18,9 +18,13 @@ import com.revenuecat.purchases.kmp.models.PurchasesError
 import com.revenuecat.purchases.kmp.models.PurchasesErrorCode
 import com.revenuecat.purchases.kmp.models.StoreProduct
 import com.revenuecat.purchases.kmp.models.StoreTransaction
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
 import kotlin.jvm.JvmInline
@@ -36,20 +40,48 @@ internal value class RevenueCatApiKey(
 /**
  * The key of the RevenueCat project's Test Store, which sells products that exist only in the
  * dashboard. The SDK ends the app on purpose when a release build is configured with it, so it is
- * read in debug builds only.
+ * read in debug builds only, where it is the default (Internal settings can switch to the real store).
  */
 private val TestStoreApiKey: RevenueCatApiKey? = RevenueCatApiKey("REDACTED")
 
+/**
+ * A release build sells from [storeApiKey]. A development build sells from the store [choice]
+ * keeps, read before RevenueCat is configured, which is once for the run.
+ */
 internal fun revenueCatBilling(
   storeApiKey: RevenueCatApiKey?,
+  choice: BillingStoreChoice,
+  scope: CoroutineScope,
   isDebugBuild: Boolean,
-): Billing = revenueCatApiKey(storeApiKey, TestStoreApiKey, isDebugBuild)?.let(::RevenueCatBilling) ?: NoBilling
+): Billing =
+  when {
+    !isDebugBuild -> {
+      storeApiKey?.let(::RevenueCatBilling) ?: NoBilling
+    }
+    storeApiKey == null && TestStoreApiKey == null -> {
+      NoBilling
+    }
+    else -> {
+      DeferredBilling(scope) {
+        val key = revenueCatApiKey(storeApiKey, TestStoreApiKey, isDebugBuild, choice.store.first())
+        // Configured on the main thread, as the SDK registers for the app's lifecycle there.
+        withContext(Dispatchers.Main) { key?.let(::RevenueCatBilling) ?: NoBilling }
+      }
+    }
+  }
 
+/** The key to configure with: [storeApiKey] in a release build, and the [chosen] store's in a development build, the other's when it has none. */
 internal fun revenueCatApiKey(
   storeApiKey: RevenueCatApiKey?,
   testStoreApiKey: RevenueCatApiKey?,
   isDebugBuild: Boolean,
-): RevenueCatApiKey? = if (isDebugBuild) testStoreApiKey ?: storeApiKey else storeApiKey
+  chosen: BillingStore = BillingStore.Test,
+): RevenueCatApiKey? =
+  when {
+    !isDebugBuild -> storeApiKey
+    chosen == BillingStore.Test -> testStoreApiKey ?: storeApiKey
+    else -> storeApiKey ?: testStoreApiKey
+  }
 
 internal class RevenueCatBilling(
   apiKey: RevenueCatApiKey,

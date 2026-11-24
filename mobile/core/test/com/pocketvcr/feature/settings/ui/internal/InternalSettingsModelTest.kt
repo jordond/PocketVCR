@@ -18,6 +18,8 @@ import com.pocketvcr.core.domain.settings.FakeSettingsRepository
 import com.pocketvcr.core.domain.store.Pack
 import com.pocketvcr.core.domain.store.StoreItem
 import com.pocketvcr.core.platform.app.FakeAppInfo
+import com.pocketvcr.core.platform.billing.BillingStore
+import com.pocketvcr.core.platform.billing.FakeBillingStoreChoice
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -56,6 +58,7 @@ class InternalSettingsModelTest {
   private var membership = FakeMembershipRepository()
   private val override = FakeStandingOverride()
   private var appInfo = FakeAppInfo(isDebugBuild = true)
+  private var billingStore = FakeBillingStoreChoice()
 
   @BeforeTest
   fun setUp() = Dispatchers.setMain(dispatcher)
@@ -78,6 +81,7 @@ class InternalSettingsModelTest {
       FakeRemoteConfigRepository(),
       FakeConfigServer(),
       FakeConfigContextSource(),
+      billingStore,
     ).also { runCurrent() }
 
   private fun TestScope.eventsOf(model: InternalSettingsModel): List<InternalSettingsModel.Event> {
@@ -85,6 +89,26 @@ class InternalSettingsModelTest {
     backgroundScope.launch { model.events.collect { events += it } }
     return events
   }
+
+  @Test
+  fun setTestStore_off_choosesThePlatformsStore() =
+    test {
+      val model = model()
+
+      model.setTestStore(false)
+      runCurrent()
+
+      assertEquals(BillingStore.Platform, billingStore.store.value)
+      assertEquals(BillingStore.Platform, model.state.value.billingStore)
+    }
+
+  @Test
+  fun state_whereTheStoreCannotBeChosen_hasNoBillingStore() =
+    test {
+      billingStore = FakeBillingStoreChoice(available = false)
+
+      assertNull(model().state.value.billingStore)
+    }
 
   @Test
   fun state_withNoOverride_showsTheStoresStandingAndIsNotOverriding() =

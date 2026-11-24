@@ -12,6 +12,7 @@ import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.jvm.JvmInline
@@ -43,14 +44,21 @@ interface Billing {
   suspend fun restore(): RestoreResult
 }
 
-internal expect fun platformBilling(): Billing
+/** The billing of this platform. [choice] is read only by a development build that can sell. */
+internal expect fun platformBilling(
+  choice: BillingStoreChoice,
+  scope: CoroutineScope,
+): Billing
 
 @BindingContainer
 @ContributesTo(AppScope::class)
 internal object BillingModule {
   @Provides
   @SingleIn(AppScope::class)
-  fun provideBilling(): Billing = platformBilling()
+  fun provideBilling(
+    choice: BillingStoreChoice,
+    scope: CoroutineScope,
+  ): Billing = platformBilling(choice, scope)
 }
 
 internal object NoBilling : Billing {

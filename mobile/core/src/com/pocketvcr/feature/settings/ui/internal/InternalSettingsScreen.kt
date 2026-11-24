@@ -28,6 +28,7 @@ import com.pocketvcr.core.domain.store.Pack
 import com.pocketvcr.core.domain.store.PackKind
 import com.pocketvcr.core.domain.store.StoreItem
 import com.pocketvcr.core.domain.store.item
+import com.pocketvcr.core.platform.billing.BillingStore
 import com.pocketvcr.core.platform.clipboard.setText
 import com.pocketvcr.feature.settings.ui.components.ActionRow
 import com.pocketvcr.feature.settings.ui.components.Group
@@ -67,6 +68,8 @@ import com.pocketvcr.resources.internal_store_display_default
 import com.pocketvcr.resources.internal_store_display_off
 import com.pocketvcr.resources.internal_store_display_pack_flyer
 import com.pocketvcr.resources.internal_store_display_preset
+import com.pocketvcr.resources.internal_test_store
+import com.pocketvcr.resources.internal_test_store_note
 import com.pocketvcr.resources.internal_title
 import com.pocketvcr.resources.store_card_name
 import com.pocketvcr.resources.store_own_title
@@ -145,6 +148,9 @@ internal fun InternalSettingsScreen(model: InternalSettingsModel = metroViewMode
         is InternalSettingsAction.SetOverriding -> {
           model.setOverriding(action.on)
         }
+        is InternalSettingsAction.SetTestStore -> {
+          model.setTestStore(action.on)
+        }
         is InternalSettingsAction.UsePreset -> {
           model.usePreset(action.preset)
         }
@@ -194,6 +200,7 @@ internal fun InternalSettingsScreen(model: InternalSettingsModel = metroViewMode
     InternalSettingsScreen(
       standing = state.standing,
       overriding = state.overriding,
+      billingStore = state.billingStore,
       storeDisplay = state.storeDisplay,
       server = state.server,
       dispatcher = dispatcher,
@@ -210,6 +217,7 @@ internal fun InternalSettingsScreen(model: InternalSettingsModel = metroViewMode
 internal fun InternalSettingsScreen(
   standing: Standing,
   overriding: Boolean,
+  billingStore: BillingStore?,
   storeDisplay: StoreDisplayPreset?,
   server: ServerState?,
   dispatcher: Dispatcher<InternalSettingsAction>,
@@ -257,6 +265,15 @@ internal fun InternalSettingsScreen(
               )
             }
           }
+        }
+        if (billingStore != null) {
+          Separator()
+          SwitchRow(
+            label = Res.string.internal_test_store,
+            checked = billingStore == BillingStore.Test,
+            onCheckedChange = { dispatcher(InternalSettingsAction.SetTestStore(it)) },
+            note = Res.string.internal_test_store_note,
+          )
         }
       }
       ItemGroup(
@@ -405,6 +422,7 @@ private val ItemHolding.label: StringResource
 private class PreviewInternal(
   val standing: Standing = Standing(),
   val overriding: Boolean = false,
+  val billingStore: BillingStore? = BillingStore.Test,
   val storeDisplay: StoreDisplayPreset? = StoreDisplayPreset.Default,
   val server: ServerState? = ServerState(),
 )
@@ -421,6 +439,7 @@ private class InternalProvider : PreviewParameterProvider<PreviewInternal> {
             holds = setOf(StoreItem.OfPack(Pack.Betamax)),
           ),
         overriding = true,
+        billingStore = BillingStore.Platform,
         storeDisplay = StoreDisplayPreset.PackFlyer,
         server =
           ServerState(
@@ -431,7 +450,7 @@ private class InternalProvider : PreviewParameterProvider<PreviewInternal> {
             installId = InstallIdRead.Read(InstallId("3f2b8c1e-7a4d-4e9b-9c61-0d5a2e8f4b17")),
           ),
       ),
-      PreviewInternal(storeDisplay = null, server = null),
+      PreviewInternal(billingStore = null, storeDisplay = null, server = null),
     )
 }
 
@@ -444,6 +463,7 @@ private fun InternalSettingsScreenPreview(
     InternalSettingsScreen(
       standing = preview.standing,
       overriding = preview.overriding,
+      billingStore = preview.billingStore,
       storeDisplay = preview.storeDisplay,
       server = preview.server,
       dispatcher = {},

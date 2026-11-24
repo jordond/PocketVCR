@@ -22,6 +22,8 @@ import com.pocketvcr.core.domain.settings.SettingsRepository
 import com.pocketvcr.core.domain.store.StoreItem
 import com.pocketvcr.core.ktx.nullOnFailure
 import com.pocketvcr.core.platform.app.AppInfo
+import com.pocketvcr.core.platform.billing.BillingStore
+import com.pocketvcr.core.platform.billing.BillingStoreChoice
 import dev.stateholder.extensions.viewmodel.UiStateViewModel
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -54,12 +56,16 @@ internal class InternalSettingsModel(
   private val remoteConfig: RemoteConfigRepository,
   private val server: ConfigServer,
   private val contexts: ConfigContextSource,
+  private val billingStore: BillingStoreChoice,
 ) : UiStateViewModel<InternalSettingsModel.State, InternalSettingsModel.Event>(
     State(standing = membership.standing.value, overriding = override.standing.value != null),
   ) {
   init {
     membership.standing.mergeState { state, standing -> state.copy(standing = standing) }
     override.standing.mergeState { state, forced -> state.copy(overriding = forced != null) }
+    if (billingStore.available) {
+      billingStore.store.mergeState { state, store -> state.copy(billingStore = store) }
+    }
     if (displayOverride.available) {
       // The override is held for the run only, so a screen opened again finds the preset it was left on.
       val current = StoreDisplayPreset.entries.firstOrNull { presetConfig(it) == displayOverride.config.value }
@@ -84,6 +90,11 @@ internal class InternalSettingsModel(
 
   /** Turned on, the override starts as what the store says, so nothing changes until an item does. */
   fun setOverriding(on: Boolean) = override.set(membership.standing.value.takeIf { on })
+
+  /** Kept for the next launch: RevenueCat is configured once a run. */
+  fun setTestStore(on: Boolean) {
+    viewModelScope.launch { billingStore.choose(if (on) BillingStore.Test else BillingStore.Platform) }
+  }
 
   fun usePreset(preset: StandingPreset) = override.set(preset.standing(today()))
 
@@ -164,6 +175,8 @@ internal class InternalSettingsModel(
     /** What the app goes by: the override when there is one, and what the store says otherwise. */
     val standing: Standing,
     val overriding: Boolean,
+    /** The store the next launch sells from, null where it cannot be chosen (a release build, desktop, web). */
+    val billingStore: BillingStore? = null,
     /** The display document previewed, null where there is no way to preview one (a release build). */
     val storeDisplay: StoreDisplayPreset? = null,
     /** The server's answers and the address asked, null where it cannot be changed (a release build). */

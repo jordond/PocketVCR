@@ -1,3 +1,8 @@
 package com.pocketvcr.core.platform.billing
 
-internal actual fun platformBilling(): Billing = NoBilling
+import kotlinx.coroutines.CoroutineScope
+
+internal actual fun platformBilling(
+  choice: BillingStoreChoice,
+  scope: CoroutineScope,
+): Billing = NoBilling

@@ -13,6 +13,11 @@ internal sealed interface InternalSettingsAction {
     val on: Boolean,
   ) : InternalSettingsAction
 
+  /** On for RevenueCat's Test Store, off for Google Play or the App Store, from the next launch. */
+  data class SetTestStore(
+    val on: Boolean,
+  ) : InternalSettingsAction
+
   data class UsePreset(
     val preset: StandingPreset,
   ) : InternalSettingsAction

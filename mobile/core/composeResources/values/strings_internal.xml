@@ -4,6 +4,8 @@
     <string name="internal_group_purchases">Purchases</string>
     <string name="internal_override">Override purchases</string>
     <string name="internal_override_note">When this is off, the app follows the store.</string>
+    <string name="internal_test_store">Use the Test Store</string>
+    <string name="internal_test_store_note">RevenueCat's Test Store, with no money. Off, purchases go to Google Play or the App Store. Applies the next time the app starts.</string>
     <string name="internal_preset">Start from</string>
     <string name="internal_preset_guest">Guest</string>
     <string name="internal_preset_member">Member</string>

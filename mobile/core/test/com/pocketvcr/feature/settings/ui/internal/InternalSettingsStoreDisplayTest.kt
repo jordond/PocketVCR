@@ -25,6 +25,7 @@ import com.pocketvcr.core.domain.settings.FakeSettingsRepository
 import com.pocketvcr.core.domain.store.Ownership
 import com.pocketvcr.core.domain.store.Pack
 import com.pocketvcr.core.platform.app.FakeAppInfo
+import com.pocketvcr.core.platform.billing.FakeBillingStoreChoice
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -84,6 +85,7 @@ class InternalSettingsStoreDisplayTest {
       remoteConfig,
       server,
       contexts,
+      FakeBillingStoreChoice(),
     ).also { runCurrent() }
 
   private fun RemoteConfig?.shown(
