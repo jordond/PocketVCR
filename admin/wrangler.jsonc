@@ -36,7 +36,7 @@
   // `kit env sync` writes sets both (docs/admin.md, "The dev bypass").
   "vars": {
     "CF_ACCESS_TEAM_DOMAIN": "REDACTED.cloudflareaccess.com",
-    "CF_ACCESS_AUD": "replace-with-the-access-application-aud",
+    "CF_ACCESS_AUD": "f81cc2933c1b81c69d4a67cc82527240ddeac75d02d36a411c4045eb8ef3ad15",
     "ENVIRONMENT": "production",
   },
 }

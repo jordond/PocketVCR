@@ -95,7 +95,6 @@ export default defineConfig({
   devices: { android: { emulatorArgs: ['-feature', '-HardwareDecoder'] } },
   maestro: {
     dir: 'mobile/maestro',
-    version: '2.9.0',
     devices: { ios: 'pvcr-iphone', ipad: 'pvcr-ipad', android: 'pvcr_pixel' },
     suites: {
       qa: { stages: [['smoke'], ['empty']], fixture: 'shelf' },
