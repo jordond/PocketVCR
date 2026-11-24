@@ -4,25 +4,15 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-11-14",
   "account_id": "REDACTED",
-  // One origin and only one. A workers.dev address and per-version preview URLs would be more
-  // origins for the app to reach the api on, and nothing has reasoned about them.
   "workers_dev": false,
   "preview_urls": false,
   "routes": [{ "pattern": "api.pocketvcr.com", "custom_domain": true }],
-  // The Worker's own logs and its errors are kept; the summary line Cloudflare writes for every
-  // request is not, as it is the bulk of the log volume and none of the signal.
   "observability": {
     "enabled": true,
     "logs": { "invocation_logs": false },
   },
-  // The KV namespace (`pocketvcr-config`) and the D1 database exist on the account, made on
-  // 2026-11-21, and are empty. wrangler dev and the tests use local copies of them.
-  "kv_namespaces": [
-    // The latest stored config document, the copy GET /v1/config serves (docs/api.md, "Serving").
-    { "binding": "CONFIG", "id": "4930a2e61e694f479a25f3c9e465fcc1" },
-  ],
+  "kv_namespaces": [{ "binding": "CONFIG", "id": "4930a2e61e694f479a25f3c9e465fcc1" }],
   "d1_databases": [
-    // Every published config document (docs/api.md, "Publishing"). Tables from api/migrations.
     {
       "binding": "DB",
       "database_name": "pocketvcr-db",
@@ -30,13 +20,6 @@
       "migrations_dir": "migrations",
     },
   ],
-  // The RevenueCat project the experiment results read (docs/api.md, "Results"): its id from the
-  // project's settings, not a secret. Blank, the results answer `not_connected`. The key is a Worker
-  // secret, `REVENUECAT_API_KEY` (`kit env push`), never a var here.
   "vars": { "REVENUECAT_PROJECT_ID": "" },
-  // Per caller IP, in front of every route. Cloudflare counts each binding in the location the
-  // Worker ran in, so this throttles a flood and is not an exact global limit. `namespace_id` is a
-  // number of our choosing, and Workers in one account that use the same one share its buckets.
-  // Another project on this account already uses 1001, so the api starts at 2001.
   "ratelimits": [{ "name": "LIMIT_IP", "namespace_id": "2001", "simple": { "limit": 120, "period": 60 } }],
 }
