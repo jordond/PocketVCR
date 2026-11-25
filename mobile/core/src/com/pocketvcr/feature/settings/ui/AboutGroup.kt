@@ -12,8 +12,11 @@ import com.pocketvcr.core.domain.store.AppUserId
 import com.pocketvcr.core.platform.app.StoreListing
 import com.pocketvcr.feature.settings.ui.components.ActionRow
 import com.pocketvcr.feature.settings.ui.components.Group
+import com.pocketvcr.feature.settings.ui.components.SwitchRow
 import com.pocketvcr.feature.settings.ui.components.ValueRow
 import com.pocketvcr.resources.Res
+import com.pocketvcr.resources.settings_crash_reports
+import com.pocketvcr.resources.settings_crash_reports_note
 import com.pocketvcr.resources.settings_delete_data
 import com.pocketvcr.resources.settings_delete_data_note
 import com.pocketvcr.resources.settings_group_about
@@ -41,6 +44,7 @@ internal fun AboutGroup(
   internalAvailable: Boolean,
   storeListing: StoreListing?,
   supportId: AppUserId?,
+  crashReports: Boolean?,
   licencesShown: Boolean,
   dispatcher: Dispatcher<SettingsAction>,
 ) {
@@ -72,6 +76,15 @@ internal fun AboutGroup(
     ActionRow(Res.string.settings_privacy_policy, onClick = dispatcher.rememberRelay(SettingsAction.OpenPrivacyPolicy))
     Separator()
     ActionRow(Res.string.settings_terms, onClick = dispatcher.rememberRelay(SettingsAction.OpenTerms))
+    if (crashReports != null) {
+      Separator()
+      SwitchRow(
+        label = Res.string.settings_crash_reports,
+        checked = crashReports,
+        onCheckedChange = { dispatcher(SettingsAction.SetCrashReports(it)) },
+        note = Res.string.settings_crash_reports_note,
+      )
+    }
     if (supportId != null) {
       Separator()
       SupportIdRow(supportId, onClick = dispatcher.rememberRelay(SettingsAction.CopySupportId))

@@ -24,6 +24,7 @@ import com.pocketvcr.core.domain.tape.VideoInfo
 import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.domain.tape.addVideo
 import com.pocketvcr.core.platform.background.FakeExportBackground
+import com.pocketvcr.core.platform.crash.FakeCrashReporter
 import com.pocketvcr.core.platform.files.FakeVideoAccess
 import com.pocketvcr.core.platform.files.FakeVideoDownloads
 import com.pocketvcr.core.platform.media.ExportProgress
@@ -113,6 +114,7 @@ abstract class PlayerModelTestBase {
   internal val feedback = FakeDeckFeedback()
   internal var seed = 1984
   internal val clock = TestTimeSource()
+  internal val crashReporter = FakeCrashReporter()
 
   internal fun TestScope.newModel(
     partPictures: PartPictures = pictures,
@@ -137,6 +139,7 @@ abstract class PlayerModelTestBase {
           settleFrame = DefaultSettleFrame(repository, prober, downloads),
           appScope = this,
         ),
+      crashReporter = crashReporter,
     )
 
   /** The tape has [look] unless it is null, which is a tape never played. */

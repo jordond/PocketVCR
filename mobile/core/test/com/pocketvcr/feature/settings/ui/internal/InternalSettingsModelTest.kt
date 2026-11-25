@@ -20,6 +20,7 @@ import com.pocketvcr.core.domain.store.StoreItem
 import com.pocketvcr.core.platform.app.FakeAppInfo
 import com.pocketvcr.core.platform.billing.BillingStore
 import com.pocketvcr.core.platform.billing.FakeBillingStoreChoice
+import com.pocketvcr.core.platform.crash.FakeCrashReports
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -59,6 +60,7 @@ class InternalSettingsModelTest {
   private val override = FakeStandingOverride()
   private var appInfo = FakeAppInfo(isDebugBuild = true)
   private var billingStore = FakeBillingStoreChoice()
+  private var crashReports = FakeCrashReports()
 
   @BeforeTest
   fun setUp() = Dispatchers.setMain(dispatcher)
@@ -82,6 +84,7 @@ class InternalSettingsModelTest {
       FakeConfigServer(),
       FakeConfigContextSource(),
       billingStore,
+      crashReports,
     ).also { runCurrent() }
 
   private fun TestScope.eventsOf(model: InternalSettingsModel): List<InternalSettingsModel.Event> {
@@ -191,6 +194,62 @@ class InternalSettingsModelTest {
       assertEquals(
         listOf<InternalSettingsModel.Event>(
           InternalSettingsModel.Event.Done(InternalSettingsModel.Notice.SettingsReset),
+        ),
+        events,
+      )
+    }
+
+  @Test
+  fun crashReportsInDebugBuilds_switchedOn_isShown() =
+    test {
+      val model = model()
+      assertEquals(false, model.state.value.crashReportsInDebugBuilds)
+
+      model.setCrashReportsInDebugBuilds(true)
+      runCurrent()
+
+      assertEquals(true, model.state.value.crashReportsInDebugBuilds)
+    }
+
+  @Test
+  fun crashReportsInDebugBuilds_releaseBuild_isHidden() =
+    test {
+      appInfo = FakeAppInfo(isDebugBuild = false)
+
+      assertNull(model().state.value.crashReportsInDebugBuilds)
+    }
+
+  @Test
+  fun sendTestEvent_whileSending_saysItWasSent() =
+    test {
+      crashReports = FakeCrashReports(inDebugBuilds = true)
+      val model = model()
+      val events = eventsOf(model)
+
+      model.sendTestEvent()
+      runCurrent()
+
+      assertEquals(1, crashReports.testEvents)
+      assertEquals(
+        listOf<InternalSettingsModel.Event>(
+          InternalSettingsModel.Event.Done(InternalSettingsModel.Notice.TestEventSent),
+        ),
+        events,
+      )
+    }
+
+  @Test
+  fun sendTestEvent_notSendingFromThisBuild_saysReportsAreOff() =
+    test {
+      val model = model()
+      val events = eventsOf(model)
+
+      model.sendTestEvent()
+      runCurrent()
+
+      assertEquals(
+        listOf<InternalSettingsModel.Event>(
+          InternalSettingsModel.Event.Done(InternalSettingsModel.Notice.CrashReportsOff),
         ),
         events,
       )

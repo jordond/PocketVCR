@@ -67,3 +67,5 @@ local.properties
 !.env.example
 *.jks
 *.keystore
+# Written per release build: the ProGuard UUID Sentry matches a stack trace to its mapping with
+mobile/android/assets/sentry-debug-meta.properties

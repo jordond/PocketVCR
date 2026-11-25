@@ -43,6 +43,8 @@ fun App(
   val reducedMotion by graph.reducedMotion.enabled.collectAsState()
   val settings by graph.settings.settings.collectAsState()
   LaunchedEffect(graph) {
+    // Reports carry the Support ID, the same random ID RevenueCat has.
+    graph.crashReporter.setUser(graph.membership.appUserId)
     // Reading it builds it, which starts it watching the shelf for parts that are not ready.
     graph.prepareParts
     graph.shelfUpkeep.start()

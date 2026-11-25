@@ -49,4 +49,13 @@ internal sealed interface InternalSettingsAction {
   data object ReplayFirstLaunch : InternalSettingsAction
 
   data object CopyDiagnostics : InternalSettingsAction
+
+  data class SetCrashReportsInDebugBuilds(
+    val on: Boolean,
+  ) : InternalSettingsAction
+
+  data object SendTestEvent : InternalSettingsAction
+
+  /** Throws on the main thread, so a crash report can be checked end to end. */
+  data object CrashNow : InternalSettingsAction
 }

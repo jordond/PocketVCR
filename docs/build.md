@@ -140,6 +140,44 @@ Verified on 2026-11-14 with `purchases-kmp-core` 4.1.0:
 - Android needs `launchMode` `standard` or `singleTop` on the activity, and
   `androidx.startup.InitializationProvider` left in the manifest.
 
+### Sentry (`sentry-kotlin-multiplatform`)
+
+Verified on 2026-11-24 with `sentry-kotlin-multiplatform` 0.30.0 and Sentry Cocoa 9.35.0, on the
+iOS simulator and an Android 36 emulator:
+
+- Sentry's Gradle plugins (setup and symbol upload) can't be used here. The manual setup works: the
+  Maven artifact under `dependencies@mobile`, and the Cocoa SDK as a `swiftPackage` under
+  `dependencies@ios` in `mobile/core/module.yaml`. The toolchain refuses a Swift package under
+  `@mobile`, because that alias includes Android. Keep the Cocoa version at the one the sentry-kmp
+  release was built against (its README's compatibility table).
+- The Swift package makes the toolchain write `mobile/ios/KotlinMultiplatformLinkedPackage/`, an
+  `app` scheme and the package wiring in `project.pbxproj`. Commit them along with `Package.resolved`.
+- `Sentry.framework` is embedded dynamically and carries its own `PrivacyInfo.xcprivacy`. The app's
+  privacy manifest needs no Sentry entries.
+- The Kotlin/Native test binary links Sentry with no extra linker options.
+- Android: `io.sentry.auto-init` is `false` in the manifest, so the app decides when Sentry starts.
+  R8 needs no keep rules.
+- Unhandled Kotlin exceptions reach Sentry on both platforms. On iOS they arrive as
+  `kotlin.IllegalStateException` with the message intact. In a debug build, Kotlin/Native
+  symbolicating the crash blocks the main thread long enough to also report an App Hang.
+- Symbols: `release.ios.sentry` and `release.android.sentry` in `.kit/kit.config.ts` make
+  `kit release` upload them with `SENTRY_AUTH_TOKEN` (the `distribute` workflow passes the
+  repository secret). The token is required: a release without it stops before the build.
+  - iOS: the archive's dSYMs. Whether the Kotlin framework's dSYM is among them is checked on the
+    first internal build.
+  - Android, without the Gradle plugin: before the build kit writes `io.sentry.ProguardUuids=<uuid>`
+    to `mobile/android/assets/sentry-debug-meta.properties` (gitignored), which the toolchain packs
+    into the bundle's assets, and after it runs `sentry proguard upload` on the R8 mapping with that
+    UUID. By hand: `sentry proguard upload <mapping.txt> --uuid <uuid>`, with the mapping at
+    `build/tasks/_android_bundleAndroid/gradle-project/build/_mobile_android/outputs/mapping/release/mapping.txt`.
+- Startup: Sentry is started by `CrashReportingInitializer` (App Startup, after FileKit's, whose
+  context `debugBuild` reads) and by the app delegate on iOS. On Android it calls `SentryAndroid.init`
+  itself, because sentry-kmp's init needs a context its own content provider sets, and that provider
+  runs after App Startup's. The common `beforeSend` can't change an exception's message (sentry-kmp
+  copies only some fields back to the native event), so the scrubbing hooks are set on each
+  platform's own options.
+- Size: the arm64 Android download grows by about 660 KB (9.44 MB to 10.10 MB, `bundletool get-size`).
+
 ### Ktor
 
 ```yaml

@@ -159,6 +159,7 @@ internal fun SettingsScreen(model: SettingsModel = metroViewModel()) {
       store = state.store,
       storeListing = state.storeListing,
       supportId = state.supportId,
+      crashReports = state.crashReports,
       licencesShown = LocalSplitPane.current?.detail == LicencesRoute,
       dispatcher = dispatcher,
     )
@@ -192,6 +193,7 @@ internal fun SettingsScreen(
   store: SettingsModel.StoreRowState?,
   storeListing: StoreListing?,
   supportId: AppUserId?,
+  crashReports: Boolean?,
   licencesShown: Boolean,
   dispatcher: Dispatcher<SettingsAction>,
   modifier: Modifier = Modifier,
@@ -334,6 +336,7 @@ internal fun SettingsScreen(
         internalAvailable = internalAvailable,
         storeListing = storeListing,
         supportId = supportId,
+        crashReports = crashReports,
         licencesShown = licencesShown,
         dispatcher = dispatcher,
       )
@@ -433,6 +436,7 @@ private class PreviewSettings(
   val store: SettingsModel.StoreRowState? = SettingsModel.StoreRowState(Standing()),
   val storeListing: StoreListing? = StoreListing.Pending,
   val supportId: AppUserId? = AppUserId("\$RCAnonymousID:7f3c2a91d05e4b6c8a1f9e2d3b4c5a6f"),
+  val crashReports: Boolean? = true,
 )
 
 private class SettingsProvider : PreviewParameterProvider<PreviewSettings> {
@@ -458,6 +462,7 @@ private class SettingsProvider : PreviewParameterProvider<PreviewSettings> {
         appIcon = null,
         storeListing = null,
         supportId = null,
+        crashReports = null,
       ),
       PreviewSettings(confirmingClear = true),
       PreviewSettings(
@@ -498,6 +503,7 @@ private fun SettingsScreenPreview(
       store = preview.store,
       storeListing = preview.storeListing,
       supportId = preview.supportId,
+      crashReports = preview.crashReports,
       licencesShown = false,
       dispatcher = {},
     )

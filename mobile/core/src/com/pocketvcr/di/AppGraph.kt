@@ -1,6 +1,7 @@
 package com.pocketvcr.di
 
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.crash.CrashReporter
 import com.pocketvcr.core.domain.membership.MembershipRepository
 import com.pocketvcr.core.domain.settings.SettingsRepository
 import com.pocketvcr.core.domain.tape.PrepareParts
@@ -25,6 +26,7 @@ internal interface AppGraph : ViewModelGraph {
   val prepareParts: PrepareParts
   val shelfUpkeep: ShelfUpkeep
   val appShown: AppShown
+  val crashReporter: CrashReporter
 }
 
 private val sharedAppGraph: AppGraph by lazy { createGraph<AppGraph>() }

@@ -5,6 +5,9 @@ import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.crash.CrashReporter
+import com.pocketvcr.core.domain.crash.FailureTrigger
+import com.pocketvcr.core.domain.crash.reportFailure
 import com.pocketvcr.core.domain.deck.DeckButton
 import com.pocketvcr.core.domain.deck.DeckEvent
 import com.pocketvcr.core.domain.deck.DeckFeedback
@@ -87,6 +90,7 @@ internal class PlayerModel(
   private val prepare: PrepareParts,
   pictures: PartPictures,
   private val insertTape: InsertTape,
+  private val crashReporter: CrashReporter,
 ) : UiStateViewModel<PlayerModel.State, PlayerModel.Event>(
     State(
       look = settings.settings.value.defaultLook(),
@@ -198,7 +202,10 @@ internal class PlayerModel(
     viewModelScope.launch {
       deck.events.collect { event ->
         feedback.onEvent(event)
-        if (event is DeckEvent.Failed) fail()
+        if (event is DeckEvent.Failed) {
+          crashReporter.reportFailure(event.error, FailureTrigger.Playback)
+          fail()
+        }
       }
     }
   }
@@ -476,6 +483,7 @@ internal class PlayerModel(
           }
           is InsertResult.Failed -> {
             gate.handOff()
+            crashReporter.reportFailure(result.error, FailureTrigger.Playback)
             fail(result.error)
           }
           InsertResult.Interrupted -> {

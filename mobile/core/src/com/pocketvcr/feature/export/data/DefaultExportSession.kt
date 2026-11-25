@@ -2,6 +2,9 @@ package com.pocketvcr.feature.export.data
 
 import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.core.domain.background.BackgroundCover
+import com.pocketvcr.core.domain.crash.CrashReporter
+import com.pocketvcr.core.domain.crash.FailureTrigger
+import com.pocketvcr.core.domain.crash.reportFailure
 import com.pocketvcr.core.domain.export.ExportActivity
 import com.pocketvcr.core.domain.export.ExportRequest
 import com.pocketvcr.core.domain.export.ExportSession
@@ -52,6 +55,7 @@ internal class DefaultExportSession(
   private val scope: CoroutineScope,
   private val files: ExportFiles,
   private val background: ExportBackground,
+  private val crashReporter: CrashReporter,
 ) : ExportSession {
   private class Run
 
@@ -205,7 +209,15 @@ internal class DefaultExportSession(
   private fun write(
     run: Run,
     next: ExportState,
-  ) = slot.update { if (it.owner === run && it.state is ExportState.Running) Slot(run, next) else it }
+  ) {
+    var written = false
+    slot.update {
+      written = it.owner === run && it.state is ExportState.Running
+      if (written) Slot(run, next) else it
+    }
+    // Reported once, by the write that ended the run.
+    if (written && next is ExportState.Failed) crashReporter.reportFailure(next.error, FailureTrigger.Export)
+  }
 
   private fun deleteAfter(before: Job?) {
     work =

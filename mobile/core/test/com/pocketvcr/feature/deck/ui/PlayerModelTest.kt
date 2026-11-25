@@ -1,5 +1,7 @@
 package com.pocketvcr.feature.deck.ui
 
+import com.pocketvcr.core.domain.crash.FailureTrigger
+import com.pocketvcr.core.domain.crash.MediaFailure
 import com.pocketvcr.core.domain.deck.DeckButton
 import com.pocketvcr.core.domain.deck.DeckEvent
 import com.pocketvcr.core.domain.deck.FakeDeck.Call
@@ -82,6 +84,17 @@ class PlayerModelTest : PlayerModelTestBase() {
 
       assertEquals(listOf<VideoRef>(Video), deck.inserted)
       assertFalse(model.state.value.failed)
+    }
+
+  @Test
+  fun playbackFails_isReported() =
+    test {
+      model()
+
+      deck.emit(DeckEvent.Failed(MediaError.Unreadable))
+      runCurrent()
+
+      assertEquals(listOf(MediaFailure(MediaError.Unreadable, FailureTrigger.Playback)), crashReporter.failures)
     }
 
   @Test

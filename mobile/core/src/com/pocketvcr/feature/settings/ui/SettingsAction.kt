@@ -35,6 +35,10 @@ internal sealed interface SettingsAction {
     val on: Boolean,
   ) : SettingsAction
 
+  data class SetCrashReports(
+    val on: Boolean,
+  ) : SettingsAction
+
   data class SetTvGlass(
     val on: Boolean,
   ) : SettingsAction
@@ -115,6 +119,9 @@ internal fun SettingsAction.perform(
     }
     is SettingsAction.SetVibration -> {
       model.setVibration(on)
+    }
+    is SettingsAction.SetCrashReports -> {
+      model.setCrashReports(on)
     }
     SettingsAction.ChooseVideos -> {
       permission.chooseMore()

@@ -63,6 +63,7 @@ dependencies@nonWeb:
 
 dependencies@mobile:
   - $libs.purchases.core
+  - $libs.sentry.kmp
   # The display config's request. Web and desktop ask no server, so they link none.
   - $ktor.client.core
 
@@ -81,6 +82,12 @@ dependencies@android:
 
 dependencies@ios:
   - $ktor.client.darwin
+  # sentry-kmp's Apple side calls the Cocoa SDK, which comes only through SwiftPM (sentry-kmp 0.28+).
+  # Pinned to the Cocoa version sentry-kmp 0.30.0 is built against.
+  - swiftPackage:
+      repository: "https://github.com/getsentry/sentry-cocoa.git"
+      version: "9.35.0"
+      products: [ "Sentry" ]
 
 plugins:
   licences: enabled

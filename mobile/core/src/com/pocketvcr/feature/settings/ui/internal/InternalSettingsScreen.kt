@@ -37,11 +37,17 @@ import com.pocketvcr.feature.settings.ui.components.SwitchRow
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.action_back
 import com.pocketvcr.resources.internal_copy_diagnostics
+import com.pocketvcr.resources.internal_crash_now
+import com.pocketvcr.resources.internal_crash_now_note
+import com.pocketvcr.resources.internal_crash_reports_in_debug
+import com.pocketvcr.resources.internal_crash_reports_in_debug_note
+import com.pocketvcr.resources.internal_crash_reports_off
 import com.pocketvcr.resources.internal_diagnostics_copied
 import com.pocketvcr.resources.internal_first_launch_replays
 import com.pocketvcr.resources.internal_flyers_forgotten
 import com.pocketvcr.resources.internal_forget_flyers
 import com.pocketvcr.resources.internal_forget_flyers_note
+import com.pocketvcr.resources.internal_group_crash_reports
 import com.pocketvcr.resources.internal_group_membership
 import com.pocketvcr.resources.internal_group_purchases
 import com.pocketvcr.resources.internal_group_store_display
@@ -61,6 +67,7 @@ import com.pocketvcr.resources.internal_replay_first_launch
 import com.pocketvcr.resources.internal_replay_first_launch_note
 import com.pocketvcr.resources.internal_reset_settings
 import com.pocketvcr.resources.internal_reset_settings_note
+import com.pocketvcr.resources.internal_send_test_event
 import com.pocketvcr.resources.internal_server_not_an_address
 import com.pocketvcr.resources.internal_settings_reset
 import com.pocketvcr.resources.internal_store_display_copy_offer
@@ -68,6 +75,7 @@ import com.pocketvcr.resources.internal_store_display_default
 import com.pocketvcr.resources.internal_store_display_off
 import com.pocketvcr.resources.internal_store_display_pack_flyer
 import com.pocketvcr.resources.internal_store_display_preset
+import com.pocketvcr.resources.internal_test_event_sent
 import com.pocketvcr.resources.internal_test_store
 import com.pocketvcr.resources.internal_test_store_note
 import com.pocketvcr.resources.internal_title
@@ -120,6 +128,8 @@ internal fun InternalSettingsScreen(model: InternalSettingsModel = metroViewMode
   val installIdCopied = stringResource(Res.string.internal_install_id_copied)
   val flyersForgotten = stringResource(Res.string.internal_flyers_forgotten)
   val serverNotAnAddress = stringResource(Res.string.internal_server_not_an_address)
+  val testEventSent = stringResource(Res.string.internal_test_event_sent)
+  val crashReportsOff = stringResource(Res.string.internal_crash_reports_off)
 
   HandleEvents(model) { event ->
     when (event) {
@@ -132,6 +142,8 @@ internal fun InternalSettingsScreen(model: InternalSettingsModel = metroViewMode
                 InternalSettingsModel.Notice.FirstLaunchReplays -> firstLaunchReplays
                 InternalSettingsModel.Notice.FlyersForgotten -> flyersForgotten
                 InternalSettingsModel.Notice.ServerNotAnAddress -> serverNotAnAddress
+                InternalSettingsModel.Notice.TestEventSent -> testEventSent
+                InternalSettingsModel.Notice.CrashReportsOff -> crashReportsOff
               },
           ),
         )
@@ -193,6 +205,15 @@ internal fun InternalSettingsScreen(model: InternalSettingsModel = metroViewMode
             snackbars.show(SnackbarMessage(text = diagnosticsCopied))
           }
         }
+        is InternalSettingsAction.SetCrashReportsInDebugBuilds -> {
+          model.setCrashReportsInDebugBuilds(action.on)
+        }
+        InternalSettingsAction.SendTestEvent -> {
+          model.sendTestEvent()
+        }
+        InternalSettingsAction.CrashNow -> {
+          error("Crash now, from the internal settings")
+        }
       }
     }
 
@@ -203,6 +224,7 @@ internal fun InternalSettingsScreen(model: InternalSettingsModel = metroViewMode
       billingStore = state.billingStore,
       storeDisplay = state.storeDisplay,
       server = state.server,
+      crashReportsInDebugBuilds = state.crashReportsInDebugBuilds,
       dispatcher = dispatcher,
     )
   }
@@ -222,6 +244,7 @@ internal fun InternalSettingsScreen(
   server: ServerState?,
   dispatcher: Dispatcher<InternalSettingsAction>,
   modifier: Modifier = Modifier,
+  crashReportsInDebugBuilds: Boolean? = null,
 ) {
   Ground(Ground.Counter, modifier = modifier.fillMaxSize()) {
     Column(
@@ -293,6 +316,7 @@ internal fun InternalSettingsScreen(
         )
       }
       storeDisplay?.let { StoreDisplayGroup(it, server, bandColor(2 + PackKind.entries.size), dispatcher) }
+      crashReportsInDebugBuilds?.let { CrashReportsGroup(it, bandColor(4 + PackKind.entries.size), dispatcher) }
       Group(Res.string.internal_group_tools, bandColor(3 + PackKind.entries.size)) {
         ActionRow(
           label = Res.string.internal_kit_gallery,
@@ -317,6 +341,34 @@ internal fun InternalSettingsScreen(
         )
       }
     }
+  }
+}
+
+/** Development builds send nothing to Sentry until [inDebugBuilds] is on. */
+@Composable
+private fun CrashReportsGroup(
+  inDebugBuilds: Boolean,
+  color: SleeveColor,
+  dispatcher: Dispatcher<InternalSettingsAction>,
+) {
+  Group(Res.string.internal_group_crash_reports, color) {
+    SwitchRow(
+      label = Res.string.internal_crash_reports_in_debug,
+      checked = inDebugBuilds,
+      onCheckedChange = { dispatcher(InternalSettingsAction.SetCrashReportsInDebugBuilds(it)) },
+      note = Res.string.internal_crash_reports_in_debug_note,
+    )
+    Separator()
+    ActionRow(
+      label = Res.string.internal_send_test_event,
+      onClick = dispatcher.rememberRelay(InternalSettingsAction.SendTestEvent),
+    )
+    Separator()
+    ActionRow(
+      label = Res.string.internal_crash_now,
+      onClick = dispatcher.rememberRelay(InternalSettingsAction.CrashNow),
+      note = Res.string.internal_crash_now_note,
+    )
   }
 }
 

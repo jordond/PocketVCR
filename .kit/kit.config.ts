@@ -69,6 +69,21 @@ export default defineConfig({
       'admin/.dev.vars': { vars: { ENVIRONMENT: 'dev', CF_ACCESS_AUD: '' }, pick: ['INTERNAL_API_SECRET'] },
     },
     workerSecrets: { api: ['INTERNAL_API_SECRET', 'REVENUECAT_API_KEY'], admin: ['INTERNAL_API_SECRET'] },
+    githubSecrets: [
+      'CLOUDFLARE_API_TOKEN',
+      'CLOUDFLARE_ACCOUNT_ID',
+      'ASC_KEY_ID',
+      'ASC_ISSUER_ID',
+      'ASC_KEY_P8_BASE64',
+      'MATCH_PASSWORD',
+      'MATCH_GIT_URL',
+      'MATCH_GIT_BASIC_AUTHORIZATION',
+      'ANDROID_KEYSTORE_BASE64',
+      'ANDROID_KEYSTORE_ALIAS',
+      'ANDROID_KEYSTORE_PASSWORD',
+      'PLAY_SERVICE_ACCOUNT_BASE64',
+      'SENTRY_AUTH_TOKEN',
+    ],
   },
   cloudflare: {
     // Read from api/wrangler.jsonc, so the id is written once.
@@ -85,11 +100,15 @@ export default defineConfig({
       teamId: '7YZ4RG7YHP',
       xcconfig: 'mobile/ios/Configuration/Config.xcconfig',
       metadata: 'mobile/fastlane/metadata',
+      // Uploads the archive's dSYMs after each release; SENTRY_AUTH_TOKEN is required.
+      sentry: { org: 'pocketvcr', project: 'pocketvcr' },
     },
     android: {
       packageName: 'com.pocketvcr',
       module: 'mobile/android',
       metadata: 'mobile/fastlane/metadata/android',
+      // Uploads the R8 mapping after each release; SENTRY_AUTH_TOKEN is required.
+      sentry: { org: 'pocketvcr', project: 'pocketvcr' },
     },
   },
   // In-app products as code (`kit iap`): contract/products.json is the source of truth for App Store
@@ -98,7 +117,7 @@ export default defineConfig({
     products: 'contract/products.json',
     apple: { familySharing: true },
     play: {},
-    revenuecat: { projectId: 'projd2d1fc4a' },
+    revenuecat: { projectId: 'projd2d1fc4a', testStore: true },
   },
   devices: { android: { emulatorArgs: ['-feature', '-HardwareDecoder'] } },
   maestro: {

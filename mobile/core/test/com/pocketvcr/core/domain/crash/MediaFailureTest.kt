@@ -1,0 +1,80 @@
+package com.pocketvcr.core.domain.crash
+
+import com.pocketvcr.core.domain.media.MediaError
+import com.pocketvcr.core.platform.crash.FakeCrashReporter
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+class MediaFailureTest {
+  @Test
+  fun toEvent_playbackWithDecoder_tagsTheKindTriggerAndDecoder() {
+    val event =
+      MediaFailure(MediaError.Unsupported, FailureTrigger.Playback, decoder = "c2.android.hevc.decoder", code = "-38")
+        .toEvent()
+
+    assertEquals("Playback failed: Unsupported", event.message)
+    assertEquals(
+      mapOf(
+        "media.error" to "Unsupported",
+        "trigger" to "playback",
+        "media.decoder" to "c2.android.hevc.decoder",
+        "media.code" to "-38",
+      ),
+      event.tags,
+    )
+  }
+
+  @Test
+  fun toEvent_unknown_carriesItsDetailScrubbed() {
+    val event = MediaFailure(MediaError.Unknown("cannot open /sdcard/Movies/ours.mp4"), FailureTrigger.Export).toEvent()
+
+    assertEquals("Export failed: Unknown: cannot open <file>.mp4", event.message)
+    assertEquals(mapOf("media.error" to "Unknown", "trigger" to "export"), event.tags)
+  }
+
+  @Test
+  fun mediaFingerprint_groupsByKindAndDecoder() {
+    val tags = MediaFailure(MediaError.Unreadable, FailureTrigger.Playback, decoder = "dav1d").toEvent().tags
+
+    assertEquals(listOf("media", "Unreadable", "dav1d"), mediaFingerprint(tags))
+  }
+
+  @Test
+  fun mediaFingerprint_withoutADecoder_groupsUnderNone() {
+    val tags = MediaFailure(MediaError.NoSpace, FailureTrigger.Export).toEvent().tags
+
+    assertEquals(listOf("media", "NoSpace", "none"), mediaFingerprint(tags))
+  }
+
+  @Test
+  fun mediaFingerprint_anotherEvent_isNull() {
+    assertNull(mediaFingerprint(mapOf("log.tag" to "Player")))
+  }
+
+  @Test
+  fun releaseName_versionAndBuild() {
+    assertEquals("com.pocketvcr@1.2.0+42", releaseName("1.2.0", "42"))
+    assertEquals("com.pocketvcr@1.2.0", releaseName("1.2.0", null))
+    assertEquals("com.pocketvcr@unknown", releaseName(null, null))
+  }
+
+  @Test
+  fun reportFailure_aFault_isCaptured() {
+    val reporter = FakeCrashReporter()
+
+    reporter.reportFailure(MediaError.Unsupported, FailureTrigger.Playback)
+
+    assertEquals(listOf(MediaFailure(MediaError.Unsupported, FailureTrigger.Playback)), reporter.failures)
+  }
+
+  @Test
+  fun reportFailure_interruptedOrBusy_isNotAFault() {
+    val reporter = FakeCrashReporter()
+
+    reporter.reportFailure(MediaError.Interrupted, FailureTrigger.Export)
+    reporter.reportFailure(MediaError.Busy, FailureTrigger.Export)
+
+    assertEquals(emptyList(), reporter.failures)
+  }
+}

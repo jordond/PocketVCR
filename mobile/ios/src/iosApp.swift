@@ -45,6 +45,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
+        // First, so a failure in anything after it is reported.
+        IosCrashReporting.shared.start()
         IosExportBackgroundRegistration.shared.register()
         IosDisplay.shared.observeOrientations {
             for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {

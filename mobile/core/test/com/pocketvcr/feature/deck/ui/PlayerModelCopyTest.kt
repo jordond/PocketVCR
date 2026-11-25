@@ -1,6 +1,8 @@
 package com.pocketvcr.feature.deck.ui
 
 import androidx.compose.ui.unit.IntSize
+import com.pocketvcr.core.domain.crash.FailureTrigger
+import com.pocketvcr.core.domain.crash.MediaFailure
 import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.tape.PlayedFile
 import com.pocketvcr.core.domain.tape.VideoInfo
@@ -219,6 +221,7 @@ class PlayerModelCopyTest : PlayerModelTestBase() {
       assertEquals(MediaError.NoSpace, model.state.value.failure)
       assertNull(model.state.value.takeover)
       assertTrue(deck.inserted.isEmpty())
+      assertEquals(listOf(MediaFailure(MediaError.NoSpace, FailureTrigger.Playback)), crashReporter.failures)
     }
 
   @Test

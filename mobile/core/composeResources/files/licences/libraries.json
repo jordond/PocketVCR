@@ -203,6 +203,18 @@
       ]
     },
     {
+      "id": "epitaph",
+      "name": "epitaph",
+      "version": "0.2.0",
+      "licence": "MIT",
+      "licenceName": "MIT License",
+      "text": "mit-epitaph.txt",
+      "url": "https://github.com/abovevacant/epitaph",
+      "platforms": [
+        "android"
+      ]
+    },
+    {
       "id": "error-prone-annotations",
       "name": "Error Prone annotations",
       "version": "2.28.0",
@@ -1003,6 +1015,91 @@
       "licenceName": "SIL Open Font License 1.1",
       "text": "rubik-ofl-1.1.txt",
       "url": "https://github.com/googlefonts/rubik"
+    },
+    {
+      "id": "sentry-kotlin-multiplatform",
+      "name": "Sentry Kotlin Multiplatform SDK",
+      "version": "0.30.0",
+      "licence": "MIT",
+      "licenceName": "MIT License",
+      "text": "mit-sentry-kotlin-multiplatform.txt",
+      "url": "https://github.com/getsentry/sentry-kotlin-multiplatform",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "sentry",
+      "name": "Sentry SDK",
+      "version": "8.64.0",
+      "licence": "MIT",
+      "licenceName": "MIT License",
+      "text": "mit-sentry.txt",
+      "url": "https://github.com/getsentry/sentry-java",
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "id": "sentry-android-core",
+      "name": "Sentry SDK",
+      "version": "8.64.0",
+      "licence": "MIT",
+      "licenceName": "MIT License",
+      "text": "mit-sentry-android-core.txt",
+      "url": "https://github.com/getsentry/sentry-java",
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "id": "sentry-android-ndk",
+      "name": "Sentry SDK",
+      "version": "8.64.0",
+      "licence": "MIT",
+      "licenceName": "MIT License",
+      "text": "mit-sentry-android-ndk.txt",
+      "url": "https://github.com/getsentry/sentry-java",
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "id": "sentry-android-replay",
+      "name": "Sentry SDK",
+      "version": "8.64.0",
+      "licence": "MIT",
+      "licenceName": "MIT License",
+      "text": "mit-sentry-android-replay.txt",
+      "url": "https://github.com/getsentry/sentry-java",
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "id": "sentry-bom",
+      "name": "Sentry SDK",
+      "version": "8.64.0",
+      "licence": "MIT",
+      "licenceName": "MIT License",
+      "text": "mit-sentry-bom.txt",
+      "url": "https://github.com/getsentry/sentry-java",
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "id": "sentry-native-ndk",
+      "name": "Sentry SDK",
+      "version": "0.17.6",
+      "licence": "MIT",
+      "licenceName": "MIT License",
+      "text": "mit-sentry-native-ndk.txt",
+      "url": "https://github.com/getsentry/sentry-native",
+      "platforms": [
+        "android"
+      ]
     },
     {
       "id": "seskar-core",

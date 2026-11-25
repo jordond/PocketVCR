@@ -11,6 +11,7 @@ import com.pocketvcr.core.domain.config.RemoteConfigOverride
 import com.pocketvcr.core.domain.config.RemoteConfigRepository
 import com.pocketvcr.core.domain.config.ServerAddress
 import com.pocketvcr.core.domain.config.StoreDisplayRepository
+import com.pocketvcr.core.domain.crash.CrashReports
 import com.pocketvcr.core.domain.membership.ItemHolding
 import com.pocketvcr.core.domain.membership.MembershipRepository
 import com.pocketvcr.core.domain.membership.Standing
@@ -57,6 +58,7 @@ internal class InternalSettingsModel(
   private val server: ConfigServer,
   private val contexts: ConfigContextSource,
   private val billingStore: BillingStoreChoice,
+  private val crashReports: CrashReports,
 ) : UiStateViewModel<InternalSettingsModel.State, InternalSettingsModel.Event>(
     State(standing = membership.standing.value, overriding = override.standing.value != null),
   ) {
@@ -65,6 +67,9 @@ internal class InternalSettingsModel(
     override.standing.mergeState { state, forced -> state.copy(overriding = forced != null) }
     if (billingStore.available) {
       billingStore.store.mergeState { state, store -> state.copy(billingStore = store) }
+    }
+    if (crashReports.available && appInfo.isDebugBuild) {
+      crashReports.inDebugBuilds.mergeState { state, on -> state.copy(crashReportsInDebugBuilds = on) }
     }
     if (displayOverride.available) {
       // The override is held for the run only, so a screen opened again finds the preset it was left on.
@@ -145,6 +150,14 @@ internal class InternalSettingsModel(
     }
   }
 
+  fun setCrashReportsInDebugBuilds(on: Boolean) = crashReports.setInDebugBuilds(on)
+
+  fun sendTestEvent() {
+    crashReports.sendTestEvent()
+    val sending = crashReports.on.value && crashReports.inDebugBuilds.value
+    emit(Event.Done(if (sending) Notice.TestEventSent else Notice.CrashReportsOff))
+  }
+
   fun replayFirstLaunch() {
     viewModelScope.launch {
       settings.update { it.copy(introSeen = false) }
@@ -181,9 +194,18 @@ internal class InternalSettingsModel(
     val storeDisplay: StoreDisplayPreset? = null,
     /** The server's answers and the address asked, null where it cannot be changed (a release build). */
     val server: ServerState? = null,
+    /** Whether this debug build sends reports, null where it cannot (desktop, web and a release build). */
+    val crashReportsInDebugBuilds: Boolean? = null,
   )
 
-  internal enum class Notice { SettingsReset, FirstLaunchReplays, FlyersForgotten, ServerNotAnAddress }
+  internal enum class Notice {
+    SettingsReset,
+    FirstLaunchReplays,
+    FlyersForgotten,
+    ServerNotAnAddress,
+    TestEventSent,
+    CrashReportsOff,
+  }
 
   internal sealed interface Event {
     data class Done(

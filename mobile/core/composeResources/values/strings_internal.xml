@@ -45,6 +45,14 @@
     <string name="internal_install_id_copy">Copy</string>
     <string name="internal_install_id_copied">Install ID copied.</string>
     <string name="internal_group_tools">Tools</string>
+    <string name="internal_group_crash_reports">Crash reports</string>
+    <string name="internal_crash_reports_in_debug">Send from this build</string>
+    <string name="internal_crash_reports_in_debug_note">A debug build sends nothing to Sentry unless this is on, and Crash reports in Settings is on too.</string>
+    <string name="internal_send_test_event">Send a test event</string>
+    <string name="internal_crash_now">Crash now</string>
+    <string name="internal_crash_now_note">Throws on the main thread. The report is sent when the app next starts.</string>
+    <string name="internal_test_event_sent">Test event sent.</string>
+    <string name="internal_crash_reports_off">Nothing sent: reports are off in this build.</string>
     <string name="internal_kit_gallery">Kit gallery</string>
     <string name="internal_reset_settings">Reset settings</string>
     <string name="internal_reset_settings_note">Every setting goes back to its default.</string>

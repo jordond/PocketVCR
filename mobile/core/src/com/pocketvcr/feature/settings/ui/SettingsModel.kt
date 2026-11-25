@@ -7,6 +7,7 @@ import co.touchlab.kermit.Logger
 import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.core.domain.app.AppVersion
 import com.pocketvcr.core.domain.appicon.AppIcon
+import com.pocketvcr.core.domain.crash.CrashReports
 import com.pocketvcr.core.domain.export.ExportSession
 import com.pocketvcr.core.domain.export.ExportState
 import com.pocketvcr.core.domain.library.LibraryAccess
@@ -54,6 +55,7 @@ internal class SettingsModel(
   private val appIcons: AppIconSwitcher,
   membership: MembershipRepository,
   private val restoreFlow: RestoreFlow,
+  private val crashReports: CrashReports,
 ) : UiStateViewModel<SettingsModel.State, SettingsModel.Event>(
     State(
       repository.settings.value,
@@ -65,6 +67,7 @@ internal class SettingsModel(
       store = StoreRowState(membership.standing.value).takeIf { membership.storeOpen },
       storeListing = appInfo.storeListing,
       supportId = membership.appUserId,
+      crashReports = crashReports.on.value.takeIf { crashReports.available },
     ),
   ) {
   private var wearWrite: Job? = null
@@ -81,6 +84,7 @@ internal class SettingsModel(
       state.copy(store = state.store?.copy(standing = standing))
     }
     restoreFlow.state.mergeState { state, restore -> state.copy(store = state.store?.copy(restore = restore)) }
+    if (crashReports.available) crashReports.on.mergeState { state, on -> state.copy(crashReports = on) }
   }
 
   /** The store is asked only here, when the customer asks. */
@@ -124,6 +128,9 @@ internal class SettingsModel(
   fun setDeckSounds(on: Boolean) = store { it.copy(deckSounds = on) }
 
   fun setVibration(on: Boolean) = store { it.copy(vibration = on) }
+
+  /** Kept apart from the other settings, and starts or stops the reports at once. */
+  fun setCrashReports(on: Boolean) = crashReports.setOn(on)
 
   /**
    * A drag sends a value on every frame, so the wear is shown at once and stored one write at a
@@ -170,6 +177,8 @@ internal class SettingsModel(
     val storeListing: StoreListing? = null,
     /** The RevenueCat app user ID. Null where there is none, which hides the row and leaves it out of a deletion request. */
     val supportId: AppUserId? = null,
+    /** The Crash reports switch, null where nothing is sent (desktop and web). */
+    val crashReports: Boolean? = null,
   )
 
   @Immutable

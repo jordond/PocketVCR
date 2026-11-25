@@ -1,6 +1,8 @@
 package com.pocketvcr.feature.export.data
 
 import com.pocketvcr.core.domain.background.StoppedBy
+import com.pocketvcr.core.domain.crash.FailureTrigger
+import com.pocketvcr.core.domain.crash.MediaFailure
 import com.pocketvcr.core.domain.export.ExportQuality
 import com.pocketvcr.core.domain.export.ExportRequest
 import com.pocketvcr.core.domain.export.ExportSourcesOutcome
@@ -19,6 +21,7 @@ import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.domain.tape.wholeVideo
 import com.pocketvcr.core.platform.background.FakeExportBackground
+import com.pocketvcr.core.platform.crash.FakeCrashReporter
 import com.pocketvcr.core.platform.files.FakeExportFiles
 import com.pocketvcr.core.platform.media.ExportProgress
 import com.pocketvcr.core.platform.media.FakeTapeExporter
@@ -67,9 +70,12 @@ class DefaultExportSessionTest {
   private val activity = FakeExportActivity()
   private val files = FakeExportFiles()
   private val background = FakeExportBackground()
+  private val crashReporter = FakeCrashReporter()
 
   private fun TestScope.session() =
-    DefaultExportSession(exporter, sources, activity, backgroundScope, files, background).also { runCurrent() }
+    DefaultExportSession(exporter, sources, activity, backgroundScope, files, background, crashReporter).also {
+      runCurrent()
+    }
 
   private fun test(body: suspend TestScope.() -> Unit) = runTest(StandardTestDispatcher()) { body() }
 
@@ -219,12 +225,14 @@ class DefaultExportSessionTest {
           backgroundScope,
           files,
           background,
+          crashReporter,
         ).also { runCurrent() }
 
       session.start(Request)
       runCurrent()
 
       assertEquals(ExportState.Failed(Tape, MediaError.Unknown("encoder")), session.state.value)
+      assertEquals(listOf(MediaFailure(MediaError.Unknown("encoder"), FailureTrigger.Export)), crashReporter.failures)
     }
 
   @Test
@@ -291,6 +299,7 @@ class DefaultExportSessionTest {
           backgroundScope,
           files,
           background,
+          crashReporter,
         ).also { runCurrent() }
 
       session.start(Request)

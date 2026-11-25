@@ -27,6 +27,7 @@ import com.pocketvcr.core.platform.app.FakeAppInfo
 import com.pocketvcr.core.platform.app.Link
 import com.pocketvcr.core.platform.app.StoreListing
 import com.pocketvcr.core.platform.appicon.FakeAppIconSwitcher
+import com.pocketvcr.core.platform.crash.FakeCrashReports
 import com.pocketvcr.core.platform.files.FakeVideoLibrary
 import com.pocketvcr.core.platform.files.VideoLibraryPermission
 import com.pocketvcr.core.platform.haptics.FakeHaptics
@@ -72,6 +73,7 @@ class SettingsModelTest {
   private var appInfo = FakeAppInfo()
   private var appIcons = FakeAppIconSwitcher()
   private var membership = FakeMembershipRepository()
+  private var crashReports = FakeCrashReports()
   private val backStack = NavBackStack<NavKey>(ShelfRoute)
   private val navigator = DefaultAppNavigator(backStack)
   private val permission = FakePermission()
@@ -97,6 +99,7 @@ class SettingsModelTest {
       appIcons,
       membership,
       RestoreFlow(membership),
+      crashReports,
     ).also { runCurrent() }
 
   @Test
@@ -593,6 +596,27 @@ class SettingsModelTest {
       membership = FakeMembershipRepository(appUserId = AppUserId("\$RCAnonymousID:abc"))
 
       assertEquals(AppUserId("\$RCAnonymousID:abc"), model().state.value.supportId)
+    }
+
+  @Test
+  fun crashReports_switchedOff_isStoredAndShown() =
+    test {
+      val model = model()
+      assertEquals(true, model.state.value.crashReports)
+
+      model.setCrashReports(false)
+      runCurrent()
+
+      assertEquals(false, crashReports.on.value)
+      assertEquals(false, model.state.value.crashReports)
+    }
+
+  @Test
+  fun crashReports_nothingIsSent_isHidden() =
+    test {
+      crashReports = FakeCrashReports(available = false)
+
+      assertNull(model().state.value.crashReports)
     }
 
   @Test
