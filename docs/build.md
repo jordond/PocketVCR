@@ -388,11 +388,22 @@ repository is private, so `ubuntu-latest` is a runner with 2 cores and 8 GB. On 
 `test` job stalled twice in its build step, after the tests had passed: the daemons from the test
 step were still up while two wasm links and the Android build ran, the runner stopped answering,
 no log was kept, and the job's own time limit could not be enforced. The cause was read from what
-the runs left behind and was not measured. `ci.yml` therefore sets `AMPER_NO_GRADLE_DAEMON`, stops
+the runs left behind and was not measured. `app.yml` therefore sets `AMPER_NO_GRADLE_DAEMON`, stops
 the daemons by name between steps, builds wasmJs in a step of its own, runs each step under
 `timeout`, and prints memory and disk into the log every 30 seconds through
 `.github/scripts/ci-monitor.sh`. If a step stalls again, read its last `[mon]` line before
 cancelling the run.
+
+The runner bills by the minute, and on 2026-11-26 the `test` job took 32 of them. The app's lint
+and tests are therefore in `app.yml`, apart from `ci.yml`, and run only when the app's files
+change. A pull request is linted and tested for the JVM and Android; a push to main is linted and
+built for the JVM, Android and wasmJs, with no tests, since what was merged was tested in its pull
+request. A break only wasmJs has therefore shows on main, after the merge.
+A pull request does not build the JVM and Android code a second time after the tests, which
+compile it. The five rendered tests that try every combination of shape, size and order (about 7
+of the 11 minutes of JVM tests) render a spread of the combinations under `CI`, each loop turn a
+different one, through `RenderedMedia.sampled`; a local run renders them all, as does CI with
+`POCKETVCR_EVERY_COMBINATION` set.
 
 ```yaml
 jobs:

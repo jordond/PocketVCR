@@ -170,6 +170,32 @@ internal object RenderedMedia {
     return false
   }
 
+  /**
+   * Whether a test that renders every combination of something renders them all. A local run does;
+   * CI renders a spread (see [sampled]), because rendering takes most of its test minutes.
+   * [EveryCombination] set makes CI render them all too.
+   */
+  private val everyCombination: Boolean =
+    System.getenv("CI") == null || System.getenv(EveryCombination) != null
+
+  /**
+   * All of [items] where [everyCombination], and otherwise [keep] of them spread evenly from [offset]
+   * on. A test that samples inside a loop passes the loop's index as [offset], so each turn of the
+   * loop renders different combinations and the turns together cover most of them.
+   */
+  fun <T> sampled(
+    items: List<T>,
+    keep: Int,
+    offset: Int = 0,
+  ): List<T> =
+    if (everyCombination || items.size <= keep) {
+      items
+    } else {
+      List(keep) { i -> items[(offset + i * items.size / keep) % items.size] }
+    }
+
+  const val EveryCombination = "POCKETVCR_EVERY_COMBINATION"
+
   private val directory: File by lazy {
     Files.createTempDirectory("pocketvcr-rendered").toFile().also { made ->
       Runtime.getRuntime().addShutdownHook(Thread { made.deleteRecursively() })

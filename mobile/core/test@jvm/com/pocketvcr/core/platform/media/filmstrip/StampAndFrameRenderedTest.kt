@@ -121,7 +121,7 @@ class StampAndFrameRenderedTest {
       // This bound waits on its own filmstrip fix, for the Contain canvas; the exact crop does not remove it.
       val smallest = sizes.minOf { it.height }
       val bound = if (shape.crop == null) ceil(0.5 * given.height / smallest + 0.5).toInt() else 0
-      for (order in permutations(parts)) {
+      for (order in RenderedMedia.sampled(permutations(parts), keep = 5, offset = shape.ordinal)) {
         val names =
           order.joinToString("") {
             it.part.id.value
@@ -256,7 +256,7 @@ class StampAndFrameRenderedTest {
 
     val failures = mutableListOf<String>()
     for (shape in PictureShape.entries) {
-      for (order in tapes) {
+      for (order in RenderedMedia.sampled(tapes, keep = 1, offset = shape.ordinal + if (known) 0 else 2)) {
         val names = order.joinToString("") { it.part.id.value }
         try {
           val last = 60 * (order.size - 1) + 45

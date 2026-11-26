@@ -12,27 +12,9 @@ concurrency:
 permissions:
   contents: read
 
-env:
-  KOTLIN_CLI_NO_WELCOME_BANNER: '1'
-  # The toolchain leaves two Gradle daemons running after an Android build, one with a 4 GB heap.
-  # On the 8 GB runner they starved the wasm link, and the runner stopped answering. This asks the
-  # toolchain to stop them when it exits; the steps below also stop them by name.
-  AMPER_NO_GRADLE_DAEMON: '1'
-
-# Linux only: the iOS targets need macOS and are compiled by the distribute workflow.
+# The app's lint and tests are in app.yml, which runs only when the app's files change.
 # Keep the setup action on the same version as @jordond/kit in .kit/bun.lock; `kit doctor --ci` checks it.
 jobs:
-  lint:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: jordond/kit/.github/actions/setup@081e7c2ba42bc48bb9c2a3e43c50dd1a59400522 # v0.13.0
-        with:
-          mise: true
-      # The site, the api and the dashboard have jobs of their own, which install their packages first.
-      - run: kit lint app
-
   site:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -82,66 +64,3 @@ jobs:
       - run: kit test admin
       # The SPA and the Worker built, then wrangler's dry-run bundle, with no secrets.
       - run: kit build admin
-
-  test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 75
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: jordond/kit/.github/actions/setup@081e7c2ba42bc48bb9c2a3e43c50dd1a59400522 # v0.13.0
-      # The wrapper downloads its own JRE and the toolchain its JDK; only the caches need restoring.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: ~/.cache/JetBrains/Kotlin
-          key: kotlin-toolchain-${{ runner.os }}-${{ hashFiles('kotlin', 'libs.versions.toml', '**/module.yaml') }}
-          restore-keys: kotlin-toolchain-${{ runner.os }}-
-      # A stale list fails here; the annotation and summary put the fix on the run page, not only in the log.
-      - name: Check the licence list is fresh
-        run: |
-          if ! kit kotlin check licencesFresh; then
-            fix='The committed licence list is stale. Run `kit kotlin do licences`, review the diff and commit it.'
-            echo "::error title=Licence list is stale::$fix"
-            printf '### Licence list is stale\n\n%s\n' "$fix" >> "$GITHUB_STEP_SUMMARY"
-            exit 1
-          fi
-      # No wasmJs tests: the toolchain writes the test page itself, so it does not get the import
-      # map in mobile/web/resources/index.html that lets mediabunny load (docs/roadmap.md, spike 0.7).
-      # Put wasmJs back when the toolchain reads the browser field of package.json. It is built below.
-      # Each step runs under `timeout`, which the kernel enforces: a starved runner cannot enforce
-      # the job's own limit. `ci-monitor` prints memory and disk into the step's log every 30
-      # seconds, so a step that stalls shows why while it can still be read. Each names `app`: the
-      # site, the api and the dashboard are tested and built in their own jobs, and a bare `kit test`
-      # runs their scripts too, passing them the platforms, which they refuse.
-      - run: nproc && free -m && df -h /
-      # The rendered tests draw frames through filmstrip's ffmpeg backend, which needs ffmpeg 8.0 or
-      # newer, and make their test clips with libx264. Ubuntu's package is 6.1, so this is BtbN's
-      # x86_64 GPL build with libx264, checked by hash, of the version the goldens were made with
-      # (9.0.2). Those were made by a Homebrew arm64 build, so it is the golden tolerance that holds
-      # the two together, not identity. The release is
-      # a month-end release, which BtbN keeps (its daily ones go after about two weeks). The
-      # download is cached under its hash, so a run does not need the release to be there.
-      # GitHub sets CI, under which the rendered tests fail and do not skip when ffmpeg is missing.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: ${{ runner.temp }}/ffmpeg-download
-          key: ffmpeg-73e29a56974ae5a651133a04584c7483b21afe941e17dc91d79814a758b608d3
-      - name: Install ffmpeg 9.0.2
-        env:
-          FFMPEG_BUILD: ffmpeg-n9.0.2-39-g7adfbe40dc-linux64-gpl-9.0
-          FFMPEG_RELEASE: autobuild-2026-10-31-12-59
-          FFMPEG_SHA256: 73e29a56974ae5a651133a04584c7483b21afe941e17dc91d79814a758b608d3
-        run: |
-          mkdir -p "$RUNNER_TEMP/ffmpeg-download"
-          archive="$RUNNER_TEMP/ffmpeg-download/$FFMPEG_BUILD.tar.xz"
-          [ -f "$archive" ] || curl -fsSL -o "$archive" \
-            "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/$FFMPEG_RELEASE/$FFMPEG_BUILD.tar.xz"
-          echo "$FFMPEG_SHA256  $archive" | sha256sum -c -
-          tar -xJf "$archive" -C "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/$FFMPEG_BUILD/bin" >> "$GITHUB_PATH"
-      - run: ffmpeg -hide_banner -version | head -1 && ffmpeg -hide_banner -encoders | grep libx264
-      - run: .github/scripts/ci-monitor.sh timeout -k 30s 30m kit test app -p jvm -p android
-      - run: pkill -f GradleDaemon || true
-      - run: .github/scripts/ci-monitor.sh timeout -k 30s 15m kit build app -p jvm -p android
-      - run: pkill -f GradleDaemon || true
-      # wasmJs is linked on its own, with no Gradle daemon beside it.
-      - run: .github/scripts/ci-monitor.sh timeout -k 30s 15m kit build app -p wasmJs

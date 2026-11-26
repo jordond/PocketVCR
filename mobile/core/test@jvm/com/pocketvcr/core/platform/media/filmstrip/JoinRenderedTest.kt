@@ -82,7 +82,7 @@ class JoinRenderedTest {
   @Test
   fun join_atEveryStartOnTheGrid_beginsAtTheTopAndRollsDownOnce() {
     if (!RenderedMedia.ready()) return
-    for (firstFrames in listOf(120L, 75L, 61L, 91L)) {
+    for (firstFrames in RenderedMedia.sampled(listOf(120L, 75L, 61L, 91L), keep = 2)) {
       // The band fades as the join settles, so it is looked for while it is still strong.
       val samples = listOf(0, 6, 12, 18, 24).map { bandAt(firstFrames, it) }
       println(

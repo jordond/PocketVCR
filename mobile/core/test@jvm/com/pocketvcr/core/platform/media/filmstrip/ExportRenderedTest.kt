@@ -417,9 +417,10 @@ class ExportRenderedTest {
           ),
         "over1080" to (RenderedMedia.numbered("whole-4k", id = 3, width = 2160, height = 1224) to IntSize(2160, 1224)),
       )
-    for ((name, held) in sources) {
+    for ((index, entry) in sources.entries.withIndex()) {
+      val (name, held) = entry
       val (source, size) = held
-      for (format in listOf(TapeFormat.Vhs, TapeFormat.Cctv)) {
+      for (format in RenderedMedia.sampled(listOf(TapeFormat.Vhs, TapeFormat.Cctv), keep = 1, offset = index)) {
         wholeVideoExport(name, source, size, look.copy(format = format), stamp)
       }
     }
