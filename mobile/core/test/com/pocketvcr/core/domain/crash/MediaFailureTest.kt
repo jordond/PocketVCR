@@ -34,6 +34,18 @@ class MediaFailureTest {
   }
 
   @Test
+  fun toEvent_context_isSentScrubbed() {
+    val event =
+      MediaFailure(
+        MediaError.Unsupported,
+        FailureTrigger.Export,
+        context = mapOf("inputMime" to "video/hevc", "causes" to "open failed: /storage/emulated/0/DCIM/clip.mov"),
+      ).toEvent()
+
+    assertEquals(mapOf("inputMime" to "video/hevc", "causes" to "open failed: <file>.mov"), event.context)
+  }
+
+  @Test
   fun mediaFingerprint_groupsByKindAndDecoder() {
     val tags = MediaFailure(MediaError.Unreadable, FailureTrigger.Playback, decoder = "dav1d").toEvent().tags
 

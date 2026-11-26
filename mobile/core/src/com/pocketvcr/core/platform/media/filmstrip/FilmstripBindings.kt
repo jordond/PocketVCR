@@ -1,6 +1,7 @@
 package com.pocketvcr.core.platform.media.filmstrip
 
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.crash.FailureDetails
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.allBackends
 import dev.jordond.filmstrip.effects.filters.filters
@@ -16,10 +17,11 @@ import dev.zacsweers.metro.SingleIn
 internal object FilmstripBindings {
   @Provides
   @SingleIn(AppScope::class)
-  fun provideFilmstrip(): Filmstrip =
+  fun provideFilmstrip(failures: FailureDetails): Filmstrip =
     Filmstrip {
       allBackends()
       filters()
+      addDiagnosticListener { event -> failures.record(event) }
     }
 
   @Provides

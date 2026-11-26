@@ -10,7 +10,13 @@ data class MediaFailure(
   val decoder: String? = null,
   /** The platform's error code, when filmstrip gives one. */
   val code: String? = null,
+  /** The rest of what filmstrip said about it, such as the input format and the cause chain. */
+  val context: Map<String, String> = emptyMap(),
 )
+
+/** This failure with what filmstrip said about it, or as it is when it said nothing. */
+fun MediaFailure.with(detail: FailureDetail?): MediaFailure =
+  if (detail == null) this else copy(decoder = detail.decoder, code = detail.code, context = detail.context)
 
 enum class FailureTrigger(
   val wireName: String,
@@ -33,10 +39,11 @@ fun CrashReporter.reportFailure(
 private val MediaError.isFault: Boolean
   get() = this != MediaError.Interrupted && this != MediaError.Busy
 
-/** What a [MediaFailure] is sent as: a message, the tags it is searched by, and the issue it joins. */
+/** What a [MediaFailure] is sent as: a message, the tags it is searched by, and the detail shown with it. */
 data class FailureEvent(
   val message: String,
   val tags: Map<String, String>,
+  val context: Map<String, String> = emptyMap(),
 )
 
 internal const val MediaErrorTag = "media.error"
@@ -58,6 +65,7 @@ fun MediaFailure.toEvent(): FailureEvent {
         decoder?.let { put(MediaDecoderTag, it) }
         code?.let { put(MediaCodeTag, it) }
       },
+    context = context.mapValues { (_, value) -> Scrub.text(value) },
   )
 }
 

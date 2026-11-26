@@ -15,6 +15,9 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 internal actual fun platformCrashReporter(): CrashReporter = SentryCrashReporter
 
+/** The context a failure's detail from filmstrip is shown under. */
+private const val MediaContext = "media"
+
 /** The most recent lines kept with a report. */
 internal const val MaxBreadcrumbs = 100
 
@@ -57,6 +60,7 @@ internal object SentryCrashReporter : CrashReporter {
     Sentry.captureMessage(event.message) { scope ->
       scope.level = SentryLevel.ERROR
       event.tags.forEach { (key, value) -> scope.setTag(key, value) }
+      if (event.context.isNotEmpty()) scope.setContext(MediaContext, event.context)
     }
   }
 

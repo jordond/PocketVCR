@@ -25,7 +25,9 @@ import kotlin.time.Instant
  * composition was laid out for several parts. The stamped ones were written when the stamp moved
  * to the video's own clip, and again when it was put after the shape. The square ones were
  * written again for filmstrip 0.5.0, whose exact crop centres the square cut a pixel over.
- * The widescreen ones were written when that shape was added.
+ * The widescreen ones were written when that shape was added. Every one but CCTV's was
+ * written again for filmstrip 0.6.1, whose ffmpeg halves chroma with a plain 2x2 mean after an RGB
+ * filter: red and blue moved by up to 32 levels, green by under 10.
  */
 class GoldenFramesTest {
   private val slots = listOf(0, 15, 66)

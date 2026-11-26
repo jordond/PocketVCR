@@ -19,6 +19,7 @@ import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -142,13 +143,14 @@ class StampAndFrameRenderedTest {
   }
 
   /**
-   * A crop at the tape's scope fails on the same filmstrip 0.4.0 fault as an odd clip-scope cut, even
-   * with the app's own composition crop, Contain and `Scale` to the frame's height. A tape with
-   * a size unknown is therefore not cut at all. (No frame height happens only when no part's
-   * size is known or `frame` is null; the tape is not cut then either.)
+   * A crop at the tape's scope failed on the same filmstrip 0.4.0 fault as an odd clip-scope cut, even
+   * with the app's own composition crop, Contain and `Scale` to the frame's height, so a tape with a
+   * size unknown is not cut at all. filmstrip 0.6.1 joins every clip at the planned size, and this
+   * now renders: the exact cut ([com.pocketvcr.core.domain.tape.ShapeCut]) could give way to
+   * `Crop(AspectRatio)`, which is not done yet.
    */
   @Test
-  fun tapeScopeCrop_withTheFramesOwnContainAndScale_isRefusedByFilmstripForSomePairs() {
+  fun tapeScopeCrop_withTheFramesOwnContainAndScale_renders() {
     if (!RenderedMedia.ready()) return
     val wide = RenderedMedia.numbered("scope-wide", id = 0, width = 160, height = 90)
     val tall = RenderedMedia.numbered("scope-tall", id = 1, width = 90, height = 160)
@@ -167,7 +169,7 @@ class StampAndFrameRenderedTest {
 
     val failure = runCatching { RenderedMedia.render(composition, 20) }.exceptionOrNull()
 
-    assertTrue(failure?.message.orEmpty().contains("InvalidComposition"), "the crop was rendered: $failure")
+    assertNull(failure, "the crop was refused: $failure")
   }
 
   private fun <T> permutations(items: List<T>): List<List<T>> =
