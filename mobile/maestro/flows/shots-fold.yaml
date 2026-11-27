@@ -1,0 +1,38 @@
+appId: com.pocketvcr
+tags:
+  - screenshots-fold
+---
+# The foldable store screenshots on the inner screen, upright, for the 1:1 slides: kit unfolds the
+# emulator and stands it up first. `shots-fold-wide.yaml` takes the 4:3 ones on its side. The file
+# names are what shots.foldable in .kit/kit.config.ts reads.
+
+# The shelf, upright
+- runFlow: ../subflows/own-everything.yaml
+- runFlow: ../subflows/launch.yaml
+- takeScreenshot: fold-01-shelf
+
+# Picture search, upright. The gates and the retry are the ones of 03-search in shots.yaml.
+- retry:
+    maxRetries: 2
+    commands:
+      - runFlow:
+          when:
+            notVisible: "Jul 6, 2024.*"
+          file: ../subflows/eject.yaml
+      - runFlow:
+          file: ../subflows/open-tape.yaml
+          env:
+            TAPE: "Road trip.*"
+      - runFlow:
+          file: ../subflows/press-key.yaml
+          env:
+            KEY: transport_fast_forward
+      - extendedWaitUntil:
+          notVisible: "FF, .*"
+          timeout: 10000
+      - extendedWaitUntil:
+          visible: "0:00:2[5-9]"
+          timeout: 20000
+      - assertNotVisible: "REW, .*"
+      - takeScreenshot: fold-02-search
+- runFlow: ../subflows/eject.yaml

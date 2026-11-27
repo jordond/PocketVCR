@@ -1,0 +1,19 @@
+appId: com.pocketvcr
+tags:
+  - screenshots-fold-wide
+---
+# The foldable store screenshots on the inner screen on its side, for the 4:3 slides. kit turns the
+# emulator by its sensor first (suite orientation): an unfolded foldable ignores setOrientation.
+
+# The shelf
+- runFlow: ../subflows/own-everything.yaml
+- runFlow: ../subflows/launch.yaml
+- takeScreenshot: fold-03-shelf-wide
+
+# The player, while PLAY is still on the television
+- runFlow:
+    file: ../subflows/open-tape.yaml
+    env:
+      TAPE: "Lake weekend.*"
+- takeScreenshot: fold-04-player-wide
+- runFlow: ../subflows/eject.yaml

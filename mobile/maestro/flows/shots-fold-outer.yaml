@@ -1,0 +1,9 @@
+appId: com.pocketvcr
+tags:
+  - screenshots-fold-outer
+---
+# The foldable's outer screen, for the 10:16 slide Play asks for (`kit shots android --suite
+# shots-fold-outer`): kit folds the emulator first.
+- runFlow: ../subflows/own-everything.yaml
+- runFlow: ../subflows/launch.yaml
+- takeScreenshot: outer-01-shelf

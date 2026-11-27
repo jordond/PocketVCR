@@ -1,6 +1,11 @@
 {
   "version": 1,
   "files": [
+    "en-US/images/foldableScreenshots/01_shelf.png",
+    "en-US/images/foldableScreenshots/02_shelf-wide.png",
+    "en-US/images/foldableScreenshots/03_player.png",
+    "en-US/images/foldableScreenshots/04_search.png",
+    "en-US/images/foldableScreenshots/05_outer.png",
     "en-US/images/phoneScreenshots/01_shelf.png",
     "en-US/images/phoneScreenshots/02_shelf-full.png",
     "en-US/images/phoneScreenshots/03_player.png",

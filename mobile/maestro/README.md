@@ -30,6 +30,9 @@ output/       Maestro's logs and failure screenshots; not committed
 | `empty-shelf` | `empty` | `kit qa`, second stage |
 | `shots` | `screenshots` | `kit shots` |
 | `shelf-full` | `screenshots-shelf` | `kit shots`, after `shots` (`shots.suites`). Loads the `full-shelf` fixture and writes `07-shelf-full` beside the six of `shots` |
+| `shots-fold` | `screenshots-fold` | `kit shots android --suite shots-fold,shots-fold-wide,shots-fold-outer`, by hand only. On the `pvcr_fold` emulator, unfolded and stood up by kit: the inner screen upright, for Play's foldable slides (`shots.foldable`) |
+| `shots-fold-wide` | `screenshots-fold-wide` | The second suite of that run: kit turns the unfolded emulator on its side by its sensor (Maestro's `setOrientation` is ignored there) |
+| `shots-fold-outer` | `screenshots-fold-outer` | The third suite of that run: kit folds the emulator and the flow takes the shelf on the outer screen |
 | `add-video` | `picker` | `kit qa <target> --suite qa-picker`, by hand only |
 | `screens` | `screens` | `kit shots <target> --suite screens`, by hand only |
 | `screens-wide` | `screens-wide` | `kit shots <ipad\|android> --suite screens-wide`, by hand only, on a tablet or an unfolded foldable |

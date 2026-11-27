@@ -6,6 +6,12 @@ screens with Maestro, and `kit shots export` renders the 18 PNGs into the store 
 `mobile/fastlane`. After a change to the words or the styles, `kit shots export` alone renders them
 again from the screens already captured. `store/store.css` says how the set fits together.
 
+`store/fold/` holds Play's foldable screenshots: five pages at 1:1, 4:3 and 10:16 (`shots.foldable`).
+`kit shots android --suite shots-fold,shots-fold-wide,shots-fold-outer` captures them on the `pvcr_fold` emulator,
+unfolded and then folded, and `kit shots export` writes them to
+`images/foldableScreenshots`. Play's API takes no foldable images, so upload that folder by hand in
+Play Console. `store/fold/fold.css` says how the set works.
+
 `og.html` is the
 site's link preview image, which `kit og` renders to `site/public/og.png` at 1200 by 630.
 `feature.html` is the Play Store feature graphic, which `kit feature` renders at 1024 by 500 as a

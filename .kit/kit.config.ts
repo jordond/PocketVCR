@@ -131,6 +131,17 @@ export default defineConfig({
       qa: { stages: [['smoke'], ['empty']], fixture: 'shelf' },
       shots: { fixture: 'shelf' }, // defaults: tags ['screenshots'], statusBar, mobile/maestro/screenshots
       'shots-shelf': { extends: 'shots', tags: ['screenshots-shelf'], fixture: 'full-shelf' }, // the Shelf view, full
+      // Play's foldable screenshots, on one foldable emulator: unfolded upright, on its side, then folded
+      // for the outer screen. `kit shots android --suite shots-fold,shots-fold-wide,shots-fold-outer`, by hand only.
+      'shots-fold': {
+        extends: 'shots',
+        tags: ['screenshots-fold'],
+        device: 'pvcr_fold',
+        posture: 'unfolded',
+        orientation: 'portrait',
+      },
+      'shots-fold-wide': { extends: 'shots-fold', tags: ['screenshots-fold-wide'], orientation: 'landscape' },
+      'shots-fold-outer': { extends: 'shots-fold', tags: ['screenshots-fold-outer'], posture: 'folded' },
       'qa-picker': { tags: ['picker'], fixture: false },
       screens: { tags: ['screens'], fixture: 'shelf' }, // every screen, by hand only
       'screens-wide': { tags: ['screens-wide'], fixture: 'shelf' }, // the two-pane layouts, on a tablet on its side
@@ -162,6 +173,17 @@ export default defineConfig({
       { name: 'picture', file: 'brand/store/05-picture.html', shot: '04-picture', background: '#ffd400' },
       { name: 'export', file: 'brand/store/06-export.html', shot: '06-export', background: '#ff7a1a' },
     ],
+    // Play's foldable set, from the shots-fold suites, written to images/foldableScreenshots. Play's
+    // API takes none, so they are uploaded by hand in Play Console.
+    foldable: {
+      slides: [
+        { name: 'shelf', file: 'brand/store/fold/01-shelf.html', shot: 'fold-01-shelf', aspect: '1:1', background: '#ffd400' },
+        { name: 'shelf-wide', file: 'brand/store/fold/02-shelf-wide.html', shot: 'fold-03-shelf-wide', aspect: '4:3', background: '#d6006f' },
+        { name: 'player', file: 'brand/store/fold/03-player.html', shot: 'fold-04-player-wide', aspect: '4:3', background: '#ff5fa8' },
+        { name: 'search', file: 'brand/store/fold/04-search.html', shot: 'fold-02-search', aspect: '1:1', background: '#2ec4c9' },
+        { name: 'outer', file: 'brand/store/fold/05-outer.html', shot: 'outer-01-shelf', aspect: '10:16', background: '#ff7a1a' },
+      ],
+    },
     // `kit shots <target>` runs both, with one build: the second writes 07-shelf-full from the full-shelf fixture.
     suites: ['shots', 'shots-shelf'],
     fonts: [
