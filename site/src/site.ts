@@ -2,13 +2,13 @@
 export const site = {
   name: 'PocketVCR',
   url: 'https://pocketvcr.com',
-  title: 'PocketVCR: your videos, on tape',
+  title: 'PocketVCR: your camera roll, straight to VHS',
   description:
     'PocketVCR turns the videos on your phone into VHS tapes. Pop one in, press play, then export and share.',
   locale: 'en_US',
   themeColor: '#ffd400',
   ogImage: '/og.png',
-  ogImageAlt: 'A pink VHS cassette beside the words: Your videos, on tape.',
+  ogImageAlt: "A pink VHS cassette beside the words: Shot today. Taped in '89.",
   appStoreUrl: '#',
   playStoreUrl: '#',
   privacyUrl: '/privacy',
