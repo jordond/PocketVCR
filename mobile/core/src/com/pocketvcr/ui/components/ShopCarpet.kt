@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import com.pocketvcr.ui.kit.Button
 import com.pocketvcr.ui.kit.ButtonSize
 import com.pocketvcr.ui.kit.ButtonVariant
@@ -47,11 +48,12 @@ private const val ConfettiTilt = -30f
  * under another where they do not fit side by side. The content is on the night colours. Given
  * the screen's full width, the carpet reaches to both its edges and down under the bottom system
  * bar, and keeps its content clear of the bars and cutouts on those three sides. The baseboard and
- * the pattern say nothing.
+ * the pattern say nothing. [minHeight] is the least the carpet is tall.
  */
 @Composable
 fun ShopCarpet(
   modifier: Modifier = Modifier,
+  minHeight: Dp = Theme.sizes.carpetMin,
   content: @Composable FlowRowScope.() -> Unit,
 ) {
   val repeat = Theme.sizes.carpetRepeat
@@ -71,7 +73,7 @@ fun ShopCarpet(
         modifier =
           Modifier
             .fillMaxWidth()
-            .heightIn(min = Theme.sizes.carpetMin)
+            .heightIn(min = minHeight)
             .drawWithCache {
               // The shapes of one repeat are made once, and drawn again at each place it falls.
               val across = repeat.width.toPx()

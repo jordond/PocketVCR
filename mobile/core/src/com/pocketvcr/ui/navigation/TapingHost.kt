@@ -134,6 +134,7 @@ internal fun TapingHost(
     onSkip = session::skip,
     modifier = modifier,
     tag = tag,
+    headline = run.headline,
     flight =
       flightCell?.let { cell -> { TapingFlight(cell, clock.progressSince(flightStart, TapingFlightLength)) } },
     card =

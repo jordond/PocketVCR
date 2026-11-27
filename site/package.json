@@ -7,7 +7,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "deploy": "astro build && wrangler deploy",
+    "deploy": "astro build && kit web assemble --site && wrangler deploy",
     "lint": "astro check && vp lint",
     "format": "vp fmt",
     "test": "astro build && vp test",

@@ -351,6 +351,11 @@ platforms, and a module can only depend on modules that support its platforms.
 **Web**
 
 - `./kotlin run -m web` starts a development server. `./kotlin build` produces a static bundle.
+- `kit web assemble` links the release Wasm build and writes what the site serves at `/app`
+  into `build/web-app`: `web.wasm` without its `name` section, the app's files renamed by
+  content hash, the page in `site/app/` with one static import map, `sizes.json` for the loading
+  screen and the `/app/*` headers block. `kit dev site` serves `build/web-app` at `/app/`.
+  `--site` copies it into `site/dist` after `astro build`, as the site's `deploy` script does.
 - npm dependencies cannot be declared directly. npm dependencies declared by a Kotlin library are
   downloaded and packed, according to the documentation. filmstrip's web backend relies on this
   for `mediabunny`.
@@ -567,7 +572,8 @@ needs bun, and `mobile/fixtures/build.ts` needs `ffprobe`.
 `site/` is the site for pocketvcr.com: a static landing page and three legal pages
 , built with
 [Astro](https://astro.build) and served by Cloudflare Workers Static Assets. It is the kit target
-`site`. `mobile/web` is the app compiled to Wasm and is not part of it.
+`site`. `mobile/web` is the app compiled to Wasm; it is not part of the Astro build, and
+`kit web assemble --site` copies it into `site/dist/app`.
 
 `site/` is a bun package of its own, with its own `bun.lock`, as `.kit/` is. Run
 `bun install --cwd site` once.

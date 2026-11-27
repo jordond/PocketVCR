@@ -109,9 +109,10 @@ internal class DefaultDeck(
     frame: PictureRatio,
     look: VhsLook,
     startAt: Int,
+    holdPlay: Boolean,
   ): MediaError? {
     val done = CompletableDeferred<MediaError?>()
-    commands.send(Command.Insert(parts, frame, look, startAt, done))
+    commands.send(Command.Insert(parts, frame, look, startAt, done, holdPlay))
     return done.await()
   }
 
@@ -223,7 +224,7 @@ internal class DefaultDeck(
     if (command.isButton) mutableState.update { it.copy(pending = null) }
     when (command) {
       is Command.Insert -> {
-        if (mechanism.insert(command) && mayAutoPlay()) startPlay()
+        if (mechanism.insert(command) && !command.holdPlay && mayAutoPlay()) startPlay()
       }
       Command.Play -> {
         when (transport) {

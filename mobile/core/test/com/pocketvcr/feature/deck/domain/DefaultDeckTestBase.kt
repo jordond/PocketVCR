@@ -71,9 +71,10 @@ abstract class DefaultDeckTestBase {
     player: FakeTapePlayer = FakeTapePlayer(duration = TapeLength),
     parts: List<PartToPlay> = OneVideo,
     startAt: Int = 0,
+    holdPlay: Boolean = false,
   ): Rig {
     val rig = Rig(this, settings, player)
-    val inserting = async { rig.deck.insert(parts, Frame, VhsLook(), startAt) }
+    val inserting = async { rig.deck.insert(parts, Frame, VhsLook(), startAt, holdPlay) }
     advanceTimeBy(Settle)
     assertNull(inserting.await())
     return rig

@@ -33,6 +33,8 @@ jobs:
         with:
           mise: true
       - run: bun install --frozen-lockfile
+      # The site alone: the web app at /app/ is not in a preview, since `kit web assemble` links the
+      # release Wasm, which takes minutes and memory a preview does not need. /app/ 404s there.
       - run: kit build site
 
       - name: Resolve the Playwright version

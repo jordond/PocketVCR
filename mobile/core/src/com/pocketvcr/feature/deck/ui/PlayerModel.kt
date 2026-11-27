@@ -42,6 +42,8 @@ import com.pocketvcr.core.domain.tape.Sleeve
 import com.pocketvcr.core.domain.tape.Tape
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.domain.tape.TapeRepository
+import com.pocketvcr.core.platform.app.AppInfo
+import com.pocketvcr.core.platform.app.opensTapeOnLogo
 import com.pocketvcr.core.platform.media.PartPictures
 import com.pocketvcr.core.platform.media.TapePlayer
 import com.pocketvcr.core.platform.media.TapePlayerEvent
@@ -91,6 +93,7 @@ internal class PlayerModel(
   pictures: PartPictures,
   private val insertTape: InsertTape,
   private val crashReporter: CrashReporter,
+  private val appInfo: AppInfo,
 ) : UiStateViewModel<PlayerModel.State, PlayerModel.Event>(
     State(
       look = settings.settings.value.defaultLook(),
@@ -124,6 +127,8 @@ internal class PlayerModel(
       ejectThen = ::ejectThen,
     )
   private val slides = PictureSlides(appScope, repository, deck, state) { tapeId }
+  private val ident =
+    PlayerIdent(viewModelScope, deck, state, ::updateState, timeSource, live = { !lifecycle.leaving })
   private val chrome =
     PlayerChrome(viewModelScope, appScope, deck, feedback, settings, state, ::updateState, held = { hold != null })
   private val look =
@@ -266,8 +271,13 @@ internal class PlayerModel(
     }
   }
 
+  /** The television does not draw the logo, as when motion is reduced, so the tape plays now. */
+  fun skipIdent() = ident.skip()
+
   /** The one play and pause key pauses a playing deck and plays from every other mode. */
   fun press(button: TransportButton) {
+    // A key ends the logo, and does what it would with the tape stopped at its start.
+    ident.end()
     showControls()
     feedback.onPress()
     when (button) {
@@ -316,6 +326,7 @@ internal class PlayerModel(
 
   /** Reads the tape's videos again, and plays a tape that is in the deck as it is: the deck is never loaded twice. */
   fun retry() {
+    ident.end()
     gate.reset()
     updateState { it.copy(failed = false, failure = null).withTakeover() }
     if (deck.state.value.transport == Transport.Empty) load() else deck.play()
@@ -379,7 +390,11 @@ internal class PlayerModel(
 
   fun touch() = chrome.touch()
 
-  fun fullscreen(on: Boolean) = chrome.fullscreen(on)
+  /** Fullscreen has no television to show the logo on, so it ends it with the tape stopped at its start. */
+  fun fullscreen(on: Boolean) {
+    if (on) ident.end()
+    chrome.fullscreen(on)
+  }
 
   fun showControls() = chrome.showControls()
 
@@ -420,6 +435,7 @@ internal class PlayerModel(
   }
 
   private fun leaveFor(event: Event) {
+    ident.end()
     deck.standBy()
     looks.flush()
     viewModelScope.launch {
@@ -476,10 +492,15 @@ internal class PlayerModel(
           return@launch
         }
         val startAt = (entry as? PlayerEntry.AtPart)?.part
-        when (val result = insertTape(tape, deck, startAt, look = { state.value.look }) { onInsertStep(tape, it) }) {
+        // The logo is the head of the tape, so a tape put back at a later video opens without it.
+        val head = appInfo.opensTapeOnLogo && startAt == null && settings.settings.value.autoPlay
+        val result =
+          insertTape(tape, deck, startAt, look = { state.value.look }, holdPlay = head) { onInsertStep(tape, it) }
+        when (result) {
           InsertResult.Inserted -> {
             gate.handOff()
             updateState { it.withTakeover() }
+            if (head) ident.begin()
           }
           is InsertResult.Failed -> {
             gate.handOff()
@@ -611,6 +632,10 @@ internal class PlayerModel(
     val takeover: TakeoverStage? = null,
     /** When the takeover's current step began, which the overlay's progress counts from. */
     val takeoverStartedAt: ComparableTimeMark? = null,
+    /** Where the television is in the rewind logo at the head of the tape. */
+    val ident: TapeIdent = TapeIdent.None,
+    /** When the logo's clock started, once the takeover had gone, which the television draws it from. */
+    val identStartedAt: ComparableTimeMark? = null,
     val standing: Standing = Standing(),
     val selling: Set<Pack> = emptySet(),
     val prices: StorePrices? = null,

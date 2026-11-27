@@ -1,0 +1,232 @@
+<!doctype html>
+<!--
+  The web app's page, served at /app/. `kit web assemble` copies it into the build with the one
+  import map written in at IMPORT_MAP, and the hash of that map into the page's Content-Security-Policy.
+  It is plain HTML and CSS: the brand shows before any Kotlin runs, while the Wasm downloads.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PocketVCR</title>
+    <meta name="description" content="PocketVCR in your browser: pick a video and it plays like a VHS tape." />
+    <link rel="canonical" href="https://pocketvcr.com/app/" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <!-- Phones go to the stores before anything downloads, so this runs first and blocks. -->
+    <script src="/app/loader.js"></script>
+    <!-- IMPORT_MAP -->
+    <style>
+      @font-face {
+        font-family: 'Bungee';
+        src: url('/app/fonts/bungee.ttf') format('truetype');
+        font-display: block;
+      }
+      @font-face {
+        font-family: 'Share Tech Mono';
+        src: url('/app/fonts/share-tech-mono.ttf') format('truetype');
+        font-display: block;
+      }
+      :root {
+        --night: #1b1b3a;
+        --ink: #060607;
+        --paper: #f6efdc;
+        --yellow: #ffd400;
+        --magenta: #d6006f;
+        --teal: #00a6a6;
+        --blue: #1414b8;
+        --lcd: #7dffc4;
+      }
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        background: var(--night);
+      }
+      #splash {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 56px;
+        background: var(--night);
+        color: var(--paper);
+        font-family: 'Share Tech Mono', ui-monospace, monospace;
+        transition: opacity 200ms ease-out;
+      }
+      #splash.gone {
+        opacity: 0;
+      }
+      .sign {
+        padding: 12px 28px;
+        border-radius: 10px;
+        background: var(--night);
+        box-shadow: 8px 8px 0 var(--magenta);
+        outline: 3px solid var(--ink);
+      }
+      .bulbs {
+        display: flex;
+        justify-content: space-between;
+        gap: 14px;
+      }
+      .bulbs i {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--yellow);
+        opacity: 0.25;
+        animation: chase 1.4s linear infinite;
+      }
+      .title {
+        margin: 8px 0;
+        font-family: 'Bungee', 'Arial Black', Impact, sans-serif;
+        font-size: 44px;
+        line-height: 1.1;
+        color: var(--paper);
+        text-align: center;
+      }
+      @keyframes chase {
+        0%,
+        30% {
+          opacity: 1;
+        }
+        50%,
+        100% {
+          opacity: 0.25;
+        }
+      }
+      .deck {
+        position: relative;
+        width: 320px;
+        padding: 14px;
+        border-radius: 10px;
+        background: #26262b;
+        box-shadow: 10px 10px 0 var(--ink);
+      }
+      .well {
+        position: relative;
+        height: 120px;
+        border-radius: 8px;
+        background: #080808;
+        overflow: hidden;
+      }
+      .cassette {
+        position: absolute;
+        left: 50%;
+        top: 14px;
+        width: 220px;
+        height: 92px;
+        margin-left: -110px;
+        border-radius: 6px;
+        background: var(--ink);
+        outline: 2px solid #3a3a40;
+        transform: translateY(-140%);
+        transition: transform 450ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      .cassette::before {
+        content: '';
+        position: absolute;
+        left: 30px;
+        right: 30px;
+        top: 12px;
+        height: 34px;
+        border-radius: 3px;
+        background: var(--yellow);
+      }
+      .deck.loaded .cassette {
+        transform: translateY(0);
+      }
+      .display {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 12px;
+        padding: 8px 12px;
+        border-radius: 4px;
+        background: #021a10;
+        color: var(--lcd);
+        font-size: 18px;
+        letter-spacing: 1px;
+      }
+      .indeterminate #percent {
+        animation: blink 1s steps(2, start) infinite;
+      }
+      @keyframes blink {
+        to {
+          visibility: hidden;
+        }
+      }
+      /* The failure: the blue screen a VCR shows with no picture. */
+      #nosignal {
+        display: none;
+        width: min(640px, 90vw);
+        aspect-ratio: 4 / 3;
+        box-sizing: border-box;
+        padding: 40px;
+        border: 14px solid var(--paper);
+        border-radius: 18px;
+        background: var(--blue);
+        color: #fff;
+        text-shadow: 3px 3px 0 #000;
+        font-size: 20px;
+        flex-direction: column;
+        justify-content: center;
+        gap: 20px;
+      }
+      #nosignal h1 {
+        margin: 0;
+        font-size: 56px;
+        font-weight: 400;
+        text-align: center;
+      }
+      #nosignal p {
+        margin: 0;
+        line-height: 1.4;
+      }
+      #nosignal a {
+        color: var(--yellow);
+      }
+      #splash.failed .sign,
+      #splash.failed .deck {
+        display: none;
+      }
+      #splash.failed #nosignal {
+        display: flex;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .bulbs i {
+          animation: none;
+          opacity: 1;
+        }
+        .cassette {
+          transition: none;
+        }
+        #splash {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="splash" role="status" aria-live="polite">
+      <div class="sign" aria-hidden="true">
+        <div class="bulbs"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="title">PocketVCR</div>
+        <div class="bulbs"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="deck" id="deck">
+        <div class="well"><div class="cassette"></div></div>
+        <div class="display"><span>LOADING</span><span id="percent">0%</span></div>
+      </div>
+      <div id="nosignal">
+        <h1>NO SIGNAL</h1>
+        <p>PocketVCR needs a recent Chrome, Edge, Firefox or Safari (18.2 or later) on a computer.</p>
+        <p>On a phone or tablet, <a href="/#get">get the app</a> from the App Store or Google Play.</p>
+      </div>
+    </div>
+  </body>
+</html>

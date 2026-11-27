@@ -203,6 +203,7 @@ internal fun PlayerScreen(
         PlayerAction.Zoom -> model.toggleZoom()
         is PlayerAction.Stand -> model.stand(action.tall)
         PlayerAction.FlashDisplay -> model.flashOsd()
+        PlayerAction.SkipIdent -> model.skipIdent()
         is PlayerAction.PictureControls -> model.pictureControls(action.open)
         is PlayerAction.Remote -> model.remote(action.open)
         is PlayerAction.SetWear -> model.setWear(action.wear)
@@ -263,6 +264,9 @@ internal fun PlayerScreen(
         noise = pictureNoise(transport, state.searchRate, state.settle),
         slide = state.slide,
         zoom = state.zoomKey,
+        // The logo holds at its start until the takeover has gone and the television can be seen.
+        ident = state.ident,
+        identStartedAt = state.identStartedAt,
       ),
     osd =
       Osd(

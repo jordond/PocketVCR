@@ -62,6 +62,7 @@ import com.pocketvcr.ui.components.TransportButton
 import com.pocketvcr.ui.components.deckFixedHeight
 import com.pocketvcr.ui.components.toCounter
 import com.pocketvcr.ui.locals.LocalMotionFrozen
+import com.pocketvcr.ui.locals.rememberSkipMotion
 import com.pocketvcr.ui.theme.Ground
 import com.pocketvcr.ui.theme.SleeveColor
 import com.pocketvcr.ui.theme.Theme

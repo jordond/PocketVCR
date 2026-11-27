@@ -16,10 +16,8 @@ import com.pocketvcr.ui.ktx.loopPhaseAt
 import com.pocketvcr.ui.locals.LocalMotionClock
 import com.pocketvcr.ui.locals.LocalMotionFrozen
 import com.pocketvcr.ui.locals.LocalReducedMotion
+import com.pocketvcr.ui.locals.rememberSkipMotion
 import kotlinx.coroutines.delay
-
-@Composable
-internal fun rememberSkipMotion(): Boolean = LocalReducedMotion.current || LocalMotionFrozen.current
 
 internal fun arrivalPending(
   active: Boolean,

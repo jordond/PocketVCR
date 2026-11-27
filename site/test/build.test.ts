@@ -120,9 +120,9 @@ test('robots.txt names the sitemap', () => {
   expect(read('robots.txt')).toContain(`Sitemap: ${site.url}/sitemap-index.xml`)
 })
 
-test('the sitemap lists the home page, the help page and the legal pages', () => {
+test('the sitemap lists the home page, the help page, the legal pages and the web app', () => {
   const urls = [...read('sitemap-0.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])
-  const pages = ['/', site.helpUrl, ...legal.pages.map((page) => page.href)]
+  const pages = ['/', site.helpUrl, ...legal.pages.map((page) => page.href), '/app/']
   expect(urls.toSorted()).toEqual(pages.map((href) => site.url + href).toSorted())
 })
 

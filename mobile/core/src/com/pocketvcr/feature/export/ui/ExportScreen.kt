@@ -56,6 +56,7 @@ import com.pocketvcr.resources.action_back
 import com.pocketvcr.resources.export_count
 import com.pocketvcr.resources.export_count_of
 import com.pocketvcr.resources.export_done
+import com.pocketvcr.resources.export_downloaded
 import com.pocketvcr.resources.export_recording_tag
 import com.pocketvcr.resources.export_save_cancelled
 import com.pocketvcr.resources.export_save_failed
@@ -66,6 +67,7 @@ import com.pocketvcr.resources.export_title_done
 import com.pocketvcr.resources.export_title_recording
 import com.pocketvcr.ui.components.Cassette
 import com.pocketvcr.ui.components.CassetteView
+import com.pocketvcr.ui.components.DubbingDecks
 import com.pocketvcr.ui.components.tapeLength
 import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.kit.Ground
@@ -118,6 +120,7 @@ internal fun ExportScreen(
     SaveMessages(
       gallery = stringResource(Res.string.export_saved_gallery),
       file = stringResource(Res.string.export_saved_file),
+      downloaded = stringResource(Res.string.export_downloaded),
       cancelled = stringResource(Res.string.export_save_cancelled),
       failed = stringResource(Res.string.export_save_failed),
     )
@@ -212,6 +215,7 @@ internal fun ExportScreen(
 private class SaveMessages(
   private val gallery: String,
   private val file: String,
+  private val downloaded: String,
   private val cancelled: String,
   private val failed: String,
 ) {
@@ -229,6 +233,7 @@ private class SaveMessages(
           Destination.Gallery -> gallery
           Destination.File -> file
           Destination.Share -> null
+          Destination.Download -> downloaded
         }
       }
       SaveResult.Cancelled -> {
@@ -335,28 +340,42 @@ private fun ExportPanes(
     modifier = modifier.fillMaxWidth().padding(horizontal = Theme.spacing.screenSide),
     horizontalArrangement = Arrangement.spacedBy(Theme.sizes.paneSpacer),
   ) {
+    // The preview gives up height before the cassette under it leaves a short window.
     Column(
-      modifier = Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
+      modifier = Modifier.weight(1f).fillMaxHeight().padding(vertical = Theme.spacing.md),
       verticalArrangement = Arrangement.spacedBy(Theme.spacing.xl, Alignment.CenterVertically),
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
       if (options != null) {
-        ExportPreview(options.preview, Modifier.widthIn(max = Theme.sizes.exportPreviewMax).fillMaxWidth())
+        ExportPreview(
+          options.preview,
+          Modifier.weight(1f, fill = false).widthIn(max = Theme.sizes.exportPreviewMax),
+        )
       }
-      Row(
-        horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Box(Modifier.weight(1f, fill = false)) {
-          TapeCassette(
-            tape = tape,
-            mark = step.mark(),
-            played = played,
-            dispatcher = dispatcher,
-            widest = if (options != null) Theme.sizes.exportTapeBeside else Theme.sizes.exportPreviewMax,
-          )
+      // While the copy is made, the tape plays in one deck and records in the other.
+      if (step is ExportModel.Step.Progress) {
+        DubbingDecks(
+          label = tape.displayName(),
+          sleeveColor = tape.sleeve.color,
+          played = played,
+          modifier = Modifier.widthIn(max = Theme.sizes.exportPreviewMax).fillMaxWidth(),
+        )
+      } else {
+        Row(
+          horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm, Alignment.CenterHorizontally),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Box(Modifier.weight(1f, fill = false)) {
+            TapeCassette(
+              tape = tape,
+              mark = step.mark(),
+              played = played,
+              dispatcher = dispatcher,
+              widest = if (options != null) Theme.sizes.exportTapeBeside else Theme.sizes.exportPreviewMax,
+            )
+          }
+          options?.contents?.let { ContentsTags(it) }
         }
-        options?.contents?.let { ContentsTags(it) }
       }
     }
     Column(
@@ -478,7 +497,7 @@ private fun previewOptions(
   shape = PictureShape.Original,
   offered = ExportQuality.entries,
   locked = emptySet(),
-  watermarked = false,
+  askAboutWatermark = false,
   text = TextChoice.PlayAndCounter,
   preview = null,
   estimateBytes = 412_000_000L,

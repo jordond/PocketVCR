@@ -361,7 +361,7 @@ private fun VideoGridModel.State.selection(targetName: String?): GridSelection =
 
 /** What the sleeve of [tape] says, which the taping prints again while videos are added to it. */
 @Composable
-private fun tapePrint(
+internal fun tapePrint(
   tape: Tape,
   zone: TimeZone,
   picture: ImageBitmap?,

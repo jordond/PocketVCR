@@ -236,7 +236,7 @@
     <string name="remote_zoom">ZOOM</string>
     <string name="remote_lcd_zoom">ZOOM</string>
     <string name="remote_lcd_zoom_none">--</string>
-    <string name="remote_wear_value">%1$d%%</string>
+    <string name="remote_wear_value">%1$d%</string>
     <string name="taping_headline">Shelve it</string>
     <string name="picture_title">Picture</string>
     <string name="picture_tracking">Tracking</string>

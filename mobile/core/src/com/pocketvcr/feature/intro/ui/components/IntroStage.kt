@@ -41,6 +41,7 @@ import com.pocketvcr.ui.icons.Icons
 import com.pocketvcr.ui.kit.Icon
 import com.pocketvcr.ui.kit.Sticker
 import com.pocketvcr.ui.locals.LocalMotionFrozen
+import com.pocketvcr.ui.locals.rememberSkipMotion
 import com.pocketvcr.ui.theme.Ground
 import com.pocketvcr.ui.theme.Motion
 import com.pocketvcr.ui.theme.ShadowCast

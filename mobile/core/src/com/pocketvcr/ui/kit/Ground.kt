@@ -16,6 +16,7 @@ import com.pocketvcr.ui.theme.Ground
 import com.pocketvcr.ui.theme.LocalColors
 import com.pocketvcr.ui.theme.LocalContentColor
 import com.pocketvcr.ui.theme.LocalGround
+import com.pocketvcr.ui.theme.LocalNightGround
 import com.pocketvcr.ui.theme.PressFill
 import com.pocketvcr.ui.theme.Theme
 import com.pocketvcr.ui.theme.colors
@@ -26,9 +27,13 @@ fun Ground(
   modifier: Modifier = Modifier,
   content: @Composable BoxScope.() -> Unit,
 ) {
-  val colors = ground.colors
+  // Only the outermost ground under the web frame is swapped: a screen's own, and not a night piece
+  // inside it, such as the fullscreen transport, which keeps the night it was drawn for.
+  val shown = if (ground == Ground.Night) LocalNightGround.current ?: ground else ground
+  val colors = shown.colors
   CompositionLocalProvider(
-    LocalGround provides ground,
+    LocalNightGround provides null,
+    LocalGround provides shown,
     LocalColors provides colors,
     LocalContentColor provides colors.content,
     LocalIndication provides remember(colors) { PressFill(colors.surface) },

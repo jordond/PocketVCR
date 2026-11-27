@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The web app's counter and frame. -->
+    <string name="counter_sign">PocketVCR</string>
+    <string name="counter_tag">Open late</string>
+    <string name="counter_title">Pop in a video</string>
+    <string name="counter_body">Pick a video on this computer. It goes on a tape, into the deck, and plays with the VHS look. Nothing is uploaded.</string>
+    <string name="counter_pick">Pick a video</string>
+    <string name="counter_taping_headline">Roll tape</string>
+    <string name="counter_no_tape">NO TAPE</string>
+</resources>

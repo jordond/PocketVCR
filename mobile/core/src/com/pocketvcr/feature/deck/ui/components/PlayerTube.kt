@@ -44,6 +44,7 @@ import com.pocketvcr.feature.deck.ui.PlayerAction
 import com.pocketvcr.feature.deck.ui.RemoteIndex
 import com.pocketvcr.feature.deck.ui.Slide
 import com.pocketvcr.feature.deck.ui.SlideAxis
+import com.pocketvcr.feature.deck.ui.TapeIdent
 import com.pocketvcr.feature.deck.ui.ZoomKey
 import com.pocketvcr.feature.deck.ui.indexWord
 import com.pocketvcr.feature.deck.ui.osd
@@ -115,6 +116,10 @@ internal data class Tube(
   val slide: Slide? = null,
   /** What the ZOOM key on the picture reads. */
   val zoom: ZoomKey = ZoomKey.Off,
+  /** The rewind logo at the head of the tape. */
+  val ident: TapeIdent = TapeIdent.None,
+  /** When the logo's clock started, or null while it waits at its start (the takeover covers the set). */
+  val identStartedAt: ComparableTimeMark? = null,
 ) {
   /**
    * A stopped tape shows its frame once there is one, so there is no black flash at the start. The
@@ -309,6 +314,7 @@ internal fun PlayerTelevision(
   ) {
     TubePicture(tube, picture)
     TubeOsd(tube, osd)
+    TubeIdent(tube.ident, tube.identStartedAt, dispatcher, Modifier.matchParentSize())
     TubeLoadingBar(arrival.loadingBar, Modifier.align(Alignment.Center).fillMaxWidth(LoadingBarWidth))
     Box(
       Modifier

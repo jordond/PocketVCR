@@ -1,4 +1,4 @@
-package com.pocketvcr.feature.intro.ui.components
+package com.pocketvcr.ui.components.brand
 
 import kotlin.math.abs
 import kotlin.test.Test

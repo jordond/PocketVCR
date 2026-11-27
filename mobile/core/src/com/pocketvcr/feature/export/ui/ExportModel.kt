@@ -69,7 +69,9 @@ internal class ExportModel(
   private val plan: PlanExport,
   private val previews: PreviewExport,
   private val readDisplay: ReadDisplay,
-) : UiStateViewModel<ExportModel.State, ExportModel.Event>(State(standing = membership.standing.value)) {
+) : UiStateViewModel<ExportModel.State, ExportModel.Event>(
+    State(standing = membership.standing.value, storeOpen = membership.storeOpen),
+  ) {
   private var opened: TapeId? = null
   private var estimating: Job? = null
   private var previewing: Job? = null
@@ -106,7 +108,7 @@ internal class ExportModel(
     val before = state.value
     if (before.standing == standing) return
     val quality =
-      before.wanted?.takeIf { it in before.offered && standing.allows(it) }
+      before.wanted?.takeIf { it in before.choosable && standing.allows(it) }
         ?: before.quality.takeIf(standing::allows)
         ?: before.offered.lastOrNull(standing::allows)
         ?: before.quality
@@ -221,7 +223,7 @@ internal class ExportModel(
   }
 
   fun setQuality(quality: ExportQuality) {
-    if (quality !in state.value.offered) return
+    if (quality !in state.value.choosable) return
     if (quality in state.value.locked) {
       updateState { it.copy(wanted = quality) }
       emit(Event.OpenGate(Gate.Quality))
@@ -232,7 +234,7 @@ internal class ExportModel(
   }
 
   fun askAboutWatermark() {
-    if (state.value.standing.watermarked) emit(Event.OpenGate(Gate.Watermark))
+    if (state.value.askAboutWatermark) emit(Event.OpenGate(Gate.Watermark))
   }
 
   fun openOffer() {
@@ -312,10 +314,13 @@ internal class ExportModel(
       val quality: ExportQuality,
       val shape: PictureShape,
       val offered: List<ExportQuality>,
-      /** The offered qualities that are the card's, which are shown and cannot be chosen. */
+      /** The offered qualities that are the card's, which are shown and cannot be chosen. Empty where the store is closed. */
       val locked: Set<ExportQuality>,
-      /** A guest's copy has the watermark, which the options say. */
-      val watermarked: Boolean,
+      /**
+       * A guest's copy has the watermark and the store sells the card that takes it off, so the
+       * options say so. Where the store is closed the row is left out, and the copy still has it.
+       */
+      val askAboutWatermark: Boolean,
       val text: TextChoice,
       /** The copy's picture with [text] on it, or the video's thumbnail when that cannot be rendered. Null until one arrives. */
       val preview: ImageBitmap?,
@@ -384,6 +389,8 @@ internal class ExportModel(
     val offer: Shown? = null,
     /** The prices the store last gave, for the offer's tag. */
     val prices: StorePrices? = null,
+    /** Whether anything is sold here. Where nothing is (web, desktop, a build with no store key), no paid option is shown. */
+    val storeOpen: Boolean = true,
   ) {
     /** The videos a copy would hold: all but those that are gone. One not ready is made ready by the copy itself. */
     val included: List<TapePart>
@@ -401,8 +408,18 @@ internal class ExportModel(
           CopyOffer(shown.target, shown.target.item?.let { prices?.get(it) }, standing.isMember)
         }
 
+    /**
+     * The qualities shown: every offered one where the store is open, the card's among them locked;
+     * where it is closed, only those this standing allows, since the card cannot be had.
+     */
+    val choosable: List<ExportQuality>
+      get() = if (storeOpen) offered else offered.filter(standing::allows).ifEmpty { offered.take(1) }
+
     val locked: Set<ExportQuality>
-      get() = offered.filterNotTo(mutableSetOf(), standing::allows)
+      get() = choosable.filterNotTo(mutableSetOf(), standing::allows)
+
+    val askAboutWatermark: Boolean
+      get() = storeOpen && standing.watermarked
 
     val step: Step
       get() {
@@ -422,9 +439,9 @@ internal class ExportModel(
             Step.Options(
               quality = quality,
               shape = look?.shape ?: PictureShape.Original,
-              offered = offered,
+              offered = choosable,
               locked = locked,
-              watermarked = standing.watermarked,
+              askAboutWatermark = askAboutWatermark,
               text = text,
               preview = previews[text] ?: plainPreview,
               estimateBytes = estimate,

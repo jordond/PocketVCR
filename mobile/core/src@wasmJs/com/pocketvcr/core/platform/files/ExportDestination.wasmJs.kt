@@ -11,7 +11,7 @@ actual fun rememberExportDestination(onResult: (Destination, SaveResult) -> Unit
   val result by rememberUpdatedState(onResult)
   return remember {
     object : ExportDestination {
-      override val offered: List<Destination> = listOf(Destination.File)
+      override val offered: List<Destination> = listOf(Destination.Download)
 
       override fun save(
         output: VideoRef,
@@ -19,7 +19,7 @@ actual fun rememberExportDestination(onResult: (Destination, SaveResult) -> Unit
         to: Destination,
       ) {
         val url = (output as? VideoRef.Uri)?.uri
-        if (to != Destination.File || url == null) {
+        if (to != Destination.Download || url == null) {
           result(to, SaveResult.Failed("This cannot be saved here."))
           return
         }

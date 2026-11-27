@@ -53,6 +53,10 @@ class FakeDeck : Deck {
   var inserts = 0
     private set
   val startedAt = mutableListOf<Int>()
+
+  /** Whether the last insert asked the deck to hold play. */
+  var heldPlay = false
+    private set
   var frame: PictureRatio? = null
     private set
   val calls = mutableListOf<Call>()
@@ -73,8 +77,10 @@ class FakeDeck : Deck {
     frame: PictureRatio,
     look: VhsLook,
     startAt: Int,
+    holdPlay: Boolean,
   ): MediaError? {
     insertError?.let { return it }
+    heldPlay = holdPlay
     inserts++
     startedAt += startAt
     inserted += parts.map { it.part.video }

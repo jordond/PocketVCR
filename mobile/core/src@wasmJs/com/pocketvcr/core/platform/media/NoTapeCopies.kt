@@ -9,14 +9,17 @@ import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 
-/** Web has no storage to keep a copy in, so the deck plays the video itself. */
+/**
+ * Web has no storage to keep a copy in, so the deck plays the video itself. The picked file stands for its own
+ * copy: a video over 1080p, or a trimmed one, that asks for its copy is given the video, as a copy that is already made.
+ */
 @ContributesBinding(AppScope::class)
 @Inject
 internal class NoTapeCopies : TapeCopies {
   override suspend fun find(
     video: VideoRef,
     info: VideoInfo,
-  ): VideoRef? = null
+  ): VideoRef = video
 
   override fun make(
     video: VideoRef,
@@ -25,7 +28,7 @@ internal class NoTapeCopies : TapeCopies {
 
   override suspend fun holds(video: VideoRef): Boolean = true
 
-  override suspend fun storedFor(video: VideoRef): VideoRef? = null
+  override suspend fun storedFor(video: VideoRef): VideoRef = video
 
   override suspend fun delete(video: VideoRef) = Unit
 

@@ -34,8 +34,12 @@ internal fun AppNavigation(
   navigations: List<FeatureNavigation>,
   startRoute: NavKey,
   modifier: Modifier = Modifier,
+  featuresChooseStart: Boolean = true,
+  frame: AppFrame = NoFrame,
 ) {
-  val start by produceState<NavKey?>(null, navigations, startRoute) { value = navigations.chooseStartRoute(startRoute) }
+  val start by produceState<NavKey?>(null, navigations, startRoute, featuresChooseStart) {
+    value = if (featuresChooseStart) navigations.chooseStartRoute(startRoute) else startRoute
+  }
   val known = start
   if (known == null) {
     // The shelf's ground, which the Android window and splash screen are too, so the launch shows
@@ -43,13 +47,14 @@ internal fun AppNavigation(
     Ground(Ground.Aisle, modifier.fillMaxSize()) {}
     return
   }
-  NavigationHost(navigations, known, modifier)
+  NavigationHost(navigations, known, frame, modifier)
 }
 
 @Composable
 private fun NavigationHost(
   navigations: List<FeatureNavigation>,
   startRoute: NavKey,
+  frame: AppFrame,
   modifier: Modifier,
 ) {
   val config =
@@ -67,23 +72,25 @@ private fun NavigationHost(
     // An entry that is in the scene before and the scene after, as Settings is when the window
     // gains or loses its second pane, travels to its new bounds in this scope.
     SharedTransitionLayout(modifier) {
-      GateHost {
-        NavDisplay(
-          backStack = backStack,
-          modifier = Modifier.fillMaxSize(),
-          onBack = navigator::back,
-          transitionSpec = { forward(reducedMotion) },
-          popTransitionSpec = { back(reducedMotion) },
-          predictivePopTransitionSpec = { back(reducedMotion) },
-          entryDecorators =
-            listOf(
-              rememberSaveableStateHolderNavEntryDecorator(),
-              rememberViewModelStoreNavEntryDecorator(),
-            ),
-          sceneStrategies = scenes,
-          sharedTransitionScope = this,
-          entryProvider = navigator.entries,
-        )
+      frame(backStack.lastOrNull()) {
+        GateHost {
+          NavDisplay(
+            backStack = backStack,
+            modifier = Modifier.fillMaxSize(),
+            onBack = navigator::back,
+            transitionSpec = { forward(reducedMotion) },
+            popTransitionSpec = { back(reducedMotion) },
+            predictivePopTransitionSpec = { back(reducedMotion) },
+            entryDecorators =
+              listOf(
+                rememberSaveableStateHolderNavEntryDecorator(),
+                rememberViewModelStoreNavEntryDecorator(),
+              ),
+            sceneStrategies = scenes,
+            sharedTransitionScope = this,
+            entryProvider = navigator.entries,
+          )
+        }
       }
       TapingHost(navigator.taping)
     }

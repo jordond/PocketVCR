@@ -7,6 +7,9 @@ enum class Destination {
   Gallery,
   File,
   Share,
+
+  /** The browser's download: it decides where the file goes, so nothing tells whether the user kept it. */
+  Download,
 }
 
 sealed interface SaveResult {

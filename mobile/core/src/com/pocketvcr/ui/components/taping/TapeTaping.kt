@@ -70,6 +70,7 @@ import com.pocketvcr.ui.theme.LocalColors
 import com.pocketvcr.ui.theme.SleeveColor
 import com.pocketvcr.ui.theme.Theme
 import com.pocketvcr.ui.theme.colors
+import org.jetbrains.compose.resources.StringResource
 import kotlin.math.roundToInt
 
 private class StarSpec(
@@ -118,6 +119,7 @@ internal fun TapeTaping(
   onSkip: () -> Unit,
   modifier: Modifier = Modifier,
   tag: String? = null,
+  headline: StringResource = Res.string.taping_headline,
   flight: (() -> TapingFlight?)? = null,
   card: (@Composable BoxScope.() -> Unit)? = null,
 ) {
@@ -178,7 +180,7 @@ internal fun TapeTaping(
       TapingDecor(stage, progress, print, flightFrame) { choreography }
     }
     if (stage <= TapingStage.Shelving) {
-      Headline(stage, progress, tag, { headlineBottom = it - frame.value.offset.y }) { choreography }
+      Headline(stage, progress, tag, headline, { headlineBottom = it - frame.value.offset.y }) { choreography }
     }
     if (card != null) card()
   }
@@ -189,6 +191,7 @@ private fun Headline(
   stage: TapingStage,
   progress: () -> Float,
   tag: String?,
+  headline: StringResource,
   onBottom: (Float) -> Unit,
   choreography: () -> TapingChoreography,
 ) {
@@ -205,7 +208,7 @@ private fun Headline(
   ) {
     if (tag != null) Tag(tag, tiltDegrees = TagTilt)
     Text(
-      text = Res.string.taping_headline,
+      text = headline,
       modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
       color = Ground.Takeover.colors.content,
       style = Theme.typography.display,

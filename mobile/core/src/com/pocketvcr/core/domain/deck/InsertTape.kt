@@ -51,13 +51,15 @@ interface InsertTape {
   /**
    * The deck starts at [startAt] when that video plays, and at the first video otherwise. [look] is
    * read as the deck takes the tape, so a look changed while the videos were sourced goes in with it.
-   * [step] is told each [InsertStep] as it is reached.
+   * [step] is told each [InsertStep] as it is reached. With [holdPlay] the deck does not play the tape
+   * once it is in ([Deck.insert]).
    */
   suspend operator fun invoke(
     tape: Tape,
     deck: Deck,
     startAt: PartId?,
     look: () -> VhsLook,
+    holdPlay: Boolean = false,
     step: (InsertStep) -> Unit,
   ): InsertResult
 }

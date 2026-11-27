@@ -70,7 +70,7 @@ class ExportModelTest {
   private val session = FakeExportSession()
   private val previewer = FakeExportPreviewer()
   private val thumbnailer = FakeVideoThumbnailer()
-  private val membership = FakeMembershipRepository(Standing(hasCard = true))
+  private var membership = FakeMembershipRepository(Standing(hasCard = true))
   private var free: Long? = null
 
   @BeforeTest
@@ -372,7 +372,7 @@ class ExportModelTest {
       assertEquals(ExportQuality.entries, options.offered)
       assertEquals(setOf(ExportQuality.P1080), options.locked)
       assertEquals(GuestLimits.MaxQuality, options.quality)
-      assertTrue(options.watermarked)
+      assertTrue(options.askAboutWatermark)
     }
 
   @Test
@@ -394,7 +394,7 @@ class ExportModelTest {
 
       assertTrue(options.locked.isEmpty())
       assertEquals(ExportQuality.P1080, options.quality)
-      assertFalse(options.watermarked)
+      assertFalse(options.askAboutWatermark)
     }
 
   @Test
@@ -438,6 +438,32 @@ class ExportModelTest {
       val request = session.started.single()
       assertTrue(request.watermark)
       assertEquals(GuestLimits.MaxQuality, request.quality)
+    }
+
+  @Test
+  fun options_forAGuestWhereTheStoreIsClosed_offerOnlyTheOpenQualitiesAndNoWatermarkRow() =
+    test {
+      membership = FakeMembershipRepository(Standing(), storeOpen = false)
+      val model = model()
+
+      val options = model.options()
+      assertEquals(ExportQuality.entries.filter { it.heightPx <= GuestLimits.MaxQuality.heightPx }, options.offered)
+      assertTrue(options.locked.isEmpty())
+      assertEquals(GuestLimits.MaxQuality, options.quality)
+      assertFalse(options.askAboutWatermark)
+
+      // Nothing can be bought, so neither a locked quality nor the watermark opens a gate.
+      val events = eventsOf(model)
+      model.setQuality(ExportQuality.P1080)
+      model.askAboutWatermark()
+      runCurrent()
+      assertTrue(events.isEmpty())
+      assertEquals(GuestLimits.MaxQuality, model.options().quality)
+
+      // The copy itself still has the watermark.
+      model.start()
+      runCurrent()
+      assertTrue(session.started.single().watermark)
     }
 
   @Test
@@ -487,7 +513,7 @@ class ExportModelTest {
 
       val options = model.options()
       assertTrue(options.locked.isEmpty())
-      assertFalse(options.watermarked)
+      assertFalse(options.askAboutWatermark)
       assertEquals(ExportQuality.P1080, options.quality)
       assertEquals(ExportQuality.P1080, exporter.estimates.last().quality)
       val again = previewer.requests.drop(rendered)

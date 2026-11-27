@@ -201,13 +201,16 @@ interface Deck {
    *
    * The tape goes in at the index mark of video [startAt], counting from 0, before any play begins, so
    * a tape put back at a video never plays the start of the first. Whether it then plays is the
-   * setting's, as for any tape; when it does not, the deck stays stopped at the mark.
+   * setting's, as for any tape; when it does not, the deck stays stopped at the mark. With
+   * [holdPlay] it stays stopped whatever the setting, for a player that plays it once the head of the
+   * tape has been shown.
    */
   suspend fun insert(
     parts: List<PartToPlay>,
     frame: PictureRatio,
     look: VhsLook,
     startAt: Int = 0,
+    holdPlay: Boolean = false,
   ): MediaError?
 
   fun play()

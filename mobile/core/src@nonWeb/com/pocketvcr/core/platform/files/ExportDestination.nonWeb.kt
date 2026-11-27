@@ -78,6 +78,9 @@ internal fun rememberFileExportDestination(
             pending = file
             saver.launch(suggestedName = name, defaultExtension = ExportExtension)
           }
+          Destination.Download -> {
+            result(to, SaveResult.Failed("Only a browser downloads."))
+          }
           Destination.Share -> {
             if (share == null) {
               result(to, SaveResult.Failed("This device cannot share."))

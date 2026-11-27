@@ -29,6 +29,12 @@ interface AppInfo {
   val storeListing: StoreListing?
 }
 
+/**
+ * Whether a tape opens on the rewind logo, held at its start while the television plays it, as the
+ * site's television does. Only on web.
+ */
+val AppInfo.opensTapeOnLogo: Boolean get() = platform == AppPlatform.Web
+
 internal expect fun platformAppInfo(): AppInfo
 
 @BindingContainer

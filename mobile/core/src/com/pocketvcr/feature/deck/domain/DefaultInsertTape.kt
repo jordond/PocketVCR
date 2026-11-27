@@ -35,6 +35,7 @@ internal class DefaultInsertTape(
     deck: Deck,
     startAt: PartId?,
     look: () -> VhsLook,
+    holdPlay: Boolean,
     step: (InsertStep) -> Unit,
   ): InsertResult {
     val sourced = sources(tape) { step(InsertStep.Waiting(it)) }
@@ -49,7 +50,7 @@ internal class DefaultInsertTape(
         val frame = settled(tape, sourced)
         step(InsertStep.Framed(frame))
         val first = startAt?.let { at -> sourced.parts.indexOfFirst { it.part.id == at } } ?: 0
-        val error = deck.insert(sourced.parts, frame, look(), startAt = first.coerceAtLeast(0))
+        val error = deck.insert(sourced.parts, frame, look(), startAt = first.coerceAtLeast(0), holdPlay = holdPlay)
         if (error == null) InsertResult.Inserted else InsertResult.Failed(error)
       }
     }

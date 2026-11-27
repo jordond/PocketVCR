@@ -65,6 +65,16 @@ class DefaultDeckTest : DefaultDeckTestBase() {
     }
 
   @Test
+  fun insert_holdingPlay_staysStoppedWithAutoPlayOn() =
+    runTest {
+      val rig = loaded(DeckSettings(autoPlay = true), holdPlay = true)
+
+      assertEquals(Transport.Stopped, rig.transport)
+      assertFalse(rig.player.state.value.playing)
+      assertFalse(DeckEvent.PlayEngaged in rig.events)
+    }
+
+  @Test
   fun insert_unreadableVideo_returnsToEmpty() =
     runTest {
       val rig = Rig(this, player = FakeTapePlayer().apply { loadError = MediaError.Unreadable })

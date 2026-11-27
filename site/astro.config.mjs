@@ -1,6 +1,8 @@
 import sitemap from '@astrojs/sitemap'
 import { defineConfig, fontProviders } from 'astro/config'
 import robotsTxt from 'astro-robots-txt'
+import { fileURLToPath } from 'node:url'
+import { builtMounts } from './src/lib/devMounts.ts'
 
 const display = ['Arial Black', 'Impact', 'sans-serif']
 
@@ -10,7 +12,14 @@ export default defineConfig({
   // With `file`, the page is served at the URL its canonical tag names: no trailing slash to redirect.
   trailingSlash: 'never',
   build: { format: 'file' },
-  integrations: [sitemap({ filter: (page) => new URL(page).pathname !== '/404' }), robotsTxt()],
+  integrations: [
+    // The web app at /app/ is copied in after the build (`kit web assemble --site`), so the sitemap
+    // cannot see it and names it here.
+    sitemap({ filter: (page) => new URL(page).pathname !== '/404', customPages: ['https://pocketvcr.com/app/'] }),
+    robotsTxt(),
+  ],
+  // `astro dev` serves the assembled web app at /app/ from build/web-app.
+  vite: { plugins: [builtMounts(fileURLToPath(new URL('..', import.meta.url)))] },
   fonts: [
     {
       provider: fontProviders.fontsource(),

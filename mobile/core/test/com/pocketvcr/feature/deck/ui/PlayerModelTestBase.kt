@@ -1,6 +1,7 @@
 package com.pocketvcr.feature.deck.ui
 
 import androidx.compose.ui.unit.IntSize
+import com.pocketvcr.core.domain.app.AppPlatform
 import com.pocketvcr.core.domain.deck.DeckButton
 import com.pocketvcr.core.domain.deck.DeckSession
 import com.pocketvcr.core.domain.deck.FakeDeck
@@ -23,6 +24,7 @@ import com.pocketvcr.core.domain.tape.Tape
 import com.pocketvcr.core.domain.tape.VideoInfo
 import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.domain.tape.addVideo
+import com.pocketvcr.core.platform.app.FakeAppInfo
 import com.pocketvcr.core.platform.background.FakeExportBackground
 import com.pocketvcr.core.platform.crash.FakeCrashReporter
 import com.pocketvcr.core.platform.files.FakeVideoAccess
@@ -119,6 +121,7 @@ abstract class PlayerModelTestBase {
   internal fun TestScope.newModel(
     partPictures: PartPictures = pictures,
     copying: PrepareParts = queue,
+    opensOnLogo: Boolean = false,
   ): PlayerModel =
     PlayerModel(
       sessions = { DeckSession(deck, player) },
@@ -140,6 +143,7 @@ abstract class PlayerModelTestBase {
           appScope = this,
         ),
       crashReporter = crashReporter,
+      appInfo = FakeAppInfo(platform = if (opensOnLogo) AppPlatform.Web else AppPlatform.Android),
     )
 
   /** The tape has [look] unless it is null, which is a tape never played. */

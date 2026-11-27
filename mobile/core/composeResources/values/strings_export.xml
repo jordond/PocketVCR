@@ -41,11 +41,13 @@
     <string name="export_save_gallery">Save to gallery</string>
     <string name="export_save_file">Save to a file</string>
     <string name="export_save_share">Share</string>
+    <string name="export_download">Download</string>
     <string name="export_close">Back to the tape</string>
     <string name="export_offer_card_title">Lose the watermark</string>
     <string name="export_offer_card_line">Membership card: 1080p, unlimited shelf</string>
     <string name="export_saved_gallery">Saved to your gallery</string>
     <string name="export_saved_file">Saved to a file</string>
+    <string name="export_downloaded">Downloaded</string>
     <string name="export_save_cancelled">Not saved</string>
     <string name="export_save_failed">The video could not be saved</string>
     <string name="export_failed_title">The export didn't finish</string>
@@ -58,4 +60,13 @@
     <string name="export_failed_retry">Try again</string>
     <string name="export_failed_close">Close</string>
     <string name="export_tag">Exporting %1$d%</string>
+    <!-- Tape to tape, while a copy is made on a two-pane window. -->
+    <string name="dubbing_out_in">VIDEO OUT → VIDEO IN</string>
+    <string name="dubbing_deck_tape">Deck 1 · the tape</string>
+    <string name="dubbing_deck_copy">Deck 2 · the copy</string>
+    <string name="dubbing_copy_name">%1$s (copy)</string>
+    <string name="dubbing_play">▶\uFE0E PLAY</string>
+    <string name="dubbing_rec">○ REC</string>
+    <string name="dubbing_rec_lit">● REC</string>
+    <string name="dubbing_description">%1$s playing in one deck and recording onto a copy in the other</string>
 </resources>

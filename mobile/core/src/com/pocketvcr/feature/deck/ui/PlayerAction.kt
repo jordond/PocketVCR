@@ -44,6 +44,9 @@ internal sealed interface PlayerAction {
   /** A tap on the television, which brings the on-screen display up for a moment. */
   data object FlashDisplay : PlayerAction
 
+  /** The television does not draw the logo at the head of the tape, so the tape plays now. */
+  data object SkipIdent : PlayerAction
+
   data class PictureControls(
     val open: Boolean,
   ) : PlayerAction

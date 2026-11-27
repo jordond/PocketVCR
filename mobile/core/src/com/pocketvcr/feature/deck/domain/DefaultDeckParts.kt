@@ -47,6 +47,8 @@ internal sealed interface Command {
     val look: VhsLook,
     val startAt: Int,
     val done: CompletableDeferred<MediaError?>,
+    /** The deck stays stopped once it is threaded, whatever the setting. */
+    val holdPlay: Boolean = false,
   ) : Command {
     override val isButton = false
   }

@@ -42,3 +42,10 @@ val Ground.colors: Colors
     }
 
 val LocalGround: ProvidableCompositionLocal<Ground> = staticCompositionLocalOf { Ground.Paper }
+
+/**
+ * The ground a [Ground.Night] screen stands on in place of the night, when one is given. Null, the default, keeps the
+ * night. Only the web frame gives one, so the web app sits on the landing page's yellow. It reaches only the
+ * first ground under it: every ground gives null to what it holds.
+ */
+val LocalNightGround: ProvidableCompositionLocal<Ground?> = staticCompositionLocalOf { null }

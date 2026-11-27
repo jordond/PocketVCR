@@ -6,10 +6,13 @@ import StoreButton from './StoreButton.astro'
 <div class="hero">
   <h1>Your videos, <span>on tape.</span></h1>
   <p>{site.description}</p>
-  <div class="stores">
+  <!-- The web app sends phones here, so they reach the stores. -->
+  <div class="stores" id="get">
     <StoreButton href={site.appStoreUrl} store="apple">App Store</StoreButton>
     <StoreButton href={site.playStoreUrl} store="google">Google Play</StoreButton>
   </div>
+  <!-- Only where the web app runs: a computer's window, wide enough. CSS, so the page keeps its one script. -->
+  <a class="try" href="/app/">Try it in your browser</a>
   <p class="hint">The keys on the deck work. Try rewind, or eject the tape.</p>
 </div>
 
@@ -47,6 +50,21 @@ import StoreButton from './StoreButton.astro'
     font-weight: 700;
     font-size: 14px;
     line-height: 18px;
+  }
+
+  .try {
+    display: none;
+    width: fit-content;
+    font-weight: 700;
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  @media (any-pointer: fine) and (min-width: 840px) {
+    .try {
+      display: inline;
+    }
   }
 
   .stores {

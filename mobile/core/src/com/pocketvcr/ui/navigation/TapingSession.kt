@@ -8,11 +8,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
 import com.pocketvcr.core.domain.tape.TapeId
+import com.pocketvcr.resources.Res
+import com.pocketvcr.resources.taping_headline
 import com.pocketvcr.ui.components.SleeveOrigin
 import com.pocketvcr.ui.components.SleevePrint
 import com.pocketvcr.ui.components.taping.FlightCell
 import com.pocketvcr.ui.components.taping.TapingCount
 import com.pocketvcr.ui.components.taping.TapingStage
+import org.jetbrains.compose.resources.StringResource
 
 /** What the user can do while several videos are made ready: stop and put the tape back, or leave it running. */
 @Stable
@@ -55,6 +58,8 @@ data class TapingRun(
   val rewinding: Boolean = false,
   /** Set while several videos are made ready, and cleared when the tape has been made. */
   val several: SeveralRun? = null,
+  /** What the run says above the tape: "Shelve it", or "Roll tape" where it lands in a deck. */
+  val headline: StringResource = Res.string.taping_headline,
 )
 
 /**
@@ -80,9 +85,10 @@ class TapingSession {
     print: SleevePrint,
     cell: Rect?,
     tape: TapeId? = null,
+    headline: StringResource = Res.string.taping_headline,
   ) {
     requested = null
-    run = TapingRun(TapingStage.Printing, print, cell, tape)
+    run = TapingRun(TapingStage.Printing, print, cell, tape, headline = headline)
   }
 
   /** Begins the taping of several videos, which holds until [taped] says they are all on the tape. */

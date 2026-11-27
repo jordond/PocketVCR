@@ -1,6 +1,6 @@
 // The rewind logo, which the app plays as a splash in front of intro card 1. The curves are
-// a line-for-line port of the app's RewindLogoCurves.kt (mobile/core/src/com/pocketvcr/feature/
-// intro/ui/components/), with the Kotlin names, and test/rewind-logo.test.ts pins the same values
+// a line-for-line port of the app's RewindLogoCurves.kt (mobile/core/src/com/pocketvcr/ui/
+// components/brand/), with the Kotlin names, and test/rewind-logo.test.ts pins the same values
 // as RewindLogoCurvesTest.kt. The drawing is the landing prototype's `logo()` and `starfield()`,
 // sized for the television: the big word fills 78% of the tube and the whole logo is centred.
 

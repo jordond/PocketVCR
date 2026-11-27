@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -84,8 +85,13 @@ import com.pocketvcr.resources.hardware_brand
 import com.pocketvcr.ui.kit.Text
 import com.pocketvcr.ui.locals.LocalMotionFrozen
 import com.pocketvcr.ui.locals.LocalReducedMotion
+import com.pocketvcr.ui.theme.Ground
+import com.pocketvcr.ui.theme.LocalColors
+import com.pocketvcr.ui.theme.LocalContentColor
+import com.pocketvcr.ui.theme.LocalGround
 import com.pocketvcr.ui.theme.Motion
 import com.pocketvcr.ui.theme.Theme
+import com.pocketvcr.ui.theme.colors
 import kotlinx.coroutines.flow.first
 import kotlin.math.PI
 import kotlin.math.cos
@@ -438,7 +444,15 @@ private fun Tube(
           .screenCorners(shape, skin.bezel ?: skin.body)
           .border(Theme.borders.bold, outline, shape),
       )
-      Box(Modifier.matchParentSize(), content = overlay)
+      // The controls on the screen stand on the tube, not on the ground the set stands on.
+      val screen = Ground.Screen.colors
+      CompositionLocalProvider(
+        LocalGround provides Ground.Screen,
+        LocalColors provides screen,
+        LocalContentColor provides screen.content,
+      ) {
+        Box(Modifier.matchParentSize(), content = overlay)
+      }
     }
   }
 }

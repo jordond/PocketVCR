@@ -44,6 +44,7 @@ import com.pocketvcr.resources.export_cancel_keep
 import com.pocketvcr.resources.export_cancel_title
 import com.pocketvcr.resources.export_close
 import com.pocketvcr.resources.export_dates
+import com.pocketvcr.resources.export_download
 import com.pocketvcr.resources.export_failed_busy
 import com.pocketvcr.resources.export_failed_close
 import com.pocketvcr.resources.export_failed_interrupted
@@ -128,7 +129,7 @@ internal fun ExportStepContent(
   Column(modifier, verticalArrangement = Arrangement.spacedBy(Theme.spacing.lg)) {
     when (step) {
       is Step.Options -> OptionsContent(step, preview, dispatcher)
-      is Step.Progress -> ProgressContent(step)
+      is Step.Progress -> ProgressContent(step, rows = !preview)
       is Step.Done -> DoneContent(step, destinations, dispatcher)
       is Step.Failed -> Unit
     }
@@ -168,20 +169,29 @@ private fun OptionsContent(
       Text(Res.string.export_dates, color = Theme.colors.contentMuted, style = Theme.typography.caption)
     }
   }
-  Labelled(Res.string.export_quality) {
-    SegmentedControl(
-      value = step.quality,
-      onValueChange = { dispatcher(ExportAction.SetQuality(it)) },
-      options = step.offered,
-      modifier = Modifier.fillMaxWidth(),
-      locked = step.locked,
-      onLockedClick = { dispatcher(ExportAction.SetQuality(it)) },
-      trailing = { if (it in step.locked) MemberChip() },
-      label = { stringResource(Res.string.export_quality_option, it.heightPx) },
-    )
+  // With one quality to have, as where the store is closed, it is a line, not a control.
+  val oneQuality = step.offered.singleOrNull()
+  if (oneQuality == null) {
+    Labelled(Res.string.export_quality) {
+      SegmentedControl(
+        value = step.quality,
+        onValueChange = { dispatcher(ExportAction.SetQuality(it)) },
+        options = step.offered,
+        modifier = Modifier.fillMaxWidth(),
+        locked = step.locked,
+        onLockedClick = { dispatcher(ExportAction.SetQuality(it)) },
+        trailing = { if (it in step.locked) MemberChip() },
+        label = { stringResource(Res.string.export_quality_option, it.heightPx) },
+      )
+    }
   }
   Column {
-    if (step.watermarked) {
+    if (oneQuality != null) {
+      OptionRow(Res.string.export_quality) {
+        Text(stringResource(Res.string.export_quality_option, oneQuality.heightPx))
+      }
+    }
+    if (step.askAboutWatermark) {
       OptionRow(Res.string.export_watermark, onClick = dispatcher.rememberRelay(ExportAction.AskAboutWatermark)) {
         Row(
           horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
@@ -219,8 +229,12 @@ private fun OptionsContent(
   }
 }
 
+/** With [rows], as in the second pane beside the dubbing decks, the choices are lines and not chips. */
 @Composable
-private fun ProgressContent(step: Step.Progress) {
+private fun ProgressContent(
+  step: Step.Progress,
+  rows: Boolean,
+) {
   val percent = (step.fraction.coerceIn(0f, 1f) * PercentOfFraction).toInt()
   Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
     Row(
@@ -241,7 +255,7 @@ private fun ProgressContent(step: Step.Progress) {
       contentDescription = stringResource(Res.string.export_progress_description),
     )
     if (step.waiting) Text(Res.string.export_waiting, color = Theme.colors.contentMuted)
-    ChoiceChips(step.choices)
+    if (rows) ChoiceRows(step.choices) else ChoiceChips(step.choices)
   }
   Text(Res.string.export_leave_note, color = Theme.colors.contentMuted)
 }
@@ -267,6 +281,18 @@ private fun DoneContent(
     }
   }
   step.offer?.let { CopyOfferRow(it, onClick = dispatcher.rememberRelay(ExportAction.OpenOffer)) }
+}
+
+/** The choices the copy is made with, as read-only lines. */
+@Composable
+private fun ChoiceRows(choices: Choices) {
+  Column {
+    OptionRow(Res.string.export_quality) {
+      Text(stringResource(Res.string.export_quality_option, choices.quality.heightPx))
+    }
+    OptionRow(Res.string.export_text) { Text(stringResource(choices.text.label())) }
+    OptionRow(Res.string.export_size) { Text(sizeText(choices.bytes)) }
+  }
 }
 
 /** The choices the copy was made with, as outlined chips. */
@@ -299,6 +325,7 @@ private fun Destination.label(): StringResource =
     Destination.Gallery -> Res.string.export_save_gallery
     Destination.File -> Res.string.export_save_file
     Destination.Share -> Res.string.export_save_share
+    Destination.Download -> Res.string.export_download
   }
 
 private fun Destination.icon(): ImageVector =
@@ -306,6 +333,7 @@ private fun Destination.icon(): ImageVector =
     Destination.Gallery -> Icons.Save
     Destination.File -> Icons.File
     Destination.Share -> Icons.Share
+    Destination.Download -> Icons.Save
   }
 
 /** The step's bottom button, which is fixed at the bottom of the screen. */
@@ -415,12 +443,13 @@ private fun previewOptions(
   anotherTapeExporting: Boolean = false,
   locked: Set<ExportQuality> = emptySet(),
   contents: Contents? = null,
+  offered: List<ExportQuality> = ExportQuality.entries,
 ) = Step.Options(
-  quality = if (locked.isEmpty()) ExportQuality.P1080 else ExportQuality.P720,
+  quality = if (locked.isEmpty()) offered.last() else ExportQuality.P720,
   shape = PictureShape.Original,
-  offered = ExportQuality.entries,
+  offered = offered,
   locked = locked,
-  watermarked = locked.isNotEmpty(),
+  askAboutWatermark = locked.isNotEmpty(),
   text = TextChoice.PlayAndCounter,
   preview = null,
   estimateBytes = 412_000_000L,
@@ -433,6 +462,8 @@ private class StepProvider : PreviewParameterProvider<Step> {
   override val values =
     sequenceOf(
       previewOptions(),
+      // A guest where the store is closed: one quality, no lock, no watermark row.
+      previewOptions(offered = ExportQuality.entries.take(1)),
       previewOptions(enoughSpace = false),
       previewOptions(locked = setOf(ExportQuality.P1080)),
       previewOptions(anotherTapeExporting = true),

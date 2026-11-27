@@ -51,18 +51,17 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.pocketvcr.feature.intro.ui.components.IntroCardBody
 import com.pocketvcr.feature.intro.ui.components.IntroLook
-import com.pocketvcr.feature.intro.ui.components.IntroSplash
 import com.pocketvcr.feature.intro.ui.components.IntroStage
 import com.pocketvcr.feature.intro.ui.components.IntroTicker
 import com.pocketvcr.feature.intro.ui.components.LocalIntroPlaying
 import com.pocketvcr.feature.intro.ui.components.PageDots
 import com.pocketvcr.feature.intro.ui.components.look
 import com.pocketvcr.feature.intro.ui.components.rememberArrival
-import com.pocketvcr.feature.intro.ui.components.rememberSkipMotion
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.intro_skip
 import com.pocketvcr.resources.intro_step
 import com.pocketvcr.resources.intro_step_description
+import com.pocketvcr.ui.components.brand.RewindSplash
 import com.pocketvcr.ui.kit.Button
 import com.pocketvcr.ui.kit.ButtonSize
 import com.pocketvcr.ui.kit.ButtonVariant
@@ -73,6 +72,7 @@ import com.pocketvcr.ui.kit.Text
 import com.pocketvcr.ui.locals.LocalAppNavigator
 import com.pocketvcr.ui.locals.LocalMotionFrozen
 import com.pocketvcr.ui.locals.LocalWindowClass
+import com.pocketvcr.ui.locals.rememberSkipMotion
 import com.pocketvcr.ui.theme.Ground
 import com.pocketvcr.ui.theme.Motion
 import com.pocketvcr.ui.theme.Theme
@@ -133,7 +133,7 @@ internal fun IntroScreen(
   Box(Modifier.fillMaxSize()) {
     IntroScreen(pagerState = pagerState, dispatcher = dispatcher, live = !showSplash)
     if (showSplash) {
-      IntroSplash(skips = skips, onSkip = { skips++ }, onHandedOff = { splashShowing = false })
+      RewindSplash(skips = skips, onSkip = { skips++ }, onHandedOff = { splashShowing = false })
     }
   }
 }

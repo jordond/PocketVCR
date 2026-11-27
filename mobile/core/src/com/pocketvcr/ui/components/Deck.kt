@@ -931,11 +931,19 @@ private fun Display(
   frame: () -> Int,
   show: DisplayShow,
 ) {
+  // As tall as one line of the readout, as deckFixedHeight counts it, even when a glyph comes from a taller fallback font.
+  val line =
+    with(LocalDensity.current) {
+      Theme.typography.readout.lineHeight
+        .toDp()
+    }
   Box(
     modifier =
       Modifier
         .background(skin.displayGround, Theme.shapes.xs)
-        .padding(horizontal = Theme.spacing.xs, vertical = Theme.spacing.xxs),
+        .height(line + Theme.spacing.xxs * 2)
+        .padding(horizontal = Theme.spacing.xs),
+    contentAlignment = Alignment.CenterStart,
   ) {
     Readout(readout, skin, frame, show.unset)
   }

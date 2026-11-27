@@ -1,11 +1,5 @@
 package com.pocketvcr
 
-import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.window.ComposeViewport
+import com.pocketvcr.web.webMain
 
-@OptIn(ExperimentalComposeUiApi::class)
-fun main() {
-  ComposeViewport {
-    App()
-  }
-}
+fun main() = webMain()

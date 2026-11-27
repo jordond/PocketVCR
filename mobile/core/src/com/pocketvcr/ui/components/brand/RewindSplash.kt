@@ -1,4 +1,4 @@
-package com.pocketvcr.feature.intro.ui.components
+package com.pocketvcr.ui.components.brand
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -26,25 +26,29 @@ import com.pocketvcr.ui.theme.Theme
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The rewind logo in front of intro card 1 on the first launch. It plays for [SplashMillis],
+ * The rewind logo in front of intro card 1 on the first launch, and over the web app as the page loads.
+ * It plays for [SplashMillis],
  * then the bands sweep up and [onHandedOff] is called once the last has covered the screen. Each
  * bump of [skips] (a tap, which calls [onSkip], or back) jumps to the sweep, which plays out at its
- * own speed. [frozenAt] holds the clock there, for the preview. The clock is read only while
- * drawing, so the splash does not recompose each frame.
+ * own speed. [frozenAt] holds the clock there, for the preview. While [held] the clock waits at its
+ * start, which is the starfield with no logo yet, as while the web app's display face loads. The
+ * clock is read only while drawing, so the splash does not recompose each frame.
  */
 @Composable
-internal fun IntroSplash(
+internal fun RewindSplash(
   skips: Int,
   onSkip: () -> Unit,
   onHandedOff: () -> Unit,
   modifier: Modifier = Modifier,
   frozenAt: Float? = null,
+  held: Boolean = false,
 ) {
   val clock = remember { Animatable(frozenAt ?: 0f) }
   val currentOnSkip by rememberUpdatedState(onSkip)
   val currentOnHandedOff by rememberUpdatedState(onHandedOff)
   if (frozenAt == null) {
-    LaunchedEffect(skips) {
+    LaunchedEffect(skips, held) {
+      if (held) return@LaunchedEffect
       if (skips > 0 && clock.value < SplashMillis) clock.snapTo(SplashMillis)
       val left = (HandOffMillis - clock.value).toInt().coerceAtLeast(0)
       clock.animateTo(HandOffMillis, tween(left, easing = LinearEasing))
@@ -81,8 +85,8 @@ internal fun IntroSplash(
 /** The logo as it rests, once the last echo has settled. */
 @Preview(widthDp = 390, heightDp = 844)
 @Composable
-private fun IntroSplashPreview() {
+private fun RewindSplashPreview() {
   Theme {
-    IntroSplash(skips = 0, onSkip = {}, onHandedOff = {}, frozenAt = 1500f)
+    RewindSplash(skips = 0, onSkip = {}, onHandedOff = {}, frozenAt = 1500f)
   }
 }
