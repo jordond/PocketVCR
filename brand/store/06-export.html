@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Store screenshot 6. `kit store-shots`; brand/store/store.css says how the set works. -->
+<!-- Store screenshot 6. `kit shots export`; brand/store/store.css says how the set works. -->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -8,7 +8,7 @@
     <style>
       :root { --ground: #ff7a1a; --device: 352px; --device-top: 266px; }
       /* On the iPad the copy's settings stand in the middle of the screen. */
-      @media (min-aspect-ratio: 2/3) { :root { --skip: 120px; } }
+      html[data-kit-target='ipad'] { --skip: 120px; }
       .copy { gap: 14px; }
       h1 { line-height: 62px; }
     </style>
@@ -22,11 +22,7 @@
         <p>Save it with the VHS look and share it.</p>
       </div>
       <div class="device">
-        <picture>
-          <source media="(min-aspect-ratio: 2/3)" srcset="../../mobile/maestro/screenshots/ipad/06-export.png" />
-          <source media="(min-aspect-ratio: 1/2)" srcset="../../mobile/maestro/screenshots/android/06-export.png" />
-          <img src="../../mobile/maestro/screenshots/ios/06-export.png" alt="Make a copy: on-screen text, quality and estimated size" />
-        </picture>
+        <div class="screen"><img data-kit-shot src="../../mobile/maestro/screenshots/ios/06-export.png" alt="Make a copy: on-screen text, quality and estimated size" /></div>
       </div>
       <div class="sticker right" style="right: 8px; top: 236px" aria-hidden="true">Noise and all</div>
     </div>

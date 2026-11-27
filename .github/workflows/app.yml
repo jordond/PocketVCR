@@ -55,7 +55,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: jordond/kit/.github/actions/setup@081e7c2ba42bc48bb9c2a3e43c50dd1a59400522 # v0.13.0
+      - uses: jordond/kit/.github/actions/setup@bb86652fa3d09c44c1ef1f399d38a512ee9b2533 # v0.14.0
         with:
           mise: true
       # The site, the api and the dashboard are linted in ci.yml, which installs their packages first.
@@ -68,7 +68,7 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: jordond/kit/.github/actions/setup@081e7c2ba42bc48bb9c2a3e43c50dd1a59400522 # v0.13.0
+      - uses: jordond/kit/.github/actions/setup@bb86652fa3d09c44c1ef1f399d38a512ee9b2533 # v0.14.0
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/JetBrains/Kotlin
@@ -87,7 +87,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: jordond/kit/.github/actions/setup@081e7c2ba42bc48bb9c2a3e43c50dd1a59400522 # v0.13.0
+      - uses: jordond/kit/.github/actions/setup@bb86652fa3d09c44c1ef1f399d38a512ee9b2533 # v0.14.0
       # The wrapper downloads its own JRE and the toolchain its JDK; only the caches need restoring.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:

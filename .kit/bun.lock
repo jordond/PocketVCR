@@ -5,7 +5,7 @@
     "": {
       "name": "pocketvcr",
       "devDependencies": {
-        "@jordond/kit": "^0.13.0",
+        "@jordond/kit": "^0.14.0",
         "zod": "^4.6.7",
       },
     },
@@ -23,7 +23,7 @@
 
     "@gunshi/plugin-i18n": ["@gunshi/plugin-i18n@0.37.3", "", { "dependencies": { "@gunshi/plugin": "0.37.3" }, "peerDependencies": { "@gunshi/plugin-global": "0.37.3" }, "optionalPeers": ["@gunshi/plugin-global"] }, "sha512-gR2RT7BfC6YY1D/0oY+4bQbQUHJYm1pyn1sV8TWBj4ZcdIW/1ue6ZdaCQ8HhofxZqRu61bUkfrn+tE8hKETmKA=="],
 
-    "@jordond/kit": ["@jordond/kit@0.13.0", "", { "dependencies": { "@clack/prompts": "^1.9.0", "@gunshi/plugin-completion": "0.37.3", "gunshi": "0.37.3", "listr2": "^11.4.1", "picocolors": "^1.1.1", "smol-toml": "^1.9.1" }, "peerDependencies": { "zod": "^4.0.0" }, "bin": { "kit": "bin/kit" } }, "sha512-JxrcQWwEBrJgM7LtPRutv5xSSIhQ2Ph5uHY1H2b0lc66EBvlHsFwd/Vh1m5OdWxwNIr7o8lZtZbQUztdBuvCUQ=="],
+    "@jordond/kit": ["@jordond/kit@0.14.0", "", { "dependencies": { "@clack/prompts": "^1.9.0", "@gunshi/plugin-completion": "0.37.3", "gunshi": "0.37.3", "listr2": "^11.4.1", "picocolors": "^1.1.1", "smol-toml": "^1.9.1" }, "peerDependencies": { "zod": "^4.0.0" }, "bin": { "kit": "bin/kit" } }, "sha512-yK9eAbHsaD8AfBDcI5g2CsiqMTATecJpdtiA/1eWkmI9QCjsHuxlu5M9ZHh20hTL+SUa9P1BiquD+OLkX3GJkQ=="],
 
     "ansi-escapes": ["ansi-escapes@7.3.0", "", { "dependencies": { "environment": "^1.0.0" } }, "sha512-BvU8nYgGQBxcmMuEeUEmNTvrMVjJNSH7RgW24vXexN4Ven6qCvy4TntnvlnwnMLTVlcRQQdbRY8NKnaIoeWDNg=="],
 

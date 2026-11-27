@@ -26,7 +26,7 @@ other recipe as documented and unverified until phase 0 of the [roadmap](roadmap
 | `mobile/fastlane/Fastfile` | One line that imports kit's shared Fastfile. Run fastlane only through kit. |
 | `mobile/maestro/` | The Maestro flows that `kit qa` and `kit shots` run. Its `README.md` has the rules for writing a flow. |
 | `mobile/fixtures/` | The two fixtures that kit copies into the installed app before a run: `shelf`, six tapes, and `mixtape`, one tape of three videos. Its `README.md` says how to rebuild them. |
-| `brand/store/`, `brand/mark.svg` | The store screenshots, one HTML page per slide that `kit store-shots` renders at each store size, and the brand mark. The mark is generated. |
+| `brand/store/`, `brand/mark.svg` | The store screenshots, one HTML page per slide that `kit shots export` renders at each store size (`shots.slides`), and the brand mark. The mark is generated. |
 | `brand/app-icons/`, `.kit/commands/icons.ts` | The two masters and the recipes of the app icons, and the kit command that writes every icon file from them: `kit icons`. `brand/README.md` describes them. |
 | `mobile/fastlane/metadata/`, `mobile/fastlane/screenshots/` | The store listing: text and exported screenshots for the App Store, and both for Google Play under `mobile/fastlane/metadata/android/`. The text is a draft. |
 
@@ -497,8 +497,7 @@ writing a flow are in `mobile/maestro/README.md`, and the fixture is described i
 | On-device QA | `kit qa ios --device <id>`, `kit qa android --device <id>` |
 | The video grid flow, by hand | `kit qa ios --suite qa-picker --device <id>` |
 | Raw screenshots | `kit shots ios --device <id>`, `kit shots ipad --device <id>`, `kit shots android --device <id>` |
-| Store screenshots, captured and rendered | `kit store-shots --ios <id> --ipad <id> --android <id>` |
-| Store screenshots from the raw ones | `kit store-shots` |
+| Store screenshots from the raw ones | `kit shots export` |
 | Check the listing without sending it | `kit release metadata push ios --dry-run`, `kit release metadata push android --dry-run`, with `--only-screenshots` for the images alone |
 | Load or capture a fixture | `kit fixture load ios shelf --device <id>`, `kit fixture dump ios shelf --device <id>`, and the same with `mixtape` |
 | Put the status bar back | `kit device statusbar ios --clear --device <id>` |
@@ -540,22 +539,21 @@ iOS form, and `mobile/fixtures/prepare.ts` rewrites it for Android on a copy at 
 fixture from iOS only. On Android the fixture needs a debug build, because kit copies it with
 `run-as`.
 
-**Screenshots.** `kit shots` writes six PNGs for each target to `mobile/maestro/screenshots/<target>/`,
-and `kit shots <target> --suite shots-shelf` a seventh, the Shelf view of the `full-shelf` fixture.
-`kit store-shots` runs both for each target it is given a device for, then renders the six pages of
-`brand/store/` around them in headless Chrome (`kit shots pages`) and writes 18 files:
+**Screenshots.** `kit shots <target>` runs two suites with one build (`shots.suites`): `shots` writes six
+PNGs to `mobile/maestro/screenshots/<target>/` and `shots-shelf` a seventh, the Shelf view of the
+`full-shelf` fixture. `kit shots export` renders the six pages of `brand/store/` (`shots.slides`) around
+them in headless Chrome and writes 18 files:
 
 | Where | Files |
 |---|---|
 | `mobile/fastlane/screenshots/en-US/` | Six `iphone-6.9` at 1320 x 2868 and six `ipad-13` at 2064 x 2752 |
 | `mobile/fastlane/metadata/android/en-US/images/phoneScreenshots/` | Six at 1440 x 2560 |
 
-Only the rendered screenshots are committed. The raw ones in `mobile/maestro/screenshots/` are ignored
-by git. A set is replaced only when its target's screenshots are all there, so
-`kit store-shots --ios <udid> --ipad <udid> --android <serial>` makes all three, and `kit store-shots`
-with no device renders again from what was captured, after a change to the words or the styles.
-`--dry-run` renders into `build/store/` and leaves the listing. The fonts are the app's own, read from
-`mobile/core/composeResources/font/`. `brand/store/store.css` says how one page serves the three sizes.
+Only the exported screenshots are committed. The raw ones in `mobile/maestro/screenshots/` are ignored
+by git, so run `kit shots <target>` for each of the three targets before `kit shots export`; after a
+change to the words or the styles, `kit shots export` alone renders them again. The fonts are the app's
+own, read from `mobile/core/composeResources/font/`. `brand/store/store.css` says how one page serves the
+three sizes.
 
 **The listing.** `mobile/fastlane/metadata/` holds the App Store text (`en-US/` and the category and
 copyright files) and `mobile/fastlane/metadata/android/en-US/` the Google Play text. There is one locale.

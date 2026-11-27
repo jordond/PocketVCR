@@ -1,11 +1,11 @@
 {
   "version": 1,
   "files": [
-    "en-US/images/phoneScreenshots/01_1-shelf.png",
-    "en-US/images/phoneScreenshots/02_2-player.png",
-    "en-US/images/phoneScreenshots/03_3-search.png",
-    "en-US/images/phoneScreenshots/04_4-picture.png",
-    "en-US/images/phoneScreenshots/05_5-label.png",
-    "en-US/images/phoneScreenshots/06_6-export.png"
+    "en-US/images/phoneScreenshots/01_shelf.png",
+    "en-US/images/phoneScreenshots/02_shelf-full.png",
+    "en-US/images/phoneScreenshots/03_player.png",
+    "en-US/images/phoneScreenshots/04_search.png",
+    "en-US/images/phoneScreenshots/05_picture.png",
+    "en-US/images/phoneScreenshots/06_export.png"
   ]
 }

@@ -46,7 +46,7 @@ The rows are in `build.ts`. "Lake weekend" was played last and is first on the s
 tape was never played, so it shows the "New" sticker.
 
 ```sh
-kit shots ios --suite shots-shelf
+kit shots ios   # runs shots, then shots-shelf
 ```
 
 ## `mixtape`

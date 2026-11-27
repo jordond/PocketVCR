@@ -5,7 +5,7 @@ the flows run against the debug build with nothing added to it. [kit](https://gi
 runs them:
 
 - **On-device QA**: `kit qa <ios|android>`
-- **Store screenshots**: `kit store-shots --ios <udid> --ipad <udid> --android <serial>`, which runs `shots` and `shots-shelf` and renders `brand/store`
+- **Store screenshots**: `kit shots <ios|ipad|android>`, which runs `shots` and `shots-shelf`, then `kit shots export`
 
 Both build and install the app and load the `shelf` fixture (`mobile/fixtures/`) first, so every run
 starts from the same six tapes. `kit shots` also pins the status bar to 9:41.
@@ -20,7 +20,7 @@ config.yaml   says that only flows/ holds flows
 flows/        one file for each run, each with a tag
 subflows/     the shared pieces; not run on their own
 media/        the clip `add-video` puts in the gallery
-screenshots/  the PNGs `kit shots` wrote, for each target; `kit store-shots` reads them; not committed
+screenshots/  the PNGs `kit shots` wrote, for each target; `kit shots export` reads them; not committed
 output/       Maestro's logs and failure screenshots; not committed
 ```
 
@@ -29,7 +29,7 @@ output/       Maestro's logs and failure screenshots; not committed
 | `smoke` | `smoke` | `kit qa`, first stage |
 | `empty-shelf` | `empty` | `kit qa`, second stage |
 | `shots` | `screenshots` | `kit shots` |
-| `shelf-full` | `screenshots-shelf` | `kit shots <target> --suite shots-shelf`. Loads the `full-shelf` fixture and writes `07-shelf-full` beside the six of `shots` |
+| `shelf-full` | `screenshots-shelf` | `kit shots`, after `shots` (`shots.suites`). Loads the `full-shelf` fixture and writes `07-shelf-full` beside the six of `shots` |
 | `add-video` | `picker` | `kit qa <target> --suite qa-picker`, by hand only |
 | `screens` | `screens` | `kit shots <target> --suite screens`, by hand only |
 | `screens-wide` | `screens-wide` | `kit shots <ipad\|android> --suite screens-wide`, by hand only, on a tablet or an unfolded foldable |

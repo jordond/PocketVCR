@@ -1,26 +1,23 @@
 /*
- * The store screenshots: one page per slide in this folder, each rendered at three sizes by
- * `kit store-shots` (`.kit/commands/store-shots.ts`), the sizes kit's store uploads check:
+ * The store screenshots: one page per slide in this folder. `kit shots export` renders each at the
+ * three store sizes (shots.slides in .kit/kit.config.ts):
  *
- *   iPhone 6.9 inch  1320 x 2868, scale 2, a 660 x 1434 viewport
- *   iPad 13 inch     2064 x 2752, scale 4, a 516 x 688 viewport
- *   Play phone       1440 x 2560, scale 2, a 720 x 1280 viewport
+ *   iphone-6.9  1320 x 2868, a 660 x 1434 viewport
+ *   ipad-13     2064 x 2752, a 516 x 688 viewport
+ *   phone       1440 x 2560, a 720 x 1280 viewport
  *
- * (Each viewport is at least 500 wide: headless Chrome will not make a window narrower, and the
- * page would read the wider window as another size.)
+ * Every slide is drawn on a stage 440 wide, in the px of the design, and `zoom` scales the stage to
+ * the viewport's width. Only the stage's height changes with the set. kit marks the set on <html>
+ * (`data-kit-target`) and puts the target's raw shot in each `<img data-kit-shot>`; the `src` in the
+ * pages is the iPhone shot, for opening a page by hand.
  *
- * Every slide is drawn on a stage 440 wide, in the px of the iPhone design, and `zoom` scales the
- * stage to the viewport's width. Only the stage's height changes with the size. A page tells the
- * sizes apart by the viewport's shape: its `<picture>` takes the iPad or Android screenshot with
- * the same media queries as below, and the iPhone one otherwise.
- *
- * The screenshots are what Maestro's `shots` and `shots-shelf` suites write to
- * mobile/maestro/screenshots/<ios|ipad|android>.
+ * The raw shots are what `kit shots <target>` writes to mobile/maestro/screenshots/<target>, with the
+ * `shots` and `shots-shelf` suites.
  *
  * Set side by side, the slides' stripe bands make one zigzag: odd slides rise left to right (`.up`),
  * even ones fall (`.down`), and each meets its neighbour at 48% and 79.5% of the height (60% and
- * 92% on the iPad, whose short stage would put the band through the words). The top
- * bar flips on even slides, so its colours meet at each join too.
+ * 92% on the iPad, whose short stage would put the band through the words). The top bar flips on
+ * even slides, so its colours meet at each join too.
  */
 
 :root {
@@ -42,27 +39,23 @@
 }
 
 /* Play phone: 1280 / (720 / 440) = 782 tall; joins at 376 and 622. */
-@media (min-aspect-ratio: 1/2) {
-  :root {
-    --zoom: 1.636364;
-    --stage-h: 782px;
-    --band-top: 445px;
-    --band-turn: 29.2deg;
-  }
+html[data-kit-target='android'] {
+  --zoom: 1.636364;
+  --stage-h: 782px;
+  --band-top: 445px;
+  --band-turn: 29.2deg;
 }
 
 /* iPad: 688 / (516 / 440) = 587 tall; joins at 352 and 540. Its screenshot is a 3:4 tablet, as
    wide as the stage allows whatever the page asks. */
-@media (min-aspect-ratio: 2/3) {
-  :root {
-    --zoom: 1.172727;
-    --stage-h: 587px;
-    --band-top: 392px;
-    --band-turn: 23.13deg;
-    --device-radius: 30px;
-    --screen-radius: 22px;
-    --device: 404px !important;
-  }
+html[data-kit-target='ipad'] {
+  --zoom: 1.172727;
+  --stage-h: 587px;
+  --band-top: 392px;
+  --band-turn: 23.13deg;
+  --device-radius: 30px;
+  --screen-radius: 22px;
+  --device: 404px;
 }
 
 * {
@@ -205,7 +198,7 @@ h1 .chip {
   box-shadow: 10px 10px 0 var(--device-shadow, var(--ink));
 }
 
-.device picture {
+.device .screen {
   display: block;
   overflow: hidden;
   border-radius: var(--screen-radius);
