@@ -1,5 +1,33 @@
 import { defineConfig } from '@jordond/kit'
 
+// The store screenshots: each slide of brand/store at the three sizes the store uploads take, rendered
+// around the screenshots Maestro writes to mobile/maestro/screenshots/<target>. `kit store-shots`
+// renders them into build/store/<set> and copies them into the store listing (brand/store/store.css).
+const storeSlides = [
+  ['01-shelf', '#ffd400'],
+  ['02-shelf-full', '#d6006f'],
+  ['03-player', '#ff5fa8'],
+  ['04-search', '#2ec4c9'],
+  ['05-picture', '#ffd400'],
+  ['06-export', '#ff7a1a'],
+] as const
+const storeSets = [
+  { set: 'iphone-6.9', width: 1320, height: 2868, scale: 2 },
+  { set: 'ipad-13', width: 2064, height: 2752, scale: 4 },
+  { set: 'phone', width: 1440, height: 2560, scale: 2 },
+] as const
+const storePages = storeSets.flatMap(({ set, width, height, scale }) =>
+  storeSlides.map(([slide, ground]) => ({
+    name: `store-${set}-${slide}`,
+    file: `brand/store/${slide}.html`,
+    width,
+    height,
+    scale,
+    background: ground,
+    out: `build/store/${set}/${slide}.png`,
+  })),
+)
+
 // kit config: values only. Paths are relative to the repo root. https://github.com/jordond/kit
 export default defineConfig({
   name: 'pocketvcr',
@@ -148,13 +176,15 @@ export default defineConfig({
     prepare: 'mobile/fixtures/prepare.ts',
   },
   shots: {
-    project: 'brand/studio.json',
     fonts: [
       { family: 'Bungee', file: 'mobile/core/composeResources/font/bungee_regular.ttf', weight: '400' },
       { family: 'Rubik', file: 'mobile/core/composeResources/font/rubik.ttf', weight: '300 900' },
     ],
     brand: { mark: 'brand/mark.svg', wordmark: 'PocketVCR', color: '#1B1B3A', font: 'Bungee' },
     // The site's Open Graph image at twice its size. `kit og` renders it and scales it down.
-    pages: [{ name: 'og', file: 'brand/og.html', width: 2400, height: 1260, scale: 2, background: '#ffd400' }],
+    pages: [
+      { name: 'og', file: 'brand/og.html', width: 2400, height: 1260, scale: 2, background: '#ffd400' },
+      ...storePages,
+    ],
   },
 })

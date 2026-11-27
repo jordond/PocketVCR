@@ -1,0 +1,249 @@
+/*
+ * The store screenshots: one page per slide in this folder, each rendered at three sizes by
+ * `kit store-shots` (`.kit/commands/store-shots.ts`), the sizes kit's store uploads check:
+ *
+ *   iPhone 6.9 inch  1320 x 2868, scale 2, a 660 x 1434 viewport
+ *   iPad 13 inch     2064 x 2752, scale 4, a 516 x 688 viewport
+ *   Play phone       1440 x 2560, scale 2, a 720 x 1280 viewport
+ *
+ * (Each viewport is at least 500 wide: headless Chrome will not make a window narrower, and the
+ * page would read the wider window as another size.)
+ *
+ * Every slide is drawn on a stage 440 wide, in the px of the iPhone design, and `zoom` scales the
+ * stage to the viewport's width. Only the stage's height changes with the size. A page tells the
+ * sizes apart by the viewport's shape: its `<picture>` takes the iPad or Android screenshot with
+ * the same media queries as below, and the iPhone one otherwise.
+ *
+ * The screenshots are what Maestro's `shots` and `shots-shelf` suites write to
+ * mobile/maestro/screenshots/<ios|ipad|android>.
+ *
+ * Set side by side, the slides' stripe bands make one zigzag: odd slides rise left to right (`.up`),
+ * even ones fall (`.down`), and each meets its neighbour at 48% and 79.5% of the height (60% and
+ * 92% on the iPad, whose short stage would put the band through the words). The top
+ * bar flips on even slides, so its colours meet at each join too.
+ */
+
+:root {
+  --ink: #1b1b3a;
+  --magenta: #d6006f;
+  --magenta-deep: #b3005c;
+  --orange: #ff7a1a;
+  --yellow: #ffd400;
+  --lime: #9bd21e;
+  --teal: #007f86;
+
+  /* iPhone: 1434 / (660 / 440) = 956 tall. The band's centre line runs from y 460 to 760. */
+  --zoom: 1.5;
+  --stage-h: 956px;
+  --band-top: 556px;
+  --band-turn: 34.29deg;
+  --device-radius: 50px;
+  --screen-radius: 42px;
+}
+
+/* Play phone: 1280 / (720 / 440) = 782 tall; joins at 376 and 622. */
+@media (min-aspect-ratio: 1/2) {
+  :root {
+    --zoom: 1.636364;
+    --stage-h: 782px;
+    --band-top: 445px;
+    --band-turn: 29.2deg;
+  }
+}
+
+/* iPad: 688 / (516 / 440) = 587 tall; joins at 352 and 540. Its screenshot is a 3:4 tablet, as
+   wide as the stage allows whatever the page asks. */
+@media (min-aspect-ratio: 2/3) {
+  :root {
+    --zoom: 1.172727;
+    --stage-h: 587px;
+    --band-top: 392px;
+    --band-turn: 23.13deg;
+    --device-radius: 30px;
+    --screen-radius: 22px;
+    --device: 404px !important;
+  }
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html,
+body {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--ground);
+}
+
+.stage {
+  position: relative;
+  width: 440px;
+  height: var(--stage-h);
+  overflow: hidden;
+  zoom: var(--zoom);
+  color: var(--text, var(--ink));
+  font-family: 'Rubik', system-ui, sans-serif;
+}
+
+/* The five colours of the site's stripes, magenta to teal. */
+.bar,
+.band {
+  position: absolute;
+  display: flex;
+}
+
+.bar {
+  top: 0;
+  left: 0;
+  width: 440px;
+  border-bottom: 3px solid var(--ink);
+}
+
+.bar.flip {
+  flex-direction: row-reverse;
+}
+
+.bar > div {
+  flex: 1 1 0;
+  height: 10px;
+}
+
+/* 108 thick, centred on x 220, turned so its centre line runs from one join to the next. */
+.band {
+  left: -130px;
+  top: var(--band-top);
+  width: 700px;
+  flex-direction: column;
+  border-top: 3px solid var(--ink);
+}
+
+.band.up {
+  transform: rotate(calc(-1 * var(--band-turn)));
+}
+
+.band.down {
+  transform: rotate(var(--band-turn));
+}
+
+.band > div {
+  height: 18px;
+  border-bottom: 3px solid var(--ink);
+}
+
+.stripes > :nth-child(1) { background: var(--magenta); }
+.stripes > :nth-child(2) { background: var(--orange); }
+.stripes > :nth-child(3) { background: var(--yellow); }
+.stripes > :nth-child(4) { background: var(--lime); }
+.stripes > :nth-child(5) { background: var(--teal); }
+
+.copy {
+  position: absolute;
+  top: 44px;
+  left: 20px;
+  right: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: 'Bungee', sans-serif;
+  font-size: 16px;
+  line-height: 18px;
+}
+
+.brand img {
+  width: 34px;
+  height: 34px;
+}
+
+h1 {
+  font-family: 'Bungee', 'Arial Black', sans-serif;
+  font-weight: 400;
+  font-size: 56px;
+  line-height: 56px;
+}
+
+h1 .accent {
+  color: var(--accent, var(--magenta-deep));
+}
+
+/* The word in an ink block, tilted like a tag. */
+h1 .chip {
+  display: inline-block;
+  padding: 0 10px;
+  background: var(--ink);
+  color: var(--yellow);
+  border-radius: 6px;
+  transform: rotate(-3deg);
+}
+
+.copy p {
+  max-width: 340px;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 500;
+}
+
+/* The device as a thick ink outline; each page sets its width and top. It runs off the bottom. */
+.device {
+  position: absolute;
+  left: calc((440px - var(--device)) / 2);
+  top: var(--device-top);
+  width: var(--device);
+  padding: 8px;
+  background: var(--ink);
+  border-radius: var(--device-radius);
+  box-shadow: 10px 10px 0 var(--device-shadow, var(--ink));
+}
+
+.device picture {
+  display: block;
+  overflow: hidden;
+  border-radius: var(--screen-radius);
+}
+
+/* A page sets --skip to start the screen further down, when what it shows is low on a tall
+   screenshot seen through a short stage: the iPad's picture sheet, say. */
+.device img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: calc(-1 * var(--skip, 0px));
+}
+
+.sticker {
+  position: absolute;
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  background: var(--yellow);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  transform: rotate(-10deg);
+  font-family: 'Bungee', sans-serif;
+  font-size: 13px;
+  line-height: 15px;
+}
+
+.sticker.right {
+  transform: rotate(10deg);
+}
+
+.sticker.magenta {
+  background: var(--magenta);
+  color: #ffffff;
+}

@@ -5,7 +5,7 @@ the flows run against the debug build with nothing added to it. [kit](https://gi
 runs them:
 
 - **On-device QA**: `kit qa <ios|android>`
-- **Store screenshots**: `kit shots <ios|ipad|android>`, then `kit shots export`
+- **Store screenshots**: `kit store-shots --ios <udid> --ipad <udid> --android <serial>`, which runs `shots` and `shots-shelf` and renders `brand/store`
 
 Both build and install the app and load the `shelf` fixture (`mobile/fixtures/`) first, so every run
 starts from the same six tapes. `kit shots` also pins the status bar to 9:41.
@@ -20,7 +20,7 @@ config.yaml   says that only flows/ holds flows
 flows/        one file for each run, each with a tag
 subflows/     the shared pieces; not run on their own
 media/        the clip `add-video` puts in the gallery
-screenshots/  the PNGs `kit shots` wrote, for each target; `kit shots export` reads them; not committed
+screenshots/  the PNGs `kit shots` wrote, for each target; `kit store-shots` reads them; not committed
 output/       Maestro's logs and failure screenshots; not committed
 ```
 

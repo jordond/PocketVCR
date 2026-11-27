@@ -1,6 +1,12 @@
 # Brand
 
-`studio.json` is the store screenshot layout that `kit shots export` renders. `og.html` is the
+`store/` holds the store screenshots: one HTML page per slide, rendered at the iPhone 6.9 inch, iPad
+13 inch and Play phone sizes around the app's screens. `kit store-shots --ios <udid> --ipad <udid>
+--android <serial>` captures the screens with Maestro, renders the 18 PNGs and puts them in the store
+listing under `mobile/fastlane`. After a change to the words or the styles, `kit store-shots` alone
+renders them again from the screens already captured. `store/store.css` says how the set fits together.
+
+`og.html` is the
 site's link preview image, which `kit og` renders to `site/public/og.png` at 1200 by 630. The rest
 of this folder is the app icon.
 
