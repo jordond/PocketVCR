@@ -1,5 +1,6 @@
 package com.pocketvcr.feature.library.ui.label
 
+import com.pocketvcr.core.domain.analytics.NoAnalytics
 import com.pocketvcr.core.domain.membership.FakeMembershipRepository
 import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.store.DisplayPrice
@@ -63,7 +64,7 @@ class LabelMakerModelTest {
   private val access = FakeVideoAccess()
 
   private fun TestScope.model(tape: Tape): LabelMakerModel =
-    LabelMakerModel(repository, membership, labels, DefaultTapeAvailability(access)).also {
+    LabelMakerModel(repository, membership, labels, DefaultTapeAvailability(access), NoAnalytics).also {
       it.open(tape.id)
       runCurrent()
     }

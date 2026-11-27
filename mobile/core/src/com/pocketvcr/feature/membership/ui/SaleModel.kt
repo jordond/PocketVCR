@@ -29,10 +29,14 @@ internal abstract class SaleModel(
     buyFlow.purchase.mergeState { state, purchase -> state.copy(purchase = purchase) }
     loadPrices()
     viewModelScope.launch { seeStore() }
+    item?.let(buyFlow::viewed)
   }
 
   /** [item] is null for a pack that comes with the app, which has nothing to sell. */
-  protected fun sell(item: StoreItem?) = updateState { it.copy(item = item) }
+  protected fun sell(item: StoreItem?) {
+    if (item != null && item != state.value.item) buyFlow.viewed(item)
+    updateState { it.copy(item = item) }
+  }
 
   fun loadPrices() {
     if (loading?.isActive == true) return
@@ -40,6 +44,7 @@ internal abstract class SaleModel(
     loading =
       viewModelScope.launch {
         val prices = repository.loadPrices()
+        if (prices == Prices.Unavailable) buyFlow.pricesFailed()
         updateState { it.copy(prices = prices) }
       }
   }

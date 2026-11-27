@@ -49,6 +49,8 @@ export default defineConfig({
       miniflare: {
         bindings: {
           TEST_MIGRATIONS: await readD1Migrations('./migrations'),
+          TEST_ANALYTICS_MIGRATIONS: await readD1Migrations('./migrations-analytics'),
+          TEST_ANALYTICS_FIXTURES: contractFixtures('analytics'),
           TEST_FIXTURES: contractFixtures('remote-config'),
           TEST_STORED_FIXTURES: contractFixtures('stored-config'),
           INTERNAL_API_SECRET: TestInternalSecret,

@@ -59,6 +59,8 @@ internal fun GateSheet(
   onBuy: () -> Unit,
   onClose: () -> Unit,
   modifier: Modifier = Modifier,
+  /** The "Not now" button, which closes the sheet as [onClose] does and is counted apart from a swipe away. */
+  onNotNow: () -> Unit = onClose,
 ) {
   // The sheet slides away after the gate is cleared, and it keeps its words while it does.
   val shown = rememberLast(gate)
@@ -85,7 +87,7 @@ internal fun GateSheet(
         )
         Button(
           text = Res.string.gate_not_now,
-          onClick = onClose,
+          onClick = onNotNow,
           modifier = Modifier.align(Alignment.CenterHorizontally),
           variant = ButtonVariant.Outline,
           size = ButtonSize.Small,

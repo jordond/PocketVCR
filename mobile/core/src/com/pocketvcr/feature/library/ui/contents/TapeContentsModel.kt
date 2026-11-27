@@ -5,6 +5,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.analytics.Analytics
+import com.pocketvcr.core.domain.analytics.AnalyticsEvent
+import com.pocketvcr.core.domain.analytics.TapeEdit
 import com.pocketvcr.core.domain.membership.Gate
 import com.pocketvcr.core.domain.membership.GuestLimits
 import com.pocketvcr.core.domain.membership.MembershipRepository
@@ -72,6 +75,7 @@ internal class TapeContentsModel(
   private val membership: MembershipRepository,
   private val labels: TapeLabels,
   private val removals: PartRemovals,
+  private val analytics: Analytics,
 ) : UiStateViewModel<TapeContentsModel.State, TapeContentsModel.Event>(State(standing = membership.standing.value)) {
   private var opened = false
   private var settling: Job? = null
@@ -158,6 +162,7 @@ internal class TapeContentsModel(
     viewModelScope.launch {
       val previous = repository.moveParts(tape.id, next)
       if (previous == next) return@launch
+      analytics.track(AnalyticsEvent.TapeEdited(TapeEdit.VideosReordered))
       updateState { it.copy(offers = it.offers.copy(moved = it.offers.moved ?: previous)) }
       movesClock = movesClock.restarted(TapeLimits.UndoWindow, ::closeMoves)
     }
@@ -191,6 +196,7 @@ internal class TapeContentsModel(
     val failed = state.value.preparing.any { it.part == part && it.progress is PrepareProgress.Failed }
     viewModelScope.launch {
       val removed = removals.takeOff(tape.id, part, failed) ?: return@launch
+      analytics.track(AnalyticsEvent.TapeEdited(TapeEdit.VideosRemoved))
       updateState { it.copy(offers = it.offers.copy(takenOff = it.offers.takenOff + removed)) }
       takenOffClock = takenOffClock.restarted(TapeLimits.UndoWindow, ::discard)
     }

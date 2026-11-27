@@ -1,5 +1,6 @@
 package com.pocketvcr.feature.membership.ui.card
 
+import com.pocketvcr.core.domain.analytics.NoAnalytics
 import com.pocketvcr.core.domain.config.FakeSeeStore
 import com.pocketvcr.core.domain.membership.FakeMembershipRepository
 import com.pocketvcr.core.domain.membership.RestoreOutcome
@@ -32,7 +33,7 @@ class CardModelTest : MembershipModelTest() {
 
   private val seeStore = FakeSeeStore()
 
-  private fun model() = CardModel(repository, BuyFlow(repository), seeStore)
+  private fun model() = CardModel(repository, BuyFlow(repository, NoAnalytics), seeStore)
 
   private fun TestScope.loaded() = model().also { runCurrent() }
 

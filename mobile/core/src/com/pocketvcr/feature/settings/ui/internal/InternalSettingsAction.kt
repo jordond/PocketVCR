@@ -56,6 +56,14 @@ internal sealed interface InternalSettingsAction {
 
   data object SendTestEvent : InternalSettingsAction
 
+  data class SetUsageCountsInDebugBuilds(
+    val on: Boolean,
+  ) : InternalSettingsAction
+
+  data object SendUsageCountsNow : InternalSettingsAction
+
+  data object CopyAnalyticsId : InternalSettingsAction
+
   /** Throws on the main thread, so a crash report can be checked end to end. */
   data object CrashNow : InternalSettingsAction
 }

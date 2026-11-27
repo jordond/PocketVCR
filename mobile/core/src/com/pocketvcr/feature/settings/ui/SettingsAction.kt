@@ -1,6 +1,9 @@
 package com.pocketvcr.feature.settings.ui
 
 import androidx.compose.runtime.Immutable
+import com.pocketvcr.core.domain.analytics.AnalyticsEvent
+import com.pocketvcr.core.domain.analytics.LegalPage
+import com.pocketvcr.core.domain.analytics.StoreDoor
 import com.pocketvcr.core.domain.look.TapeSpeed
 import com.pocketvcr.core.platform.app.Link
 import com.pocketvcr.core.platform.app.StoreListing
@@ -36,6 +39,10 @@ internal sealed interface SettingsAction {
   ) : SettingsAction
 
   data class SetCrashReports(
+    val on: Boolean,
+  ) : SettingsAction
+
+  data class SetUsageCounts(
     val on: Boolean,
   ) : SettingsAction
 
@@ -123,6 +130,9 @@ internal fun SettingsAction.perform(
     is SettingsAction.SetCrashReports -> {
       model.setCrashReports(on)
     }
+    is SettingsAction.SetUsageCounts -> {
+      model.setUsageCounts(on)
+    }
     SettingsAction.ChooseVideos -> {
       permission.chooseMore()
     }
@@ -136,9 +146,11 @@ internal fun SettingsAction.perform(
       model.keepShelf()
     }
     SettingsAction.ShowIntro -> {
+      model.count(AnalyticsEvent.IntroReplayed)
       navigator.toIntro()
     }
     SettingsAction.ShowLicences -> {
+      model.count(AnalyticsEvent.LicencesOpened)
       navigator.toLicences()
     }
     SettingsAction.ShowAppIcon -> {
@@ -151,6 +163,7 @@ internal fun SettingsAction.perform(
       navigator.toInternalSettings()
     }
     SettingsAction.OpenStore -> {
+      model.count(AnalyticsEvent.StoreOpened(StoreDoor.Settings))
       navigator.toStore()
     }
     SettingsAction.Restore -> {
@@ -160,19 +173,24 @@ internal fun SettingsAction.perform(
       model.dismissRestoreNotice()
     }
     SettingsAction.OpenPrivacyPolicy -> {
+      model.count(AnalyticsEvent.LegalOpened(LegalPage.Privacy))
       effects.open(PrivacyPolicyLink)
     }
     SettingsAction.OpenTerms -> {
+      model.count(AnalyticsEvent.LegalOpened(LegalPage.Terms))
       effects.open(TermsLink)
     }
     SettingsAction.RateApp -> {
+      model.count(AnalyticsEvent.RateAppTapped)
       model.state.value.storeListing
         ?.let(effects::rate)
     }
     SettingsAction.CopySupportId -> {
+      model.count(AnalyticsEvent.SupportIdCopied)
       effects.copySupportId()
     }
     SettingsAction.RequestDataDeletion -> {
+      model.count(AnalyticsEvent.DeletionRequestStarted)
       effects.requestDataDeletion()
     }
   }

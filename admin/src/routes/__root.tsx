@@ -6,13 +6,14 @@ import { DraftProvider } from '../editor/DraftProvider'
 import { getMe } from '../lib/api'
 import { type RailEntry, Shell } from '../ui/Shell'
 
-/** The rail: the overview, the editors, and the record of what was published. */
+/** The rail: the overview, the editors, the usage counts, and the record of what was published. */
 const Screens: RailEntry[] = [
   { label: 'Overview', to: '/' },
   { label: 'Placements', to: '/placements' },
   { label: 'Promos', to: '/promos' },
   { label: 'Conditions', to: '/conditions' },
   { label: 'Experiments', to: '/experiments' },
+  { label: 'Analytics', to: '/analytics' },
   { label: 'History', to: '/history' },
   { label: 'Audit', to: '/audit' },
 ]

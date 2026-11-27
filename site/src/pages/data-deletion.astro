@@ -11,14 +11,15 @@ const request = `mailto:${site.privacyEmail}?subject=${encodeURIComponent(`Delet
 >
   <ul slot="short">
     <li>Almost everything is on your phone. Remove the app and it is gone.</li>
+    <li>Usage counts are erased by turning their switch off in the app's Settings.</li>
     <li>For purchase records and crash reports, email us your Support ID.</li>
     <li>We delete them within 30 days and tell you when it is done.</li>
   </ul>
 
   <h2>What is on your phone</h2>
   <p>
-    {site.name} has no accounts, and our one server keeps nothing about you. Your tapes, labels and settings exist only
-    on your device, so you delete them yourself:
+    {site.name} has no accounts, and our one server never receives a video, a tape or a label. Your tapes, labels and
+    settings exist only on your device, so you delete them yourself:
   </p>
   <ul>
     <li><strong>One tape:</strong> remove it from the shelf. The original video stays in your photo library.</li>
@@ -30,17 +31,33 @@ const request = `mailto:${site.privacyEmail}?subject=${encodeURIComponent(`Delet
   </ul>
 
   <h2>What is kept elsewhere</h2>
-  <p>Two kinds of record are held outside your phone, both under a random ID and not under your name:</p>
+  <p>Three kinds of record are held outside your phone, each under a random ID and not under your name:</p>
   <ul>
     <li><strong>Purchase records</strong>, held by RevenueCat, if you bought something or restored a purchase.</li>
     <li>
       <strong>Crash reports and logs</strong>, held by Sentry, if the app failed while Crash reports was on. These are
       deleted after 30 days whether you ask or not.
     </li>
+    <li>
+      <strong>Usage counts</strong>, held on our own server, if Usage counts was on. They are kept under a random ID
+      of their own, which is not your Support ID.
+    </li>
   </ul>
   <p>The <a href={site.privacyUrl}>privacy policy</a> lists exactly what each one holds.</p>
 
-  <h2>Ask us to delete it</h2>
+  <h2>Erase your usage counts</h2>
+  <ol>
+    <li>Open {site.name} and go to Settings.</li>
+    <li>Turn Usage counts off.</li>
+  </ol>
+  <p>
+    The app then deletes the counts still on your phone, asks our server to erase every count kept under your random
+    ID, and deletes the ID. There is nothing to email: the ID is not your Support ID, so we could not find your counts
+    from it. If you removed the app without turning the switch off, its counts stay under an ID nobody holds any
+    more, and are deleted 25 months after they happened.
+  </p>
+
+  <h2>Ask us to delete the rest</h2>
   <ol>
     <li>Open {site.name} and go to Settings.</li>
     <li>Find your Support ID and copy it.</li>

@@ -1,17 +1,20 @@
 import { WorkerEntrypoint } from 'cloudflare:workers'
 import { Hono } from 'hono'
 import type { AppEnv } from './env'
+import { adminAnalyticsRoutes } from './features/analytics/admin-analytics.routes'
 import { adminAuditRoutes } from './features/audit/admin-audit.routes'
 import { adminConfigRoutes } from './features/config/admin-config.routes'
 import { configRoutes } from './features/config/remote-config.routes'
+import { EventsRepo } from './features/events/events.repo'
+import { EventsPath, eventsRoutes, stampEvents } from './features/events/events.routes'
 import { experimentResultsRoutes } from './features/results/experiment-results.routes'
 import { notFound, onError } from './middleware/error-handler'
-import { limitByIp } from './middleware/rate-limit'
+import { limitByIp, limitEvents } from './middleware/rate-limit'
 import { requireAdmin } from './middleware/require-admin'
 
 /**
- * The PocketVCR api: a health check and the store display config (`GET /v1/config`), behind the
- * error shape and the rate limit. This is the Worker's default handler, what `api.pocketvcr.com`
+ * The PocketVCR api: a health check, the store display config (`GET /v1/config`) and the usage
+ * counts (`POST /v1/events`), behind the error shape and the rate limit. This is the Worker's default handler, what `api.pocketvcr.com`
  * reaches. It has no admin routes: `/v1/admin` and everything under it is its ordinary 404, whatever
  * the request carries. The tests call it with `app.request(...)`.
  */
@@ -20,10 +23,14 @@ const app = new Hono<AppEnv>()
 app.onError(onError)
 app.notFound(notFound)
 
-app.use('*', limitByIp)
+// First, so every answer of the path carries the header, the rate limit's and the error handler's too.
+app.use(EventsPath, stampEvents)
+// The usage counts are charged to an allowance of their own, and everything else to the shared one.
+app.use('*', (c, next) => (c.req.path === EventsPath ? limitEvents(c, next) : limitByIp(c, next)))
 
 app.get('/health', (c) => c.json({ ok: true }))
 app.route('/v1/config', configRoutes)
+app.route(EventsPath, eventsRoutes)
 app.all('/v1/admin', notFound)
 app.all('/v1/admin/*', notFound)
 
@@ -42,6 +49,7 @@ adminApp.use('*', requireAdmin)
 adminApp.route('/v1/admin/config', adminConfigRoutes)
 adminApp.route('/v1/admin/audit', adminAuditRoutes)
 adminApp.route('/v1/admin/experiments', experimentResultsRoutes)
+adminApp.route('/v1/admin/analytics', adminAnalyticsRoutes)
 
 /**
  * The api's named entrypoint for the dashboard. No route on the internet reaches it: only a service
@@ -53,4 +61,12 @@ export class AdminApi extends WorkerEntrypoint<Cloudflare.Env> {
   }
 }
 
-export default app
+/** Once a day (`triggers.crons` in wrangler.jsonc): prune the usage counts older than 25 months. */
+async function scheduled(_controller: ScheduledController, env: Cloudflare.Env): Promise<void> {
+  const pruned = await new EventsRepo(env.ANALYTICS).prune(Date.now())
+  console.log({ message: 'usage counts pruned', pruned })
+}
+
+export { app }
+
+export default { fetch: app.fetch, scheduled } satisfies ExportedHandler<Cloudflare.Env>

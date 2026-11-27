@@ -5,6 +5,10 @@ import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.analytics.Analytics
+import com.pocketvcr.core.domain.analytics.AnalyticsEvent
+import com.pocketvcr.core.domain.analytics.CountBucket
+import com.pocketvcr.core.domain.analytics.counted
 import com.pocketvcr.core.domain.crash.CrashReporter
 import com.pocketvcr.core.domain.crash.FailureTrigger
 import com.pocketvcr.core.domain.crash.reportFailure
@@ -94,6 +98,7 @@ internal class PlayerModel(
   private val insertTape: InsertTape,
   private val crashReporter: CrashReporter,
   private val appInfo: AppInfo,
+  private val analytics: Analytics,
 ) : UiStateViewModel<PlayerModel.State, PlayerModel.Event>(
     State(
       look = settings.settings.value.defaultLook(),
@@ -114,6 +119,8 @@ internal class PlayerModel(
 
   private var entry: PlayerEntry = PlayerEntry.FromShelf
   private var markedPlayed = false
+  private val tally = DeckTally(timeSource)
+  private val lookTally = LookTally()
   private val looks = LookSaver(viewModelScope, appScope, repository)
   private val lists =
     PlayerListControls(
@@ -207,7 +214,9 @@ internal class PlayerModel(
     viewModelScope.launch {
       deck.events.collect { event ->
         feedback.onEvent(event)
+        if (event == DeckEvent.TapeEnd) tally.onTapeEnd()
         if (event is DeckEvent.Failed) {
+          analytics.track(AnalyticsEvent.PlaybackFailed(event.error.counted))
           crashReporter.reportFailure(event.error, FailureTrigger.Playback)
           fail()
         }
@@ -340,6 +349,7 @@ internal class PlayerModel(
     }
     if (state.value.pictureControls) lists.close()
     if (state.value.pictureControls) look.loadPrices()
+    if (!state.value.pictureControls) countLook()
   }
 
   fun list(open: Boolean) = lists.open(open)
@@ -353,26 +363,53 @@ internal class PlayerModel(
     val shown = open && !state.value.fullscreen
     updateState { it.copy(remote = shown, pictureControls = it.pictureControls && !shown) }
     if (shown) lists.close()
+    if (shown) tally.remoteOpened() else countLook()
   }
 
-  fun setWear(wear: Float) = look.setWear(wear)
+  /** The controls were put away: which of them moved is counted now, once. */
+  private fun countLook() {
+    lookTally.finish()?.let(analytics::track)
+  }
 
-  fun setTapeSpeed(speed: TapeSpeed) = look.setTapeSpeed(speed)
+  fun setWear(wear: Float) {
+    lookTally.wear = true
+    look.setWear(wear)
+  }
 
-  fun setTracking(tracking: Float) = look.setTracking(tracking)
+  fun setTapeSpeed(speed: TapeSpeed) {
+    lookTally.speed = true
+    look.setTapeSpeed(speed)
+  }
 
-  fun setShape(shape: PictureShape) = look.setShape(shape)
+  fun setTracking(tracking: Float) {
+    lookTally.tracking = true
+    look.setTracking(tracking)
+  }
+
+  fun setShape(shape: PictureShape) {
+    lookTally.shape = true
+    look.setShape(shape)
+  }
 
   /** A finger slides the cropped picture by [by] of its length along the way it has video left over. */
   fun slidePicture(by: Float) = slides.slide(by)
 
   fun slideEnded() = slides.settle()
 
-  fun setFormat(format: TapeFormat) = look.setFormat(format)
+  fun setFormat(format: TapeFormat) {
+    lookTally.format = true
+    look.setFormat(format)
+  }
 
-  fun setTvGlass(on: Boolean) = look.setTvGlass(on)
+  fun setTvGlass(on: Boolean) {
+    lookTally.glass = true
+    look.setTvGlass(on)
+  }
 
-  fun resetLook() = look.reset()
+  fun resetLook() {
+    lookTally.reset = true
+    look.reset()
+  }
 
   fun toggleDisplay() = chrome.toggleDisplay()
 
@@ -393,6 +430,7 @@ internal class PlayerModel(
   /** Fullscreen has no television to show the logo on, so it ends it with the tape stopped at its start. */
   fun fullscreen(on: Boolean) {
     if (on) ident.end()
+    if (on) tally.fullscreenUsed()
     chrome.fullscreen(on)
   }
 
@@ -504,6 +542,7 @@ internal class PlayerModel(
           }
           is InsertResult.Failed -> {
             gate.handOff()
+            analytics.track(AnalyticsEvent.PlaybackFailed(result.error.counted))
             crashReporter.reportFailure(result.error, FailureTrigger.Playback)
             fail(result.error)
           }
@@ -546,9 +585,16 @@ internal class PlayerModel(
 
   private fun onTransport(transport: Transport) {
     val id = tapeId
+    tally.onTransport(transport)
     if (transport == Transport.Playing && id != null && !markedPlayed) {
       markedPlayed = true
-      appScope.launch { repository.markPlayed(id) }
+      val videos = CountBucket.of(state.value.videos)
+      appScope.launch {
+        // The first play ever, as far as the shelf knows: no tape on it has been played before.
+        val first = repository.tapes.first().none { it.lastPlayedAt != null }
+        analytics.track(AnalyticsEvent.TapePlayed(first = first, videos = videos))
+        repository.markPlayed(id)
+      }
     }
     chrome.showOsd(transport)
   }
@@ -556,6 +602,9 @@ internal class PlayerModel(
   private fun close(quiet: Boolean = true) {
     if (lifecycle == PlayerLifecycle.Closed) return
     lifecycle = PlayerLifecycle.Closed
+    // The sitting ends here, however the player was left: an eject, Back or the screen going.
+    countLook()
+    tally.finish()?.let(analytics::track)
     if (quiet) feedback.quiet()
     session.close()
   }

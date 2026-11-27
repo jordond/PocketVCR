@@ -4,7 +4,7 @@ import { HTTPException } from 'hono/http-exception'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import type { AppEnv } from '../env'
 import { AppError, ErrorCode } from '../errors'
-import app from '../index'
+import { app } from '../index'
 import { notFound, onError } from './error-handler'
 
 const SECRET = 'connection string postgres://user:hunter2@db'

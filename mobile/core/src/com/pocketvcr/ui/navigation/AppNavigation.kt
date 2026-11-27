@@ -15,8 +15,10 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
+import com.pocketvcr.core.domain.analytics.AnalyticsEvent
 import com.pocketvcr.feature.membership.ui.gate.GateHost
 import com.pocketvcr.ui.kit.Ground
+import com.pocketvcr.ui.locals.LocalAnalytics
 import com.pocketvcr.ui.locals.LocalAppNavigator
 import com.pocketvcr.ui.locals.LocalReducedMotion
 import com.pocketvcr.ui.locals.LocalWindowClass
@@ -67,13 +69,17 @@ private fun NavigationHost(
   val twoPane = LocalWindowClass.current.twoPane
   val scenes = remember(twoPane) { listOf(SplitPaneStrategy(twoPane)) }
   LaunchedEffect(navigator, twoPane) { navigator.windowChanged(twoPane) }
+  val analytics = LocalAnalytics.current
+  // The screen on top, by its kind alone. A route that is not counted leaves the last one standing.
+  val screen = screenOf(backStack.lastOrNull())
+  LaunchedEffect(screen) { screen?.let { analytics.track(AnalyticsEvent.ScreenView(it)) } }
 
   CompositionLocalProvider(LocalAppNavigator provides navigator) {
     // An entry that is in the scene before and the scene after, as Settings is when the window
     // gains or loses its second pane, travels to its new bounds in this scope.
     SharedTransitionLayout(modifier) {
       frame(backStack.lastOrNull()) {
-        GateHost {
+        GateHost(screen = screen) {
           NavDisplay(
             backStack = backStack,
             modifier = Modifier.fillMaxSize(),

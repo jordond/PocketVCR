@@ -4,6 +4,8 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.analytics.Analytics
+import com.pocketvcr.core.domain.analytics.AnalyticsEvent
 import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.tape.FrameGrid
 import com.pocketvcr.core.domain.tape.PartId
@@ -50,6 +52,7 @@ internal class TrimModel(
   private val repository: TapeRepository,
   private val opening: TrimOpening,
   players: TapePlayerFactory,
+  private val analytics: Analytics,
 ) : UiStateViewModel<TrimModel.State, TrimModel.Event>(State()) {
   /** The player that holds the clip, which the screen draws the picture of. */
   val player: TapePlayer = players.create(viewModelScope)
@@ -215,6 +218,13 @@ internal class TrimModel(
       val trimmed = fitted.withTrim(draft.from.takeIf { it > Duration.ZERO }, draft.to.takeIf { it < draft.length })
       if (trimmed is TrimResult.Trimmed) {
         repository.setTrim(tape, fitted.id, trimmed.part.from, trimmed.part.to)
+        // Which end moved, never to where.
+        analytics.track(
+          AnalyticsEvent.TrimSaved(
+            startMoved = trimmed.part.from != fitted.from,
+            endMoved = trimmed.part.to != fitted.to,
+          ),
+        )
         leave()
       } else {
         updateState { it.copy(keeping = false) }

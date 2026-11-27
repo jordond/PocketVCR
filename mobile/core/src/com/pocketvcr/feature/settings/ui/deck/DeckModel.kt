@@ -4,6 +4,9 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.analytics.Analytics
+import com.pocketvcr.core.domain.analytics.AnalyticsEvent
+import com.pocketvcr.core.domain.analytics.token
 import com.pocketvcr.core.domain.membership.MembershipRepository
 import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.membership.StorePrices
@@ -34,6 +37,7 @@ internal class DeckModel(
   private val settings: SettingsRepository,
   membership: MembershipRepository,
   private val effects: SoundEffects,
+  private val analytics: Analytics,
 ) : UiStateViewModel<DeckModel.State, DeckModel.Event>(
     State(
       deck = settings.settings.value.deckStyle,
@@ -60,6 +64,7 @@ internal class DeckModel(
   /** A deck that is not owned is not put in use: its pack's page is where it is seen. */
   fun setDeck(deck: DeckStyle) {
     val choice = state.value.decks.firstOrNull { it.value == deck } ?: return
+    analytics.track(AnalyticsEvent.DeckStyleChanged(token(deck.name), owned = choice.usable))
     if (!choice.usable) {
       emit(Event.OpenPack(deck.pack))
       return
@@ -70,6 +75,7 @@ internal class DeckModel(
   /** Null is "Match the deck". A set that is not owned is not put in use: its pack's page is where it is heard. */
   fun setSounds(set: SoundSet?) {
     val option = state.value.soundOptions.firstOrNull { it.set == set } ?: return
+    analytics.track(AnalyticsEvent.SoundSetChanged(set?.let { token(it.name) } ?: MatchTheDeck, owned = option.usable))
     if (!option.usable) {
       emit(Event.OpenPack(checkNotNull(set).pack))
       return
@@ -161,3 +167,6 @@ internal class DeckModel(
     ) : Event
   }
 }
+
+/** "Match the deck", as a usage count names the choice of no set. */
+private const val MatchTheDeck = "match_deck"

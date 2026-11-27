@@ -22,7 +22,7 @@ export const site = {
 /** The legal pages, in the order the footer and each page's own links list them. */
 export const legal = {
   /** The date the three pages were last changed. They change together, so they share it. */
-  updated: '2026-11-21',
+  updated: '2026-11-27',
   pages: [
     { href: site.privacyUrl, label: 'Privacy', title: 'Privacy policy' },
     { href: site.termsUrl, label: 'Terms', title: 'Terms and conditions' },

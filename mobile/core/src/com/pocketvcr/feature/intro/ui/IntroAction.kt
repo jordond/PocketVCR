@@ -12,6 +12,11 @@ internal sealed interface IntroAction {
   data object Finish : IntroAction
 
   data object Back : IntroAction
+
+  /** The Usage counts switch on the last card. */
+  data class SetUsageCounts(
+    val on: Boolean,
+  ) : IntroAction
 }
 
 internal object IntroPaging {
@@ -38,10 +43,13 @@ internal class IntroActions(
       IntroAction.Back -> {
         scrollTo(IntroPaging.previous(currentPage()))
       }
+      is IntroAction.SetUsageCounts -> {
+        model.setUsageCounts(action.on)
+      }
       IntroAction.Skip, IntroAction.Finish -> {
         if (leaving) return
         leaving = true
-        model.markSeen()
+        model.markSeen(completed = action == IntroAction.Finish, lastCard = currentPage())
         navigator.leaveIntro()
       }
     }

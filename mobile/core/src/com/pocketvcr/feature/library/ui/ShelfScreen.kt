@@ -57,6 +57,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.pocketvcr.core.domain.analytics.StoreDoor
 import com.pocketvcr.core.domain.export.ExportState
 import com.pocketvcr.core.domain.store.StoreItem
 import com.pocketvcr.core.domain.tape.DefaultTapeFrame
@@ -94,6 +95,8 @@ import com.pocketvcr.resources.shelf_restore_shelf_full
 import com.pocketvcr.resources.shelf_sticker_new
 import com.pocketvcr.resources.shelf_title
 import com.pocketvcr.resources.shelf_unreadable
+import com.pocketvcr.resources.shelf_usage_counts_notice
+import com.pocketvcr.resources.shelf_usage_counts_settings
 import com.pocketvcr.resources.sleeve_not_added
 import com.pocketvcr.resources.taping_all_failed
 import com.pocketvcr.ui.components.ColourBar
@@ -169,9 +172,12 @@ internal fun ShelfScreen(model: ShelfModel = metroViewModel()) {
   val arrived = stringResource(Res.string.purchase_arrived)
   val packArrived = stringResource(Res.string.purchase_arrived_pack)
   val seeIt = stringResource(Res.string.purchase_arrived_action)
+  val usageCountsNotice = stringResource(Res.string.shelf_usage_counts_notice)
+  val usageCountsSettings = stringResource(Res.string.shelf_usage_counts_settings)
   val openGate = LocalGate.current
 
   RemovedOffers(state.removed, snackbars, removed, undo, model::restore)
+  LaunchedEffect(state.flyer?.promo) { model.flyerShown() }
   LifecycleResumeEffect(model) {
     model.resume()
     model.visit()
@@ -212,7 +218,10 @@ internal fun ShelfScreen(model: ShelfModel = metroViewModel()) {
           SnackbarMessage(
             text = if (isPack) packArrived else arrived,
             actionLabel = seeIt,
-            onAction = if (isPack) navigator::toStore else navigator::toCard,
+            onAction = {
+              model.storeOpened(StoreDoor.Snackbar)
+              if (isPack) navigator.toStore() else navigator.toCard()
+            },
             duration = SnackbarDuration.Long,
           ),
         )
@@ -228,6 +237,16 @@ internal fun ShelfScreen(model: ShelfModel = metroViewModel()) {
           }
         snackbars.show(SnackbarMessage(text = text))
       }
+      ShelfModel.Event.UsageCountsNotice -> {
+        snackbars.show(
+          SnackbarMessage(
+            text = usageCountsNotice,
+            actionLabel = usageCountsSettings,
+            onAction = navigator::toSettings,
+            duration = SnackbarDuration.Long,
+          ),
+        )
+      }
     }
   }
 
@@ -240,7 +259,8 @@ internal fun ShelfScreen(model: ShelfModel = metroViewModel()) {
         ShelfAction.OpenSettings -> {
           navigator.toSettings()
         }
-        ShelfAction.OpenStore -> {
+        is ShelfAction.OpenStore -> {
+          model.storeOpened(action.door)
           navigator.toStore()
         }
         ShelfAction.OpenFlyer -> {

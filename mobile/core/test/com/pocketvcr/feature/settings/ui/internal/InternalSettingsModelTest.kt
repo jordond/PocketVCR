@@ -1,5 +1,6 @@
 package com.pocketvcr.feature.settings.ui.internal
 
+import com.pocketvcr.core.domain.analytics.FakeUsageCounts
 import com.pocketvcr.core.domain.app.AppPlatform
 import com.pocketvcr.core.domain.app.AppVersion
 import com.pocketvcr.core.domain.config.FakeConfigContextSource
@@ -61,6 +62,7 @@ class InternalSettingsModelTest {
   private var appInfo = FakeAppInfo(isDebugBuild = true)
   private var billingStore = FakeBillingStoreChoice()
   private var crashReports = FakeCrashReports()
+  private val usageCounts = FakeUsageCounts()
 
   @BeforeTest
   fun setUp() = Dispatchers.setMain(dispatcher)
@@ -85,6 +87,7 @@ class InternalSettingsModelTest {
       FakeConfigContextSource(),
       billingStore,
       crashReports,
+      usageCounts,
     ).also { runCurrent() }
 
   private fun TestScope.eventsOf(model: InternalSettingsModel): List<InternalSettingsModel.Event> {

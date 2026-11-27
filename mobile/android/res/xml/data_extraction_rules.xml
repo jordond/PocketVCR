@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android 12 and later. Everything is backed up and moved to a new phone but the install id
-    , which each phone makes for itself. The path is the store's file under filesDir. -->
+     and the analytics ID, which each phone makes for itself. The paths are the stores' files
+     under filesDir. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="file" path="store/install_id.json"/>
+        <exclude domain="file" path="store/usage_counts.json"/>
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="store/install_id.json"/>
+        <exclude domain="file" path="store/usage_counts.json"/>
     </device-transfer>
 </data-extraction-rules>

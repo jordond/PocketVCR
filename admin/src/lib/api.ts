@@ -1,4 +1,5 @@
 import {
+  AdminAnalyticsMetric,
   AdminAuditList,
   AdminConfigHistory,
   AdminConfigVersionDocument,
@@ -9,6 +10,9 @@ import {
   type AdminPublishBody,
   type AdminRollbackBody,
   AdminStoredConfig,
+  type AnalyticsMetricId,
+  type AnalyticsPlatform,
+  type AnalyticsRange,
 } from '@pocketvcr/shared'
 import type { z } from 'zod'
 
@@ -101,6 +105,21 @@ export const rollbackConfig = (body: AdminRollbackBody) =>
  */
 export const getExperimentResults = (key: string, refresh = false) =>
   request(`/experiments/${encodeURIComponent(key)}/results${refresh ? '?refresh=1' : ''}`, AdminExperimentResults)
+
+/**
+ * One metric of the Analytics pages, computed by the api from the usage counts and cached there for
+ * a quarter of an hour. With [refresh], the api computes it again.
+ */
+export const getAnalyticsMetric = (
+  metricId: AnalyticsMetricId,
+  range: AnalyticsRange,
+  platform: AnalyticsPlatform,
+  refresh = false,
+) =>
+  request(
+    `/analytics/${metricId}?${new URLSearchParams({ range, platform, ...(refresh ? { refresh: 'true' } : {}) }).toString()}`,
+    AdminAnalyticsMetric,
+  )
 
 function page(limit: number, before: number | undefined): string {
   const query = new URLSearchParams({ limit: String(limit) })

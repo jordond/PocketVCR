@@ -1,6 +1,9 @@
 package com.pocketvcr.feature.intro.ui
 
 import androidx.lifecycle.viewModelScope
+import com.pocketvcr.core.domain.analytics.AnalyticsEvent
+import com.pocketvcr.core.domain.analytics.FakeAnalytics
+import com.pocketvcr.core.domain.analytics.FakeUsageCounts
 import com.pocketvcr.core.domain.settings.AppSettings
 import com.pocketvcr.core.domain.settings.FakeSettingsRepository
 import com.pocketvcr.core.domain.store.Pack
@@ -111,7 +114,9 @@ class IntroActionsTest {
   private val dispatcher = StandardTestDispatcher()
   private val repository = FakeSettingsRepository(AppSettings(introSeen = false))
   private val navigator = FakeAppNavigator()
-  private val model = IntroModel(repository)
+  private val usageCounts = FakeUsageCounts()
+  private val analytics = FakeAnalytics()
+  private val model = IntroModel(repository, usageCounts, analytics)
   private var page = 0
 
   private val actions =
@@ -125,7 +130,7 @@ class IntroActionsTest {
 
   @Test
   fun markSeen_called_storesIntroSeen() {
-    model.markSeen()
+    model.markSeen(completed = true, lastCard = 2)
     dispatcher.scheduler.runCurrent()
 
     assertTrue(repository.settings.value.introSeen)
@@ -193,7 +198,7 @@ class IntroActionsTest {
 
   @Test
   fun markSeen_scopeCancelledAtOnce_stillStores() {
-    model.markSeen()
+    model.markSeen(completed = true, lastCard = 2)
     model.viewModelScope.cancel()
     dispatcher.scheduler.runCurrent()
 
@@ -209,5 +214,43 @@ class IntroActionsTest {
 
     assertTrue(repository.settings.value.introSeen)
     assertEquals(1, navigator.introLeft)
+  }
+
+  @Test
+  fun finish_fromTheLastCard_countsTheIntroAsCompleted_andASkipAsSkippedFromItsCard() {
+    page = 2
+    actions.handle(IntroAction.Finish)
+
+    assertEquals(
+      listOf<AnalyticsEvent>(AnalyticsEvent.IntroFinished(completed = true, lastCard = 2, replay = false)),
+      analytics.events,
+    )
+
+    analytics.events.clear()
+    page = 1
+    IntroActions(model, navigator, currentPage = { page }, scrollTo = { page = it }).handle(IntroAction.Skip)
+
+    assertEquals(
+      listOf<AnalyticsEvent>(AnalyticsEvent.IntroFinished(completed = false, lastCard = 1, replay = false)),
+      analytics.events,
+    )
+  }
+
+  @Test
+  fun noticeSeen_marksTheNoticeShown_once() {
+    assertFalse(usageCounts.noticeShown.value)
+
+    model.noticeSeen()
+    dispatcher.scheduler.runCurrent()
+
+    assertTrue(usageCounts.noticeShown.value)
+  }
+
+  @Test
+  fun setUsageCounts_onTheLastCard_turnsTheSwitch() {
+    actions.handle(IntroAction.SetUsageCounts(false))
+    dispatcher.scheduler.runCurrent()
+
+    assertFalse(usageCounts.on.value)
   }
 }

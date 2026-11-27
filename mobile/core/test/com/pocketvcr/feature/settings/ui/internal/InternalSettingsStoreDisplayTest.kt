@@ -1,5 +1,6 @@
 package com.pocketvcr.feature.settings.ui.internal
 
+import com.pocketvcr.core.domain.analytics.FakeUsageCounts
 import com.pocketvcr.core.domain.config.ConfigSync
 import com.pocketvcr.core.domain.config.DisplayFacts
 import com.pocketvcr.core.domain.config.FakeConfigContextSource
@@ -88,6 +89,7 @@ class InternalSettingsStoreDisplayTest {
       contexts,
       FakeBillingStoreChoice(),
       FakeCrashReports(),
+      FakeUsageCounts(),
     ).also { runCurrent() }
 
   private fun RemoteConfig?.shown(

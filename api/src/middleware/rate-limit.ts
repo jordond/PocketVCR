@@ -2,8 +2,11 @@ import { createMiddleware } from 'hono/factory'
 import type { AppEnv } from '../env'
 import { ErrorCode, errorBody } from '../errors'
 
-/** The window of `LIMIT_IP` in wrangler.jsonc, sent back as Retry-After. Keep the two equal. */
+/** The window of `LIMIT_IP` and `LIMIT_EVENTS` in wrangler.jsonc, sent back as Retry-After. Keep them equal. */
 export const LIMIT_IP_PERIOD_SECONDS = 60
+
+/** The rate limit bindings: `LIMIT_IP` for every route but `/v1/events`, which has `LIMIT_EVENTS`. */
+type LimitBinding = 'LIMIT_IP' | 'LIMIT_EVENTS'
 
 /**
  * The bucket a caller's IP is charged to. An IPv4 address is its own bucket. An IPv6 address is
@@ -39,7 +42,7 @@ function ipv6Prefix64(ip: string): string {
 }
 
 /**
- * Charges one request to the caller's bucket in the `LIMIT_IP` binding and answers 429 when that
+ * Charges one request to the caller's bucket in the [binding] and answers 429 when that
  * empties it. Cloudflare sets `cf-connecting-ip` on every request that reaches the Worker.
  *
  * The binding reports only whether the request is allowed, not when the bucket refills, so
@@ -49,21 +52,27 @@ function ipv6Prefix64(ip: string): string {
  * the failure is logged. A broken limiter would otherwise answer every route with a 500, the
  * health check among them.
  */
-export const limitByIp = createMiddleware<AppEnv>(async (c, next) => {
-  const key = ipBucketKey(c.req.header('cf-connecting-ip'))
-  let success: boolean
-  try {
-    success = (await c.env.LIMIT_IP.limit({ key })).success
-  } catch (err) {
-    // An object, not a formatted string, so Workers Logs indexes the fields.
-    console.error({
-      message: 'rate limit unavailable, request let through',
-      path: c.req.path,
-      error: err instanceof Error ? err.message : String(err),
-    })
-    return next()
-  }
-  if (success) return next()
-  c.header('Retry-After', String(LIMIT_IP_PERIOD_SECONDS))
-  return c.json(errorBody(ErrorCode.RateLimited, 'Too many requests'), 429)
-})
+const limitWith = (binding: LimitBinding) =>
+  createMiddleware<AppEnv>(async (c, next) => {
+    const key = ipBucketKey(c.req.header('cf-connecting-ip'))
+    let success: boolean
+    try {
+      success = (await c.env[binding].limit({ key })).success
+    } catch (err) {
+      // An object, not a formatted string, so Workers Logs indexes the fields.
+      console.error({
+        message: 'rate limit unavailable, request let through',
+        path: c.req.path,
+        error: err instanceof Error ? err.message : String(err),
+      })
+      return next()
+    }
+    if (success) return next()
+    c.header('Retry-After', String(LIMIT_IP_PERIOD_SECONDS))
+    return c.json(errorBody(ErrorCode.RateLimited, 'Too many requests'), 429)
+  })
+
+export const limitByIp = limitWith('LIMIT_IP')
+
+/** The same, charged to `LIMIT_EVENTS`: the usage counts have an allowance of their own. */
+export const limitEvents = limitWith('LIMIT_EVENTS')

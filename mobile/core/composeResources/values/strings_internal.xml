@@ -53,6 +53,17 @@
     <string name="internal_crash_now_note">Throws on the main thread. The report is sent when the app next starts.</string>
     <string name="internal_test_event_sent">Test event sent.</string>
     <string name="internal_crash_reports_off">Nothing sent: reports are off in this build.</string>
+
+    <string name="internal_group_usage_counts">Usage counts</string>
+    <string name="internal_usage_counts_in_debug">Count from this build</string>
+    <string name="internal_usage_counts_in_debug_note">A debug build counts nothing unless this is on, and Usage counts in Settings is on too. Its counts are marked and left out of the dashboard.</string>
+    <string name="internal_usage_counts_id">Analytics ID</string>
+    <string name="internal_usage_counts_no_id">None yet</string>
+    <string name="internal_usage_counts_status">Queued, sent, dropped</string>
+    <string name="internal_usage_counts_status_value">%1$d, %2$d, %3$d</string>
+    <string name="internal_usage_counts_last_error">Last error</string>
+    <string name="internal_usage_counts_send_now">Send now</string>
+    <string name="internal_usage_counts_id_copied">Analytics ID copied.</string>
     <string name="internal_kit_gallery">Kit gallery</string>
     <string name="internal_reset_settings">Reset settings</string>
     <string name="internal_reset_settings_note">Every setting goes back to its default.</string>

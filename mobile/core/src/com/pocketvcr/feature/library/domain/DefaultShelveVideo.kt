@@ -34,6 +34,7 @@ internal class DefaultShelveVideo(
   private val notices: ShelfNotices,
   /** The app's scope, as the tape's preparing outlives the screen that added it. */
   private val scope: CoroutineScope,
+  private val counter: TapeCounter,
 ) : ShelveVideo {
   override suspend fun invoke(
     video: VideoRef,
@@ -58,6 +59,7 @@ internal class DefaultShelveVideo(
       }
     val shelved = checkNotNull(added) { "The queue's add returned without storing the tape" }
     batch?.let(::tellWhenLost)
+    counter.added(shelved.tape.id, parts = null, created = true)
     return shelved
   }
 

@@ -1,6 +1,7 @@
 package com.pocketvcr.feature.trim.ui
 
 import androidx.compose.ui.unit.IntSize
+import com.pocketvcr.core.domain.analytics.NoAnalytics
 import com.pocketvcr.core.domain.tape.CopyOutcome
 import com.pocketvcr.core.domain.tape.FakePrepareParts
 import com.pocketvcr.core.domain.tape.FakeTapeRepository
@@ -87,7 +88,7 @@ internal abstract class TrimModelTestBase {
     at: Duration? = null,
     origin: TrimOrigin = TrimOrigin.Shelf,
   ): TrimModel =
-    TrimModel(repository, opening(), TapePlayerFactory { player }).also {
+    TrimModel(repository, opening(), TapePlayerFactory { player }, NoAnalytics).also {
       it.open(made.id, made.parts[index].id, at, origin)
       runCurrent()
     }

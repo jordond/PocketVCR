@@ -1,5 +1,6 @@
 package com.pocketvcr.feature.trim.ui
 
+import com.pocketvcr.core.domain.analytics.NoAnalytics
 import com.pocketvcr.core.domain.membership.FakeMembershipRepository
 import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.tape.FakeFitParts
@@ -34,6 +35,7 @@ internal class TrimLabelOfferTest : TrimModelTestBase() {
         FakeMembershipRepository(Standing(hasCard = true)),
         FakeTapeLabels(),
         DefaultPartRemovals(repository, prepare, backgroundScope),
+        NoAnalytics,
       )
     contents.open(made.id)
     runCurrent()

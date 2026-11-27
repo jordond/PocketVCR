@@ -1,5 +1,6 @@
 package com.pocketvcr.core.domain.membership
 
+import com.pocketvcr.core.domain.analytics.NoAnalytics
 import com.pocketvcr.core.domain.store.BillingFailure
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -9,7 +10,7 @@ import kotlin.test.assertTrue
 
 class RestoreFlowTest {
   private val repository = FakeMembershipRepository()
-  private val flow = RestoreFlow(repository)
+  private val flow = RestoreFlow(repository, NoAnalytics)
 
   @Test
   fun restore_restored_isTrueWithNoNotice() =

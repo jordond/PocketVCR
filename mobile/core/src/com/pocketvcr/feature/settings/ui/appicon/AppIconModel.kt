@@ -5,6 +5,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.analytics.Analytics
+import com.pocketvcr.core.domain.analytics.AnalyticsEvent
+import com.pocketvcr.core.domain.analytics.token
 import com.pocketvcr.core.domain.appicon.AppIcon
 import com.pocketvcr.core.domain.export.ExportSession
 import com.pocketvcr.core.domain.export.ExportState
@@ -35,6 +38,7 @@ internal class AppIconModel(
   private val switcher: AppIconSwitcher,
   exports: ExportSession,
   membership: MembershipRepository,
+  private val analytics: Analytics,
 ) : UiStateViewModel<AppIconModel.State, AppIconModel.Event>(
     State(mayDropHomeShortcut = switcher.mayDropHomeShortcut, standing = membership.standing.value),
   ) {
@@ -50,6 +54,7 @@ internal class AppIconModel(
   /** A failed read of [AppIconSwitcher.closesApp] warns anyway: a close that was not announced reads as a crash. */
   fun apply() {
     val icon = state.value.takeIf { it.applyEnabled && !it.busy }?.selected ?: return
+    analytics.track(AnalyticsEvent.AppIconChanged(token(icon.name), owned = icon !in state.value.locked))
     if (icon in state.value.locked) {
       emit(Event.OpenGate(Gate.Icons))
       return

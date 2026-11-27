@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 /** A screen of the side rail, by its route. */
 export type RailEntry = {
   label: string
-  to: '/' | '/placements' | '/promos' | '/conditions' | '/experiments' | '/history' | '/audit'
+  to: '/' | '/placements' | '/promos' | '/conditions' | '/experiments' | '/analytics' | '/history' | '/audit'
 }
 
 /**
@@ -34,7 +34,7 @@ export function Shell({
       <div className="on-ink bg-ink text-paper md:min-h-screen">
         <header className="border-b-3 border-ink-deep px-5 py-5">
           <p className="font-display text-xl leading-6">PocketVCR</p>
-          <p className="text-sm text-muted-on-ink">Store display admin</p>
+          <p className="text-sm text-muted-on-ink">Store display and analytics</p>
         </header>
         <nav aria-label="Screens" className="px-3 py-4">
           <ul className="flex flex-wrap gap-2 md:flex-col">

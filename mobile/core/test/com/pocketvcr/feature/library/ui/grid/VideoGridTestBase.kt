@@ -33,6 +33,7 @@ import com.pocketvcr.feature.library.domain.DefaultLeftOffReader
 import com.pocketvcr.feature.library.domain.DefaultPickedTaping
 import com.pocketvcr.feature.library.domain.DefaultVideoPager
 import com.pocketvcr.feature.library.domain.NewPartReader
+import com.pocketvcr.feature.library.domain.tapeCounter
 import com.pocketvcr.feature.library.ui.grid.VideoGridModel.Event
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -109,7 +110,13 @@ internal abstract class VideoGridTestBase {
       thumbnails,
       identity,
       downloads,
-      DefaultPickedTaping(DefaultAddPicked(adding, addParts, queue, repository), queue, notices, backgroundScope),
+      DefaultPickedTaping(
+        DefaultAddPicked(adding, addParts, queue, repository),
+        queue,
+        notices,
+        backgroundScope,
+        tapeCounter(repository, backgroundScope),
+      ),
       notices,
       DefaultLeftOffReader(prober, FakeRecordedDateReader(), downloads, FakeVideoThumbnailer()),
       membership,

@@ -1,5 +1,6 @@
 package com.pocketvcr.feature.settings.ui.deck
 
+import com.pocketvcr.core.domain.analytics.NoAnalytics
 import com.pocketvcr.core.domain.membership.FakeMembershipRepository
 import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.settings.AppSettings
@@ -45,7 +46,7 @@ class DeckModelTest {
 
   private val sounds = FakeSoundEffects()
 
-  private fun TestScope.model() = DeckModel(settings, membership, sounds).also { runCurrent() }
+  private fun TestScope.model() = DeckModel(settings, membership, sounds, NoAnalytics).also { runCurrent() }
 
   private fun TestScope.eventsOf(model: DeckModel): List<DeckModel.Event> {
     val events = mutableListOf<DeckModel.Event>()

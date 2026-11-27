@@ -17,6 +17,8 @@
     <string name="settings_link_failed">Couldn't open %1$s.</string>
     <string name="settings_crash_reports">Crash reports</string>
     <string name="settings_crash_reports_note">When the app crashes or a video will not play or export, it sends a report so the fault can be fixed. A report holds no videos and no label text.</string>
+    <string name="settings_usage_counts">Usage counts</string>
+    <string name="settings_usage_counts_note">Counts of what is used, like copies made. Never your videos or labels.</string>
     <string name="settings_support_id">Support ID</string>
     <string name="settings_support_id_copied">Support ID copied.</string>
     <string name="settings_delete_data">Ask us to delete your data</string>

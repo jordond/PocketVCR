@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers'
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import app from '../index'
+import { app } from '../index'
 import { ipBucketKey } from './rate-limit'
 
 // A fake LIMIT_IP: records every bucket key it is asked about and answers a fixed verdict, so a

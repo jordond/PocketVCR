@@ -34,6 +34,7 @@ import com.pocketvcr.feature.settings.ui.components.ActionRow
 import com.pocketvcr.feature.settings.ui.components.Group
 import com.pocketvcr.feature.settings.ui.components.StackedRow
 import com.pocketvcr.feature.settings.ui.components.SwitchRow
+import com.pocketvcr.feature.settings.ui.components.ValueRow
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.action_back
 import com.pocketvcr.resources.internal_copy_diagnostics
@@ -52,6 +53,7 @@ import com.pocketvcr.resources.internal_group_membership
 import com.pocketvcr.resources.internal_group_purchases
 import com.pocketvcr.resources.internal_group_store_display
 import com.pocketvcr.resources.internal_group_tools
+import com.pocketvcr.resources.internal_group_usage_counts
 import com.pocketvcr.resources.internal_holding_not_owned
 import com.pocketvcr.resources.internal_holding_on_hold
 import com.pocketvcr.resources.internal_holding_owned
@@ -79,6 +81,15 @@ import com.pocketvcr.resources.internal_test_event_sent
 import com.pocketvcr.resources.internal_test_store
 import com.pocketvcr.resources.internal_test_store_note
 import com.pocketvcr.resources.internal_title
+import com.pocketvcr.resources.internal_usage_counts_id
+import com.pocketvcr.resources.internal_usage_counts_id_copied
+import com.pocketvcr.resources.internal_usage_counts_in_debug
+import com.pocketvcr.resources.internal_usage_counts_in_debug_note
+import com.pocketvcr.resources.internal_usage_counts_last_error
+import com.pocketvcr.resources.internal_usage_counts_no_id
+import com.pocketvcr.resources.internal_usage_counts_send_now
+import com.pocketvcr.resources.internal_usage_counts_status
+import com.pocketvcr.resources.internal_usage_counts_status_value
 import com.pocketvcr.resources.store_card_name
 import com.pocketvcr.resources.store_own_title
 import com.pocketvcr.ui.components.ColourBar
@@ -130,6 +141,7 @@ internal fun InternalSettingsScreen(model: InternalSettingsModel = metroViewMode
   val serverNotAnAddress = stringResource(Res.string.internal_server_not_an_address)
   val testEventSent = stringResource(Res.string.internal_test_event_sent)
   val crashReportsOff = stringResource(Res.string.internal_crash_reports_off)
+  val analyticsIdCopied = stringResource(Res.string.internal_usage_counts_id_copied)
 
   HandleEvents(model) { event ->
     when (event) {
@@ -211,6 +223,24 @@ internal fun InternalSettingsScreen(model: InternalSettingsModel = metroViewMode
         InternalSettingsAction.SendTestEvent -> {
           model.sendTestEvent()
         }
+        is InternalSettingsAction.SetUsageCountsInDebugBuilds -> {
+          model.setUsageCountsInDebugBuilds(action.on)
+        }
+        InternalSettingsAction.SendUsageCountsNow -> {
+          model.sendUsageCountsNow()
+        }
+        InternalSettingsAction.CopyAnalyticsId -> {
+          val id =
+            model.state.value.usageCounts
+              ?.status
+              ?.id
+          if (id != null) {
+            scope.launch {
+              clipboard.setText(id)
+              snackbars.show(SnackbarMessage(text = analyticsIdCopied))
+            }
+          }
+        }
         InternalSettingsAction.CrashNow -> {
           error("Crash now, from the internal settings")
         }
@@ -225,6 +255,8 @@ internal fun InternalSettingsScreen(model: InternalSettingsModel = metroViewMode
       storeDisplay = state.storeDisplay,
       server = state.server,
       crashReportsInDebugBuilds = state.crashReportsInDebugBuilds,
+      usageCounts = state.usageCounts,
+      debugBuild = model.debugBuild,
       dispatcher = dispatcher,
     )
   }
@@ -245,6 +277,8 @@ internal fun InternalSettingsScreen(
   dispatcher: Dispatcher<InternalSettingsAction>,
   modifier: Modifier = Modifier,
   crashReportsInDebugBuilds: Boolean? = null,
+  usageCounts: InternalSettingsModel.UsageCountsState? = null,
+  debugBuild: Boolean = true,
 ) {
   Ground(Ground.Counter, modifier = modifier.fillMaxSize()) {
     Column(
@@ -317,6 +351,7 @@ internal fun InternalSettingsScreen(
       }
       storeDisplay?.let { StoreDisplayGroup(it, server, bandColor(2 + PackKind.entries.size), dispatcher) }
       crashReportsInDebugBuilds?.let { CrashReportsGroup(it, bandColor(4 + PackKind.entries.size), dispatcher) }
+      usageCounts?.let { UsageCountsGroup(it, debugBuild, bandColor(5 + PackKind.entries.size), dispatcher) }
       Group(Res.string.internal_group_tools, bandColor(3 + PackKind.entries.size)) {
         ActionRow(
           label = Res.string.internal_kit_gallery,
@@ -368,6 +403,50 @@ private fun CrashReportsGroup(
       label = Res.string.internal_crash_now,
       onClick = dispatcher.rememberRelay(InternalSettingsAction.CrashNow),
       note = Res.string.internal_crash_now_note,
+    )
+  }
+}
+
+/**
+ * The usage counts' pipeline: whether this build counts, the analytics ID, what is queued and
+ * what was sent and dropped since launch, and a way to send now.
+ */
+@Composable
+private fun UsageCountsGroup(
+  counts: InternalSettingsModel.UsageCountsState,
+  debugBuild: Boolean,
+  color: SleeveColor,
+  dispatcher: Dispatcher<InternalSettingsAction>,
+) {
+  val status = counts.status
+  Group(Res.string.internal_group_usage_counts, color) {
+    if (debugBuild) {
+      SwitchRow(
+        label = Res.string.internal_usage_counts_in_debug,
+        checked = counts.inDebugBuilds,
+        onCheckedChange = { dispatcher(InternalSettingsAction.SetUsageCountsInDebugBuilds(it)) },
+        note = Res.string.internal_usage_counts_in_debug_note,
+      )
+      Separator()
+    }
+    ValueRow(
+      label = Res.string.internal_usage_counts_id,
+      value = status.id ?: stringResource(Res.string.internal_usage_counts_no_id),
+      onClick = dispatcher.rememberRelay(InternalSettingsAction.CopyAnalyticsId).takeIf { status.id != null },
+    )
+    Separator()
+    ValueRow(
+      label = Res.string.internal_usage_counts_status,
+      value = stringResource(Res.string.internal_usage_counts_status_value, status.queued, status.sent, status.dropped),
+    )
+    status.lastError?.let { error ->
+      Separator()
+      ValueRow(label = Res.string.internal_usage_counts_last_error, value = error)
+    }
+    Separator()
+    ActionRow(
+      label = Res.string.internal_usage_counts_send_now,
+      onClick = dispatcher.rememberRelay(InternalSettingsAction.SendUsageCountsNow),
     )
   }
 }

@@ -2,6 +2,7 @@ package com.pocketvcr.feature.library.ui
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.geometry.Rect
+import com.pocketvcr.core.domain.analytics.StoreDoor
 import com.pocketvcr.core.domain.tape.ShelfOrder
 import com.pocketvcr.core.domain.tape.ShelfView
 import com.pocketvcr.core.domain.tape.TapeId
@@ -13,7 +14,10 @@ internal sealed interface ShelfAction {
 
   data object OpenSettings : ShelfAction
 
-  data object OpenStore : ShelfAction
+  /** The store, by one of the shelf's doors into it. */
+  data class OpenStore(
+    val door: StoreDoor,
+  ) : ShelfAction
 
   /** The flyer over the tapes was tapped, which opens what it is about. */
   data object OpenFlyer : ShelfAction

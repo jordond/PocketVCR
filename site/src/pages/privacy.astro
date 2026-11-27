@@ -7,14 +7,15 @@ const privacy = `mailto:${site.privacyEmail}`
 
 <Legal
   href={site.privacyUrl}
-  description="What PocketVCR does with your data: your videos and tapes stay on your phone, two services handle purchases and crash reports, and our own server tells the app what the store shows."
+  description="What PocketVCR does with your data: your videos and tapes stay on your phone, two services handle purchases and crash reports, and our own server tells the app what the store shows and keeps counts of what is used."
 >
   <ul slot="short">
     <li>Your videos, tapes and labels stay on your phone. We never see them.</li>
-    <li>There are no accounts, no ads and no tracking.</li>
+    <li>There are no accounts and no ads, and nothing follows you from one app or site to another.</li>
     <li>
-      Three services get a little data: RevenueCat for purchases, Sentry for crash reports, which you can turn off, and
-      our own server, which tells the app what its store shows and keeps nothing.
+      Three services get a little data: RevenueCat for purchases, Sentry for crash reports, and our own server, which
+      tells the app what its store shows and keeps counts of what is used, such as copies made. You can turn the crash
+      reports and the counts off.
     </li>
   </ul>
 
@@ -31,8 +32,8 @@ const privacy = `mailto:${site.privacyEmail}`
 
   <h2>What stays on your phone</h2>
   <p>
-    {site.name} has no account to sign in to, and our one server only tells the app what its store shows. These things
-    are kept on your device only:
+    {site.name} has no account to sign in to, and our one server never receives a video, a tape or a label. These
+    things are kept on your device only:
   </p>
   <ul>
     <li>
@@ -86,7 +87,7 @@ const privacy = `mailto:${site.privacyEmail}`
     <li>a tag naming the store display the app already has, so that an unchanged one is not sent again.</li>
   </ul>
   <p>
-    The server answers and keeps none of it: it writes no log of requests and does not keep the ID your app sends, and
+    The server answers this request and keeps none of it: it writes no log of requests and does not keep the ID your app sends, and
     a fault it records holds none of the above. The only IDs it holds are a few we type in ourselves, for our own test
     phones. It can show some copies one thing and others another, to test which works better: the random
     ID decides which, the same way each time, and the answer says which version your copy is shown. It runs on Cloudflare, and
@@ -114,10 +115,51 @@ const privacy = `mailto:${site.privacyEmail}`
     reports and logs. Nothing else in the app changes.
   </p>
 
+  <h2>Usage counts</h2>
+  <p>
+    On iOS and Android the app counts what is used, so we can tell which parts of it work and which do not: that a
+    tape was played, that a copy was made or failed, which screen was opened, which limit a guest met, that a setting
+    was changed. It sends these counts to our own server, at <code>api.pocketvcr.com</code>, and to no one else. The
+    web app counts nothing.
+  </p>
+  <p>Each count holds:</p>
+  <ul>
+    <li>
+      what happened, from a fixed list, with a few details that are each one of a fixed set of choices, a yes or no, or
+      a range: "4 to 6 videos", "under 2 minutes", never the exact number or length;
+    </li>
+    <li>the time it happened, on your phone's clock;</li>
+    <li>
+      a random ID made for the counts alone. It is not the Support ID, is not the ID sent for what the store shows, is
+      never joined to either or to a purchase record, and is left out of your phone's backups;
+    </li>
+    <li>whether the app runs on iOS or Android, the app's version and build number, and the system's major version;</li>
+    <li>your device model, such as "iPhone17,2", and whether it is a phone, a tablet or a foldable;</li>
+    <li>the language the app is set to, without its region;</li>
+    <li>whether your copy is a guest's, holds a membership or owns the store;</li>
+    <li>which version of the store a test shows your copy, if it is in one.</li>
+  </ul>
+  <p>
+    A count never holds a video or a picture from one, a tape's name or the text on its label, a file's name or
+    location, your country or time zone, or anything you typed. When you buy something, the count names the item and
+    not its price, and its time is kept only to the hour. The server stores no IP address with a count; as with any
+    internet request, the address it came from reaches Cloudflare, which runs the server.
+  </p>
+  <p>
+    <strong>You can turn this off.</strong> The app tells you about the counts before it sends any: on the last card
+    of its introduction, or once on the shelf if you skipped that card, with the switch beside it. The Usage counts
+    switch in the app's Settings stops the counts at any time. Turning it off also deletes the counts still waiting on
+    your phone, asks our server to erase every count kept under your random ID, and deletes the ID from your phone.
+    Turning it on again starts with a new ID. Nothing else in the app changes.
+  </p>
+
   <h2>What we do not do</h2>
   <ul>
     <li>We do not sell, rent or share your information for advertising.</li>
-    <li>The app has no ads, no advertising ID and no analytics that follow what you do.</li>
+    <li>
+      The app has no ads and no advertising ID. Its usage counts go to our own server only, are never shared with or
+      joined to another company's data, and do not follow you outside the app.
+    </li>
     <li>The app does not use your location, contacts, camera or microphone.</li>
     <li>We do not build a profile of you, and no decision about you is made by a machine.</li>
   </ul>
@@ -143,6 +185,11 @@ const privacy = `mailto:${site.privacyEmail}`
       in the request is kept.
     </li>
     <li>
+      <strong>Usage counts</strong> rest on our legitimate interest in knowing which parts of the app are used and
+      which fail, and on your consent where the law asks for it. You withdraw that consent with the switch in
+      Settings, which also erases the counts.
+    </li>
+    <li>
       <strong>Crash reports</strong> rest on our legitimate interest in keeping the app working, and on your consent
       where the law asks for it. You withdraw that consent with the switch in Settings.
     </li>
@@ -152,9 +199,14 @@ const privacy = `mailto:${site.privacyEmail}`
   <p>
     RevenueCat stores purchase records in the United States, and Sentry stores crash reports in the European Union
     (Germany). Both act only on our instructions under data processing agreements. Information held in the United
-    States is subject to its laws and can be reached by its courts and authorities.
+    States is subject to its laws and can be reached by its courts and authorities. Usage counts are stored by
+    Cloudflare, which runs our server and acts only on our instructions.
   </p>
   <ul>
+    <li>
+      <strong>Usage counts</strong> are deleted 25 months after they happened, or at once when you turn the switch
+      off.
+    </li>
     <li><strong>Crash reports and logs</strong> are deleted 30 days after they arrive.</li>
     <li>
       <strong>Purchase records</strong> are kept for as long as they are needed to honour your purchases, or until you

@@ -1,5 +1,6 @@
 package com.pocketvcr.feature.trim.ui
 
+import com.pocketvcr.core.domain.analytics.NoAnalytics
 import com.pocketvcr.core.platform.media.FakeTapePlayer
 import com.pocketvcr.core.platform.media.TapePlayerEvent
 import com.pocketvcr.core.platform.media.TapePlayerFactory
@@ -387,7 +388,7 @@ internal class TrimModelPlayerTest : TrimModelTestBase() {
     test {
       val made = shelve()
       val noShuttle = FakeTapePlayer(supportsShuttle = false, duration = FourMinutes)
-      val model = TrimModel(repository, opening(), TapePlayerFactory { noShuttle })
+      val model = TrimModel(repository, opening(), TapePlayerFactory { noShuttle }, NoAnalytics)
       model.open(made.id, made.parts[0].id, null, TrimOrigin.Shelf)
       runCurrent()
 

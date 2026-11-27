@@ -1,5 +1,6 @@
 package com.pocketvcr.feature.membership.ui.store
 
+import com.pocketvcr.core.domain.analytics.NoAnalytics
 import com.pocketvcr.core.domain.config.FakeRemoteConfigRepository
 import com.pocketvcr.core.domain.config.FakeStoreDisplayRepository
 import com.pocketvcr.core.domain.config.Placement
@@ -54,7 +55,7 @@ class StoreModelTest : MembershipModelTest() {
   private fun model() =
     StoreModel(
       repository,
-      RestoreFlow(repository),
+      RestoreFlow(repository, NoAnalytics),
       settings,
       DefaultSeeStore(DefaultReadDisplay(remoteConfig, storeDisplay, repository, FixedClock), storeDisplay),
     )

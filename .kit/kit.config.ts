@@ -88,7 +88,11 @@ export default defineConfig({
   cloudflare: {
     // Read from api/wrangler.jsonc, so the id is written once.
     accountId: 'from-wrangler',
-    d1: { main: { name: 'pocketvcr-db', target: 'api', default: true } },
+    d1: {
+      main: { name: 'pocketvcr-db', target: 'api', default: true },
+      // The usage counts, a database of their own (docs/api.md, "Usage counts").
+      analytics: { name: 'pocketvcr-analytics', target: 'api' },
+    },
   },
   release: {
     fastlaneDir: 'mobile',

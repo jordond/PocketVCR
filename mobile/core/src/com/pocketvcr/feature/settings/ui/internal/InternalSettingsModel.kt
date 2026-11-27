@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.analytics.AnalyticsStatus
+import com.pocketvcr.core.domain.analytics.UsageCounts
 import com.pocketvcr.core.domain.config.ConfigContextSource
 import com.pocketvcr.core.domain.config.ConfigServer
 import com.pocketvcr.core.domain.config.RemoteConfigOverride
@@ -59,6 +61,7 @@ internal class InternalSettingsModel(
   private val contexts: ConfigContextSource,
   private val billingStore: BillingStoreChoice,
   private val crashReports: CrashReports,
+  private val usageCounts: UsageCounts,
 ) : UiStateViewModel<InternalSettingsModel.State, InternalSettingsModel.Event>(
     State(standing = membership.standing.value, overriding = override.standing.value != null),
   ) {
@@ -70,6 +73,10 @@ internal class InternalSettingsModel(
     }
     if (crashReports.available && appInfo.isDebugBuild) {
       crashReports.inDebugBuilds.mergeState { state, on -> state.copy(crashReportsInDebugBuilds = on) }
+    }
+    if (usageCounts.available) {
+      combine(usageCounts.inDebugBuilds, usageCounts.status) { on, status -> UsageCountsState(on, status) }
+        .mergeState { state, counts -> state.copy(usageCounts = counts) }
     }
     if (displayOverride.available) {
       // The override is held for the run only, so a screen opened again finds the preset it was left on.
@@ -142,10 +149,22 @@ internal class InternalSettingsModel(
   private fun presetConfig(preset: StoreDisplayPreset) =
     StoreDisplayPresets.config(preset, membership.stocked, membership.standing.value)
 
-  /** The two values that are not settings stay: whether the intro was seen and whether the dates were read. */
+  /**
+   * The values that are not Settings' own stay: whether the intro was seen and the dates were read, and
+   * the usage counts' switch, its notice and this screen's switch for them, so a reset erases nothing
+   * on the server and shows no notice again.
+   */
   fun resetSettings() {
     viewModelScope.launch {
-      settings.update { AppSettings(introSeen = it.introSeen, recordedDatesRead = it.recordedDatesRead) }
+      settings.update {
+        AppSettings(
+          introSeen = it.introSeen,
+          recordedDatesRead = it.recordedDatesRead,
+          usageCounts = it.usageCounts,
+          usageCountsNoticeShown = it.usageCountsNoticeShown,
+          usageCountsInDebugBuilds = it.usageCountsInDebugBuilds,
+        )
+      }
       emit(Event.Done(Notice.SettingsReset))
     }
   }
@@ -157,6 +176,16 @@ internal class InternalSettingsModel(
     val sending = crashReports.on.value && crashReports.inDebugBuilds.value
     emit(Event.Done(if (sending) Notice.TestEventSent else Notice.CrashReportsOff))
   }
+
+  /** In a release build the usage counts need no second switch, so the screen shows none. */
+  val debugBuild: Boolean get() = appInfo.isDebugBuild
+
+  fun setUsageCountsInDebugBuilds(on: Boolean) {
+    viewModelScope.launch { usageCounts.setInDebugBuilds(on) }
+  }
+
+  /** Writes what is waiting and sends the queue now, whatever the backoff says. */
+  fun sendUsageCountsNow() = usageCounts.sendNow()
 
   fun replayFirstLaunch() {
     viewModelScope.launch {
@@ -196,6 +225,15 @@ internal class InternalSettingsModel(
     val server: ServerState? = null,
     /** Whether this debug build sends reports, null where it cannot (desktop, web and a release build). */
     val crashReportsInDebugBuilds: Boolean? = null,
+    /** The usage counts' pipeline, null where nothing is counted (desktop and web). */
+    val usageCounts: UsageCountsState? = null,
+  )
+
+  /** Whether this debug build counts, and what the pipeline has done since launch. */
+  @Immutable
+  internal data class UsageCountsState(
+    val inDebugBuilds: Boolean,
+    val status: AnalyticsStatus,
   )
 
   internal enum class Notice {

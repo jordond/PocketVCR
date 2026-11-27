@@ -1,6 +1,12 @@
 package com.pocketvcr.feature.export.data
 
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.analytics.Analytics
+import com.pocketvcr.core.domain.analytics.AnalyticsEvent
+import com.pocketvcr.core.domain.analytics.CountBucket
+import com.pocketvcr.core.domain.analytics.DurationBucket
+import com.pocketvcr.core.domain.analytics.ExportOutcome
+import com.pocketvcr.core.domain.analytics.counted
 import com.pocketvcr.core.domain.background.BackgroundCover
 import com.pocketvcr.core.domain.crash.CrashReporter
 import com.pocketvcr.core.domain.crash.FailureTrigger
@@ -11,8 +17,10 @@ import com.pocketvcr.core.domain.export.ExportSession
 import com.pocketvcr.core.domain.export.ExportSources
 import com.pocketvcr.core.domain.export.ExportSourcesOutcome
 import com.pocketvcr.core.domain.export.ExportState
+import com.pocketvcr.core.domain.export.OnScreenText
 import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.platform.app.AppForeground
 import com.pocketvcr.core.platform.background.ExportBackground
 import com.pocketvcr.core.platform.files.ExportFiles
 import com.pocketvcr.core.platform.media.ExportProgress
@@ -34,6 +42,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.concurrent.Volatile
+import kotlin.time.ComparableTimeMark
+import kotlin.time.Duration
+import kotlin.time.TimeSource
 
 private const val EndedWithoutAResult = "The export ended without a result"
 
@@ -56,7 +67,21 @@ internal class DefaultExportSession(
   private val files: ExportFiles,
   private val background: ExportBackground,
   private val crashReporter: CrashReporter,
+  private val analytics: Analytics,
+  private val foreground: AppForeground,
+  private val timeSource: TimeSource.WithComparableMarks,
 ) : ExportSession {
+  /** What the copy under way is counted as when it ends. */
+  private class Counted(
+    val request: ExportRequest,
+    val since: ComparableTimeMark,
+    val watch: Job,
+    @Volatile var wentBehind: Boolean = false,
+  )
+
+  @Volatile
+  private var counted: Counted? = null
+
   private class Run
 
   private data class Slot(
@@ -101,6 +126,7 @@ internal class DefaultExportSession(
     }
     if (!started) return
     this.request = request
+    count(request)
     val before = work
     work =
       scope.launch {
@@ -192,6 +218,7 @@ internal class DefaultExportSession(
       if (cancelled) Slot(null, ExportState.Idle) else it
     }
     if (!cancelled) return
+    countEnd(ExportOutcome.Cancelled)
     val running = work
     running?.cancel()
     deleteAfter(running)
@@ -217,6 +244,42 @@ internal class DefaultExportSession(
     }
     // Reported once, by the write that ended the run.
     if (written && next is ExportState.Failed) crashReporter.reportFailure(next.error, FailureTrigger.Export)
+    if (written && next is ExportState.Failed) countEnd(ExportOutcome.Failed, next.error)
+    if (written && next is ExportState.Finished) countEnd(ExportOutcome.Done)
+  }
+
+  /** The copy began: its options, and from here whether the app went behind while it ran. */
+  private fun count(request: ExportRequest) {
+    counted?.watch?.cancel()
+    analytics.track(
+      AnalyticsEvent.ExportStarted(request.quality.counted, request.text != OnScreenText.Off, request.watermark),
+    )
+    val watch = scope.launch { foreground.inFront.collect { if (!it) counted?.wentBehind = true } }
+    counted = Counted(request, timeSource.markNow(), watch)
+  }
+
+  /** The copy ended, once: how, how long it took as a bucket, and what went wrong by kind alone. */
+  private fun countEnd(
+    outcome: ExportOutcome,
+    error: MediaError? = null,
+  ) {
+    val ended = counted ?: return
+    counted = null
+    ended.watch.cancel()
+    val request = ended.request
+    analytics.track(
+      AnalyticsEvent.ExportFinished(
+        outcome = outcome,
+        quality = request.quality.counted,
+        onScreenText = request.text != OnScreenText.Off,
+        watermark = request.watermark,
+        videos = CountBucket.of(request.parts.size),
+        duration = DurationBucket.of(request.parts.fold(Duration.ZERO) { sum, part -> sum + part.length }),
+        elapsed = DurationBucket.of(ended.since.elapsedNow()),
+        wentToBackground = ended.wentBehind,
+        error = error?.counted,
+      ),
+    )
   }
 
   private fun deleteAfter(before: Job?) {

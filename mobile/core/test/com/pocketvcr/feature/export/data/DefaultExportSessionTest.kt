@@ -1,5 +1,6 @@
 package com.pocketvcr.feature.export.data
 
+import com.pocketvcr.core.domain.analytics.FakeAnalytics
 import com.pocketvcr.core.domain.background.StoppedBy
 import com.pocketvcr.core.domain.crash.FailureTrigger
 import com.pocketvcr.core.domain.crash.MediaFailure
@@ -20,6 +21,7 @@ import com.pocketvcr.core.domain.tape.PartToPlay
 import com.pocketvcr.core.domain.tape.TapeId
 import com.pocketvcr.core.domain.tape.VideoRef
 import com.pocketvcr.core.domain.tape.wholeVideo
+import com.pocketvcr.core.platform.app.FakeAppForeground
 import com.pocketvcr.core.platform.background.FakeExportBackground
 import com.pocketvcr.core.platform.crash.FakeCrashReporter
 import com.pocketvcr.core.platform.files.FakeExportFiles
@@ -45,6 +47,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlin.time.TimeSource
 
 private val Tape = TapeId("tape-1")
 private val TapeDate = Instant.parse("2024-07-06T10:00:00Z")
@@ -71,9 +74,22 @@ class DefaultExportSessionTest {
   private val files = FakeExportFiles()
   private val background = FakeExportBackground()
   private val crashReporter = FakeCrashReporter()
+  private val analytics = FakeAnalytics()
+  private val foreground = FakeAppForeground()
 
   private fun TestScope.session() =
-    DefaultExportSession(exporter, sources, activity, backgroundScope, files, background, crashReporter).also {
+    DefaultExportSession(
+      exporter,
+      sources,
+      activity,
+      backgroundScope,
+      files,
+      background,
+      crashReporter,
+      analytics,
+      foreground,
+      TimeSource.Monotonic,
+    ).also {
       runCurrent()
     }
 
@@ -226,6 +242,9 @@ class DefaultExportSessionTest {
           files,
           background,
           crashReporter,
+          analytics,
+          foreground,
+          TimeSource.Monotonic,
         ).also { runCurrent() }
 
       session.start(Request)
@@ -300,6 +319,9 @@ class DefaultExportSessionTest {
           files,
           background,
           crashReporter,
+          analytics,
+          foreground,
+          TimeSource.Monotonic,
         ).also { runCurrent() }
 
       session.start(Request)

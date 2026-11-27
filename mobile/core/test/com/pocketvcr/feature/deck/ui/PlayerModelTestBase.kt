@@ -1,6 +1,7 @@
 package com.pocketvcr.feature.deck.ui
 
 import androidx.compose.ui.unit.IntSize
+import com.pocketvcr.core.domain.analytics.FakeAnalytics
 import com.pocketvcr.core.domain.app.AppPlatform
 import com.pocketvcr.core.domain.deck.DeckButton
 import com.pocketvcr.core.domain.deck.DeckSession
@@ -117,6 +118,7 @@ abstract class PlayerModelTestBase {
   internal var seed = 1984
   internal val clock = TestTimeSource()
   internal val crashReporter = FakeCrashReporter()
+  internal val analytics = FakeAnalytics()
 
   internal fun TestScope.newModel(
     partPictures: PartPictures = pictures,
@@ -144,6 +146,7 @@ abstract class PlayerModelTestBase {
         ),
       crashReporter = crashReporter,
       appInfo = FakeAppInfo(platform = if (opensOnLogo) AppPlatform.Web else AppPlatform.Android),
+      analytics = analytics,
     )
 
   /** The tape has [look] unless it is null, which is a tape never played. */

@@ -5,6 +5,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.analytics.Analytics
+import com.pocketvcr.core.domain.analytics.AnalyticsEvent
 import com.pocketvcr.core.domain.membership.MembershipRepository
 import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.membership.StorePrices
@@ -39,6 +41,7 @@ internal class LabelMakerModel(
   private val membership: MembershipRepository,
   private val labels: TapeLabels,
   private val availability: TapeAvailability,
+  private val analytics: Analytics,
 ) : UiStateViewModel<LabelMakerModel.State, LabelMakerModel.Event>(
     State(standing = membership.standing.value, selling = membership.selling, prices = membership.knownPrices.value),
   ) {
@@ -158,6 +161,15 @@ internal class LabelMakerModel(
     viewModelScope.launch {
       try {
         repository.relabel(tape.id, name, sleeve, style, stickers)
+        // Which parts of the label changed, never what they say.
+        analytics.track(
+          AnalyticsEvent.LabelSaved(
+            title = name != null && name != tape.name,
+            sleeve = sleeve != tape.sleeve,
+            artwork = style != tape.sleeveStyle || stickers != tape.stickers,
+            date = name == null && tape.name != null,
+          ),
+        )
         emit(Event.Saved)
       } catch (cancelled: CancellationException) {
         throw cancelled

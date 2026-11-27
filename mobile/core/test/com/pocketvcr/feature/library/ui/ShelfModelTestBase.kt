@@ -2,6 +2,8 @@ package com.pocketvcr.feature.library.ui
 
 import androidx.compose.ui.unit.IntSize
 import com.pocketvcr.core.SetClock
+import com.pocketvcr.core.domain.analytics.FakeAnalytics
+import com.pocketvcr.core.domain.analytics.FakeUsageCounts
 import com.pocketvcr.core.domain.config.FakeRemoteConfigRepository
 import com.pocketvcr.core.domain.config.FakeStoreDisplayRepository
 import com.pocketvcr.core.domain.export.FakeExportSession
@@ -69,6 +71,10 @@ internal abstract class ShelfModelTestBase {
   internal val remoteConfig = FakeRemoteConfigRepository()
   internal val storeDisplay = FakeStoreDisplayRepository()
   internal val clock = SetClock(FixedClock.Now)
+
+  /** Not available, as on desktop and web, so the shelf says no notice unless a test makes it so. */
+  internal var usageCounts = FakeUsageCounts(available = false)
+  internal val analytics = FakeAnalytics()
   internal val addTape =
     DefaultAddTape(repository, NewPartReader(prober, reader, FakeVideoDownloads()), FakeVideoIdentity(), membership)
 
@@ -95,6 +101,8 @@ internal abstract class ShelfModelTestBase {
       DefaultTapeRemovals(repository, backgroundScope),
       DefaultReadDisplay(remoteConfig, storeDisplay, membership, clock),
       storeDisplay,
+      usageCounts,
+      analytics,
     ).also {
       runCurrent()
     }

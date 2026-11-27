@@ -1,6 +1,8 @@
 package com.pocketvcr.feature.library.ui.grid
 
 import androidx.compose.ui.unit.IntSize
+import com.pocketvcr.core.domain.analytics.FakeUsageCounts
+import com.pocketvcr.core.domain.analytics.NoAnalytics
 import com.pocketvcr.core.domain.background.BackgroundCover
 import com.pocketvcr.core.domain.background.StoppedBy
 import com.pocketvcr.core.domain.config.FakeRemoteConfigRepository
@@ -118,6 +120,8 @@ internal class CoverCancelTest : VideoGridTestBase() {
       DefaultTapeRemovals(repository, backgroundScope),
       DefaultReadDisplay(FakeRemoteConfigRepository(), FakeStoreDisplayRepository(), membership, Clock.System),
       FakeStoreDisplayRepository(),
+      FakeUsageCounts(available = false),
+      NoAnalytics,
     ).also { runCurrent() }
 
   private fun TestScope.list(
@@ -133,6 +137,7 @@ internal class CoverCancelTest : VideoGridTestBase() {
       membership,
       labels,
       DefaultPartRemovals(repository, queue, backgroundScope),
+      NoAnalytics,
     ).also {
       it.open(tape)
       runCurrent()

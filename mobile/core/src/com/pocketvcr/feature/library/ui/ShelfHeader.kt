@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import com.pocketvcr.core.domain.analytics.StoreDoor
 import com.pocketvcr.core.domain.export.ExportState
 import com.pocketvcr.core.domain.tape.ShelfOrder
 import com.pocketvcr.core.domain.tape.ShelfView
@@ -85,7 +86,11 @@ internal fun ShelfHeader(
       if (export != null) {
         ExportTag(fraction = export.fraction, onClick = { dispatcher(ShelfAction.Export(export.tape)) })
       }
-      if (guestCount != null) GuestCountLink(guestCount, dispatcher.rememberRelay(ShelfAction.OpenStore))
+      if (guestCount !=
+        null
+      ) {
+        GuestCountLink(guestCount, dispatcher.rememberRelay(ShelfAction.OpenStore(StoreDoor.ShelfCount)))
+      }
       if (order != null) SortMenu(order, dispatcher)
       if (view != null) ViewSwitcher(view, dispatcher)
       IconButton(
@@ -127,7 +132,11 @@ internal fun SortControl(
       }
       ViewSwitcher(view, dispatcher)
     }
-    if (guestCount != null) GuestCountLink(guestCount, dispatcher.rememberRelay(ShelfAction.OpenStore))
+    if (guestCount !=
+      null
+    ) {
+      GuestCountLink(guestCount, dispatcher.rememberRelay(ShelfAction.OpenStore(StoreDoor.ShelfCount)))
+    }
   }
 }
 

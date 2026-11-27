@@ -1,5 +1,6 @@
 package com.pocketvcr.feature.settings.ui.appicon
 
+import com.pocketvcr.core.domain.analytics.NoAnalytics
 import com.pocketvcr.core.domain.appicon.AppIcon
 import com.pocketvcr.core.domain.export.ExportState
 import com.pocketvcr.core.domain.export.FakeExportSession
@@ -40,7 +41,10 @@ class AppIconModelTest {
 
   private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
 
-  private fun TestScope.model(): AppIconModel = AppIconModel(switcher, exports, membership).also { runCurrent() }
+  private fun TestScope.model(): AppIconModel =
+    AppIconModel(switcher, exports, membership, NoAnalytics).also {
+      runCurrent()
+    }
 
   private fun TestScope.eventsOf(model: AppIconModel): List<AppIconModel.Event> {
     val events = mutableListOf<AppIconModel.Event>()

@@ -24,6 +24,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -61,12 +63,15 @@ import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.intro_skip
 import com.pocketvcr.resources.intro_step
 import com.pocketvcr.resources.intro_step_description
+import com.pocketvcr.resources.intro_usage_counts
+import com.pocketvcr.resources.settings_usage_counts
 import com.pocketvcr.ui.components.brand.RewindSplash
 import com.pocketvcr.ui.kit.Button
 import com.pocketvcr.ui.kit.ButtonSize
 import com.pocketvcr.ui.kit.ButtonVariant
 import com.pocketvcr.ui.kit.Ground
 import com.pocketvcr.ui.kit.ScreenTitle
+import com.pocketvcr.ui.kit.Switch
 import com.pocketvcr.ui.kit.Tag
 import com.pocketvcr.ui.kit.Text
 import com.pocketvcr.ui.locals.LocalAppNavigator
@@ -118,6 +123,12 @@ internal fun IntroScreen(
     }
   val dispatcher = rememberDispatcher<IntroAction> { actions.handle(it) }
 
+  // The last card carries the notice of the usage counts. It counts as shown once that card
+  // has settled in front, and a skip from an earlier card leaves it for the shelf to say.
+  val usageCounts = if (model.noticeShown) model.usageCountsOn.collectAsState().value else null
+  val onLastCard = !showSplash && pagerState.settledPage == IntroCard.entries.lastIndex
+  LaunchedEffect(onLastCard) { if (onLastCard) model.noticeSeen() }
+
   // Back during the splash skips to its hand-off, as a tap does, and never leaves the intro.
   NavigationBackHandler(
     state = rememberNavigationEventState(NavigationEventInfo.None),
@@ -131,7 +142,7 @@ internal fun IntroScreen(
   )
 
   Box(Modifier.fillMaxSize()) {
-    IntroScreen(pagerState = pagerState, dispatcher = dispatcher, live = !showSplash)
+    IntroScreen(pagerState = pagerState, dispatcher = dispatcher, live = !showSplash, usageCounts = usageCounts)
     if (showSplash) {
       RewindSplash(skips = skips, onSkip = { skips++ }, onHandedOff = { splashShowing = false })
     }
@@ -145,6 +156,8 @@ internal fun IntroScreen(
   dispatcher: Dispatcher<IntroAction>,
   modifier: Modifier = Modifier,
   live: Boolean = true,
+  /** The Usage counts switch on the last card, or null where nothing is counted. */
+  usageCounts: Boolean? = null,
 ) {
   // Under the splash the cards are hidden from accessibility and from the keyboard (as the deck is
   // under the remote, D147), so nothing beneath it can be read, focused or pressed.
@@ -161,6 +174,7 @@ internal fun IntroScreen(
         card = IntroCard.entries[page],
         page = page,
         active = pagerState.currentPage == page && live,
+        usageCounts = usageCounts.takeUnless { IntroCard.entries[page].canSkip },
         dispatcher = dispatcher,
       )
     }
@@ -172,6 +186,7 @@ private fun IntroPage(
   card: IntroCard,
   page: Int,
   active: Boolean,
+  usageCounts: Boolean?,
   dispatcher: Dispatcher<IntroAction>,
 ) {
   IntroGroundBox(card.ground, Modifier.fillMaxSize().clipToBounds()) {
@@ -181,6 +196,7 @@ private fun IntroPage(
     val skip: @Composable () -> Unit = { SkipRow(card, look, dispatcher) }
     val words: @Composable (Modifier) -> Unit = { IntroWords(card, page, look, active, it) }
     val dots: @Composable () -> Unit = {
+      if (usageCounts != null) UsageCountsNotice(usageCounts, look, dispatcher, side)
       PageDots(count = IntroCard.entries.size, selected = page, color = look.text)
     }
     val button: @Composable () -> Unit = {
@@ -240,6 +256,34 @@ private fun IntroPage(
         }
       }
     }
+  }
+}
+
+/** The notice that comes before anything is counted, with its switch. One line, on the last card. */
+@Composable
+private fun UsageCountsNotice(
+  on: Boolean,
+  look: IntroLook,
+  dispatcher: Dispatcher<IntroAction>,
+  modifier: Modifier = Modifier,
+) {
+  val label = stringResource(Res.string.settings_usage_counts)
+  Row(
+    modifier = modifier.widthIn(max = Theme.sizes.snackbarMaxWidth).fillMaxWidth(),
+    horizontalArrangement = Arrangement.spacedBy(Theme.spacing.md),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Text(
+      Res.string.intro_usage_counts,
+      modifier = Modifier.weight(1f),
+      color = look.text,
+      style = Theme.typography.caption,
+    )
+    Switch(
+      checked = on,
+      onCheckedChange = { dispatcher(IntroAction.SetUsageCounts(it)) },
+      contentDescription = label,
+    )
   }
 }
 

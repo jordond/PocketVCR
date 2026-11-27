@@ -4,6 +4,12 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.analytics.Analytics
+import com.pocketvcr.core.domain.analytics.AnalyticsEvent
+import com.pocketvcr.core.domain.analytics.GateOutcome
+import com.pocketvcr.core.domain.analytics.PurchaseFrom
+import com.pocketvcr.core.domain.analytics.Screen
+import com.pocketvcr.core.domain.analytics.counted
 import com.pocketvcr.core.domain.membership.Gate
 import com.pocketvcr.core.domain.membership.MembershipRepository
 import com.pocketvcr.core.domain.membership.Standing
@@ -30,6 +36,7 @@ import kotlinx.coroutines.launch
 internal class GateModel(
   private val repository: MembershipRepository,
   private val buyFlow: BuyFlow,
+  private val analytics: Analytics,
 ) : UiStateViewModel<GateModel.State, GateModel.Event>(
     State(standing = repository.standing.value, storeOpen = repository.storeOpen),
   ) {
@@ -43,8 +50,13 @@ internal class GateModel(
     buyFlow.purchase.mergeState { state, purchase -> state.copy(purchase = purchase) }
   }
 
-  fun open(gate: Gate) {
+  /** [screen] is the one the gate was met on, for the count of which limit sells where. */
+  fun open(
+    gate: Gate,
+    screen: Screen? = null,
+  ) {
     if (state.value.standing.isMember) return
+    if (state.value.gate != gate) analytics.track(AnalyticsEvent.GateShown(gate.counted, screen ?: Screen.Shelf))
     updateState { it.copy(gate = gate) }
     if (state.value.storeOpen && state.value.prices !is Prices.Loaded) loadPrices()
   }
@@ -54,12 +66,21 @@ internal class GateModel(
    * stayed set behind a hidden sheet would never open again. A purchase that is under way goes on
    * and is celebrated all the same.
    */
-  fun close() = updateState { it.copy(gate = null) }
+  fun close() = closeAs(GateOutcome.Dismissed)
+
+  /** The sheet's "Not now". */
+  fun notNow() = closeAs(GateOutcome.NotNow)
+
+  private fun closeAs(outcome: GateOutcome) {
+    state.value.gate?.let { analytics.track(AnalyticsEvent.GateClosed(it.counted, outcome)) }
+    updateState { it.copy(gate = null) }
+  }
 
   fun buy() {
     if (state.value.offer !is Offer.Buy) return
     viewModelScope.launch {
-      if (buyFlow.buy(StoreItem.Card)) {
+      if (buyFlow.buy(StoreItem.Card, PurchaseFrom.Gate)) {
+        state.value.gate?.let { analytics.track(AnalyticsEvent.GateClosed(it.counted, GateOutcome.Bought)) }
         updateState { it.copy(gate = null) }
         emit(Event.Joined)
       }
@@ -79,6 +100,7 @@ internal class GateModel(
     loading =
       viewModelScope.launch {
         val prices = repository.loadPrices()
+        if (prices == Prices.Unavailable) buyFlow.pricesFailed()
         updateState { it.copy(prices = prices) }
       }
   }

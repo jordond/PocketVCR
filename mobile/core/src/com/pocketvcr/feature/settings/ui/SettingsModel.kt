@@ -5,6 +5,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.analytics.Analytics
+import com.pocketvcr.core.domain.analytics.AnalyticsEvent
+import com.pocketvcr.core.domain.analytics.CountBucket
+import com.pocketvcr.core.domain.analytics.SettingKey
+import com.pocketvcr.core.domain.analytics.UsageCounts
+import com.pocketvcr.core.domain.analytics.token
 import com.pocketvcr.core.domain.app.AppVersion
 import com.pocketvcr.core.domain.appicon.AppIcon
 import com.pocketvcr.core.domain.crash.CrashReports
@@ -35,6 +41,7 @@ import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -56,6 +63,8 @@ internal class SettingsModel(
   membership: MembershipRepository,
   private val restoreFlow: RestoreFlow,
   private val crashReports: CrashReports,
+  private val usageCounts: UsageCounts,
+  private val analytics: Analytics,
 ) : UiStateViewModel<SettingsModel.State, SettingsModel.Event>(
     State(
       repository.settings.value,
@@ -68,6 +77,7 @@ internal class SettingsModel(
       storeListing = appInfo.storeListing,
       supportId = membership.appUserId,
       crashReports = crashReports.on.value.takeIf { crashReports.available },
+      usageCounts = usageCounts.on.value.takeIf { usageCounts.available },
     ),
   ) {
   private var wearWrite: Job? = null
@@ -85,6 +95,7 @@ internal class SettingsModel(
     }
     restoreFlow.state.mergeState { state, restore -> state.copy(store = state.store?.copy(restore = restore)) }
     if (crashReports.available) crashReports.on.mergeState { state, on -> state.copy(crashReports = on) }
+    if (usageCounts.available) usageCounts.on.mergeState { state, on -> state.copy(usageCounts = on) }
   }
 
   /** The store is asked only here, when the customer asks. */
@@ -114,23 +125,42 @@ internal class SettingsModel(
     updateState { it.copy(confirmingClear = false) }
     if (exportStartedMeanwhile) return
     // UNDISPATCHED and NonCancellable: leaving the screen right after confirming must not stop the sweep.
-    viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) { withContext(NonCancellable) { tapes.clear() } }
+    viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+      withContext(NonCancellable) {
+        analytics.track(AnalyticsEvent.ShelfCleared(CountBucket.of(tapes.tapes.first().size)))
+        tapes.clear()
+      }
+    }
   }
 
-  fun setAutoPlay(on: Boolean) = store { it.copy(autoPlay = on) }
+  fun setAutoPlay(on: Boolean) = store(SettingKey.AutoPlay, token(on)) { it.copy(autoPlay = on) }
 
-  fun setAutoRewind(on: Boolean) = store { it.copy(autoRewind = on) }
+  fun setAutoRewind(on: Boolean) = store(SettingKey.AutoRewind, token(on)) { it.copy(autoRewind = on) }
 
-  fun setTapeSpeed(speed: TapeSpeed) = store { it.copy(tapeSpeed = speed) }
+  fun setTapeSpeed(speed: TapeSpeed) = store(SettingKey.DefaultSpeed, token(speed.name)) { it.copy(tapeSpeed = speed) }
 
-  fun setTvGlass(on: Boolean) = store { it.copy(tvGlass = on) }
+  fun setTvGlass(on: Boolean) = store(SettingKey.TvGlass, token(on)) { it.copy(tvGlass = on) }
 
-  fun setDeckSounds(on: Boolean) = store { it.copy(deckSounds = on) }
+  fun setDeckSounds(on: Boolean) = store(SettingKey.Sounds, token(on)) { it.copy(deckSounds = on) }
 
-  fun setVibration(on: Boolean) = store { it.copy(vibration = on) }
+  fun setVibration(on: Boolean) = store(SettingKey.Vibration, token(on)) { it.copy(vibration = on) }
 
   /** Kept apart from the other settings, and starts or stops the reports at once. */
-  fun setCrashReports(on: Boolean) = crashReports.setOn(on)
+  fun setCrashReports(on: Boolean) {
+    crashReports.setOn(on)
+    analytics.track(AnalyticsEvent.CrashReportsChanged(on))
+  }
+
+  /**
+   * Off stops the counts, drops what is queued, asks the server to erase what it holds and deletes
+   * the analytics ID. No event says so: off means nothing further is sent.
+   */
+  fun setUsageCounts(on: Boolean) {
+    viewModelScope.launch { usageCounts.setOn(on) }
+  }
+
+  /** What Settings opened or copied, counted by which it was and nothing more. */
+  fun count(event: AnalyticsEvent) = analytics.track(event)
 
   /**
    * A drag sends a value on every frame, so the wear is shown at once and stored one write at a
@@ -149,11 +179,18 @@ internal class SettingsModel(
             val shown = state.value.settings.wear
             repository.update { it.copy(wear = shown) }
           } while (state.value.settings.wear != shown)
+          // Once a drag, as a quarter of the dial: never the value itself.
+          analytics.track(AnalyticsEvent.SettingChanged(SettingKey.DefaultWear, wearBucket(state.value.settings.wear)))
         }
       }
   }
 
-  private fun store(change: (AppSettings) -> AppSettings) {
+  private fun store(
+    key: SettingKey,
+    value: String,
+    change: (AppSettings) -> AppSettings,
+  ) {
+    analytics.track(AnalyticsEvent.SettingChanged(key, value))
     viewModelScope.launch { repository.update(change) }
   }
 
@@ -179,6 +216,8 @@ internal class SettingsModel(
     val supportId: AppUserId? = null,
     /** The Crash reports switch, null where nothing is sent (desktop and web). */
     val crashReports: Boolean? = null,
+    /** The Usage counts switch, null where nothing is counted (desktop and web). */
+    val usageCounts: Boolean? = null,
   )
 
   @Immutable
@@ -191,3 +230,9 @@ internal class SettingsModel(
     data object Restored : Event
   }
 }
+
+private const val WearQuarters = 4
+
+/** The wear as the quarter of the dial it is in, `q1` for the freshest to `q4`. */
+internal fun wearBucket(wear: Float): String =
+  "q" + ((wear.coerceIn(0f, 1f) * WearQuarters).toInt() + 1).coerceAtMost(WearQuarters)

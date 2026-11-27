@@ -6,11 +6,21 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.analytics.Analytics
+import com.pocketvcr.core.domain.analytics.AnalyticsEvent
+import com.pocketvcr.core.domain.analytics.MediaAccessAnswer
+import com.pocketvcr.core.domain.analytics.StoreDoor
+import com.pocketvcr.core.domain.analytics.TapeEdit
+import com.pocketvcr.core.domain.analytics.UsageCounts
+import com.pocketvcr.core.domain.analytics.token
+import com.pocketvcr.core.domain.config.Placement
+import com.pocketvcr.core.domain.config.PromoId
 import com.pocketvcr.core.domain.config.ReadDisplay
 import com.pocketvcr.core.domain.config.StoreDisplayRepository
 import com.pocketvcr.core.domain.config.StoreTarget
 import com.pocketvcr.core.domain.export.ExportSession
 import com.pocketvcr.core.domain.export.ExportState
+import com.pocketvcr.core.domain.library.LibraryAccess
 import com.pocketvcr.core.domain.library.LibraryWatch
 import com.pocketvcr.core.domain.membership.Gate
 import com.pocketvcr.core.domain.membership.GuestLimits
@@ -77,6 +87,8 @@ internal class ShelfModel(
   private val removals: TapeRemovals,
   readDisplay: ReadDisplay,
   private val storeDisplay: StoreDisplayRepository,
+  private val usageCounts: UsageCounts,
+  private val analytics: Analytics,
 ) : UiStateViewModel<ShelfModel.State, ShelfModel.Event>(
     State(standing = membership.standing.value, storeOpen = membership.storeOpen),
   ) {
@@ -87,6 +99,12 @@ internal class ShelfModel(
 
   /** A flyer was put away or followed on this visit, so the next one waits for the next visit. */
   private val flyerHeld = MutableStateFlow(false)
+
+  /** The promo whose flyer was counted as shown on this visit. */
+  private var flyerCounted: PromoId? = null
+
+  /** The library's access as it was last counted. */
+  private var accessCounted: LibraryAccess? = null
 
   /** Counts the visits, so the clock is read again on each and a promo that started or ended since is followed. */
   private val visits = MutableStateFlow(0)
@@ -119,6 +137,16 @@ internal class ShelfModel(
     viewModelScope.launch { membership.arrivals.collect { emit(Event.Arrived(it)) } }
     // Collected here, so what ended while another screen was in front is said on the shelf, once.
     viewModelScope.launch { notices.notices.collect { emit(Event.Noticed(it)) } }
+    // The intro's last card carries the notice of the usage counts. An intro that was skipped
+    // before it leaves the notice to be said here, once.
+    if (usageCounts.available) {
+      viewModelScope.launch {
+        if (!settings.stored().usageCountsNoticeShown) {
+          emit(Event.UsageCountsNotice)
+          usageCounts.markNoticeShown()
+        }
+      }
+    }
     combine(readDisplay(visits), flyerHeld) { reading, held ->
       val store = reading?.store?.onShelf(reading.facts, reading.seen) ?: ShelfStore(button = null, flyer = null)
       if (held) store.copy(flyer = null) else store
@@ -201,9 +229,28 @@ internal class ShelfModel(
    * listed, otherwise the picker. The answer may have changed which tapes can be reached.
    */
   fun addVideo() {
+    countAccess()
     watchLibrary()
     recheck()
     emit(adds.open(state.value.pickerRoom))
+  }
+
+  /**
+   * What the library's access is as "Add a video" goes on, counted when it is first known and when it
+   * changes. Where the system picker is the way in nothing was asked, so nothing is counted.
+   */
+  private fun countAccess() {
+    val access = library.access()
+    if (access == accessCounted) return
+    accessCounted = access
+    val answer =
+      when (access) {
+        LibraryAccess.Full -> MediaAccessAnswer.Full
+        LibraryAccess.Limited -> MediaAccessAnswer.Limited
+        LibraryAccess.None -> MediaAccessAnswer.Denied
+        LibraryAccess.PickerOnly -> return
+      }
+    analytics.track(AnalyticsEvent.MediaAccessAnswered(answer))
   }
 
   /** The shelf came back to the front, where a video may have gone since it was last seen. */
@@ -217,6 +264,7 @@ internal class ShelfModel(
 
   /** The shelf is in front again, which is a new visit: a flyer that was waiting, or whose time has come, may show now. */
   fun visit() {
+    flyerCounted = null
     flyerHeld.value = false
     visits.update { it + 1 }
   }
@@ -224,6 +272,8 @@ internal class ShelfModel(
   /** What the flyer opens, which puts it away unless its promo keeps it until the item is bought. */
   fun openFlyer(): StoreTarget? {
     val flyer = state.value.flyer ?: return null
+    analytics.track(AnalyticsEvent.PromoTapped(flyer.promo.value, FlyerPlacement))
+    analytics.track(AnalyticsEvent.StoreOpened(StoreDoor.Flyer))
     if (!flyer.keepAfterTap) putAway(flyer)
     return flyer.target
   }
@@ -231,7 +281,21 @@ internal class ShelfModel(
   fun dismissFlyer() {
     state.value.flyer
       ?.takeIf { it.dismissible }
-      ?.let(::putAway)
+      ?.let {
+        analytics.track(AnalyticsEvent.PromoPutAway(it.promo.value, FlyerPlacement))
+        putAway(it)
+      }
+  }
+
+  /** The store was opened from the shelf, by [door]. */
+  fun storeOpened(door: StoreDoor) = analytics.track(AnalyticsEvent.StoreOpened(door))
+
+  /** The flyer came into view. Each promo is counted once a visit to the shelf. */
+  fun flyerShown() {
+    val promo = state.value.flyer?.promo ?: return
+    if (promo == flyerCounted) return
+    flyerCounted = promo
+    analytics.track(AnalyticsEvent.PromoShown(promo.value, FlyerPlacement))
   }
 
   private fun putAway(flyer: Flyer) {
@@ -240,10 +304,12 @@ internal class ShelfModel(
   }
 
   fun setOrder(order: ShelfOrder) {
+    analytics.track(AnalyticsEvent.ShelfChanged(order = token(order.name)))
     viewModelScope.launch { settings.update { it.copy(shelfOrder = order) } }
   }
 
   fun setView(view: ShelfView) {
+    analytics.track(AnalyticsEvent.ShelfChanged(view = token(view.name)))
     putBack()
     viewModelScope.launch { settings.update { it.copy(shelfView = view) } }
   }
@@ -321,6 +387,7 @@ internal class ShelfModel(
     closeActions()
     putBack()
     keepMissing()
+    analytics.track(AnalyticsEvent.TapeEdited(TapeEdit.TapeDeleted))
     viewModelScope.launch { removals.remove(id) }
   }
 
@@ -558,6 +625,9 @@ internal class ShelfModel(
       val notice: ShelfNotice,
     ) : Event
 
+    /** The notice of the usage counts, for an install that skipped the intro's last card. */
+    data object UsageCountsNotice : Event
+
     data class OpenGate(
       val gate: Gate,
     ) : Event
@@ -577,3 +647,6 @@ private const val PercentOfFraction = 100
 
 private val ExportState.Running.percent: Int
   get() = (fraction * PercentOfFraction).toInt()
+
+/** The flyer's placement, as the config names it. */
+private val FlyerPlacement = Placement.ShelfFlyer.key

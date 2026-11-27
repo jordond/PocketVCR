@@ -3,6 +3,11 @@ package com.pocketvcr.feature.settings.ui
 import androidx.lifecycle.viewModelScope
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
+import com.pocketvcr.core.domain.analytics.AnalyticsEvent
+import com.pocketvcr.core.domain.analytics.FakeAnalytics
+import com.pocketvcr.core.domain.analytics.FakeUsageCounts
+import com.pocketvcr.core.domain.analytics.NoAnalytics
+import com.pocketvcr.core.domain.analytics.SettingKey
 import com.pocketvcr.core.domain.app.AppVersion
 import com.pocketvcr.core.domain.appicon.AppIcon
 import com.pocketvcr.core.domain.export.ExportState
@@ -74,6 +79,8 @@ class SettingsModelTest {
   private var appIcons = FakeAppIconSwitcher()
   private var membership = FakeMembershipRepository()
   private var crashReports = FakeCrashReports()
+  private var usageCounts = FakeUsageCounts()
+  private val analytics = FakeAnalytics()
   private val backStack = NavBackStack<NavKey>(ShelfRoute)
   private val navigator = DefaultAppNavigator(backStack)
   private val permission = FakePermission()
@@ -98,8 +105,10 @@ class SettingsModelTest {
       appInfo,
       appIcons,
       membership,
-      RestoreFlow(membership),
+      RestoreFlow(membership, NoAnalytics),
       crashReports,
+      usageCounts,
+      analytics,
     ).also { runCurrent() }
 
   @Test
@@ -694,6 +703,56 @@ class SettingsModelTest {
 
       assertEquals(0, membership.restores)
     }
+
+  @Test
+  fun setUsageCounts_off_turnsTheSwitch_andCountsNoEventOfIt() =
+    test {
+      val model = model()
+      assertEquals(true, model.state.value.usageCounts)
+
+      model.setUsageCounts(false)
+      runCurrent()
+
+      assertFalse(usageCounts.on.value)
+      assertEquals(false, model.state.value.usageCounts)
+      assertTrue(analytics.events.isEmpty())
+    }
+
+  @Test
+  fun usageCounts_whereNothingIsCounted_hasNoSwitch() =
+    test {
+      usageCounts = FakeUsageCounts(available = false)
+
+      assertEquals(null, model().state.value.usageCounts)
+    }
+
+  @Test
+  fun aSetting_changed_isCountedByItsKeyAndItsValueAsAToken() =
+    test {
+      val model = model()
+
+      model.setTapeSpeed(TapeSpeed.EP)
+      model.setTvGlass(false)
+      model.setCrashReports(false)
+      runCurrent()
+
+      assertEquals(
+        listOf(
+          AnalyticsEvent.SettingChanged(SettingKey.DefaultSpeed, "ep"),
+          AnalyticsEvent.SettingChanged(SettingKey.TvGlass, "off"),
+          AnalyticsEvent.CrashReportsChanged(on = false),
+        ),
+        analytics.events,
+      )
+    }
+
+  @Test
+  fun wearBucket_isTheQuarterOfTheDial() {
+    assertEquals(
+      listOf("q1", "q1", "q2", "q3", "q4", "q4"),
+      listOf(0f, 0.24f, 0.25f, 0.5f, 0.75f, 1f).map(::wearBucket),
+    )
+  }
 }
 
 /** Holds each write until it is let through, as a store on a slow disk would. */

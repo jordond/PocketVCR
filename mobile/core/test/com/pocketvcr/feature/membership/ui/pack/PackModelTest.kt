@@ -1,6 +1,7 @@
 package com.pocketvcr.feature.membership.ui.pack
 
 import androidx.compose.ui.unit.IntSize
+import com.pocketvcr.core.domain.analytics.NoAnalytics
 import com.pocketvcr.core.domain.config.FakeSeeStore
 import com.pocketvcr.core.domain.export.OnScreenText
 import com.pocketvcr.core.domain.export.PartSource
@@ -73,7 +74,7 @@ class PackModelTest : MembershipModelTest() {
   private fun TestScope.opened(pack: Pack = Pack.RecRoom) =
     PackModel(
       repository,
-      BuyFlow(repository),
+      BuyFlow(repository, NoAnalytics),
       tapes,
       pictures,
       DefaultFormatComparison(previewer),

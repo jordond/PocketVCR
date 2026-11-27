@@ -13,6 +13,7 @@
     <string name="intro_next">Next</string>
     <string name="intro_lets_go">Let's go</string>
     <string name="intro_skip">Skip</string>
+    <string name="intro_usage_counts">PocketVCR counts what is used, like copies made. Never your videos or labels.</string>
     <string name="intro_splash_description">PocketVCR. Be kind, rewind.</string>
     <string name="intro_step">Step %1$d of %2$d</string>
     <string name="intro_step_description">Step %1$d of %2$d: %3$s. %4$s</string>

@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import com.pocketvcr.core.domain.analytics.Screen
 import com.pocketvcr.core.domain.membership.Gate
 import com.pocketvcr.core.domain.store.StoreItem
 import com.pocketvcr.feature.membership.ui.components.PurchaseNoticeDialog
@@ -20,12 +22,15 @@ import dev.zacsweers.metrox.viewmodel.metroViewModel
  */
 @Composable
 internal fun GateHost(
+  /** The screen on top, which a gate opened now was met on. */
+  screen: Screen? = null,
   model: GateModel = metroViewModel(),
   content: @Composable () -> Unit,
 ) {
   val navigator = LocalAppNavigator.current
   val state by model.collectAsState()
-  val open = remember<(Gate) -> Unit>(model) { model::open }
+  val onScreen = rememberUpdatedState(screen)
+  val open = remember<(Gate) -> Unit>(model) { { gate -> model.open(gate, onScreen.value) } }
 
   HandleEvents(model) { event ->
     when (event) {
@@ -40,6 +45,7 @@ internal fun GateHost(
     offer = state.offer,
     onBuy = model::buy,
     onClose = model::close,
+    onNotNow = model::notNow,
   )
   PurchaseNoticeDialog(purchase = state.purchase, onClose = model::dismissNotice, onRetry = model::buyAgain)
 }

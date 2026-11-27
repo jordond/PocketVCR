@@ -1,4 +1,5 @@
-import { getAudit, getExperimentResults, getHistory, getStoredConfig, getVersion } from './api'
+import type { AnalyticsMetricId, AnalyticsPlatform, AnalyticsRange } from '@pocketvcr/shared'
+import { getAnalyticsMetric, getAudit, getExperimentResults, getHistory, getStoredConfig, getVersion } from './api'
 
 /** The queries of the dashboard, keyed so a publish can refresh all that it changed (`['config']`). */
 export const StoredConfigQuery = { queryKey: ['config', 'stored'], queryFn: getStoredConfig } as const
@@ -19,3 +20,11 @@ export const resultsQuery = (key: string) =>
 
 export const auditQuery = (before?: number) =>
   ({ queryKey: ['config', 'audit', before ?? null], queryFn: () => getAudit(PageSize, before) }) as const
+
+/** One analytics metric over a range on a platform. Not under `['config']`: a publish changes no count. */
+export const analyticsQuery = (metricId: AnalyticsMetricId, range: AnalyticsRange, platform: AnalyticsPlatform) =>
+  ({
+    queryKey: ['analytics', metricId, range, platform],
+    queryFn: () => getAnalyticsMetric(metricId, range, platform),
+    staleTime: 5 * 60_000,
+  }) as const

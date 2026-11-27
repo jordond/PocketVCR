@@ -1,5 +1,13 @@
 package com.pocketvcr.feature.membership.ui.gate
 
+import com.pocketvcr.core.domain.analytics.AnalyticsEvent
+import com.pocketvcr.core.domain.analytics.FakeAnalytics
+import com.pocketvcr.core.domain.analytics.GateKind
+import com.pocketvcr.core.domain.analytics.GateOutcome
+import com.pocketvcr.core.domain.analytics.NoAnalytics
+import com.pocketvcr.core.domain.analytics.PurchaseFrom
+import com.pocketvcr.core.domain.analytics.PurchaseOutcome
+import com.pocketvcr.core.domain.analytics.Screen
 import com.pocketvcr.core.domain.membership.FakeMembershipRepository
 import com.pocketvcr.core.domain.membership.Gate
 import com.pocketvcr.core.domain.membership.Standing
@@ -25,8 +33,9 @@ private val Price = DisplayPrice("$4.99")
 @OptIn(ExperimentalCoroutinesApi::class)
 class GateModelTest : MembershipModelTest() {
   private var repository = FakeMembershipRepository(prices = FakeMembershipRepository.cardAt(Price))
+  private val analytics = FakeAnalytics()
 
-  private fun TestScope.model() = GateModel(repository, BuyFlow(repository)).also { runCurrent() }
+  private fun TestScope.model() = GateModel(repository, BuyFlow(repository, analytics), analytics).also { runCurrent() }
 
   private fun TestScope.opened(gate: Gate = Gate.Shelf) =
     model().also {
@@ -178,5 +187,48 @@ class GateModelTest : MembershipModelTest() {
       runCurrent()
 
       assertEquals(Purchase.Notice(PurchaseNotice.OnHold), model.state.value.purchase)
+    }
+
+  @Test
+  fun gate_countsItsShowingWithTheScreen_andHowItWasClosed() =
+    test {
+      val model = model()
+
+      model.open(Gate.Quality, Screen.Export)
+      model.open(Gate.Quality, Screen.Export)
+      model.notNow()
+      model.close()
+      model.open(Gate.Shelf)
+      model.close()
+      runCurrent()
+
+      assertEquals(
+        listOf(
+          AnalyticsEvent.GateShown(GateKind.Quality, Screen.Export),
+          AnalyticsEvent.GateClosed(GateKind.Quality, GateOutcome.NotNow),
+          AnalyticsEvent.GateShown(GateKind.Shelf, Screen.Shelf),
+          AnalyticsEvent.GateClosed(GateKind.Shelf, GateOutcome.Dismissed),
+        ),
+        analytics.events,
+      )
+    }
+
+  @Test
+  fun buy_fromTheGate_countsThePurchaseAsTheGates_andTheGateAsBought() =
+    test {
+      val model = opened(Gate.Watermark)
+
+      model.buy()
+      runCurrent()
+
+      assertEquals(
+        listOf(
+          AnalyticsEvent.GateShown(GateKind.Watermark, Screen.Shelf),
+          AnalyticsEvent.PurchaseStarted("card", PurchaseFrom.Gate),
+          AnalyticsEvent.PurchaseFinished("card", PurchaseOutcome.Bought),
+          AnalyticsEvent.GateClosed(GateKind.Watermark, GateOutcome.Bought),
+        ),
+        analytics.events,
+      )
     }
 }

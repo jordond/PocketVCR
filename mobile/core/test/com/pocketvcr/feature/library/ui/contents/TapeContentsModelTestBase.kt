@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.pocketvcr.core.domain.analytics.NoAnalytics
 import com.pocketvcr.core.domain.membership.FakeMembershipRepository
 import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.tape.FakeFitParts
@@ -84,6 +85,7 @@ internal abstract class TapeContentsModelTestBase {
       membership,
       labels,
       DefaultPartRemovals(repository, prepare, backgroundScope),
+      NoAnalytics,
     ).also {
       it.open(made.id)
       runCurrent()

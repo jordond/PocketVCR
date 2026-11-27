@@ -1,6 +1,10 @@
 package com.pocketvcr.core.domain.membership
 
 import androidx.compose.runtime.Immutable
+import com.pocketvcr.core.domain.analytics.Analytics
+import com.pocketvcr.core.domain.analytics.AnalyticsEvent
+import com.pocketvcr.core.domain.analytics.RestoreKind
+import com.pocketvcr.core.domain.analytics.counted
 import com.pocketvcr.core.domain.store.BillingFailure
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,6 +35,7 @@ data class RestoreState(
 @Inject
 class RestoreFlow(
   private val repository: MembershipRepository,
+  private val analytics: Analytics,
 ) {
   private val current = MutableStateFlow(RestoreState())
 
@@ -43,9 +48,18 @@ class RestoreFlow(
     val notice =
       try {
         when (val outcome = repository.restore()) {
-          is RestoreOutcome.Restored -> null
-          RestoreOutcome.NothingToRestore -> RestoreNotice.NothingToRestore
-          is RestoreOutcome.Failed -> RestoreNotice.Failed(outcome.failure)
+          is RestoreOutcome.Restored -> {
+            analytics.track(AnalyticsEvent.RestoreFinished(RestoreKind.Restored))
+            null
+          }
+          RestoreOutcome.NothingToRestore -> {
+            analytics.track(AnalyticsEvent.RestoreFinished(RestoreKind.Nothing))
+            RestoreNotice.NothingToRestore
+          }
+          is RestoreOutcome.Failed -> {
+            analytics.track(AnalyticsEvent.RestoreFinished(RestoreKind.Failed, outcome.failure.counted))
+            RestoreNotice.Failed(outcome.failure)
+          }
         }
       } finally {
         current.update { it.copy(restoring = false) }

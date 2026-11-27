@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.toSize
+import com.pocketvcr.core.domain.analytics.StoreDoor
 import com.pocketvcr.core.domain.tape.ShelfOrder
 import com.pocketvcr.core.domain.tape.Tape
 import com.pocketvcr.core.domain.tape.TapeId
@@ -129,7 +130,11 @@ internal fun ShelfFoot(
         leadingIcon = Icons.Add,
         trailing = if (full) ({ MemberChip() }) else null,
       )
-      if (storeButton != null) StoreFootButton(storeButton.fresh, dispatcher.rememberRelay(ShelfAction.OpenStore))
+      if (storeButton !=
+        null
+      ) {
+        StoreFootButton(storeButton.fresh, dispatcher.rememberRelay(ShelfAction.OpenStore(StoreDoor.FootButton)))
+      }
     }
   }
 }

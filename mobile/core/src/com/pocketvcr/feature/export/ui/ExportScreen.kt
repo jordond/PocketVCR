@@ -29,6 +29,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.pocketvcr.core.domain.analytics.AnalyticsEvent
+import com.pocketvcr.core.domain.analytics.StoreDoor
+import com.pocketvcr.core.domain.config.Placement
+import com.pocketvcr.core.domain.config.Shown
 import com.pocketvcr.core.domain.config.StoreTarget
 import com.pocketvcr.core.domain.export.ExportQuality
 import com.pocketvcr.core.domain.look.PictureShape
@@ -79,6 +83,7 @@ import com.pocketvcr.ui.kit.Text
 import com.pocketvcr.ui.kit.snackbar.SnackbarHostState
 import com.pocketvcr.ui.kit.snackbar.SnackbarMessage
 import com.pocketvcr.ui.kit.snackbar.SnackbarProvider
+import com.pocketvcr.ui.locals.LocalAnalytics
 import com.pocketvcr.ui.locals.LocalAppNavigator
 import com.pocketvcr.ui.locals.LocalGate
 import com.pocketvcr.ui.locals.LocalWindowClass
@@ -106,6 +111,7 @@ internal fun ExportScreen(
   model: ExportModel = metroViewModel(),
 ) {
   val navigator = LocalAppNavigator.current
+  val analytics = LocalAnalytics.current
   val state by model.collectAsState()
   val snackbars = remember { SnackbarHostState() }
   val destination = rememberExportDestination(model::saved)
@@ -114,6 +120,11 @@ internal fun ExportScreen(
   val askNotifications by rememberUpdatedState(rememberNotificationPermission(model::start))
 
   LaunchedEffect(model, tape) { model.open(tape) }
+  // The done step's offer came into view: counted once for each promo.
+  val promoted = (state.offer as? Shown.Promoted)?.promo?.takeIf { step is ExportModel.Step.Done }
+  LaunchedEffect(promoted) {
+    promoted?.let { analytics.track(AnalyticsEvent.PromoShown(it.value, Placement.CopyReady.key)) }
+  }
   PaleSystemBarIconsEffect()
 
   val messages =
@@ -135,6 +146,17 @@ internal fun ExportScreen(
         navigator.toLabelMaker(event.tape)
       }
       is ExportModel.Event.Saved -> {
+        if (event.result == SaveResult.Saved) {
+          analytics.track(
+            if (event.destination ==
+              Destination.Share
+            ) {
+              AnalyticsEvent.CopyShared
+            } else {
+              AnalyticsEvent.CopySaved
+            },
+          )
+        }
         messages
           .of(
             event.destination,
@@ -145,6 +167,10 @@ internal fun ExportScreen(
         openGate(event.gate)
       }
       is ExportModel.Event.OpenOffer -> {
+        (model.state.value.offer as? Shown.Promoted)?.let {
+          analytics.track(AnalyticsEvent.PromoTapped(it.promo.value, Placement.CopyReady.key))
+        }
+        analytics.track(AnalyticsEvent.StoreOpened(StoreDoor.DoneOffer))
         navigator.toStoreTarget(event.target)
       }
     }

@@ -16,6 +16,7 @@ import com.pocketvcr.feature.library.navigation.ShelfRoute
 import com.pocketvcr.ui.components.LocalHardwareSet
 import com.pocketvcr.ui.components.hardware
 import com.pocketvcr.ui.ktx.MotionClockProvider
+import com.pocketvcr.ui.locals.LocalAnalytics
 import com.pocketvcr.ui.locals.LocalMotionFrozen
 import com.pocketvcr.ui.locals.LocalReducedMotion
 import com.pocketvcr.ui.locals.rememberWindowClass
@@ -56,6 +57,9 @@ fun App(
   LaunchedEffect(graph) {
     // Reports carry the Support ID, the same random ID RevenueCat has.
     graph.crashReporter.setUser(graph.membership.appUserId)
+    // A UI automation run counts nothing.
+    graph.analyticsRun.setAutomation(switches.automation)
+    graph.appOpened.start()
     // Reading it builds it, which starts it watching the shelf for parts that are not ready.
     graph.prepareParts
     graph.shelfUpkeep.start()
@@ -76,6 +80,7 @@ fun App(
     LocalReducedMotion provides reducedMotion,
     LocalMotionFrozen provides switches.automation,
     LocalHardwareSet provides settings.deckStyle.hardware,
+    LocalAnalytics provides graph.analytics,
   ) {
     MotionClockProvider {
       Theme(window = rememberWindowClass()) {

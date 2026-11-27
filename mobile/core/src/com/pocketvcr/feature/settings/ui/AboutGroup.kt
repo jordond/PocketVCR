@@ -26,6 +26,8 @@ import com.pocketvcr.resources.settings_rate
 import com.pocketvcr.resources.settings_show_intro
 import com.pocketvcr.resources.settings_support_id
 import com.pocketvcr.resources.settings_terms
+import com.pocketvcr.resources.settings_usage_counts
+import com.pocketvcr.resources.settings_usage_counts_note
 import com.pocketvcr.resources.settings_version
 import com.pocketvcr.resources.settings_version_development
 import com.pocketvcr.ui.icons.Icons
@@ -45,6 +47,7 @@ internal fun AboutGroup(
   storeListing: StoreListing?,
   supportId: AppUserId?,
   crashReports: Boolean?,
+  usageCounts: Boolean?,
   licencesShown: Boolean,
   dispatcher: Dispatcher<SettingsAction>,
 ) {
@@ -83,6 +86,15 @@ internal fun AboutGroup(
         checked = crashReports,
         onCheckedChange = { dispatcher(SettingsAction.SetCrashReports(it)) },
         note = Res.string.settings_crash_reports_note,
+      )
+    }
+    if (usageCounts != null) {
+      Separator()
+      SwitchRow(
+        label = Res.string.settings_usage_counts,
+        checked = usageCounts,
+        onCheckedChange = { dispatcher(SettingsAction.SetUsageCounts(it)) },
+        note = Res.string.settings_usage_counts_note,
       )
     }
     if (supportId != null) {

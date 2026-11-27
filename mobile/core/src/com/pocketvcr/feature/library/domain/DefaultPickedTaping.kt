@@ -36,6 +36,7 @@ internal class DefaultPickedTaping(
   private val notices: ShelfNotices,
   /** The app's scope, which a commit runs in so that leaving the grid cannot cut it between two writes. */
   private val scope: CoroutineScope,
+  private val counter: TapeCounter,
 ) : PickedTaping {
   private class Run {
     var batch: PrepareBatch? = null
@@ -60,6 +61,9 @@ internal class DefaultPickedTaping(
           ?: AddPickedOutcome.NothingAdded
       }
     val added = committing.await()
+    if (added is AddPickedOutcome.Started && added.added.isNotEmpty()) {
+      counter.added(added.tape, added.added, created = onto == null)
+    }
     return try {
       when (added) {
         AddPickedOutcome.NothingAdded -> TapingEnd.AllFailed

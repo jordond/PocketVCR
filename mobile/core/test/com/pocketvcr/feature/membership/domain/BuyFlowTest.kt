@@ -1,8 +1,15 @@
 package com.pocketvcr.feature.membership.domain
 
+import com.pocketvcr.core.domain.analytics.AnalyticsEvent
+import com.pocketvcr.core.domain.analytics.BillingFailureKind
+import com.pocketvcr.core.domain.analytics.FakeAnalytics
+import com.pocketvcr.core.domain.analytics.NoAnalytics
+import com.pocketvcr.core.domain.analytics.PurchaseFrom
+import com.pocketvcr.core.domain.analytics.PurchaseOutcome
 import com.pocketvcr.core.domain.membership.FakeMembershipRepository
 import com.pocketvcr.core.domain.store.BillingFailure
 import com.pocketvcr.core.domain.store.Pack
+import com.pocketvcr.core.domain.store.PackKind
 import com.pocketvcr.core.domain.store.PurchaseResult
 import com.pocketvcr.core.domain.store.StoreItem
 import kotlinx.coroutines.CompletableDeferred
@@ -18,7 +25,8 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 class BuyFlowTest {
   private val repository = FakeMembershipRepository()
-  private val flow = BuyFlow(repository)
+  private val analytics = FakeAnalytics()
+  private val flow = BuyFlow(repository, analytics)
 
   private suspend fun joinWith(result: PurchaseResult): Boolean {
     repository.purchaseResult = result
@@ -113,4 +121,37 @@ class BuyFlowTest {
 
       assertEquals(listOf<StoreItem>(pack), repository.bought)
     }
+
+  @Test
+  fun buy_countsTheStartAndHowItEnded_byTheItemAndNeverThePrice() =
+    runTest {
+      joinWith(PurchaseResult.Failed(BillingFailure.Network))
+      repository.purchaseResult = PurchaseResult.Purchased
+      flow.dismiss()
+      flow.buy(StoreItem.OfPack(Pack.RecRoom), PurchaseFrom.Gate)
+
+      assertEquals(
+        listOf(
+          AnalyticsEvent.PurchaseStarted("card", PurchaseFrom.CardPage),
+          AnalyticsEvent.PurchaseFinished("card", PurchaseOutcome.Failed, BillingFailureKind.Network),
+          AnalyticsEvent.PurchaseStarted("pack:RecRoom", PurchaseFrom.Gate),
+          AnalyticsEvent.PurchaseFinished("pack:RecRoom", PurchaseOutcome.Bought),
+        ),
+        analytics.events,
+      )
+    }
+
+  @Test
+  fun viewed_countsTheItem() {
+    flow.viewed(StoreItem.Bundle(PackKind.Decks))
+    flow.viewed(StoreItem.OwnTheStore)
+
+    assertEquals(
+      listOf<AnalyticsEvent>(
+        AnalyticsEvent.StoreItemViewed("bundle:decks"),
+        AnalyticsEvent.StoreItemViewed("own_the_store"),
+      ),
+      analytics.events,
+    )
+  }
 }

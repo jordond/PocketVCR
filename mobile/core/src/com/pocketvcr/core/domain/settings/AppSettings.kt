@@ -39,6 +39,12 @@ data class AppSettings(
   val deckStyle: DeckStyle = DeckStyle.Rental,
   /** The sounds that were chosen, or null to match the deck. */
   val soundSet: SoundSet? = null,
+  /** The Usage counts switch. On until it is turned off. */
+  val usageCounts: Boolean = true,
+  /** Whether the notice of the usage counts has been shown. Until it has, nothing is written or sent. */
+  val usageCountsNoticeShown: Boolean = false,
+  /** The internal settings' switch: a debug build counts nothing unless this is on. */
+  val usageCountsInDebugBuilds: Boolean = false,
 ) {
   /**
    * The sounds the deck makes now. A set that was chosen is the one, and stays the one after a

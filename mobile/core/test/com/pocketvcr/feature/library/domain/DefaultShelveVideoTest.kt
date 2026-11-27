@@ -29,10 +29,22 @@ class DefaultShelveVideoTest {
   private val notices = FakeShelfNotices()
 
   private fun TestScope.shelve(outcome: (VideoRef) -> AddTapeOutcome): DefaultShelveVideo =
-    DefaultShelveVideo(FakeAddTape(outcome), prepare, notices, backgroundScope)
+    DefaultShelveVideo(
+      FakeAddTape(outcome),
+      prepare,
+      notices,
+      backgroundScope,
+      tapeCounter(repository, backgroundScope),
+    )
 
   private fun TestScope.storing(): DefaultShelveVideo =
-    DefaultShelveVideo(StoringAddTape(repository), prepare, notices, backgroundScope)
+    DefaultShelveVideo(
+      StoringAddTape(repository),
+      prepare,
+      notices,
+      backgroundScope,
+      tapeCounter(repository, backgroundScope),
+    )
 
   @Test
   fun picked_videoThatIsStored_startsMakingItReadyAtOnce() =
