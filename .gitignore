@@ -6,6 +6,8 @@
 !**/module.xcodeproj/xcshareddata/
 !**/module.xcodeproj/project.xcworkspace/
 **/xcshareddata/WorkspaceSettings.xcsettings
+# Android Studio's KMP plugin deletes app.xcscheme and the toolchain writes it back on every iOS build.
+**/module.xcodeproj/xcshareddata/xcschemes/
 xcuserdata
 node_modules/
 site/dist/

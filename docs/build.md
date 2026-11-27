@@ -52,9 +52,11 @@ iOS builds need macOS with Xcode 16 or later. The iOS release build is `xcodebui
 against `mobile/ios/module.xcodeproj`, scheme `app`.
 
 The scheme's name is fixed by the toolchain: every iOS build runs `xcodebuild -scheme app`, and
-writes a default `xcshareddata/xcschemes/app.xcscheme` when there is none. Keep that file, the
-project's only shared scheme, and do not rename it in Xcode's Manage Schemes: a renamed copy is
-a second scheme beside the one the toolchain puts back.
+writes a default `xcshareddata/xcschemes/app.xcscheme` when there is none. The schemes folder is
+ignored by git: Android Studio's Kotlin Multiplatform plugin deletes `app.xcscheme` when it opens
+the project and stages the deletion, and the next iOS build writes the file back. Do not rename
+the scheme in Xcode's Manage Schemes: a renamed copy is a second scheme beside the one the
+toolchain puts back.
 
 ## Settings to change first
 
