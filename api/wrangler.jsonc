@@ -19,12 +19,11 @@
       "database_id": "cf23dde5-9322-4612-8610-ee5aff73b7ad",
       "migrations_dir": "migrations",
     },
-    // The usage counts, in a database of their own (docs/api.md, "Usage counts"). The id is a
-    // placeholder until the owner makes the database: `kit wrangler api -- d1 create pocketvcr-analytics`.
+    // The usage counts, in a database of their own (docs/api.md, "Usage counts").
     {
       "binding": "ANALYTICS",
       "database_name": "pocketvcr-analytics",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "a39b71b5-713d-4719-8f8f-acc1643f4064",
       "migrations_dir": "migrations-analytics",
     },
   ],
