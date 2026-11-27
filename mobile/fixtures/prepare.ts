@@ -6,7 +6,7 @@
 // opens a Kept video, so there each one becomes a VideoRef.File at the place kit copies the clip to.
 // The video is on the tape's part, not on the tape.
 import { Database } from 'bun:sqlite'
-import { existsSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const AndroidVideos = '/data/user/0/com.pocketvcr/files/videos/'
@@ -24,6 +24,19 @@ if (!dir) {
 if (process.env.PVCR_GUEST === '1') {
   writeFileSync(join(dir, 'membership.json'), JSON.stringify({}))
   writeFileSync(join(dir, 'membership_override.json'), JSON.stringify({ standing: { isMember: false } }))
+}
+
+// A fixture that plays another's clips ships none of its own, so they are not in git twice: they are
+// copied into the staged copy here, before kit copies it to the device.
+const BorrowsVideos: Record<string, string> = { 'full-shelf': 'shelf' }
+const lender = BorrowsVideos[process.env.KIT_FIXTURE ?? '']
+if (lender !== undefined) {
+  const root = process.env.KIT_ROOT
+  if (!root) {
+    console.error('prepare.ts: KIT_ROOT is not set.')
+    process.exit(1)
+  }
+  cpSync(join(root, 'mobile', 'fixtures', lender, 'videos'), join(dir, 'videos'), { recursive: true })
 }
 
 const path = join(dir, 'tapes.db')

@@ -126,6 +126,7 @@ export default defineConfig({
     suites: {
       qa: { stages: [['smoke'], ['empty']], fixture: 'shelf' },
       shots: { fixture: 'shelf' }, // defaults: tags ['screenshots'], statusBar, mobile/maestro/screenshots
+      'shots-shelf': { extends: 'shots', tags: ['screenshots-shelf'], fixture: 'full-shelf' }, // the Shelf view, full
       'qa-picker': { tags: ['picker'], fixture: false },
       screens: { tags: ['screens'], fixture: 'shelf' }, // every screen, by hand only
       'screens-wide': { tags: ['screens-wide'], fixture: 'shelf' }, // the two-pane layouts, on a tablet on its side

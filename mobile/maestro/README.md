@@ -29,6 +29,7 @@ output/       Maestro's logs and failure screenshots; not committed
 | `smoke` | `smoke` | `kit qa`, first stage |
 | `empty-shelf` | `empty` | `kit qa`, second stage |
 | `shots` | `screenshots` | `kit shots` |
+| `shelf-full` | `screenshots-shelf` | `kit shots <target> --suite shots-shelf`. Loads the `full-shelf` fixture and writes `07-shelf-full` beside the six of `shots` |
 | `add-video` | `picker` | `kit qa <target> --suite qa-picker`, by hand only |
 | `screens` | `screens` | `kit shots <target> --suite screens`, by hand only |
 | `screens-wide` | `screens-wide` | `kit shots <ipad\|android> --suite screens-wide`, by hand only, on a tablet or an unfolded foldable |

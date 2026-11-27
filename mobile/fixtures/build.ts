@@ -4,7 +4,7 @@
 // The database is made from the newest Room schema in mobile/core/schemas, so it is the file Room would
 // have made itself. The rows are fixed: running this twice gives the same shelf.
 import { Database } from 'bun:sqlite'
-import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 const root = resolve(import.meta.dir, '..')
@@ -68,6 +68,61 @@ const mixtapes: FixtureTape[] = [
   },
 ]
 
+/** A day `back` days before 2026-11-26, as `YYYY-MM-DD`. */
+const daysBefore = (back: number): string => new Date(Date.UTC(2026, 10, 26 - back)).toISOString().slice(0, 10)
+
+// The shelf of the store screenshot of the Shelf view: enough tapes to fill a phone's case top to
+// bottom. Each plays one of the six clips of `shelf`, which prepare.ts copies in when kit loads it,
+// so the clips are not in git twice. Shelf order "Recently played" keeps this order: each tape was
+// played a day before the one above it, and the second, never played, was added after the first
+// was last played, so it is second and shows the "New" sticker.
+const fullShelfRows: [name: string | null, clip: string, sleeve: FixtureTape['sleeve'], recordedAt: string][] = [
+  ['Lake weekend', 'lake.mp4', 'Magenta', '2024-07-06'],
+  [null, 'garden.mp4', 'Teal', '2025-05-11'],
+  ['Birthday party', 'birthday.mp4', 'Yellow', '2023-03-18'],
+  ['Road trip', 'roadtrip.mp4', 'InkSoft', '2024-08-14'],
+  ['First steps', 'steps.mp4', 'Teal', '2022-10-02'],
+  ['Snow day', 'christmas.mp4', 'Magenta', '2023-12-25'],
+  ['Grandma turns 80', 'birthday.mp4', 'Teal', '2021-06-12'],
+  ['Cabin by the lake', 'lake.mp4', 'Yellow', '2019-08-03'],
+  ['Spring garden', 'garden.mp4', 'InkSoft', '2024-04-21'],
+  ['Hoover Dam', 'roadtrip.mp4', 'Magenta', '2022-07-19'],
+  ['Porch steps', 'steps.mp4', 'Yellow', '2020-09-05'],
+  ['Christmas morning', 'christmas.mp4', 'Teal', '2021-12-25'],
+  ['Pool party', 'birthday.mp4', 'Magenta', '2025-07-04'],
+  ['Fishing trip', 'lake.mp4', 'InkSoft', '2023-06-17'],
+  ['Moving day', 'roadtrip.mp4', 'Teal', '2021-09-01'],
+  ['Azaleas', 'garden.mp4', 'Yellow', '2022-04-09'],
+  [null, 'steps.mp4', 'Magenta', '2025-02-14'],
+  ['Sledding hill', 'christmas.mp4', 'InkSoft', '2024-01-20'],
+  ['Family reunion', 'birthday.mp4', 'Teal', '2019-07-27'],
+  ['Summer camp', 'lake.mp4', 'Magenta', '2020-08-15'],
+  ['Cross country', 'roadtrip.mp4', 'Yellow', '2023-05-29'],
+  ['Backyard', 'garden.mp4', 'Magenta', '2021-05-16'],
+  ['Baby steps', 'steps.mp4', 'InkSoft', '2022-11-12'],
+  ['New year', 'christmas.mp4', 'Yellow', '2025-01-01'],
+  ['Surprise party', 'birthday.mp4', 'InkSoft', '2024-10-31'],
+  ['Mountain lake', 'lake.mp4', 'Teal', '2021-08-08'],
+  ['Desert drive', 'roadtrip.mp4', 'Magenta', '2020-03-14'],
+  ['Picnic', 'garden.mp4', 'Teal', '2023-09-23'],
+  ['Puppy', 'steps.mp4', 'Yellow', '2024-03-02'],
+  ['Winter walk', 'christmas.mp4', 'Teal', '2022-02-06'],
+  ['Talent show', 'birthday.mp4', 'Yellow', '2020-11-21'],
+  ['Last summer', 'lake.mp4', 'Magenta', '2025-08-30'],
+]
+const fullShelf: FixtureTape[] = fullShelfRows.map(([name, clip, sleeve, recordedAt], i) => {
+  const neverPlayed = name === null && i === 1
+  return {
+    id: `tape-full-${String(i + 1).padStart(2, '0')}`,
+    name,
+    parts: [{ clip }],
+    sleeve,
+    recordedAt,
+    addedAt: neverPlayed ? daysBefore(1) : daysBefore(i + 40),
+    lastPlayedAt: neverPlayed ? null : daysBefore(i),
+  }
+})
+
 /**
  * Six of the seven values `AppSettings` has, written the way its serializer writes them. The
  * seventh, `recordedDatesRead`, is left to its default: it only matters for a tape with no
@@ -113,8 +168,7 @@ const partId = (tape: FixtureTape, position: number): string =>
  * picture was taken from, its first video at its in point, as the app does when it makes one.
  * Without it the two columns are null, which is a tape with no picture yet.
  */
-function buildDatabase(dir: string, fixtureTapes: FixtureTape[], labelled: boolean) {
-  const videos = join(dir, 'videos')
+function buildDatabase(dir: string, fixtureTapes: FixtureTape[], labelled: boolean, videos: string) {
   const path = join(dir, 'tapes.db')
   for (const ext of ['', '-wal', '-shm', '-journal']) rmSync(path + ext, { force: true })
 
@@ -174,16 +228,26 @@ function buildDatabase(dir: string, fixtureTapes: FixtureTape[], labelled: boole
   }
 }
 
-function buildFixture(name: string, fixtureTapes: FixtureTape[], labelled: boolean) {
+interface FixtureOptions {
+  /** The fixture ships its tapes' label pictures; see `buildDatabase`. */
+  labelled: boolean
+  /** Where the clips are read from, when not the fixture's own `videos/`. */
+  videos?: string
+  /** Settings that differ from `settings`. */
+  settings?: Record<string, unknown>
+}
+
+function buildFixture(name: string, fixtureTapes: FixtureTape[], { labelled, videos, settings: changed }: FixtureOptions) {
   const dir = join(import.meta.dir, name)
+  mkdirSync(dir, { recursive: true })
   if (labelled) {
     for (const tape of fixtureTapes) {
       const picture = join(dir, 'labels', `${tape.id}.jpg`)
       if (!existsSync(picture)) throw new Error(`${picture} is missing`)
     }
   }
-  buildDatabase(dir, fixtureTapes, labelled)
-  writeFileSync(join(dir, 'settings.json'), JSON.stringify(settings))
+  buildDatabase(dir, fixtureTapes, labelled, videos ?? join(dir, 'videos'))
+  writeFileSync(join(dir, 'settings.json'), JSON.stringify({ ...settings, ...changed }))
   // The shelf belongs to a member, so the flows are not stopped by a gate. A release build keeps the
   // stored standing, since it has no store to contradict it. A debug build asks the Test Store, which
   // answers that nothing was bought, so there the development override is what holds.
@@ -194,5 +258,7 @@ function buildFixture(name: string, fixtureTapes: FixtureTape[], labelled: boole
   console.log(`${name}: ${fixtureTapes.length} tapes, ${parts} videos, schema version ${schema.version}`)
 }
 
-buildFixture('shelf', tapes, true)
-buildFixture('mixtape', mixtapes, false)
+buildFixture('shelf', tapes, { labelled: true })
+buildFixture('mixtape', mixtapes, { labelled: false })
+// No label pictures: the app makes each from its clip on the first launch. The tapes stand in the Shelf view.
+buildFixture('full-shelf', fullShelf, { labelled: false, videos: join(import.meta.dir, 'shelf', 'videos'), settings: { shelfView: 'Shelf' } })

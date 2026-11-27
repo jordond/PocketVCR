@@ -2,7 +2,7 @@
 
 A fixture is a set of files that [kit](https://github.com/jordond/kit) copies into the installed app
 before a Maestro run, so every run starts from the same shelf. The `fixtures` block in
-`.kit/kit.config.ts` says where each file goes on each platform. There are two: `shelf` and `mixtape`.
+`.kit/kit.config.ts` says where each file goes on each platform. There are three: `shelf`, `full-shelf` and `mixtape`.
 
 ## `shelf`
 
@@ -35,6 +35,19 @@ id of its video (`tape-lake-part`) and `labelFromMs` is that video's in point in
 0. That is what the app writes when it makes a picture. With both set and the picture in `labels/`,
 the app shows the stored picture on its first launch and writes nothing. If a load leaves the
 pictures out, the app makes each one from the tape's video and stores the same two values.
+
+## `full-shelf`
+
+Thirty-two tapes of one video each, in the Shelf view (`shelfView` is `Shelf` in its `settings.json`),
+for the store screenshot of a full wooden case. Each tape plays one of the six clips of `shelf`. The
+clips are not committed here: `prepare.ts` copies `shelf/videos/` into the staged copy when kit loads
+this fixture. It ships no label pictures, so the app makes each one from its clip on the first launch.
+The rows are in `build.ts`. "Lake weekend" was played last and is first on the shelf, and the second
+tape was never played, so it shows the "New" sticker.
+
+```sh
+kit shots ios --suite shots-shelf
+```
 
 ## `mixtape`
 
