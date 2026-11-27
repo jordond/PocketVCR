@@ -455,7 +455,7 @@ class SettingsModelTest {
       SettingsAction.ShowIntro.perform(model, navigator, permission, effects)
       runCurrent()
 
-      assertEquals(listOf(ShelfRoute, IntroRoute), backStack.toList())
+      assertEquals(listOf(ShelfRoute, IntroRoute()), backStack.toList())
       assertTrue(repository.settings.value.introSeen)
     }
 

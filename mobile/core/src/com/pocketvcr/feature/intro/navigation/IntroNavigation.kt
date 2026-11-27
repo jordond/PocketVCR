@@ -26,11 +26,11 @@ internal class IntroNavigation(
       }
     }
 
-  override suspend fun startRoute(): NavKey? = if (settings.stored().introSeen) null else IntroRoute
+  override suspend fun startRoute(): NavKey? = if (settings.stored().introSeen) null else IntroRoute(splash = true)
 
   override fun EntryProviderScope<NavKey>.registerEntries(navigator: AppNavigator) {
-    entry<IntroRoute>(metadata = ScreenMotion.SlideUp.metadata) {
-      IntroScreen()
+    entry<IntroRoute>(metadata = ScreenMotion.SlideUp.metadata) { route ->
+      IntroScreen(splash = route.splash)
     }
   }
 }

@@ -53,6 +53,13 @@ describe('index.html', () => {
     expect(html).not.toMatch(/<video[^>]* autoplay/)
   })
 
+  // D286: the tape opens on the rewind logo, drawn on a canvas over the footage and hidden from a
+  // screen reader, which hears the tube's label.
+  test('has the ident canvas after the footage, in the tube', () => {
+    expect(html).toMatch(/<\/video>\s*<canvas[^>]*data-ident[^>]*>/)
+    expect(attr(html, /<canvas([^>]*data-ident[^>]*)>/)).toMatch(/aria-hidden="true"/)
+  })
+
   test('the deck renders its rest frame with no script: playing, with working keys', () => {
     expect(html).toMatch(/data-status[^>]*>\s*PLAY SP\s*</)
     expect(html).toMatch(/data-osd="top-left"[^>]*>\s*PLAY\s*</)

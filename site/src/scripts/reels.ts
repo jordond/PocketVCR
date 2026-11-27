@@ -113,6 +113,29 @@ export class ReelMotion {
     }
   }
 
+  /**
+   * Turns the hubs towards their own speeds, in turns a second, while the position holds at
+   * `played`: the site's ident, at the head of the tape, which the app has no need of. It
+   * spins up and brakes as [advance] does, and leaves the hubs where [advance] carries on from them.
+   */
+  spin(nowMillis: number, supplyPerSecond: number, takeUpPerSecond: number, played: number, runtimeSeconds: number) {
+    this.started = true
+    if (this.resting) this.lastMillis = nowMillis
+    const seconds = (nowMillis - this.lastMillis) / 1000
+    this.lastMillis = nowMillis
+    this.supplyTarget = TapeReels.supplyTurns(played, runtimeSeconds)
+    this.takeUpTarget = TapeReels.takeUpTurns(played, runtimeSeconds)
+    this.lastChangeMillis = nowMillis
+    this.supplyMeasured = supplyPerSecond
+    this.takeUpMeasured = takeUpPerSecond
+    this.supplySpeed = approach(this.supplySpeed, supplyPerSecond, seconds)
+    this.takeUpSpeed = approach(this.takeUpSpeed, takeUpPerSecond, seconds)
+    this.supplyTurns += this.supplySpeed * seconds
+    this.takeUpTurns += this.takeUpSpeed * seconds
+    this.resting = false
+    if (supplyPerSecond === 0 && takeUpPerSecond === 0 && slow(this.supplySpeed) && slow(this.takeUpSpeed)) this.stop()
+  }
+
   private follow(nowMillis: number, supply: number, takeUp: number): void {
     this.supplyTurns += supply - this.supplyTarget
     this.takeUpTurns += takeUp - this.takeUpTarget

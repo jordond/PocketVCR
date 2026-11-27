@@ -193,6 +193,26 @@ describe('ReelMotion', () => {
     }
   }
 
+  // The site's ident: the hubs turn at the head of the tape while it holds at 0.
+  test('spun at the head of the tape, the hubs turn at play speed and brake when stopped', () => {
+    const runtime = 14
+    const rate = TapeReels.takeUpTurns(1 / runtime, runtime)
+    const spun = new ReelMotion()
+    let now = 0
+    for (; now < 2000; now += 16) spun.spin(now, rate, rate, 0, runtime)
+    const before = spun.takeUpTurns
+    spun.spin(now, rate, rate, 0, runtime)
+    const step = spun.takeUpTurns - before
+    near(step, rate * 0.016, rate * 0.002)
+    // Braking takes several frames, not one.
+    spun.spin((now += 16), 0, 0, 0, runtime)
+    const braking = spun.takeUpTurns
+    spun.spin((now += 16), 0, 0, 0, runtime)
+    expect(spun.takeUpTurns - braking).toBeGreaterThan(0)
+    for (let i = 0; i < 60; i++) spun.spin((now += 16), 0, 0, 0, runtime)
+    expect(spun.resting).toBe(true)
+  })
+
   test('in play the hubs turn slowly and do not blur', () => {
     const r = rig()
     r.run(3000, 1 / 180)

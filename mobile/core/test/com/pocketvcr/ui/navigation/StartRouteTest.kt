@@ -32,9 +32,9 @@ class StartRouteTest {
   @Test
   fun startRoute_oneNavigationAnswers_usesIt() =
     runTest {
-      val navigations = listOf(StartingNavigation(null), StartingNavigation(IntroRoute))
+      val navigations = listOf(StartingNavigation(null), StartingNavigation(IntroRoute()))
 
-      assertEquals(IntroRoute, navigations.chooseStartRoute(ShelfRoute))
+      assertEquals(IntroRoute(), navigations.chooseStartRoute(ShelfRoute))
     }
 
   @Test
@@ -57,9 +57,9 @@ class StartRouteTest {
   fun startRoute_firstThrowsSecondAnswers_usesTheSecond() =
     runTest {
       val navigations =
-        listOf(StartingNavigation({ error("The store could not be read") }), StartingNavigation(IntroRoute))
+        listOf(StartingNavigation({ error("The store could not be read") }), StartingNavigation(IntroRoute()))
 
-      assertEquals(IntroRoute, navigations.chooseStartRoute(ShelfRoute))
+      assertEquals(IntroRoute(), navigations.chooseStartRoute(ShelfRoute))
     }
 
   @Test

@@ -24,12 +24,18 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -45,6 +51,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.pocketvcr.feature.intro.ui.components.IntroCardBody
 import com.pocketvcr.feature.intro.ui.components.IntroLook
+import com.pocketvcr.feature.intro.ui.components.IntroSplash
 import com.pocketvcr.feature.intro.ui.components.IntroStage
 import com.pocketvcr.feature.intro.ui.components.IntroTicker
 import com.pocketvcr.feature.intro.ui.components.LocalIntroPlaying
@@ -79,12 +86,22 @@ import org.jetbrains.compose.resources.stringResource
 /** How long after the line above it each line of a card's words starts to rise. */
 private const val RiseStagger = 100
 
+/**
+ * The intro. With [splash] it opens with the rewind logo in front of card 1, unless motion is
+ * reduced or frozen, and card 1 arrives as the logo hands off to it.
+ */
 @Composable
-internal fun IntroScreen(model: IntroModel = metroViewModel()) {
+internal fun IntroScreen(
+  splash: Boolean,
+  model: IntroModel = metroViewModel(),
+) {
   val navigator = LocalAppNavigator.current
   val pagerState = rememberPagerState { IntroCard.entries.size }
   val scope = rememberCoroutineScope()
   val skipMotion = rememberUpdatedState(rememberSkipMotion())
+  var splashShowing by rememberSaveable { mutableStateOf(splash && !skipMotion.value) }
+  val showSplash = splashShowing && !skipMotion.value
+  var skips by remember { mutableIntStateOf(0) }
 
   val actions =
     remember(model, navigator, pagerState) {
@@ -101,27 +118,49 @@ internal fun IntroScreen(model: IntroModel = metroViewModel()) {
     }
   val dispatcher = rememberDispatcher<IntroAction> { actions.handle(it) }
 
+  // Back during the splash skips to its hand-off, as a tap does, and never leaves the intro.
   NavigationBackHandler(
     state = rememberNavigationEventState(NavigationEventInfo.None),
-    isBackEnabled = pagerState.currentPage > 0,
+    isBackEnabled = showSplash,
+    onBackCompleted = { skips++ },
+  )
+  NavigationBackHandler(
+    state = rememberNavigationEventState(NavigationEventInfo.None),
+    isBackEnabled = !showSplash && pagerState.currentPage > 0,
     onBackCompleted = dispatcher.rememberRelay(IntroAction.Back),
   )
 
-  IntroScreen(pagerState = pagerState, dispatcher = dispatcher)
+  Box(Modifier.fillMaxSize()) {
+    IntroScreen(pagerState = pagerState, dispatcher = dispatcher, live = !showSplash)
+    if (showSplash) {
+      IntroSplash(skips = skips, onSkip = { skips++ }, onHandedOff = { splashShowing = false })
+    }
+  }
 }
 
+/** While the splash is up the cards are not [live]: card 1 holds its words and loops until it hands off. */
 @Composable
 internal fun IntroScreen(
   pagerState: PagerState,
   dispatcher: Dispatcher<IntroAction>,
   modifier: Modifier = Modifier,
+  live: Boolean = true,
 ) {
-  HorizontalPager(state = pagerState, modifier = modifier.fillMaxSize()) { page ->
-    CompositionLocalProvider(LocalIntroPlaying provides (pagerState.settledPage == page)) {
+  // Under the splash the cards are hidden from accessibility and from the keyboard (as the deck is
+  // under the remote, D147), so nothing beneath it can be read, focused or pressed.
+  HorizontalPager(
+    state = pagerState,
+    modifier =
+      modifier
+        .fillMaxSize()
+        .focusProperties { canFocus = live }
+        .then(if (live) Modifier else Modifier.clearAndSetSemantics {}),
+  ) { page ->
+    CompositionLocalProvider(LocalIntroPlaying provides (pagerState.settledPage == page && live)) {
       IntroPage(
         card = IntroCard.entries[page],
         page = page,
-        active = pagerState.currentPage == page,
+        active = pagerState.currentPage == page && live,
         dispatcher = dispatcher,
       )
     }

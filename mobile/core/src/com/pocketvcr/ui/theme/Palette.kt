@@ -14,6 +14,10 @@ internal object Palette {
   val tealDeep = Color(0xFF00666C)
   val tealLight = Color(0xFF2EC4C9)
   val yellow = Color(0xFFFFD400)
+
+  /** The top and the foot of the rewind logo's gold face, and nothing else. */
+  val yellowLight = Color(0xFFFFE45C)
+  val goldShade = Color(0xFFC9A400)
   val orange = Color(0xFFFF7A1A)
   val lime = Color(0xFF9BD21E)
   val white = Color(0xFFFFFFFF)

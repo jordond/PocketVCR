@@ -69,6 +69,11 @@ export const staggered = (phase: number, share: number): number => mod1(phase - 
 
 export const span = (phase: number, from: number, to: number): number => clamp((phase - from) / (to - from))
 
+/** The rewind logo's easings (RewindLogoCurves.kt), which no cubic bezier in Motion matches. */
+export const outQuint = (x: number): number => 1 - Math.pow(1 - x, 5)
+
+export const inOutCubic = (x: number): number => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2)
+
 /**
  * Where something in flight is. `reach` is how much of its far offset it has, `lift` how much of
  * its arc it has risen, and `turn` how much of its tilt it has.

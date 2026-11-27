@@ -13,7 +13,7 @@ class IntroNavigationTest {
     runTest {
       val navigation = IntroNavigation(FakeSettingsRepository(AppSettings(introSeen = false)))
 
-      assertEquals(IntroRoute, navigation.startRoute())
+      assertEquals(IntroRoute(splash = true), navigation.startRoute())
     }
 
   @Test

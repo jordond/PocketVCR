@@ -260,10 +260,10 @@ internal class DefaultAppNavigator(
   private fun besideSettings(): Boolean =
     twoPane && backStack.lastOrNull() == LicencesRoute && backStack.getOrNull(backStack.lastIndex - 1) == SettingsRoute
 
-  override fun toIntro() = push(IntroRoute)
+  override fun toIntro() = push(IntroRoute())
 
   override fun leaveIntro() {
-    if (backStack.lastOrNull() != IntroRoute) return
+    if (backStack.lastOrNull() !is IntroRoute) return
     if (backStack.size > 1) {
       backStack.removeAt(backStack.lastIndex)
     } else {

@@ -279,7 +279,16 @@ class DefaultAppNavigatorTest {
 
   @Test
   fun leaveIntro_introIsRoot_replacesItWithShelf() {
-    val introBackStack = NavBackStack<NavKey>(IntroRoute)
+    val introBackStack = NavBackStack<NavKey>(IntroRoute())
+
+    DefaultAppNavigator(introBackStack).leaveIntro()
+
+    assertEquals(listOf<NavKey>(ShelfRoute), introBackStack.toList())
+  }
+
+  @Test
+  fun leaveIntro_firstLaunchIntroWithSplashIsRoot_replacesItWithShelf() {
+    val introBackStack = NavBackStack<NavKey>(IntroRoute(splash = true))
 
     DefaultAppNavigator(introBackStack).leaveIntro()
 
@@ -335,7 +344,7 @@ class DefaultAppNavigatorTest {
     navigator.toSettings()
     navigator.toIntro()
 
-    assertEquals(listOf(ShelfRoute, SettingsRoute, IntroRoute), backStack.toList())
+    assertEquals(listOf(ShelfRoute, SettingsRoute, IntroRoute()), backStack.toList())
   }
 
   @Test

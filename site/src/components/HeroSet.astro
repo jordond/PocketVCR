@@ -10,6 +10,8 @@ import Television from './Television.astro'
 // It is drawn on a 600 by 672 grid that scales to the column, so a phone sees the same set smaller.
 // The television is on the poster frame until the page's script plays the footage; with no script,
 // or with reduced motion, that frame is what shows.
+// The tape opens on the rewind logo, drawn on a canvas over the footage; the canvas is
+// empty, and so shows nothing, until the script draws on it.
 
 const poster = await getImage({ src: tape, width: 480, height: 360, format: 'webp' })
 const label = 'The television playing a home video of a mountain lake, with the look of a VHS tape'
@@ -24,6 +26,7 @@ const label = 'The television playing a home video of a mountain lake, with the 
           <source src="/video/lake-vhs.webm" type="video/webm" />
           <source src="/video/lake-vhs.mp4" type="video/mp4" />
         </video>
+        <canvas data-ident aria-hidden="true"></canvas>
       </Television>
     </div>
     <div class="deck">
@@ -88,6 +91,12 @@ const label = 'The television playing a home video of a mountain lake, with the 
   video {
     object-fit: cover;
     background: #060607;
+  }
+
+  /* Over the footage, under the television's glass: its noise, blue screen and display. */
+  canvas {
+    display: block;
+    pointer-events: none;
   }
 
   /* Anchored at the right of the set, so it never shows through the gap between the television and
