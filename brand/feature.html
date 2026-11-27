@@ -1,0 +1,108 @@
+<!doctype html>
+<!-- The Play Store feature graphic, 1024 by 500. `kit feature` renders it into the Play listing. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>PocketVCR feature graphic</title>
+    <style>
+      @font-face {
+        font-family: 'Bungee';
+        src: url('../mobile/core/composeResources/font/bungee_regular.ttf');
+      }
+
+      :root {
+        --ink: #1b1b3a;
+        --magenta: #d6006f;
+        --pink: #ff5fa8;
+        --yellow: #ffd400;
+        --cream: #f6efdc;
+        --teal: #007f86;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+
+      body {
+        position: relative;
+        width: 1024px;
+        height: 500px;
+        overflow: hidden;
+        background: var(--yellow);
+        color: var(--ink);
+        font-family: 'Bungee', 'Arial Black', Impact, sans-serif;
+      }
+
+      /* Text stays 56px in from the edges. Play may crop the graphic or lay a play button over its middle. */
+      .brand {
+        position: absolute;
+        top: 56px;
+        left: 56px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-size: 30px;
+        line-height: 32px;
+      }
+
+      .brand img {
+        width: 84px;
+        height: 84px;
+        margin: -22px 0;
+      }
+
+      h1 {
+        position: absolute;
+        top: 168px;
+        left: 56px;
+        font-weight: 400;
+        font-size: 64px;
+        line-height: 70px;
+      }
+
+      h1 span {
+        display: block;
+        color: var(--magenta);
+      }
+
+      .cassette {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        width: 420px;
+        height: 420px;
+        transform: rotate(-8deg);
+      }
+
+      .stripes {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        border-top: 4px solid var(--ink);
+      }
+
+      .stripes div {
+        height: 14px;
+        border-bottom: 4px solid var(--ink);
+      }
+
+      .stripes div:last-child {
+        border-bottom: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="brand"><img src="mark.svg" alt="" />PocketVCR</div>
+    <h1>Your videos, <span>on tape.</span></h1>
+    <img class="cassette" src="mark.svg" alt="" />
+    <div class="stripes">
+      <div style="background: var(--magenta)"></div>
+      <div style="background: var(--pink)"></div>
+      <div style="background: var(--yellow)"></div>
+      <div style="background: var(--cream)"></div>
+      <div style="background: var(--teal)"></div>
+    </div>
+  </body>
+</html>

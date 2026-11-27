@@ -265,6 +265,8 @@ async function generate(root: string, dryRun: boolean): Promise<{ files: string[
     await opaquePng(appIcon, `${SITE}/apple-touch-icon.png`, 180)
     await opaquePng(appIcon, `${SITE}/icon-192-maskable.png`, 192)
     await opaquePng(appIcon, `${SITE}/icon-512-maskable.png`, 512)
+    // The Play listing's 512 px icon, opaque and full bleed: Play rounds the corners itself.
+    await opaquePng(appIcon, 'mobile/fastlane/metadata/android/en-US/images/icon.png', 512)
 
     const files = [...new Set(staged)].sort()
     if (!dryRun) {

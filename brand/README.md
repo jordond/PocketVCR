@@ -7,7 +7,9 @@ screens with Maestro, and `kit shots export` renders the 18 PNGs into the store 
 again from the screens already captured. `store/store.css` says how the set fits together.
 
 `og.html` is the
-site's link preview image, which `kit og` renders to `site/public/og.png` at 1200 by 630. The rest
+site's link preview image, which `kit og` renders to `site/public/og.png` at 1200 by 630.
+`feature.html` is the Play Store feature graphic, which `kit feature` renders at 1024 by 500 as a
+24-bit PNG with no alpha, as Play asks, into the Play listing under `mobile/fastlane`. The rest
 of this folder is the app icon.
 
 ## App icons
@@ -53,6 +55,7 @@ as it was. A run that changes nothing leaves no diff.
 | `mobile/android/res/values/<launcher>_background.xml` | The ground colour. Stripes has `drawable/ic_launcher_stripes_background.xml` instead, a vector with one path for each band. |
 | `brand/mark.svg`, `.idea/icon.svg` | The mark. IntelliJ shows `.idea/icon.svg` as the project's icon; `.gitignore` lets that one file through. |
 | `brand/icon.png` | The default app icon on its ground, opaque, 1024 px: for the store consoles, RevenueCat and the Access application. |
+| `mobile/fastlane/metadata/android/en-US/images/icon.png` | The same at 512 px, the Play listing's icon. |
 | `site/public/favicon.svg`, `favicon.ico` | The small cut in the default icon's colours, on transparent. The `.ico` holds 16, 32 and 48 px. |
 | `site/public/icon-192.png`, `icon-512.png` | The mark, on transparent. |
 | `site/public/apple-touch-icon.png` (180 px), `icon-192-maskable.png`, `icon-512-maskable.png` | The default app icon on its ground, opaque and full bleed: iOS fills a transparent touch icon with black, and a maskable icon is cropped by the launcher. |

@@ -169,9 +169,11 @@ export default defineConfig({
       { family: 'Rubik', file: 'mobile/core/composeResources/font/rubik.ttf', weight: '300 900' },
     ],
     brand: { mark: 'brand/mark.svg', wordmark: 'PocketVCR', color: '#1B1B3A', font: 'Bungee' },
-    // The site's Open Graph image at twice its size. `kit og` renders it and scales it down.
+    // The site's Open Graph image and the Play feature graphic at twice their size. `kit og` and
+    // `kit feature` render them and scale them down.
     pages: [
       { name: 'og', file: 'brand/og.html', width: 2400, height: 1260, scale: 2, background: '#ffd400' },
+      { name: 'feature', file: 'brand/feature.html', width: 2048, height: 1000, scale: 2, background: '#ffd400' },
     ],
   },
 })
