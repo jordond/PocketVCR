@@ -18,4 +18,17 @@ class LaunchSwitchesTest {
 
     assertFalse(switches.automation)
   }
+
+  @Test
+  fun ownsEverythingKeySet_ownsEverything() {
+    val switches = LaunchSwitches.of { key -> key == "com.pocketvcr.automation.OWNS_EVERYTHING" }
+
+    assertTrue(switches.ownsEverything)
+    assertFalse(switches.automation)
+  }
+
+  @Test
+  fun noKey_ownsNothingExtra() {
+    assertFalse(LaunchSwitches.of { false }.ownsEverything)
+  }
 }

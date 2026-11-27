@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.navigation3.runtime.NavKey
+import com.pocketvcr.core.domain.membership.StandingPreset
 import com.pocketvcr.core.platform.launch.LaunchSwitches
 import com.pocketvcr.di.appGraph
 import com.pocketvcr.feature.library.navigation.ShelfRoute
@@ -27,7 +28,10 @@ import com.pocketvcr.ui.theme.Theme
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
 import org.jetbrains.compose.reload.DevelopmentEntryPoint
+import kotlin.time.Clock
 
 @Composable
 @Preview
@@ -59,6 +63,10 @@ fun App(
     graph.crashReporter.setUser(graph.membership.appUserId)
     // A UI automation run counts nothing.
     graph.analyticsRun.setAutomation(switches.automation)
+    // The store screenshots show everything owned: no price, lock or watermark.
+    if (switches.ownsEverything) {
+      graph.standingOverride.set(StandingPreset.Owner.standing(Clock.System.todayIn(TimeZone.currentSystemDefault())))
+    }
     graph.appOpened.start()
     // Reading it builds it, which starts it watching the shelf for parts that are not ready.
     graph.prepareParts

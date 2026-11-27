@@ -5,6 +5,7 @@ tags:
 # The store screenshot of the Shelf view: the `full-shelf` fixture's 32 tapes standing in the
 # wooden case. `kit shots <target>` runs it after `shots` (shots.suites in kit.config.ts) and writes
 # the PNG beside the six of `shots`.
+- runFlow: ../subflows/own-everything.yaml
 - runFlow: ../subflows/launch.yaml
 - assertVisible: "Grandma turns 80.*"
 - takeScreenshot: 07-shelf-full

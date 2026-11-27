@@ -6,6 +6,7 @@ tags:
 # what the slides read, so a rename here needs the same rename there.
 
 # 01 The shelf
+- runFlow: ../subflows/own-everything.yaml
 - runFlow: ../subflows/launch.yaml
 - takeScreenshot: 01-shelf
 

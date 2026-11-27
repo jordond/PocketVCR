@@ -1,0 +1,18 @@
+appId: com.pocketvcr
+---
+# The store screenshots show everything owned, so no chooser carries a price or a lock and the
+# export has no watermark. One launch with the switch sets the development override, which is kept,
+# so the `launch.yaml` that follows starts the app owning everything. The next fixture load puts
+# the fixture's standing back. Needs a debug build, as every flow does.
+- launchApp:
+    stopApp: true
+    permissions:
+      all: allow
+    arguments:
+      # Booleans, for the reason in launch.yaml.
+      com.pocketvcr.automation.IS_AUTOMATION: true
+      com.pocketvcr.automation.OWNS_EVERYTHING: true
+- runFlow:
+    file: settle.yaml
+    env:
+      SETTLED: "Lake weekend.*"

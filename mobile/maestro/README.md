@@ -66,6 +66,12 @@ Write the switch as a boolean. Maestro passes a boolean as a bare key in the pro
 which is what iOS looks for. A quoted `"true"` arrives as `-key true` and the app does not see it.
 Android reads the same key as an intent extra.
 
+A second switch, `com.pocketvcr.automation.OWNS_EVERYTHING`, sets the development override to
+own everything, so the store screenshots show no price, lock or watermark. `shots` and `shelf-full`
+start with `subflows/own-everything.yaml`, which launches once with it; the override is kept, so the
+`launch.yaml` after it starts the app owning everything, and the next fixture load puts the
+fixture's standing back.
+
 The switch does not stop a playing tape, and it must not. So while a tape plays or searches:
 
 - A tap takes Maestro about four seconds on iOS, and up to fourteen on a busy machine: it waits

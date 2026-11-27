@@ -4,6 +4,7 @@ import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.core.domain.analytics.Analytics
 import com.pocketvcr.core.domain.crash.CrashReporter
 import com.pocketvcr.core.domain.membership.MembershipRepository
+import com.pocketvcr.core.domain.membership.StandingOverride
 import com.pocketvcr.core.domain.settings.SettingsRepository
 import com.pocketvcr.core.domain.tape.PrepareParts
 import com.pocketvcr.core.domain.tape.ShelfUpkeep
@@ -26,6 +27,7 @@ internal interface AppGraph : ViewModelGraph {
   val soundEffects: SoundEffects
   val settings: SettingsRepository
   val membership: MembershipRepository
+  val standingOverride: StandingOverride
   val prepareParts: PrepareParts
   val shelfUpkeep: ShelfUpkeep
   val appShown: AppShown
