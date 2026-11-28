@@ -10,6 +10,9 @@
 // CLIPS names, into build/promo/clips, where the pages look for it. A clip the film plays over
 // fewer seconds than its window lasts plays faster: the page spreads it over the time its phone
 // has (brand/promo/promo.js). With no recording, a phone shows its still.
+//
+// The music is laid under the film from its first beat. The scenes are cut to its bars in
+// brand/promo/promo.css; this only mixes it in.
 import { defineCommand, ExitCode, KitError, type KitContext } from '@jordond/kit'
 import { copyFile, mkdir, mkdtemp, rm } from 'node:fs/promises'
 import os from 'node:os'
@@ -45,6 +48,10 @@ const CLIPS: Record<string, { from: number; to: number }> = {
   // Sleeves, then spines, then the grid.
   'g-shelf-views': { from: 0.3, to: 3.7 },
 }
+
+/** The music (brand/promo/music/README.md), and how long before the end its fade starts. */
+const MUSIC = 'brand/promo/music/oldskool.mp3'
+const FADE = 1.2
 
 const MAC_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const CHROME_NAMES = ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser']
@@ -226,6 +233,7 @@ async function render(
   name: CutName,
   fps: number,
   out: string,
+  music: string | undefined,
   progress: (done: number, total: number) => void,
 ): Promise<void> {
   const cut = CUTS[name]
@@ -248,8 +256,16 @@ async function render(
       'ffmpeg',
       ...['-y', '-loglevel', 'error'],
       ...['-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'png', '-i', '-'],
+      // The music from its first beat, at YouTube's loudness, faded out at the end.
+      ...(music === undefined
+        ? []
+        : [
+            ...['-i', music, '-map', '0:v', '-map', '1:a'],
+            ...['-af', `loudnorm=I=-14:TP=-1.5:LRA=11,afade=t=out:st=${DURATION - FADE}:d=${FADE}`],
+            ...['-c:a', 'aac', '-b:a', '192k', '-ar', '48000'],
+          ]),
       ...['-c:v', 'libx264', '-preset', 'slow', '-crf', '16', '-pix_fmt', 'yuv420p'],
-      ...['-movflags', '+faststart'],
+      ...['-t', String(DURATION), '-movflags', '+faststart'],
       out,
     ],
     { stdin: 'pipe', stdout: 'ignore', stderr: 'pipe' },
@@ -301,6 +317,8 @@ export default defineCommand({
     if (missing.length > 0 && !ctx.flags.json) {
       ctx.log.warn(`no recording for ${missing.join(', ')}: those phones show their stills (kit promo record)`)
     }
+    const music = (await Bun.file(path.join(root, MUSIC)).exists()) ? path.join(root, MUSIC) : undefined
+    if (music === undefined && !ctx.flags.json) ctx.log.warn(`no ${MUSIC}: the film is silent`)
     const server = serve(root)
     const written: { cut: CutName; file: string; bytes: number }[] = []
     try {
@@ -308,7 +326,7 @@ export default defineCommand({
       try {
         for (const cut of cuts) {
           const staged = path.join(tmp, `${cut}.mp4`)
-          await render(browser, server.url, cut, fps, staged, (done, total) => {
+          await render(browser, server.url, cut, fps, staged, music, (done, total) => {
             if (!quiet) process.stderr.write(`\r${cut}: frame ${done} of ${total}`)
           })
           if (!quiet) process.stderr.write('\r\x1b[K')

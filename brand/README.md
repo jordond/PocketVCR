@@ -28,6 +28,10 @@ shows its still, the Android raw shot that `kit shots android` writes. On a fres
 `kit shots android` and `kit promo record` first. Open a page in a browser to watch it loop, or add
 `?t=12.5` to hold it at one moment. `promo/promo.css` says how the film works.
 
+The music is `promo/music/oldskool.mp3`, a public domain (CC0) loop at 120 beats a minute, and the
+film is cut to its bars: the logo has one, each scene two and the end card two. `kit promo` mixes
+it in. `promo/music/README.md` has where it came from and how to change it.
+
 The screen footage for the film is `kit promo record`: one MP4 for each of eight clips, from
 `a-taping` to `h-fullscreen`, in `mobile/maestro/recordings/android`, which git ignores. Boot the
 emulator the Android shots are taken on first (`kit device boot android --device

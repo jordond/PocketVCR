@@ -9,7 +9,7 @@
  *
  * A scene (`.sc .sN`) carries its start and its length as --t0 and --len and shows only between
  * them. Inside it, `.a` with `.pop`, `.up`, `.rise` or `.fade` is an entrance that starts --d after
- * the scene does (`.d0` to `.d20`, 0.15 s then every 0.1 s), and `.run` is a move that lasts the
+ * the scene does (`.d0` to `.d22`, 0.15 s then every 0.1 s), and `.run` is a move that lasts the
  * whole scene. The rewind logo's curves are those of RewindLogoCurves.kt, in em of the big word.
  */
 
@@ -67,14 +67,17 @@ body {
   animation-delay: calc(var(--t0) - var(--t));
 }
 @keyframes on { from { visibility: visible; } to { visibility: visible; } }
-.s1 { --t0: 0s; --len: 2.7s; }
-.s2 { --t0: 2.7s; --len: 3.7s; }
-.s3 { --t0: 6.4s; --len: 3.9s; }
-.s4 { --t0: 10.3s; --len: 3.9s; }
-.s5 { --t0: 14.2s; --len: 3.8s; }
-.s6 { --t0: 18s; --len: 3.6s; }
-.s7 { --t0: 21.6s; --len: 3.6s; }
-.s8 { --t0: 25.2s; --len: 4.8s; }
+/* The music is 120 beats a minute (music/README.md): a beat is half a second and a bar two seconds.
+   The logo has the first bar, each scene two, and the end card the last two, so every cut is on the
+   first beat of a bar. */
+.s1 { --t0: 0s; --len: 2s; }
+.s2 { --t0: 2s; --len: 4s; }
+.s3 { --t0: 6s; --len: 4s; }
+.s4 { --t0: 10s; --len: 4s; }
+.s5 { --t0: 14s; --len: 4s; }
+.s6 { --t0: 18s; --len: 4s; }
+.s7 { --t0: 22s; --len: 4s; }
+.s8 { --t0: 26s; --len: 4s; }
 
 /* Entrances. */
 .a {
@@ -96,7 +99,7 @@ body {
 .d5 { --d: 0.65s; } .d6 { --d: 0.75s; } .d7 { --d: 0.85s; } .d8 { --d: 0.95s; } .d9 { --d: 1.05s; }
 .d10 { --d: 1.15s; } .d11 { --d: 1.25s; } .d12 { --d: 1.35s; } .d13 { --d: 1.45s; } .d14 { --d: 1.55s; }
 .d15 { --d: 1.65s; } .d16 { --d: 1.75s; } .d17 { --d: 1.85s; } .d18 { --d: 1.95s; } .d19 { --d: 2.05s; }
-.d20 { --d: 2.15s; }
+.d20 { --d: 2.15s; } .d21 { --d: 2.25s; } .d22 { --d: 2.35s; }
 
 /* Moves that last the scene. */
 .run {
@@ -121,9 +124,10 @@ body {
 }
 @keyframes grow { from { width: 0; } to { width: var(--w); } }
 
-/* The rewind logo. */
-.lg1 { --l0: 0.25s; }
-.lg8 { --l0: 0.3s; }
+/* The rewind logo. Its big word lands 0.44 s after it starts: on the second beat of the film, and on
+   the third of the end card, once the sweep has cleared. */
+.lg1 { --l0: 0.06s; }
+.lg8 { --l0: 0.56s; }
 .la {
   animation-fill-mode: backwards;
   animation-play-state: paused;
@@ -158,13 +162,13 @@ body {
   animation-timing-function: linear;
   animation-play-state: paused;
   animation-delay:
-    calc(2.24s + var(--lag) - var(--t)),
-    calc(5.94s + var(--lag) - var(--t)),
-    calc(9.84s + var(--lag) - var(--t)),
-    calc(13.74s + var(--lag) - var(--t)),
+    calc(1.54s + var(--lag) - var(--t)),
+    calc(5.54s + var(--lag) - var(--t)),
+    calc(9.54s + var(--lag) - var(--t)),
+    calc(13.54s + var(--lag) - var(--t)),
     calc(17.54s + var(--lag) - var(--t)),
-    calc(21.14s + var(--lag) - var(--t)),
-    calc(24.74s + var(--lag) - var(--t));
+    calc(21.54s + var(--lag) - var(--t)),
+    calc(25.54s + var(--lag) - var(--t));
 }
 @keyframes w {
   0% { translate: 0 calc(var(--h) + 10px); animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1); }
