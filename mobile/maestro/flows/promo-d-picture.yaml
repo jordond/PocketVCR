@@ -1,0 +1,110 @@
+appId: com.pocketvcr
+tags:
+  - promo-d-picture
+---
+# Promo clip d: picture controls over the paused Lake weekend, as in the 04-picture screenshot.
+# The sheet opens, then VHS, Betamax, Hi8 and CCTV, a second each, then TV glass off and on.
+# `kit promo record d`. Every tap in the clip is sent from the machine (subflows/record.js), at its
+# place on the 1344 by 2992 screen: Picture controls 90.2%,93.4%; the formats at 70.5% down,
+# 13.4%, 33%, 52.7% and 72.3% across; the TV glass switch 39.9%,87.2%.
+- runFlow: ../subflows/own-everything.yaml
+- runFlow: ../subflows/launch-live.yaml
+- runFlow:
+    file: ../subflows/open-tape.yaml
+    env:
+      TAPE: "Lake weekend.*"
+- runFlow:
+    file: ../subflows/play-pause.yaml
+    env:
+      SHOWS: Play
+- extendedWaitUntil:
+    notVisible: "PAUSE, .*"
+    timeout: 10000
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: start
+      CLIP: d-picture
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: tap
+      X: 90.2
+      Y: 93.4
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: pause
+      MS: 1200
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: tap
+      X: 13.4
+      Y: 70.5
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: pause
+      MS: 600
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: tap
+      X: 33
+      Y: 70.5
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: pause
+      MS: 1100
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: tap
+      X: 52.7
+      Y: 70.5
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: pause
+      MS: 1100
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: tap
+      X: 72.3
+      Y: 70.5
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: pause
+      MS: 1100
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: tap
+      X: 39.9
+      Y: 87.2
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: pause
+      MS: 1000
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: tap
+      X: 39.9
+      Y: 87.2
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: pause
+      MS: 800
+- assertVisible: Picture shape
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: stop
+      CLIP: d-picture

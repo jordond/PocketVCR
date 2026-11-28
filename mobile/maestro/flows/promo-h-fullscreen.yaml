@@ -1,0 +1,35 @@
+appId: com.pocketvcr
+tags:
+  - promo-h-fullscreen
+---
+# Promo clip h: Lake weekend in fullscreen, which turns the screen on its side. Recorded from once
+# the turn is done, so the clip is landscape throughout; `kit promo record` turns the emulator's
+# upright recording to match. `kit promo record h`.
+- runFlow: ../subflows/own-everything.yaml
+- runFlow: ../subflows/launch-live.yaml
+- runFlow:
+    file: ../subflows/open-tape.yaml
+    env:
+      TAPE: "Lake weekend.*"
+- tapOn: Fullscreen
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: pause
+      MS: 2000
+- assertNotVisible: Rename
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: start
+      CLIP: h-fullscreen
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: pause
+      MS: 5000
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: stop
+      CLIP: h-fullscreen

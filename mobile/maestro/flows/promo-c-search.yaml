@@ -1,0 +1,72 @@
+appId: com.pocketvcr
+tags:
+  - promo-c-search
+---
+# Promo clip c: picture search on Road trip, the longest tape. Fast forward with a tap (3x), then
+# held (7x, the noise bars rolling), let go, then rewound to the start. `kit promo record c`.
+#
+# The keys are pressed from the machine (MARK tap and hold, subflows/record.js), at their place on
+# the 1344 by 2992 screen the recordings are made on: fast forward at 65%,83%, rewind at 16%,83%.
+# Maestro taps on a playing tape take seconds each and it has no press of a set length. The holds
+# give 7x: fast forward for a second and a half, then rewind until the tape is back at the start,
+# where the deck stops it (STOP, 0:00:00), which is the gate.
+- runFlow: ../subflows/own-everything.yaml
+- runFlow: ../subflows/launch-live.yaml
+- tapOn:
+    text: "Road trip.*"
+    waitToSettleTimeoutMs: 200
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: "PLAY, .*"
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible: "PLAY, .*"
+    timeout: 10000
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: start
+      CLIP: c-search
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: tap
+      X: 65
+      Y: 83
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: pause
+      MS: 1200
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: hold
+      X: 65
+      Y: 83
+      MS: 1500
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: pause
+      MS: 1000
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: hold
+      X: 16
+      Y: 83
+      MS: 4500
+- extendedWaitUntil:
+    visible: "STOP SP"
+    timeout: 20000
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: pause
+      MS: 600
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: stop
+      CLIP: c-search

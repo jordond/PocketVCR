@@ -26,6 +26,7 @@ backups/
 .env
 mobile/maestro/output/
 mobile/maestro/screenshots/
+mobile/maestro/recordings/
 tools/sounds/sources/
 keystore.properties
 # Written by the Kotlin toolchain when it sets up Wasm browser tests (pnpm add playwright)

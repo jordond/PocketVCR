@@ -1,0 +1,36 @@
+appId: com.pocketvcr
+tags:
+  - promo-b-insert
+---
+# Promo clip b: a tape goes in. A tap on the Lake weekend sleeve, the tape slides out and into the
+# deck, the television leaves its blue screen and PLAY shows over the picture. `kit promo record b`.
+# The sleeve, first on the shelf, is tapped from the machine at 21%,35% (subflows/record.js).
+- runFlow: ../subflows/own-everything.yaml
+- runFlow: ../subflows/launch-live.yaml
+- extendedWaitUntil:
+    visible: New
+    timeout: 10000
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: start
+      CLIP: b-insert
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: tap
+      X: 21
+      Y: 35
+- extendedWaitUntil:
+    visible: "PLAY, .*"
+    timeout: 20000
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: pause
+      MS: 1500
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: stop
+      CLIP: b-insert

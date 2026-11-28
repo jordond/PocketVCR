@@ -1,0 +1,67 @@
+appId: com.pocketvcr
+tags:
+  - promo-f-export
+---
+# Promo clip f: the export screen for Lake weekend, as in the 06-export screenshot. "Play and
+# counter", then "Make a copy", the striped bar fills, and from "Copy's ready" a tap on Share
+# raises the share sheet: the app does not open it on its own.
+# `kit promo record f`. The taps are sent from the machine (subflows/record.js), at their place on
+# the 1344 by 2992 screen: "Play and counter" 71%,45.7%; "Make a copy" 50%,92.6%; Share 53.1%,57.3%.
+- runFlow: ../subflows/own-everything.yaml
+- runFlow: ../subflows/launch-live.yaml
+- runFlow:
+    file: ../subflows/open-tape.yaml
+    env:
+      TAPE: "Lake weekend.*"
+- scrollUntilVisible:
+    element: Export
+- tapOn: Export
+- extendedWaitUntil:
+    visible: Estimated size
+    timeout: 15000
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: start
+      CLIP: f-export
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: tap
+      X: 71
+      Y: 45.7
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: pause
+      MS: 1000
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: tap
+      X: 50
+      Y: 92.6
+- extendedWaitUntil:
+    visible: "Copy's ready"
+    timeout: 30000
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: pause
+      MS: 900
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: tap
+      X: 53.1
+      Y: 57.3
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: pause
+      MS: 2500
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: stop
+      CLIP: f-export

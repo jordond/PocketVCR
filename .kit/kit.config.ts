@@ -147,6 +147,17 @@ export default defineConfig({
       'screens-wide': { tags: ['screens-wide'], fixture: 'shelf' }, // the two-pane layouts, on a tablet on its side
       'qa-store': { tags: ['store'], fixture: 'shelf' }, // the store as a guest, by hand only
       'qa-mixtape': { tags: ['mixtape'], fixture: 'mixtape' }, // one tape of three videos, by hand only
+      // The promo film's screen recordings, one suite a clip: `kit promo record` runs each through `kit qa`
+      // and records the emulator while the flow says (.kit/commands/promo/record.ts). The store
+      // screenshots' fixture and status bar, so a clip and its still match.
+      'promo-a-taping': { tags: ['promo-a-taping'], fixture: 'shelf', statusBar: true },
+      'promo-b-insert': { extends: 'promo-a-taping', tags: ['promo-b-insert'] },
+      'promo-c-search': { extends: 'promo-a-taping', tags: ['promo-c-search'] },
+      'promo-d-picture': { extends: 'promo-a-taping', tags: ['promo-d-picture'] },
+      'promo-e-label': { extends: 'promo-a-taping', tags: ['promo-e-label'] },
+      'promo-f-export': { extends: 'promo-a-taping', tags: ['promo-f-export'] },
+      'promo-g-shelf-views': { extends: 'promo-a-taping', tags: ['promo-g-shelf-views'] },
+      'promo-h-fullscreen': { extends: 'promo-a-taping', tags: ['promo-h-fullscreen'] },
     },
   },
   fixtures: {

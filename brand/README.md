@@ -15,8 +15,29 @@ Play Console. `store/fold/fold.css` says how the set works.
 `og.html` is the
 site's link preview image, which `kit og` renders to `site/public/og.png` at 1200 by 630.
 `feature.html` is the Play Store feature graphic, which `kit feature` renders at 1024 by 500 as a
-24-bit PNG with no alpha, as Play asks, into the Play listing under `mobile/fastlane`. The rest
-of this folder is the app icon.
+24-bit PNG with no alpha, as Play asks, into the Play listing under `mobile/fastlane`.
+
+`promo/` is the promo film, 30 seconds in two cuts: `landscape.html` at 1920 by 1080 for Play and
+YouTube, and `portrait.html` at 1080 by 1920 for the social apps. `kit promo` renders each to an
+MP4 in `build/promo`, which git ignores; `kit promo portrait` renders one, and `--fps 60` doubles
+the 30 frames a second. It needs Chrome and `brew install ffmpeg`. The phones in the film play
+clips cut from the screen footage below: before it renders, `kit promo` cuts each recording to the
+window `CLIPS` names in `.kit/commands/promo.ts`, into `build/promo/clips`, and a phone plays its
+clip over the seconds its `data-for` gives, so a long window plays fast. A phone with no recording
+shows its still, the Android raw shot that `kit shots android` writes. On a fresh checkout run
+`kit shots android` and `kit promo record` first. Open a page in a browser to watch it loop, or add
+`?t=12.5` to hold it at one moment. `promo/promo.css` says how the film works.
+
+The screen footage for the film is `kit promo record`: one MP4 for each of eight clips, from
+`a-taping` to `h-fullscreen`, in `mobile/maestro/recordings/android`, which git ignores. Boot the
+emulator the Android shots are taken on first (`kit device boot android --device
+kit_pixel_10_pro_xl`); `kit promo record b e` records some. Each clip is a Maestro flow,
+`mobile/maestro/flows/promo-*.yaml`, with the shots' fixture and 9:41 status bar, and the command
+records the emulator's display while the flow says. The clips are at the display's size, 1344 by
+2992 (h on its side), at the frame times the emulator drew, about 50 a second. The film uses a to g;
+h, fullscreen playback on its side, is there for a cut that opens on the picture.
+
+The rest of this folder is the app icon.
 
 ## App icons
 

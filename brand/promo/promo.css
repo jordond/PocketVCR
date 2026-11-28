@@ -1,0 +1,175 @@
+/*
+ * The promo film: landscape.html (1920 by 1080, for Play and YouTube) and portrait.html (1080 by
+ * 1920, for the social apps). `kit promo` renders each to an MP4 in build/promo.
+ *
+ * The film is a pure function of one custom property, --t, the time in seconds on `.film`. Every
+ * animation is paused, and its delay is its start minus --t, so setting --t puts every element
+ * where it is at that moment. The pages set it from a clock when they are opened by hand, and
+ * `kit promo` sets it once for each frame (`window.seek`).
+ *
+ * A scene (`.sc .sN`) carries its start and its length as --t0 and --len and shows only between
+ * them. Inside it, `.a` with `.pop`, `.up`, `.rise` or `.fade` is an entrance that starts --d after
+ * the scene does (`.d0` to `.d20`, 0.15 s then every 0.1 s), and `.run` is a move that lasts the
+ * whole scene. The rewind logo's curves are those of RewindLogoCurves.kt, in em of the big word.
+ */
+
+@font-face {
+  font-family: 'Bungee';
+  src: url('../../mobile/core/composeResources/font/bungee_regular.ttf');
+}
+@font-face {
+  font-family: 'Rubik';
+  font-weight: 300 900;
+  src: url('../../mobile/core/composeResources/font/rubik.ttf');
+}
+@font-face {
+  font-family: 'Permanent Marker';
+  src: url('../../mobile/core/composeResources/font/permanent_marker_regular.ttf');
+}
+@font-face {
+  font-family: 'Share Tech Mono';
+  src: url('../../mobile/core/composeResources/font/share_tech_mono_regular.ttf');
+}
+
+html,
+body {
+  margin: 0;
+  background: #0c0c22;
+}
+
+.film {
+  --t: 28.6s;
+  position: relative;
+  width: var(--w);
+  height: var(--h);
+  overflow: hidden;
+  background: #0c0c22;
+}
+.film.land { --w: 1920px; --h: 1080px; }
+.film.port { --w: 1080px; --h: 1920px; }
+
+.bg { font-family: 'Bungee', 'Arial Black', Impact, sans-serif; font-weight: 400; }
+.rb { font-family: 'Rubik', system-ui, sans-serif; }
+.mono { font-family: 'Share Tech Mono', ui-monospace, Menlo, monospace; }
+.hand { font-family: 'Permanent Marker', 'Comic Sans MS', cursive; }
+.stk { -webkit-text-stroke: 0.045em #0c0c22; paint-order: stroke fill; }
+.ot { color: transparent; -webkit-text-stroke: 0.07em #2ec4c9; }
+.op { color: transparent; -webkit-text-stroke: 0.07em #ff5fa8; }
+.clip { -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* Scenes. */
+.sc {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  visibility: hidden;
+  animation: on var(--len) linear paused;
+  animation-delay: calc(var(--t0) - var(--t));
+}
+@keyframes on { from { visibility: visible; } to { visibility: visible; } }
+.s1 { --t0: 0s; --len: 2.7s; }
+.s2 { --t0: 2.7s; --len: 3.7s; }
+.s3 { --t0: 6.4s; --len: 3.9s; }
+.s4 { --t0: 10.3s; --len: 3.9s; }
+.s5 { --t0: 14.2s; --len: 3.8s; }
+.s6 { --t0: 18s; --len: 3.6s; }
+.s7 { --t0: 21.6s; --len: 3.6s; }
+.s8 { --t0: 25.2s; --len: 4.8s; }
+
+/* Entrances. */
+.a {
+  animation-duration: 0.5s;
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+  animation-fill-mode: backwards;
+  animation-play-state: paused;
+  animation-delay: calc(var(--t0) + var(--d, 0s) - var(--t));
+}
+.pop { animation-name: pop; animation-duration: 0.45s; animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1); }
+.up { animation-name: up; }
+.fade { animation-name: fade; }
+.rise { animation-name: rise; animation-duration: 0.75s; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes pop { from { scale: 0.6; opacity: 0; } }
+@keyframes up { from { translate: 0 70px; opacity: 0; } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes rise { from { translate: 0 var(--h); } }
+.d0 { --d: 0.15s; } .d1 { --d: 0.25s; } .d2 { --d: 0.35s; } .d3 { --d: 0.45s; } .d4 { --d: 0.55s; }
+.d5 { --d: 0.65s; } .d6 { --d: 0.75s; } .d7 { --d: 0.85s; } .d8 { --d: 0.95s; } .d9 { --d: 1.05s; }
+.d10 { --d: 1.15s; } .d11 { --d: 1.25s; } .d12 { --d: 1.35s; } .d13 { --d: 1.45s; } .d14 { --d: 1.55s; }
+.d15 { --d: 1.65s; } .d16 { --d: 1.75s; } .d17 { --d: 1.85s; } .d18 { --d: 1.95s; } .d19 { --d: 2.05s; }
+.d20 { --d: 2.15s; }
+
+/* Moves that last the scene. */
+.run {
+  animation-duration: var(--len);
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+  animation-play-state: paused;
+  animation-delay: calc(var(--t0) - var(--t));
+}
+.drift { animation-name: drift; }
+.reel { animation-name: spin; transform-box: fill-box; transform-origin: 50% 50%; }
+@keyframes drift { to { translate: 0 70px; } }
+@keyframes spin { to { transform: rotate(1440deg); } }
+
+/* The stripe bar draws left to right in 0.9 s, 0.3 s into the scene, and then holds. Each scene has
+   one diagonal, rising then falling (the falling ones are mirrored), so it meets itself at each cut. */
+.grow {
+  animation-name: grow;
+  animation-duration: 0.9s;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  animation-delay: calc(var(--t0) + 0.3s - var(--t));
+}
+@keyframes grow { from { width: 0; } to { width: var(--w); } }
+
+/* The rewind logo. */
+.lg1 { --l0: 0.25s; }
+.lg8 { --l0: 0.3s; }
+.la {
+  animation-fill-mode: backwards;
+  animation-play-state: paused;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-delay: calc(var(--t0) + var(--l0) + var(--x) - var(--t));
+}
+.lt { --x: 0s; animation-name: fade; animation-duration: 0.18s; animation-timing-function: linear; }
+.lgl { --x: 0.44s; animation-name: flick; animation-duration: 0.28s; animation-timing-function: step-end; }
+.lf { --x: 0.1s; animation-name: lfront; animation-duration: 0.34s; }
+.ls { --x: 0.3s; animation-name: fade; animation-duration: 0.26s; animation-timing-function: linear; }
+.le { translate: 0 var(--et); animation-name: lecho; animation-duration: 0.72s; }
+.le0 { --x: 0.36s; --ef: 0.74em; --et: 0.085em; }
+.le1 { --x: 0.435s; --ef: 0.814em; --et: 0.17em; }
+.le2 { --x: 0.51s; --ef: 0.888em; --et: 0.255em; }
+.le3 { --x: 0.585s; --ef: 0.962em; --et: 0.34em; }
+.le4 { --x: 0.66s; --ef: 1.036em; --et: 0.425em; }
+@keyframes flick { 0% { opacity: 0; } 20% { opacity: 1; } 40% { opacity: 0; } 60% { opacity: 1; } 80% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes lfront { 0% { translate: 0 0.2812em; opacity: 0; } 47% { opacity: 1; } 100% { translate: 0 0; opacity: 1; } }
+@keyframes lecho { 0% { translate: 0 var(--ef); opacity: 0; } 19% { opacity: 1; } 100% { translate: 0 var(--et); opacity: 1; } }
+
+/* The hand-off: five bands sweep up over each cut. A cut lands 0.46 s after its sweep starts. */
+.wb {
+  position: absolute;
+  left: 0;
+  width: var(--w);
+  height: calc(var(--h) / 5);
+  box-sizing: border-box;
+  border-top: 4px solid #1b1b3a;
+  translate: 0 calc(var(--h) + 10px);
+  animation-name: w, w, w, w, w, w, w;
+  animation-duration: 0.8s;
+  animation-timing-function: linear;
+  animation-play-state: paused;
+  animation-delay:
+    calc(2.24s + var(--lag) - var(--t)),
+    calc(5.94s + var(--lag) - var(--t)),
+    calc(9.84s + var(--lag) - var(--t)),
+    calc(13.74s + var(--lag) - var(--t)),
+    calc(17.54s + var(--lag) - var(--t)),
+    calc(21.14s + var(--lag) - var(--t)),
+    calc(24.74s + var(--lag) - var(--t));
+}
+@keyframes w {
+  0% { translate: 0 calc(var(--h) + 10px); animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1); }
+  40% { translate: 0 0; }
+  60% { translate: 0 0; animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.4); }
+  100% { translate: 0 calc(-1 * var(--h) - 10px); }
+}
+.w0 { --lag: 0s; } .w1 { --lag: 0.03s; } .w2 { --lag: 0.06s; } .w3 { --lag: 0.09s; } .w4 { --lag: 0.12s; }

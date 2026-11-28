@@ -1,0 +1,45 @@
+appId: com.pocketvcr
+tags:
+  - promo-g-shelf-views
+---
+# Promo clip g: the shelf in its three views, sleeves, then spines (the Shelf view), then the grid.
+# `kit promo record g`. Every promo flow launches without IS_AUTOMATION, so what loops moves
+# (subflows/launch-live.yaml), owning everything first, as the store screenshots do. The view
+# buttons are tapped from the machine (subflows/record.js): Shelf at 63%,20%, Grid at 72.8%,20%.
+- runFlow: ../subflows/own-everything.yaml
+- runFlow: ../subflows/launch-live.yaml
+- extendedWaitUntil:
+    visible: New
+    timeout: 10000
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: start
+      CLIP: g-shelf-views
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: tap
+      X: 63
+      Y: 20
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: pause
+      MS: 1300
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: tap
+      X: 72.8
+      Y: 20
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: pause
+      MS: 1300
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: stop
+      CLIP: g-shelf-views

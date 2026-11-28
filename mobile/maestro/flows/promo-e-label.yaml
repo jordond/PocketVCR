@@ -1,0 +1,93 @@
+appId: com.pocketvcr
+tags:
+  - promo-e-label
+---
+# Promo clip e: the label maker for Lake weekend, as in the 05-label screenshot. The name is
+# erased and typed again, and written on the cassette as it is typed, then two tape colours, the Horror sleeve and a sticker.
+# `kit promo record e`. The taps are sent from the machine (subflows/record.js), at their place on
+# the 1344 by 2992 screen: the name field 50%,52.1%; Teal 22.3%,66.3% and Ink 47.3%,66.3%; the
+# Horror sleeve 31.7%,80.2%; the "Scary!" sticker 49.3%,95.8%.
+- runFlow: ../subflows/own-everything.yaml
+- runFlow: ../subflows/launch-live.yaml
+- runFlow:
+    file: ../subflows/open-tape.yaml
+    env:
+      TAPE: "Lake weekend.*"
+- runFlow:
+    file: ../subflows/open-label-maker.yaml
+    env:
+      CONTROL: Rename
+      NAME: Lake weekend
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: start
+      CLIP: e-label
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: tap
+      X: 50
+      Y: 52.1
+- eraseText
+- inputText: Lake weekend
+# The keyboard goes with Back, and the label maker takes the whole screen again: the stickers are
+# below the keyboard while it is up.
+- pressKey: back
+- extendedWaitUntil:
+    visible: Stickers
+    timeout: 10000
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: pause
+      MS: 1500
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: tap
+      X: 22.3
+      Y: 66.3
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: pause
+      MS: 800
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: tap
+      X: 47.3
+      Y: 66.3
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: pause
+      MS: 800
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: tap
+      X: 31.7
+      Y: 80.2
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: pause
+      MS: 1000
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: tap
+      X: 49.3
+      Y: 95.8
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: pause
+      MS: 1200
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: stop
+      CLIP: e-label

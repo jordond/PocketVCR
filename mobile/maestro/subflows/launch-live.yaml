@@ -1,0 +1,13 @@
+appId: com.pocketvcr
+---
+# launch.yaml without IS_AUTOMATION, for the promo recordings: the reels, the noise bars and every
+# other endless loop move, and the sticker and the television's warm-up play. Maestro's
+# `waitForAnimationToEnd` then never sees a still screen, so after this a flow gates on content
+# and taps with a short `waitToSettleTimeoutMs`.
+- launchApp:
+    stopApp: true
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible: "Lake weekend.*"
+    timeout: 30000
