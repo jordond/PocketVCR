@@ -39,7 +39,7 @@ class DefaultReviewPrompterTest {
 
   private suspend fun TestScope.prompter(state: ReviewState = OneSaveShort): Pair<DefaultReviewPrompter, List<Unit>> {
     store.update { state }
-    val prompter = DefaultReviewPrompter(stores, clock, analytics, backgroundScope)
+    val prompter = DefaultReviewPrompter(stores, clock, analytics, this)
     val requests = mutableListOf<Unit>()
     backgroundScope.launch { prompter.requests.collect { requests += it } }
     return prompter to requests
