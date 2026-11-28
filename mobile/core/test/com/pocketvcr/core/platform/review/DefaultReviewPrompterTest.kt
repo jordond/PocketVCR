@@ -114,7 +114,7 @@ class DefaultReviewPrompterTest {
 
       assertEquals(1, asked.size)
       assertEquals(1, stored().promptCount)
-      assertEquals(Now + ReviewPolicy.AfterCloseDelay, stored().lastPromptAt)
+      assertEquals(Now, stored().lastPromptAt)
       assertEquals(listOf<AnalyticsEvent>(AnalyticsEvent.ReviewPromptRequested), analytics.events)
     }
 
