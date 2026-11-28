@@ -5,7 +5,8 @@ tags:
 # Promo clip g: the shelf in its three views, sleeves, then spines (the Shelf view), then the grid.
 # `kit promo record g`. Every promo flow launches without IS_AUTOMATION, so what loops moves
 # (subflows/launch-live.yaml), owning everything first, as the store screenshots do. The view
-# buttons are tapped from the machine (subflows/record.js): Shelf at 63%,20%, Grid at 72.8%,20%.
+# buttons are tapped from the machine (subflows/record.js): Shelf at 63%,20%, Grid at 72.8%,20%; on
+# the iPhone at 69.4%,23.7% and 80.8%,23.7%.
 - runFlow: ../subflows/own-everything.yaml
 - runFlow: ../subflows/launch-live.yaml
 - extendedWaitUntil:
@@ -22,6 +23,8 @@ tags:
       MARK: tap
       X: 63
       Y: 20
+      IOS_X: 69.4
+      IOS_Y: 23.7
 - runScript:
     file: ../subflows/record.js
     env:
@@ -33,6 +36,8 @@ tags:
       MARK: tap
       X: 72.8
       Y: 20
+      IOS_X: 80.8
+      IOS_Y: 23.7
 - runScript:
     file: ../subflows/record.js
     env:

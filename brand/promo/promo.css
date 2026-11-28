@@ -47,6 +47,7 @@ body {
 }
 .film.land { --w: 1920px; --h: 1080px; }
 .film.port { --w: 1080px; --h: 1920px; }
+.film.store { --w: 886px; --h: 1920px; }
 
 .bg { font-family: 'Bungee', 'Arial Black', Impact, sans-serif; font-weight: 400; }
 .rb { font-family: 'Rubik', system-ui, sans-serif; }
@@ -78,6 +79,18 @@ body {
 .s6 { --t0: 18s; --len: 4s; }
 .s7 { --t0: 22s; --len: 4s; }
 .s8 { --t0: 26s; --len: 4s; }
+
+/* The App Store cut opens on footage, as Apple asks, so it has no logo at its head: seven scenes of
+   two bars, then the logo for the last bar. Its sweeps move with its cuts. */
+.store .s1 { --t0: 0s; --len: 4s; }
+.store .s2 { --t0: 4s; --len: 4s; }
+.store .s3 { --t0: 8s; --len: 4s; }
+.store .s4 { --t0: 12s; --len: 4s; }
+.store .s5 { --t0: 16s; --len: 4s; }
+.store .s6 { --t0: 20s; --len: 4s; }
+.store .s7 { --t0: 24s; --len: 4s; }
+.store .s8 { --t0: 28s; --len: 2s; }
+.store .lg8 { --l0: 0.06s; }
 
 /* Entrances. */
 .a {
@@ -177,3 +190,13 @@ body {
   100% { translate: 0 calc(-1 * var(--h) - 10px); }
 }
 .w0 { --lag: 0s; } .w1 { --lag: 0.03s; } .w2 { --lag: 0.06s; } .w3 { --lag: 0.09s; } .w4 { --lag: 0.12s; }
+.store .wb {
+  animation-delay:
+    calc(3.54s + var(--lag) - var(--t)),
+    calc(7.54s + var(--lag) - var(--t)),
+    calc(11.54s + var(--lag) - var(--t)),
+    calc(15.54s + var(--lag) - var(--t)),
+    calc(19.54s + var(--lag) - var(--t)),
+    calc(23.54s + var(--lag) - var(--t)),
+    calc(27.54s + var(--lag) - var(--t));
+}

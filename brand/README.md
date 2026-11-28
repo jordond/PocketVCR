@@ -17,10 +17,12 @@ site's link preview image, which `kit og` renders to `site/public/og.png` at 120
 `feature.html` is the Play Store feature graphic, which `kit feature` renders at 1024 by 500 as a
 24-bit PNG with no alpha, as Play asks, into the Play listing under `mobile/fastlane`.
 
-`promo/` is the promo film, 30 seconds in two cuts: `landscape.html` at 1920 by 1080 for Play and
-YouTube, and `portrait.html` at 1080 by 1920 for the social apps. `kit promo` renders each to an
-MP4 in `build/promo`, which git ignores; `kit promo portrait` renders one, and `--fps 60` doubles
-the 30 frames a second. It needs Chrome and `brew install ffmpeg`. The phones in the film play
+`promo/` is the promo film, 30 seconds in three cuts: `landscape.html` at 1920 by 1080 for Play and
+YouTube, `portrait.html` at 1080 by 1920 for the social apps, and `appstore.html` at 886 by 1920,
+the App Store's app preview. Apple takes screen captures of the iOS app only, with no device around
+them, so that cut is the iOS footage edge to edge with a caption on each scene, and it opens on
+footage, with the logo at its end. `kit promo` renders each to an MP4 in `build/promo`, which git
+ignores; `kit promo portrait` renders one, and `--fps 60` doubles the 30 frames a second. It needs Chrome and `brew install ffmpeg`. The phones in the film play
 clips cut from the screen footage below: before it renders, `kit promo` cuts each recording to the
 window `CLIPS` names in `.kit/commands/promo.ts`, into `build/promo/clips`, and a phone plays its
 clip over the seconds its `data-for` gives, so a long window plays fast. A phone with no recording
@@ -35,11 +37,23 @@ it in. `promo/music/README.md` has where it came from and how to change it.
 The screen footage for the film is `kit promo record`: one MP4 for each of eight clips, from
 `a-taping` to `h-fullscreen`, in `mobile/maestro/recordings/android`, which git ignores. Boot the
 emulator the Android shots are taken on first (`kit device boot android --device
-kit_pixel_10_pro_xl`); `kit promo record b e` records some. Each clip is a Maestro flow,
+kit_pixel_10_pro_xl`); `kit promo record b e` records some. `kit promo record --platform ios`
+records a to g from the iPhone simulator into `mobile/maestro/recordings/ios`, for the App Store
+cut. Each clip is a Maestro flow,
 `mobile/maestro/flows/promo-*.yaml`, with the shots' fixture and 9:41 status bar, and the command
 records the emulator's display while the flow says. The clips are at the display's size, 1344 by
 2992 (h on its side), at the frame times the emulator drew, about 50 a second. The film uses a to g;
 h, fullscreen playback on its side, is there for a cut that opens on the picture.
+
+`creative/` is the App Store's product page header and search results artwork, which App Store
+Connect shows on iOS 27 and later: `header.html` at 3840 by 1646 and `search.html` at 3840 by 2560.
+`kit creative` renders them to `creative/header-3840x1646.png` and
+`creative/search-results-3840x2560.png`, as 24-bit PNGs with no alpha, which App Store Connect
+refuses. fastlane does not upload them: they go in by hand, in the version's Header and Search
+Results tab or the Asset Library. Apple crops each differently on every device and keeps only its
+art safe area, so the logo and tagline of the header and the tops of the search art's phones stay
+inside it; open a page with `?guides` to see it. The search art's phones show the iOS raw shots
+`kit shots ios` writes, so render again after new ones. `creative/creative.css` has the numbers.
 
 The rest of this folder is the app icon.
 

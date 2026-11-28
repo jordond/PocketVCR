@@ -6,7 +6,8 @@ tags:
 # and the whole taping sequence, until the new sleeve is on the shelf with its "New" sticker.
 # `kit promo record a`. The grid reads the gallery, so the clip is put there first, as add-video
 # does; every run adds it again and the newest is taken. "Add a video" is tapped from the machine
-# (subflows/record.js), at 41%,93%, so the clip starts on the tap and not seconds before it.
+# (subflows/record.js), at 41%,93% (40.5%,90.8% on the iPhone), so the clip starts on the tap and
+# not seconds before it.
 - addMedia:
     - ../media/steps.mp4
 - runFlow: ../subflows/own-everything.yaml
@@ -25,6 +26,8 @@ tags:
       MARK: tap
       X: 41
       Y: 93
+      IOS_X: 40.5
+      IOS_Y: 90.8
 - extendedWaitUntil:
     visible: "14 sec, .*"
     timeout: 15000
@@ -36,6 +39,20 @@ tags:
 - extendedWaitUntil:
     visible: Your tapes
     timeout: 30000
+# On iOS the shelf's title is in the tree while the taping screen is still over it, so the gate
+# there is the new sleeve with its sticker, and the sticker is given time to land.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: ".*14 sec, New"
+          timeout: 30000
+      - runScript:
+          file: ../subflows/record.js
+          env:
+            MARK: pause
+            MS: 1500
 - runScript:
     file: ../subflows/record.js
     env:

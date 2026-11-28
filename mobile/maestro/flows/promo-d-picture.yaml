@@ -6,7 +6,8 @@ tags:
 # The sheet opens, then VHS, Betamax, Hi8 and CCTV, a second each, then TV glass off and on.
 # `kit promo record d`. Every tap in the clip is sent from the machine (subflows/record.js), at its
 # place on the 1344 by 2992 screen: Picture controls 90.2%,93.4%; the formats at 70.5% down,
-# 13.4%, 33%, 52.7% and 72.3% across; the TV glass switch 39.9%,87.2%.
+# 13.4%, 33%, 52.7% and 72.3% across; the TV glass switch 39.9%,87.2%. On the 1206 by 2622 iPhone:
+# 89.1%,91.3%; the formats at 65.2% down, 14.9%, 36.8%, 58.7% and 80.6% across; the switch 41%,84.2%.
 - runFlow: ../subflows/own-everything.yaml
 - runFlow: ../subflows/launch-live.yaml
 - runFlow:
@@ -31,6 +32,8 @@ tags:
       MARK: tap
       X: 90.2
       Y: 93.4
+      IOS_X: 89.1
+      IOS_Y: 91.3
 - runScript:
     file: ../subflows/record.js
     env:
@@ -42,6 +45,8 @@ tags:
       MARK: tap
       X: 13.4
       Y: 70.5
+      IOS_X: 14.9
+      IOS_Y: 65.2
 - runScript:
     file: ../subflows/record.js
     env:
@@ -53,6 +58,8 @@ tags:
       MARK: tap
       X: 33
       Y: 70.5
+      IOS_X: 36.8
+      IOS_Y: 65.2
 - runScript:
     file: ../subflows/record.js
     env:
@@ -64,6 +71,8 @@ tags:
       MARK: tap
       X: 52.7
       Y: 70.5
+      IOS_X: 58.7
+      IOS_Y: 65.2
 - runScript:
     file: ../subflows/record.js
     env:
@@ -75,6 +84,8 @@ tags:
       MARK: tap
       X: 72.3
       Y: 70.5
+      IOS_X: 80.6
+      IOS_Y: 65.2
 - runScript:
     file: ../subflows/record.js
     env:
@@ -86,6 +97,8 @@ tags:
       MARK: tap
       X: 39.9
       Y: 87.2
+      IOS_X: 41
+      IOS_Y: 84.2
 - runScript:
     file: ../subflows/record.js
     env:
@@ -97,6 +110,8 @@ tags:
       MARK: tap
       X: 39.9
       Y: 87.2
+      IOS_X: 41
+      IOS_Y: 84.2
 - runScript:
     file: ../subflows/record.js
     env:

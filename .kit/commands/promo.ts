@@ -6,8 +6,8 @@
 // of a page, and a film is 900 of them from the same page.
 //
 // The phones in the film play clips cut from the screen recordings `kit promo record` makes
-// (mobile/maestro/recordings/android). Before rendering, this cuts each recording to the window
-// CLIPS names, into build/promo/clips, where the pages look for it. A clip the film plays over
+// (mobile/maestro/recordings). Before rendering, this cuts each recording to the window
+// ANDROID_CLIPS or IOS_CLIPS names, into build/promo/clips, where the pages look for it. A clip the film plays over
 // fewer seconds than its window lasts plays faster: the page spreads it over the time its phone
 // has (brand/promo/promo.js). With no recording, a phone shows its still.
 //
@@ -24,15 +24,15 @@ const OUT_DIR = 'build/promo'
 const CUTS = {
   landscape: { file: 'brand/promo/landscape.html', width: 1920, height: 1080 },
   portrait: { file: 'brand/promo/portrait.html', width: 1080, height: 1920 },
+  // The App Store's app preview: Apple's size for the 6.9 inch iPhone, footage of the iOS app only.
+  appstore: { file: 'brand/promo/appstore.html', width: 886, height: 1920 },
 } as const
 type CutName = keyof typeof CUTS
 const CUT_NAMES = Object.keys(CUTS) as CutName[]
 
-const RECORDINGS = 'mobile/maestro/recordings/android'
-const CLIPS_DIR = `${OUT_DIR}/clips`
-const CLIP_WIDTH = 720
-/** The part of each recording the film plays, in seconds of the recording. */
-const CLIPS: Record<string, { from: number; to: number }> = {
+type Windows = Record<string, { from: number; to: number }>
+/** The part of each Android recording the film plays, in seconds of the recording. */
+const ANDROID_CLIPS: Windows = {
   // "Shelve it" on yellow, the reel, the name written, the tape into its sleeve, the sleeve on the shelf.
   'a-taping': { from: 3.0, to: 7.0 },
   // The sleeve tapped, the tape into the deck, the blue loading screen, PLAY over the picture.
@@ -48,6 +48,37 @@ const CLIPS: Record<string, { from: number; to: number }> = {
   // Sleeves, then spines, then the grid.
   'g-shelf-views': { from: 0.3, to: 3.7 },
 }
+/** The same of each iOS recording. The two are recorded apart, so a moment is at another time in each. */
+const IOS_CLIPS: Windows = {
+  // The clip picked, the taping, the sleeve onto the shelf, "New".
+  'a-taping': { from: 1.8, to: 5.6 },
+  // The sleeve tapped, the tape into the deck, the loading screen, PLAY over the picture.
+  'b-insert': { from: 0.5, to: 6.3 },
+  // Fast forward at 3x, held at 7x, back to 3x, then rewind.
+  'c-search': { from: 0.6, to: 7.0 },
+  // The sheet open on VHS, then Betamax, Hi8, CCTV, and the glass off.
+  'd-picture': { from: 2.6, to: 8.4 },
+  // After the name is typed: the tape colour from teal to ink, then the Horror sleeve. The typing is
+  // left out with the keyboard, and so is the edit menu iOS shows over the field until 8.5, when the
+  // tap on teal sends it away. It ends before the scroll to the stickers at 12.2, which slides the
+  // title under the status bar.
+  'e-label': { from: 8.6, to: 12.1 },
+  // Play and counter picked, Make a copy, the striped bar, Copy's ready. The bar takes 11 seconds here.
+  'f-export': { from: 1.2, to: 14.3 },
+  // Sleeves, then spines, then the grid.
+  'g-shelf-views': { from: 0.4, to: 3.8 },
+}
+
+/**
+ * The footage a cut plays: where its recordings are, where its clips go, how wide they are cut
+ * (the widest a phone in the cut shows them, or the frame for the App Store's), and the windows.
+ */
+const FOOTAGE = {
+  android: { recordings: 'mobile/maestro/recordings/android', clips: `${OUT_DIR}/clips`, width: 720, windows: ANDROID_CLIPS },
+  ios: { recordings: 'mobile/maestro/recordings/ios', clips: `${OUT_DIR}/clips/ios`, width: 886, windows: IOS_CLIPS },
+} as const
+type Platform = keyof typeof FOOTAGE
+const PLATFORM: Record<CutName, Platform> = { landscape: 'android', portrait: 'android', appstore: 'ios' }
 
 /** The music (brand/promo/music/README.md), and how long before the end its fade starts. */
 const MUSIC = 'brand/promo/music/oldskool.mp3'
@@ -197,14 +228,17 @@ class Browser {
  * recording has gone. Every frame is a key frame, so Chrome can show any of them at once, and the
  * frames are evenly spaced at 60 a second, which the recordings' are not. Returns the clips cut.
  */
-async function cutClips(root: string): Promise<string[]> {
-  await mkdir(path.join(root, CLIPS_DIR), { recursive: true })
+async function cutClips(root: string, platform: Platform): Promise<{ cut: string[]; missing: string[] }> {
+  const { recordings, clips, width, windows } = FOOTAGE[platform]
+  await mkdir(path.join(root, clips), { recursive: true })
+  const missing: string[] = []
   const cut: string[] = []
-  for (const [name, { from, to }] of Object.entries(CLIPS)) {
-    const source = path.join(root, RECORDINGS, `${name}.mp4`)
-    const out = path.join(root, CLIPS_DIR, `${name}.mp4`)
+  for (const [name, { from, to }] of Object.entries(windows)) {
+    const source = path.join(root, recordings, `${name}.mp4`)
+    const out = path.join(root, clips, `${name}.mp4`)
     if (!(await Bun.file(source).exists())) {
       await rm(out, { force: true })
+      missing.push(name)
       continue
     }
     const proc = Bun.spawn(
@@ -212,7 +246,7 @@ async function cutClips(root: string): Promise<string[]> {
         'ffmpeg',
         ...['-y', '-loglevel', 'error'],
         ...['-ss', String(from), '-t', String(to - from), '-i', source],
-        ...['-an', '-vf', `fps=60,scale=${CLIP_WIDTH}:-2`],
+        ...['-an', '-vf', `fps=60,scale=${width}:-2`],
         ...['-c:v', 'libx264', '-g', '1', '-crf', '14', '-pix_fmt', 'yuv420p', '-movflags', '+faststart'],
         out,
       ],
@@ -223,7 +257,7 @@ async function cutClips(root: string): Promise<string[]> {
     if (code !== 0) throw new Error(`ffmpeg exited with ${code} on ${name}: ${stderr.trim()}`)
     cut.push(name)
   }
-  return cut
+  return { cut, missing }
 }
 
 /** Renders one cut to `out` at `fps`, calling `progress` with the frames done. */
@@ -291,7 +325,7 @@ export default defineCommand({
   args,
   examples: [
     'kit promo                 # both cuts',
-    'kit promo portrait        # one cut: landscape or portrait',
+    'kit promo portrait        # one cut: landscape, portrait or appstore',
     'kit promo --fps 60',
     'kit promo --dry-run       # render them, write nothing',
   ].join('\n'),
@@ -312,10 +346,13 @@ export default defineCommand({
     const quiet = ctx.flags.json || !process.stderr.isTTY
 
     const tmp = await mkdtemp(path.join(os.tmpdir(), 'pocketvcr-promo-'))
-    const clips = await cutClips(root)
-    const missing = Object.keys(CLIPS).filter((name) => !clips.includes(name))
-    if (missing.length > 0 && !ctx.flags.json) {
-      ctx.log.warn(`no recording for ${missing.join(', ')}: those phones show their stills (kit promo record)`)
+    const clips: Record<string, string[]> = {}
+    for (const platform of new Set(cuts.map((cut) => PLATFORM[cut]))) {
+      const { cut, missing } = await cutClips(root, platform)
+      clips[platform] = cut
+      if (missing.length > 0 && !ctx.flags.json) {
+        ctx.log.warn(`no ${platform} recording for ${missing.join(', ')}: the film shows their stills (kit promo record)`)
+      }
     }
     const music = (await Bun.file(path.join(root, MUSIC)).exists()) ? path.join(root, MUSIC) : undefined
     if (music === undefined && !ctx.flags.json) ctx.log.warn(`no ${MUSIC}: the film is silent`)

@@ -4,7 +4,8 @@ tags:
 ---
 # Promo clip b: a tape goes in. A tap on the Lake weekend sleeve, the tape slides out and into the
 # deck, the television leaves its blue screen and PLAY shows over the picture. `kit promo record b`.
-# The sleeve, first on the shelf, is tapped from the machine at 21%,35% (subflows/record.js).
+# The sleeve, first on the shelf, is tapped from the machine at 21%,35% (subflows/record.js), on the
+# iPhone at 21%,34.5%.
 - runFlow: ../subflows/own-everything.yaml
 - runFlow: ../subflows/launch-live.yaml
 - extendedWaitUntil:
@@ -21,6 +22,8 @@ tags:
       MARK: tap
       X: 21
       Y: 35
+      IOS_X: 21
+      IOS_Y: 34.5
 - extendedWaitUntil:
     visible: "PLAY, .*"
     timeout: 20000
