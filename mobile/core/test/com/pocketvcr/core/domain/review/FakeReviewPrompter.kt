@@ -8,6 +8,7 @@ class FakeReviewPrompter : ReviewPrompter {
   /** Each save's `onScreen`, in order. */
   val saves = mutableListOf<Boolean>()
   var closes = 0
+  var purchases = 0
 
   override val requests: Flow<Unit> = emptyFlow()
 
@@ -17,6 +18,10 @@ class FakeReviewPrompter : ReviewPrompter {
 
   override fun onExportClosed() {
     closes++
+  }
+
+  override fun onPurchased() {
+    purchases++
   }
 
   override fun onAsked() = Unit

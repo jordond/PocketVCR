@@ -7,6 +7,7 @@ import com.pocketvcr.core.domain.analytics.NoAnalytics
 import com.pocketvcr.core.domain.analytics.PurchaseFrom
 import com.pocketvcr.core.domain.analytics.PurchaseOutcome
 import com.pocketvcr.core.domain.membership.FakeMembershipRepository
+import com.pocketvcr.core.domain.review.FakeReviewPrompter
 import com.pocketvcr.core.domain.store.BillingFailure
 import com.pocketvcr.core.domain.store.Pack
 import com.pocketvcr.core.domain.store.PackKind
@@ -26,7 +27,8 @@ import kotlin.test.assertTrue
 class BuyFlowTest {
   private val repository = FakeMembershipRepository()
   private val analytics = FakeAnalytics()
-  private val flow = BuyFlow(repository, analytics)
+  private val reviews = FakeReviewPrompter()
+  private val flow = BuyFlow(repository, analytics, reviews)
 
   private suspend fun joinWith(result: PurchaseResult): Boolean {
     repository.purchaseResult = result
@@ -38,6 +40,14 @@ class BuyFlowTest {
     runTest {
       assertTrue(joinWith(PurchaseResult.Purchased))
       assertEquals(Purchase.Idle, flow.purchase.value)
+      assertEquals(1, reviews.purchases)
+    }
+
+  @Test
+  fun join_cancelled_holdsNoReviewOff() =
+    runTest {
+      joinWith(PurchaseResult.Cancelled)
+      assertEquals(0, reviews.purchases)
     }
 
   @Test

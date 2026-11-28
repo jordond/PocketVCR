@@ -23,6 +23,9 @@ interface ReviewPrompter {
   /** The export screen was left. A prompt the last save made ready is requested now. */
   fun onExportClosed()
 
+  /** Something was bought. No ask follows until the next launch, so a rating is never asked for right after a payment. */
+  fun onPurchased()
+
   /** The store was asked for the last request. Only now is the prompt spent and counted. */
   fun onAsked()
 

@@ -6,7 +6,6 @@ import com.pocketvcr.core.domain.analytics.Analytics
 import com.pocketvcr.core.domain.analytics.AnalyticsEvent
 import com.pocketvcr.core.domain.export.ExportSession
 import com.pocketvcr.core.domain.export.ExportState
-import com.pocketvcr.core.domain.membership.MembershipRepository
 import com.pocketvcr.core.domain.review.ReviewPolicy
 import com.pocketvcr.core.domain.review.ReviewPrompter
 import com.pocketvcr.core.domain.review.ReviewState
@@ -23,7 +22,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -38,7 +36,7 @@ private val Log = Logger.withTag("ReviewPrompter")
  * Counts kept copies and makes a prompt ready when [shouldAskForReview] passes; leaving the export
  * screen requests it. The prompt is spent when the store was asked ([onAsked]), not when it is made
  * ready or requested, so one lost to the app being closed or sent to the background is not wasted.
- * A purchase anywhere in the app or a failed export holds it off until the next launch.
+ * A purchase ([onPurchased]) or a failed export holds it off until the next launch.
  */
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
@@ -47,7 +45,6 @@ internal class DefaultReviewPrompter(
   stores: StoreFactory,
   private val clock: Clock,
   private val analytics: Analytics,
-  membership: MembershipRepository,
   session: ExportSession,
   private val scope: CoroutineScope,
 ) : ReviewPrompter {
@@ -66,8 +63,6 @@ internal class DefaultReviewPrompter(
   override val requests: Flow<Unit> = asks.asSharedFlow()
 
   init {
-    // The first standing is the one the app opened with, not a change.
-    scope.launch { membership.standing.drop(1).collect { holdOff() } }
     scope.launch { session.state.filterIsInstance<ExportState.Failed>().collect { holdOff() } }
   }
 
@@ -94,6 +89,8 @@ internal class DefaultReviewPrompter(
       if (go) asks.tryEmit(Unit)
     }
   }
+
+  override fun onPurchased() = holdOff()
 
   override fun onAsked() {
     locked {

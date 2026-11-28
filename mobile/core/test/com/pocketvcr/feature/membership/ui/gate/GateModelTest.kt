@@ -11,6 +11,7 @@ import com.pocketvcr.core.domain.analytics.Screen
 import com.pocketvcr.core.domain.membership.FakeMembershipRepository
 import com.pocketvcr.core.domain.membership.Gate
 import com.pocketvcr.core.domain.membership.Standing
+import com.pocketvcr.core.domain.review.FakeReviewPrompter
 import com.pocketvcr.core.domain.store.DisplayPrice
 import com.pocketvcr.core.domain.store.PurchaseResult
 import com.pocketvcr.feature.membership.domain.BuyFlow
@@ -35,7 +36,10 @@ class GateModelTest : MembershipModelTest() {
   private var repository = FakeMembershipRepository(prices = FakeMembershipRepository.cardAt(Price))
   private val analytics = FakeAnalytics()
 
-  private fun TestScope.model() = GateModel(repository, BuyFlow(repository, analytics), analytics).also { runCurrent() }
+  private fun TestScope.model() =
+    GateModel(repository, BuyFlow(repository, analytics, FakeReviewPrompter()), analytics).also {
+      runCurrent()
+    }
 
   private fun TestScope.opened(gate: Gate = Gate.Shelf) =
     model().also {

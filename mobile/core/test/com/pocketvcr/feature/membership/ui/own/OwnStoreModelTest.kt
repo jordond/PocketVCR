@@ -4,6 +4,7 @@ import com.pocketvcr.core.domain.analytics.NoAnalytics
 import com.pocketvcr.core.domain.config.FakeSeeStore
 import com.pocketvcr.core.domain.membership.FakeMembershipRepository
 import com.pocketvcr.core.domain.membership.Standing
+import com.pocketvcr.core.domain.review.FakeReviewPrompter
 import com.pocketvcr.core.domain.store.DisplayPrice
 import com.pocketvcr.core.domain.store.Ownership
 import com.pocketvcr.core.domain.store.Pack
@@ -29,7 +30,7 @@ class OwnStoreModelTest : MembershipModelTest() {
   private val seeStore = FakeSeeStore()
 
   private fun TestScope.loaded() =
-    OwnStoreModel(repository, BuyFlow(repository, NoAnalytics), seeStore).also {
+    OwnStoreModel(repository, BuyFlow(repository, NoAnalytics, FakeReviewPrompter()), seeStore).also {
       runCurrent()
     }
 

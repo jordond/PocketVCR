@@ -6,6 +6,7 @@ import com.pocketvcr.core.domain.membership.FakeMembershipRepository
 import com.pocketvcr.core.domain.membership.RestoreOutcome
 import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.membership.StorePrices
+import com.pocketvcr.core.domain.review.FakeReviewPrompter
 import com.pocketvcr.core.domain.store.BillingFailure
 import com.pocketvcr.core.domain.store.DisplayPrice
 import com.pocketvcr.core.domain.store.PurchaseResult
@@ -33,7 +34,7 @@ class CardModelTest : MembershipModelTest() {
 
   private val seeStore = FakeSeeStore()
 
-  private fun model() = CardModel(repository, BuyFlow(repository, NoAnalytics), seeStore)
+  private fun model() = CardModel(repository, BuyFlow(repository, NoAnalytics, FakeReviewPrompter()), seeStore)
 
   private fun TestScope.loaded() = model().also { runCurrent() }
 

@@ -9,6 +9,7 @@ import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.look.TapeFormat
 import com.pocketvcr.core.domain.membership.FakeMembershipRepository
 import com.pocketvcr.core.domain.membership.Standing
+import com.pocketvcr.core.domain.review.FakeReviewPrompter
 import com.pocketvcr.core.domain.settings.SoundSet
 import com.pocketvcr.core.domain.store.DisplayPrice
 import com.pocketvcr.core.domain.store.Ownership
@@ -74,7 +75,7 @@ class PackModelTest : MembershipModelTest() {
   private fun TestScope.opened(pack: Pack = Pack.RecRoom) =
     PackModel(
       repository,
-      BuyFlow(repository, NoAnalytics),
+      BuyFlow(repository, NoAnalytics, FakeReviewPrompter()),
       tapes,
       pictures,
       DefaultFormatComparison(previewer),

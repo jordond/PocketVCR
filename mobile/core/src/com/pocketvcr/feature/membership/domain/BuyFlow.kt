@@ -7,6 +7,7 @@ import com.pocketvcr.core.domain.analytics.PurchaseFrom
 import com.pocketvcr.core.domain.analytics.PurchaseOutcome
 import com.pocketvcr.core.domain.analytics.counted
 import com.pocketvcr.core.domain.membership.MembershipRepository
+import com.pocketvcr.core.domain.review.ReviewPrompter
 import com.pocketvcr.core.domain.store.BillingFailure
 import com.pocketvcr.core.domain.store.PurchaseResult
 import com.pocketvcr.core.domain.store.StoreItem
@@ -47,6 +48,7 @@ internal sealed interface Purchase {
 internal class BuyFlow(
   private val repository: MembershipRepository,
   private val analytics: Analytics,
+  private val reviews: ReviewPrompter,
 ) {
   private val current = MutableStateFlow<Purchase>(Purchase.Idle)
 
@@ -74,6 +76,7 @@ internal class BuyFlow(
         throw thrown
       }
     analytics.track(result.counted(item))
+    if (result == PurchaseResult.Purchased) reviews.onPurchased()
     current.value = result.notice()?.let(Purchase::Notice) ?: Purchase.Idle
     return result == PurchaseResult.Purchased
   }

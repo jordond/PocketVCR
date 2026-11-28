@@ -6,8 +6,6 @@ import com.pocketvcr.core.domain.analytics.FakeAnalytics
 import com.pocketvcr.core.domain.export.ExportState
 import com.pocketvcr.core.domain.export.FakeExportSession
 import com.pocketvcr.core.domain.media.MediaError
-import com.pocketvcr.core.domain.membership.FakeMembershipRepository
-import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.review.ReviewPolicy
 import com.pocketvcr.core.domain.review.ReviewState
 import com.pocketvcr.core.domain.tape.TapeId
@@ -45,7 +43,6 @@ class DefaultReviewPrompterTest {
   private val store = stores.create(ReviewStoreName, ReviewState.serializer(), ReviewState())
   private val clock = SetClock(Now)
   private val analytics = FakeAnalytics()
-  private val membership = FakeMembershipRepository()
   private val session = FakeExportSession()
 
   /** What the store was asked for, by a front that asks for every request it collects. */
@@ -59,7 +56,7 @@ class DefaultReviewPrompterTest {
     factory: StoreFactory = stores,
   ): DefaultReviewPrompter {
     store.update { state }
-    val prompter = DefaultReviewPrompter(factory, clock, analytics, membership, session, backgroundScope)
+    val prompter = DefaultReviewPrompter(factory, clock, analytics, session, backgroundScope)
     if (inFront) front(prompter)
     runCurrent()
     return prompter
@@ -186,29 +183,17 @@ class DefaultReviewPrompterTest {
     }
 
   @Test
-  fun standingChanged_holdsItOffThisSession() =
+  fun purchased_holdsItOffThisSession() =
     runTest {
       val prompter = prompter()
 
-      membership.standing.value = Standing(hasCard = true)
+      prompter.onPurchased()
       runCurrent()
       prompter.saveThenLeave()
       settle()
 
       assertEquals(0, asked.size)
       assertEquals(0, stored().promptCount)
-    }
-
-  @Test
-  fun standingTheAppOpenedWith_doesNotHoldItOff() =
-    runTest {
-      membership.standing.value = Standing(hasCard = true)
-      val prompter = prompter()
-
-      prompter.saveThenLeave()
-      settle()
-
-      assertEquals(1, asked.size)
     }
 
   @Test
