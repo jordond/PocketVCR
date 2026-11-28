@@ -1,0 +1,62 @@
+<!doctype html>
+<!-- The App Store product page header, 3840 by 1646. `kit creative` renders it; creative.css says how. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>PocketVCR product page header</title>
+    <link rel="stylesheet" href="creative.css" />
+    <style>
+      /* Laid out at half of 3840 by 1646. */
+      :root { --ground: #0c0c22; }
+      .canvas { width: 1920px; height: 823px; }
+      .safe { left: 548.5px; top: 246.5px; width: 823px; height: 330.5px; }
+      .glow { inset: 0; background: radial-gradient(ellipse 46% 70% at 50% 50%, rgba(52, 52, 106, 0.75), rgba(12, 12, 34, 0) 100%); }
+      .stars { left: 0; top: 0; width: 3px; height: 3px; background: #f6efdc; }
+      .centre { left: 548.5px; top: 246.5px; width: 823px; height: 330.5px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+      .line { font-size: 40px; line-height: 44px; color: #f6efdc; white-space: nowrap; }
+      .line span { color: #ffd400; }
+    </style>
+  </head>
+  <body>
+    <div class="canvas night">
+      <div class="glow"></div>
+      <div class="stars" style="box-shadow: 140px 90px 0 #f6efdc, 300px 700px 0 #b9b6cf, 470px 60px 0 #f6efdc, 520px 420px 0 #b9b6cf, 610px 760px 0 #f6efdc, 700px 150px 0 #b9b6cf, 820px 640px 0 #f6efdc, 900px 70px 0 #f6efdc, 1010px 720px 0 #b9b6cf, 1100px 130px 0 #f6efdc, 1220px 680px 0 #f6efdc, 1300px 60px 0 #b9b6cf, 1390px 400px 0 #f6efdc, 1460px 770px 0 #b9b6cf, 1620px 40px 0 #f6efdc, 1880px 420px 0 #f6efdc, 40px 430px 0 #b9b6cf, 760px 330px 0 #b9b6cf, 1160px 300px 0 #f6efdc, 960px 790px 0 #f6efdc"></div>
+
+      <!-- Art that a crop may lose: the stripes off both lower corners, cassettes and stickers. -->
+      <div class="band" style="left: -260px; top: 520px; width: 900px; transform: rotate(-24deg)"><div></div><div></div><div></div><div></div><div></div></div>
+      <div class="band" style="left: 1280px; top: 520px; width: 900px; transform: rotate(24deg)"><div></div><div></div><div></div><div></div><div></div></div>
+      <img src="../mark.svg" alt="" style="left: 40px; top: 30px; width: 400px; transform: rotate(-12deg)" />
+      <img src="../mark.svg" alt="" style="left: 1500px; top: 40px; width: 380px; transform: rotate(10deg)" />
+      <div class="sticker magenta" style="left: 360px; top: 300px; width: 150px; height: 150px; font-size: 21px; line-height: 23px; transform: rotate(10deg)">Be kind rewind</div>
+      <div class="sticker" style="left: 1400px; top: 330px; width: 150px; height: 150px; font-size: 22px; line-height: 24px; transform: rotate(-9deg)">Now playing</div>
+      <div class="tag" style="left: 150px; top: 440px; font-size: 26px; line-height: 30px; transform: rotate(-5deg)">T-120</div>
+      <div class="tag" style="left: 1640px; top: 430px; font-size: 26px; line-height: 30px; background: #ffd400; transform: rotate(6deg)">SP</div>
+
+      <!-- What every crop keeps: the logo and the tagline. -->
+      <div class="centre">
+        <div class="logo" style="font-size: 108px">
+          <div class="top">
+            <span>Be kind</span>
+            <svg viewBox="0 0 44 40" aria-hidden="true"><path d="M21 3L3 20l18 17ZM41 3L23 20l18 17Z" fill="none" stroke="#96a0b9" stroke-width="3" stroke-linejoin="round" /></svg>
+            <span>Rewind</span>
+          </div>
+          <div class="word">
+            <div class="echo" style="color: #2ec4c9; translate: 0 0.425em">PocketVCR</div>
+            <div class="echo" style="color: #007f86; translate: 0 0.34em">PocketVCR</div>
+            <div class="echo" style="color: #d6006f; translate: 0 0.255em">PocketVCR</div>
+            <div class="echo" style="color: #ff5fa8; translate: 0 0.17em">PocketVCR</div>
+            <div class="echo" style="color: #ff7a1a; translate: 0 0.085em">PocketVCR</div>
+            <div style="position: relative; color: #c9a400">PocketVCR</div>
+            <div class="face">PocketVCR</div>
+          </div>
+        </div>
+        <p class="line">Shot today. <span>Taped in '89.</span></p>
+      </div>
+
+      <div class="safe"></div>
+    </div>
+    <script>
+      if (new URLSearchParams(location.search).has('guides')) document.body.classList.add('guides')
+    </script>
+  </body>
+</html>

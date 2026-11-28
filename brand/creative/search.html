@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- The App Store search results artwork, 3840 by 2560. `kit creative` renders it; creative.css says how. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>PocketVCR search results artwork</title>
+    <link rel="stylesheet" href="creative.css" />
+    <style>
+      /* Laid out at half of 3840 by 2560. */
+      :root { --ground: #ffd400; }
+      .canvas { width: 1920px; height: 1280px; }
+      .safe { left: 418px; top: 382.5px; width: 1084px; height: 515px; }
+      .phone { width: 330px; }
+    </style>
+  </head>
+  <body>
+    <div class="canvas">
+      <!-- Art that a crop may lose: the stripes, cassettes, stickers and tags. -->
+      <div class="band" style="left: -300px; top: 560px; width: 2520px; transform: rotate(-12deg)"><div></div><div></div><div></div><div></div><div></div></div>
+      <img src="../mark.svg" alt="" style="left: 50px; top: 50px; width: 420px; transform: rotate(-10deg)" />
+      <img src="../mark.svg" alt="" style="left: 1470px; top: 880px; width: 400px; transform: rotate(9deg)" />
+      <div class="sticker magenta" style="left: 1560px; top: 110px; width: 190px; height: 190px; font-size: 27px; line-height: 29px; transform: rotate(10deg)">Be kind rewind</div>
+      <div class="sticker white" style="left: 120px; top: 960px; width: 190px; height: 190px; font-size: 27px; line-height: 29px; transform: rotate(-8deg)">Now playing</div>
+      <div class="tag" style="left: 1400px; top: 200px; font-size: 30px; line-height: 34px; transform: rotate(-4deg)">T-120</div>
+      <div class="tag" style="left: 330px; top: 900px; font-size: 30px; line-height: 34px; background: #ff5fa8; transform: rotate(5deg)">SP</div>
+
+      <!-- The three phones: their tops, where the screens' titles and pictures are, are in the safe area. -->
+      <div class="phone" style="left: 470px; top: 400px; transform: rotate(-7deg)"><img src="../../mobile/maestro/screenshots/ios/01-shelf.png" alt="The shelf" /></div>
+      <div class="phone" style="left: 1120px; top: 400px; transform: rotate(7deg)"><img src="../../mobile/maestro/screenshots/ios/04-picture.png" alt="The picture sheet" /></div>
+      <div class="phone" style="left: 795px; top: 340px"><img src="../../mobile/maestro/screenshots/ios/02-player.png" alt="The player" /></div>
+
+      <div class="safe"></div>
+    </div>
+    <script>
+      if (new URLSearchParams(location.search).has('guides')) document.body.classList.add('guides')
+    </script>
+  </body>
+</html>

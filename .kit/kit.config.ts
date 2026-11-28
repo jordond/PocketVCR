@@ -207,6 +207,10 @@ export default defineConfig({
     pages: [
       { name: 'og', file: 'brand/og.html', width: 2400, height: 1260, scale: 2, background: '#ffd400' },
       { name: 'feature', file: 'brand/feature.html', width: 2048, height: 1000, scale: 2, background: '#ffd400' },
+      // The App Store's product page header and search results artwork, at Apple's sizes. `kit creative`
+      // renders them (brand/creative/creative.css).
+      { name: 'header', file: 'brand/creative/header.html', width: 3840, height: 1646, scale: 2, background: '#0c0c22' },
+      { name: 'search', file: 'brand/creative/search.html', width: 3840, height: 2560, scale: 2, background: '#ffd400' },
     ],
   },
 })

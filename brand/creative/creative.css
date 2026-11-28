@@ -1,0 +1,151 @@
+/*
+ * The App Store's product page header and search results artwork, which App Store Connect shows on
+ * iOS 27 and later: header.html at 3840 by 1646 and search.html at 3840 by 2560. Each page is laid
+ * out at half that and `kit creative` shoots it at twice its size.
+ *
+ * Apple crops the art differently on each device and keeps only the art safe area of its templates:
+ * 1646 by 661 at 1097, 493 in the header and 2168 by 1030 at 836, 765 in the search canvas. What
+ * matters stays inside it, and the rest of the canvas is filled with art that can be lost. Open a
+ * page with `?guides` to see the safe area drawn over the art.
+ */
+
+@font-face {
+  font-family: 'Bungee';
+  src: url('../../mobile/core/composeResources/font/bungee_regular.ttf');
+}
+
+:root {
+  --ink: #1b1b3a;
+  --ink-deep: #0c0c22;
+  --paper: #f6efdc;
+  --magenta: #d6006f;
+  --pink: #ff5fa8;
+  --orange: #ff7a1a;
+  --yellow: #ffd400;
+  --lime: #9bd21e;
+  --teal: #007f86;
+  --teal-light: #2ec4c9;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html,
+body {
+  background: var(--ground);
+}
+
+.canvas {
+  position: relative;
+  overflow: hidden;
+  background: var(--ground);
+  font-family: 'Bungee', 'Arial Black', Impact, sans-serif;
+  color: var(--ink);
+}
+
+.canvas > * {
+  position: absolute;
+}
+
+/* A round sticker, tilted by its own style. */
+.sticker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  border: 4px solid var(--ink);
+  border-radius: 50%;
+  box-shadow: 6px 6px 0 var(--ink);
+  background: var(--yellow);
+  text-align: center;
+}
+.sticker.magenta { background: var(--magenta); color: #ffffff; }
+.sticker.pink { background: var(--pink); }
+.sticker.white { background: #ffffff; }
+.night .sticker { border-color: var(--paper); box-shadow: 6px 6px 0 var(--ink-deep); }
+
+.tag {
+  padding: 8px 18px;
+  border: 3px solid var(--ink);
+  border-radius: 4px;
+  box-shadow: 5px 5px 0 var(--ink);
+  background: #ffffff;
+  white-space: nowrap;
+}
+.night .tag { border-color: var(--ink-deep); box-shadow: 5px 5px 0 var(--ink-deep); }
+
+/* The five stripes as a diagonal band: a box of five rows, turned by its own style. */
+.band {
+  display: flex;
+  flex-direction: column;
+  border-top: 4px solid var(--line, var(--ink));
+}
+.band > div {
+  height: 30px;
+  border-bottom: 4px solid var(--line, var(--ink));
+}
+.band > :nth-child(1) { background: var(--magenta); }
+.band > :nth-child(2) { background: var(--orange); }
+.band > :nth-child(3) { background: var(--yellow); }
+.band > :nth-child(4) { background: var(--lime); }
+.band > :nth-child(5) { background: var(--teal); }
+.night .band { --line: var(--ink-deep); }
+
+/* A phone: the raw iOS shot in an ink bezel with a hard shadow. */
+.phone {
+  padding: 8px;
+  border-radius: 54px;
+  background: var(--ink);
+  box-shadow: 14px 14px 0 var(--ink);
+}
+.phone img {
+  display: block;
+  width: 100%;
+  border-radius: 46px;
+}
+
+/* The rewind logo at rest, as RewindLogoCurves.kt leaves it: the echoes 0.085 em apart. */
+.logo {
+  position: relative;
+  line-height: 1;
+  white-space: nowrap;
+  padding-bottom: 0.43em;
+}
+.logo .top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.3em;
+  line-height: 1.15;
+  margin-bottom: 0.12em;
+  color: transparent;
+}
+.logo .top span:first-child { -webkit-text-stroke: 0.07em #2ec4c9; }
+.logo .top span:last-child { -webkit-text-stroke: 0.07em #ff5fa8; }
+.logo .top svg { height: 0.62em; width: 0.68em; }
+.logo .word { position: relative; }
+.logo .word > div { -webkit-text-stroke: 0.045em var(--ink-deep); paint-order: stroke fill; }
+.logo .echo { position: absolute; left: 0; top: 0; }
+.logo .face {
+  position: absolute;
+  left: 0;
+  top: 0;
+  -webkit-text-stroke: 0 !important;
+  background-image: linear-gradient(#ffe45c, #ffd400 55%, #c9a400);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* ?guides draws Apple's art safe area over the art. */
+.safe {
+  display: none;
+  outline: 3px dashed #12c312;
+  background: rgba(18, 195, 18, 0.12);
+  z-index: 100;
+}
+.guides .safe {
+  display: block;
+}
