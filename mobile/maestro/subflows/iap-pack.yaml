@@ -1,0 +1,25 @@
+appId: com.pocketvcr
+---
+# One pack's page from its kind's category, for its App Review screenshot (flows/iap.yaml), and
+# back. PACK is a pattern for the pack's place on the shelf, which reads its name, its line and its
+# tag. SHOT is the product id, which names the file. TAGLINE is the category's line, to know it is
+# back. The category comes back where it was left, and its Back button scrolls with it, so the
+# last step brings the button back for whoever taps it next.
+- scrollUntilVisible:
+    element: ${PACK}
+- waitForAnimationToEnd
+- tapOn: ${PACK}
+# The buy button carries the price once the store has given it.
+- runFlow:
+    file: settle.yaml
+    env:
+      SETTLED: "Buy · .*"
+- takeScreenshot: ${SHOT}
+- tapOn: Back
+- scrollUntilVisible:
+    element: ${TAGLINE}
+    direction: UP
+- scrollUntilVisible:
+    element: Back
+    direction: UP
+- waitForAnimationToEnd

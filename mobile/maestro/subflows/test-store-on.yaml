@@ -1,0 +1,38 @@
+appId: com.pocketvcr
+---
+# Makes a debug build sell from RevenueCat's Test Store again, the default, through Internal settings, and relaunches so it applies:
+# RevenueCat is configured once per launch. The choice is kept across launches and fixture loads,
+# so a flow that turns the Test Store off turns it back on (test-store-on.yaml / test-store-off.yaml).
+- runFlow: launch.yaml
+- tapOn: Settings
+- runFlow:
+    file: settle.yaml
+    env:
+      SETTLED: The deck
+- scrollUntilVisible:
+    element: Version
+- waitForAnimationToEnd
+- tapOn: Version
+- runFlow:
+    file: settle.yaml
+    env:
+      SETTLED: Internal settings
+# iOS reports a switch that is on as selected, not checked, so this is for iOS, as App Review is.
+# The row's label and its switch both read "Use the Test Store"; only the switch, the second, toggles.
+- scrollUntilVisible:
+    element: "Use the Test Store.*"
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      notVisible:
+        text: "Use the Test Store.*"
+        selected: true
+    commands:
+      - tapOn:
+          text: "Use the Test Store.*"
+          index: 1
+      - waitForAnimationToEnd
+- assertVisible:
+    text: "Use the Test Store.*"
+    selected: true
+- runFlow: launch.yaml

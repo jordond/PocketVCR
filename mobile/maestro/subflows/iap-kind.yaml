@@ -1,0 +1,17 @@
+appId: com.pocketvcr
+---
+# A kind's category from the store, for the App Review screenshot of its bundle (flows/iap.yaml),
+# and back. AISLE is a pattern for the aisle, TAGLINE the category's line, BUNDLE a pattern for the
+# bundle's buy button, SHOT the bundle's product id. The packs follow in the caller, from here.
+- scrollUntilVisible:
+    element: ${AISLE}
+- waitForAnimationToEnd
+- tapOn: ${AISLE}
+- runFlow:
+    file: settle.yaml
+    env:
+      SETTLED: ${TAGLINE}
+- extendedWaitUntil:
+    visible: ${BUNDLE}
+    timeout: 30000
+- takeScreenshot: ${SHOT}

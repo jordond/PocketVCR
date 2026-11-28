@@ -38,6 +38,7 @@ recordings/   the promo clips `kit promo record` wrote; not committed
 | `screens` | `screens` | `kit shots <target> --suite screens`, by hand only |
 | `screens-wide` | `screens-wide` | `kit shots <ipad\|android> --suite screens-wide`, by hand only, on a tablet or an unfolded foldable |
 | `store` | `store` | `PVCR_GUEST=1 kit qa <target> --suite qa-store`, by hand only |
+| `iap` | `iap` | `kit iap-shots`, by hand only: it runs the `shots-iap` suite as a guest and copies each file to `brand/iap/<id>.png`. One screenshot for each in-app product, named by its id, for App Review (`apple.reviewScreenshot` in `contract/products.json`): the card's page, Own the Store, each kind's category for its bundle, and each pack's page |
 | `mixtape` | `mixtape` | `kit qa <target> --suite qa-mixtape`, by hand only. Loads the `mixtape` fixture, launches, and waits for the sleeve of its one tape, "Camping trip", to read "3 videos", which it does only once the app has made the three copies. Nothing else is covered. Not run yet |
 | `promo-a-taping` … `promo-h-fullscreen` | the same as the file | `kit promo record`, by hand only: the promo film's screen recordings (brand/README.md). They launch without `IS_AUTOMATION` (`subflows/launch-live.yaml`), so the loops move, and tap through `subflows/record.js` from the machine, at fixed places on the 1344 by 2992 emulator |
 

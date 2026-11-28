@@ -146,6 +146,8 @@ export default defineConfig({
       screens: { tags: ['screens'], fixture: 'shelf' }, // every screen, by hand only
       'screens-wide': { tags: ['screens-wide'], fixture: 'shelf' }, // the two-pane layouts, on a tablet on its side
       'qa-store': { tags: ['store'], fixture: 'shelf' }, // the store as a guest, by hand only
+      // One App Review screenshot for each in-app product, as a guest: `kit iap-shots` runs it and files them in brand/iap, by hand only.
+      'shots-iap': { extends: 'shots', tags: ['iap'] },
       'qa-mixtape': { tags: ['mixtape'], fixture: 'mixtape' }, // one tape of three videos, by hand only
       // The promo film's screen recordings, one suite a clip: `kit promo record` runs each through `kit qa`
       // and records the emulator while the flow says (.kit/commands/promo/record.ts). The store

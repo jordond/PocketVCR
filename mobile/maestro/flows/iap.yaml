@@ -1,0 +1,188 @@
+appId: com.pocketvcr
+tags:
+  - iap
+onFlowComplete:
+  - runFlow: ../subflows/test-store-on.yaml
+---
+# One screenshot for each in-app product, for App Review (`apple.reviewScreenshot` in
+# contract/products.json): the page that sells it, with its price on the buy button. A bundle is
+# sold on its kind's category, so its screenshot is the category. Each file is named by the
+# product's id.
+#
+# Run as a guest, so everything is for sale: PVCR_GUEST=1 (mobile/fixtures/prepare.ts). It sells
+# from the App Store's sandbox, not RevenueCat's Test Store, whose prices are not the store's, and
+# puts the Test Store back at the end.
+# `kit iap-shots` runs it and files each screenshot in brand/iap, by hand only.
+
+- runFlow: ../subflows/test-store-off.yaml
+- tapOn: The store
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: Buy once, keep it. No subscription.
+
+# The card
+- tapOn: "Membership card.*"
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: "Get the card · .*"
+- takeScreenshot: membership_card
+- tapOn: Back
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: Buy once, keep it. No subscription.
+
+# Own the Store
+- tapOn: "Own the store.*"
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: "Own the store · .*"
+- takeScreenshot: own_the_store
+- tapOn: Back
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: Buy once, keep it. No subscription.
+
+# Decks
+- runFlow:
+    file: ../subflows/iap-kind.yaml
+    env:
+      AISLE: "Decks.*"
+      TAGLINE: A new television, deck and remote. Yours to keep.
+      BUNDLE: "Every deck · .*"
+      SHOT: bundle_decks
+- runFlow:
+    file: ../subflows/iap-pack.yaml
+    env:
+      PACK: ".*The Rec Room.*"
+      TAGLINE: A new television, deck and remote. Yours to keep.
+      SHOT: deck_rec_room
+- runFlow:
+    file: ../subflows/iap-pack.yaml
+    env:
+      PACK: ".*The Combo.*"
+      TAGLINE: A new television, deck and remote. Yours to keep.
+      SHOT: deck_combo
+- runFlow:
+    file: ../subflows/iap-pack.yaml
+    env:
+      PACK: ".*The Camcorder.*"
+      TAGLINE: A new television, deck and remote. Yours to keep.
+      SHOT: deck_camcorder
+- runFlow:
+    file: ../subflows/iap-pack.yaml
+    env:
+      PACK: ".*The Edit Bay.*"
+      TAGLINE: A new television, deck and remote. Yours to keep.
+      SHOT: deck_edit_bay
+- tapOn: Back
+- waitForAnimationToEnd
+
+# Formats
+- runFlow:
+    file: ../subflows/iap-kind.yaml
+    env:
+      AISLE: "Formats.*"
+      TAGLINE: Another kind of tape, with its own picture and its own on-screen text.
+      BUNDLE: "Every format · .*"
+      SHOT: bundle_formats
+- runFlow:
+    file: ../subflows/iap-pack.yaml
+    env:
+      PACK: ".*Betamax.*"
+      TAGLINE: Another kind of tape, with its own picture and its own on-screen text.
+      SHOT: format_betamax
+- runFlow:
+    file: ../subflows/iap-pack.yaml
+    env:
+      PACK: ".*Hi8 camcorder.*"
+      TAGLINE: Another kind of tape, with its own picture and its own on-screen text.
+      SHOT: format_hi8
+- runFlow:
+    file: ../subflows/iap-pack.yaml
+    env:
+      PACK: ".*CCTV.*"
+      TAGLINE: Another kind of tape, with its own picture and its own on-screen text.
+      SHOT: format_cctv
+- runFlow:
+    file: ../subflows/iap-pack.yaml
+    env:
+      PACK: ".*Broadcast.*"
+      TAGLINE: Another kind of tape, with its own picture and its own on-screen text.
+      SHOT: format_broadcast
+- tapOn: Back
+- waitForAnimationToEnd
+
+# Sleeves
+- runFlow:
+    file: ../subflows/iap-kind.yaml
+    env:
+      AISLE: "Sleeves.*"
+      TAGLINE: Printed sleeves for a genre, and stickers for the label.
+      BUNDLE: "Every sleeve pack · .*"
+      SHOT: bundle_sleeves
+- runFlow:
+    file: ../subflows/iap-pack.yaml
+    env:
+      PACK: ".*Horror.*"
+      TAGLINE: Printed sleeves for a genre, and stickers for the label.
+      SHOT: sleeves_horror
+- runFlow:
+    file: ../subflows/iap-pack.yaml
+    env:
+      PACK: ".*Action.*"
+      TAGLINE: Printed sleeves for a genre, and stickers for the label.
+      SHOT: sleeves_action
+- runFlow:
+    file: ../subflows/iap-pack.yaml
+    env:
+      PACK: ".*Workout.*"
+      TAGLINE: Printed sleeves for a genre, and stickers for the label.
+      SHOT: sleeves_workout
+- runFlow:
+    file: ../subflows/iap-pack.yaml
+    env:
+      PACK: ".*Wedding.*"
+      TAGLINE: Printed sleeves for a genre, and stickers for the label.
+      SHOT: sleeves_wedding
+- tapOn: Back
+- waitForAnimationToEnd
+
+# Sounds
+- runFlow:
+    file: ../subflows/iap-kind.yaml
+    env:
+      AISLE: "Sounds.*"
+      TAGLINE: Another deck's clunks and whirrs.
+      BUNDLE: "Every sound pack · .*"
+      SHOT: bundle_sounds
+- runFlow:
+    file: ../subflows/iap-pack.yaml
+    env:
+      PACK: ".*Rec Room.*"
+      TAGLINE: Another deck's clunks and whirrs.
+      SHOT: sounds_top_loader
+- runFlow:
+    file: ../subflows/iap-pack.yaml
+    env:
+      PACK: ".*Combo.*"
+      TAGLINE: Another deck's clunks and whirrs.
+      SHOT: sounds_combo
+- runFlow:
+    file: ../subflows/iap-pack.yaml
+    env:
+      PACK: ".*Camcorder.*"
+      TAGLINE: Another deck's clunks and whirrs.
+      SHOT: sounds_camcorder
+- runFlow:
+    file: ../subflows/iap-pack.yaml
+    env:
+      PACK: ".*Edit bay.*"
+      TAGLINE: Another deck's clunks and whirrs.
+      SHOT: sounds_edit_bay
+- tapOn: Back
+- waitForAnimationToEnd
