@@ -64,6 +64,18 @@ class LicencesTest {
   }
 
   @Test
+  fun spdx_playCoreTerms_areKnown() {
+    assertEquals(
+      "LicenseRef-Play-Core-SDK",
+      SpdxLicences
+        .fromPom(
+          "Play Core Software Development Kit Terms of Service",
+          "https://developer.android.com/guide/playcore/license",
+        )?.id,
+    )
+  }
+
+  @Test
   fun spdx_mpl_isWeakCopyleft() {
     assertEquals("MPL-2.0", SpdxLicences.fromPom("Mozilla Public License 2.0", null)?.id)
     assertEquals(Obligation.WeakCopyleft, SpdxLicences.byId("MPL-2.0")?.obligation)

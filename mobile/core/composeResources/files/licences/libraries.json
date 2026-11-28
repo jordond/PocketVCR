@@ -252,7 +252,7 @@
     {
       "id": "filmstrip",
       "name": "Filmstrip",
-      "version": "0.6.2",
+      "version": "0.6.4",
       "licence": "MIT",
       "licenceName": "MIT License",
       "text": "mit-filmstrip.txt",
@@ -302,6 +302,18 @@
       "licence": "LicenseRef-Android-SDK",
       "licenceName": "Android Software Development Kit License",
       "text": "android-sdk.txt",
+      "url": null,
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "id": "google-play-core",
+      "name": "Google Play Core",
+      "version": "2.0.4",
+      "licence": "LicenseRef-Play-Core-SDK",
+      "licenceName": "Play Core Software Development Kit Terms of Service",
+      "text": "play-core-sdk.txt",
       "url": null,
       "platforms": [
         "android"

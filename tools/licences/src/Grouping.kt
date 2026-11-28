@@ -62,6 +62,7 @@ private val Rules =
     rule("com.google.firebase", "firebase-encoders", "Firebase Encoders", "firebase-encoders"),
     rule("com.google.android.datatransport", "google-datatransport", "Google DataTransport"),
     rule("com.google.android.gms", "google-play-services", "Google Play services"),
+    rule("com.google.android.play", "google-play-core", "Google Play Core"),
     rule("com.android.billingclient", "google-play-billing", "Google Play Billing Library"),
   )
 

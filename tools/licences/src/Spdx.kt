@@ -119,6 +119,14 @@ internal object SpdxLicences {
         false,
         """android software development kit licen[sc]e|developer\.android\.com/studio/terms""",
       ),
+      // The same, for the Play Core libraries (in-app review). The text is the one the library's AAR ships.
+      spdx(
+        "LicenseRef-Play-Core-SDK",
+        "Play Core Software Development Kit Terms of Service",
+        "play-core-sdk.txt",
+        false,
+        """play core software development kit|developer\.android\.com/guide/playcore/license""",
+      ),
     )
 
   fun byId(id: String): Spdx? = all.firstOrNull { it.id == id }
