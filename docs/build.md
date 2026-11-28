@@ -343,7 +343,9 @@ platforms, and a module can only depend on modules that support its platforms.
 - The entry point is a `@main` struct in a Swift file in `mobile/ios/src/`.
 - Usage description strings go in `mobile/ios/src/Info.plist` by hand. This app will need
   `NSPhotoLibraryUsageDescription` for the device grid and `NSPhotoLibraryAddUsageDescription` for
-  saving to the gallery.
+  saving to the gallery. It also carries `NSMicrophoneUsageDescription`, though the app never
+  records: Kodio's recording code is linked in with its playback, and App Store Connect refuses a
+  binary that names the microphone APIs without the string (ITMS-90683).
 - Swift can call Kotlin. Kotlin cannot see Swift declarations. Platform frameworks such as Photos
   and AVFoundation are available to Kotlin directly, so PhotoKit can be used from `src@ios`.
 - Swift Package Manager dependencies are supported as of 0.13. CocoaPods is not supported.

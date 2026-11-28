@@ -24,6 +24,12 @@
         <string>Shows your videos so you can pick one, and lets a tape on your shelf open its video again later. Your videos stay where they are.</string>
         <key>NSPhotoLibraryAddUsageDescription</key>
         <string>Saves your finished tape to your photo library.</string>
+        <!-- PocketVCR never records. Kodio, which plays the deck's sounds, links its recording code into
+             the app, and App Store Connect refuses a binary that names the microphone APIs without this
+             string (ITMS-90683). Nothing asks for the permission, so nobody is shown it. Remove it once
+             Kodio's playback ships without its recording. -->
+        <key>NSMicrophoneUsageDescription</key>
+        <string>PocketVCR does not record sound. Its sound player includes microphone code that the app never uses.</string>
         <key>UILaunchScreen</key>
         <dict/>
         <key>UIApplicationSupportsIndirectInputEvents</key>
