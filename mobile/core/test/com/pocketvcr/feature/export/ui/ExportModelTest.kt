@@ -7,7 +7,6 @@ import com.pocketvcr.core.domain.export.ExportState
 import com.pocketvcr.core.domain.export.FakeExportSession
 import com.pocketvcr.core.domain.export.FakeExportSources
 import com.pocketvcr.core.domain.export.OnScreenText
-import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.membership.FakeMembershipRepository
 import com.pocketvcr.core.domain.membership.Gate
 import com.pocketvcr.core.domain.membership.GuestLimits
@@ -235,7 +234,7 @@ class ExportModelTest {
       model.saved(Destination.Gallery, SaveResult.Saved)
       model.saved(Destination.File, SaveResult.Saved)
 
-      assertEquals(2, reviews.saves)
+      assertEquals(listOf(true, true), reviews.saves)
     }
 
   @Test
@@ -248,7 +247,7 @@ class ExportModelTest {
       model.saved(Destination.Gallery, SaveResult.Cancelled)
       model.saved(Destination.File, SaveResult.Failed(reason = null))
 
-      assertEquals(0, reviews.saves)
+      assertEquals(emptyList(), reviews.saves)
     }
 
   @Test
@@ -262,20 +261,23 @@ class ExportModelTest {
     }
 
   @Test
-  fun exportFailed_holdsTheReviewPromptOff() =
+  fun saved_afterTheScreenWasLeft_countsButIsNotOnScreen() =
     test {
       val model = model()
-      assertEquals(0, reviews.holdOffs)
-
       session.current.value =
-        ExportState.Failed(
+        ExportState.Finished(
           model.state.value.tape!!
             .id,
-          MediaError.Unreadable,
+          VideoRef.File("out.mp4"),
+          "holiday",
         )
       runCurrent()
+      model.save()
 
-      assertEquals(1, reviews.holdOffs)
+      model.back()
+      model.saved(Destination.Gallery, SaveResult.Saved)
+
+      assertEquals(listOf(false), reviews.saves)
     }
 
   @Test

@@ -94,9 +94,6 @@ internal class ExportModel(
     }
     viewModelScope.launch { membership.standing.collect(::follow) }
     viewModelScope.launch {
-      session.state.collect { if (it is ExportState.Failed) reviews.holdOffThisSession() }
-    }
-    viewModelScope.launch {
       // The offer goes when the customer joins, and follows a new document and the store's prices. The
       // clock is read again when a copy is done, as the screen may have been open since before a promo began.
       val done = session.state.map { it is ExportState.Finished }.distinctUntilChanged()
@@ -115,8 +112,6 @@ internal class ExportModel(
   private fun follow(standing: Standing) {
     val before = state.value
     if (before.standing == standing) return
-    // Asking for a rating just after a purchase reads as pushy.
-    reviews.holdOffThisSession()
     val quality =
       before.wanted?.takeIf { it in before.choosable && standing.allows(it) }
         ?: before.quality.takeIf(standing::allows)
@@ -217,7 +212,7 @@ internal class ExportModel(
   ) {
     val left = saving == SaveStage.LeftWhileSaving
     saving = SaveStage.None
-    if (result == SaveResult.Saved && destination in KeptDestinations) reviews.onCopySaved()
+    if (result == SaveResult.Saved && destination in KeptDestinations) reviews.onCopySaved(onScreen = !left)
     emit(Event.Saved(destination, result))
     if (left) session.discard()
   }

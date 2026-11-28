@@ -4,6 +4,9 @@ import co.touchlab.kermit.Logger
 import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.core.domain.analytics.Analytics
 import com.pocketvcr.core.domain.analytics.AnalyticsEvent
+import com.pocketvcr.core.domain.export.ExportSession
+import com.pocketvcr.core.domain.export.ExportState
+import com.pocketvcr.core.domain.membership.MembershipRepository
 import com.pocketvcr.core.domain.review.ReviewPolicy
 import com.pocketvcr.core.domain.review.ReviewPrompter
 import com.pocketvcr.core.domain.review.ReviewState
@@ -15,10 +18,13 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -30,8 +36,9 @@ private val Log = Logger.withTag("ReviewPrompter")
 
 /**
  * Counts kept copies and makes a prompt ready when [shouldAskForReview] passes; leaving the export
- * screen asks for it. The prompt is spent when it is asked for, not when it is made ready, so one
- * lost to the app being closed first is not wasted.
+ * screen requests it. The prompt is spent when the store was asked ([onAsked]), not when it is made
+ * ready or requested, so one lost to the app being closed or sent to the background is not wasted.
+ * A purchase anywhere in the app or a failed export holds it off until the next launch.
  */
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
@@ -40,19 +47,32 @@ internal class DefaultReviewPrompter(
   stores: StoreFactory,
   private val clock: Clock,
   private val analytics: Analytics,
+  membership: MembershipRepository,
+  session: ExportSession,
   private val scope: CoroutineScope,
 ) : ReviewPrompter {
   private val store = stores.create(ReviewStoreName, ReviewState.serializer(), ReviewState())
   private val lock = Mutex()
-  private val asks = Channel<Unit>(Channel.CONFLATED)
+
+  // No replay and no buffer kept for a missing collector: a request made while the app is in the
+  // background is dropped, not shown later over whatever screen is open then.
+  private val asks = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
   private var ready = false
   private var askedThisSession = false
+  private var heldOff = false
+  private var requested = false
   private var automation = false
 
-  override val requests: Flow<Unit> = asks.receiveAsFlow()
+  override val requests: Flow<Unit> = asks.asSharedFlow()
 
-  override fun onCopySaved() {
-    locked { count() }
+  init {
+    // The first standing is the one the app opened with, not a change.
+    scope.launch { membership.standing.drop(1).collect { holdOff() } }
+    scope.launch { session.state.filterIsInstance<ExportState.Failed>().collect { holdOff() } }
+  }
+
+  override fun onCopySaved(onScreen: Boolean) {
+    locked { count(onScreen) }
   }
 
   override fun onExportClosed() {
@@ -66,19 +86,24 @@ internal class DefaultReviewPrompter(
         }
       if (!ask) return@launch
       delay(ReviewPolicy.AfterCloseDelay)
-      val now = clock.now()
-      nullOnFailure(Log, "Spending the review prompt failed") {
-        store.update { it.copy(promptCount = it.promptCount + 1, lastPromptAt = now) }
-      } ?: return@launch
-      analytics.track(AnalyticsEvent.ReviewPromptRequested)
-      asks.trySend(Unit)
+      val go =
+        lock.withLock {
+          if (!heldOff) requested = true
+          !heldOff
+        }
+      if (go) asks.tryEmit(Unit)
     }
   }
 
-  override fun holdOffThisSession() {
+  override fun onAsked() {
     locked {
-      ready = false
-      askedThisSession = true
+      if (!requested) return@locked
+      requested = false
+      analytics.track(AnalyticsEvent.ReviewPromptRequested)
+      val now = clock.now()
+      nullOnFailure(Log, "Spending the review prompt failed") {
+        store.update { it.copy(promptCount = it.promptCount + 1, lastPromptAt = now) }
+      }
     }
   }
 
@@ -89,17 +114,24 @@ internal class DefaultReviewPrompter(
     }
   }
 
-  private suspend fun count() {
+  private fun holdOff() {
+    locked {
+      heldOff = true
+      ready = false
+    }
+  }
+
+  private suspend fun count(onScreen: Boolean) {
     val now = clock.now()
     val counted =
       nullOnFailure(Log, "Counting a save toward the review prompt failed") {
         store.update { it.copy(saves = it.saves + 1, firstSaveAt = it.firstSaveAt ?: now) }
       } ?: return
-    if (!automation && shouldAskForReview(counted, now, askedThisSession)) ready = true
+    if (onScreen && !automation && !heldOff && shouldAskForReview(counted, now, askedThisSession)) ready = true
   }
 
-  // Undispatched, so the lock is taken before this returns: a close that follows waits for the
-  // count and cannot miss the prompt it makes ready.
+  // Undispatched, so a call that finds the lock free takes it before returning, and the mutex is
+  // fair, so calls made one after another take it in that order: a close waits for the count before it.
   private fun locked(block: suspend () -> Unit) {
     scope.launch(start = CoroutineStart.UNDISPATCHED) { lock.withLock { block() } }
   }

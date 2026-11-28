@@ -85,7 +85,7 @@ fun App(
     onStopOrDispose { graph.appShown.hidden() }
   }
   // Asked from the root, so a request made as the export screen leaves still reaches the store.
-  StoreReviewEffect(graph.reviewPrompter.requests)
+  StoreReviewEffect(graph.reviewPrompter.requests, graph.reviewPrompter::onAsked)
 
   CompositionLocalProvider(
     LocalMetroViewModelFactory provides graph.metroViewModelFactory,
