@@ -9,6 +9,7 @@ import com.pocketvcr.core.platform.store.MemoryStoreFactory
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
@@ -41,7 +42,7 @@ class DefaultReviewPrompterTest {
     store.update { state }
     val prompter = DefaultReviewPrompter(stores, clock, analytics, this)
     val requests = mutableListOf<Unit>()
-    backgroundScope.launch { prompter.requests.collect { requests += it } }
+    backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { prompter.requests.collect { requests += it } }
     return prompter to requests
   }
 
