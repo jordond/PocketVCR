@@ -12,6 +12,7 @@ import com.pocketvcr.core.domain.export.PartSource
 import com.pocketvcr.core.domain.look.PictureRatio
 import com.pocketvcr.core.domain.membership.FakeMembershipRepository
 import com.pocketvcr.core.domain.membership.Standing
+import com.pocketvcr.core.domain.review.FakeReviewPrompter
 import com.pocketvcr.core.domain.settings.FakeSettingsRepository
 import com.pocketvcr.core.domain.tape.FakeTapeRepository
 import com.pocketvcr.core.domain.tape.NewPart
@@ -105,6 +106,7 @@ class ExportModelPartsTest {
       DefaultPlanExport(settleFrame, DefaultTapeAvailability(access), settings, sources, exporter, FreeSpace { null }),
       DefaultPreviewExport(sources, previewer, FakeVideoThumbnailer()),
       DefaultReadDisplay(FakeRemoteConfigRepository(), FakeStoreDisplayRepository(), membership, Clock.System),
+      FakeReviewPrompter(),
     ).also {
       it.open(tape.id)
       runCurrent()

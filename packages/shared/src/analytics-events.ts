@@ -236,6 +236,7 @@ export const EventProps = {
   prices_failed: none,
 
   // P2
+  review_prompt_requested: none,
   rate_app_tapped: none,
   intro_replayed: none,
   legal_opened: z.strictObject({ page: z.enum(['privacy', 'terms']) }),

@@ -12,6 +12,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.navigation3.runtime.NavKey
 import com.pocketvcr.core.domain.membership.StandingPreset
 import com.pocketvcr.core.platform.launch.LaunchSwitches
+import com.pocketvcr.core.platform.review.StoreReviewEffect
 import com.pocketvcr.di.appGraph
 import com.pocketvcr.feature.library.navigation.ShelfRoute
 import com.pocketvcr.ui.components.LocalHardwareSet
@@ -63,6 +64,7 @@ fun App(
     graph.crashReporter.setUser(graph.membership.appUserId)
     // A UI automation run counts nothing.
     graph.analyticsRun.setAutomation(switches.automation)
+    graph.reviewPrompter.setAutomation(switches.automation)
     // The store screenshots show everything owned: no price, lock or watermark.
     if (switches.ownsEverything) {
       graph.standingOverride.set(StandingPreset.Owner.standing(Clock.System.todayIn(TimeZone.currentSystemDefault())))
@@ -82,6 +84,8 @@ fun App(
     graph.appShown.shown()
     onStopOrDispose { graph.appShown.hidden() }
   }
+  // Asked from the root, so a request made as the export screen leaves still reaches the store.
+  StoreReviewEffect(graph.reviewPrompter.requests)
 
   CompositionLocalProvider(
     LocalMetroViewModelFactory provides graph.metroViewModelFactory,

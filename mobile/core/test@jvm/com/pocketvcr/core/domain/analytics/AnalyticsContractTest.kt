@@ -103,6 +103,7 @@ class AnalyticsContractTest {
       AnalyticsEvent.AppIconChanged("rental", owned = false),
       AnalyticsEvent.ShelfCleared(CountBucket.Many),
       AnalyticsEvent.PricesFailed,
+      AnalyticsEvent.ReviewPromptRequested,
       AnalyticsEvent.RateAppTapped,
       AnalyticsEvent.IntroReplayed,
       AnalyticsEvent.LegalOpened(LegalPage.Privacy),

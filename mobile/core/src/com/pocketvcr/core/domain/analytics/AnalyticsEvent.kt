@@ -427,6 +427,12 @@ sealed interface AnalyticsEvent {
 
   // P2
 
+  /** The app asked the store for its rating dialog. Whether the store showed it is never known. */
+  data object ReviewPromptRequested : AnalyticsEvent {
+    override val name get() = "review_prompt_requested"
+    override val props get() = NoProps
+  }
+
   data object RateAppTapped : AnalyticsEvent {
     override val name get() = "rate_app_tapped"
     override val props get() = NoProps

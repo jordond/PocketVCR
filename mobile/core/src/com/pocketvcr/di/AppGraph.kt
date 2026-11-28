@@ -5,6 +5,7 @@ import com.pocketvcr.core.domain.analytics.Analytics
 import com.pocketvcr.core.domain.crash.CrashReporter
 import com.pocketvcr.core.domain.membership.MembershipRepository
 import com.pocketvcr.core.domain.membership.StandingOverride
+import com.pocketvcr.core.domain.review.ReviewPrompter
 import com.pocketvcr.core.domain.settings.SettingsRepository
 import com.pocketvcr.core.domain.tape.PrepareParts
 import com.pocketvcr.core.domain.tape.ShelfUpkeep
@@ -35,6 +36,7 @@ internal interface AppGraph : ViewModelGraph {
   val analytics: Analytics
   val analyticsRun: AnalyticsRun
   val appOpened: AppOpenedTracker
+  val reviewPrompter: ReviewPrompter
 }
 
 private val sharedAppGraph: AppGraph by lazy { createGraph<AppGraph>() }

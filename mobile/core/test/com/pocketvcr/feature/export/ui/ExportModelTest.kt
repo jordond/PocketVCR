@@ -7,10 +7,12 @@ import com.pocketvcr.core.domain.export.ExportState
 import com.pocketvcr.core.domain.export.FakeExportSession
 import com.pocketvcr.core.domain.export.FakeExportSources
 import com.pocketvcr.core.domain.export.OnScreenText
+import com.pocketvcr.core.domain.media.MediaError
 import com.pocketvcr.core.domain.membership.FakeMembershipRepository
 import com.pocketvcr.core.domain.membership.Gate
 import com.pocketvcr.core.domain.membership.GuestLimits
 import com.pocketvcr.core.domain.membership.Standing
+import com.pocketvcr.core.domain.review.FakeReviewPrompter
 import com.pocketvcr.core.domain.settings.FakeSettingsRepository
 import com.pocketvcr.core.domain.tape.FakeTapeRepository
 import com.pocketvcr.core.domain.tape.TapeId
@@ -72,6 +74,7 @@ class ExportModelTest {
   private val thumbnailer = FakeVideoThumbnailer()
   private var membership = FakeMembershipRepository(Standing(hasCard = true))
   private var free: Long? = null
+  private val reviews = FakeReviewPrompter()
 
   @BeforeTest
   fun setUp() = Dispatchers.setMain(dispatcher)
@@ -91,6 +94,7 @@ class ExportModelTest {
       DefaultPlanExport(settleFrame, DefaultTapeAvailability(access), settings, sources, exporter, FreeSpace { free }),
       DefaultPreviewExport(sources, previewer, thumbnailer),
       DefaultReadDisplay(FakeRemoteConfigRepository(), FakeStoreDisplayRepository(), membership, Clock.System),
+      reviews,
     )
   }
 
@@ -221,6 +225,57 @@ class ExportModelTest {
       runCurrent()
 
       assertEquals(listOf<Event>(Event.Saved(Destination.Gallery, SaveResult.Saved)), events)
+    }
+
+  @Test
+  fun saved_toTheGalleryOrAFile_countsTowardTheReviewPrompt() =
+    test {
+      val model = model()
+
+      model.saved(Destination.Gallery, SaveResult.Saved)
+      model.saved(Destination.File, SaveResult.Saved)
+
+      assertEquals(2, reviews.saves)
+    }
+
+  @Test
+  fun saved_sharedCancelledOrFailed_doesNotCount() =
+    test {
+      val model = model()
+
+      model.saved(Destination.Share, SaveResult.Saved)
+      model.saved(Destination.Download, SaveResult.Saved)
+      model.saved(Destination.Gallery, SaveResult.Cancelled)
+      model.saved(Destination.File, SaveResult.Failed(reason = null))
+
+      assertEquals(0, reviews.saves)
+    }
+
+  @Test
+  fun back_tellsTheReviewPromptTheScreenWasLeft() =
+    test {
+      val model = model()
+
+      model.back()
+
+      assertEquals(1, reviews.closes)
+    }
+
+  @Test
+  fun exportFailed_holdsTheReviewPromptOff() =
+    test {
+      val model = model()
+      assertEquals(0, reviews.holdOffs)
+
+      session.current.value =
+        ExportState.Failed(
+          model.state.value.tape!!
+            .id,
+          MediaError.Unreadable,
+        )
+      runCurrent()
+
+      assertEquals(1, reviews.holdOffs)
     }
 
   @Test

@@ -79,6 +79,8 @@ dependencies@android:
   - $compose.uiTooling
   - $libs.androidx.work.runtime.ktx
   - $ktor.client.okhttp
+  # The in-app rating dialog.
+  - $libs.play.review
 
 dependencies@ios:
   - $ktor.client.darwin

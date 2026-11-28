@@ -16,6 +16,7 @@ import com.pocketvcr.core.domain.export.FakeExportSources
 import com.pocketvcr.core.domain.membership.FakeMembershipRepository
 import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.membership.StorePrices
+import com.pocketvcr.core.domain.review.FakeReviewPrompter
 import com.pocketvcr.core.domain.settings.FakeSettingsRepository
 import com.pocketvcr.core.domain.store.DisplayPrice
 import com.pocketvcr.core.domain.store.StoreItem
@@ -121,6 +122,7 @@ class ExportModelOfferTest {
         ),
         DefaultPreviewExport(sources, FakeExportPreviewer(), FakeVideoThumbnailer()),
         DefaultReadDisplay(config, display, membership, clock),
+        FakeReviewPrompter(),
       )
     val tape = repository.addVideo(VideoRef.File("holiday.mp4"), 3.minutes)
     model.open(tape.id)

@@ -28,6 +28,7 @@ import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.membership.StorePrices
 import com.pocketvcr.core.domain.membership.allows
 import com.pocketvcr.core.domain.membership.watermarked
+import com.pocketvcr.core.domain.review.ReviewPrompter
 import com.pocketvcr.core.domain.settings.SettingsRepository
 import com.pocketvcr.core.domain.tape.PartId
 import com.pocketvcr.core.domain.tape.Tape
@@ -54,6 +55,9 @@ import kotlin.time.Duration
 /** A save is reading the finished file, which must stay until it reports, and the screen may be left meanwhile. */
 private enum class SaveStage { None, Saving, LeftWhileSaving }
 
+/** Where a saved copy is one the user kept. Nothing says what a share or a browser's download became. */
+private val KeptDestinations = setOf(Destination.Gallery, Destination.File)
+
 /**
  * Exports one tape (screens.md section 9). The export itself belongs to [ExportSession], and
  * what is offered before it starts to [PlanExport] and [PreviewExport]: this holds the choices.
@@ -69,6 +73,7 @@ internal class ExportModel(
   private val plan: PlanExport,
   private val previews: PreviewExport,
   private val readDisplay: ReadDisplay,
+  private val reviews: ReviewPrompter,
 ) : UiStateViewModel<ExportModel.State, ExportModel.Event>(
     State(standing = membership.standing.value, storeOpen = membership.storeOpen),
   ) {
@@ -89,6 +94,9 @@ internal class ExportModel(
     }
     viewModelScope.launch { membership.standing.collect(::follow) }
     viewModelScope.launch {
+      session.state.collect { if (it is ExportState.Failed) reviews.holdOffThisSession() }
+    }
+    viewModelScope.launch {
       // The offer goes when the customer joins, and follows a new document and the store's prices. The
       // clock is read again when a copy is done, as the screen may have been open since before a promo began.
       val done = session.state.map { it is ExportState.Finished }.distinctUntilChanged()
@@ -107,6 +115,8 @@ internal class ExportModel(
   private fun follow(standing: Standing) {
     val before = state.value
     if (before.standing == standing) return
+    // Asking for a rating just after a purchase reads as pushy.
+    reviews.holdOffThisSession()
     val quality =
       before.wanted?.takeIf { it in before.choosable && standing.allows(it) }
         ?: before.quality.takeIf(standing::allows)
@@ -207,6 +217,7 @@ internal class ExportModel(
   ) {
     val left = saving == SaveStage.LeftWhileSaving
     saving = SaveStage.None
+    if (result == SaveResult.Saved && destination in KeptDestinations) reviews.onCopySaved()
     emit(Event.Saved(destination, result))
     if (left) session.discard()
   }
@@ -219,6 +230,7 @@ internal class ExportModel(
     if (state.value.step.holdsAFile) {
       if (saving == SaveStage.Saving) saving = SaveStage.LeftWhileSaving else session.discard()
     }
+    reviews.onExportClosed()
     emit(Event.Close)
   }
 
