@@ -4,16 +4,15 @@ import { Placements } from './remote-config'
 import { parseTarget } from './store-target'
 
 /*
- * The usage counts the app sends to `POST /v1/events`. The vocabulary
- * is closed: every event is named here with the properties it may carry, each an enum, a flag, a
- * bucket or a small count. Nothing the user typed and nothing about a video's content has a place
- * in it. It crosses the wire from the app, so it is part of the contract: `contract/analytics/`
- * holds what the app writes, and the app's `AnalyticsContractTest` and this package read the same
- * files.
+ * Defines the usage counts the app sends to `POST /v1/events`. The vocabulary is closed: every
+ * event is named here with the properties it may carry, and each property is an enum, a flag, a
+ * bucket or a small count. Nothing the user typed and nothing about a video's content is allowed.
+ * The app sends these over the wire, so they are part of the contract: `contract/analytics/` holds
+ * what the app writes, and the app's `AnalyticsContractTest` and this package read the same files.
  */
 
 /**
- * The header of every answer the events route gives, and its one value. A proxy's answer has neither.
+ * Header and value the events route sets on every response. A proxy's response has neither.
  */
 export const EventsHeader = 'X-PVCR-Events'
 export const EventsStored = 'stored'
@@ -23,39 +22,40 @@ const Day = 24 * 60 * 60 * 1000
 export const EventLimits = {
   batchEvents: 50,
   /**
-   * The longest body, in bytes. Fifty of the largest events come to about 17 KB, so this leaves room:
-   * a batch refused for its size is one the app drops whole.
+   * Maximum body size, in bytes. Fifty of the largest events come to about 17 KB, so this leaves
+   * room. The app drops a batch whole when it is refused for size.
    */
   batchBytes: 64 * 1024,
   /**
-   * How far behind the server's clock an event's device time may be: the app's queue keeps 7 days.
+   * Maximum time an event's device time may trail the server's clock. The app's queue keeps 7 days.
    */
   maxAgeMs: 8 * Day,
   /**
-   * How far ahead of the server's clock an event's device time may be: a clock set a little fast.
+   * Maximum time an event's device time may lead the server's clock. Allows for a
+   * clock set a little fast.
    */
   maxAheadMs: 10 * 60 * 1000,
   /**
-   * A device whose clock is further than this from the server's has its events' times moved by the
-   * difference, measured from the batch's `sent`.
+   * Threshold for clock correction. When a device's clock differs from the server's by more than
+   * this, its events' times are shifted by the difference, measured from the batch's `sent`.
    */
   clockSkewMs: 5 * 60 * 1000,
   /**
-   * The most events stored for one analytics ID in 24 hours.
+   * Maximum events stored for one analytics ID in 24 hours.
    */
   perInstallPerDay: 2000,
   /**
-   * How long a raw event is kept: 25 months, as the privacy policy says.
+   * Retention for a raw event: 25 months, as the privacy policy says.
    */
   retentionMs: 761 * Day,
 } as const
 
 /**
- * A number of videos or tapes.
+ * Count of videos or tapes.
  */
 export const CountBuckets = ['0', '1', '2-3', '4-6', '7+'] as const
 /**
- * A length of time: a tape's, what was watched, how long a copy took.
+ * Duration: a tape's length, time watched, or how long a copy took.
  */
 export const DurationBuckets = ['<30s', '<2m', '<10m', '<30m', '30m+'] as const
 /**
@@ -64,7 +64,7 @@ export const DurationBuckets = ['<30s', '<2m', '<10m', '<30m', '30m+'] as const
 export const DaysBuckets = ['0', '1', '2-6', '7-29', '30+'] as const
 
 /**
- * The screens a `screen_view` can name: the app's routes.
+ * Screens a `screen_view` can name. Mirrors the app's routes.
  */
 export const Screens = [
   'intro',
@@ -88,7 +88,7 @@ export const Screens = [
 ] as const
 
 /**
- * The places a guest meets a limit: the app's `Gate`.
+ * Places where a guest hits a limit. Mirrors the app's `Gate`.
  */
 export const Gates = ['shelf', 'quality', 'watermark', 'icons'] as const
 
@@ -103,17 +103,18 @@ export const StoreDoors = [
 ] as const
 
 /**
- * What went wrong with a tape or a copy: the app's `MediaError`, by kind. Sentry keeps the detail.
+ * Kinds of failure for a tape or a copy. Mirrors the app's `MediaError` by kind.
+ * Sentry keeps the detail.
  */
 export const FailureKinds = ['unreadable', 'unsupported', 'no_space', 'interrupted', 'busy', 'unknown'] as const
 
 /**
- * Why a purchase did not go through: the app's `BillingFailure`.
+ * Reasons a purchase failed. Mirrors the app's `BillingFailure`.
  */
 export const PurchaseFailureKinds = ['unavailable', 'not_allowed', 'network', 'store'] as const
 
 /**
- * The settings a `setting_changed` can name.
+ * Settings a `setting_changed` can name.
  */
 export const SettingKeys = [
   'auto_play',
@@ -129,7 +130,7 @@ export const SettingKeys = [
 ] as const
 
 /**
- * An enum's value as the app writes it: a short lowercase token, never free text.
+ * Matches an enum value as the app writes it: a short lowercase token, never free text.
  */
 const Token = z
   .string()
@@ -139,11 +140,11 @@ const Count = z.enum(CountBuckets)
 const Duration = z.enum(DurationBuckets)
 const Quality = z.enum(['480', '720', '1080'])
 /**
- * A small whole number: how many times a key was pressed in one sitting.
+ * Small whole number, such as how many times a key was pressed in one sitting.
  */
 const Presses = z.number().int().min(0).max(999)
 /**
- * Something the store sells, in the grammar of a promo's target: `card`, `bundle:decks`, `pack:RecRoom`.
+ * Store item, written in a promo target's grammar: `card`, `bundle:decks`, `pack:RecRoom`.
  */
 const Item = z.string().refine((text) => {
   const target = parseTarget(text)
@@ -151,7 +152,8 @@ const Item = z.string().refine((text) => {
 }, 'not something the store sells')
 const Placement = z.enum(Placements)
 /**
- * A promo's id, as the operator wrote it. Not checked against the config: a promo can be retired.
+ * Promo id, as the operator wrote it. Not checked against the config, because a
+ * promo can be retired.
  */
 const PromoId = z
   .string()
@@ -159,7 +161,7 @@ const PromoId = z
   .max(64)
   .regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]*$/)
 /**
- * The experiments this install is in, key to arm.
+ * Maps each experiment this install is in to its arm.
  */
 const Arms = z
   .record(z.string().regex(ExperimentKeyPattern).max(ExperimentKeyMax), z.string().min(1).max(VariantMax))
@@ -168,11 +170,12 @@ const Arms = z
 const none = z.strictObject({})
 
 /**
- * Every event by name, with its properties. A property this release does not list, or a value
- * outside its enum, drops the event: the schema is strict on purpose, so nothing rides in beside it.
+ * Lists every event by name, with its properties. An event is dropped when it carries a property
+ * this release does not list or a value outside its enum. The schema is strict on purpose, so no
+ * extra data gets through.
  */
 export const EventProps = {
-  // Whether a new install gets to a tape, a copy, a purchase.
+  // Funnel: does a new install reach a tape, a copy, a purchase.
   app_opened: z.strictObject({
     start: z.enum(['cold', 'warm']),
     days: z.enum(DaysBuckets),
@@ -237,7 +240,7 @@ export const EventProps = {
   }),
   playback_failed: z.strictObject({ error: z.enum(FailureKinds) }),
 
-  // Which features are used.
+  // Feature usage.
   look_saved: z.strictObject({
     tracking: z.boolean(),
     wear: z.boolean(),
@@ -268,7 +271,7 @@ export const EventProps = {
   shelf_cleared: z.strictObject({ tapes: Count }),
   prices_failed: none,
 
-  // The rest.
+  // Everything else.
   review_prompt_requested: none,
   rate_app_tapped: none,
   intro_replayed: none,
@@ -283,7 +286,7 @@ export type EventName = keyof typeof EventProps
 export const EventNames = Object.keys(EventProps) as EventName[]
 
 /**
- * The two events whose stored time is coarsened to the hour.
+ * Names the two events whose stored time is rounded to the hour.
  */
 export const CoarseTimeEvents: readonly EventName[] = ['purchase_started', 'purchase_finished']
 
@@ -295,16 +298,16 @@ export const FormFactors = ['phone', 'tablet', 'foldable'] as const
 
 const EventFields = z.strictObject({
   /**
-   * The event's own id, made on the device. A batch sent twice is stored once.
+   * Event id, made on the device. A batch sent twice is stored once.
    */
   id: Uuid,
   name: z.string(),
   /**
-   * A run of events with no gap longer than 30 minutes.
+   * Session id. A session is a run of events with no gap longer than 30 minutes.
    */
   session: Uuid,
   /**
-   * The device's clock when it was recorded, in epoch milliseconds.
+   * Device clock time when the event was recorded, in epoch milliseconds.
    */
   ts: z.number().int().positive(),
   standing: z.enum(Standings),
@@ -312,45 +315,45 @@ const EventFields = z.strictObject({
 })
 
 /**
- * A batch: what is true of the device for all of it, and its events. The events are `unknown` here
- * and judged one by one (`readEventBatch`), so one event from a newer app does not refuse the rest.
- * A key this release does not know is ignored, for the same reason.
+ * Describes a batch: the facts true of the device for the whole batch, and its events. The events
+ * are `unknown` here and judged one by one (`readEventBatch`), so one event from a newer app does
+ * not refuse the rest. A key this release does not know is ignored, for the same reason.
  */
 export const EventBatch = z.object({
   /**
-   * The analytics ID: random, made for this alone, deleted when the switch goes off.
+   * Analytics ID. Random, used for nothing else, and deleted when the switch goes off.
    */
   install: Uuid,
   platform: z.enum(EventPlatforms),
   /**
-   * The app's version name, such as `1.2.0`.
+   * App version name, such as `1.2.0`.
    */
   version: z.string().regex(/^\d{1,4}(?:\.\d{1,4}){1,3}$/),
   /**
-   * The build number, as the store counts builds.
+   * Build number, as the store counts builds.
    */
   build: z.string().regex(/^\d{1,9}$/),
   /**
-   * The operating system's major version.
+   * Major version of the operating system.
    */
   os: z.string().regex(/^\d{1,3}$/),
   /**
-   * The device model as the platform names it, such as `SM-F966B` or `iPhone17,2`.
+   * Device model as the platform names it, such as `SM-F966B` or `iPhone17,2`.
    */
   model: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9 ,._()+/-]{0,39}$/),
   /**
-   * The language alone, such as `en`: no region.
+   * Language without a region, such as `en`.
    */
   language: z.string().regex(/^[a-z]{2,3}$/),
   form: z.enum(FormFactors),
   /**
-   * A build made for development, which the dashboard leaves out.
+   * True for a development build. The dashboard leaves these out.
    */
   debug: z.boolean().default(false),
   /**
-   * The device's clock as the batch was sent, in epoch milliseconds. Set against the server's clock
-   * it says how wrong the device's is, so its events' times can be put right. Absent from a batch
-   * before it was sent, and then the times are taken as they are.
+   * Device clock time when the batch was sent, in epoch milliseconds. The difference from the
+   * server's clock measures the device's clock error, so its events' times can be corrected. A
+   * batch from an app before this field omits it, and its times are taken as they are.
    */
   sent: z.number().int().positive().optional(),
   events: z.array(z.unknown()).min(1).max(EventLimits.batchEvents),
@@ -358,13 +361,14 @@ export const EventBatch = z.object({
 export type EventBatch = z.infer<typeof EventBatch>
 
 /**
- * `DELETE /v1/events`: the analytics ID whose rows are erased.
+ * `DELETE /v1/events`: names the analytics ID whose rows are erased.
  */
 export const EventErasure = z.object({ install: Uuid })
 export type EventErasure = z.infer<typeof EventErasure>
 
 /**
- * One event that was read: its name is one of `EventNames` and its properties are that event's.
+ * Holds one event that was read. Its name is one of `EventNames` and its
+ * properties are that event's.
  */
 export type ReadEvent = {
   id: string
@@ -378,9 +382,9 @@ export type ReadEvent = {
 const isEventName = (name: string): name is EventName => Object.hasOwn(EventProps, name)
 
 /**
- * One event of a batch, or null when it is dropped: not the shape of an event, a name or a property
- * this release does not know, a value that does not parse, or a device time outside
- * `EventLimits.maxAgeMs` behind and `EventLimits.maxAheadMs` ahead of `now`.
+ * Reads one event of a batch. Returns null to drop it when it is not shaped like an event, has a
+ * name or property this release does not know, has a value that does not parse, or has a device
+ * time more than `EventLimits.maxAgeMs` behind or `EventLimits.maxAheadMs` ahead of `now`.
  */
 export function readEvent(raw: unknown, now: number): ReadEvent | null {
   const fields = EventFields.safeParse(raw)
@@ -396,7 +400,7 @@ export function readEvent(raw: unknown, now: number): ReadEvent | null {
 export type ReadBatch = { batch: Omit<EventBatch, 'events' | 'sent'>; events: ReadEvent[]; dropped: number }
 
 /**
- * `raw` with its device time moved by `shift`, when it has one to move.
+ * Returns `raw` with its device time moved by `shift`, when it has a device time.
  */
 function shifted(raw: unknown, shift: number): unknown {
   if (shift === 0 || typeof raw !== 'object' || raw === null || !('ts' in raw) || typeof raw.ts !== 'number') return raw
@@ -404,8 +408,8 @@ function shifted(raw: unknown, shift: number): unknown {
 }
 
 /**
- * A batch with each event judged on its own, or null when the body is not a batch at all. An event
- * id that appears twice is kept once.
+ * Reads a batch and judges each event on its own. Returns null when the body is not a batch at all.
+ * An event id that appears twice is kept once.
  */
 export function readEventBatch(body: unknown, now: number): ReadBatch | null {
   const parsed = EventBatch.safeParse(body)

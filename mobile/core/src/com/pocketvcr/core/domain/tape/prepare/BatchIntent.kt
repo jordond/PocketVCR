@@ -12,7 +12,7 @@ internal enum class BatchIntent {
   Adopt,
 
   /**
-   * One video's copy, made for a `copyFor` asker that waits on it by name.
+   * Copies one video for a `copyFor` asker that waits on it by name.
    */
   Copy,
 }

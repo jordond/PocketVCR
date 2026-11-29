@@ -6,8 +6,8 @@ import { checkForPublish } from './publish-config'
 import { resolveRemoteConfig } from './resolve-config'
 import { readStoredRemoteConfig } from './stored-config'
 
-// The stored documents and what each request must be served of them.
-// The api's contract test publishes the same files and asks its Worker for each case.
+// Checks the stored documents and what each request must be served from them. The api's contract
+// test publishes the same files and asks its Worker for each case.
 const directory = new URL(`../../../${StoredFixturesDirectory}/`, import.meta.url)
 const read = (name: string): unknown => JSON.parse(readFileSync(new URL(name, directory), 'utf8'))
 
@@ -34,7 +34,8 @@ describe('the stored fixtures', () => {
     expect(cases.length).toBeGreaterThan(0)
     for (const { facts, at, served, matched, arms } of cases) {
       const resolved = resolveRemoteConfig(stored, facts, Date.parse(at))
-      // Through JSON, as the Worker sends it: an absent field and an undefined one are the same.
+      // Round-trips through JSON, as the Worker sends it, so an absent field
+      // equals an undefined one.
       expect(JSON.parse(JSON.stringify(resolved.config))).toEqual(served)
       expect(resolved.matched).toEqual(matched)
       expect(resolved.experiments).toEqual(arms)

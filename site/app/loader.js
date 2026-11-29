@@ -1,9 +1,9 @@
-// The web app's loader. A classic script in the page's head, so the phone check runs
-// before anything else downloads. It then checks the browser can run the app, counts the download of
+// Loads the web app. This is a classic script in the page's head, so the phone check runs before
+// anything else downloads. It then checks that the browser can run the app, tracks the download of
 // the two .wasm files against sizes.json, and imports the app's entry. The app calls
-// window.pvAppReady() once its first frame is drawn, which takes the loading screen away.
+// window.pvAppReady() once its first frame is drawn, which removes the loading screen.
 ;(() => {
-  // Phones and tablets without a fine pointer, and windows narrower than an expanded one, go to the
+  // Sends phones, tablets without a fine pointer, and windows narrower than an expanded one to the
   // site's download section. A tablet with a trackpad has a fine pointer and stays.
   const ExpandedWidth = 840
   if (!matchMedia('(any-pointer: fine)').matches || innerWidth < ExpandedWidth) {
@@ -13,7 +13,8 @@
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
 
-  // Wasm GC (a struct type) and exception handling (a function with try and catch_all, and a tag).
+  // Probes for Wasm GC (a struct type) and exception handling (a function with try and
+  // catch_all, and a tag).
   const gc = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 3, 1, 0x5f, 0])
   const eh = new Uint8Array([
     0, 97, 115, 109, 1, 0, 0, 0, 1, 4, 1, 0x60, 0, 0, 3, 2, 1, 0, 13, 3, 1, 0, 0, 10, 8, 1, 6, 0, 6, 0x40, 0x19, 0x0b,
@@ -101,7 +102,7 @@
         })
       })
     }
-    // A browser that cannot run the app is told so, and downloads nothing.
+    // Tells a browser that cannot run the app so, and downloads nothing.
     if (!supported()) {
       fail()
       return

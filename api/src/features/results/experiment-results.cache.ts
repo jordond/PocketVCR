@@ -4,44 +4,47 @@ import { logFailure } from '../../lib/log'
 import type { RcChart, RcSegmentOption } from '../../lib/revenuecat-charts'
 
 /**
- * Every key the results keep in KV `CONFIG`, all under `ResultsKvPrefix`, which is apart from the
- * stored document's `remote_config`: nothing that serves or lists the document can read one
- * (`experiment-results.cache.test.ts`).
+ * Builds every key the results keep in KV `CONFIG`. All sit under `ResultsKvPrefix`, which differs
+ * from the stored document's `remote_config`, so nothing that serves or lists the document can read
+ * one (`experiment-results.cache.test.ts`).
  */
 export const ResultsKey = {
   /**
-   * An answer for one experiment over one window, mapped to the arms tagged `tag` (`variantsTag`), so
-   * a publish that renames, adds or reorders an arm is not served the mapping before it.
+   * Key for an answer for one experiment over one window, mapped to the arms tagged
+   * `tag` (`variantsTag`). A publish that renames, adds or reorders an arm therefore
+   * never gets the old mapping.
    */
   results: (key: string, tag: string, from: string, to: string) => `${ResultsKvPrefix}exp:${key}:${tag}:${from}:${to}`,
   /**
-   * The last failed read for the same, kept apart so a failure never overwrites the `ok` answer: the
-   * `fail:` segment is none of `exp:`, `options:` and `refresh:`, whatever the experiment key.
+   * Key for the last failed read of the same. Kept apart so a failure never overwrites the
+   * `ok` answer: the `fail:` segment differs from `exp:`, `options:` and `refresh:`,
+   * whatever the experiment key.
    */
   failure: (key: string, tag: string, from: string, to: string) => `${ResultsKvPrefix}fail:${key}:${tag}:${from}:${to}`,
   /**
-   * The segments a chart offers, for a day.
+   * Key for the segments a chart offers, kept for a day.
    */
   options: (chart: RcChart) => `${ResultsKvPrefix}options:${chart}`,
   /**
-   * Set for a minute by a refresh, which another refresh of the same experiment then waits out.
+   * Key a refresh sets for a minute. Another refresh of the same experiment waits it out.
    */
   refresh: (key: string) => `${ResultsKvPrefix}refresh:${key}`,
 } as const
 
 /**
- * The first 12 hex digits of the SHA-256 of `variants` in order: which arms an answer was mapped to.
+ * Returns the first 12 hex digits of the SHA-256 of `variants` in order. Identifies the arms an
+ * answer was mapped to.
  */
 export const variantsTag = (variants: string[]): Promise<string> => sha256Hex(JSON.stringify(variants), 6)
 
 const OptionsTtlSeconds = 86_400
 /**
- * How long a refresh holds off the next one. KV's shortest expiry is a minute.
+ * Time a refresh holds off the next one. KV's shortest expiry is a minute.
  */
 const RefreshTtlSeconds = 60
 
 /**
- * What is kept of an answer: all but what says how it was served.
+ * Stored part of an answer: everything except the fields that say how it was served.
  */
 export type StoredResults = Omit<AdminExperimentResults, 'cached' | 'refreshLimited' | 'refreshFailed'>
 
@@ -54,14 +57,14 @@ type RefreshTurn = 'taken' | 'held' | 'unknown'
 const warn = (message: string, err: unknown) => logFailure('warn', message, err)
 
 /**
- * The results' cache in KV. Best effort both ways: a failed read is a miss and a failed write is
- * logged, so KV costs a call to RevenueCat at worst, never the answer.
+ * Caches the results in KV. Best effort both ways: a failed read is a miss and a failed write is
+ * logged, so a KV failure costs a call to RevenueCat at worst, never the answer.
  */
 export class ExperimentResultsCache {
   constructor(private readonly kv: KVNamespace) {}
 
   /**
-   * The `ok` answer kept for `key` mapped to `variants` over the window.
+   * Returns the `ok` answer kept for `key` mapped to `variants` over the window.
    */
   async results(key: string, variants: string[], from: string, to: string): Promise<AdminExperimentResults | null> {
     const kept = await this.read(ResultsKey.results(key, await variantsTag(variants), from, to))
@@ -69,7 +72,7 @@ export class ExperimentResultsCache {
   }
 
   /**
-   * The failed read kept for the same, any state but `ok` and `not_connected`.
+   * Returns the failed read kept for the same: any state but `ok` and `not_connected`.
    */
   async failure(key: string, variants: string[], from: string, to: string): Promise<AdminExperimentResults | null> {
     const kept = await this.read(ResultsKey.failure(key, await variantsTag(variants), from, to))
@@ -77,8 +80,8 @@ export class ExperimentResultsCache {
   }
 
   /**
-   * Keeps `body` for `ttlSeconds`: an `ok` one as the answer, clearing any failure kept beside it. Any
-   * other under its own key, so it never overwrites the `ok` one.
+   * Keeps `body` for `ttlSeconds`. An `ok` body is kept as the answer and clears any failure kept
+   * beside it. Any other body goes under its own key, so it never overwrites the `ok` one.
    */
   async putResults(key: string, variants: string[], body: StoredResults, ttlSeconds: number): Promise<void> {
     const { from, to } = body.window
@@ -127,10 +130,11 @@ export class ExperimentResultsCache {
   }
 
   /**
-   * Whether a refresh of `key` may go ahead now, marking it when it may, so a second within a minute
-   * is `held`. A KV that fails is `unknown`, never `held`: nothing says a refresh was made. KV is not
-   * atomic, so two at the same instant may both be `taken`: the limit is against a button pressed
-   * again, not a flood, which the per-IP limit and RevenueCat's own 429 answer.
+   * Decides whether a refresh of `key` may go ahead now, and marks it when it may, so a second one
+   * within a minute is `held`. A failing KV gives `unknown`, never `held`, since nothing says a
+   * refresh was made. KV is not atomic, so two refreshes at the same instant may both be `taken`.
+   * The limit guards against a button pressed again, not a flood. The per-IP limit and RevenueCat's
+   * own 429 handle a flood.
    */
   async takeRefresh(key: string): Promise<RefreshTurn> {
     try {

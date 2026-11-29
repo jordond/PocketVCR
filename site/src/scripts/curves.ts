@@ -1,11 +1,12 @@
-// A line-for-line port of the app's intro keyframes (mobile/core/src/com/pocketvcr/feature/intro/ui/
-// components/IntroKeyframes.kt) and the easings it uses (designsystem/theme/Motion.kt). The names are the
-// Kotlin ones, so a change on either side can be found on the other. test/curves.test.ts pins them.
+// Ports the app's intro keyframes line for line (mobile/core/src/com/pocketvcr/feature/intro/ui/
+// components/IntroKeyframes.kt), with the easings they use (designsystem/theme/Motion.kt). The
+// names match the Kotlin ones, so a change on either side can be found on the other.
+// test/curves.test.ts pins them.
 
 const FullTurn = 2 * Math.PI
 
 /**
- * Kotlin's `Float.mod(1f)`: always from 0 up to 1, also for a negative phase.
+ * Ports Kotlin's `Float.mod(1f)`: returns 0 up to 1, even for a negative phase.
  */
 export const mod1 = (value: number): number => ((value % 1) + 1) % 1
 
@@ -14,7 +15,8 @@ export const lerp = (from: number, to: number, along: number): number => from + 
 export const clamp = (value: number, min = 0, max = 1): number => Math.min(max, Math.max(min, value))
 
 /**
- * Compose's `CubicBezierEasing`: the curve through (0, 0), the two control points and (1, 1), read at x.
+ * Ports Compose's `CubicBezierEasing`: the curve through (0, 0), the two control points
+ * and (1, 1), read at x.
  */
 export function cubicBezier(x1: number, y1: number, x2: number, y2: number): (fraction: number) => number {
   const at = (a: number, b: number, t: number): number =>
@@ -22,7 +24,7 @@ export function cubicBezier(x1: number, y1: number, x2: number, y2: number): (fr
   return (fraction) => {
     if (fraction <= 0) return 0
     if (fraction >= 1) return 1
-    // Bisection: x rises with t on every easing the app uses, and 30 halvings are finer than a float.
+    // Bisects: x rises with t on every easing the app uses, and 30 halvings are finer than a float.
     let low = 0
     let high = 1
     let t = fraction
@@ -36,7 +38,7 @@ export function cubicBezier(x1: number, y1: number, x2: number, y2: number): (fr
 }
 
 /**
- * The app's `Motion` durations and easings, as `Motion.kt` has them.
+ * Mirrors the app's `Motion` durations and easings from `Motion.kt`.
  */
 export const Motion = {
   Fast: 90,
@@ -45,19 +47,20 @@ export const Motion = {
   EaseOut: cubicBezier(0.2, 0.7, 0.2, 1),
   EaseIn: cubicBezier(0.6, 0, 0.9, 0.4),
   /**
-   * The scale a mark or sticker springs up from when it arrives with `pop`.
+   * Starting scale for a mark or sticker that springs up with `pop`.
    */
   PopFrom: 0.5,
 } as const
 
 /**
- * The intro's own easing.
+ * Easing used only by the intro.
  */
 const InOut = cubicBezier(0.4, 0, 0.6, 1)
 
 /**
- * `Motion.Pop` (`spring(dampingRatio = 0.55f, stiffness = 400f)`) from 0 to 1, at rest at the
- * start, read `seconds` after it began. It overshoots and settles, as the app's does.
+ * Ports `Motion.Pop` (`spring(dampingRatio = 0.55f, stiffness = 400f)`). Returns the spring's
+ * value `seconds` after it began, going from 0 to 1 and starting at rest. It overshoots and
+ * settles, as the app's does.
  */
 export function pop(seconds: number): number {
   if (seconds <= 0) return 0
@@ -79,22 +82,22 @@ export const swing = (phase: number): number => (1 - Math.cos(phase * FullTurn))
 export const sway = (phase: number): number => Math.sin(phase * FullTurn)
 
 /**
- * The phase of something that runs `share` of a cycle behind `phase`.
+ * Returns the phase of something that runs `share` of a cycle behind `phase`.
  */
 export const staggered = (phase: number, share: number): number => mod1(phase - share)
 
 export const span = (phase: number, from: number, to: number): number => clamp((phase - from) / (to - from))
 
 /**
- * The rewind logo's easings (RewindLogoCurves.kt), which no cubic bezier in Motion matches.
+ * Ports the rewind logo's easings (RewindLogoCurves.kt). No cubic bezier in Motion matches them.
  */
 export const outQuint = (x: number): number => 1 - Math.pow(1 - x, 5)
 
 export const inOutCubic = (x: number): number => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2)
 
 /**
- * Where something in flight is. `reach` is how much of its far offset it has, `lift` how much of
- * its arc it has risen, and `turn` how much of its tilt it has.
+ * Describes where something in flight is. `reach` is how much of its far offset it has, `lift` how
+ * much of its arc it has risen, and `turn` how much of its tilt it has.
  */
 export interface Flight {
   reach: number
@@ -107,7 +110,7 @@ export interface Flight {
 const ThumbnailShown = 0.08
 const ThumbnailOverTape = 0.5
 /**
- * Where in its `thumbnailFlight` a video reaches the tape.
+ * Point in its `thumbnailFlight` where a video reaches the tape.
  */
 export const ThumbnailAtTape = 0.74
 const ThumbnailGone = 0.8
@@ -117,7 +120,8 @@ const ThumbnailScaleAtTape = 0.25
 const ThumbnailScaleGone = 0.1
 
 /**
- * A video on its way into the tape: it arcs in over the cassette, shrinks into it and is gone for the rest of the cycle.
+ * Flies a video into the tape: it arcs in over the cassette, shrinks into it and is gone for
+ * the rest of the cycle.
  */
 export function thumbnailFlight(phase: number): Flight {
   if (phase <= ThumbnailOverTape) {
@@ -149,7 +153,7 @@ const CopyFading = 0.85
 const CopyStartScale = 0.2
 
 /**
- * A copy on its way out of the television: it grows as it leaves and fades at the end of its travel.
+ * Flies a copy out of the television: it grows as it leaves and fades at the end of its travel.
  */
 export function copyFlight(phase: number): Flight {
   const along = Motion.EaseOut(clamp(phase))
@@ -180,7 +184,8 @@ const between = (from: Squash, to: Squash, along: number): Squash => ({
 })
 
 /**
- * The cassette swallowing a video: at rest for most of the cycle, then wide, then tall, then back.
+ * Squashes the cassette as it swallows a video: at rest for most of the cycle, then wide,
+ * then tall, then back.
  */
 export function gulp(phase: number): Squash {
   if (phase <= GulpStart) return None
@@ -190,10 +195,10 @@ export function gulp(phase: number): Squash {
 }
 
 /**
- * The tape on the first card recording the videos that fly into it, on a loop of `TapeWind.Videos`
- * beats, one for each video. As each video reaches the tape the reels wind a share of the tape on,
- * and the name is written while the first one winds on. After the last one the tape rewinds and
- * its label is wiped.
+ * Drives the tape on the first card as it records the videos that fly into it, on a loop of
+ * `TapeWind.Videos` beats, one per video. As each video reaches the tape the reels wind a share of
+ * the tape on, and the name is written while the first one winds on. After the last one the tape
+ * rewinds and its label is wiped.
  */
 export const TapeWind = (() => {
   const Videos = 4
@@ -202,24 +207,25 @@ export const TapeWind = (() => {
   const RewindEnd = 0.85
   const NameStarted = 0.05
   /**
-   * Puts the squash of `gulp` where a video reaches the tape.
+   * Lead that puts the squash of `gulp` where a video reaches the tape.
    */
   const GulpLead = 0.69
 
   /**
-   * Beats since the first video reached the tape at the loop's phase, from 0 up to `Videos`.
+   * Returns beats since the first video reached the tape at the loop's phase,
+   * from 0 up to `Videos`.
    */
   const sinceLanding = (phase: number): number => mod1(phase - ThumbnailAtTape) * Videos
 
   return {
     Videos,
     /**
-     * How much of a still tape has passed onto the right reel.
+     * Share of a still tape that has passed onto the right reel.
      */
     RestPlayed: 0.5,
     sinceLanding,
     /**
-     * How much of the tape has passed onto the right reel at the loop's phase.
+     * Returns the share of the tape that has passed onto the right reel at the loop's phase.
      */
     played(phase: number): number {
       const beats = sinceLanding(phase)
@@ -229,21 +235,22 @@ export const TapeWind = (() => {
       return lerp(wound, 0, rewound)
     },
     /**
-     * How much of the name is on the label: written as the first video winds on, wiped once the tape has rewound.
+     * Returns how much of the name is on the label. It is written as the first video winds on, and
+     * wiped once the tape has rewound.
      */
     nameWritten(phase: number): number {
       const beats = sinceLanding(phase)
       return beats >= Videos - 1 + RewindEnd ? 0 : span(beats, NameStarted, WindEnd)
     },
     /**
-     * The phase of the tape's `gulp`, which starts each time a video reaches it.
+     * Returns the phase of the tape's `gulp`, which starts each time a video reaches it.
      */
     gulpPhase: (phase: number): number => mod1(sinceLanding(phase) + GulpLead),
   }
 })()
 
 /**
- * The deck's loop on the second card, a second to a step: empty, loaded, and then playing.
+ * Drives the deck's loop on the second card, one second per step: empty, loaded, then playing.
  */
 export const DeckLoop = (() => {
   const Steps = 8
@@ -259,19 +266,20 @@ export const DeckLoop = (() => {
     LoadedStep,
     PlayingStep,
     /**
-     * The middle of the first playing step, which is what a still deck shows.
+     * Middle of the first playing step. A still deck shows this.
      */
     RestPhase: (PlayingStep + 0.5) / Steps,
     step: (phase: number): number => clamp(Math.trunc(phase * Steps), 0, Steps - 1),
     /**
-     * Whether the cassette lies in the well: while it is loaded, and as a cycle starts, until the lid has opened.
+     * Returns whether the cassette lies in the well: while it is loaded, and at the start of a
+     * cycle until the lid has opened.
      */
     seated(phase: number): boolean {
       const beat = phase * Steps
       return beat >= LoadedStep || beat < LidOpen
     },
     /**
-     * How far the cassette is in the well, from 0 above it to 1 seated.
+     * Returns how far the cassette is in the well, from 0 above it to 1 seated.
      */
     insertion(phase: number): number {
       const beat = phase * Steps
@@ -281,7 +289,8 @@ export const DeckLoop = (() => {
       return Motion.EaseIn(span(beat, Dropping, LoadedStep))
     },
     /**
-     * How far the lid is shut, from 0 to 1: it opens as a cycle starts and shuts over the loaded cassette.
+     * Returns how far the lid is shut, from 0 to 1. It opens as a cycle starts and shuts over
+     * the loaded cassette.
      */
     lid(phase: number): number {
       const beat = phase * Steps

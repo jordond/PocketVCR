@@ -51,7 +51,7 @@ private fun SampleScreen(screen: PreviewTrimScreen) {
   }
 }
 
-// What a screen reader says with the start tab in focus (`TrimReader`).
+// Previews what a screen reader says with the start tab in focus (`TrimReader`).
 @Composable
 private fun ReaderLine(modifier: Modifier = Modifier) {
   Box(modifier.fillMaxWidth().padding(Theme.spacing.md)) {

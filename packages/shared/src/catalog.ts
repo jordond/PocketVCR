@@ -2,20 +2,20 @@ import { z } from 'zod'
 import catalogJson from '../../../contract/catalog.json' with { type: 'json' }
 
 /*
- * What the store sells, read from `contract/catalog.json` at the repo root. The app's `Pack` enum
- * and `StoreItem.all` are the source: a Kotlin test fails when the file differs from them, so a
- * pack added to the app without it fails CI.
+ * Lists what the store sells, read from `contract/catalog.json` at the repo root. The app's `Pack`
+ * enum and `StoreItem.all` are the source. A Kotlin test fails when the file differs from them, so
+ * adding a pack to the app without updating the file fails CI.
  */
 
 /**
- * The kinds of pack, as targets write them, in the order the store lists them.
+ * Pack kinds, as targets write them, in the order the store lists them.
  */
 export const PackKinds = ['decks', 'formats', 'sleeves', 'sounds'] as const
 export type PackKind = (typeof PackKinds)[number]
 
 export const CatalogPack = z.object({
   /**
-   * The permanent `Pack` enum name, as `pack:<name>` targets write it.
+   * Permanent `Pack` enum name, as `pack:<name>` targets write it.
    */
   name: z.string().min(1),
   kind: z.enum(PackKinds),
@@ -28,14 +28,14 @@ export const CatalogPack = z.object({
    */
   available: z.boolean(),
   /**
-   * The store product, null for a pack that comes with the app.
+   * Store product id, null for a pack that comes with the app.
    */
   product: z.string().min(1).nullable(),
 })
 export type CatalogPack = z.infer<typeof CatalogPack>
 
 /**
- * Something sold that is not one pack: the card, Own the Store and each kind's bundle.
+ * Describes a sold item that is not a single pack: the card, Own the Store and each kind's bundle.
  */
 export const CatalogItem = z.object({
   target: z.string().min(1),
@@ -53,6 +53,6 @@ export type Catalog = z.infer<typeof Catalog>
 export const catalog: Catalog = Catalog.parse(catalogJson)
 
 /**
- * The packs a target may name: those not included with the app.
+ * Lists the packs a target may name: every pack not included with the app.
  */
 export const soldPacks: readonly CatalogPack[] = catalog.packs.filter((pack) => !pack.included)

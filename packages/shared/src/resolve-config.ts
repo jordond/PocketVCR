@@ -3,11 +3,11 @@ import { type Assignment, type Placement, type PlacementConfig, Placements, Remo
 import type { StoredPromo, StoredRemoteConfig } from './stored-config'
 
 /*
- * The resolver: the stored document as it applies to one request. The Worker,
- * `kit config simulate` and the dashboard's simulator call this one function, so what they show is
- * what an app is sent. It is pure: the time is passed in, and nothing is read or written.
+ * Resolves the stored document for one request. The Worker, `kit config simulate` and the
+ * dashboard's simulator call this one function, so what they show is what an app is sent. It is
+ * pure: the time is passed in, and nothing is read or written.
  *
- * In one order:
+ * Steps, in order:
  * 1. the base, the stored document's `schema` and `store`
  * 2. the condition overrides: for each leaf, the value of the first condition, in the order of the
  *    `conditions` list, that matches and names the leaf
@@ -19,7 +19,7 @@ import type { StoredPromo, StoredRemoteConfig } from './stored-config'
  */
 
 /**
- * The fields of a promo an arm may change. Not `id` or `target`: a different target is a different promo.
+ * Promo fields an arm may change. Not `id` or `target`: a different target makes a different promo.
  */
 export const PromoPatchFields = ['tag', 'audience', 'placements', 'from', 'to', 'dismissible', 'keepAfterTap'] as const
 export type PromoPatchField = (typeof PromoPatchFields)[number]
@@ -28,14 +28,14 @@ export const OverrideFields = ['enabled', 'style'] as const
 export type OverrideField = (typeof OverrideFields)[number]
 
 /**
- * A leaf an override names: `store.placements.<placement>.<field>`.
+ * Names a leaf an override can set: `store.placements.<placement>.<field>`.
  */
 export type OverrideLeaf = { placement: Placement; field: OverrideField }
 
 const LeafPath = /^store\.placements\.([^.]+)\.([^.]+)$/
 
 /**
- * The leaf `path` names, or null when it is not one an override may set.
+ * Returns the leaf that `path` names, or null when an override may not set it.
  */
 export function overrideLeaf(path: string): OverrideLeaf | null {
   const parts = LeafPath.exec(path)
@@ -50,9 +50,10 @@ const leafTakes = (leaf: OverrideLeaf, value: unknown): boolean =>
   leaf.field === 'enabled' ? typeof value === 'boolean' : typeof value === 'string'
 
 /**
- * The seed an experiment buckets installs by: its key, salted, so that no condition's percent seed (its
- * id, or a seed of its own) can equal it. A percent condition with the experiment's own seed as its
- * audience would otherwise put every install it lets in on the same side of the split.
+ * Returns the seed an experiment buckets installs by: its key, salted so that no condition's
+ * percent seed (its id, or a seed of its own) can equal it. Without the salt, a percent
+ * condition that used the experiment's seed as its audience would put every install it admits on
+ * the same side of the split.
  */
 export const experimentSeed = (key: string): string => `exp:${key}`
 
@@ -60,7 +61,7 @@ export type ExperimentReason =
   | 'in'
   | 'disabled'
   /**
-   * The request sent no install id, so it can be bucketed in nothing.
+   * The request sent no install id, so it cannot be bucketed.
    */
   | 'no-install'
   | 'audience'
@@ -76,25 +77,27 @@ export type ExperimentReason =
 export type ExperimentOutcome = { key: string; bucket: number | null; variant: string | null; reason: ExperimentReason }
 
 /**
- * What the resolver decided, beside the served document, for the simulators. The Worker ignores it.
+ * Reports what the resolver decided, alongside the served document. For the simulators.
+ * The Worker ignores it.
  */
 export type Resolution = {
   config: RemoteConfig
   /**
-   * The ids of the conditions that matched, in list order.
+   * Ids of the conditions that matched, in list order.
    */
   matched: string[]
   /**
-   * Each leaf a condition override set, with the condition that won it.
+   * Lists each leaf a condition override set, with the condition that won it.
    */
   overrides: { path: string; conditionId: string }[]
   experiments: ExperimentOutcome[]
   /**
-   * The ids of the promos dropped because none of their conditions matched.
+   * Ids of the promos dropped because none of their conditions matched.
    */
   droppedPromos: string[]
   /**
-   * The override and arm paths left unapplied: not a leaf this release knows, or a value of the wrong type.
+   * Override and arm paths left unapplied: not a leaf this release knows, or a
+   * value of the wrong type.
    */
   skipped: string[]
 }
@@ -112,7 +115,7 @@ function setLeaf(placements: PlacementMap, path: string, value: unknown): boolea
 }
 
 /**
- * `promo` with the fields of `patch` that an arm may change.
+ * Returns `promo` with the fields of `patch` that an arm may change applied.
  */
 function patched(promo: StoredPromo, patch: Record<string, unknown>): StoredPromo {
   const next: Record<string, unknown> = { ...promo }
@@ -121,7 +124,8 @@ function patched(promo: StoredPromo, patch: Record<string, unknown>): StoredProm
 }
 
 /**
- * `stored` as it applies to a request with `facts` at `now` (epoch ms), with what was decided.
+ * Resolves `stored` for a request with `facts` at `now` (epoch ms). Returns the result
+ * with what was decided.
  */
 export function resolveRemoteConfig(stored: StoredRemoteConfig, facts: ConfigFacts, now: number): Resolution {
   const matched = stored.conditions.filter((condition) => matchesCondition(condition, facts, now)).map(({ id }) => id)
@@ -196,7 +200,8 @@ export function resolveRemoteConfig(stored: StoredRemoteConfig, facts: ConfigFac
 }
 
 /**
- * What the Worker serves for `stored` to a request with `facts` at `now`: resolved and stripped to the served shape.
+ * Returns what the Worker serves for `stored` to a request with `facts` at `now`: resolved and
+ * stripped to the served shape.
  */
 export function servedRemoteConfig(stored: StoredRemoteConfig, facts: ConfigFacts, now: number): RemoteConfig {
   return resolveRemoteConfig(stored, facts, now).config

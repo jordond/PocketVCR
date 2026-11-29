@@ -1,19 +1,19 @@
 import { z } from 'zod'
 
 /**
- * The instants `kotlin.time.Instant.parse` reads, with or without fractional seconds. Write them in
- * UTC with whole seconds: the app writes an instant back in that form, so another reads the same
- * here but not the same once the app has kept it.
+ * Matches the instants `kotlin.time.Instant.parse` reads, with or without fractional seconds. Write
+ * them in UTC with whole seconds. The app writes an instant back in that form, so any other form
+ * reads the same here but differs once the app has stored it.
  */
 export const InstantPattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/
 
 const InstantFields = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?(?:Z|[+-](\d{2}):(\d{2}))$/
 
 /**
- * Whether `text` is an instant the app's `Instant.parse` reads: `InstantPattern`, and a real one. The
- * date exists (no month 13, no 30 February), the hour is at most 23 and the second at most 59, the
- * fraction has at most 9 digits and an offset is at most 18:00. The pattern alone lets these through,
- * and the app, failing to read one, drops the whole promo.
+ * Checks whether `text` is an instant the app's `Instant.parse` reads: it matches `InstantPattern`
+ * and is a real instant. The date exists (no month 13, no 30 February), the hour is at most 23, the
+ * second at most 59, the fraction has at most 9 digits and an offset is at most 18:00. The pattern
+ * alone accepts all of these, and the app drops the whole promo when it fails to read one.
  */
 export function isInstant(text: string): boolean {
   const fields = InstantFields.exec(text)
@@ -44,8 +44,8 @@ export function isInstant(text: string): boolean {
 }
 
 /**
- * An instant as text: `InstantPattern`, then `isInstant`, whose refusal says `doesNotExist`. The
- * served reader and the publish check differ only in that message.
+ * Builds a schema for an instant as text: `InstantPattern`, then `isInstant`, which refuses with
+ * the `doesNotExist` message. The served reader and the publish check differ only in that message.
  */
 const instantText = (doesNotExist: string | ((issue: { input: unknown }) => string)) =>
   z
@@ -54,12 +54,12 @@ const instantText = (doesNotExist: string | ((issue: { input: unknown }) => stri
     .refine(isInstant, { error: doesNotExist })
 
 /**
- * An instant as the served reader and a condition's criteria read it.
+ * Instant schema for the served reader and a condition's criteria.
  */
 export const instant = instantText('an instant that exists, such as 2026-12-01T00:00:00Z')
 
 /**
- * An instant as the publish check reads a promo's, naming the text it refuses.
+ * Instant schema for the publish check on a promo. Its message quotes the text it refuses.
  */
 export const publishInstant = instantText(
   (issue) =>

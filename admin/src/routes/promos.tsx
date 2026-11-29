@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { Promos } from '../pages/Promos'
 
 /**
- * `?id=`: the promo shown first. Anything but a string is dropped.
+ * `?id=`: selects the promo shown first. Anything but a string is dropped.
  */
 const Search = z.object({ id: z.string().optional().catch(undefined) })
 

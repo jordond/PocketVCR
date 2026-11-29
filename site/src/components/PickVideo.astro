@@ -2,25 +2,26 @@
 import { TapeWind, thumbnailFlight } from '../scripts/curves'
 import Cassette from './Cassette.astro'
 
-// The first card's illustration (PickVideoIllustration in IntroIllustrations.kt): a cassette that
-// bobs while home videos fly into it from all sides, one a beat. It swallows each one and its
-// reels wind the tape on, its name written as the first goes in. After the last it rewinds
-// (TapeWind). The pictures are VideoPictures.kt's. At rest the tape is half wound and each video
-// is part way in.
+// Draws the first card's illustration (PickVideoIllustration in IntroIllustrations.kt). A cassette
+// bobs while home videos fly into it from all sides, one per beat. It swallows each one and its
+// reels wind the tape on. Its name is written as the first video goes in. After the last video it
+// rewinds (TapeWind). The pictures come from VideoPictures.kt. At rest the tape is half wound and
+// each video is part way in.
 
-// The room IntroStage gives it, and the cassette 0.94 of its width, in the middle.
+// Uses the room IntroStage gives it. The cassette is 0.94 of the room's width, in the middle.
 const Room = { width: 289, height: 323 }
 const tape = { width: Room.width * 0.94, height: (Room.width * 0.94 * 206) / 374 }
 const origin = { x: (Room.width - tape.width) / 2, y: (Room.height - tape.height) / 2 }
 const centre = { x: Room.width / 2, y: Room.height / 2 }
 
-// A thumbnail is 92/320 of the box: a 4:3 picture in a white frame 4 deep.
+// Sizes a thumbnail at 92/320 of the box: a 4:3 picture in a white frame 4 deep.
 const ThumbnailShare = 92 / 320
 const ThumbnailLift = 34 / 320
 const thumb = { width: tape.width * ThumbnailShare, height: ((tape.width * ThumbnailShare - 8) * 3) / 4 + 8 }
 const ThumbnailRest = 0.3
 
-// Each video's far place, in widths of the box, and its tilt there, in the order they reach the tape.
+// Lists each video's far position, in widths of the box, and its tilt there, in the order
+// they reach the tape.
 const videos = [
   {
     start: [-0.59, -0.53, -16],

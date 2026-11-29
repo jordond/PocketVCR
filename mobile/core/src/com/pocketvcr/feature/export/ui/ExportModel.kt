@@ -57,7 +57,7 @@ import kotlinx.coroutines.launch
 // A save is reading the finished file, which must stay until it reports, and the screen may be left meanwhile.
 private enum class SaveStage { None, Saving, LeftWhileSaving }
 
-// Where a saved copy is one the user kept. Nothing says what a share or a browser's download became.
+// Destinations where a saved copy counts as kept. Nothing says what a share or a browser's download became.
 private val KeptDestinations = setOf(SaveDestination.Gallery, SaveDestination.File)
 
 @AssistedInject
@@ -294,7 +294,7 @@ internal class ExportModel(
      */
     val laid: List<TapePart>? = null,
     /**
-     * The quality a guest tapped and could not have, which is selected if they then get the card.
+     * Quality a guest tapped but could not have. It is selected if they then get the card.
      */
     val wanted: ExportQuality? = null,
     val offer: PlacementShown? = null,

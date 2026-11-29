@@ -4,7 +4,7 @@ import { Field } from '../ui/Field'
 import { TextArea } from '../ui/inputs'
 
 /**
- * The entries of `text`: one a line, or split at commas, trimmed, the blank ones dropped.
+ * Splits `text` into entries, one per line or at commas. Trims them and drops blank ones.
  */
 export const listOfText = (text: string): string[] =>
   text
@@ -13,9 +13,10 @@ export const listOfText = (text: string): string[] =>
     .filter((each) => each !== '')
 
 /**
- * A list of short texts typed one a line (or split at commas). What is typed stays as typed while it
- * reads as the list in the draft, so a new line being begun is not taken away. A change from elsewhere
- * shows the draft's list. An empty list is written as undefined: no criterion.
+ * Edits a list of short texts typed one per line (or split at commas). The typed text stays
+ * as typed while it parses to the list in the draft, so a new line just begun is not removed.
+ * A change from elsewhere shows the draft's list. An empty list is written as undefined,
+ * meaning no criterion.
  */
 export function ListField({
   label,

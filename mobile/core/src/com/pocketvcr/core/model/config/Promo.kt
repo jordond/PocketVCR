@@ -19,7 +19,7 @@ internal data class Promo(
   // An `Audience` key.
   val audience: String = Audience.Anyone.key,
   val from: Instant? = null,
-  // The end of the window, which is not in it.
+  // End of the window, exclusive.
   val to: Instant? = null,
   val dismissible: Boolean = true,
   // False: a tap that follows the promo puts it away. True: it stays until bought.

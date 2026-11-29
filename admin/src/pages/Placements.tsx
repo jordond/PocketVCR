@@ -15,18 +15,18 @@ import { Tag } from '../ui/Tag'
 import { LeafOverrides } from './placements/LeafOverrides'
 
 /**
- * `/placements`: each placement's switch and style, from the metadata registry
+ * `/placements`: edits each placement's switch and style, from the metadata registry
  * (`lib/config-metadata.ts`). A placement with no entry keeps the app's default. "Use the app's
- * default" removes the entry. Under each, its overrides: a value of the switch or the style for some
- * conditions, in the conditions' order.
+ * default" removes the entry. Each placement lists its overrides below: a value of the switch or
+ * the style for some conditions, in the conditions' order.
  */
 export function Placements() {
   return (
     <div className="flex max-w-[960px] flex-col gap-8">
       <ScreenTitle>Placements</ScreenTitle>
       <p className="max-w-[640px] text-muted">
-        Where the app shows the store. A placement that is off shows nothing, promo or not. One left to the app keeps
-        what the app does without a config.
+        Placements are the spots where the app shows the store. A placement that is off shows nothing, with or without a
+        promo. A placement left to the app behaves as the app does without a config.
       </p>
       <EditorScreen formLabel="Placements">
         <div className="flex flex-col gap-6">
@@ -41,9 +41,9 @@ export function Placements() {
 }
 
 /**
- * The problems of the overrides that no placement's row shows: an override of a path that is not a
- * leaf this release knows, or a leaf's entry that is not an object of values. Listed with their paths,
- * for the JSON tab to mend.
+ * Lists the override problems that no placement's row shows: an override of a path that is not a
+ * leaf this release knows, or a leaf's entry that is not an object of values. Shows them with their
+ * paths, to fix in the JSON tab.
  */
 function OverridesElsewhere() {
   const { draft, problems } = useDraft()

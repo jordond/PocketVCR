@@ -39,7 +39,7 @@ internal class GridTaping(
 
   private var runs = 0
 
-  // The add whose card is up, or 0.
+  // Number of the add whose card is showing, or 0.
   private var run = 0
 
   fun cancel() = taping.cancel()

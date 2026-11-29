@@ -15,7 +15,7 @@ import { ErrorText, Field, FieldSet } from '../../ui/Field'
 import { Check, Choice, Select, TextInput } from '../../ui/inputs'
 
 /**
- * The words for each tag, the app's own (`store_tag_*`).
+ * Label for each tag, in the app's own words (`store_tag_*`).
  */
 export const TagWords: Record<string, string> = {
   new: AppStrings.store_tag_new,
@@ -34,9 +34,9 @@ const listOf = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((each): each is string => typeof each === 'string') : []
 
 /**
- * One promo's fields, each checked as the api checks it and described in the operator's words. The
- * id of a promo already published is fixed: changing it is a deliberate "new id", since a new id
- * shows the promo again to everyone who put it away.
+ * Edits one promo's fields. Each is checked as the api checks it and described in the operator's
+ * words. The id of a published promo is fixed. Changing it takes a deliberate "new id", since a new
+ * id shows the promo again to everyone who put it away.
  */
 export function PromoForm({
   promo,
@@ -76,7 +76,7 @@ export function PromoForm({
 
       <Field
         label="Target"
-        hint="What the promo is about, and what a tap on it opens. A pack that comes with the app is not offered."
+        hint="Pick what the promo is about. A tap on the promo opens it. A pack that comes with the app is not offered."
         error={error('target')}
       >
         {(ids) => (
@@ -101,7 +101,7 @@ export function PromoForm({
 
       <FieldSet
         legend="Placements"
-        hint="Where it shows. At least one. On each, the first promo in the list that the app can show wins."
+        hint="Pick where it shows, at least one placement. On each, the first promo in the list that the app can show wins."
         error={error('placements') ?? problemsAt(problems, `${path}.placements`)[0]?.message}
       >
         {Placements.map((key) => (
@@ -121,7 +121,7 @@ export function PromoForm({
         ))}
       </FieldSet>
 
-      <FieldSet legend="Tag" hint="The short line printed over the name, in the app's own words." error={error('tag')}>
+      <FieldSet legend="Tag" hint="Prints a short line over the name, in the app's own words." error={error('tag')}>
         {PromoTags.map((tag) => (
           <Choice
             key={tag}

@@ -11,14 +11,14 @@ import { readSavedDraft, writeSavedDraft } from '../lib/draft-session'
 import type { JsonObject } from '../lib/json'
 
 /**
- * The draft the screen under test has kept for a reload, as it would come back: what an edit wrote.
+ * Returns the draft the screen under test has kept for a reload: what an edit wrote.
  */
 export const savedDraft = (): JsonObject | undefined => readSavedDraft()?.draft
 
 /**
- * Keeps `draft` as the unpublished draft made from version 1 of `api`, as a reload of the tab finds
- * it, so a screen opens on a draft the forms alone could not have made. `draft` is laid over the
- * published document.
+ * Keeps `draft` as the unpublished draft made from version 1 of `api`, as a tab reload would
+ * find it, so a screen opens on a draft the forms alone could not have made. `draft` is laid
+ * over the published document.
  */
 export function seedSavedDraft(api: FakeApi, draft: JsonObject): JsonObject {
   const base = api.rows[0]?.config ?? {}
@@ -30,19 +30,21 @@ export function seedSavedDraft(api: FakeApi, draft: JsonObject): JsonObject {
 type Row = { version: number; config: Record<string, unknown>; actor: string; note: string | null; publishedAt: number }
 
 /**
- * The dashboard's `/api/*` as the api answers it, over versions held in memory, for the screens' tests
- * with `fetch` stubbed: the stored document, the history, a version, a publish merged and checked with
- * the shared merge and check, refused with a 409 when its `baseVersion` is stale, and a rollback.
+ * Fakes the dashboard's `/api/*` as the api answers it, over versions held in memory, for the
+ * screens' tests with `fetch` stubbed. Serves the stored document, the history and a version.
+ * Merges and checks a publish with the shared merge and check, and refuses it with a 409 when its
+ * `baseVersion` is stale. Handles a rollback.
  */
 export class FakeApi {
   rows: Row[] = []
   /**
-   * Every call, as `METHOD /path` and its JSON body.
+   * Every call, as `METHOD /path` with its JSON body.
    */
   calls: { call: string; body: unknown }[] = []
   /**
-   * What `GET /api/experiments/:key/results` answers for a key ever published: by default what the api
-   * answers with no RevenueCat key, `not_connected`. `refresh` is whether `?refresh=1` was asked.
+   * Answers `GET /api/experiments/:key/results` for a key ever published. Defaults to
+   * `not_connected`, the api's answer when it has no RevenueCat key. `refresh` says whether
+   * `?refresh=1` was requested.
    */
   results: (key: string, refresh: boolean) => Response = () =>
     Response.json({
@@ -71,7 +73,8 @@ export class FakeApi {
   }
 
   /**
-   * The distinct experiment keys of every version, as `GET /api/config` gives them in `experimentKeys`.
+   * Returns the distinct experiment keys of every version, as `GET /api/config` gives them
+   * in `experimentKeys`.
    */
   experimentKeys(): string[] {
     const keys = this.rows.flatMap((row) =>
@@ -172,8 +175,8 @@ const error = (status: number, code: string, message: string, problems?: AdminPr
   Response.json({ error: problems === undefined ? { code, message } : { code, message, problems } }, { status })
 
 /**
- * `screen` in a router of its own, at every path, so a link it draws has a router to go through. A
- * link followed changes the router's location and leaves `screen` in place.
+ * Renders `screen` in its own router, at every path, so a link it draws has a router to go through.
+ * Following a link changes the router's location and leaves `screen` in place.
  */
 export function inRouter(screen: ReactNode) {
   const root = createRootRoute({ component: () => screen })
@@ -182,7 +185,8 @@ export function inRouter(screen: ReactNode) {
 }
 
 /**
- * `screen` under the one draft, its bar and its conflict dialog, over `api` in place of `fetch`.
+ * Renders `screen` under the one draft, with its bar and its conflict dialog, over `api`
+ * in place of `fetch`.
  */
 export function renderEditor(api: FakeApi, screen: ReactNode) {
   vi.stubGlobal('fetch', api.fetch)
@@ -203,7 +207,7 @@ export function renderEditor(api: FakeApi, screen: ReactNode) {
 }
 
 /**
- * A promo as the publish check writes it.
+ * Builds a promo as the publish check writes it.
  */
 export const promo = (id: string, fields: Record<string, unknown> = {}) => ({
   id,

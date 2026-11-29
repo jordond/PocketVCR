@@ -1,7 +1,7 @@
-// The three intro stages' loops (IntroStage.kt and IntroIllustrations.kt), each run only while its
-// stage is on screen. Their badges pop in the first time their card comes into view, as the app's
-// do when their card arrives. With reduced motion none of this runs: the page's HTML is each
-// stage's rest frame.
+// Runs the three intro stages' loops (IntroStage.kt and IntroIllustrations.kt), each only while
+// its stage is on screen. Their badges pop in the first time their card comes into view, as the
+// app's do when their card arrives. With reduced motion none of this runs: the page's HTML is
+// each stage's rest frame.
 
 import { cassetteView } from './cassette'
 import {
@@ -35,7 +35,7 @@ const SunLoop = 5000
 const HillsLoop = 6000
 const CounterLoop = 60_000
 /**
- * Theme.spacing.xs: how far things bob.
+ * Theme.spacing.xs: distance things bob.
  */
 const Lift = 8
 
@@ -143,7 +143,7 @@ function popFrame(stage: HTMLElement): Frame | null {
   const status = deck.querySelector('[data-status]')
   const readout = deck.querySelector('[data-counter]')
   const tapeLight = deck.querySelector('[data-tape-light]')
-  // The keys in the tape's order: rewind, play, fast forward, eject.
+  // Keys in the tape's order: rewind, play, fast forward, eject.
   const play = deck.querySelectorAll('svg.key')[1]
   const views = [inWell, hover].flatMap((svg) => (svg ? [cassetteView(svg)] : []))
   const hoverShadow = Number(
@@ -172,7 +172,8 @@ function popFrame(stage: HTMLElement): Frame | null {
     }
     const turns = playing ? loop(now, DeckReelLoop) : 0
     for (const view of views) view.reels(0, turns, turns, 0)
-    // The intro's words: EJECT while the tape is still in, NO TAPE once it is out, and so on.
+    // Writes the intro's words: EJECT while the tape is still in, NO TAPE once
+    // it is out, and so on.
     text(status, !loaded ? (seated ? 'EJECT' : 'NO TAPE') : !playing ? 'TAPE IN' : 'PLAY SP')
     text(readout, loaded ? `0:00:0${step - DeckLoop.LoadedStep}` : seated ? '-:--:--' : '12:00')
     readout?.classList.toggle('unset', !seated)

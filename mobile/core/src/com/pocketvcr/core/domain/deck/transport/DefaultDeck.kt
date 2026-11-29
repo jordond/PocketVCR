@@ -42,7 +42,8 @@ import kotlin.time.TimeSource
 
 private const val EventBuffer = 32
 
-// How near an end of the tape the counter must be to believe a report that picture search ran into it.
+// Maximum distance between the counter and an end of the tape for a report that picture search hit
+// that end to be believed.
 private val EdgeTolerance = 2.seconds
 
 /**

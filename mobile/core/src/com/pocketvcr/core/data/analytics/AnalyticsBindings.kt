@@ -48,7 +48,7 @@ internal object AnalyticsBindings {
     val platform = platformAnalytics(server::address) ?: return NoAnalyticsRun
     return AnalyticsPipeline(
       scope = scope,
-      // The dispatcher for file work, since the pipeline reads and writes the queue.
+      // Uses the file-work dispatcher, since the pipeline reads and writes the queue.
       dispatcher = io.limitedParallelism(1),
       clock = clock,
       settings = settings,

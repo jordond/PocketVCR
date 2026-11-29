@@ -139,7 +139,10 @@ function newestSchema(): { version: number; entities: { tableName: string; creat
   return JSON.parse(readFileSync(join(schemas, `${Math.max(...versions)}.json`), 'utf8')).database
 }
 
-/** What the app reads of a clip when it is added: its length, and the shape of its picture as `width:height`. */
+/**
+ * Reads what the app reads from a clip when it is added: its length, and the shape of its
+ * picture as `width:height`.
+ */
 function probe(videos: string, clip: string): { durationMillis: number; frame: string; width: number; height: number } {
   const path = join(videos, clip)
   if (!existsSync(path)) throw new Error(`${path} is missing`)
@@ -231,7 +234,7 @@ function buildDatabase(dir: string, fixtureTapes: FixtureTape[], labelled: boole
 interface FixtureOptions {
   /** The fixture ships its tapes' label pictures; see `buildDatabase`. */
   labelled: boolean
-  /** Where the clips are read from, when not the fixture's own `videos/`. */
+  /** Directory the clips are read from, when not the fixture's own `videos/`. */
   videos?: string
   /** Settings that differ from `settings`. */
   settings?: Record<string, unknown>

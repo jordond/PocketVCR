@@ -7,7 +7,8 @@ import { MeQuery } from '../lib/queries'
 import { type RailEntry, Shell } from '../ui/Shell'
 
 /**
- * The rail: the overview, the editors, the usage counts, and the record of what was published.
+ * Entries of the rail: the overview, the editors, the usage counts, and the record
+ * of what was published.
  */
 const Screens: RailEntry[] = [
   { label: 'Overview', to: '/' },
@@ -22,7 +23,7 @@ const Screens: RailEntry[] = [
 
 function SignedIn() {
   const me = useQuery(MeQuery)
-  if (me.isPending) return <span className="text-muted">Checking who is signed in…</span>
+  if (me.isPending) return <span className="text-muted">Checking who is signed in...</span>
   if (me.isError) return <span className="text-danger">{me.error.message}</span>
   return (
     <span>
@@ -32,7 +33,7 @@ function SignedIn() {
 }
 
 /**
- * Every screen, under the one draft that the editors share.
+ * Renders every screen under the one draft that the editors share.
  */
 function Root() {
   return (

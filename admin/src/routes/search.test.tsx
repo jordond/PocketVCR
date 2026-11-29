@@ -25,7 +25,8 @@ const api = () =>
   })
 
 /**
- * The whole dashboard at `path`, through its own route tree and search validation, over the fake api.
+ * Opens the whole dashboard at `path`, through its own route tree and search
+ * validation, over the fake api.
  */
 function open(path: string) {
   const fake = api()

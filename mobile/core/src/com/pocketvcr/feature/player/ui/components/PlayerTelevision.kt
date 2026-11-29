@@ -71,7 +71,7 @@ internal fun PlayerTelevision(
       dispatcher(PlayerAction.Stand(tall = rested == TelevisionStance.Tall))
     }
   }
-  // How far the television has to rise to be out of sight: from the top of the window to its foot.
+  // Distance the television must rise to be out of sight: from the top of the window to its foot.
   val foot = remember { mutableFloatStateOf(0f) }
   Television(
     playing = tube.transport == Transport.Playing,

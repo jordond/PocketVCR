@@ -15,18 +15,19 @@ import { requireAdmin } from './middleware/require-admin'
 /**
  * The PocketVCR api: a health check, the store display config (`GET /v1/config`) and the usage
  * counts (`POST /v1/events`), behind the error shape and the rate limit. This is the Worker's
- * default handler, what `api.pocketvcr.com` reaches. It has no admin routes: `/v1/admin` and
- * everything under it is its ordinary 404, whatever the request carries. The tests call it with
- * `app.request(...)`.
+ * default handler, which `api.pocketvcr.com` reaches. It has no admin routes: `/v1/admin` and
+ * everything under it gets the ordinary 404, whatever the request carries. The tests call it
+ * with `app.request(...)`.
  */
 const app = new Hono<AppEnv>()
 
 app.onError(onError)
 app.notFound(notFound)
 
-// First, so every answer of the path carries the header, the rate limit's and the error handler's too.
+// Runs first, so every answer of the path carries the header, including the rate limit's and
+// the error handler's.
 app.use(EventsPath, stampEvents)
-// The usage counts are charged to an allowance of their own, and everything else to the shared one.
+// Charges the usage counts to their own allowance and everything else to the shared one.
 app.use('*', (c, next) => (c.req.path === EventsPath ? limitEvents(c, next) : limitByIp(c, next)))
 
 app.get('/health', (c) => c.json({ ok: true }))
@@ -36,8 +37,8 @@ app.all('/v1/admin', notFound)
 app.all('/v1/admin/*', notFound)
 
 /**
- * The dashboard's routes, `/v1/admin/*`. Served only by `AdminApi`,
- * which only the dashboard's Worker reaches, over its service binding. `requireAdmin` stays in front
+ * Serves the dashboard's routes, `/v1/admin/*`. Only `AdminApi` serves it, and only the
+ * dashboard's Worker reaches `AdminApi`, over its service binding. `requireAdmin` stays in front
  * of every path as the second lock.
  */
 export const adminApp = new Hono<AppEnv>()
@@ -53,8 +54,8 @@ adminApp.route('/v1/admin/experiments', experimentResultsRoutes)
 adminApp.route('/v1/admin/analytics', adminAnalyticsRoutes)
 
 /**
- * The api's named entrypoint for the dashboard. No route on the internet reaches it: only a service
- * binding that names it (`"entrypoint": "AdminApi"` in admin/wrangler.jsonc) does.
+ * Named entrypoint of the api for the dashboard. No route on the internet reaches it. Only a
+ * service binding that names it (`"entrypoint": "AdminApi"` in admin/wrangler.jsonc) does.
  */
 export class AdminApi extends WorkerEntrypoint<Cloudflare.Env> {
   override fetch(request: Request): Response | Promise<Response> {
@@ -63,7 +64,8 @@ export class AdminApi extends WorkerEntrypoint<Cloudflare.Env> {
 }
 
 /**
- * Once a day (`triggers.crons` in wrangler.jsonc): prune the usage counts older than 25 months.
+ * Runs once a day (`triggers.crons` in wrangler.jsonc) and prunes the usage counts
+ * older than 25 months.
  */
 async function scheduled(_controller: ScheduledController, env: Cloudflare.Env): Promise<void> {
   const pruned = await new EventsRepo(env.ANALYTICS).prune(Date.now())

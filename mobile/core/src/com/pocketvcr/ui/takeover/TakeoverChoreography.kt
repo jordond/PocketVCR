@@ -357,7 +357,7 @@ private fun TakeoverStage.forwardProgress(progress: Float): Float {
 
 private fun threadingMotion(time: Float): Float {
   val slow = ThreadingSlowMotion / ThreadingSlowTime
-  // The speed after the blend that brings the motion to 1 at the end of the step.
+  // Speed after the blend that brings the motion to 1 by the end of the step.
   val fast = (1f - ThreadingSlowMotion - slow * ThreadingBlend / 2f) / (1f - ThreadingSlowTime - ThreadingBlend / 2f)
   val blendEnd = ThreadingSlowTime + ThreadingBlend
   return when {

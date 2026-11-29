@@ -4,18 +4,18 @@ import type { SavedDraft } from '../lib/draft-session'
 import { isObject, type JsonObject, sameJson, withoutUndefined } from '../lib/json'
 
 /*
- * The state of the one draft, as a reducer so each step is a plain function of the last: the version
- * it was made from, the draft, and a conflict while one is open.
+ * Holds the state of the one draft: the version it was made from, the draft, and a conflict while
+ * one is open. It is a reducer, so each step is a plain function of the last.
  */
 
 /**
- * The version a draft was made from: its document and number, null while nothing is published.
+ * Version a draft was made from: its document and number, null while nothing is published.
  */
 export type Base = { config: JsonObject; version: number | null }
 
 /**
- * A version published since the draft's base, under a draft with changes: what was published, the
- * draft carried over it, and where both changed the same thing.
+ * Describes a version published since the draft's base, under a draft with changes. Holds what was
+ * published, the draft carried over it, and where both changed the same thing.
  */
 export type Conflict = { from: Base; theirs: Base; mine: JsonObject; rebased: Rebased }
 
@@ -24,13 +24,13 @@ export type DraftState = {
   draft: JsonObject
   conflict: Conflict | null
   /**
-   * The problems of the last refused publish, read from the api's `400`, until the next edit.
+   * Problems of the last refused publish, read from the api's `400`, until the next edit.
    */
   refused: Problem[]
   /**
-   * Counts the times the whole draft was replaced (read, discarded, replaced from the JSON tab,
-   * published, rolled back, a conflict settled), so a screen that decided something when an entry
-   * was picked decides again over a draft that is no longer the one it decided over.
+   * Counts how often the whole draft was replaced (read, discarded, replaced from the JSON tab,
+   * published, rolled back, a conflict settled). A screen that made a decision when an entry was
+   * picked uses it to decide again once the draft is a different one.
    */
   generation: number
 }
@@ -57,7 +57,8 @@ const baseOf = (stored: AdminStoredConfig): Base => ({ config: stored.config, ve
 export const isDirty = (state: DraftState): boolean => state.base !== null && !sameJson(state.base.config, state.draft)
 
 /**
- * `state` meeting `theirs`, a version that is not its base: taken when the draft is clean, a conflict when not.
+ * Handles `state` meeting `theirs`, a version that is not its base. A clean draft takes it. A draft
+ * with changes gets a conflict.
  */
 function meet(state: DraftState, from: Base, mine: JsonObject, theirs: Base): DraftState {
   if (sameJson(from.config, mine) || sameJson(theirs.config, mine)) {
@@ -106,7 +107,8 @@ function step(state: DraftState, action: DraftAction): DraftState {
       if (state.base === null || !isDirty(state)) return { ...state, base: action.base, draft: action.base.config }
       const from = state.base
       const rebased = rebase(from.config, state.draft, action.base.config)
-      // Where the rollback and the draft changed the same thing, the operator chooses, as after a 409.
+      // Where the rollback and the draft changed the same thing, the operator
+      // chooses, as after a 409.
       if (rebased.clashes.length > 0) {
         return { ...state, conflict: { from, theirs: action.base, mine: state.draft, rebased } }
       }
@@ -131,7 +133,7 @@ function step(state: DraftState, action: DraftAction): DraftState {
 }
 
 /**
- * What to keep for a reload: the draft and its base while it has changes, else nothing.
+ * Returns what to keep for a reload: the draft and its base while it has changes, else nothing.
  */
 export function savedOf(state: DraftState): SavedDraft | null {
   const conflict = state.conflict

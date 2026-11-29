@@ -16,9 +16,9 @@ import { PromoPreview } from './promos/PromoPreview'
 import { promoRailItem } from './promos/PromoRail'
 
 /**
- * `/promos`: a rail of the promos in priority order beside one promo's form and its preview. New,
- * duplicate, delete, and reorder by dragging or from the keyboard: on each placement the first promo
- * the app can show wins, so the order is the priority.
+ * `/promos`: shows a rail of the promos in priority order beside one promo's form and its preview.
+ * Supports new, duplicate, delete, and reorder by dragging or from the keyboard. On each placement
+ * the first promo the app can show wins, so the order is the priority.
  */
 export function Promos({ selectId }: { selectId?: string | undefined }) {
   return (
@@ -47,8 +47,8 @@ function PromoEditor({ selectId }: { selectId: string | undefined }) {
         <div className="flex max-w-[640px] flex-col items-start gap-4">
           <p>
             A promo puts something the store sells in front of a guest or a member: on the shelf's flyer, as a tag on
-            the store button, or as the offer when a copy is ready. Each names what it is about, where it shows, who for
-            and when.
+            the store button, or as the offer when a copy is ready. Each promo names its target, where it shows, who
+            sees it and when.
           </p>
           <Button onClick={add}>New promo</Button>
         </div>

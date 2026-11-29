@@ -9,9 +9,10 @@ const Fill: Record<ButtonVariant, string> = {
 }
 
 /**
- * A button of the design system: a pill with an ink outline and a hard ink shadow, which it loses
- * when pressed, its label in Bungee. `primary` is magenta, the one main action of a place. `outline`
- * is white, for the others. `danger` is for what removes or throws away. `small` is the compact size.
+ * Design system button: a pill with an ink outline and a hard ink shadow, which it loses when
+ * pressed, with its label in Bungee. `primary` is magenta, for the one main action of a view.
+ * `outline` is white, for the others. `danger` is for an action that removes or throws away.
+ * `small` is the compact size.
  */
 export function Button({
   className = '',

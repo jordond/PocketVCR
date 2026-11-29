@@ -2,27 +2,27 @@ import type { Problem } from './draft'
 import { isObject, type JsonObject } from './json'
 
 /*
- * Where a form shows each problem the publish check finds. A form names
- * its slots, the paths its fields show a problem at. Each slot takes the first problem at its path (or
- * under it, for a list field such as `locales`, whose problems are at `locales.0`). Every problem no
- * slot took is the form's to show as it is, with its path, so none is shown nowhere.
+ * Decides where a form shows each problem the publish check finds. A form names its slots: the
+ * paths where its fields show a problem. Each slot takes the first problem at its path (or under
+ * it, for a list field such as `locales`, whose problems are at `locales.0`). The form shows every
+ * problem no slot took as it is, with its path, so no problem goes unshown.
  */
 
 /**
- * A path a field shows a problem at: exactly, or anywhere under it with `under`.
+ * A path where a field shows a problem: exactly, or anywhere under it with `under`.
  */
 export type Slot = { path: string; under?: boolean }
 
 export type PlacedProblems = {
   /**
-   * The message the field at `path` shows, if a problem was placed there.
+   * Returns the message the field at `path` shows, if a problem was placed there.
    */
   at: (path: string) => string | undefined
   rest: Problem[]
 }
 
 /**
- * The problems at `within` or under it, placed in `slots`, the rest left over.
+ * Places the problems at `within` or under it into `slots`, and returns the rest as left over.
  */
 export function placeProblems(problems: readonly Problem[], within: string, slots: readonly Slot[]): PlacedProblems {
   const all = problems.filter((problem) => problem.path === within || problem.path.startsWith(`${within}.`))
@@ -76,9 +76,10 @@ export function conditionSlots(index: number, condition: JsonObject): Slot[] {
 }
 
 /**
- * The slots of the experiment `experiment` at `experiments.<index>`, as its form draws its fields:
- * its own, its key, the switch and the audience, then each arm's, with a slot for each leaf it sets
- * and each field of each promo it patches that the form draws (`patchFields`).
+ * Returns the slots of the experiment `experiment` at `experiments.<index>`, in the order its
+ * form draws its fields. First its own, its key, the switch and the audience. Then each arm's,
+ * with a slot for each leaf it sets and each field of each promo it patches that the form
+ * draws (`patchFields`).
  */
 export function experimentSlots(index: number, experiment: JsonObject, patchFields: readonly string[]): Slot[] {
   const at = `experiments.${index}`

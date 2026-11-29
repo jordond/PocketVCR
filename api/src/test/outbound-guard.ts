@@ -1,12 +1,12 @@
-// A guard round the global `fetch` for every test (src/test/setup.ts): a call to RevenueCat that no
-// test stubbed is refused before it leaves, and recorded, so the test fails after it ends even when
-// the code under test turned the refusal into an answer. A stub (`vi.stubGlobal('fetch', ...)`)
+// Guards the global `fetch` for every test (src/test/setup.ts). A call to RevenueCat that no test
+// stubbed is refused before it leaves, and recorded, so the test fails after it ends even when the
+// code under test turned the refusal into an answer. A stub (`vi.stubGlobal('fetch', ...)`)
 // replaces the guard for its test, and `vi.unstubAllGlobals()` puts the guard back.
 
 const blocked: string[] = []
 
 /**
- * The URL `fetch` was called with, whichever form it came in.
+ * Returns the URL `fetch` was called with, whichever form it came in.
  */
 export const urlOf = (input: RequestInfo | URL): URL =>
   new URL(input instanceof Request ? input.url : input instanceof URL ? input.href : input)
@@ -32,7 +32,7 @@ export function installOutboundGuard(): void {
 }
 
 /**
- * The calls refused since the last take, emptied.
+ * Returns the calls refused since the last take, and empties the list.
  */
 export function takeBlockedCalls(): string[] {
   return blocked.splice(0, blocked.length)

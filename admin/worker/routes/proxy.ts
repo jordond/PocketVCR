@@ -4,30 +4,32 @@ import type { AdminWorkerEnv } from '../env'
 import { refuse } from '../errors'
 
 /**
- * The dashboard's prefix, and the api's tree it maps to. Nothing else on the api is reachable.
+ * Prefix of the dashboard's calls. It maps to one tree of the api, and nothing else on
+ * the api is reachable.
  */
 const Prefix = '/api'
 const Upstream = '/v1/admin'
 
 /**
- * A host that never resolves: the request is handed to the api Worker through the `API` service
- * binding, which ignores it.
+ * Host that never resolves. The request goes to the api Worker through the `API` service binding,
+ * which ignores the host.
  */
 const InternalOrigin = 'https://api.internal'
 
 /**
- * What the browser sent that must not reach the api: its credentials and any claim to the trust this
- * Worker stamps. `Cookie` carries the Access session (and Cloudflare's own cookies), `Authorization`
- * whatever the browser adds, the `Cf-Access-*` headers the Access token, which `cfAccess` has already
- * spent. `X-Internal-Secret` and `X-Admin-Actor` are removed and then stamped by this Worker, so a
- * browser can neither guess the secret through here nor name another actor. Names are matched
- * without regard to case, as `Headers` does.
+ * Headers the browser sent that must not reach the api: its credentials and any claim to the trust
+ * this Worker adds. `Cookie` carries the Access session (and Cloudflare's own cookies).
+ * `Authorization` carries whatever the browser adds. The `Cf-Access-*` headers carry the Access
+ * token, which `cfAccess` has already verified. `X-Internal-Secret` and `X-Admin-Actor` are removed
+ * and then set by this Worker, so a browser can neither guess the secret through here nor name
+ * another actor. Names are matched case-insensitively, as `Headers` does.
  */
 const Stripped = ['cookie', 'authorization', AdminHeader.InternalSecret.toLowerCase(), AdminHeader.Actor.toLowerCase()]
 const StrippedPrefix = 'cf-access-'
 
 /**
- * The headers to send on: the caller's, without `Stripped` and every `Cf-Access-*` one.
+ * Returns the headers to forward: the caller's, without `Stripped` and without any
+ * `Cf-Access-*` header.
  */
 export function forwardedHeaders(incoming: Headers): Headers {
   const headers = new Headers()
@@ -40,10 +42,10 @@ export function forwardedHeaders(incoming: Headers): Headers {
 }
 
 /**
- * The api URL for a dashboard `requestUrl` under `/api/`, or null when its path could leave
- * `/v1/admin/`. The URL parser has already resolved `.` and `..` segments, `%2e` spellings of them
- * among them. What is left to refuse is a segment the api could read differently: an encoded slash
- * or backslash, a backslash, an encoded dot, or an empty segment. The query string goes along.
+ * Returns the api URL for a dashboard `requestUrl` under `/api/`, or null when its path could leave
+ * `/v1/admin/`. The URL parser has already resolved `.` and `..` segments, including their `%2e`
+ * spellings. What remains to refuse is a segment the api could read differently: an encoded slash
+ * or backslash, a backslash, an encoded dot, or an empty segment. The query string is kept.
  */
 export function upstreamUrl(requestUrl: string): URL | null {
   const url = new URL(requestUrl)
@@ -56,9 +58,9 @@ export function upstreamUrl(requestUrl: string): URL | null {
 }
 
 /**
- * `/api/*` → the api's `/v1/admin/*`, over the service binding. `cfAccess` has verified the operator,
- * and this strips what the browser sent (`forwardedHeaders`) and stamps `X-Internal-Secret` and
- * `X-Admin-Actor`, the only trust the api reads. `cf-connecting-ip` goes along, so the api's
+ * Forwards `/api/*` to the api's `/v1/admin/*`, over the service binding. `cfAccess` has verified
+ * the operator. This strips what the browser sent (`forwardedHeaders`) and sets `X-Internal-Secret`
+ * and `X-Admin-Actor`, the only trust the api reads. `cf-connecting-ip` is forwarded, so the api's
  * per-IP rate limit counts the operator's address. The answer comes back as the api gave it.
  */
 async function forward(c: Context<AdminWorkerEnv>): Promise<Response> {
@@ -76,6 +78,6 @@ async function forward(c: Context<AdminWorkerEnv>): Promise<Response> {
 }
 
 export const proxyRoutes = new Hono<AdminWorkerEnv>()
-  // Who is signed in, answered here: the api has no notion of the session.
+  // Answers who is signed in here, since the api knows nothing about the session.
   .get(`${Prefix}/me`, (c) => c.json({ actor: c.var.actor }))
   .all(`${Prefix}/*`, forward)

@@ -7,9 +7,9 @@ const Safe = new Set(['GET', 'HEAD', 'OPTIONS'])
 
 /**
  * Refuses a request that changes something unless it came from the dashboard's own page. The Access
- * session rides a cookie, which a browser sends with a form posted from any site, so a write needs
+ * session is a cookie, which a browser sends with a form posted from any site, so a write needs
  * proof of its origin: an `Origin` equal to this one, and a `Sec-Fetch-Site`, when sent, of
- * `same-origin`. A write with neither header is refused too. Reads pass: they change nothing, and
+ * `same-origin`. A write with neither header is also refused. Reads pass: they change nothing, and
  * another site cannot read the answer.
  */
 export const sameOrigin = createMiddleware<AdminWorkerEnv>(async (c, next) => {

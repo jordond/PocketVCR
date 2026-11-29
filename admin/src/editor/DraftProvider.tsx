@@ -12,7 +12,7 @@ import { type Base, type Conflict, draftReducer, InitialDraftState, isDirty, sav
 export type DraftEditor = {
   stored: AdminStoredConfig | undefined
   /**
-   * Reading the stored document: pending until the first answer, or its error.
+   * True while the stored document is being read, until the first answer or its error.
    */
   loading: boolean
   loadError: Error | null
@@ -26,7 +26,8 @@ export type DraftEditor = {
   changes: Change[]
   dirty: boolean
   /**
-   * What the publish check says of the draft, and of the last refused publish until the next edit.
+   * Problems the publish check finds in the draft, plus those of the last refused publish
+   * until the next edit.
    */
   problems: Problem[]
   edit: (edit: (draft: JsonObject) => JsonObject) => void
@@ -35,15 +36,15 @@ export type DraftEditor = {
   publish: (note: string) => Promise<WriteResult>
   publishing: boolean
   /**
-   * The message of the last failed publish, until the next one.
+   * Message of the last failed publish, until the next one.
    */
   publishError: string | null
   rollback: (version: number, note: string) => Promise<WriteResult>
   rollingBack: boolean
   conflict: Conflict | null
   /**
-   * Text typed in the JSON tab and not applied, with the draft it was begun from. Held here, above the
-   * tabs and the screens, so moving away does not lose it.
+   * Text typed in the JSON tab and not applied, with the draft it was begun from. Held here, above
+   * the tabs and the screens, so moving away does not lose it.
    */
   jsonEdit: JsonEdit | null
   setJsonEdit: (edit: JsonEdit | null) => void
@@ -91,11 +92,10 @@ const failed = (error: unknown): WriteResult => ({
 })
 
 /**
- * The one draft of the stored document, above the routes, so every screen edits the same draft and a
- * promo and a placement change publish together. It is seeded from
- * `GET /api/config` with the version it was read at, kept in `sessionStorage` while it has changes,
- * checked as it is edited with the publish check the api runs, and published with that version as
- * `baseVersion`.
+ * Holds the one draft of the stored document, above the routes, so every screen edits the same
+ * draft and a promo change and a placement change publish together. Seeds it from `GET /api/config`
+ * with the version it was read at. Keeps it in `sessionStorage` while it has changes. Checks it on
+ * every edit with the publish check the api runs. Publishes it with that version as `baseVersion`.
  */
 export function DraftProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
@@ -166,7 +166,7 @@ export function DraftProvider({ children }: { children: ReactNode }) {
 
   const edit = useCallback((change: (draft: JsonObject) => JsonObject) => dispatch({ type: 'edit', edit: change }), [])
   const replace = useCallback((next: JsonObject) => dispatch({ type: 'replace', draft: next }), [])
-  // Discard throws away what was typed in the JSON tab too: it is a change that was never applied.
+  // Discard also throws away the text typed in the JSON tab: it is a change that was never applied.
   const discard = useCallback(() => {
     dispatch({ type: 'discard' })
     setJsonEdit(null)

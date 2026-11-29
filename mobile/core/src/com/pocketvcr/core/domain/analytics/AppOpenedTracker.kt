@@ -46,7 +46,7 @@ internal class AppOpenedTracker(
     scope.launch {
       var cold = true
       foreground.arrivals.filter { it > 0 }.collect {
-        // The stored settings, since at launch the ones in hand are the defaults until they are read.
+        // Reads the stored settings, since at launch the in-memory ones are the defaults until the read finishes.
         val stored = settings.stored()
         if (stored.usageCounts) record(cold, noticed = stored.usageCountsNoticeShown)
         cold = false

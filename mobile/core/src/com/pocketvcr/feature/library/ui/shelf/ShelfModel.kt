@@ -392,7 +392,7 @@ internal class ShelfModel(
     data object OpenGrid : Event
 
     data class OpenPicker(
-      // How many videos fit on one new tape.
+      // Number of videos that fit on one new tape.
       val limit: Int,
     ) : Event
 

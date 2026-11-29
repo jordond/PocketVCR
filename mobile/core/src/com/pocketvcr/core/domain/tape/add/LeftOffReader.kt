@@ -12,7 +12,7 @@ internal interface LeftOffReader {
   suspend fun facts(video: VideoRef): LeftOffFacts
 
   /**
-   * The first frame, [heightPx] high, or null when it cannot be read.
+   * Returns the first frame, [heightPx] high, or null when it cannot be read.
    */
   suspend fun picture(
     video: VideoRef,

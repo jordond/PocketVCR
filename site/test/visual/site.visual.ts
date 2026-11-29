@@ -1,5 +1,6 @@
-// Each page against its committed baseline in __screenshots__/. Baselines are Linux renders from CI:
-// a pull request whose pages change gets new ones from the accept box in its visual comment.
+// Compares each page with its committed baseline in __screenshots__/. Baselines are
+// Linux renders from CI: a pull request whose pages change gets new ones from the accept
+// box in its visual comment.
 import { expect, test } from '@playwright/test'
 import { PAGES } from './pages'
 

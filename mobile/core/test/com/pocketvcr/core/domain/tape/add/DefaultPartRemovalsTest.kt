@@ -147,7 +147,7 @@ class DefaultPartRemovalsTest {
 
   private val failure = IllegalStateException("The disk is full")
 
-  // What the next put-backs give, in turn, before the store is asked.
+  // Answers the next put-backs give, in turn, before the store is asked.
   private val outcomes = ArrayDeque<PartRestoreOutcome>()
   private var failNext = false
   private val failDiscardsOf = mutableSetOf<RemovedPart>()

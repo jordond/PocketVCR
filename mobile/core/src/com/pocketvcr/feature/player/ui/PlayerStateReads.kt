@@ -26,8 +26,8 @@ internal val PlayerModel.State.formats: List<PackChoice<TapeFormat>>
     )
 
 /**
- * The picture's width over its height as it is shown: the crop on screen, which under ZOOM is the tube's, else
- * [shapedAspect].
+ * Aspect ratio of the picture as shown (width over height): the crop on screen, which under ZOOM is the tube's,
+ * else [shapedAspect].
  */
 internal val PlayerModel.State.shownAspect: Float
   get() = screenCrop?.aspect ?: shapedAspect

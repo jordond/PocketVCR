@@ -1,4 +1,4 @@
-// The head of the tape: the rewind logo on the hero television, then a short cut into the
+// Plays the head of the tape: the rewind logo on the hero television, then a short cut into the
 // footage, which is already playing under it. The deck drives it from its own frame, so the ident
 // holds with the deck while the set is off screen. Ported from the landing prototype's television.
 
@@ -6,23 +6,25 @@ import { noiseRects, PictureLines, type NoiseBars } from './noise'
 import { drawRewindLogo, drawStarfield } from './rewind-logo'
 
 /**
- * The logo plays this long before the cut, and the cut this long over the footage.
+ * Durations: how long the logo plays before the cut, and how long the cut runs over the footage.
  */
 export const IdentEnd = 2600
 export const CutMillis = 220
 
 /**
- * The burst of noise the ident opens on, fading out.
+ * Length of the burst of noise the ident opens on, which fades out.
  */
 const OpenMillis = 120
 const OpenBar: NoiseBars = { count: 1, thickness: 0.4, jitterLines: 6, drift: 0, offset: 0 }
 /**
- * The cut's bar sweeps up the picture as the flash fades, from the foot to the top and always inside it.
+ * Thickness of the cut's bar. The bar sweeps up the picture as the flash fades, from the foot to
+ * the top, and always stays inside it.
  */
 const CutThickness = 0.35
 const CutJitterLines = 6
 /**
- * The most the jitter moves the bar, so it is kept that far in from each edge and never wraps.
+ * Maximum distance the jitter moves the bar. The bar is kept that far in from each
+ * edge so it never wraps.
  */
 const CutJitter = CutJitterLines / PictureLines
 const CutFrom = 1 - CutThickness / 2 - CutJitter
@@ -94,7 +96,7 @@ export function identOf(canvas: HTMLCanvasElement): Ident | null {
       ctx.globalAlpha = 1
       return 'ident'
     }
-    // The cut, over the footage: the canvas is clear but for the noise bar and the flash.
+    // Draws the cut over the footage: the canvas is clear except for the noise bar and the flash.
     ctx.clearRect(0, 0, w, h)
     const k = Math.min(1, (ms - IdentEnd) / CutMillis)
     const center = CutFrom - k * CutTravel

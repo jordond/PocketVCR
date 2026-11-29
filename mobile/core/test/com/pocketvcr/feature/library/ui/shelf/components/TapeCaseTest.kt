@@ -81,7 +81,7 @@ class TapeCaseTest {
     while (millis <= end) {
       val pose = case.at(millis, sinking = false)
       val radians = pose.front.turn * kotlin.math.PI.toFloat() / 180f
-      // How wide the two faces show together, side by side, without perspective.
+      // Returns the combined width of the two faces shown side by side, without perspective.
       val width = pose.front.scale * (front.width * cos(radians) + depth * sin(radians))
       assertTrue(width >= slot.width - 0.01f, "at $millis it is $width wide")
       millis += 10f

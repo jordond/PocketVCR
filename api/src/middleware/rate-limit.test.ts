@@ -3,9 +3,9 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 import { app } from '../index'
 import { ipBucketKey } from './rate-limit'
 
-// A fake LIMIT_IP: records every bucket key it is asked about and answers a fixed verdict, so a
-// test can assert the key and force a 429 without spending a real window. Miniflare's windows
-// align to wall-clock minutes, so spending one for real fails whenever the loop crosses a minute.
+// Fakes LIMIT_IP. Records every bucket key it is asked about and answers a fixed verdict, so a test
+// can assert the key and force a 429 without spending a real window. Miniflare's windows align to
+// wall-clock minutes, so spending one for real fails whenever the loop crosses a minute.
 class FakeRateLimit implements RateLimit {
   readonly keys: string[] = []
   constructor(private readonly verdict: boolean) {}

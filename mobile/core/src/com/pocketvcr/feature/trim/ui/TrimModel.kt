@@ -204,7 +204,7 @@ internal class TrimModel(
       val trimmed = fitted.withTrim(draft.from.takeIf { it > Duration.ZERO }, draft.to.takeIf { it < draft.length })
       if (trimmed is TrimOutcome.Trimmed) {
         repository.setTrim(tape, fitted.id, trimmed.part.from, trimmed.part.to)
-        // Which end moved, never to where.
+        // Records which end moved, never its new position.
         analytics.track(
           AnalyticsEvent.TrimSaved(
             startMoved = trimmed.part.from != fitted.from,
@@ -288,7 +288,7 @@ internal class TrimModel(
     val number: Int = 1,
     val of: Int = 1,
     /**
-     * The tape time at which this video starts, as the tape has it.
+     * Tape time at which this video starts.
      */
     val tapeMark: Duration = Duration.ZERO,
     /**

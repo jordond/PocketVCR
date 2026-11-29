@@ -1,12 +1,12 @@
 import { z } from 'zod'
 
 /*
- * The wire shapes of `/v1/admin/analytics/:metricId`, which only the dashboard calls
- *. Like the rest of `/v1/admin/*` they are outside the contract.
+ * Defines the wire shapes for `/v1/admin/analytics/:metricId`. Only the dashboard calls it, and
+ * like the rest of `/v1/admin/*` these shapes are outside the contract.
  *
- * A metric is one card on one page. Its id names both, its `kind` says which body it answers with,
- * and the dashboard draws each kind one way. The api computes them from the usage counts in D1
- * `pocketvcr-analytics`, and the three revenue tiles from RevenueCat's charts.
+ * Each metric is one card on one page. Its id names the card and the page, and its `kind` selects
+ * the response body. The dashboard draws each kind one way. The api computes metrics from the usage
+ * counts in D1 `pocketvcr-analytics`, and the three revenue tiles from RevenueCat's charts.
  */
 
 export const AnalyticsPages = [
@@ -27,7 +27,7 @@ export type AnalyticsKind = (typeof AnalyticsKinds)[number]
 type MetricMeta = { readonly page: AnalyticsPage; readonly kind: AnalyticsKind; readonly source: 'd1' | 'revenuecat' }
 
 /**
- * Every metric, in the order its page shows them.
+ * Lists every metric in the order its page shows them.
  */
 export const AnalyticsMetrics = {
   'overview.tiles': { page: 'overview', kind: 'tiles', source: 'd1' },
@@ -96,8 +96,8 @@ export type AnalyticsPlatform = (typeof AnalyticsPlatforms)[number]
 export const AdminAnalyticsParam = z.strictObject({ metricId: z.enum(AnalyticsMetricIds) })
 
 /**
- * `?range=&platform=&refresh=`. Days are UTC. `refresh=true` computes the metric again instead of
- * answering from the cache.
+ * Query: `?range=&platform=&refresh=`. Days are UTC. `refresh=true` recomputes the metric instead
+ * of answering from the cache.
  */
 export const AdminAnalyticsQuery = z.strictObject({
   range: z.enum(AnalyticsRanges).default('30d'),
@@ -116,18 +116,19 @@ export type AnalyticsUnit = z.infer<typeof Unit>
 const base = {
   metricId: z.enum(AnalyticsMetricIds),
   /**
-   * When it was computed, in epoch milliseconds.
+   * Computation time, in epoch milliseconds.
    */
   generatedAt: z.number(),
   cached: z.boolean(),
   /**
-   * The window, in epoch milliseconds, `end` exclusive: whole UTC days, today's being part of a day.
+   * Window bounds in epoch milliseconds, `end` exclusive. Covers whole UTC days, except
+   * today, which is partial.
    */
   window: z.object({ start: z.number(), end: z.number() }),
 }
 
 /**
- * A number with the same number over the window before, where there is one to compare.
+ * Pairs a number with the same number from the previous window, when there is a previous window.
  */
 export const AnalyticsTile = z.object({
   key: z.string(),
@@ -141,7 +142,7 @@ export const AnalyticsTilesBody = z.object({ kind: z.literal('tiles'), ...base, 
 export type AnalyticsTilesBody = z.infer<typeof AnalyticsTilesBody>
 
 /**
- * One value a bucket for each series. A bucket is a UTC day, `YYYY-MM-DD`.
+ * Holds one value per bucket for each series. A bucket is a UTC day, `YYYY-MM-DD`.
  */
 export const AnalyticsTimeseriesBody = z.object({
   kind: z.literal('timeseries'),
@@ -152,7 +153,7 @@ export const AnalyticsTimeseriesBody = z.object({
 export type AnalyticsTimeseriesBody = z.infer<typeof AnalyticsTimeseriesBody>
 
 /**
- * Rows by a key, largest first, each with one value a series.
+ * Lists rows by key, largest first. Each row has one value per series.
  */
 export const AnalyticsBreakdownBody = z.object({
   kind: z.literal('breakdown'),
@@ -163,7 +164,7 @@ export const AnalyticsBreakdownBody = z.object({
 export type AnalyticsBreakdownBody = z.infer<typeof AnalyticsBreakdownBody>
 
 /**
- * Steps in order, each the number of devices that reached it.
+ * Lists steps in order. Each step counts the devices that reached it.
  */
 export const AnalyticsFunnelBody = z.object({
   kind: z.literal('funnel'),
@@ -173,9 +174,9 @@ export const AnalyticsFunnelBody = z.object({
 export type AnalyticsFunnelBody = z.infer<typeof AnalyticsFunnelBody>
 
 /**
- * Cohorts by the week of a device's first open, oldest first. `returned[k]` is how many of the
- * cohort were active `k` weeks later, `returned[0]` the first week itself, and null a week that has
- * not come yet.
+ * Groups devices into cohorts by the week of their first open, oldest first. `returned[k]` counts
+ * the cohort members active `k` weeks later. `returned[0]` is the first week itself, and null marks
+ * a week that has not happened yet.
  */
 export const AnalyticsCohortBody = z.object({
   kind: z.literal('cohort'),
@@ -193,8 +194,8 @@ export const AnalyticsTableBody = z.object({
 export type AnalyticsTableBody = z.infer<typeof AnalyticsTableBody>
 
 /**
- * A metric read from RevenueCat that could not be: no key is set (`not_connected`), or the read
- * failed (`unavailable`), with why. Never cached.
+ * Reports a RevenueCat metric that could not be read, with the reason: no key is set
+ * (`not_connected`) or the read failed (`unavailable`). Never cached.
  */
 export const AnalyticsUnavailableBody = z.object({
   kind: z.enum(['not_connected', 'unavailable']),
@@ -215,6 +216,7 @@ export const AdminAnalyticsMetric = z.discriminatedUnion('kind', [
 export type AdminAnalyticsMetric = z.infer<typeof AdminAnalyticsMetric>
 
 /**
- * The KV prefix of the cached metrics, apart from `remote_config` and the results' `results:`.
+ * KV prefix for cached metrics. Differs from `remote_config` and from the
+ * results' `results:` prefix.
  */
 export const AnalyticsKvPrefix = 'analytics:'

@@ -42,7 +42,7 @@ import kotlinx.datetime.TimeZone
 
 private val Log = Logger.withTag("VideoGridModel")
 
-// The taping card's sleeve picture size when no cell has asked for one.
+// Sleeve picture size for the taping card when no cell has asked for one.
 private const val SleevePicturePx = 512
 
 /**

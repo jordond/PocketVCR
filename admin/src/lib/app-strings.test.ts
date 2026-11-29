@@ -10,8 +10,8 @@ const stringFiles = import.meta.glob<string>('../../../mobile/core/composeResour
 })
 
 /**
- * The text of a `<string>` as the app prints it: the XML entities and the escapes Compose
- * Multiplatform resources read (`\n`, `\t`, `\uXXXX`, and a backslash before a quote) undone.
+ * Returns the text of a `<string>` as the app prints it. Undoes the XML entities and the escapes
+ * Compose Multiplatform resources read (`\n`, `\t`, `\uXXXX`, and a backslash before a quote).
  */
 function printed(text: string): string {
   return text
@@ -39,12 +39,12 @@ function appStrings(): Map<string, string> {
 describe("the dashboard's copies of the app's strings", () => {
   const app = appStrings()
 
-  test('reads the app’s string files', () => {
+  test("reads the app's string files", () => {
     expect(Object.keys(stringFiles).some((path) => path.endsWith('/strings.xml'))).toBe(true)
     expect(app.size).toBeGreaterThan(Object.keys(AppStrings).length)
   })
 
-  test.each(Object.entries(AppStrings))('%s is word for word the app’s', (name, text) => {
+  test.each(Object.entries(AppStrings))("%s is word for word the app's", (name, text) => {
     expect(app.get(name)).toBe(text)
   })
 })
@@ -69,7 +69,7 @@ describe('the target picker', () => {
     for (const target of offered) expect(describeTarget(target)).not.toContain('not in this release')
   })
 
-  test('names targets as the app’s store does', () => {
+  test("names targets as the app's store does", () => {
     expect(describeTarget('pack:HorrorSleeves')).toBe('Horror (sleeves pack)')
     expect(describeTarget('bundle:decks')).toBe('Every deck')
     expect(describeTarget('kind:sounds')).toBe('Sounds page')

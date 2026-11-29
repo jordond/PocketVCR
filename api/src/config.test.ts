@@ -1,4 +1,5 @@
-// wrangler.jsonc as committed, read in Node by vite.config.ts and handed in, parsed, as TEST_WRANGLER.
+// Tests wrangler.jsonc as committed. vite.config.ts reads it in Node and hands it in,
+// parsed, as TEST_WRANGLER.
 import { describe, expect, test } from 'vitest'
 import { testEnv } from './test/env'
 
@@ -26,7 +27,7 @@ describe('wrangler.jsonc', () => {
   })
 })
 
-describe('the tests’ bindings', () => {
+describe("the tests' bindings", () => {
   test('hold no RevenueCat key or project, whatever api/.dev.vars holds: a test that needs one sets a fake', () => {
     expect(testEnv.REVENUECAT_API_KEY).toBe('')
     expect(testEnv.REVENUECAT_PROJECT_ID).toBe('')

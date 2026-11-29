@@ -19,11 +19,11 @@ import type { ReactNode } from 'react'
 
 export type RailItem = {
   /**
-   * The entry's id (or key), or null for an entry the form cannot read.
+   * Id (or key) of the entry, or null for an entry the form cannot read.
    */
   id: string | null
   /**
-   * How a move names it: an id or a key.
+   * Name a move announces: an id or a key.
    */
   name: string
   title: ReactNode
@@ -32,8 +32,9 @@ export type RailItem = {
 }
 
 /**
- * Each row's key for the drag, unique in the rail: its id, or its place while it has no readable id
- * or shares its id with another entry (one being typed, or two the JSON tab left so).
+ * Returns each row's key for the drag, unique in the rail. Uses the row's id, or its position
+ * while it has no readable id or shares its id with another entry (one being typed, or two the
+ * JSON tab left that way).
  */
 export function railKeys(ids: readonly (string | null)[]): string[] {
   return ids.map((id, at) => (id === null || ids.indexOf(id) !== ids.lastIndexOf(id) ? `#${at}` : `id:${id}`))
@@ -45,10 +46,10 @@ export const reorderInstructions = (noun: string): string =>
   `To move ${/^[aeiou]/.test(noun) ? 'an' : 'a'} ${noun}, focus its handle and press Space. Move it with the up and down arrows, then press Space to drop it there, or Escape to leave it where it was.`
 
 /**
- * A list whose order matters, as the promos rail is drawn:
- * a row moves by dragging its handle, or from the keyboard, Space on the handle, the arrows, Space
- * again, and each move is read out. `@dnd-kit/core` moves a row through its `style` property and adds
- * no `<style>` element, which the content security policy would refuse.
+ * Shows a list whose order matters, drawn like the promos rail. A row moves by dragging its handle,
+ * or from the keyboard: Space on the handle, the arrows, Space again. Each move is read out.
+ * `@dnd-kit/core` moves a row through its `style` property and adds no `<style>` element, which the
+ * content security policy would refuse.
  */
 export function SortableRail({
   label,
@@ -59,7 +60,7 @@ export function SortableRail({
   onMove,
 }: {
   /**
-   * The list's accessible name, which says what its order means.
+   * Accessible name of the list. Says what its order means.
    */
   label: string
   noun: string

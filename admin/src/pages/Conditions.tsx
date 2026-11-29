@@ -31,18 +31,19 @@ import { UsedBy } from './conditions/UsedBy'
 import { Simulator } from './simulator/Simulator'
 
 /**
- * `/conditions`: a rail of the conditions in list order, which is the overrides' priority (for each
- * leaf, the first condition that matches wins), beside one condition's form, where it is used, and the
- * simulator. New, duplicate, delete (refused while it is used), and reorder by dragging or from the
- * keyboard.
+ * `/conditions`: shows a rail of the conditions in list order beside one condition's form, where it
+ * is used, and the simulator. List order sets the overrides' priority (for each leaf, the first
+ * condition that matches wins). Supports new, duplicate, delete (refused while the condition is
+ * used), and reorder by dragging or from the keyboard.
  */
 export function Conditions({ selectId }: { selectId?: string | undefined }) {
   return (
     <div className="flex flex-col gap-8">
       <ScreenTitle>Conditions</ScreenTitle>
       <p className="max-w-[720px] text-muted">
-        Who a part of the config is for. The api judges each condition for each install, from what the app says about
-        itself, before it sends the config. A promo, an override or an experiment names the conditions it is for.
+        Conditions decide which installs get a part of the config. The api checks each condition for each install, using
+        what the app reports about itself, before it sends the config. A promo, an override or an experiment names the
+        conditions it applies to.
       </p>
       <EditorScreen formLabel="Conditions">
         <div className="flex flex-col gap-8">
@@ -67,8 +68,9 @@ function ConditionEditor({ selectId }: { selectId: string | undefined }) {
   const { items, entries: conditions, ids, index, entry: condition } = list
   const published = base === null ? [] : conditionsOf(base.config).map(({ id }) => id)
   const usage = condition === null ? null : conditionUsage(draft, condition.id)
-  // Whether the selected entry is published or named, decided when it is selected (its place, the
-  // list's length, the version), not from the id being typed, which may pass through a published one.
+  // Whether the selected entry is published or named. Decided when it is selected (its
+  // place, the list's length, the version), not from the id being typed, which may pass
+  // through a published one.
   const latched = useLatched(`${generation}:${index}:${items.length}:${base?.version ?? 'none'}`, () => ({
     published: condition !== null && published.includes(condition.id),
     used: usage !== null && isUsed(usage),
@@ -191,8 +193,8 @@ function ConditionEditor({ selectId }: { selectId: string | undefined }) {
 }
 
 /**
- * Refuses a delete while the condition is used, naming where: a name left dangling fails the publish
- * check, and each user of it is the operator's to change first.
+ * Refuses a delete while the condition is used, and names where. A dangling name fails the publish
+ * check, so the operator must change each user of it first.
  */
 function UsedDialog({
   open,

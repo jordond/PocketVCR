@@ -6,13 +6,13 @@ import { tile } from './shapes'
 import { type Alias, all, type Clause, eventTable, identifier, int, nothing, propIs, share, sql, within } from './sql'
 
 /**
- * The SQL of `weekIndex` for the column `ts` of `alias`.
+ * Builds the SQL of `weekIndex` for the column `ts` of `alias`.
  */
 const weekOf = (alias: Alias): Clause => sql`((${identifier(alias)}.ts + ${int(WeekShift)}) / ${int(WeekMs)})`
 
 /**
- * Of the devices first opened on a day at least `after` days before the window's end, the share
- * active `after` days later.
+ * Takes the devices first opened on a day at least `after` days before the window's end, and
+ * returns the share that was active `after` days later.
  */
 async function returnedAfter(context: MetricContext, span: Span, after: number): Promise<number | null> {
   // A cohort whose day `after` has not ended yet cannot have returned.
@@ -42,7 +42,7 @@ async function returnedAfter(context: MetricContext, span: Span, after: number):
 }
 
 /**
- * How many weekly cohorts the retention table shows, whatever the range.
+ * Number of weekly cohorts the retention table shows, whatever the range.
  */
 const CohortWeeks = 8
 

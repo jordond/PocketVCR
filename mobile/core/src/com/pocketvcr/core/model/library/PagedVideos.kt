@@ -11,6 +11,6 @@ internal data class PagedVideos(
   val slow: Boolean = false,
   val access: LibraryAccess = LibraryAccess.Full,
   val videos: List<DeviceVideo> = emptyList(),
-  // How many videos the library holds, of which `videos` are the first.
+  // Number of videos in the library. `videos` holds the first of them.
   val total: Int = 0,
 )

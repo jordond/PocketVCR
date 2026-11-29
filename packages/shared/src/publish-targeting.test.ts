@@ -47,7 +47,7 @@ function stored(document: unknown) {
 }
 
 /**
- * The problems of `document`, failing the test when it passes.
+ * Returns the problems of `document`. Fails the test when the document passes.
  */
 function problems(document: unknown) {
   const result = checkForPublish(document)

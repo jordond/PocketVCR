@@ -1,4 +1,4 @@
-// The gate of /v1/admin/*, on a bare app and through the Worker's own fetch handler.
+// Tests the gate of /v1/admin/* on a bare app and through the Worker's own fetch handler.
 import { AdminHeader } from '@pocketvcr/shared'
 import { env, exports } from 'cloudflare:workers'
 import { Hono } from 'hono'
@@ -9,7 +9,7 @@ import { actorOf, requireAdmin, secretMatches } from './require-admin'
 const Secret = env.INTERNAL_API_SECRET
 
 /**
- * A bare app with one gated route that answers the actor, over `bindings`.
+ * Builds a bare app with one gated route that answers the actor, over `bindings`.
  */
 const gated = (headers: Record<string, string>, bindings: Partial<Cloudflare.Env> = {}): Promise<Response> => {
   const app = new Hono<AdminEnv>().use('*', requireAdmin).get('/who', (c) => c.json({ actor: c.var.actor }))

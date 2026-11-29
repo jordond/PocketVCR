@@ -4,7 +4,7 @@ import { logFailure } from './log'
 afterEach(() => vi.restoreAllMocks())
 
 describe('logFailure', () => {
-  test('logs the message, then the fields, then the error’s message, as one object', () => {
+  test("logs the message, then the fields, then the error's message, as one object", () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 
     logFailure('warn', 'cache write failed', new Error('boom'), { path: '/v1/config' })
@@ -14,7 +14,7 @@ describe('logFailure', () => {
     expect(Object.keys(logged)).toEqual(['message', 'path', 'error'])
   })
 
-  test('takes no field named for the log’s own message or error', () => {
+  test("takes no field named for the log's own message or error", () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
 
     // @ts-expect-error a field may not stand in for the log's own message

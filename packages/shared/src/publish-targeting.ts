@@ -7,51 +7,53 @@ import { overrideLeaf } from './resolve-config'
 import { issuePath, named, notAnObjectKey, percentBound, repeatedIn, uniqueBy } from './strict'
 
 /*
- * The publish check of the stored-only sections: `conditions`,
- * `overrides` and `experiments`, and how they name each other and the promos. `publish-config.ts`
- * reads each section with the schemas here, then runs `checkTargeting` over the whole document.
+ * Checks the stored-only sections for publishing: `conditions`, `overrides` and `experiments`, and
+ * how they refer to each other and to the promos. `publish-config.ts` reads each section with the
+ * schemas here, then runs `checkTargeting` over the whole document.
  */
 
 /**
- * An experiment's key or an arm's variant: lower-case words joined by `_` or `-`, as `flyer_after_tap`.
+ * Matches an experiment's key or an arm's variant: lower-case words joined by `_` or `-`, such
+ * as `flyer_after_tap`.
  */
 export const ExperimentKeyPattern = /^[a-z0-9]+(?:[_-][a-z0-9]+)*$/
 
 /*
- * RevenueCat's limits on custom subscriber attributes, from its documentation
- * (https://www.revenuecat.com/docs/customers/customer-attributes): a key of at most 40 characters that
- * starts with a letter and holds letters, digits, `-` and `_`. A value of at most 500 characters. At
- * most 50 custom attributes a customer. The app reports an arm as `exp_<key>` = variant and never
- * clears one, so a customer's attributes are a lifetime budget: one for every distinct
- * experiment key it was ever in, never freed. A key over the 50 is refused by RevenueCat without a
- * word. So there are two caps: `ExperimentsMax` on one document, which keeps a single publish small,
- * and `ExperimentKeysEverMax` on the distinct keys ever published, which is what keeps every customer
- * inside the 50. A retired key is reused only for the same test: its attribute still sits on the
- * customers who were in it.
+ * Applies RevenueCat's limits on custom subscriber attributes, from its documentation
+ * (https://www.revenuecat.com/docs/customers/customer-attributes). A key has at most 40 characters,
+ * starts with a letter and holds letters, digits, `-` and `_`. A value has at most 500 characters.
+ * A customer has at most 50 custom attributes. The app reports an arm as `exp_<key>` = variant and
+ * never clears one, so a customer's attributes are a lifetime budget: one for every distinct
+ * experiment key the customer was ever in, never freed. RevenueCat silently refuses a key past the
+ * 50. So there are two caps. `ExperimentsMax` limits one document, which keeps a single publish
+ * small. `ExperimentKeysEverMax` limits the distinct keys ever published, which keeps every
+ * customer inside the 50. Reuse a retired key only for the same test: its attribute is still set on
+ * the customers who were in it.
  */
 
 /**
- * The longest key: `exp_` and 36 characters is RevenueCat's 40.
+ * Maximum key length: `exp_` plus 36 characters is RevenueCat's 40.
  */
 export const ExperimentKeyMax = 36
 
 /**
- * The longest variant, well inside RevenueCat's 500 for a value.
+ * Maximum variant length, well inside RevenueCat's 500 for a value.
  */
 export const VariantMax = 40
 
 export const ExperimentsMax = 20
 
 /**
- * The most distinct experiment keys ever published, across the whole history: each can become an
- * attribute on a customer for good, and this leaves room under RevenueCat's 50 for other attributes.
+ * Maximum distinct experiment keys ever published, across the whole history. Each key can
+ * become a permanent attribute on a customer, and this leaves room under RevenueCat's 50
+ * for other attributes.
  */
 export const ExperimentKeysEverMax = 40
 
 /**
- * The problem, if any, of `keys` (the document's experiment keys, in order) over `ever`, the keys of
- * every version published before: the distinct total may not pass `ExperimentKeysEverMax`. Reusing a
- * key in `ever` costs nothing.
+ * Returns the problem, if any, with `keys` (the document's experiment keys, in order) given `ever`,
+ * the keys of every version published before. The distinct total must not exceed
+ * `ExperimentKeysEverMax`. Reusing a key in `ever` costs nothing.
  */
 export function experimentKeysProblem(
   keys: readonly string[],
@@ -82,9 +84,9 @@ const slug = (what: string, max: number) =>
 export const PublishConditions = nullAsAbsent(z.array(PublishCondition).default([]).check(uniqueBy('id', 'condition')))
 
 /**
- * Dot path to condition id to value. A null for a path or for one of its conditions is no entry, so
- * the dashboard removes an override by sending `null` over the merge. A path left with no condition is
- * dropped.
+ * Maps dot path to condition id to value. A null for a path or for one of its conditions means no
+ * entry, so the dashboard removes an override by sending `null` over the merge. A path left with no
+ * condition is dropped.
  */
 export const PublishOverrides = nullAsAbsent(
   z
@@ -121,7 +123,7 @@ const PublishArm = z.strictObject({
 })
 
 /**
- * The served shape of one assignment, refused in the stored list with what the stored shape is.
+ * Refuses the served shape of an assignment in the stored list, and says what the stored shape is.
  */
 const refusingAssignments = <T extends z.ZodType>(schema: T) =>
   z.preprocess((value, ctx) => {
@@ -143,7 +145,8 @@ const PublishExperiment = refusingAssignments(
       key: slug('an experiment key', ExperimentKeyMax),
       enabled: z.boolean().optional(),
       /**
-       * The audience: in the experiment only when one of them matches. None, or an empty list, is everyone.
+       * Audience: an install is in the experiment only when one of these conditions matches. None,
+       * or an empty list, means everyone.
        */
       conditionIds: z
         .array(z.string())
@@ -196,7 +199,7 @@ export type Targeted = {
 type Path = (string | number)[]
 
 /**
- * What is wrong with `value` at the leaf `path`, or null when an override may set it there.
+ * Returns what is wrong with `value` at the leaf `path`, or null when an override may set it there.
  */
 export function leafProblem(path: string, value: unknown): string | null {
   const leaf = overrideLeaf(path)
@@ -212,9 +215,10 @@ export function leafProblem(path: string, value: unknown): string | null {
 }
 
 /**
- * The problems of how `document`'s parts name each other: every condition id named exists, every
- * override path is a leaf and its value one the leaf takes, every promo an arm patches exists and
- * passes the promo check as patched. Each is passed to `problem` with its path from the document.
+ * Checks how the parts of `document` refer to each other. Every condition id named must exist.
+ * Every override path must be a leaf, with a value the leaf accepts. Every promo an arm patches
+ * must exist and pass the promo check as patched. Calls `problem` for each failure with its
+ * path in the document.
  */
 export function checkTargeting(document: Targeted, problem: (path: Path, message: string) => void): void {
   const conditions = new Set(document.conditions.map(({ id }) => id))
@@ -285,7 +289,7 @@ function promoProblems(promo: unknown, at: Path, why: string, problem: (path: Pa
 }
 
 /**
- * What each experiment changes: leaf paths, and `<promo id>.<field>` for a promo field.
+ * Returns what an experiment changes: leaf paths, and `<promo id>.<field>` for a promo field.
  */
 function touches(experiment: Experiments[number]): Set<string> {
   const touched = new Set<string>()
@@ -299,8 +303,9 @@ function touches(experiment: Experiments[number]): Set<string> {
 }
 
 /**
- * Whether two conditions can never match one request: they ask for a different membership, or for
- * platforms that have none in common. Anything else may overlap, as far as a check can tell.
+ * Checks whether two conditions can never match the same request: they require a
+ * different membership, or platforms with none in common. Anything else may overlap, as
+ * far as a check can tell.
  */
 function disjoint(a: z.output<typeof ConditionCriteria>, b: z.output<typeof ConditionCriteria>): boolean {
   if (a.member !== undefined && b.member !== undefined && a.member !== b.member) return true
@@ -311,8 +316,8 @@ function disjoint(a: z.output<typeof ConditionCriteria>, b: z.output<typeof Cond
 }
 
 /**
- * Whether two audiences, lists of condition ids (none is everyone), may share an install: unless every
- * pair of their conditions is `disjoint`.
+ * Checks whether two audiences may share an install. An audience is a list of condition ids, and
+ * none means everyone. They share an install unless every pair of their conditions is `disjoint`.
  */
 function audiencesMeet(document: Targeted) {
   const criteria = new Map(document.conditions.map((condition) => [condition.id, condition.criteria]))
@@ -330,8 +335,9 @@ function audiencesMeet(document: Targeted) {
 }
 
 /**
- * Each pair of enabled experiments of `document` whose audiences may share an install
- * (`audiencesMeet`): the later, with its index in the list, against each earlier one in list order.
+ * Yields each pair of enabled experiments in `document` whose audiences may share an
+ * install (`audiencesMeet`): the later one, with its index in the list, paired with each
+ * earlier one in list order.
  */
 function* meetingPairs(
   document: Targeted,
@@ -348,7 +354,8 @@ function* meetingPairs(
 }
 
 /**
- * The warnings of a document that passed, said and not refused, since the operator may mean them:
+ * Returns the warnings for a document that passed. They are reported, not refused, because the
+ * operator may intend them:
  * - two enabled experiments that may share installs and change the same leaf or promo field: the
  *   later in the list wins for an install in both
  * - an enabled experiment's arm that sets a leaf a condition override sets too: arms apply after the

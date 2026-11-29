@@ -20,8 +20,8 @@ import { SpreadPanel } from './SpreadPanel'
 type Source = 'draft' | 'published'
 
 /**
- * The result in one line, the panel's live region, so a change of a fact reads out what it changed
- * and not the whole result.
+ * Summarises the result in one line for the panel's live region, so a changed fact reads out what
+ * it changed and not the whole result.
  */
 export function summaryOf(result: Resolution): string {
   const matched = result.matched.length === 0 ? 'No condition matched.' : `Matched ${result.matched.join(', ')}.`
@@ -30,9 +30,9 @@ export function summaryOf(result: Resolution): string {
 }
 
 /**
- * The simulator: what one install is served, worked out here in the
- * browser by `resolveRemoteConfig`, the function the Worker and `kit config simulate` run, over the
- * draft or the published version. Nothing is fetched and nothing is written.
+ * Shows what one install is served. `resolveRemoteConfig`, the function the Worker and `kit config
+ * simulate` run, works it out here in the browser over the draft or the published version. Nothing
+ * is fetched and nothing is written.
  */
 export function Simulator() {
   const { draft, base } = useDraft()
@@ -42,8 +42,8 @@ export function Simulator() {
   const [atNow, setAtNow] = useState(true)
   const name = useId()
   const document: JsonObject = source === 'draft' ? draft : (base?.config ?? {})
-  // While "Now" is chosen, each change of a fact resolves at the time of the change, and the clock moves
-  // on its own every half minute, so a window that opens while the panel is open is seen.
+  // While "Now" is chosen, each changed fact resolves at the time of the change, and the clock
+  // advances on its own every half minute, so a window that opens while the panel is open shows up.
   const set = (field: keyof SimulatorInputs, value: string) => {
     setInputs((last) => ({ ...last, [field]: value }))
     setNow(Date.now())
@@ -70,8 +70,8 @@ export function Simulator() {
               Simulator
             </h2>
             <p className="text-sm text-muted">
-              What one install is served, worked out here by the same function the api runs for each request. Nothing is
-              fetched and nothing is published.
+              Shows what one install is served, worked out here by the same function the api runs for each request.
+              Nothing is fetched and nothing is published.
             </p>
           </div>
 
@@ -272,8 +272,8 @@ export function Simulator() {
             <section className="flex flex-col gap-2">
               <h3 className="font-bold">What each placement shows</h3>
               <p className="text-sm text-muted">
-                As the overview reads it, for {viewer === 'member' ? 'a member' : 'a guest'} who owns nothing but, for a
-                member, the card.
+                Same as on the overview, for{' '}
+                {viewer === 'member' ? 'a member who owns only the card' : 'a guest who owns nothing'}.
               </p>
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-sm">

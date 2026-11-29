@@ -15,7 +15,7 @@ const cell = 'border-b border-ink/20 px-2 py-1 text-sm'
 const head = 'border-b-3 border-ink px-2 py-1 text-left text-sm font-bold'
 
 /**
- * Numbers, each over what it was in the window before.
+ * Shows numbers, each above its value in the previous window.
  */
 export function Tiles({ body }: { body: AnalyticsTilesBody }) {
   return (
@@ -35,7 +35,7 @@ export function Tiles({ body }: { body: AnalyticsTilesBody }) {
 }
 
 /**
- * The series' colours, in order, each with a pattern of its own in the legend's words.
+ * Colours of the series, in order. The legend names a pattern for each.
  */
 const SeriesColours = ['fill-teal', 'fill-magenta', 'fill-ink']
 const LegendColours = ['bg-teal', 'bg-magenta', 'bg-ink']
@@ -43,8 +43,8 @@ const LegendColours = ['bg-teal', 'bg-magenta', 'bg-ink']
 const ChartHeight = 120
 
 /**
- * A bar a day for each series, drawn for the eye, with the same numbers in a table for a screen
- * reader and for anyone who opens it.
+ * Draws a bar per day for each series, with the same numbers in a table for a screen reader and for
+ * anyone who opens it.
  */
 export function Timeseries({ body }: { body: AnalyticsTimeseriesBody }) {
   const most = Math.max(1, ...body.series.flatMap((series) => series.values))
@@ -127,7 +127,7 @@ export function Timeseries({ body }: { body: AnalyticsTimeseriesBody }) {
 }
 
 /**
- * Rows by a key, each with a bar of its first series against the largest.
+ * Lists rows by key, each with a bar of its first series scaled to the largest.
  */
 export function Breakdown({ body }: { body: AnalyticsBreakdownBody }) {
   const first = body.series[0]
@@ -174,7 +174,8 @@ export function Breakdown({ body }: { body: AnalyticsBreakdownBody }) {
 const share = (part: number, whole: number): string => (whole > 0 ? formatValue(part / whole, 'percent') : NoValue)
 
 /**
- * Steps in order: how many devices reached each, of the first step and of the one before.
+ * Lists steps in order, with the devices that reached each as a share of the first step and
+ * of the previous one.
  */
 export function Funnel({ body }: { body: AnalyticsFunnelBody }) {
   const first = body.steps[0]?.count ?? 0
@@ -215,13 +216,15 @@ export function Funnel({ body }: { body: AnalyticsFunnelBody }) {
 }
 
 /**
- * The cell's ground, deeper the more of the cohort came back. The share is written in it too.
+ * Background of the cell, deeper the more of the cohort came back. The share is also
+ * written in the cell.
  */
 const heat = (fraction: number): string =>
   fraction >= 0.5 ? 'bg-teal text-white' : fraction >= 0.25 ? 'bg-teal-light' : fraction > 0 ? 'bg-yellow' : ''
 
 /**
- * A row a week of first open, a column a week after it, each the share of the cohort that was active.
+ * Shows a row per week of first open and a column per week after it. Each cell is the share of the
+ * cohort that was active.
  */
 export function Cohort({ body }: { body: AnalyticsCohortBody }) {
   if (body.cohorts.every((cohort) => cohort.size === 0)) return <Empty />

@@ -2,9 +2,9 @@ import { isObject, type JsonObject } from './json'
 import { showInstant } from './datetime'
 
 /*
- * A condition's criteria in the operator's words: flat and ANDed, an empty
- * one matching everyone, and a criterion whose fact the install did not send failing, so targeting
- * that cannot be judged never widens to everyone.
+ * Describes a condition's criteria in the operator's words. Criteria are flat and ANDed. An empty
+ * set matches everyone. A criterion fails when the install did not send its fact, so targeting that
+ * cannot be judged never widens to everyone.
  */
 
 const PlatformNames: Record<string, string> = { android: 'Android', ios: 'iOS' }
@@ -21,7 +21,7 @@ const text = (value: unknown): string | undefined => (typeof value === 'string' 
 const whole = (value: unknown): number | undefined => (typeof value === 'number' ? value : undefined)
 
 /**
- * The bounds of a range in words: "from 1.2", "up to 1.4", "1.2 to 1.4".
+ * Describes the bounds of a range in words: "from 1.2", "up to 1.4", "1.2 to 1.4".
  */
 function bounds(min: unknown, max: unknown): string | null {
   const from = typeof min === 'number' ? String(min) : text(min)
@@ -33,7 +33,7 @@ function bounds(min: unknown, max: unknown): string | null {
 }
 
 /**
- * One sentence for each criterion `criteria` names, in the order the form shows them.
+ * Returns one sentence for each criterion `criteria` names, in the order the form shows them.
  */
 export function describeCriteria(criteria: JsonObject): string[] {
   const lines: string[] = []
@@ -74,7 +74,7 @@ export function describeCriteria(criteria: JsonObject): string[] {
 }
 
 /**
- * `criteria` with `key` set to `value`, or removed when `value` is undefined.
+ * Returns `criteria` with `key` set to `value`, or removed when `value` is undefined.
  */
 export function withCriterion(criteria: JsonObject, key: string, value: unknown): JsonObject {
   const next = { ...criteria }
@@ -84,7 +84,7 @@ export function withCriterion(criteria: JsonObject, key: string, value: unknown)
 }
 
 /**
- * The criteria of `condition`, or an empty set when it has none that read as an object.
+ * Returns the criteria of `condition`, or an empty set when it has none that parse as an object.
  */
 export const criteriaOf = (condition: JsonObject): JsonObject =>
   isObject(condition.criteria) ? condition.criteria : {}

@@ -9,7 +9,8 @@ import { parseJsonOr } from '../../lib/json'
 import { logFailure } from '../../lib/log'
 
 /**
- * The document KV serves, with the history row it came from. `metadata` is null when none was published.
+ * Document that KV serves, with the history row it came from. `metadata` is null
+ * when none was published.
  */
 export type StoredSnapshot = { config: StoredRemoteConfig; metadata: StoredMetadata | null }
 
@@ -20,15 +21,16 @@ const isMetadata = (value: unknown): value is StoredMetadata =>
   typeof (value as StoredMetadata).publishedAt === 'number'
 
 /**
- * The latest stored document, in KV `CONFIG` under `RemoteConfigKey`, with `StoredMetadata` beside
- * it. KV is the serving copy only: the history in D1 is the truth, and a publish writes it first.
+ * Stores the latest document in KV `CONFIG` under `RemoteConfigKey`, with `StoredMetadata`
+ * beside it. KV is the serving copy only. The history in D1 is the source of truth, and a
+ * publish writes it first.
  */
 export class KvRemoteConfigRepo {
   constructor(private readonly kv: KVNamespace) {}
 
   /**
-   * Never throws: an absent key, a value that is not JSON, one that is not a document, or a failed
-   * read gives the default, so the app is always answered. A failed read is logged.
+   * Never throws. Returns the default for an absent key, a value that is not JSON, a value that is
+   * not a document, or a failed read, so the app always gets an answer. Logs a failed read.
    */
   async read(): Promise<StoredSnapshot> {
     try {
@@ -48,7 +50,8 @@ export class KvRemoteConfigRepo {
   }
 
   /**
-   * Replaces the stored document. The caller has checked it for publishing. This is only the write.
+   * Replaces the stored document. The caller has already checked it for
+   * publishing. This only writes.
    */
   async put(config: unknown, metadata: StoredMetadata): Promise<void> {
     await this.kv.put(RemoteConfigKey, JSON.stringify(config), { metadata })

@@ -11,8 +11,8 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 
 /**
- * What the tests of a Model share: a test dispatcher that stands in for the main one, which a
- * Model's scope runs on, and [test], which runs a body on that dispatcher.
+ * Base for the tests of a Model. Provides a test dispatcher that stands in for the main one, which a Model's scope
+ * runs on, and [test], which runs a body on that dispatcher.
  */
 abstract class ModelTest {
   protected val dispatcher = StandardTestDispatcher()

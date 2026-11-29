@@ -12,7 +12,8 @@ const promo = (fields: Record<string, unknown> = {}) => ({
 })
 
 /**
- * What a check that passes gives for `served`, a document in the served shape: no targeting, no warning.
+ * Returns what a passing check gives for `served`, a document in the served shape: no
+ * targeting, no warning.
  */
 const published = (served: RemoteConfig) => ({
   ok: true,
@@ -21,7 +22,7 @@ const published = (served: RemoteConfig) => ({
 })
 
 /**
- * The message for `document`, failing the test when it passes.
+ * Returns the refusal message for `document`. Fails the test when the document passes.
  */
 function refusal(document: unknown): string {
   const result = checkForPublish(document)
@@ -207,8 +208,8 @@ describe('checkForPublish refuses', () => {
   })
 })
 
-// Which contract fixtures an operator could publish as they stand. The api's contract test publishes
-// these and checks each is served as its expected document.
+// Checks which contract fixtures an operator could publish as they stand. The api's contract test
+// publishes these and checks each is served as its expected document.
 describe('the contract fixtures', () => {
   const directory = new URL(`../../../${FixturesDirectory}/`, import.meta.url)
   const fixtures = readdirSync(directory)

@@ -22,7 +22,8 @@ const resolve = (document: Record<string, unknown>, facts: Record<string, unknow
   resolveRemoteConfig(readStoredRemoteConfig(document), facts, now)
 
 /**
- * An install id whose bucket for `seed` is in [min, max). Found by counting, so the test holds no randomness.
+ * Finds an install id whose bucket for `seed` is in [min, max). Counts up to find it, so the
+ * test has no randomness.
  */
 function installIn(seed: string, min: number, max: number): string {
   for (let at = 0; ; at++) {

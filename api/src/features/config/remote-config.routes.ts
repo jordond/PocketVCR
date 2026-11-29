@@ -5,23 +5,23 @@ import { revalidatedJson } from '../../http-cache'
 import { RemoteConfigService } from './remote-config.service'
 
 /**
- * The response header with the history version KV holds. Absent while nothing is published.
+ * Response header that carries the history version KV holds. Absent while nothing is published.
  */
 export const ConfigVersionHeader = 'X-PVCR-Config-Version'
 
 /**
- * Every fact header, since the body depends on them: the resolver reads them for the conditions and
- * the experiments. The revalidate policy already keeps a shared cache from reusing one install's
- * answer for another. This says so to one that ignores it.
+ * Lists every fact header in `Vary`, since the body depends on them: the resolver reads them for
+ * the conditions and the experiments. The revalidate policy already keeps a shared cache from
+ * reusing one install's answer for another. `Vary` covers a cache that ignores the policy.
  */
 const VaryBy = Object.values(RequestHeader).join(', ')
 
 /**
- * `GET /v1/config`: the store display config for this request. The stored
- * document from KV, the default when there is none or it cannot be read, resolved for the request's
- * facts at the time of the request and stripped to the served shape. The body is the document
- * itself, in the shape of `contract/remote-config/`. When it was published goes in `Last-Modified`.
- * A condition can depend on the time or the install, so one document can serve different bodies, each
+ * `GET /v1/config`: returns the store display config for this request. Reads the stored document
+ * from KV (the default when there is none or it cannot be read), resolves it for the request's
+ * facts at the time of the request, and strips it to the served shape. The body is the document
+ * itself, in the shape of `contract/remote-config/`. `Last-Modified` carries the publish time. A
+ * condition can depend on the time or the install, so one document can serve different bodies, each
  * with the ETag of its own body.
  */
 export const configRoutes = new Hono<AppEnv>().get('/', async (c) => {

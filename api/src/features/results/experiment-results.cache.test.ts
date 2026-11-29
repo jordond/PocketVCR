@@ -1,6 +1,7 @@
-// The results' keys share KV `CONFIG` with the stored document. Nothing that serves, edits or lists the
-// document can read one as a document: GET /v1/config, the admin config routes, and `kit config`, which
-// lists `CONFIG` with `--prefix remote_config` and then reads the key of that exact name.
+// The results' keys share KV `CONFIG` with the stored document. Checks that nothing that serves,
+// edits or lists the document can read one as a document: GET /v1/config, the admin config
+// routes, and `kit config`, which lists `CONFIG` with `--prefix remote_config` and then reads the
+// key of that exact name.
 import { AdminHeader, DefaultRemoteConfig, RemoteConfigKey, ResultsKvPrefix } from '@pocketvcr/shared'
 import { env, exports } from 'cloudflare:workers'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
@@ -10,7 +11,8 @@ import { RemoteConfigService } from '../config/remote-config.service'
 import { ExperimentResultsCache, ResultsKey, variantsTag } from './experiment-results.cache'
 
 /**
- * One of every key the results write, each holding something a reader of documents could mistake for one.
+ * One of every key the results write, each holding a value a document reader could
+ * mistake for a document.
  */
 const keys = [
   ResultsKey.results('flyer', '0123456789ab', '2026-11-01', '2026-11-22'),

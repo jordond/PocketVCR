@@ -1,5 +1,6 @@
 /**
- * What the page, its metadata, llms.txt and the tests all read. Going live with a store is a change here.
+ * Holds what the page, its metadata, llms.txt and the tests all read. To go live with a
+ * store, change it here.
  */
 export const site = {
   name: 'PocketVCR',
@@ -12,7 +13,7 @@ export const site = {
   ogImage: '/og.png',
   ogImageAlt: "A pink VHS cassette beside the words: Shot today. Taped in '89.",
   /**
-   * The App Store listing, or null until the app is there: its button says it is coming soon.
+   * App Store listing URL, or null until the app is listed. Its button then says it is coming soon.
    */
   appStoreUrl: null as string | null,
   playStoreUrl: null as string | null,
@@ -28,7 +29,7 @@ export const site = {
 export type Store = { name: string; kind: 'apple' | 'google'; url: string | null }
 
 /**
- * The stores, in the order the page shows them. A store with no `url` is not live yet.
+ * Lists the stores in the order the page shows them. A store with no `url` is not live yet.
  */
 export const stores: readonly Store[] = [
   { name: 'App Store', kind: 'apple', url: site.appStoreUrl },
@@ -39,11 +40,11 @@ export const liveStores = (): (Store & { url: string })[] =>
   stores.filter((store): store is Store & { url: string } => store.url !== null)
 
 /**
- * The legal pages, in the order the footer and each page's own links list them.
+ * Lists the legal pages in the order the footer and each page's own links show them.
  */
 export const legal = {
   /**
-   * The date the three pages were last changed. They change together, so they share it.
+   * Date the three pages last changed. They change together, so they share it.
    */
   updated: '2026-11-29',
   pages: [

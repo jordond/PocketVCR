@@ -4,7 +4,8 @@ import { ErrorCode, errorBody } from '../errors'
 import { logFailure } from '../lib/log'
 
 /**
- * The window of `LIMIT_IP` and `LIMIT_EVENTS` in wrangler.jsonc, sent back as Retry-After. Keep them equal.
+ * Window of `LIMIT_IP` and `LIMIT_EVENTS` in wrangler.jsonc, sent back as
+ * Retry-After. Keep them equal.
  */
 const RateLimitPeriodSeconds = 60
 
@@ -14,9 +15,10 @@ const RateLimitPeriodSeconds = 60
 type LimitBinding = 'LIMIT_IP' | 'LIMIT_EVENTS'
 
 /**
- * The bucket a caller's IP is charged to. An IPv4 address is its own bucket. An IPv6 address is
- * keyed on its /64: one subscriber is usually handed a whole /64, so keying on the full address
- * would give a single caller 2^64 buckets. A missing header (only a local request) is `unknown`.
+ * Returns the bucket a caller's IP is charged to. An IPv4 address is its own bucket. An IPv6
+ * address is keyed on its /64: one subscriber is usually handed a whole /64, so keying on the
+ * full address would give a single caller 2^64 buckets. A missing header (only a local
+ * request) is `unknown`.
  */
 export function ipBucketKey(ip: string | undefined): string {
   if (!ip) return 'ip:unknown'
@@ -28,8 +30,8 @@ export function ipBucketKey(ip: string | undefined): string {
 }
 
 /**
- * The first four groups of an IPv6 address, each without leading zeros, so every spelling of one
- * /64 gives one key. `::` is expanded first. An address that does not parse keys on itself.
+ * Returns the first four groups of an IPv6 address, each without leading zeros, so every spelling
+ * of one /64 gives one key. Expands `::` first. An address that does not parse keys on itself.
  */
 function ipv6Prefix64(ip: string): string {
   const address = ip.toLowerCase().split('%')[0] ?? ''
@@ -75,6 +77,6 @@ const limitWith = (binding: LimitBinding) =>
 export const limitByIp = limitWith('LIMIT_IP')
 
 /**
- * The same, charged to `LIMIT_EVENTS`: the usage counts have an allowance of their own.
+ * Same as `limitByIp`, but charged to `LIMIT_EVENTS`: the usage counts have their own allowance.
  */
 export const limitEvents = limitWith('LIMIT_EVENTS')

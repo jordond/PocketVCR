@@ -14,7 +14,7 @@ import kotlin.time.Duration.Companion.seconds
 internal data class DeckTimings(
   // A slow load takes longer and never less.
   val loadSeat: Duration = 2400.milliseconds,
-  // How far into seating the cassette lands in the well, which is felt. The lid shuts after it.
+  // Time into seating when the cassette lands in the well. The landing is felt, and the lid shuts after it.
   val loadLand: Duration = 1872.milliseconds,
   val loadThread: Duration = 2175.milliseconds,
   val playStart: Duration = 800.milliseconds,
@@ -29,7 +29,7 @@ internal data class DeckTimings(
   val pauseTimeout: Duration = 5.minutes,
   // From one end of the tape to the other, whatever the video's length.
   val fullWind: Duration = 6.seconds,
-  // The most the tape is given to rewind to the start as the cassette is ejected.
+  // Longest time the tape gets to rewind to the start while the cassette is ejected.
   val ejectRewind: Duration = 1.seconds,
   val indexWindMinimum: Duration = 700.milliseconds,
   // Index back within this of a video's start goes to the previous video, not to this one's start.

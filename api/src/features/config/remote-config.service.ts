@@ -13,8 +13,8 @@ import { D1RemoteConfigHistoryRepo, type RemoteConfigVersion } from './remote-co
 import { KvRemoteConfigRepo, type StoredSnapshot } from './remote-config.kv.repo'
 
 /**
- * What a publish or a rollback wrote: the new history row, its document and when, in epoch ms, and
- * what the check warned of, which did not stop it.
+ * Result of a publish or a rollback: the new history row, its document, the time in epoch ms, and
+ * the check's warnings, which did not stop it.
  */
 export type Published = {
   version: number
@@ -26,21 +26,22 @@ export type Published = {
 type Author = { actor: string | null; note?: string | null }
 
 /**
- * The newest version a change was made against: a version, or `null` or `0` for nothing published.
- * Absent, the service uses the version it reads itself.
+ * Newest version a change was made against: a version, or `null` or `0` when nothing is published.
+ * When absent, the service uses the version it reads itself.
  */
 type BaseVersion = number | null | undefined
 
 const DefaultHistoryLimit = 20
 
 /**
- * A row's document as the admin routes answer it: a JSON object, or `{}` for a row that holds anything else.
+ * Returns a row's document as the admin routes answer it: a JSON object, or `{}` for a row that
+ * holds anything else.
  */
 const asObject = (data: unknown): Record<string, unknown> =>
   typeof data === 'object' && data !== null && !Array.isArray(data) ? (data as Record<string, unknown>) : {}
 
 /**
- * How many times a change with no base of the caller's is tried again when another lands first.
+ * Maximum attempts for a change whose caller named no base, when another change lands first.
  */
 const MaxAttempts = 3
 
@@ -54,24 +55,24 @@ const conflict = (base: number, newest: number): AppError =>
   )
 
 /**
- * Publishing the store display config. D1 keeps every published document
- * and is the truth. KV keeps a copy of the newest, which is what `GET /v1/config` serves.
+ * Publishes the store display config. D1 keeps every published document and is the source of truth.
+ * KV keeps a copy of the newest, and `GET /v1/config` serves that copy.
  *
- * A write goes to D1 first and KV second, so a published document always has its history row: when
- * the KV write fails, the error reaches the caller, KV serves the document before, and the next
- * publish brings it level. `kit config` writes the stores through wrangler in the same order with the
- * same shared merge and check (`.kit/commands/config.ts`). The dashboard's admin routes call it
- * (`admin-config.routes.ts`).
+ * A write goes to D1 first and KV second, so a published document always has its history row. When
+ * the KV write fails, the error reaches the caller, KV keeps serving the previous document, and the
+ * next publish brings it level. `kit config` writes the stores through wrangler in the same order
+ * with the same shared merge and check (`.kit/commands/config.ts`). The dashboard's admin routes
+ * call this service (`admin-config.routes.ts`).
  *
- * Every publish and rollback writes its row of the audit log (`admin_audit`) in the same D1 batch as
- * its version, so the log has a row for each version this service writes.
+ * Every publish and rollback writes its audit log row (`admin_audit`) in the same D1 batch as its
+ * version, so the log has a row for each version this service writes.
  *
- * No lost updates. A version is appended only while the version the change was based on is still the
- * newest (`appendIfNewest`). A caller that names its base (`BaseVersion`) gets a 409 `CONFLICT` when
- * another version has landed since. A caller that does not is protected all the same: the service
- * bases the change on the version it read, and when another lands between the read and the write it
- * reads, merges and checks again, up to `MaxAttempts` times, so a merge is never applied over a stale
- * document.
+ * No lost updates. A version is appended only while the version the change was based on is still
+ * the newest (`appendIfNewest`). A caller that names its base (`BaseVersion`) gets a 409 `CONFLICT`
+ * when another version has landed since. A caller that does not is protected all the same: the
+ * service bases the change on the version it read, and when another lands between the read and the
+ * write it reads, merges and checks again, up to `MaxAttempts` times, so a merge is never applied
+ * over a stale document.
  */
 export class RemoteConfigService {
   constructor(
@@ -85,21 +86,23 @@ export class RemoteConfigService {
   }
 
   /**
-   * The document KV serves, the default when there is none or it cannot be read.
+   * Returns the document KV serves, or the default when there is none or it cannot be read.
    */
   async read(): Promise<StoredSnapshot> {
     return this.kv.read()
   }
 
   /**
-   * The newest `limit` published documents, newest first. With `before`, only those older than that version.
+   * Returns the newest `limit` published documents, newest first. With `before`, returns only those
+   * older than that version.
    */
   async versions(limit = DefaultHistoryLimit, before?: number): Promise<RemoteConfigVersion[]> {
     return this.history.history(limit, before)
   }
 
   /**
-   * Version `version` as written, its document a JSON object (`{}` when the row holds anything else).
+   * Returns version `version` as written, with its document as a JSON object (`{}` when the row
+   * holds anything else).
    */
   async version(version: number): Promise<AdminConfigVersionDocument> {
     const row = await this.history.at(version)
@@ -138,9 +141,9 @@ export class RemoteConfigService {
   }
 
   /**
-   * The newest published document as D1 holds it, the truth, with who wrote it and why: what the
-   * dashboard edits. Not the served document and not KV's copy, which may be behind. `{}` at version
-   * null when nothing is published.
+   * Returns the newest published document as D1 holds it, with its author and note. The dashboard
+   * edits this one. It is not the served document or KV's copy, which may be behind. Returns `{}`
+   * at version null when nothing is published.
    */
   async stored(): Promise<AdminStoredConfig> {
     const [latest, { metadata }, keys] = await Promise.all([
@@ -165,9 +168,10 @@ export class RemoteConfigService {
   }
 
   /**
-   * Reads the newest version, makes the document from it (`documentOf`), checks it and appends it
-   * only while that version is still the newest. With a `base` of the caller's, a newest version that
-   * is not `base` is a 409 at once. Without one, a version that lands first sends it round again.
+   * Reads the newest version, makes the document from it (`documentOf`), checks it and appends
+   * it only while that version is still the newest. When the caller gave a `base` and it is not
+   * the newest version, answers 409 at once. Without a `base`, a version that lands first
+   * triggers another attempt.
    */
   private async attempt(
     base: BaseVersion,

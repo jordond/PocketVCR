@@ -8,7 +8,7 @@ import com.pocketvcr.core.model.app.AppVersion
  * Carries only what the server needs to pick a document for this install, and nothing about the customer's videos.
  */
 internal data class ConfigContext(
-  // The app's own random id, made once and kept, and never the store's id for the customer.
+  // Random id the app makes once and keeps. Never the store's id for the customer.
   val installId: InstallId,
   val platform: AppPlatform,
   val appVersion: AppVersion?,

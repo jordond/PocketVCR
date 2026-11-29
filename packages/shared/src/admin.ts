@@ -2,21 +2,21 @@ import { z } from 'zod'
 import { ExperimentKeysEverMax } from './publish-targeting'
 
 /*
- * The wire shapes of the api's `/v1/admin/*` routes, which only the dashboard calls.
- * They are not part of the contract: the app never sees them, and nothing in `contract/` describes
- * them.
+ * Defines the wire shapes for the api's `/v1/admin/*` routes. Only the dashboard calls them. They
+ * are outside the contract: the app never sees them, and nothing in `contract/` describes them.
  */
 
 /**
- * The headers the dashboard's Worker stamps on every call it proxies to the api.
+ * Headers the dashboard's Worker adds to every call it proxies to the api.
  */
 export const AdminHeader = {
   /**
-   * The internal secret. The api's `requireAdmin` admits a request only when it matches.
+   * Carries the internal secret. The api's `requireAdmin` admits a request only when it matches.
    */
   InternalSecret: 'X-Internal-Secret',
   /**
-   * Who is signed in to the dashboard. Recorded with every change, never used to decide access.
+   * Names the operator signed in to the dashboard. Recorded with every change, never
+   * used to decide access.
    */
   Actor: 'X-Admin-Actor',
 } as const
@@ -24,14 +24,14 @@ export const AdminHeader = {
 export const UnknownAdminActor = 'admin:unknown'
 
 /**
- * The most rows a history or audit route lists at once, and how many it lists when not told.
+ * Maximum and default row counts for one page of a history or audit listing.
  */
 export const AdminListLimit = { max: 100, default: 20 } as const
 
 /**
- * `?limit=&before=`. `limit` is a whole number from 1 to `AdminListLimit.max`, `AdminListLimit.default`
- * when absent. `before`, for the next page, lists only the rows older than the one it names: a version
- * for the history, an id for the audit log.
+ * Query: `?limit=&before=`. `limit` is a whole number from 1 to `AdminListLimit.max`, and defaults
+ * to `AdminListLimit.default`. `before` requests the next page: it lists only rows older than the
+ * one it names (a version for the history, an id for the audit log).
  */
 export const AdminListQuery = z.strictObject({
   limit: z.coerce.number().int().min(1).max(AdminListLimit.max).default(AdminListLimit.default),
@@ -41,32 +41,33 @@ export const AdminListQuery = z.strictObject({
 const JsonObject = z.record(z.string(), z.unknown())
 
 /**
- * `GET /v1/admin/config`: the newest row of the history, the stored document as written.
+ * `GET /v1/admin/config`: returns the newest history row, with the stored document as written.
  */
 export const AdminStoredConfig = z.object({
   /**
-   * The stored document, `{}` while nothing is published. Not the served one: nothing is stripped.
+   * Stored document, `{}` while nothing is published. Nothing is stripped, unlike
+   * the served document.
    */
   config: JsonObject,
   /**
-   * The version, null while nothing is published.
+   * Version number, null while nothing is published.
    */
   version: z.number().int().nullable(),
   /**
-   * When it was published, in epoch milliseconds.
+   * Publish time, in epoch milliseconds.
    */
   publishedAt: z.number().nullable(),
   actor: z.string().nullable(),
   note: z.string().nullable(),
   /**
-   * The version KV holds, which is what the app is served, and when it was published. Null while KV
-   * holds none. It is behind `version` when a KV write failed after its row was appended.
+   * Version held in KV (the one the app is served) and its publish time. Null while KV holds none.
+   * Lags behind `version` when a KV write failed after its row was appended.
    */
   served: z.object({ version: z.number().int(), publishedAt: z.number() }).nullable(),
   /**
-   * The distinct experiment keys of every version published, and the cap on them
-   * (`ExperimentKeysEverMax`), for the dashboard to count and to run the publish check with. Absent
-   * from an api before the cap: no keys.
+   * Lists the distinct experiment keys across every published version, with their cap
+   * (`ExperimentKeysEverMax`). The dashboard counts them and runs the publish check with them. An
+   * api from before the cap omits this field, which means no keys.
    */
   experimentKeys: z
     .object({ keys: z.array(z.string()), cap: z.number().int() })
@@ -89,8 +90,8 @@ export const AdminConfigHistory = z.object({ versions: z.array(AdminConfigVersio
 export type AdminConfigHistory = z.infer<typeof AdminConfigHistory>
 
 /**
- * `GET /v1/admin/config/versions/:version`: one version of the history with its document as written,
- * for the dashboard's diff of a version against the one before.
+ * `GET /v1/admin/config/versions/:version`: returns one version from the history with its document
+ * as written. The dashboard uses it to diff a version against the previous one.
  */
 export const AdminConfigVersionDocument = AdminConfigVersion.extend({ config: JsonObject })
 export type AdminConfigVersionDocument = z.infer<typeof AdminConfigVersionDocument>
@@ -98,22 +99,23 @@ export type AdminConfigVersionDocument = z.infer<typeof AdminConfigVersionDocume
 export const AdminVersionParam = z.strictObject({ version: z.coerce.number().int().min(1) })
 
 /**
- * The most characters a note kept with a version holds, once trimmed. A publish or a rollback with
- * a longer note is refused, and the dashboard's note field takes no more.
+ * Maximum length of a version's note in characters, after trimming. A publish or rollback with a
+ * longer note is refused, and the dashboard's note field stops at this length.
  */
 export const NoteMax = 500
 
 const Note = z.string().trim().min(1).max(NoteMax)
 
 /**
- * The newest version a change was made against: `null` or `0` for nothing published. With it, a
- * change is written only while that version is still the newest, and is otherwise refused with a
- * `409 CONFLICT`, so an edit made over a version someone has since replaced is not applied over theirs.
+ * Names the newest version the change was made against (`null` or `0` when nothing is published).
+ * The change is written only while that version is still the newest. Otherwise it is refused with
+ * `409 CONFLICT`, so an edit never overwrites a version someone else published in the meantime.
  */
 const BaseVersion = z.number().int().min(0).nullable()
 
 /**
- * `PUT /v1/admin/config`: a partial document, merged over the newest version and checked whole.
+ * `PUT /v1/admin/config`: takes a partial document, merges it over the newest version and
+ * checks the result whole.
  */
 export const AdminPublishBody = z.strictObject({
   config: JsonObject,
@@ -123,7 +125,7 @@ export const AdminPublishBody = z.strictObject({
 export type AdminPublishBody = z.infer<typeof AdminPublishBody>
 
 /**
- * `POST /v1/admin/config/rollback`: the version to publish again.
+ * `POST /v1/admin/config/rollback`: names the version to publish again.
  */
 export const AdminRollbackBody = z.strictObject({
   version: z.number().int().min(1),
@@ -133,15 +135,16 @@ export const AdminRollbackBody = z.strictObject({
 export type AdminRollbackBody = z.infer<typeof AdminRollbackBody>
 
 /**
- * One problem of a document, or one warning: where, as the keys and list indexes down to the field
- * (`['store', 'promos', 0, 'target']`), and what, in the words of the publish check.
+ * Describes one problem or warning in a document. The path lists the keys and list indexes down to
+ * the field (`['store', 'promos', 0, 'target']`), and the message uses the publish check's wording.
  */
 export const AdminProblem = z.object({ path: z.array(z.union([z.string(), z.number()])), message: z.string() })
 export type AdminProblem = z.infer<typeof AdminProblem>
 
 /**
- * What a publish or a rollback wrote, and what the check warned of, which did not stop it: two
- * experiments that may share installs and change the same thing. Absent from an api before targeting.
+ * Reports what a publish or rollback wrote, with any warnings from the check. A warning does not
+ * stop the write: for example, two experiments that may share installs and change the same thing.
+ * An api from before targeting omits the warnings.
  */
 export const AdminPublished = z.object({
   version: z.number().int(),
@@ -171,16 +174,16 @@ export const AdminAuditList = z.object({ entries: z.array(AdminAuditEntry) })
 export type AdminAuditList = z.infer<typeof AdminAuditList>
 
 /**
- * `GET /api/me` on the dashboard's own Worker: who is signed in.
+ * `GET /api/me` on the dashboard's own Worker: returns the signed-in operator.
  */
 export const AdminMe = z.object({ actor: z.string() })
 export type AdminMe = z.infer<typeof AdminMe>
 
 /**
- * The body of every error the api answers with. `code` is one of `ErrorCode`, read as any text so
- * that a code a later api adds still reads. `problems` is sent with the `400` of a publish or a
- * rollback the check refused: the same problems as `message`, one by one, for a form to show at their
- * fields. Empty on any other error, and from an api before it.
+ * Body of every error the api returns. `code` is one of `ErrorCode`, typed as any text so a code
+ * added by a later api still parses. `problems` comes with the `400` when the check refuses a
+ * publish or rollback. It repeats `message` as separate problems so a form can show each at its
+ * field. Empty on any other error, and on an api from before the field existed.
  */
 export const AdminErrorBody = z.object({
   error: z.object({ code: z.string(), message: z.string(), problems: z.array(AdminProblem).default([]) }),

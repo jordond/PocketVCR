@@ -5,8 +5,8 @@ const BundlePrefix = 'bundle:'
 const PackPrefix = 'pack:'
 
 /**
- * What a promo is about, and what a tap on it opens: the app's `StoreTarget`. `store` and
- * `category` are places. The rest are things sold.
+ * Names what a promo is about and what a tap on it opens. Mirrors the app's `StoreTarget`. `store`
+ * and `category` are places. The rest are things sold.
  */
 export type StoreTarget =
   | { type: 'store'; text: 'store' }
@@ -19,9 +19,10 @@ export type StoreTarget =
 const kindOf = (key: string): PackKind | undefined => PackKinds.find((kind) => kind === key)
 
 /**
- * `text` as a target, or null for one this release does not know: an unknown form, a kind that is
- * not one of `PackKinds`, a pack name that is not in the catalog, or a pack that comes with the app.
- * The same grammar as the app's `StoreTarget.parse`, for checking a promo at publish.
+ * Parses `text` as a target. Returns null for one this release does not know: an unknown
+ * form, a kind that is not one of `PackKinds`, a pack name that is not in the catalog, or a
+ * pack that comes with the app. Uses the same grammar as the app's `StoreTarget.parse`, to
+ * check a promo at publish.
  */
 export function parseTarget(text: string): StoreTarget | null {
   if (text === 'store') return { type: 'store', text }

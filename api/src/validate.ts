@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { AppError, ErrorCode } from './errors'
 
 /**
- * `value` read by `schema`, or a 400 `AppError` that names every problem with its path.
+ * Reads `value` with `schema`, or throws a 400 `AppError` that names every problem with its path.
  */
 export function parseOr400<T extends z.ZodType>(schema: T, value: unknown): z.output<T> {
   const result = schema.safeParse(value)
@@ -14,7 +14,7 @@ export function parseOr400<T extends z.ZodType>(schema: T, value: unknown): z.ou
 const notJson = () => new AppError(ErrorCode.BadRequest, 'The body is not JSON', 400)
 
 /**
- * `text` read as JSON, or a 400 `AppError` when it is not JSON.
+ * Parses `text` as JSON, or throws a 400 `AppError` when it is not JSON.
  */
 export function parseJson(text: string): unknown {
   try {
@@ -25,8 +25,8 @@ export function parseJson(text: string): unknown {
 }
 
 /**
- * The request's JSON body read by `schema`. A body that is not JSON, or that cannot be read whole
- * (the caller went away mid-body), is a 400 too.
+ * Reads the request's JSON body with `schema`. A body that is not JSON, or that cannot be read
+ * whole (the caller went away mid-body), also gets a 400.
  */
 export async function jsonBody<T extends z.ZodType>(c: Context, schema: T): Promise<z.output<T>> {
   let text: string

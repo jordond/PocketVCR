@@ -10,9 +10,10 @@ import { Select } from '../../ui/inputs'
 import { LeafValue } from '../experiments/ArmChanges'
 
 /**
- * The condition overrides of one leaf: for each condition that names it, the value while that
- * condition matches, in the conditions' order, which is the order they are tried in (the first that
- * matches wins). Add one for a condition that has none yet. Remove one.
+ * Edits the condition overrides of one leaf. Lists, for each condition that names the leaf, the
+ * value used while that condition matches, in the conditions' order, which is the order they
+ * are tried in (the first that matches wins). Adds an override for a condition that has none
+ * yet, and removes one.
  */
 export function LeafOverrides({ leaf, title }: { leaf: Leaf; title: string }) {
   const { draft, edit, problems } = useDraft()

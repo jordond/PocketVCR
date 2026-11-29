@@ -1,7 +1,6 @@
-// GET /v1/config resolving conditions and experiments for each request, through the Worker's own
-// fetch handler against the local KV and D1, and the stored fixtures of contract/stored-config/
-// published and asked for. vite.config.ts hands the
-// fixtures in as TEST_STORED_FIXTURES.
+// Tests GET /v1/config resolving conditions and experiments for each request, through the Worker's
+// own fetch handler against the local KV and D1. Also publishes and requests the stored fixtures of
+// contract/stored-config/. vite.config.ts hands the fixtures in as TEST_STORED_FIXTURES.
 import {
   AdminHeader,
   bucketOf,
@@ -35,7 +34,7 @@ function headersOf(facts: ConfigFacts): Record<string, string> {
 }
 
 /**
- * An install id whose bucket for `seed` is in [min, max), found by counting.
+ * Finds an install id whose bucket for `seed` is in [min, max), by counting.
  */
 function installIn(seed: string, min: number, max: number): string {
   for (let at = 0; ; at++) {

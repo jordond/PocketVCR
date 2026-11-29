@@ -19,15 +19,16 @@ import {
 import type { z } from 'zod'
 
 /**
- * The dashboard's calls, to its own Worker's `/api/*`, which proxies them to the api's
- * `/v1/admin/*`. Every answer is read against its shape from `@pocketvcr/shared`,
- * so a caller gets a typed value or an `ApiError` whose message can be shown as it is.
+ * Makes the dashboard's calls to its own Worker's `/api/*`, which proxies them to the api's
+ * `/v1/admin/*`. Checks every answer against its shape from `@pocketvcr/shared`, so a caller gets a
+ * typed value or an `ApiError` whose message can be shown as it is.
  */
 const Base = '/api'
 
 /**
- * A call that failed. `code` is the api's error code, or one of this client's own. `problems` are the
- * publish check's, one by one, when the api sent them with a refused publish, or empty otherwise.
+ * Thrown when a call fails. `code` is the api's error code, or one of this client's own.
+ * `problems` lists the publish check's problems when the api sent them with a refused publish,
+ * and is empty otherwise.
  */
 export class ApiError extends Error {
   constructor(
@@ -42,19 +43,19 @@ export class ApiError extends Error {
 }
 
 /**
- * The codes this client gives when the api gave none.
+ * Codes this client uses when the api gave none.
  */
 export const ClientErrorCode = {
   /**
-   * The request did not get an answer, which is also what an Access sign-in redirect looks like.
+   * The request got no answer. An Access sign-in redirect looks the same.
    */
   Network: 'NETWORK',
   /**
-   * An error status with a body not in the api's shape.
+   * An error status whose body is not in the api's shape.
    */
   Http: 'HTTP_ERROR',
   /**
-   * A success whose body is not in the shape expected.
+   * A success whose body is not in the expected shape.
    */
   Unexpected: 'UNEXPECTED_RESPONSE',
 } as const
@@ -93,17 +94,17 @@ async function request<T>(path: string, schema: z.ZodType<T>, init: RequestInit 
 }
 
 /**
- * Who is signed in, answered by the dashboard's Worker from the Access session.
+ * Returns who is signed in. The dashboard's Worker answers from the Access session.
  */
 export const getMe = () => request('/me', AdminMe)
 
 /**
- * The stored store display config: D1's newest version, with when, who and why.
+ * Returns the stored store display config: D1's newest version, with its time, author and note.
  */
 export const getStoredConfig = () => request('/config', AdminStoredConfig)
 
 /**
- * One page of the history, newest first: `limit` versions, older than `before` when given.
+ * Returns one page of the history, newest first: `limit` versions, older than `before` when given.
  */
 export const getHistory = (limit: number, before?: number) =>
   request(`/config/history?${page(limit, before)}`, AdminConfigHistory)
@@ -111,7 +112,8 @@ export const getHistory = (limit: number, before?: number) =>
 export const getVersion = (version: number) => request(`/config/versions/${version}`, AdminConfigVersionDocument)
 
 /**
- * One page of the audit log, newest first: `limit` rows, older than the id `before` when given.
+ * Returns one page of the audit log, newest first: `limit` rows, older than the id
+ * `before` when given.
  */
 export const getAudit = (limit: number, before?: number) => request(`/audit?${page(limit, before)}`, AdminAuditList)
 
@@ -125,15 +127,15 @@ export const rollbackConfig = (body: AdminRollbackBody) =>
   request('/config/rollback', AdminPublished, { method: 'POST', body: JSON.stringify(body) })
 
 /**
- * One experiment's purchases per arm, read from RevenueCat by the api and cached there. With
- * `refresh`, the api reads RevenueCat again, at most once a minute for each experiment.
+ * Returns one experiment's purchases per arm. The api reads them from RevenueCat and caches them.
+ * With `refresh`, the api reads RevenueCat again, at most once a minute for each experiment.
  */
 export const getExperimentResults = (key: string, refresh = false) =>
   request(`/experiments/${encodeURIComponent(key)}/results${refresh ? '?refresh=1' : ''}`, AdminExperimentResults)
 
 /**
- * One metric of the Analytics pages, computed by the api from the usage counts and cached there for
- * a quarter of an hour. With `refresh`, the api computes it again.
+ * Returns one metric of the Analytics pages. The api computes it from the usage counts and caches
+ * it for 15 minutes. With `refresh`, the api computes it again.
  */
 export const getAnalyticsMetric = (
   metricId: AnalyticsMetricId,
@@ -153,7 +155,7 @@ function page(limit: number, before: number | undefined): string {
 }
 
 /**
- * The codes of the api's own errors, which the editor answers in its own way for some. They are the
+ * Codes of the api's own errors. The editor handles some of them in its own way. They are the
  * shared `ErrorCode`, so a code the api renames fails to compile here.
  */
 export const ApiErrorCode = ErrorCode

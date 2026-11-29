@@ -7,9 +7,10 @@ export type RailEntry = {
 }
 
 /**
- * The page around every screen: a skip link, a header with who is signed in, the side rail on the
- * ink ground, the main region on paper, and under it `footer`, the draft's bar, which stays in view.
- * The rail's links move within the page, so the draft above the routes is kept.
+ * Lays out the page around every screen: a skip link, a header with the signed-in user, the
+ * side rail on the ink background, the main region on paper, and under it `footer`, the
+ * draft's bar, which stays in view. The rail's links navigate within the page, so the draft
+ * above the routes is kept.
  */
 export function Shell({
   rail,

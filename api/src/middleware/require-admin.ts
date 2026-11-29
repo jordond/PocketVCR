@@ -5,7 +5,7 @@ import { ErrorCode, errorBody } from '../errors'
 import { sha256 } from '../lib/hash'
 
 /**
- * The longest actor kept. Anything longer is cut: the header is a label, not a document.
+ * Longest actor kept. Anything longer is cut: the header is a label, not a document.
  */
 const MaxActorLength = 200
 
@@ -22,7 +22,8 @@ export async function secretMatches(presented: string | undefined, expected: str
 }
 
 /**
- * Who made an admitted request: the trimmed `X-Admin-Actor`, or `UnknownAdminActor` when it names none.
+ * Returns who made an admitted request: the trimmed `X-Admin-Actor`, or `UnknownAdminActor` when
+ * the header names no one.
  */
 export function actorOf(header: string | undefined): string {
   const actor = header?.trim().slice(0, MaxActorLength) ?? ''
@@ -30,12 +31,11 @@ export function actorOf(header: string | undefined): string {
 }
 
 /**
- * The second lock of `/v1/admin/*`. The first is where the routes are
- * served: only on the api's `AdminApi` entrypoint, which no route on the internet reaches and the
- * dashboard's Worker binds by name. `api.pocketvcr.com` answers them 404. That Worker checks the
- * operator's Cloudflare Access session, then stamps `X-Internal-Secret` and `X-Admin-Actor`. A
- * request is admitted only when the secret matches `INTERNAL_API_SECRET`. Anything else is
- * `401 UNAUTHORIZED`.
+ * Second lock of `/v1/admin/*`. The first lock is where the routes are served: only on the api's
+ * `AdminApi` entrypoint, which no route on the internet reaches and which the dashboard's Worker
+ * binds by name. `api.pocketvcr.com` answers them 404. That Worker checks the operator's Cloudflare
+ * Access session, then stamps `X-Internal-Secret` and `X-Admin-Actor`. A request is admitted only
+ * when the secret matches `INTERNAL_API_SECRET`. Anything else is `401 UNAUTHORIZED`.
  *
  * `X-Admin-Actor` goes into the context as `actor` and is written into the history and the audit
  * log. It never decides access.

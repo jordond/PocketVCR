@@ -3,8 +3,7 @@ import { PrototypeKeys } from './merge-config'
 import { parseTarget } from './store-target'
 
 /*
- * The building blocks of the publish check, shared by the promo, the
- * document and the targeting checks.
+ * Building blocks for the publish check, shared by the promo, document and targeting checks.
  */
 
 export const named = (values: readonly string[]): string => values.join(', ')
@@ -17,9 +16,9 @@ export const publishTarget = z.string().refine((text) => parseTarget(text) !== n
 })
 
 /**
- * A check for an id that becomes a key of an object in the document (a condition id, a promo id, an
- * experiment key, a variant): not one of `PrototypeKeys`, which the merge skips, so an entry under one
- * could never be changed or removed again.
+ * Checks an id that becomes an object key in the document (a condition id, a promo id, an
+ * experiment key, a variant). Refuses any of `PrototypeKeys`: the merge skips those, so an entry
+ * under one could never be changed or removed again.
  */
 export const notAnObjectKey =
   (what: string) =>
@@ -36,8 +35,8 @@ export const notAnObjectKey =
 export const percentBound = z.number().int().min(0).max(100)
 
 /**
- * A tracker of the values of `field` down one list of `what`s, in order: the message for a value an
- * earlier item already had, or null for one met the first time.
+ * Tracks the values of `field` down one list of `what`s, in order. Returns the message for a value
+ * an earlier item already had, or null for a first occurrence.
  */
 export function repeatedIn(field: string, what: string): (value: string) => string | null {
   const seen = new Set<string>()
@@ -49,8 +48,8 @@ export function repeatedIn(field: string, what: string): (value: string) => stri
 }
 
 /**
- * A check of a list of `what`s that no two share a value of `field`, each repeat reported at
- * `[index, field]`.
+ * Checks that no two items in a list of `what`s share a value of `field`. Reports each repeat
+ * at `[index, field]`.
  */
 export const uniqueBy =
   <K extends string>(field: K, what: string) =>
@@ -63,7 +62,8 @@ export const uniqueBy =
   }
 
 /**
- * A zod issue's path as the check reports one: keys and list indexes, a symbol key as its text.
+ * Formats a zod issue's path the way the check reports one: keys and list indexes, with a
+ * symbol key as its text.
  */
 export const issuePath = (issue: z.core.$ZodIssue): (string | number)[] =>
   issue.path.map((key) => (typeof key === 'symbol' ? String(key) : key))

@@ -6,7 +6,7 @@ import { inRouter } from '../test/fake-api'
 import { Overview } from './Overview'
 
 /**
- * The page with a fresh query cache, over a fetch that answers `response`.
+ * Renders the page with a fresh query cache, over a fetch that answers `response`.
  */
 function renderWith(response: () => Promise<Response>) {
   vi.stubGlobal('fetch', vi.fn(response))
@@ -87,7 +87,7 @@ describe('the overview', () => {
   test('says it is reading while the read is in flight', async () => {
     renderWith(() => new Promise(() => {}))
 
-    expect((await screen.findByRole('status')).textContent).toBe('Reading the stored config…')
+    expect((await screen.findByRole('status')).textContent).toBe('Reading the stored config...')
   })
 
   test('says nothing is published at version null', async () => {
@@ -121,7 +121,8 @@ describe('the overview', () => {
     expect(screen.getByLabelText('The stored document, as JSON').textContent).toContain('"featured"')
     const time = screen.getByText((_, element) => element?.tagName === 'TIME')
     expect(time.getAttribute('datetime')).toBe('2026-11-21T12:00:00.000Z')
-    // With its seconds, so two publishes a moment apart read apart, in whatever zone the test runs.
+    // Includes seconds, so two publishes a moment apart read differently in
+    // whatever zone the test runs.
     const at = Date.UTC(2026, 10, 21, 12)
     expect(time.textContent).toBe(showInstant(at, { seconds: true }))
     expect(time.textContent).not.toBe(showInstant(at))

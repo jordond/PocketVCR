@@ -20,7 +20,7 @@ const card = async (title: string) =>
   (await screen.findByRole('heading', { name: title })).closest('section') as HTMLElement
 
 describe("a placement's overrides", () => {
-  test('are added for a condition, changed and removed, in the conditions’ order', async () => {
+  test("are added for a condition, changed and removed, in the conditions' order", async () => {
     renderEditor(new FakeApi({ conditions: [ios, guests] }), <Placements />)
     const flyerCard = await card('Flyer on the shelf')
 

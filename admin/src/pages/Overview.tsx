@@ -11,16 +11,17 @@ import { Tag } from '../ui/Tag'
 import { LiveNow } from './overview/LiveNow'
 
 /**
- * `/`: the stored store display config as published. What each placement shows a guest and a member
- * now, the promos running and scheduled, then the version, when it was published, by whom and why,
- * and the document as JSON. Loading, nothing published and a failed read each have their own state.
+ * `/`: shows the stored store display config as published. Lists what each placement shows a
+ * guest and a member now, the promos running and scheduled, then the version with its time,
+ * author and note, and the document as JSON. Loading, nothing published and a failed read each
+ * have their own state.
  */
 export function Overview() {
   const stored = useQuery(StoredConfigQuery)
   return (
     <div className="flex max-w-[960px] flex-col gap-8">
       <ScreenTitle>Store display</ScreenTitle>
-      <QueryState queries={[stored]} pending="Reading the stored config…" failure="The config could not be read">
+      <QueryState queries={[stored]} pending="Reading the stored config..." failure="The config could not be read">
         {() =>
           stored.data === undefined ? null : stored.data.version === null ? (
             <Card title="Nothing published yet">
@@ -44,7 +45,7 @@ function Published({ stored }: { stored: AdminStoredConfig }) {
       <Served stored={stored} />
       <ServedLiveNow stored={stored} />
       <p className="text-sm">
-        What one install is served, conditions and experiments applied:{' '}
+        See what one install is served, with conditions and experiments applied, in{' '}
         <Link to="/conditions" hash={SimulatorAnchor} className="underline">
           the simulator
         </Link>
@@ -66,8 +67,8 @@ function Published({ stored }: { stored: AdminStoredConfig }) {
           <dd>
             {stored.experimentKeys.keys.length} of {stored.experimentKeys.cap} experiment keys used
             <span className="block text-sm text-muted">
-              Every key ever published, in any version. Each can stay on a customer as a RevenueCat attribute for good,
-              so a retired key is reused only for the same test.
+              Counts every key ever published, in any version. A key can stay on a customer as a RevenueCat attribute
+              for good, so reuse a retired key only for the same test.
             </span>
           </dd>
         </dl>
@@ -86,8 +87,8 @@ function Published({ stored }: { stored: AdminStoredConfig }) {
 }
 
 /**
- * Whether the app is served the newest version. KV, which serves, can be a version behind D1 when
- * its write failed after the row was appended. Then this says so in words, not only in colour.
+ * Says whether the app is served the newest version. KV, which serves, can be a version behind D1
+ * when its write failed after the row was appended. Then this says so in words, not only in colour.
  */
 function Served({ stored }: { stored: AdminStoredConfig }) {
   const { served, version } = stored
@@ -112,8 +113,9 @@ function Served({ stored }: { stored: AdminStoredConfig }) {
 }
 
 /**
- * "Live now" for the document the app is served: the newest version when KV holds it, the version KV
- * holds when it is behind, read for the purpose, or the app's default when KV holds none.
+ * Shows "Live now" for the document the app is served: the newest version when KV holds
+ * it, the version KV holds when it is behind (read for this purpose), or the app's
+ * default when KV holds none.
  */
 function ServedLiveNow({ stored }: { stored: AdminStoredConfig }) {
   const servedVersion = stored.served?.version ?? null
@@ -124,7 +126,7 @@ function ServedLiveNow({ stored }: { stored: AdminStoredConfig }) {
   return (
     <QueryState
       queries={[older]}
-      pending={`Reading v${servedVersion}, the version the app is served…`}
+      pending={`Reading v${servedVersion}, the version the app is served...`}
       failure={`v${servedVersion}, the version the app is served, could not be read`}
     >
       {() => older.data !== undefined && <LiveNow config={older.data.config} servedAs={`v${servedVersion}`} />}

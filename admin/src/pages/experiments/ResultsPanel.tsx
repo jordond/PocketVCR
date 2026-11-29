@@ -14,12 +14,12 @@ import { Tag } from '../../ui/Tag'
 const RevenueCatDashboard = 'https://app.revenuecat.com/'
 
 /**
- * Where the split can be read by hand, whatever the api could read.
+ * Says where to read the split by hand in RevenueCat, whatever the api could read.
  */
 function InRevenueCat({ attribute }: { attribute: string }) {
   return (
     <p className="text-sm">
-      In RevenueCat the split is under Charts, Non-subscription purchases, segmented by the custom attribute{' '}
+      Find the split in RevenueCat under Charts, Non-subscription purchases, segmented by the custom attribute{' '}
       <code>{attribute}</code>.{' '}
       <a className="underline" href={RevenueCatDashboard} target="_blank" rel="noreferrer">
         Open RevenueCat
@@ -29,7 +29,7 @@ function InRevenueCat({ attribute }: { attribute: string }) {
 }
 
 /**
- * Each state but `ok`: what it means and what to do, in the operator's words.
+ * Explains each state but `ok`: what it means and what to do, in the operator's words.
  */
 const Failure: Record<
   Exclude<ExperimentResultsState, 'ok'>,
@@ -94,10 +94,10 @@ const Failure: Record<
 }
 
 /**
- * The results of a published experiment: per arm, purchases with a bar,
- * revenue, new customers and purchases per new customer, over the window the api read, with when it
- * was read and a Refresh. Every state the api answers is drawn with what to do. The bars are an SVG
- * drawn with attributes and classes, since the content security policy refuses inline styles.
+ * Shows the results of a published experiment. Lists purchases with a bar, revenue, new customers
+ * and purchases per new customer for each arm, over the window the api read, with the read time and
+ * a Refresh. Draws every state the api answers with what to do about it. The bars are an SVG drawn
+ * with attributes and classes, since the content security policy refuses inline styles.
  */
 export function ResultsPanel({ experimentKey }: { experimentKey: string }) {
   const client = useQueryClient()
@@ -113,11 +113,11 @@ export function ResultsPanel({ experimentKey }: { experimentKey: string }) {
     <Card title="Results">
       <div className="flex flex-col gap-4">
         <p className="max-w-[720px] text-sm text-muted">
-          Purchases split by the arm the app reported to RevenueCat as {attribute}. Production purchases only: a sandbox
-          purchase never shows. RevenueCat's numbers lag by hours, and its latest days may be incomplete. No test of
-          significance is computed: a difference between small numbers means nothing.
+          Splits purchases by the arm the app reported to RevenueCat as {attribute}. Counts production purchases only: a
+          sandbox purchase never shows. RevenueCat's numbers lag by hours, and its latest days may be incomplete. No
+          significance test is computed: a difference between small numbers means nothing.
         </p>
-        {query.isPending && <Pending>Reading the results from RevenueCat…</Pending>}
+        {query.isPending && <Pending>Reading the results from RevenueCat...</Pending>}
         {query.isError && (
           <Notice
             tone="error"
@@ -142,7 +142,7 @@ export function ResultsPanel({ experimentKey }: { experimentKey: string }) {
         {(results !== undefined || query.isError) && (
           <div className="flex flex-wrap items-center gap-3">
             <Button variant="outline" small disabled={refresh.isPending} onClick={() => refresh.mutate()}>
-              {refresh.isPending ? 'Refreshing…' : 'Refresh'}
+              {refresh.isPending ? 'Refreshing...' : 'Refresh'}
             </Button>
             {refresh.isError && <p className="text-sm text-danger">{refresh.error.message}</p>}
           </div>
@@ -154,7 +154,8 @@ export function ResultsPanel({ experimentKey }: { experimentKey: string }) {
 }
 
 /**
- * A refresh refused with nothing kept: the api's own minute, answered with no call to RevenueCat.
+ * Whether a refresh was refused with nothing kept. That is the api's own minute, answered with
+ * no call to RevenueCat.
  */
 const waitedOut = (results: AdminExperimentResults) => results.refreshLimited && !results.cached
 

@@ -76,7 +76,7 @@ internal data class DeckState(
   // Null outside loading and ejecting.
   val phase: DeckPhase? = null,
   val marks: List<Duration> = emptyList(),
-  // The video the index wind winds to, counting from 0, or null outside one.
+  // Index of the video the index wind is winding to, from 0, or null when no index wind is running.
   val indexTarget: Int? = null,
 ) {
   val part: Int

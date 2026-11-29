@@ -1,4 +1,4 @@
-// The two stores against the local D1 and KV, emptied and migrated before every test.
+// Tests the two stores against the local D1 and KV, emptied and migrated before every test.
 import {
   DefaultRemoteConfig,
   DefaultStoredRemoteConfig,

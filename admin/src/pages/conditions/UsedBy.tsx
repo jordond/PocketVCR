@@ -3,7 +3,7 @@ import { type ConditionUsage, isUsed } from '../../lib/condition-draft'
 import { placementOfPath } from '../../lib/override-draft'
 
 /**
- * The link's hash for the placement the leaf `path` is on, or none.
+ * Returns the link's hash for the placement that owns the leaf `path`, or none.
  */
 const anchorOf = (path: string): { hash?: string } => {
   const anchor = placementOfPath(path)
@@ -11,8 +11,9 @@ const anchorOf = (path: string): { hash?: string } => {
 }
 
 /**
- * Where a condition is named in the draft: the promos shown only where it matches, the leaves it
- * overrides, the experiments whose audience it is in, each a link to where it is edited.
+ * Lists where a condition is named in the draft: the promos shown only where it matches, the
+ * leaves it overrides, and the experiments with it in their audience. Each links to the
+ * screen that edits it.
  */
 export function UsedBy({ usage }: { usage: ConditionUsage }) {
   if (!isUsed(usage)) {

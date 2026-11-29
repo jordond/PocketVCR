@@ -7,8 +7,8 @@ export const isObject = (value: unknown): value is JsonObject =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
 /**
- * Whether `a` and `b` are the same JSON value. A key whose value is undefined is the same as a key
- * that is absent, since neither is written when the document is sent.
+ * Whether `a` and `b` are the same JSON value. A key whose value is undefined equals an absent key,
+ * since neither is written when the document is sent.
  */
 export function sameJson(a: unknown, b: unknown): boolean {
   if (a === b) return true
@@ -24,14 +24,15 @@ export function sameJson(a: unknown, b: unknown): boolean {
 }
 
 /**
- * The keys of `a` in their order, then those only `b` has: a diff lists a document as it reads.
+ * Returns the keys of `a` in order, then those only `b` has, so a diff lists a
+ * document in reading order.
  */
 export const unionKeys = (a: JsonObject | undefined, b: JsonObject | undefined): string[] => [
   ...new Set([...Object.keys(a ?? {}), ...Object.keys(b ?? {})]),
 ]
 
 /**
- * `value` as JSON would carry it: keys whose value is undefined are dropped, at every level.
+ * Returns `value` as JSON would carry it. Drops keys whose value is undefined, at every level.
  */
 export function withoutUndefined<T>(value: T): T {
   if (Array.isArray(value)) return value.map(withoutUndefined) as T
@@ -46,7 +47,8 @@ export function withoutUndefined<T>(value: T): T {
 }
 
 /**
- * `value` as one line of text for a diff or a list: a string as it is, anything else as JSON.
+ * Formats `value` as one line of text for a diff or a list. A string is shown as it is,
+ * anything else as JSON.
  */
 export function showJson(value: unknown): string {
   if (value === undefined) return 'Not set'

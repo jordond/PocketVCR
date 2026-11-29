@@ -3,9 +3,9 @@ import { type KeyboardEvent, type ReactNode, useId, useRef } from 'react'
 export type TabItem<T extends string> = { value: T; label: string }
 
 /**
- * Tabs: a row of tab buttons over one panel. The arrow keys, Home and End move between the tabs and
- * choose as they go. Tab moves on into the panel. The chosen tab is yellow with an ink outline, and
- * marked `aria-selected`, not only coloured.
+ * Shows a row of tab buttons over one panel. The arrow keys, Home and End move between the tabs and
+ * select as they go. Tab moves on into the panel. The selected tab is yellow with an ink outline,
+ * and marked `aria-selected`, not only coloured.
  */
 export function Tabs<T extends string>({
   label,

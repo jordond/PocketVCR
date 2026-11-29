@@ -1,8 +1,8 @@
 <!doctype html>
 <!--
-  The web app's page, served at /app/. `kit web assemble` copies it into the build with the one
-  import map written in at IMPORT_MAP, and the hash of that map into the page's Content-Security-Policy.
-  It is plain HTML and CSS: the brand shows before any Kotlin runs, while the Wasm downloads.
+  Serves the web app at /app/. `kit web assemble` copies this page into the build, writes the import
+  map in at IMPORT_MAP and puts the map's hash in the page's Content-Security-Policy. The page is
+  plain HTML and CSS, so the brand shows while the Wasm downloads, before any Kotlin runs.
 -->
 <html lang="en">
   <head>
@@ -12,7 +12,7 @@
     <meta name="description" content="PocketVCR in your browser: pick a video and it plays like a VHS tape." />
     <link rel="canonical" href="https://pocketvcr.com/app/" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
-    <!-- Phones go to the stores before anything downloads, so this runs first and blocks. -->
+    <!-- Runs first and blocks, so phones are sent to the stores before anything downloads. -->
     <script src="/app/loader.js"></script>
     <!-- IMPORT_MAP -->
     <style>
@@ -160,7 +160,7 @@
           visibility: hidden;
         }
       }
-      /* The failure: the blue screen a VCR shows with no picture. */
+      /* Failure state: shows the blue screen a VCR shows with no picture. */
       #nosignal {
         display: none;
         width: min(640px, 90vw);

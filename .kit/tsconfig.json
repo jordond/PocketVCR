@@ -15,8 +15,6 @@
     "isolatedModules": true,
     "skipLibCheck": true,
     "noEmit": true,
-    // config.ts imports packages/shared's types; its zod resolves to .kit's own copy (the same
-    // version, in both lockfiles), so the typecheck needs only .kit installed.
     "paths": {
       "zod": ["./node_modules/zod"],
       "zod/*": ["./node_modules/zod/*"]

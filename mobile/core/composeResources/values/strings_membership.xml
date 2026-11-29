@@ -7,14 +7,14 @@
     <string name="store_member">Member</string>
     <string name="store_guest">Guest</string>
     <string name="store_own_title">Own the store</string>
-    <string name="store_own_guest">The card and every pack.</string>
-    <string name="store_own_member">Everything you do not have yet, and every pack to come.</string>
+    <string name="store_own_guest">Get the card and every pack.</string>
+    <string name="store_own_member">Get everything you do not have yet, and every pack to come.</string>
     <string name="store_card_name">Membership card</string>
     <string name="store_card_line">Unlimited shelf, 1080p, no watermark</string>
     <string name="store_card_yours">Yours</string>
     <string name="store_card_on_hold">On hold</string>
     <string name="store_card_not_sold">Not sold here</string>
-    <string name="store_card_loading">…</string>
+    <string name="store_card_loading">...</string>
     <string name="store_packs_decks">Decks</string>
     <string name="store_packs_formats">Formats</string>
     <string name="store_packs_sleeves">Sleeves</string>

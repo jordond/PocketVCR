@@ -24,7 +24,7 @@ internal class TapeContentsFailedWritesTest : TapeContentsModelTestBase() {
   private var failMoves = false
   private var failTakeOffs = false
 
-  // How many put-backs are written before the next one fails; null for none failing.
+  // Number of put-backs written before the next one fails. Null when none fails.
   private var restoresBeforeFailing: Int? = null
 
   private val failingTapes =

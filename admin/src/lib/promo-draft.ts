@@ -4,8 +4,8 @@ import { copyId, type DraftEntry, entityList, freeId, SlugMessage, SlugPattern }
 import { isObject, type JsonObject } from './json'
 
 /**
- * The promos of the draft, `store.promos`, as the promos screen edits them. A promo is kept as the
- * JSON object it is in the document, so a field this screen does not know is carried as it was.
+ * One promo of the draft's `store.promos`, as the promos screen edits it. A promo is kept as its
+ * JSON object from the document, so a field this screen does not know is carried unchanged.
  */
 export type DraftPromo = DraftEntry<'id'>
 
@@ -28,8 +28,9 @@ export function idProblem(id: string, others: string[]): string | null {
 }
 
 /**
- * A new promo, with every field written as the publish check fills it in, so a promo published and
- * read back reads the same. It names no placement yet: the form asks for one before it can publish.
+ * Builds a new promo with every field written as the publish check fills it in, so a promo
+ * published and read back reads the same. It names no placement yet: the form asks for one
+ * before it can publish.
  */
 export function newPromo(taken: string[]): DraftPromo {
   return {
@@ -44,7 +45,7 @@ export function newPromo(taken: string[]): DraftPromo {
 }
 
 /**
- * A copy of `promo` under a free id made from its own, to go after it.
+ * Copies `promo` under a free id made from its own, to go after it.
  */
 export const duplicatePromo = (promo: DraftPromo, taken: string[]): DraftPromo => ({
   ...structuredClone(promo),
@@ -52,12 +53,12 @@ export const duplicatePromo = (promo: DraftPromo, taken: string[]): DraftPromo =
 })
 
 /**
- * The keys the promo form is made under, so its own state (a date still being typed, a rename under
- * way) belongs to one promo and is not shown against another after a delete or a move. A promo is
- * keyed by its id. An entry with no id, or with the id of an earlier entry (one being typed, or two
- * left so by the JSON tab), by its position. A promo whose id is being typed keeps the key it had, so
- * the field being typed in is not made again on each key. `ids` is each entry's id by position, null
- * for an entry that is not a promo.
+ * Assigns the React keys of the promo forms, so a form's own state (a date still being typed, a
+ * rename under way) belongs to one promo and does not show against another after a delete or a
+ * move. A promo is keyed by its id. An entry with no id, or with the id of an earlier entry (one
+ * being typed, or two the JSON tab left that way), is keyed by its position. A promo whose id is
+ * being typed keeps the key it had, so the field being typed in is not remounted on each keystroke.
+ * `ids` holds each entry's id by position, null for an entry that is not a promo.
  */
 export class PromoFormKeys {
   private readonly keys = new Map<string, string>()
@@ -67,7 +68,8 @@ export class PromoFormKeys {
     id === '' || ids.indexOf(id) < index ? `#${index}` : `id:${id}`
 
   /**
-   * The key of the form for the promo `id` at `index`: one made for it the first time it is asked for.
+   * Returns the form key for the promo `id` at `index`, creating one the first
+   * time it is asked for.
    */
   keyOf(id: string, index: number, ids: readonly (string | null)[]): string {
     const slot = this.slot(id, index, ids)
@@ -79,7 +81,8 @@ export class PromoFormKeys {
   }
 
   /**
-   * The promo at `index` was given the id `to` in place of `from`: its form keeps its key.
+   * Records that the promo at `index` changed its id from `from` to `to`, so
+   * its form keeps its key.
    */
   renamed(from: string, to: string, index: number, ids: readonly (string | null)[]): void {
     if (from === to) return
@@ -91,9 +94,9 @@ export class PromoFormKeys {
 }
 
 /**
- * The editor's own rule on ids, beside the publish check's (an id, used once): a promo not yet
- * published takes a slug. One already published keeps whatever id it has, since changing it shows it
- * again to everyone who put it away.
+ * Applies the editor's own rule on ids, on top of the publish check's (an id, used once). A promo
+ * not yet published takes a slug. A published promo keeps whatever id it has, since changing it
+ * shows the promo again to everyone who put it away.
  */
 export function idProblems(draft: JsonObject, published: DraftPromo[]): Problem[] {
   return rawPromos(draft).flatMap((item, index) => {
@@ -117,9 +120,10 @@ export const PromoStatusLabel: Record<PromoStatus, string> = {
 }
 
 /**
- * Where `promo` stands at `now`: off the catalog when its target is not one this release knows, on no
- * placement when it names none, ended after its `to`, scheduled before its `from`, else live. Live
- * says only that its dates hold: whether a placement shows it is the preview's to say.
+ * Returns the status of `promo` at `now`: off the catalog when this release does not know
+ * its target, on no placement when it names none, ended after its `to`, scheduled before its
+ * `from`, else live. Live means only that its dates include `now`. The preview says whether
+ * a placement shows it.
  */
 export function promoStatus(promo: JsonObject, now: number): PromoStatus {
   if (typeof promo.target !== 'string' || parseTarget(promo.target) === null) return 'off-catalog'

@@ -20,9 +20,9 @@ internal sealed interface PlaybackOutcome {
     val unplayed: Set<PartId>,
     // The videos that may be outside a limited photo selection.
     val outside: Set<PartId>,
-    // How long each video is now, which the stored trims are fitted to.
+    // Current length of each video. The stored trims are fitted to it.
     val probed: Map<PartId, Duration>,
-    // The size of the original of each part that had none stored.
+    // Size of each part's original, for the parts that had none stored.
     val sizes: Map<PartId, IntSize>,
   ) : PlaybackOutcome
 

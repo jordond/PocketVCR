@@ -1,4 +1,5 @@
-// A Cloudflare Access stand-in for the tests: a team key set made for the tests, and tokens signed by it.
+// Stands in for Cloudflare Access in the tests: a team key set made for the tests, and
+// tokens signed by it.
 import { createLocalJWKSet, exportJWK, generateKeyPair, type JWK, SignJWT } from 'jose'
 import type { KeysFor } from '../middleware/cf-access'
 
@@ -30,7 +31,7 @@ type TokenOptions = {
 }
 
 /**
- * A token as Access would sign it for `Operator`, with any field changed by `options`.
+ * Signs a token as Access would for `Operator`, with any field changed by `options`.
  */
 export async function token(options: TokenOptions = {}): Promise<string> {
   const { audience = Audience, issuer = `https://${Team}`, email = Operator, expiresIn = '5m' } = options

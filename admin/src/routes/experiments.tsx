@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { Experiments } from '../pages/Experiments'
 
 /**
- * `?key=`: the experiment shown first. Anything but a string is dropped.
+ * `?key=`: selects the experiment shown first. Anything but a string is dropped.
  */
 const Search = z.object({ key: z.string().optional().catch(undefined) })
 

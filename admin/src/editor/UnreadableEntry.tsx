@@ -5,9 +5,9 @@ import { ErrorText } from '../ui/Field'
 import { useEditorView } from './EditorScreen'
 
 /**
- * An entry of a list the form cannot read, as the JSON tab left it. It stays in its place and is shown
- * as it is, with its problems and the way to the JSON tab to mend it. `rule` says what an entry of the
- * list is, as "A promo is an object with an id."
+ * Shows a list entry the form cannot read, as the JSON tab left it. The entry keeps its place and
+ * is shown as it is, with its problems and a link to the JSON tab to fix it. `rule` says what an
+ * entry of the list must be, for example "A promo is an object with an id."
  */
 export function UnreadableEntry({
   rule,

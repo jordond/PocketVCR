@@ -1,4 +1,4 @@
-// The usage counts' route, through the Worker's own app with the local bindings.
+// Tests the usage counts' route through the Worker's own app with the local bindings.
 import { CoarseTimeEvents, EventLimits, EventsHeader, EventsStored } from '@pocketvcr/shared'
 import { env } from 'cloudflare:workers'
 import { afterEach, describe, expect, test, vi } from 'vitest'
@@ -16,7 +16,7 @@ const everyEvent = fixture('events.json')
 const Hour = 60 * 60 * 1000
 
 /**
- * The fixture's first event's time, a little past the hour, as the Worker's clock.
+ * Time of the fixture's first event, a little past the hour, used as the Worker's clock.
  */
 const Now = everyEvent.events[0]?.ts ?? 0
 
@@ -33,7 +33,8 @@ const send = (body: unknown, bindings: Cloudflare.Env = env, method = 'POST'): P
     ),
   )
 
-// `chunks` as a streamed body, which has no Content-Length. `onPull` hears each chunk read.
+// Sends `chunks` as a streamed body, which has no Content-Length. Calls `onPull`
+// for each chunk read.
 const sendChunked = (chunks: string[], onPull: () => void = () => {}): Promise<Response> => {
   const bytes = new TextEncoder()
   let next = 0
@@ -103,7 +104,7 @@ describe('POST /v1/events', () => {
     expect((await rows()).map((row) => row.id)).toEqual([...expected.stored].sort())
   })
 
-  test('stores the events of skewed.json at the times the server’s clock gives them', async () => {
+  test("stores the events of skewed.json at the times the server's clock gives them", async () => {
     const expected = JSON.parse(fixtures['skewed.expected.json'] ?? '{}') as {
       now: number
       stored: { id: string; ts: number }[]
@@ -184,7 +185,7 @@ describe('POST /v1/events', () => {
     expect(second?.received_at).toBe(Math.floor(Now / Hour) * Hour)
   })
 
-  test('marks a debug build’s events', async () => {
+  test("marks a debug build's events", async () => {
     atFixtureTime()
 
     await send({ ...oneEvent(), debug: true })
@@ -192,7 +193,7 @@ describe('POST /v1/events', () => {
     expect((await rows())[0]?.debug).toBe(1)
   })
 
-  // Stores `count` rows of the fixture’s analytics ID with device time `ts`, received at `receivedAt`.
+  // Stores `count` rows of the fixture's analytics ID with device time `ts`, received at `receivedAt`.
   const hold = async (count: number, ts: number, receivedAt: number, prefix = 'held') => {
     const insert = env.ANALYTICS.prepare(
       `INSERT INTO event (id, name, install, session, ts, received_at, platform, version, build, os, model, language, form, standing, props)
@@ -208,7 +209,7 @@ describe('POST /v1/events', () => {
   }
   const stored = async () => (await env.ANALYTICS.prepare('SELECT COUNT(*) AS n FROM event').first<{ n: number }>())?.n
 
-  test('stores no more than a day’s allowance for one analytics ID', async () => {
+  test("stores no more than a day's allowance for one analytics ID", async () => {
     atFixtureTime()
     await hold(EventLimits.perInstallPerDay - 1, Now, Now)
 

@@ -2,7 +2,8 @@ import type { Placement } from '@pocketvcr/shared'
 import { isObject, type JsonObject } from './json'
 
 /**
- * The entry `document` has for `placement`, or undefined when it has none and the app's default holds.
+ * Returns the entry `document` has for `placement`, or undefined when it has none and the
+ * app's default applies.
  */
 export function placementEntry(document: JsonObject, placement: Placement): JsonObject | undefined {
   const store = document.store
@@ -12,8 +13,8 @@ export function placementEntry(document: JsonObject, placement: Placement): Json
 }
 
 /**
- * `document` with `placement`'s entry set to `entry`, or removed when `entry` is undefined, which
- * gives the placement back to the app's default. A publish sends a removed entry as `null`.
+ * Returns `document` with `placement`'s entry set to `entry`, or removed when `entry` is undefined,
+ * which gives the placement back to the app's default. A publish sends a removed entry as `null`.
  */
 export function withPlacement(document: JsonObject, placement: Placement, entry: JsonObject | undefined): JsonObject {
   const store = isObject(document.store) ? document.store : {}

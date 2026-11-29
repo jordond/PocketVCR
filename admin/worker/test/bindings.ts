@@ -25,7 +25,7 @@ export function fakeApi(answer: (request: Request) => Response = () => Response.
 }
 
 /**
- * An `ASSETS` binding that answers every path with the SPA's page.
+ * Fakes an `ASSETS` binding that answers every path with the SPA's page.
  */
 export const fakeAssets = {
   fetch: async () =>
@@ -33,7 +33,7 @@ export const fakeAssets = {
 } as unknown as Fetcher
 
 /**
- * The Worker's bindings as deployed, with the test team and audience, over `over`.
+ * Returns the Worker's bindings as deployed, with the test team and audience, overridden by `over`.
  */
 export function bindings(over: Partial<Cloudflare.Env> = {}): Cloudflare.Env {
   return {

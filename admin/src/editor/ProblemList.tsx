@@ -26,13 +26,13 @@ export function ProblemList({ problems, id }: { problems: Problem[]; id?: string
 }
 
 /**
- * The problems at `path` or under it, for a field or a promo to show its own.
+ * Returns the problems at `path` or under it, so a field or a promo can show its own.
  */
 export const problemsAt = (problems: Problem[], path: string): Problem[] =>
   problems.filter((problem) => problem.path === path || problem.path.startsWith(`${path}.`))
 
 /**
- * The first problem exactly at `path`, as a field's error text.
+ * Returns the first problem exactly at `path`, for a field's error text.
  */
 export const errorAt = (problems: Problem[], path: string): string | undefined =>
   problems.find((problem) => problem.path === path)?.message

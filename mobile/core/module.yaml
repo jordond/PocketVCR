@@ -22,7 +22,6 @@ dependencies:
   - $libs.androidx.navigationevent.compose
   - $libs.androidx.navigation3.ui
   - $libs.androidx.lifecycle.viewmodel.navigation3
-  # The window's size class and fold posture only. It holds no Material components.
   - $libs.compose.adaptive
   - $libs.composeunstyled.button
   - $libs.composeunstyled.icon
@@ -65,7 +64,6 @@ dependencies@nonWeb:
 dependencies@mobile:
   - $libs.purchases.core
   - $libs.sentry.kmp
-  # The display config's request. Web and desktop ask no server, so they link none.
   - $ktor.client.core
 
 test-dependencies@mobile:
@@ -73,20 +71,16 @@ test-dependencies@mobile:
 
 test-dependencies:
   - $libs.kotlinx.coroutines.test
-  # stateholder exposes its event list as a PersistentList, which a test of a Model reads.
   - $libs.kotlinx.collections.immutable
 
 dependencies@android:
   - $compose.uiTooling
   - $libs.androidx.work.runtime.ktx
   - $ktor.client.okhttp
-  # The in-app rating dialog.
   - $libs.play.review.ktx
 
 dependencies@ios:
   - $ktor.client.darwin
-  # sentry-kmp's Apple side calls the Cocoa SDK, which comes only through SwiftPM (sentry-kmp 0.28+).
-  # Pinned to the Cocoa version sentry-kmp 0.30.0 is built against.
   - swiftPackage:
       repository: "https://github.com/getsentry/sentry-cocoa.git"
       version: "9.35.0"
@@ -98,11 +92,9 @@ plugins:
 
 settings:
   kotlin:
-    # Pinned to the version other libraries already resolve, or the toolchain warns it is overridden.
     serialization:
       enabled: true
       version: 1.13.0
-    # Room's database constructor is an expect object.
     freeCompilerArgs: [-Xexpect-actual-classes]
     compilerPlugins:
       - id: dev.zacsweers.metro.compiler
@@ -112,7 +104,6 @@ settings:
         - $libs.room.compiler
       processorOptions:
         room.schemaLocation: ./schemas
-  # Pinned to one whose kotlinx-coroutines is the version other libraries already resolve.
   ktor:
     enabled: true
     version: 3.6.1
@@ -120,7 +111,6 @@ settings:
     enabled: true
     resources:
       packageName: com.pocketvcr.resources
-      # Generate public accessors so other modules (and previews) can use Res.*
       exposedAccessors: true
 
 settings@android:
@@ -129,9 +119,6 @@ settings@android:
 
 settings@iosSimulatorArm64:
   kotlin:
-    # purchases-kmp carries RevenueCat's Swift code. Xcode links the Swift runtime into the app,
-    # but the Kotlin/Native test binary is linked without it, so name where it lives. The first
-    # path assumes Xcode is installed at /Applications/Xcode.app.
     freeCompilerArgs:
       - -linker-option
       - -L/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator
@@ -156,10 +143,8 @@ settings@iosArm64:
 
 settings@wasmJs:
   kotlin:
-    # js(...) is experimental interop since Kotlin 2.4 under toolchain 0.14.
     optIns: [kotlin.js.ExperimentalWasmJsInterop]
 
 test-settings:
   kotlin:
-    # runTest helpers (advanceUntilIdle, runCurrent, UnconfinedTestDispatcher) are marked experimental.
     optIns: [kotlinx.coroutines.ExperimentalCoroutinesApi]

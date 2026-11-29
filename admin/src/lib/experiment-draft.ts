@@ -3,10 +3,10 @@ import { copyId, type DraftEntry, entityList, freeId } from './draft-list'
 import { isObject, type JsonObject } from './json'
 
 /**
- * The experiments of the draft, `experiments`, as the experiments screen edits them. An experiment's arms split the
- * 100 buckets of `exp:<key>`: each range is half-open,
- * holds at least one bucket, and the ranges ascend without overlapping. They need not cover all 100;
- * an install in no arm is in no experiment. Later in the list wins on a leaf two experiments share.
+ * One experiment of the draft's `experiments`, as the experiments screen edits it. An experiment's
+ * arms split the 100 buckets of `exp:<key>`. Each range is half-open and holds at least one bucket,
+ * and the ranges ascend without overlapping. They need not cover all 100: an install in no arm is
+ * in no experiment. When two experiments share a leaf, the later one in the list wins.
  */
 export type DraftExperiment = DraftEntry<'key'>
 
@@ -45,9 +45,10 @@ export function variantProblem(variant: string, others: readonly string[]): stri
 }
 
 /**
- * Whether `key` was published before in a version the draft was not made from: a key ever published
- * is a RevenueCat attribute on the customers who were in it, for good, so it is reused only for the
- * same test. `ever` is every key ever published. `published` the keys of the draft's own version.
+ * Whether `key` was published before in a version the draft was not made from. A key ever
+ * published stays a RevenueCat attribute on the customers who were in it, for good, so it is
+ * reused only for the same test. `ever` lists every key ever published, and `published` the keys
+ * of the draft's own version.
  */
 export const isRetiredKey = (key: string, ever: readonly string[], published: readonly string[]): boolean =>
   ever.includes(key) && !published.includes(key)
@@ -55,7 +56,8 @@ export const isRetiredKey = (key: string, ever: readonly string[], published: re
 const range = (min: number, max: number): Range => ({ min, max })
 
 /**
- * A new experiment, off, with a control and a test arm split 50/50. Nothing is assigned until it is on.
+ * Builds a new experiment, off, with a control and a test arm split 50/50. Nothing is
+ * assigned until it is on.
  */
 export const newExperiment = (taken: string[]): DraftExperiment => ({
   key: freeId('new-test', taken),
@@ -67,7 +69,8 @@ export const newExperiment = (taken: string[]): DraftExperiment => ({
 })
 
 /**
- * A copy of `experiment` under a free key made from its own, to go after it, off: it is a new test.
+ * Copies `experiment` under a free key made from its own, to go after it. The copy is off,
+ * since it is a new test.
  */
 export const duplicateExperiment = (experiment: DraftExperiment, taken: string[]): DraftExperiment => ({
   ...structuredClone(experiment),
@@ -81,7 +84,7 @@ const numberOr = (value: unknown, fallback: number): number =>
   typeof value === 'number' && Number.isFinite(value) ? value : fallback
 
 /**
- * The range of `arm`, with what does not read taken as the whole of the 100.
+ * Returns the range of `arm`. A range that does not parse counts as the whole 100.
  */
 export function rangeOf(arm: unknown): Range {
   const percent = isObject(arm) && isObject(arm.percent) ? arm.percent : {}
@@ -93,13 +96,13 @@ export const variantOf = (arm: unknown): string => (isObject(arm) && typeof arm.
 const sizeOf = (value: unknown): number => (isObject(value) ? Object.keys(value).length : 0)
 
 /**
- * Whether `arm` changes nothing: no overrides and no promo patches. It is the control.
+ * Whether `arm` changes nothing: no overrides and no promo patches. Such an arm is the control.
  */
 export const isControl = (arm: unknown): boolean =>
   !isObject(arm) || (sizeOf(arm.overrides) === 0 && sizeOf(arm.promos) === 0)
 
 /**
- * `arms` with each range set to `ranges` in order. Arms beyond `ranges` are kept as they are.
+ * Returns `arms` with each range set to `ranges` in order. Arms beyond `ranges` are kept unchanged.
  */
 const withRanges = (arms: unknown[], ranges: Range[]): unknown[] =>
   arms.map((arm, index) => {
@@ -108,7 +111,7 @@ const withRanges = (arms: unknown[], ranges: Range[]): unknown[] =>
   })
 
 /**
- * `n` ranges of the 100 as even as whole buckets allow, the last ones taking the remainder.
+ * Splits the 100 into `n` ranges as even as whole buckets allow. The last ones take the remainder.
  */
 export function evenRanges(n: number): Range[] {
   if (n <= 0) return []
@@ -125,7 +128,7 @@ export function evenRanges(n: number): Range[] {
 }
 
 /**
- * A split the form offers in one click: its name and its widths, which add up to the 100.
+ * A split the form offers in one click: its name and its widths, which add up to 100.
  */
 export type Preset = { label: string; widths: number[] }
 
@@ -145,8 +148,9 @@ const rangesOf = (widths: number[]): Range[] => {
 }
 
 /**
- * `arms` split as `preset`: as many arms as it has widths, the missing ones added as controls under
- * free variants. Null when there are more arms than widths: a preset never removes an arm.
+ * Splits `arms` as `preset` says. Uses as many arms as the preset has widths, and adds the missing
+ * ones as controls under free variants. Returns null when there are more arms than widths: a preset
+ * never removes an arm.
  */
 export function applyPreset(arms: unknown[], preset: Preset): unknown[] | null {
   if (arms.length > preset.widths.length) return null
@@ -164,10 +168,10 @@ export const splitEvenly = (arms: unknown[]): unknown[] => withRanges(arms, even
 const clamp = (value: number, low: number, high: number): number => Math.min(high, Math.max(low, value))
 
 /**
- * `arms` with one bound of the arm at `index` set to `value`, kept valid: the value is a whole number
- * inside 0 to 100, the arm keeps at least one bucket, and a neighbour that shared the bound, or that
- * the new bound runs into, moves with it while it keeps at least one bucket of its own. Ranges never
- * overlap after an edit.
+ * Returns `arms` with one bound of the arm at `index` set to `value`, kept valid. The value is a
+ * whole number inside 0 to 100 and the arm keeps at least one bucket. A neighbour that shared the
+ * bound, or that the new bound runs into, moves with it while it keeps at least one bucket of its
+ * own. Ranges never overlap after an edit.
  */
 export function setBound(arms: unknown[], index: number, bound: 'min' | 'max', value: number): unknown[] {
   const ranges = arms.map(rangeOf)
@@ -196,8 +200,9 @@ export function setBound(arms: unknown[], index: number, bound: 'min' | 'max', v
 export type Segment = { min: number; max: number; arm: number | null }
 
 /**
- * The bar of `arms`: each arm's range clamped to the 100 in bucket order, and each gap between them
- * as a segment in no arm. Ranges that overlap (a draft that does not pass) are drawn where they start.
+ * Builds the bar of `arms`: each arm's range clamped to the 100 in bucket order, and each gap
+ * between them as a segment in no arm. Ranges that overlap (a draft that does not pass) are
+ * drawn where they start.
  */
 export function segmentsOf(arms: unknown[]): Segment[] {
   const ordered = arms
@@ -223,9 +228,9 @@ export const unassigned = (arms: unknown[]): number =>
     .reduce((total, segment) => total + segment.max - segment.min, 0)
 
 /**
- * A new arm to go after `arms`: a control over every bucket after the last arm's range, so the ranges
- * still ascend without overlapping. Null when the last arm already reaches bucket 99: there is no
- * bucket after it to give, and an arm is added only once one is freed.
+ * Builds a new arm to go after `arms`: a control over every bucket after the last arm's range, so
+ * the ranges still ascend without overlapping. Returns null when the last arm already reaches
+ * bucket 99. No bucket is left after it, so an arm can be added only once one is freed.
  */
 export function newArm(arms: unknown[]): JsonObject | null {
   const last = arms.length === 0 ? 0 : Math.max(...arms.map((arm) => rangeOf(arm).max))
@@ -235,7 +240,8 @@ export function newArm(arms: unknown[]): JsonObject | null {
 }
 
 /**
- * The keys a new or duplicated experiment may not take: the draft's, and every key ever published.
+ * Returns the keys a new or duplicated experiment may not take: the draft's, and
+ * every key ever published.
  */
 export const takenKeys = (draftKeys: readonly string[], everKeys: readonly string[]): string[] => [
   ...new Set([...draftKeys, ...everKeys]),
@@ -253,7 +259,7 @@ export const armPromos = (arm: unknown): Record<string, JsonObject> => {
 }
 
 /**
- * `arm` with its `field` map set to `value`, the key removed when the map is empty.
+ * Returns `arm` with its `field` map set to `value`. Removes the key when the map is empty.
  */
 export function withArmMap(arm: JsonObject, field: 'overrides' | 'promos', value: JsonObject): JsonObject {
   const next = { ...arm }
@@ -263,9 +269,9 @@ export function withArmMap(arm: JsonObject, field: 'overrides' | 'promos', value
 }
 
 /**
- * The publish check's warnings (`draftWarnings`) that concern the experiment `key` at `index`: its own,
- * at its path, and those of a later experiment that name it as the earlier of two that may meet, so a
- * warning about two experiments shows on both.
+ * Returns the publish check's warnings (`draftWarnings`) that concern the experiment `key` at
+ * `index`. Includes its own, at its path, and those of a later experiment that names it as the
+ * earlier of two that may meet, so a warning about two experiments shows on both.
  */
 export function warningsFor<T extends { path: string; message: string }>(
   warnings: readonly T[],

@@ -1,6 +1,6 @@
 /**
- * What the `site preview` workflow runs on a pull request, either side of the upload, and the server
- * the visual tests use.
+ * Runs the `site preview` workflow's steps on a pull request, before and after the upload, and
+ * serves the site for the visual tests.
  *
  *   bun scripts/preview.ts shots
  *     After a build and before the upload. Serves `dist/`, takes a desktop and a phone screenshot
@@ -28,7 +28,8 @@ const COMMENT = path.join(import.meta.dirname, '../comment.md')
 const file = (page: string, view: string): string => `${page}-${view}.png`
 
 /**
- * `dist/` as Workers Static Assets serves it: `/` is index.html, `/privacy` is privacy.html, an unknown path is the 404 page.
+ * Serves `dist/` the way Workers Static Assets does: `/` is index.html, `/privacy` is privacy.html,
+ * and an unknown path gets the 404 page.
  */
 function serve(port = 0): Promise<{ url: string; close: () => void }> {
   const server = createServer((req, res) => {

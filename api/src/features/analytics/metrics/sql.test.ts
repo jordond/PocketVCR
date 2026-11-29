@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { EventTable } from '../../events/events.repo'
 import { type Clause, identifier, int, join, prop, propIs, sql } from './sql'
 
-describe('the metrics’ SQL', () => {
+describe("the metrics' SQL", () => {
   test('binds every value put into a template, and splices a clause in with its own values', () => {
     const clause = sql`SELECT COUNT(*) FROM ${identifier(EventTable)} WHERE ${propIs('outcome', 'done')} AND ts < ${5}`
 
@@ -12,7 +12,7 @@ describe('the metrics’ SQL', () => {
     })
   })
 
-  test('keeps a request’s text out of the SQL, even where it looks like SQL', () => {
+  test("keeps a request's text out of the SQL, even where it looks like SQL", () => {
     const key = "x') OR 1 = 1 --"
 
     expect(prop(key, 'f')).toEqual({ sql: 'json_extract(f.props, ?)', params: [`$.${key}`] })

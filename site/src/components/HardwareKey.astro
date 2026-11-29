@@ -1,8 +1,8 @@
 ---
-// One of the deck's keys, drawn as the app's HardwareKey.kt draws the Rental's: a dark cap with
-// soft corners on a lip, which it travels down onto while it is pressed or held, with a light bar
-// over its icon (Icons.kt). It is an <svg> of its own, so a deck can nest it in its drawing or put
-// it in a button. A `latched` key is down. `.down` on the cap is what the page's script moves.
+// Draws one of the deck's keys the way the app's HardwareKey.kt draws the Rental's: a dark cap with
+// soft corners on a lip, with a light bar over its icon (Icons.kt). The cap travels down onto the
+// lip while it is pressed or held. The key is its own <svg>, so a deck can nest it in its drawing
+// or put it in a button. A `latched` key is down. The page's script moves `.down` on the cap.
 
 export type KeyIcon = 'rewind' | 'play' | 'pause' | 'fastForward' | 'eject'
 export type KeyLight = 'off' | 'on' | 'blinking'
@@ -11,7 +11,7 @@ interface Props {
   width: number
   icon: KeyIcon
   /**
-   * The bar above the icon, or none for the eject key.
+   * Light bar above the icon, or none for the eject key.
    */
   light?: KeyLight
   latched?: boolean
@@ -31,8 +31,8 @@ const icons: Record<KeyIcon, string> = {
   eject: 'M12 3 L21 14 L3 14 Z M3 17 H21 V21 H3 Z',
 }
 
-// The key is 52 tall: a 48 cap on a 4 deep lip. Its light (14 by 3) and its 22 icon are a column
-// with 4 between them, in the middle of the cap.
+// The key is 52 tall: a 48 cap on a 4 deep lip. Its light (14 by 3) and its 22 icon stack in a
+// column with 4 between them, in the middle of the cap.
 const Cap = 48
 const Lip = 4
 const IconSize = 22

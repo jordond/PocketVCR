@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { Analytics } from '../pages/Analytics'
 
 /**
- * `?page=&range=&platform=`: which page of the analytics is up, over how long and for which platform.
+ * `?page=&range=&platform=`: selects the analytics page, the range and the platform.
  */
 const Search = z.object({
   page: z.enum(AnalyticsPages).default('overview').catch('overview'),

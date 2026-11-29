@@ -37,7 +37,7 @@
     <string name="trim_status_none">The whole video is on the tape. Press IN where the part should start.</string>
     <string name="trim_status_start">Start set. Press OUT where the part should end.</string>
     <string name="trim_status_both">This part goes on the tape. Press PREVIEW to watch it.</string>
-    <string name="trim_status_close_up">A close-up of 30 seconds. Use the small frames to find the one you want.</string>
+    <string name="trim_status_close_up">Showing a 30-second close-up. Use the small frames to find the one you want.</string>
     <string name="trim_status_paused">Paused. Press the outer keys to move one frame at a time.</string>
     <string name="trim_status_previewing">Playing your part. It stops at its end.</string>
     <string name="trim_status_minimum">Shortest part is 2 seconds</string>

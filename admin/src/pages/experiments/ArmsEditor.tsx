@@ -23,10 +23,10 @@ import { Tag } from '../../ui/Tag'
 import { ArmChanges } from './ArmChanges'
 
 /**
- * An experiment's arms: the bucket bar, the presets, and each arm's variant, range and what it
- * changes. A range is edited as numbers too, so the bar is never the only way: an edit keeps every
- * range valid (`setBound`). Once the experiment is published, changing a range or a variant moves
- * installs between arms, and the form says so beside those fields.
+ * Edits an experiment's arms: the bucket bar, the presets, and each arm's variant, range and
+ * changes. A range can also be edited as numbers, so the bar is never the only way, and every edit
+ * keeps the ranges valid (`setBound`). Once the experiment is published, changing a range or a
+ * variant moves installs between arms, and the form says so beside those fields.
  */
 export function ArmsEditor({
   experiment,
@@ -39,7 +39,7 @@ export function ArmsEditor({
 }: {
   experiment: JsonObject
   /**
-   * The experiment's path in the document, `experiments.<i>`.
+   * Path of the experiment in the document, `experiments.<i>`.
    */
   path: string
   published: boolean
@@ -117,7 +117,8 @@ export function ArmsEditor({
 }
 
 /**
- * "Add an arm", which takes the buckets after the last arm, or says why there are none to take.
+ * Shows "Add an arm", which takes the buckets after the last arm, or says why
+ * none are left to take.
  */
 function AddArm({ arms, onChange }: { arms: unknown[]; onChange: (arms: unknown[]) => void }) {
   const next = newArm(arms)
@@ -180,7 +181,7 @@ function ArmCard({
       <div className="grid gap-4 md:grid-cols-3">
         <Field
           label="Variant"
-          hint={moves ?? 'Lower-case words joined by _ or -, at most 40 characters. What the app reports.'}
+          hint={moves ?? 'Use lower-case words joined by _ or -, at most 40 characters. The app reports this value.'}
           error={errorOf(`${path}.variant`)}
         >
           {(ids) => (
@@ -216,9 +217,9 @@ function ArmCard({
 }
 
 /**
- * A bound typed as a number. What is typed stays in the field and is written only when the field is
- * left or Enter is pressed, so a bound typed digit by digit (7, then 70) never moves a neighbour on
- * the way. The bound written is the one `setBound` keeps valid. Escape puts back the bound as it is.
+ * Edits a bound typed as a number. The typed text stays in the field and is written only on blur or
+ * Enter, so a bound typed digit by digit (7, then 70) never moves a neighbour on the way. The
+ * written bound is the one `setBound` keeps valid. Escape restores the current bound.
  */
 function BoundField({
   label,

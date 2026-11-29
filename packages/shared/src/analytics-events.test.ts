@@ -3,8 +3,8 @@ import { describe, expect, test } from 'vite-plus/test'
 import { AnalyticsFixturesDirectory } from './contract'
 import { EventBatch, EventLimits, EventNames, EventProps, readEvent, readEventBatch } from './analytics-events'
 
-// The usage counts' contract with the app. The app's
-// AnalyticsContractTest writes every event and compares it with events.json.
+// Checks the usage counts' contract with the app. The app's AnalyticsContractTest writes every
+// event and compares it with events.json.
 const directory = new URL(`../../../${AnalyticsFixturesDirectory}/`, import.meta.url)
 const read = (name: string): unknown => JSON.parse(readFileSync(new URL(name, directory), 'utf8'))
 
@@ -57,14 +57,14 @@ describe('skewed.json', () => {
     dropped: number
   }
 
-  test('moves each time by the error of the phone’s clock, and then judges its age', () => {
+  test("moves each time by the error of the phone's clock, and then judges its age", () => {
     const result = readEventBatch(read('skewed.json'), expected.now)
 
     expect(result?.events.map(({ id, ts }) => ({ id, ts }))).toEqual(expected.stored)
     expect(result?.dropped).toBe(expected.dropped)
   })
 
-  test('leaves the times of a clock within five minutes of the server’s as they are', () => {
+  test("leaves the times of a clock within five minutes of the server's as they are", () => {
     const batch = { ...everyEvent, sent: now + EventLimits.clockSkewMs, events: everyEvent.events.slice(0, 1) }
 
     expect(readEventBatch(batch, now)?.events[0]?.ts).toBe(everyEvent.events[0]?.ts)
@@ -92,7 +92,7 @@ describe('a batch', () => {
     expect(EventBatch.safeParse({ ...batch, ...change }).success).toBe(false)
   })
 
-  test('without `debug` is not a debug build’s', () => {
+  test("without `debug` is not a debug build's", () => {
     const { debug: _, ...rest } = batch
     expect(EventBatch.parse(rest).debug).toBe(false)
   })
@@ -108,7 +108,7 @@ describe('an event', () => {
     expect(readEvent({ ...event, ts: now + EventLimits.maxAheadMs + 1 }, now)).toBeNull()
   })
 
-  test('named after an object’s own key is not an event', () => {
+  test("named after an object's own key is not an event", () => {
     expect(readEvent({ ...event, name: 'constructor', props: {} }, now)).toBeNull()
     expect(readEvent({ ...event, name: '__proto__', props: {} }, now)).toBeNull()
   })

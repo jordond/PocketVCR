@@ -10,8 +10,9 @@ const percent = (count: number, total: number): string =>
   total === 0 ? '0%' : `${((count / total) * 100).toFixed(1)}%`
 
 /**
- * "Spread": that many random install ids, each with the simulator's other facts, counted by the arm
- * of one experiment they land in, to see a split come out near what its ranges say.
+ * "Spread": resolves that many random install ids, each with the simulator's other facts,
+ * and counts them by the arm of one experiment they land in. Shows whether a split comes
+ * out near its ranges.
  */
 export function SpreadPanel({
   document,
@@ -36,7 +37,7 @@ export function SpreadPanel({
     <section className="flex flex-col gap-3 border-t-3 border-ink pt-4">
       <h3 className="font-bold">Spread</h3>
       <p className="text-sm text-muted">
-        Random install ids, each with the facts above, counted by the arm of one experiment they are put in.
+        Generates random install ids, each with the facts above, and counts them by the arm one experiment puts them in.
       </p>
       <div className="flex flex-wrap items-end gap-4">
         <div className="min-w-[220px]">

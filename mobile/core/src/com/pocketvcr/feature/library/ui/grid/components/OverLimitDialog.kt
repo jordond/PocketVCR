@@ -59,7 +59,7 @@ import org.jetbrains.compose.resources.stringResource
 @Immutable
 internal class LeftOffRows(
   val facts: suspend (VideoRef) -> LeftOffFacts,
-  // The first frame at a height in pixels, or null when it cannot be read.
+  // Returns the first frame at a height in pixels, or null when it cannot be read.
   val picture: suspend (VideoRef, Int) -> ImageBitmap?,
 )
 

@@ -53,7 +53,7 @@ describe('keys and variants', () => {
     expect(variantProblem('Keep', [])).toContain('lower-case')
   })
 
-  test('a key published before and not in the draft’s version is retired', () => {
+  test("a key published before and not in the draft's version is retired", () => {
     expect(isRetiredKey('old', ['old', 'live'], ['live'])).toBe(true)
     expect(isRetiredKey('live', ['old', 'live'], ['live'])).toBe(false)
     expect(isRetiredKey('fresh', ['old'], [])).toBe(false)

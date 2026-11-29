@@ -14,7 +14,7 @@ afterEach(() => {
 const stamp = { generatedAt: Date.UTC(2026, 10, 25, 12), cached: false, window: { start: 0, end: 1 } }
 
 /**
- * What the api answers for `id`: a body of its kind, small enough to read in a test.
+ * Returns the api's answer for `id`: a body of its kind, small enough to read in a test.
  */
 function answerFor(id: AnalyticsMetricId): AdminAnalyticsMetric {
   const kind = AnalyticsMetrics[id].kind
@@ -162,7 +162,7 @@ describe('the analytics', () => {
     expect(await within(await card('What was bought')).findByRole('rowheader', { name: 'android' })).toBeTruthy()
   })
 
-  test('“Count again” asks the api to compute the page’s metrics again', async () => {
+  test('"Count again" asks the api to compute the page\'s metrics again', async () => {
     const calls = stubApi()
     show_({ page: 'retention' })
     await screen.findByRole('heading', { name: 'Came back' })
@@ -188,7 +188,7 @@ describe('the analytics', () => {
     expect(screen.getAllByRole('button', { name: 'Try again' }).length).toBe(2)
   })
 
-  test('“Count again” is held while it counts, and says so when a count fails, keeping the cards', async () => {
+  test('"Count again" is held while it counts, and says so when a count fails, keeping the cards', async () => {
     let answer: (response: Response) => void = () => undefined
     stubApi()
     show_({ page: 'retention' })
@@ -199,17 +199,17 @@ describe('the analytics', () => {
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Count again' }))
-    const counting = await screen.findByRole('button', { name: 'Counting again…' })
+    const counting = await screen.findByRole('button', { name: 'Counting again...' })
     expect((counting as HTMLButtonElement).disabled).toBe(true)
     answer(Response.json({ error: { code: 'INTERNAL', message: 'Internal error' } }, { status: 500 }))
 
     expect(await screen.findByText('Internal error')).toBeTruthy()
     expect((screen.getByRole('button', { name: 'Count again' }) as HTMLButtonElement).disabled).toBe(false)
     expect(screen.queryByText('This could not be counted')).toBeNull()
-    expect(screen.queryByText('Counting…')).toBeNull()
+    expect(screen.queryByText('Counting...')).toBeNull()
   })
 
-  test('says a failed “Count again” at once, and forgets it once another window is picked', async () => {
+  test('says a failed "Count again" at once, and forgets it once another window is picked', async () => {
     stubApi()
     const onChange = show_({ page: 'retention' })
     await screen.findAllByText(/^Counted/)

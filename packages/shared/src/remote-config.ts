@@ -3,7 +3,7 @@ import { instant } from './instant'
 import { isObject, nullAsAbsent, orAbsent, skipping, skippingRecord } from './lenient'
 
 /*
- * The store display config as the app reads it (`RemoteConfig` in the app's
+ * Defines the store display config as the app reads it (`RemoteConfig` in the app's
  * `core/model/config/`): the served document, with no server-only section. The fixtures in
  * `contract/remote-config/` hold the two readers to the same outcomes.
  *
@@ -23,30 +23,31 @@ import { isObject, nullAsAbsent, orAbsent, skipping, skippingRecord } from './le
  */
 
 /**
- * The placements this release names, the app's `Placement` keys.
+ * Placements this release names. Mirrors the app's `Placement` keys.
  */
 export const Placements = ['shelf_button', 'shelf_flyer', 'copy_ready', 'store_top'] as const
 export type Placement = (typeof Placements)[number]
 
 /**
- * The short lines a promo can carry, the app's `PromoTag` keys. An unknown one is no tag.
+ * Short lines a promo can carry. Mirrors the app's `PromoTag` keys. An unknown one means no tag.
  */
 export const PromoTags = ['new', 'pick', 'back', 'none'] as const
 export type PromoTag = (typeof PromoTags)[number]
 
 /**
- * Who a promo is for, the app's `Audience` keys. A promo with an unknown one is dropped.
+ * Audiences a promo can target. Mirrors the app's `Audience` keys. A promo with an
+ * unknown one is dropped.
  */
 export const Audiences = ['anyone', 'guest', 'member'] as const
 export type Audience = (typeof Audiences)[number]
 
 /**
- * The shelf button's styles this release builds. An unknown one is the foot.
+ * Shelf button styles this release builds. An unknown one falls back to the foot.
  */
 export const ShelfButtonStyles = ['foot'] as const
 
 /**
- * The styles each placement knows. A style on any other placement is an error at publish.
+ * Styles each placement knows. A style on any other placement is an error at publish.
  */
 export const PlacementStyles: Record<Placement, readonly string[]> = {
   shelf_button: ShelfButtonStyles,
@@ -59,7 +60,7 @@ export const PlacementConfig = z
   .object({
     enabled: nullAsAbsent(z.boolean().default(true)),
     /**
-     * Read by its placement alone, which names the styles it knows.
+     * Only its placement reads this, and the placement names the styles it knows.
      */
     style: nullAsAbsent(z.string().optional()),
   })
@@ -73,7 +74,8 @@ export const Promo = z
      */
     id: z.string(),
     /**
-     * A store target as text: `store`, `card`, `own_the_store`, `kind:<k>`, `bundle:<k>`, `pack:<Name>`.
+     * Store target as text: `store`, `card`, `own_the_store`, `kind:<k>`,
+     * `bundle:<k>`, `pack:<Name>`.
      */
     target: z.string(),
     placements: nullAsAbsent(z.array(z.string()).default([])),
@@ -81,7 +83,7 @@ export const Promo = z
     audience: nullAsAbsent(z.string().default('anyone')),
     from: nullAsAbsent(instant.optional()),
     /**
-     * The end of the window, which is not in it.
+     * End of the window, exclusive.
      */
     to: nullAsAbsent(instant.optional()),
     dismissible: nullAsAbsent(z.boolean().default(true)),
@@ -96,15 +98,16 @@ export type Promo = z.output<typeof Promo>
 export const StoreDisplay = z
   .object({
     /**
-     * By placement key. A placement missing here keeps the app's default for it.
+     * Keyed by placement. A placement missing here keeps the app's default for it.
      */
     placements: skippingRecord(PlacementConfig),
     /**
-     * In priority order: for a placement, the first that survives the app's checks wins.
+     * Listed in priority order. For a placement, the first promo that survives
+     * the app's checks wins.
      */
     promos: skipping(Promo),
     /**
-     * Store targets in the order the store's own screen highlights them.
+     * Lists store targets in the order the store's own screen highlights them.
      */
     featured: skipping(z.string()),
   })
@@ -129,14 +132,14 @@ export const RemoteConfig = z
 export type RemoteConfig = z.output<typeof RemoteConfig>
 
 /**
- * The document an empty one reads as, which the app compiles in as its own.
+ * Default document: what an empty document reads as. The app compiles in the same default.
  */
 export const DefaultRemoteConfig: RemoteConfig = RemoteConfig.parse({})
 
 /**
- * `input` as a document, as the app's `RemoteConfig.parse`, or null when it is not a JSON object at
- * all. Null and not the default, so that a document that cannot be read never replaces a good one:
- * a caller that wants the default says so.
+ * Parses `input` as a document, like the app's `RemoteConfig.parse`. Returns null when it is not a
+ * JSON object at all. It returns null, not the default, so that an unreadable document never
+ * replaces a good one. A caller that wants the default asks for it.
  */
 export function parseRemoteConfig(input: unknown): RemoteConfig | null {
   if (!isObject(input)) return null

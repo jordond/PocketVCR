@@ -52,32 +52,32 @@ onFlowComplete:
     file: ../subflows/iap-kind.yaml
     env:
       AISLE: "Decks.*"
-      TAGLINE: A new television, deck and remote. Yours to keep.
+      TAGLINE: Swap in a new television, deck and remote. Yours to keep.
       BUNDLE: "Every deck · .*"
       SHOT: bundle_decks
 - runFlow:
     file: ../subflows/iap-pack.yaml
     env:
       PACK: ".*The Rec Room.*"
-      TAGLINE: A new television, deck and remote. Yours to keep.
+      TAGLINE: Swap in a new television, deck and remote. Yours to keep.
       SHOT: deck_rec_room
 - runFlow:
     file: ../subflows/iap-pack.yaml
     env:
       PACK: ".*The Combo.*"
-      TAGLINE: A new television, deck and remote. Yours to keep.
+      TAGLINE: Swap in a new television, deck and remote. Yours to keep.
       SHOT: deck_combo
 - runFlow:
     file: ../subflows/iap-pack.yaml
     env:
       PACK: ".*The Camcorder.*"
-      TAGLINE: A new television, deck and remote. Yours to keep.
+      TAGLINE: Swap in a new television, deck and remote. Yours to keep.
       SHOT: deck_camcorder
 - runFlow:
     file: ../subflows/iap-pack.yaml
     env:
       PACK: ".*The Edit Bay.*"
-      TAGLINE: A new television, deck and remote. Yours to keep.
+      TAGLINE: Swap in a new television, deck and remote. Yours to keep.
       SHOT: deck_edit_bay
 - tapOn: Back
 - waitForAnimationToEnd
@@ -87,32 +87,32 @@ onFlowComplete:
     file: ../subflows/iap-kind.yaml
     env:
       AISLE: "Formats.*"
-      TAGLINE: Another kind of tape, with its own picture and its own on-screen text.
+      TAGLINE: Play your tapes as another kind of tape, with its own picture and on-screen text.
       BUNDLE: "Every format · .*"
       SHOT: bundle_formats
 - runFlow:
     file: ../subflows/iap-pack.yaml
     env:
       PACK: ".*Betamax.*"
-      TAGLINE: Another kind of tape, with its own picture and its own on-screen text.
+      TAGLINE: Play your tapes as another kind of tape, with its own picture and on-screen text.
       SHOT: format_betamax
 - runFlow:
     file: ../subflows/iap-pack.yaml
     env:
       PACK: ".*Hi8 camcorder.*"
-      TAGLINE: Another kind of tape, with its own picture and its own on-screen text.
+      TAGLINE: Play your tapes as another kind of tape, with its own picture and on-screen text.
       SHOT: format_hi8
 - runFlow:
     file: ../subflows/iap-pack.yaml
     env:
       PACK: ".*CCTV.*"
-      TAGLINE: Another kind of tape, with its own picture and its own on-screen text.
+      TAGLINE: Play your tapes as another kind of tape, with its own picture and on-screen text.
       SHOT: format_cctv
 - runFlow:
     file: ../subflows/iap-pack.yaml
     env:
       PACK: ".*Broadcast.*"
-      TAGLINE: Another kind of tape, with its own picture and its own on-screen text.
+      TAGLINE: Play your tapes as another kind of tape, with its own picture and on-screen text.
       SHOT: format_broadcast
 - tapOn: Back
 - waitForAnimationToEnd
@@ -122,32 +122,32 @@ onFlowComplete:
     file: ../subflows/iap-kind.yaml
     env:
       AISLE: "Sleeves.*"
-      TAGLINE: Printed sleeves for a genre, and stickers for the label.
+      TAGLINE: Dress your tapes in printed genre sleeves, with stickers for the label.
       BUNDLE: "Every sleeve pack · .*"
       SHOT: bundle_sleeves
 - runFlow:
     file: ../subflows/iap-pack.yaml
     env:
       PACK: ".*Horror.*"
-      TAGLINE: Printed sleeves for a genre, and stickers for the label.
+      TAGLINE: Dress your tapes in printed genre sleeves, with stickers for the label.
       SHOT: sleeves_horror
 - runFlow:
     file: ../subflows/iap-pack.yaml
     env:
       PACK: ".*Action.*"
-      TAGLINE: Printed sleeves for a genre, and stickers for the label.
+      TAGLINE: Dress your tapes in printed genre sleeves, with stickers for the label.
       SHOT: sleeves_action
 - runFlow:
     file: ../subflows/iap-pack.yaml
     env:
       PACK: ".*Workout.*"
-      TAGLINE: Printed sleeves for a genre, and stickers for the label.
+      TAGLINE: Dress your tapes in printed genre sleeves, with stickers for the label.
       SHOT: sleeves_workout
 - runFlow:
     file: ../subflows/iap-pack.yaml
     env:
       PACK: ".*Wedding.*"
-      TAGLINE: Printed sleeves for a genre, and stickers for the label.
+      TAGLINE: Dress your tapes in printed genre sleeves, with stickers for the label.
       SHOT: sleeves_wedding
 - tapOn: Back
 - waitForAnimationToEnd
@@ -157,32 +157,32 @@ onFlowComplete:
     file: ../subflows/iap-kind.yaml
     env:
       AISLE: "Sounds.*"
-      TAGLINE: Another deck's clunks and whirrs.
+      TAGLINE: Hear another deck's clunks and whirrs.
       BUNDLE: "Every sound pack · .*"
       SHOT: bundle_sounds
 - runFlow:
     file: ../subflows/iap-pack.yaml
     env:
       PACK: ".*Rec Room.*"
-      TAGLINE: Another deck's clunks and whirrs.
+      TAGLINE: Hear another deck's clunks and whirrs.
       SHOT: sounds_top_loader
 - runFlow:
     file: ../subflows/iap-pack.yaml
     env:
       PACK: ".*Combo.*"
-      TAGLINE: Another deck's clunks and whirrs.
+      TAGLINE: Hear another deck's clunks and whirrs.
       SHOT: sounds_combo
 - runFlow:
     file: ../subflows/iap-pack.yaml
     env:
       PACK: ".*Camcorder.*"
-      TAGLINE: Another deck's clunks and whirrs.
+      TAGLINE: Hear another deck's clunks and whirrs.
       SHOT: sounds_camcorder
 - runFlow:
     file: ../subflows/iap-pack.yaml
     env:
       PACK: ".*Edit bay.*"
-      TAGLINE: Another deck's clunks and whirrs.
+      TAGLINE: Hear another deck's clunks and whirrs.
       SHOT: sounds_edit_bay
 - tapOn: Back
 - waitForAnimationToEnd

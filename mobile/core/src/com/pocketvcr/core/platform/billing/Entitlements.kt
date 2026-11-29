@@ -4,7 +4,7 @@ import com.pocketvcr.core.model.store.EntitlementId
 import kotlin.time.Instant
 
 /**
- * Each with when the store says it was first bought, where it says.
+ * Each comes with the date the store reports for its first purchase, when the store reports one.
  */
 internal data class Entitlements(
   val purchasedAt: Map<EntitlementId, Instant?> = emptyMap(),

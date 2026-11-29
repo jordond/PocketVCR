@@ -4,8 +4,8 @@ import type { ContentfulStatusCode } from 'hono/utils/http-status'
 import type { AdminWorkerEnv } from './env'
 
 /**
- * An error this Worker answers itself, in the api's shape, `{ error: { code, message } }`, with the
- * api's codes.
+ * Answers an error from this Worker itself, in the api's shape, `{ error: { code, message } }`,
+ * with the api's codes.
  */
 export const refuse = (c: Context<AdminWorkerEnv>, code: ErrorCode, message: string, status: ContentfulStatusCode) =>
   c.json({ error: { code, message } }, status)

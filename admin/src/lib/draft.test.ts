@@ -24,7 +24,7 @@ const promo = (id: string, fields: Record<string, unknown> = {}) => ({
 })
 
 /**
- * A document as the publish check writes it: every section there.
+ * Builds a document as the publish check writes it, with every section present.
  */
 const doc = (store: Record<string, unknown>, targeting: Record<string, unknown> = {}) => ({
   schema: 1,
@@ -262,7 +262,7 @@ describe('carrying a draft over a newer version', () => {
     )
   })
 
-  test('names an order both reordered differently, with both orders, and keeps the draft’s', () => {
+  test("names an order both reordered differently, with both orders, and keeps the draft's", () => {
     const three = doc({ promos: [promo('a'), promo('b'), promo('c')] })
     const mine = doc({ promos: [promo('c'), promo('a'), promo('b')] })
     const theirs = doc({ promos: [promo('b'), promo('a'), promo('c')] })
@@ -488,7 +488,7 @@ describe('carrying targeting over a newer version', () => {
 })
 
 describe('the problems of a draft', () => {
-  test('are the publish check’s, at the paths a form names its fields by', () => {
+  test("are the publish check's, at the paths a form names its fields by", () => {
     expect(draftProblems(doc({ promos: [promo('a')] }))).toEqual([])
     expect(draftProblems(doc({ promos: [promo('a', { placements: [], target: 'pack:Laserdisc' })] }))).toEqual([
       { path: 'store.promos.0.target', message: 'pack:Laserdisc is not a store target this release knows' },
@@ -508,7 +508,7 @@ describe('the problems of a draft', () => {
     expect(problemsFromMessage('Note is too long')).toEqual([{ path: '', message: 'Note is too long' }])
   })
 
-  test('of a 400 are the api’s own problems when it sent them, not its message', () => {
+  test("of a 400 are the api's own problems when it sent them, not its message", () => {
     const document = doc({ promos: [promo('a'), promo('a', { target: 'kind:discs' })], placements: { 'odd key': {} } })
     const checked = checkForPublish(document)
     if (checked.ok) throw new Error('published')
@@ -522,7 +522,7 @@ describe('the problems of a draft', () => {
     ).toEqual([{ path: 'store.promos.0', message: 'sent' }])
   })
 
-  test('of a 400 keep the order the api sent them in, which is the check’s, not the message’s', () => {
+  test("of a 400 keep the order the api sent them in, which is the check's, not the message's", () => {
     const sent = [
       { path: ['store', 'promos', 0, 'target'], message: 'deep first' },
       { path: [], message: 'the document after' },
@@ -542,9 +542,9 @@ describe('the problems of a draft', () => {
 })
 
 /**
- * The cases of the merge mirror for the stored-only sections: `conditions` and `experiments` are lists,
- * sent whole. `overrides` is an object, merged key by key, so a removed override goes as `null`, which
- * the publish check reads as no override.
+ * Lists the cases of the merge mirror for the stored-only sections. `conditions` and `experiments`
+ * are lists, sent whole. `overrides` is an object, merged key by key, so a removed override is sent
+ * as `null`, which the publish check reads as no override.
  */
 function targetingCases(): [string, Record<string, unknown>, Record<string, unknown>][] {
   const overrides = {
@@ -669,7 +669,7 @@ describe('the problems of a draft, with the history', () => {
 })
 
 describe('the warnings of a draft', () => {
-  test('are the publish check’s: two experiments that may share installs and change the same leaf', () => {
+  test("are the publish check's: two experiments that may share installs and change the same leaf", () => {
     const off = (key: string) => ({
       key,
       arms: [arm('off', 0, 100, { overrides: { 'store.placements.shelf_flyer.enabled': false } })],

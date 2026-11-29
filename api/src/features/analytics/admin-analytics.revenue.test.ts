@@ -1,4 +1,5 @@
-// revenue.totals with RevenueCat connected: the one metric not read from D1. `fetch` is stubbed.
+// Tests revenue.totals with RevenueCat connected. It is the one metric not read from
+// D1. `fetch` is stubbed.
 import { AdminHeader, type AnalyticsTilesBody } from '@pocketvcr/shared'
 import { createExecutionContext, waitOnExecutionContext } from 'cloudflare:test'
 import { env } from 'cloudflare:workers'

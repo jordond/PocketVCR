@@ -20,11 +20,11 @@
     <string name="settings_crash_reports">Crash reports</string>
     <string name="settings_crash_reports_note">When the app crashes or a video will not play or export, it sends a report so the fault can be fixed. A report holds no videos and no label text.</string>
     <string name="settings_usage_counts">Usage counts</string>
-    <string name="settings_usage_counts_note">Counts of what is used, like copies made. Never your videos or labels.</string>
+    <string name="settings_usage_counts_note">Counts what you use, like copies made. It never records your videos or labels.</string>
     <string name="settings_support_id">Support ID</string>
     <string name="settings_support_id_copied">Support ID copied.</string>
     <string name="settings_delete_data">Ask us to delete your data</string>
-    <string name="settings_delete_data_note">Your videos stay on this device. This is for your purchase record.</string>
+    <string name="settings_delete_data_note">Your videos stay on this device. This asks us to delete your purchase record.</string>
     <string name="settings_delete_data_subject">Delete my PocketVCR data</string>
     <string name="settings_delete_data_body">Please delete my PocketVCR data.\n\nSupport ID: %1$s</string>
     <string name="settings_delete_data_body_no_id">Please delete my PocketVCR data.</string>

@@ -10,7 +10,8 @@ function Value({ value }: { value: unknown }) {
 }
 
 /**
- * Whether one path is the other or holds it: `store.promos[a]` holds `store.promos[a].tag`.
+ * Whether one path equals the other or contains it: `store.promos[a]` contains
+ * `store.promos[a].tag`.
  */
 const overlaps = (a: string, b: string): boolean => {
   const within = (outer: string, inner: string) =>
@@ -19,9 +20,10 @@ const overlaps = (a: string, b: string): boolean => {
 }
 
 /**
- * A diff as a table: each change's path, the value before and the value after. `marked` are paths to
- * flag, with the words of `markLabel`, as where a newer version and the draft changed the same thing. A
- * row is flagged when its path is one of them, holds one or is held by one.
+ * Shows a diff as a table: each change's path, the value before and the value after. `marked`
+ * lists paths to flag with the words of `markLabel`, for example where a newer version and the
+ * draft changed the same thing. A row is flagged when its path equals a marked path, contains
+ * one or sits inside one.
  */
 export function DiffTable({
   changes,

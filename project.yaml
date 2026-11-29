@@ -4,8 +4,8 @@ modules:
   - mobile/desktop
   - mobile/ios
   - mobile/web
-  - tools/licences
   - tools/buildconfig
+  - tools/licences
 
 plugins:
   - ./tools/licences

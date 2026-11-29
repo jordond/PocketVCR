@@ -9,7 +9,7 @@ internal enum class Pack(
   val product: ProductId?,
   // False until the pack's content is built. The store lists and counts only what is available.
   val available: Boolean = true,
-  // The deck pack that brings this sound pack with it, so a deck is heard as it is seen.
+  // Deck pack that includes this sound pack, so a deck sounds the way it looks.
   val deck: Pack? = null,
 ) {
   Rental(PackKind.Decks, null),

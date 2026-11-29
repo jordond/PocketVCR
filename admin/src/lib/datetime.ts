@@ -1,11 +1,12 @@
 /*
- * A promo's `from` and `to` between the form and the document. The form shows a local date and time
- * in the operator's zone (`<input type="datetime-local">`, `2026-12-01T00:00`). The document holds the
- * instant in UTC with whole seconds (`2026-12-01T05:00:00Z`), the form the app writes back.
+ * Converts a promo's `from` and `to` between the form and the document. The form shows a local
+ * date and time in the operator's zone (`<input type="datetime-local">`, `2026-12-01T00:00`).
+ * The document holds the instant in UTC with whole seconds (`2026-12-01T05:00:00Z`), the same
+ * form the app writes.
  */
 
 /**
- * The operator's time zone, as the browser names it (`America/Toronto`).
+ * Returns the operator's time zone, as the browser names it (`America/Toronto`).
  */
 export const localZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone
 
@@ -27,7 +28,7 @@ function wallClock(at: number, zone: string): number[] {
 }
 
 /**
- * How far `zone`'s clocks are ahead of UTC at `at`, in milliseconds.
+ * Returns how far `zone`'s clocks are ahead of UTC at `at`, in milliseconds.
  */
 function offsetAt(at: number, zone: string): number {
   const [year = 0, month = 1, day = 1, hour = 0, minute = 0, second = 0] = wallClock(at, zone)
@@ -37,8 +38,8 @@ function offsetAt(at: number, zone: string): number {
 const pad = (value: number, width = 2): string => String(value).padStart(width, '0')
 
 /**
- * `instant` as the form shows it in `zone`: `2026-12-01T00:00`, with the seconds only when they are
- * not zero. Empty for an instant that does not read.
+ * Formats `instant` as the form shows it in `zone`: `2026-12-01T00:00`, with seconds only when they
+ * are not zero. Returns an empty string for an instant that does not parse.
  */
 export function toLocalInput(instant: string | undefined, zone: string = localZone()): string {
   if (instant === undefined) return ''
@@ -50,13 +51,13 @@ export function toLocalInput(instant: string | undefined, zone: string = localZo
 }
 
 /**
- * The years a promo's dates are written in. A year outside them is a date still being typed.
+ * Years a promo's dates may fall in. A year outside the range means the date is still being typed.
  */
 export const YearRange = { from: 2000, to: 2100 } as const
 
 /**
- * The instant of a wall time read as UTC. `Date.UTC` would read years 0 to 99 as 1900 to 1999, so the
- * date is set field by field.
+ * Returns the instant of a wall time read as UTC. `Date.UTC` would read years 0 to 99 as 1900 to
+ * 1999, so the date is set field by field.
  */
 function wallAsUtc(year: number, month: number, day: number, hour: number, minute: number, second: number): number {
   const date = new Date(0)
@@ -66,11 +67,12 @@ function wallAsUtc(year: number, month: number, day: number, hour: number, minut
 }
 
 /**
- * `local`, a date and time on `zone`'s clocks, as the instant the document holds: UTC, whole seconds,
- * `Z`. Undefined for an empty or unreadable value, a date that does not exist, or a year outside
- * `YearRange`, which is what a date typed field by field passes through. A time the clocks skip when
- * they go forward is read with the offset from before the change, so it lands as far past the change
- * as it was written past the skipped hour. A time they show twice when they go back is the first.
+ * Converts `local`, a date and time on `zone`'s clocks, to the instant the document holds: UTC,
+ * whole seconds, `Z`. Returns undefined for an empty or unreadable value, a date that does not
+ * exist, or a year outside `YearRange`, which a date typed field by field passes through. A time
+ * the clocks skip when they go forward is read with the offset from before the change, so it lands
+ * as far past the change as it was written past the skipped hour. A time they show twice when they
+ * go back resolves to the first.
  */
 export function fromLocalInput(local: string, zone: string = localZone()): string | undefined {
   const fields = LocalPattern.exec(local)
@@ -89,7 +91,7 @@ export function fromLocalInput(local: string, zone: string = localZone()): strin
   if (check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day || hour > 23 || minute > 59 || second > 59) {
     return undefined
   }
-  // The offsets a day either side: the same away from a change of the clocks, the two sides at one.
+  // Reads the offsets a day either side. They are equal away from a clock change and differ at one.
   const earlier = offsetAt(asUtc - 86_400_000, zone)
   const later = offsetAt(asUtc + 86_400_000, zone)
   const candidates = [asUtc - earlier, asUtc - later].filter((at) => offsetAt(at, zone) === asUtc - at)
@@ -98,8 +100,9 @@ export function fromLocalInput(local: string, zone: string = localZone()): strin
 }
 
 /**
- * `instant` for a person to read, in `zone`, with the zone named: `1 Dec 2026, 00:00 GMT-5`, or with
- * `seconds`, `1 Dec 2026, 00:00:07 GMT-5`, for a time that is told apart from one a moment before.
+ * Formats `instant` for a person to read, in `zone`, with the zone named: `1 Dec 2026, 00:00
+ * GMT-5`. With `seconds`, formats `1 Dec 2026, 00:00:07 GMT-5`, to tell a time apart from
+ * one a moment before.
  */
 export function showInstant(
   instant: string | number,

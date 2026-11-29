@@ -8,8 +8,8 @@ import kotlin.time.Duration
 internal val FullHd = IntSize(1920, 1080)
 
 /**
- * What a probe reads of a video [length] long: a 1080p picture at 30 frames a second unless a test
- * says otherwise.
+ * Builds the probe result for a video [length] long: a 1080p picture at 30 frames a second unless a
+ * test says otherwise.
  */
 internal fun videoInfo(
   length: Duration,

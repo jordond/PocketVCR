@@ -17,7 +17,7 @@ internal object TrimMeasures {
   const val FramePx = 96
 
   /**
-   * How often the place is read while the picture plays.
+   * Interval between reads of the place while the picture plays.
    */
   val Tick: Duration = 100.milliseconds
 

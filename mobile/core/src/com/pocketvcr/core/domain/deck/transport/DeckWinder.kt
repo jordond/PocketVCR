@@ -14,7 +14,7 @@ import kotlin.time.Duration
 import kotlin.time.TimeSource
 
 /**
- * What the deck does when a wind it began by itself reaches the end of its run.
+ * Action the deck takes when a wind it started itself reaches the end of its run.
  */
 internal enum class AfterWind {
   Rest,

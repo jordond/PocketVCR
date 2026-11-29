@@ -1,6 +1,7 @@
-// public/_headers as committed, read in Node by vite.config.ts and handed in as TEST_HEADERS. The SPA's
-// files are served with those headers and without the Worker. The Worker's own answers get theirs from
-// `secureHeaders`. The page and its api run under one policy only while the two sets agree.
+// Tests public/_headers as committed, which vite.config.ts reads in Node and hands in as
+// TEST_HEADERS. The SPA's files are served with those headers and without the Worker. The Worker's
+// own answers get theirs from `secureHeaders`. The page and its api run under one policy only
+// while the two sets agree.
 import { env } from 'cloudflare:workers'
 import { describe, expect, test } from 'vitest'
 import { makeApp } from './index'
@@ -11,12 +12,13 @@ import { bindings } from './test/bindings'
 const app = makeApp(cfAccess(testKeys))
 const Origin = 'https://admin.pocketvcr.com'
 
-// Headers that describe the body, not the page's security: set per answer, never in `_headers`.
+// Headers that describe the body, not the page's security. They are set per answer,
+// never in `_headers`.
 const PerAnswer = ['content-type', 'content-length']
 
 /**
- * The headers `_headers` gives every file, by lower-case name. The file holds a single `/*` rule,
- * and a second rule would be missed here, so it fails instead.
+ * Returns the headers `_headers` gives every file, by lower-case name. The file holds a single `/*`
+ * rule. A second rule would be missed here, so it fails instead.
  */
 function committedHeaders(): Record<string, string> {
   const text = (env as unknown as { TEST_HEADERS: string }).TEST_HEADERS

@@ -1,17 +1,17 @@
-// The rewind logo, which the app plays as a splash in front of intro card 1. The curves are
-// a line-for-line port of the app's RewindLogoCurves.kt (mobile/core/src/com/pocketvcr/ui/
-// components/brand/), with the Kotlin names, and test/rewind-logo.test.ts pins the same values
-// as RewindLogoCurvesTest.kt. The drawing is the landing prototype's `logo()` and `starfield()`,
-// sized for the television: the big word fills 78% of the tube and the whole logo is centred.
+// Draws the rewind logo, which the app plays as a splash before intro card 1. The curves are a
+// line-for-line port of the app's RewindLogoCurves.kt (mobile/core/src/com/pocketvcr/ui/
+// components/brand/), with the Kotlin names, and test/rewind-logo.test.ts pins the same values as
+// RewindLogoCurvesTest.kt. The drawing is the landing prototype's `logo()` and `starfield()`, sized
+// for the television: the big word fills 78% of the tube and the whole logo is centred.
 
 import { inOutCubic, outQuint, span } from './curves'
 
 /**
- * The height of a capital, in sizes of the big word.
+ * Height of a capital, in sizes of the big word.
  */
 export const CapHeight = 0.74
 /**
- * How far below the big word each echo rests, one step per layer, in sizes of the big word.
+ * Distance below the big word where each echo rests, one step per layer, in sizes of the big word.
  */
 export const RestStep = 0.085
 /**
@@ -19,18 +19,20 @@ export const RestStep = 0.085
  */
 export const EchoStep = RestStep / CapHeight
 /**
- * The top line's size, and how far its baseline sits above the top of the big word, in sizes of the big word.
+ * Size of the top line, and the height of its baseline above the top of the big word, in
+ * sizes of the big word.
  */
 export const TopSize = 0.3
 export const TopRaise = 0.135
 /**
- * The rewind glyph's height in sizes of the top line, its width per triangle in its heights, and its centre's lift.
+ * Height of the rewind glyph in sizes of the top line, its width per triangle in its heights,
+ * and its centre's lift.
  */
 export const GlyphHeight = 0.62
 export const GlyphWidth = 0.55
 export const GlyphLift = 0.36
 /**
- * How far behind each moving layer the motion blur reaches, and the most copies it draws.
+ * Reach of the motion blur behind each moving layer, and the maximum copies it draws.
  */
 export const SmearMillis = 40
 export const SmearCopies = 6
@@ -38,7 +40,8 @@ export const SmearSpacing = 1.5
 export const SmearAlpha = 0.35
 export const Echoes = 5
 /**
- * The app's hand-off begins. The television cuts to the footage later, at `IdentEnd` in ident.ts.
+ * Time the app's hand-off begins. The television cuts to the footage later, at
+ * `IdentEnd` in ident.ts.
  */
 export const SplashMillis = 2200
 export const Bands = Echoes + 1
@@ -69,7 +72,7 @@ export const glyphOn = (t: number): boolean =>
   t >= GlyphSteady || (t >= GlyphStart && Math.floor(t / GlyphFlicker) % 2 === 1)
 
 /**
- * How far below its place the front of the big word is, in capital heights.
+ * Returns how far below its place the front of the big word is, in capital heights.
  */
 export const frontOffset = (t: number): number => FrontFrom * (1 - outQuint(span(t, FrontRiseStart, FrontRiseEnd)))
 
@@ -83,7 +86,7 @@ export const echoAlpha = (index: number, t: number): number =>
   span(t, echoStart(index), echoStart(index) + EchoFadeMillis)
 
 /**
- * How far below the big word echo `index` is, in capital heights.
+ * Returns how far below the big word echo `index` is, in capital heights.
  */
 export function echoOffset(index: number, t: number, step = EchoStep): number {
   const from = EchoFrom + EchoFromStep * index
@@ -99,7 +102,8 @@ export function bandProgress(index: number, t: number): number {
 }
 
 /**
- * The app's Palette: the ground, the stars, the echoes front to back, and the logo's own two.
+ * Mirrors the app's Palette: the ground, the stars, the echoes front to back, and the
+ * logo's own two colours.
  */
 const Ink = { deep: '#0C0C22', paper: '#F6EFDC', yellow: '#FFD400', goldShade: '#C9A400', yellowLight: '#FFE45C' }
 const EchoColours = ['#FF7A1A', '#FF5FA8', '#D6006F', '#007F86', '#2EC4C9']
@@ -107,7 +111,7 @@ const TopFrom = '#2EC4C9'
 const TopTo = '#FF5FA8'
 
 /**
- * The big word's share of the tube's width, and the most of its height it may take.
+ * Share of the tube's width the big word takes, and the maximum share of its height.
  */
 const WidthShare = 0.78
 const HeightCap = 0.3
@@ -125,7 +129,8 @@ const Stars = Array.from({ length: 90 }, () => ({
 }))
 
 /**
- * The ink ground behind the logo: a soft glow, paper stars drifting down and short noise streaks.
+ * Draws the ink ground behind the logo: a soft glow, paper stars drifting down and
+ * short noise streaks.
  */
 export function drawStarfield(ctx: CanvasRenderingContext2D, w: number, h: number, now: number): void {
   ctx.fillStyle = Ink.deep
@@ -148,8 +153,8 @@ export function drawStarfield(ctx: CanvasRenderingContext2D, w: number, h: numbe
 }
 
 /**
- * The logo `t` milliseconds in, on a canvas `w` by `h` in CSS pixels at `dpr`, in `family`: the
- * top line, the big word's echoes trailing up into a stack, and its front, each motion blurred.
+ * Draws the logo `t` milliseconds in, on a canvas `w` by `h` in CSS pixels at `dpr`, in `family`:
+ * the top line, the big word's echoes trailing up into a stack, and its front, each motion blurred.
  */
 export function drawRewindLogo(
   ctx: CanvasRenderingContext2D,
@@ -174,7 +179,7 @@ export function drawRewindLogo(
   ctx.lineJoin = 'round'
   ctx.textBaseline = 'alphabetic'
 
-  // The top line, outline only, and the glyph between its words.
+  // Draws the top line, outline only, and the glyph between its words.
   ctx.font = `${topSize}px ${family}`
   const lw = ctx.measureText(left).width
   const rw = ctx.measureText(right).width
@@ -215,7 +220,7 @@ export function drawRewindLogo(
     ctx.fillStyle = fill
     ctx.fillText(text, 0, 0)
   }
-  // The motion blur: the layer stamped along the path it covered in the last `SmearMillis`.
+  // Draws the motion blur: stamps the layer along the path it covered in the last `SmearMillis`.
   const smeared = (fill: string, at: (t: number) => number, alpha: number) => {
     const now = at(t)
     const then = at(t - SmearMillis)

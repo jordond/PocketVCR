@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest'
 import { type Facts, promoOnPlacement, shown } from './preview'
 
-// The cases of the app's PlacementShownTest (mobile/core/test/.../config/PlacementShownTest.kt) that
-// hold under the preview's facts: the store open, nothing owned but a member's card, nothing put away,
-// all stocked.
+// Runs the cases of the app's PlacementShownTest
+// (mobile/core/test/.../config/PlacementShownTest.kt) that hold under the preview's facts: the
+// store open, nothing owned but a member's card, nothing put away, all stocked.
 
 const now = Date.parse('2026-12-05T00:00:00Z')
 const guest: Facts = { viewer: 'guest', now }
@@ -41,7 +41,7 @@ describe('what a placement shows', () => {
     expect(shownId(shown(document, 'shelf_flyer', guest))).toBe('b')
   })
 
-  test('not a promo whose audience is not the customer’s', () => {
+  test("not a promo whose audience is not the customer's", () => {
     expect(shownId(shown(display([promo('a', { audience: 'member' })]), 'shelf_flyer', guest))).toBe('nothing')
     expect(shownId(shown(display([promo('a', { audience: 'guest' })]), 'shelf_flyer', member))).toBe('nothing')
     expect(shownId(shown(display([promo('a', { audience: 'member' })]), 'shelf_flyer', member))).toBe('a')

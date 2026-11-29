@@ -2,13 +2,15 @@ import { z } from 'zod'
 import { ExperimentKeyMax, ExperimentKeyPattern } from './publish-targeting'
 
 /*
- * The wire shape of `GET /v1/admin/experiments/:key/results`: purchases per arm of one experiment,
- * which the api reads from RevenueCat's charts segmented by the attribute `exp_<key>` the app sets,
- * and caches. Outside the contract, as every admin shape is: the app never sees it.
+ * Defines the wire shape for `GET /v1/admin/experiments/:key/results`: purchases per arm of one
+ * experiment. The api reads them from RevenueCat's charts, segmented by the `exp_<key>`
+ * attribute the app sets, and caches the answer. Like every admin shape, it is outside the
+ * contract and the app never sees it.
  */
 
 /**
- * What the read came to. Every one but `ok` is drawn on the page with what to do, never a 500:
+ * Outcome of the read. The page shows every state except `ok` with what to do next,
+ * and none returns a 500:
  * - `not_connected`: the api has no RevenueCat key or project id.
  * - `no_segment`: RevenueCat offers no segment for the attribute, as when no purchase in production
  *   has carried it yet.
@@ -31,12 +33,13 @@ export const ExperimentResultsState = {
 export type ExperimentResultsState = (typeof ExperimentResultsState)[keyof typeof ExperimentResultsState]
 
 /**
- * A whole day, UTC, as `YYYY-MM-DD`.
+ * Whole UTC day, as `YYYY-MM-DD`.
  */
 const Day = z.iso.date()
 
 /**
- * `?from=&to=&refresh=`: whole days, UTC, both optional. `refresh=1` skips the cache, at most once a minute.
+ * Query: `?from=&to=&refresh=`. Both dates are whole UTC days and optional. `refresh=1` skips the
+ * cache, at most once a minute.
  */
 export const AdminExperimentResultsQuery = z.strictObject({
   from: Day.optional(),
@@ -50,7 +53,8 @@ export const AdminExperimentKeyParam = z.strictObject({
 })
 
 /**
- * One arm's totals over the window. A null is a chart RevenueCat would not split by the attribute.
+ * Totals for one arm over the window. A null means RevenueCat would not split that
+ * chart by the attribute.
  */
 export const ExperimentArmResult = z.object({
   variant: z.string(),
@@ -60,7 +64,7 @@ export const ExperimentArmResult = z.object({
    */
   revenue: z.number().nullable(),
   /**
-   * Customers first seen in the window, the only denominator read.
+   * Counts customers first seen in the window. No other denominator is read.
    */
   customers: z.number().nullable(),
 })
@@ -69,38 +73,41 @@ export type ExperimentArmResult = z.infer<typeof ExperimentArmResult>
 export const AdminExperimentResults = z.object({
   state: z.enum(ExperimentResultsState),
   /**
-   * The window read, whole days, UTC, both ends included.
+   * Window that was read: whole UTC days, both ends included.
    */
   window: z.object({ from: Day, to: Day }),
   /**
-   * Every arm of the experiment as last published, in its order. Empty unless `state` is `ok`.
+   * Lists every arm of the experiment as last published, in order. Empty unless `state` is `ok`.
    */
   arms: z.array(ExperimentArmResult),
   /**
-   * What RevenueCat split under a value that is no arm: no value, an arm since renamed, its own "Other".
+   * Totals RevenueCat split under a value that matches no arm: no value, a renamed
+   * arm, or its own "Other".
    */
   other: ExperimentArmResult.omit({ variant: true }).nullable(),
   /**
-   * The first day RevenueCat says is not complete yet, or null when every day is.
+   * First day RevenueCat reports as incomplete, or null when every day is complete.
    */
   incompleteFrom: Day.nullable(),
   /**
-   * When RevenueCat was read, in epoch ms: earlier than now when `cached`.
+   * Time RevenueCat was read, in epoch ms. Earlier than now when `cached`.
    */
   fetchedAt: z.number(),
   cached: z.boolean(),
   /**
-   * True when a refresh was asked for within a minute of the last one, and so not made: the answer is
-   * the one kept (`cached`), or, with nothing kept, `rate_limited` for a minute with no call made.
+   * True when a refresh was requested within a minute of the last one and was skipped. The
+   * answer is the cached one (`cached`), or `rate_limited` for a minute when nothing is cached.
+   * No call is made either way.
    */
   refreshLimited: z.boolean().default(false),
   /**
-   * For `rate_limited`: how long RevenueCat asked to wait, in seconds, when it said.
+   * For `rate_limited`: seconds RevenueCat asked to wait, when it said.
    */
   retryAfterSeconds: z.number().int().nullable().default(null),
   /**
-   * With an `ok` answer kept (`cached`): the read after it failed, and how. The kept numbers are served
-   * while they last, and RevenueCat is not asked again while the failure is held. Null otherwise.
+   * Set when an `ok` answer is cached (`cached`) and the read after it failed. Says how it failed.
+   * The cached numbers are served while they last, and RevenueCat is not asked again while the
+   * failure is held. Null otherwise.
    */
   refreshFailed: z
     .object({
@@ -120,9 +127,9 @@ export const AdminExperimentResults = z.object({
 export type AdminExperimentResults = z.infer<typeof AdminExperimentResults>
 
 /**
- * The prefix of every key the results keep in KV `CONFIG`, beside the stored document
- * (`RemoteConfigKey`). Neither is a prefix of the other, so nothing that reads the document, by name
- * or as `kit config` lists it (`--prefix remote_config`), can meet one of these. The test of this
- * file holds it.
+ * Prefixes every key the results keep in KV `CONFIG`, next to the stored document
+ * (`RemoteConfigKey`). Neither prefix contains the other, so nothing that reads the document by
+ * name, or lists it as `kit config` does (`--prefix remote_config`), can hit one of these keys.
+ * This file's test checks that.
  */
 export const ResultsKvPrefix = 'results:'

@@ -13,7 +13,7 @@ internal enum class SlideAxis {
 internal data class PictureSlide(
   val axis: SlideAxis,
   /**
-   * The picture's width over its height, as it is drawn.
+   * Aspect ratio of the picture as drawn (width over height).
    */
   val aspect: Float,
 )

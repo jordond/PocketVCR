@@ -2,10 +2,10 @@
 import { copyFlight } from '../scripts/curves'
 import Television from './Television.astro'
 
-// The third card's illustration (MakeACopyIllustration in IntroIllustrations.kt): the television
-// bobbing while the home video (HomeVideoScene.kt) plays on it, with the deck's on-screen display
-// and a band of tracking noise, and copies of the tape flying out of it one after another. At rest
-// the copies are part way out and the counter is at 24 seconds.
+// Draws the third card's illustration (MakeACopyIllustration in IntroIllustrations.kt). The
+// television bobs while the home video (HomeVideoScene.kt) plays on it, with the deck's on-screen
+// display and a band of tracking noise, and copies of the tape fly out of it one after another. At
+// rest the copies are part way out and the counter is at 24 seconds.
 
 const Room = { width: 289, height: 323 }
 const tube = { width: Room.width - 32, height: ((Room.width - 32) * 3) / 4 }
@@ -14,12 +14,14 @@ const sun = at(0.72, 0.3)
 const backHill = at(0.2, 1.1)
 const frontHill = at(0.85, 1.35)
 const glyph = { ...at(0.5, 0.5), radius: tube.height * 0.2 }
-// The play triangle: half its size 0.55 of the disc's radius, nudged right by 0.12 of that.
+// Sizes the play triangle: its half-size is 0.55 of the disc's radius, nudged
+// right by 0.12 of that.
 const half = glyph.radius * 0.55
 const left = glyph.x - half + half * 0.12
 const triangle = `${left},${glyph.y - half} ${left + half * 2},${glyph.y} ${left},${glyph.y + half}`
 
-// A copy is 0.165 of the room's width, a slipcase 56 by 78, flying from the middle to its end.
+// Sizes a copy at 0.165 of the room's width. It is a 56 by 78 slipcase that flies from
+// the middle to its end.
 const CopyShare = 0.165
 const copy = { width: Room.width * CopyShare, height: (Room.width * CopyShare * 78) / 56 }
 const CopyRest = 0.45
@@ -84,7 +86,7 @@ const u = copy.width / 56
     align-items: center;
   }
 
-  /* The body and its shadow, which reaches 8 past the room as the app's does. */
+  /* Styles the body and its shadow. The shadow reaches 8 past the room, as the app's does. */
   .tv {
     flex: none;
     width: calc(297 * var(--u));

@@ -4,15 +4,16 @@ import { parseJsonOr } from '../../lib/json'
 type AdminAuditRow = { id: number; at: number; actor: string; event_type: string; subject_id: string; data: string }
 
 /**
- * The audit log, D1's `admin_audit` table (`migrations/0002_admin_audit.sql`): append-only, one row a
- * change an operator made. The rows are written with the change they record, in its batch
- * (`D1RemoteConfigHistoryRepo.appendIfNewest`). This only reads them.
+ * Reads the audit log, D1's `admin_audit` table (`migrations/0002_admin_audit.sql`). The table is
+ * append-only, with one row per change an operator made. Rows are written with the change they
+ * record, in its batch (`D1RemoteConfigHistoryRepo.appendIfNewest`). This class only reads them.
  */
 export class AdminAuditRepo {
   constructor(private readonly db: D1Database) {}
 
   /**
-   * The newest `limit` rows, newest first. With `before`, only the rows older than that id.
+   * Returns the newest `limit` rows, newest first. With `before`, returns only
+   * rows older than that id.
    */
   async list(limit: number, before?: number): Promise<AdminAuditEntry[]> {
     const columns = 'id, at, actor, event_type, subject_id, data'
@@ -29,7 +30,7 @@ export class AdminAuditRepo {
       actor: row.actor,
       eventType: row.event_type,
       subjectId: row.subject_id,
-      // A row written by hand may hold something that is not JSON: it is answered as its text.
+      // A row written by hand may hold something that is not JSON. It is answered as its text.
       data: parseJsonOr(row.data, row.data),
     }))
   }

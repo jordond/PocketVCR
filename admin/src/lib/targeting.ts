@@ -3,13 +3,13 @@ import { isObject, type JsonObject } from './json'
 import { promosOf } from './promo-draft'
 
 /*
- * What of the stored document's targeting can change what a placement
- * shows, for the overview, which reads the base document, with each condition and experiment named
- * so the overview can link to where it is edited.
+ * Finds the parts of the stored document's targeting that can change what a placement shows. The
+ * overview uses it over the base document. Each condition and experiment is named, so the overview
+ * can link to the screen that edits it.
  */
 
 /**
- * What a line names: a condition by its id, an experiment by its key, a promo by its id.
+ * Thing a line names: a condition by its id, an experiment by its key, a promo by its id.
  */
 export type TargetingName =
   | { kind: 'condition'; id: string }
@@ -17,12 +17,12 @@ export type TargetingName =
   | { kind: 'promo'; id: string }
 
 /**
- * One thing that can change a placement: words, then the names they are about.
+ * One thing that can change a placement: the words, then the names they refer to.
  */
 export type TargetingLine = { text: string; names: TargetingName[] }
 
 /**
- * `line` as one line of text, as the overview read it before it linked the names.
+ * Formats `line` as one line of text, as the overview showed it before it linked the names.
  */
 export const lineText = (line: TargetingLine): string =>
   `${line.text} ${line.names.map((name) => (name.kind === 'experiment' ? name.key : name.id)).join(', ')}`
@@ -38,9 +38,10 @@ const promosOn = (document: JsonObject, placement: Placement): Set<string> =>
   )
 
 /**
- * One line for each part of `document`'s targeting that can change what `placement` shows: a
- * condition override of one of its fields, an experiment whose arms set one of its fields or patch a
- * promo on it, and a promo on it shown only where its conditions match. Empty when nothing can.
+ * Returns one line for each part of `document`'s targeting that can change what `placement`
+ * shows: a condition override of one of its fields, an experiment whose arms set one of its
+ * fields or patch a promo on it, and a promo on it shown only where its conditions match. Returns
+ * none when nothing can.
  */
 export function placementTargeting(document: JsonObject, placement: Placement): TargetingLine[] {
   const lines: TargetingLine[] = []

@@ -21,7 +21,8 @@ import { BriefHoldSeconds, holdSeconds, resultsWindow } from './experiment-resul
 import { attributeOf, matchExperimentSegment } from './experiment-results.segment'
 
 /**
- * The variants of an experiment as stored, in order. Anything that is not an arm with a variant is skipped.
+ * Lists the variants of an experiment as stored, in order. Skips anything that is not
+ * an arm with a variant.
  */
 function variantsOf(experiment: unknown): string[] {
   if (typeof experiment !== 'object' || experiment === null) return []
@@ -36,14 +37,14 @@ function variantsOf(experiment: unknown): string[] {
 }
 
 /**
- * The charts read, split by the attribute. Purchases is the one that must split. The others may not.
+ * Totals of the charts read, split by the attribute. Purchases must split. The others may not.
  */
 type ArmTotals = { purchases: RcChartTotals; revenue: RcChartTotals | null; customers: RcChartTotals | null }
 
 /**
- * How a chart's segments are told apart as arms: by display name when any segment's display name is a
- * variant, else by id. Names first across the whole chart, so a positional id (`0`, `1`) is never taken
- * for an all-digit variant that another segment names.
+ * Chooses how to tell a chart's segments apart as arms: by display name when any segment's display
+ * name is a variant, else by id. Names are checked first across the whole chart, so a positional id
+ * (`0`, `1`) is never mistaken for an all-digit variant that another segment names.
  */
 const armsBy = (variants: string[], totals: RcChartTotals) => {
   const byName = totals.segments.some(({ name }) => variants.includes(name))
@@ -54,9 +55,9 @@ const armsBy = (variants: string[], totals: RcChartTotals) => {
 }
 
 /**
- * Whether purchases split by segment and the arms cannot be told apart: no segment is any arm, and
- * there are two or more of them. One segment that is no arm is the "no value" bucket of an experiment
- * whose customers carry no attribute yet: that is `ok`, all of it in no arm.
+ * Whether purchases split by segment but the arms cannot be told apart: there are two or more
+ * segments and none is an arm. A single segment that is no arm is the "no value" bucket of an
+ * experiment whose customers carry no attribute yet. That case is `ok`, with everything in no arm.
  */
 export const unmatched = (variants: string[], purchases: RcChartTotals): boolean => {
   const armOf = armsBy(variants, purchases)
@@ -64,9 +65,9 @@ export const unmatched = (variants: string[], purchases: RcChartTotals): boolean
 }
 
 /**
- * Each arm's totals, in the arms' order, from the segments that are its variant by id or display name
- * (none is 0), and what fell under any other value or RevenueCat's own "Other" as `other`, or null
- * when nothing did.
+ * Returns each arm's totals, in the arms' order, from the segments that match its variant by id or
+ * display name (0 when none does). `other` holds what fell under any other value or RevenueCat's
+ * own "Other", or null when nothing did.
  */
 function armsOf(
   variants: string[],
@@ -97,7 +98,8 @@ function armsOf(
 }
 
 /**
- * How a read failed, for `refreshFailed`, or null for none, or for a state that is no failure.
+ * Returns how a read failed, for `refreshFailed`. Returns null for no failure, or for a state
+ * that is not a failure.
  */
 function failureOf(
   failed: Pick<AdminExperimentResults, 'state' | 'fetchedAt' | 'retryAfterSeconds'> | null,
@@ -127,14 +129,14 @@ const stateOf = (error: RcChartsError): ExperimentResultsState => {
 }
 
 /**
- * Purchases per arm of an experiment, read from RevenueCat's charts split by
- * the attribute `exp_<key>` and cached in KV. RevenueCat is asked which segments the purchases chart
- * offers (kept a day), then for purchases, revenue and new customers split by the attribute's segment,
- * one after another, stopping at the first refusal: at most four calls a view, and up to eight
- * requests when each is a 429 the reader tries once more. Every outcome is an answer with a
+ * Reads purchases per arm of an experiment from RevenueCat's charts, split by the attribute
+ * `exp_<key>`, and caches them in KV. Asks RevenueCat which segments the purchases chart offers
+ * (kept a day), then reads purchases, revenue and new customers split by the attribute's segment,
+ * one after another, stopping at the first refusal. That is at most four calls a view, and up to
+ * eight requests when each is a 429 the reader retries once. Every outcome is an answer with an
  * `ExperimentResultsState`: a missing key or project is `not_connected` with no call made, and a
- * failure of RevenueCat's is its own state, never a 500. Every answer but `not_connected` is kept
- * for `holdSeconds`, so views in the meantime make no call. A refresh skips the hold, once a minute.
+ * RevenueCat failure is its own state, never a 500. Every answer but `not_connected` is kept for
+ * `holdSeconds`, so views in the meantime make no call. A refresh skips the hold, once a minute.
  */
 export class ExperimentResultsService {
   constructor(
@@ -148,7 +150,8 @@ export class ExperimentResultsService {
   ) {}
 
   /**
-   * The service over `env`'s bindings, with no reader when `env` holds no RevenueCat key or project.
+   * Builds the service over `env`'s bindings, with no reader when `env` holds no
+   * RevenueCat key or project.
    */
   static from(env: Cloudflare.Env): ExperimentResultsService {
     const credentials = revenueCatCredentials(env)
@@ -267,7 +270,7 @@ export class ExperimentResultsService {
   }
 
   /**
-   * The purchases chart's segments, from the cache unless `refresh`.
+   * Returns the purchases chart's segments, from the cache unless `refresh`.
    */
   private async segments(reader: RcChartsReader, refresh: boolean): Promise<RcSegmentOption[]> {
     const kept = refresh ? null : await this.cache.options(RcChart.Purchases)
@@ -278,8 +281,9 @@ export class ExperimentResultsService {
   }
 
   /**
-   * Revenue or new customers: null ("Not split") when RevenueCat refuses that chart the segment or
-   * answers it in a shape the reader does not read. Any other failure is the answer's.
+   * Reads revenue or new customers. Returns null ("Not split") when RevenueCat refuses that
+   * chart the segment or answers it in a shape the reader does not read. Any other failure
+   * becomes the answer's failure.
    */
   private async secondary(read: () => Promise<RcChartTotals>): Promise<RcChartTotals | null> {
     try {

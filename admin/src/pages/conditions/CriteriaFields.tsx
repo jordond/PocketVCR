@@ -15,7 +15,8 @@ const textOf = (value: unknown): string => (typeof value === 'string' ? value : 
 const numberText = (value: unknown): string => (typeof value === 'number' ? String(value) : '')
 
 /**
- * A whole number typed, or undefined for an empty field. What is not a number is kept as typed text.
+ * Parses a typed whole number, or returns undefined for an empty field. Text that is not a
+ * number is kept as typed.
  */
 const typedNumber = (text: string): number | string | undefined => {
   if (text.trim() === '') return undefined
@@ -26,9 +27,9 @@ const typedNumber = (text: string): number | string | undefined => {
 const Missing = 'An install that does not send it fails this.'
 
 /**
- * A condition's criteria, each optional and each with what it asks in the operator's words. Every
- * criterion is ANDed with the others. One whose fact an install does not send fails, so the condition
- * never widens to everyone for want of a fact. Each problem the publish check finds shows at its field.
+ * Edits a condition's criteria. Each is optional and is described in the operator's words. All
+ * criteria are ANDed. A criterion fails when an install does not send its fact, so a missing fact
+ * never widens the condition to everyone. Each problem the publish check finds shows at its field.
  */
 export function CriteriaFields({
   criteria,
@@ -39,7 +40,7 @@ export function CriteriaFields({
 }: {
   criteria: JsonObject
   /**
-   * The criteria's path in the document, `conditions.<index>.criteria`.
+   * Path of the criteria in the document, `conditions.<index>.criteria`.
    */
   path: string
   conditionId: string
@@ -200,7 +201,7 @@ export function CriteriaFields({
               </Field>
               <Field
                 label="Seed"
-                hint={`What installs are bucketed by. Empty: the id, ${conditionId || 'once it has one'}.`}
+                hint={`Seed that installs are bucketed with. Empty: the id, ${conditionId || 'once it has one'}.`}
                 error={error('percent.seed')}
               >
                 {(ids) => (

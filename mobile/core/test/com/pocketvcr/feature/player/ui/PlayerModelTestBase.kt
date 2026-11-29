@@ -72,9 +72,9 @@ abstract class PlayerModelTestBase : ModelTest() {
   internal val access = FakeVideoAccess()
 
   /**
-   * What the model reads as the queue's list, which a test sets by hand: the rows' progress and
-   * failed adds are the queue's own state, and the real queue cannot be made to hold them. The
-   * copies the player asks for go to [queue], the real one, unless a test says otherwise.
+   * Stands in for the queue's list as the model reads it. A test sets it by hand: the rows' progress and failed adds
+   * are the queue's own state, and the real queue cannot be made to hold them. The copies the player asks for go to
+   * [queue], the real one, unless a test says otherwise.
    */
   internal val prepare = FakePrepareParts()
   private val background = FakeBackgroundCovers()

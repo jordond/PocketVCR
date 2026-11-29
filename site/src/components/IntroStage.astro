@@ -1,9 +1,9 @@
 ---
-// The picture of one intro card, as the app's IntroStage.kt draws it: a sunburst disc that turns
-// slowly, the card's illustration on it, a few stars that twinkle (IntroLook.kt) and one badge. It
-// is decoration, so it says nothing to a screen reader: the words under it carry the content. It
-// is drawn on a 348 grid (a 340 disc and its shadow) that scales to its card. The page's script
-// moves it while it is on screen, and without the script it is its rest frame.
+// Draws the picture of one intro card the way the app's IntroStage.kt does: a sunburst disc that
+// turns slowly, the card's illustration on it, a few stars that twinkle (IntroLook.kt) and one
+// badge. It is decoration, so it is hidden from a screen reader: the words under it carry the
+// content. It uses a 348 grid (a 340 disc and its shadow) that scales to its card. The page's
+// script animates it while it is on screen. Without the script it shows its rest frame.
 
 export type Card = 'pick' | 'pop' | 'copy'
 
@@ -65,7 +65,7 @@ const looks: Record<Card, Look> = {
 }
 const look = looks[card]
 
-// Twelve rays, each half of its share of the turn.
+// Draws twelve rays, each half of its share of the turn.
 const point = (degrees: number) => {
   const angle = (degrees * Math.PI) / 180
   return `${(Radius + Radius * Math.cos(angle)).toFixed(2)} ${(Radius + Radius * Math.sin(angle)).toFixed(2)}`
@@ -75,7 +75,7 @@ const rays = Array.from(
   (_, ray) => `M${Radius} ${Radius} L${point(ray * 30)} A${Radius} ${Radius} 0 0 1 ${point(ray * 30 + 15)} Z`,
 ).join(' ')
 
-// A four-pointed star of radius 1, its inner points at 0.35.
+// Draws a four-pointed star of radius 1, with its inner points at 0.35.
 const star = Array.from({ length: 8 }, (_, i) => {
   const angle = (i * Math.PI) / 4 - Math.PI / 2
   const reach = i % 2 === 0 ? 1 : 0.35
@@ -88,8 +88,8 @@ const twinkle = (t: Look['twinkles'][number]) => {
   return { transform: `translate(${Radius + t.x * Radius} ${Radius + t.y * Radius}) scale(${reach})`, stroke: 2 / reach }
 }
 
-// The badge, by card: a sticker, the play key, or a sticker. Places are BiasAbsoluteAlignment's in
-// the disc's box: (1 + bias) / 2 of the room left beside the badge.
+// Picks the badge by card: a sticker, the play key, or a sticker. Places follow
+// BiasAbsoluteAlignment in the disc's box: (1 + bias) / 2 of the room left beside the badge.
 const Sticker = 92
 const Badge = 80
 const place = (size: number, x: number, y: number) => ({
@@ -190,7 +190,7 @@ const badge: Badge =
     overflow: visible;
   }
 
-  /* IntroStage's room for the illustration: 0.85 by 0.95 of the disc, in its middle. */
+  /* Mirrors IntroStage's room for the illustration: 0.85 by 0.95 of the disc, in its middle. */
   .room {
     position: absolute;
     left: calc(25.5 * var(--u));

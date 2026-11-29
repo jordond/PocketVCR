@@ -1,8 +1,8 @@
-// The page's one animation loop. Each part of the page registers a frame for an element, and the
-// frame is drawn only while that element is on screen: an IntersectionObserver adds and removes it,
-// and a single requestAnimationFrame loop runs while any frame is live. The browser does not run
-// the loop in a hidden tab. With reduced motion a part draws its rest frame and registers nothing
-// that only decorates (the app's rule: nothing loops, the keys still work).
+// Runs the page's one animation loop. Each part of the page registers a frame for an element, and
+// the frame is drawn only while that element is on screen: an IntersectionObserver adds and removes
+// it, and a single requestAnimationFrame loop runs while any frame is live. The browser does not
+// run the loop in a hidden tab. With reduced motion a part draws its rest frame and registers
+// nothing that only decorates (the app's rule: nothing loops, the keys still work).
 
 import { noiseRects, type NoiseBars } from './noise'
 
@@ -48,7 +48,7 @@ export function whileOnScreen(element: Element, frame: Frame, hidden?: () => voi
 }
 
 /**
- * A loop's phase at `now`, from 0 up to 1, for a loop `millis` long.
+ * Returns a loop's phase at `now`, from 0 up to 1, for a loop `millis` long.
  */
 export const loop = (now: number, millis: number): number => (now % millis) / millis
 

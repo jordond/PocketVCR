@@ -4,26 +4,25 @@ import { isObject } from './lenient'
 import { named, notAnObjectKey, percentBound } from './strict'
 
 /*
- * Conditions: who a part of the stored document applies to. The rules:
- * a condition's criteria are flat and ANDed, an empty one matches everyone, and a criterion
- * whose fact the request did not send fails, so targeting that cannot be judged never widens to
- * everyone.
+ * Conditions decide who a part of the stored document applies to. The rules: a condition's criteria
+ * are flat and ANDed, an empty condition matches everyone, and a criterion fails when the request
+ * did not send its fact. Targeting that cannot be judged therefore never widens to everyone.
  *
- * The criteria are read here strictly, for the Worker as for the publish check: a condition whose
- * criteria do not read (a criterion this release does not know, a value of the wrong type) matches no
- * one. The stored reader keeps them as they were written, so a later release's criterion fails closed
- * on an older Worker rather than being dropped and widening the condition.
+ * This file reads criteria strictly, for the Worker and for the publish check. A condition whose
+ * criteria do not parse (a criterion this release does not know, a value of the wrong type) matches
+ * no one. The stored reader keeps criteria as written, so a later release's criterion fails closed
+ * on an older Worker instead of being dropped and widening the condition.
  */
 
 /**
- * The platforms a condition can name, as the app sends them in `X-PVCR-Platform`.
+ * Platforms a condition can name, as the app sends them in `X-PVCR-Platform`.
  */
 export const ConditionPlatforms = ['android', 'ios'] as const
 
 /**
- * What the app says about itself, one header each (`RequestHeader`). All are claims and none is
- * stored. A fact the request did not send is absent. The time a condition is judged at is the
- * Worker's, passed beside them.
+ * Holds what the app says about itself, one header per fact (`RequestHeader`). Every fact is a
+ * claim and none is stored. A fact the request did not send is absent. The Worker passes the time
+ * to judge a condition at separately.
  */
 export type ConfigFacts = {
   install?: string
@@ -35,29 +34,31 @@ export type ConfigFacts = {
 }
 
 /**
- * A slug: lower-case letters and digits in words joined by single hyphens, as `ios-1-2`.
+ * Matches a slug: lower-case letters and digits in words joined by single
+ * hyphens, such as `ios-1-2`.
  */
 export const ConditionIdPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
 /**
- * A version a criterion names: one to four dotted whole numbers, as `1.2` or `1.10.3`.
+ * Matches a version in a criterion: one to four dotted whole numbers, such as `1.2` or `1.10.3`.
  */
 export const VersionPattern = /^\d+(?:\.\d+){0,3}$/
 
 /**
- * The leading dotted numbers of a version fact. What follows them (`-beta`, ` (42)`) is ignored.
+ * Matches the leading dotted numbers of a version fact. Anything after them (`-beta`,
+ * ` (42)`) is ignored.
  */
 const VersionPrefix = /^\d+(?:\.\d+)*/
 
 /**
- * A language tag a criterion names, as `en` or `fr-CA`.
+ * Matches a language tag in a criterion, such as `en` or `fr-CA`.
  */
 export const LocalePattern = /^[A-Za-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})*$/
 
 export const InstallsMax = 20
 
 /**
- * The criteria, flat and ANDed. Every one is optional. An empty object matches everyone.
+ * Criteria fields, flat and ANDed. Every one is optional. An empty object matches everyone.
  */
 const CriteriaFields = z.strictObject({
   platforms: z
@@ -80,7 +81,7 @@ const CriteriaFields = z.strictObject({
   percent: z
     .strictObject({
       /**
-       * What the install id is bucketed with. The condition's id when absent.
+       * Seed the install id is bucketed with. Defaults to the condition's id.
        */
       seed: z.string().min(1).max(64).optional(),
       min: percentBound.default(0),
@@ -89,12 +90,12 @@ const CriteriaFields = z.strictObject({
     .optional(),
   from: instant.optional(),
   /**
-   * The end of the window, which is not in it.
+   * End of the window, exclusive.
    */
   to: instant.optional(),
   /**
-   * Test devices, typed in by hand: the only install ids the server holds. At most `InstallsMax`, so
-   * the list stays that and never becomes a store of installs.
+   * Lists test devices, typed in by hand. These are the only install ids the server holds. Capped
+   * at `InstallsMax` so the list never grows into a store of installs.
    */
   installs: z
     .array(z.string().min(1))
@@ -137,7 +138,8 @@ export const ConditionCriteria = CriteriaFields.check((ctx) => {
 export type ConditionCriteria = z.output<typeof ConditionCriteria>
 
 /**
- * A condition as the stored reader keeps it: its criteria are read when it is judged (`matchesCondition`).
+ * Stored reader's shape for a condition. Its criteria are parsed when it is judged
+ * (`matchesCondition`).
  */
 export const StoredCondition = z.object({
   id: z.string(),
@@ -162,11 +164,11 @@ const Buckets = 100
 const utf8 = new TextEncoder()
 
 /**
- * The bucket, 0 to 99, of `id` for `seed`: FNV-1a over the UTF-8 bytes of `seed:id`, 32 bits, modulo
- * 100. It is over bytes rather than UTF-16 units so it reads the same in any language. For an
- * id of ASCII, such as the app's UUID, the two are the same. One install falls in the same bucket of
- * one seed on every request, and in buckets of different seeds that have nothing to do with each
- * other, so it is not in the same half of every test.
+ * Returns the bucket, 0 to 99, of `id` for `seed`: FNV-1a over the UTF-8 bytes of `seed:id`, 32
+ * bits, modulo 100. It hashes bytes, not UTF-16 units, so every language computes the same bucket.
+ * For an ASCII id, such as the app's UUID, the two are the same. An install lands in the same
+ * bucket of one seed on every request. Its buckets under different seeds are unrelated, so it does
+ * not land in the same half of every test.
  */
 export function bucketOf(seed: string, id: string): number {
   let hash = FnvOffsetBasis
@@ -175,8 +177,8 @@ export function bucketOf(seed: string, id: string): number {
 }
 
 /**
- * `a` against `b` as dotted numbers: below zero, zero or above. `1.10` is above `1.9`, and a part one
- * leaves out is 0, so `1.2` is `1.2.0`.
+ * Compares `a` with `b` as dotted numbers. Returns below zero, zero or above. `1.10` is above
+ * `1.9`, and a missing part counts as 0, so `1.2` equals `1.2.0`.
  */
 export function compareVersions(a: string, b: string): number {
   const left = a.split('.')
@@ -191,8 +193,9 @@ export function compareVersions(a: string, b: string): number {
 const tag = (text: string): string => text.toLowerCase().replaceAll('_', '-')
 
 /**
- * Whether the locale fact `fact` is `wanted`: the whole tag, or a tag that begins with it at a subtag,
- * so `en` matches `en-CA` and `zh-Hant` matches `zh-Hant-TW`.
+ * Checks whether the locale fact `fact` matches `wanted`: either the whole tag, or a tag
+ * that begins with `wanted` at a subtag boundary. So `en` matches `en-CA` and `zh-Hant`
+ * matches `zh-Hant-TW`.
  */
 function matchesLocale(fact: string, wanted: string): boolean {
   const have = tag(fact)
@@ -235,8 +238,9 @@ const Criteria: readonly Criterion[] = [
 ]
 
 /**
- * Whether `condition` holds for a request with `facts` at `now` (epoch ms). Every criterion it names
- * must hold, and one whose fact is absent does not. Criteria that do not read match no one.
+ * Checks whether `condition` holds for a request with `facts` at `now` (epoch ms). Every
+ * criterion it names must hold, and a criterion whose fact is absent fails. Criteria that do
+ * not parse match no one.
  */
 export function matchesCondition(condition: StoredCondition, facts: ConfigFacts, now: number): boolean {
   if (!isObject(condition.criteria)) return false

@@ -3,22 +3,23 @@ import { parseJsonOr } from './json'
 import { utcDay } from './time'
 
 /*
- * A reader of RevenueCat's Charts API (`GET https://api.revenuecat.com/v2/projects/{project}/charts/{chart}`
- * and its `/options`), with `segment` and `filters`. Bearer auth with a v2 secret
- * key that holds `charts_metrics:charts:read`. A 10 s timeout. One retry of a 429 whose `Retry-After`
- * is at most 5 s, since the charts allow 25 calls a minute and a longer wait cannot buy one. Every
- * failure is a `RcChartsError` with a reason the caller can show. Only totals per day are read:
- * nothing about a customer is asked for or kept.
+ * Reads RevenueCat's Charts API, with `segment` and `filters`:
+ * `GET https://api.revenuecat.com/v2/projects/{project}/charts/{chart}` and its `/options`.
+ * Uses bearer auth with a v2 secret key that holds `charts_metrics:charts:read`, and a 10 s
+ * timeout. Retries a 429 once when its `Retry-After` is at most 5 s, since the charts allow 25
+ * calls a minute and a longer wait cannot buy one. Every failure is an `RcChartsError` with a
+ * reason the caller can show. Reads only totals per day: nothing about a customer is asked for or
+ * kept.
  *
- * Read defensively: the shape of a segmented answer is not in RevenueCat's docs beyond "segment
- * information", so `readChart` takes a value's segment as an index into `segments` or as its name,
- * and anything else is an `upstream` error rather than a guess.
+ * Reads defensively. RevenueCat's docs describe a segmented answer only as "segment information",
+ * so `readChart` takes a value's segment as an index into `segments` or as its name, and treats
+ * anything else as an `upstream` error rather than guessing.
  */
 
 const RcApiBase = 'https://api.revenuecat.com/v2'
 
 /**
- * The charts the results read: what is sold is one-time purchases only.
+ * Charts the results read. Only one-time purchases are sold.
  */
 export const RcChart = {
   Purchases: 'non-subscription_purchases',
@@ -54,8 +55,8 @@ export type RcCredentials = { apiKey: string; projectId: string }
 const isSet = (value: string | undefined): value is string => value !== undefined && value.trim() !== ''
 
 /**
- * The RevenueCat key and project of `env`, or null when either is unset or blank, which every
- * RevenueCat-backed answer reports as `not_connected`.
+ * Returns the RevenueCat key and project of `env`, or null when either is unset or blank. Every
+ * RevenueCat-backed answer reports null as `not_connected`.
  */
 export const revenueCatCredentials = (env: Cloudflare.Env): RcCredentials | null =>
   isSet(env.REVENUECAT_API_KEY) && isSet(env.REVENUECAT_PROJECT_ID)
@@ -63,7 +64,7 @@ export const revenueCatCredentials = (env: Cloudflare.Env): RcCredentials | null
     : null
 
 /**
- * Whole days, UTC, `YYYY-MM-DD`, both included, as RevenueCat's `start_date` and `end_date` are.
+ * Whole UTC days as `YYYY-MM-DD`, both included, like RevenueCat's `start_date` and `end_date`.
  */
 export type RcDays = { from: string; to: string }
 
@@ -82,9 +83,9 @@ export type RcSegmentOption = { id: string; displayName: string }
 export type RcSegmentTotal = { id: string | null; name: string; value: number }
 
 /**
- * A chart's answer reduced to one measure summed over the window: a total per segment in the order
- * first seen, what RevenueCat put in its own "Other" segment, the sum of them all (of the whole chart
- * when it is not split), and the first incomplete day.
+ * A chart's answer reduced to one measure summed over the window. Holds a total per segment in the
+ * order first seen, the amount RevenueCat put in its own "Other" segment, the sum of all of them
+ * (of the whole chart when it is not split), and the first incomplete day.
  */
 export type RcChartTotals = {
   segments: RcSegmentTotal[]
@@ -147,7 +148,8 @@ const Refusal = z.object({ message: z.string() })
 const utcDayOfSeconds = (epochSeconds: number): string => utcDay(epochSeconds * 1000)
 
 /**
- * `Retry-After` as whole seconds, rounded up, or null when absent or not a number of seconds.
+ * Reads `Retry-After` as whole seconds, rounded up. Returns null when it is absent or not
+ * a number of seconds.
  */
 const retryAfterSeconds = (response: Response): number | null => {
   const header = response.headers.get('retry-after')
@@ -166,8 +168,8 @@ const reasonFor = (status: number): RcChartsReason => {
 type Exchange = { response: Response; body: unknown }
 
 /**
- * How a measure is picked from a chart's measures: by its display name, normalised to lower-case words
- * joined by `_`, or the first when none is named so.
+ * Key used to pick a measure from a chart's measures: its display name, normalised to lower-case
+ * words joined by `_`. The first measure is used when none has that name.
  */
 const measureKey = (displayName: string): string =>
   displayName
@@ -194,8 +196,8 @@ export class RcChartsReader {
   }
 
   /**
-   * `chart` over `days`, daily, in US dollars, split by `query`'s segment and narrowed by its filters,
-   * one measure (the one named `measure`, else the first) summed over the days.
+   * Reads `chart` over `days`, daily, in US dollars, split by `query`'s segment and narrowed by its
+   * filters. Sums one measure over the days (the one named `measure`, else the first).
    */
   async totals(chart: RcChart, days: RcDays, query: RcChartQuery = {}, measure?: string): Promise<RcChartTotals> {
     const params = new URLSearchParams({
@@ -300,7 +302,7 @@ function sum(chart: RcChart, data: ChartData, measure: string | undefined, segme
 type Descriptor = z.infer<typeof SegmentDescriptor>
 
 /**
- * A value's segment: an index into `segments`, or its name. Anything else is not read.
+ * Resolves a value's segment: an index into `segments`, or its name. Anything else is not read.
  */
 function segmentOf(
   chart: RcChart,

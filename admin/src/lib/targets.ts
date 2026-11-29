@@ -2,9 +2,10 @@ import { type PackKind, PackKinds, parseTarget, type StoreTarget, soldPacks } fr
 import { AppStrings, packStrings } from './app-strings'
 
 /*
- * A promo's target as the operator picks it: from the catalog (`catalog`, `parseTarget` in
- * `@pocketvcr/shared`), named as the app's store names it (`StoreTarget.storeName` and `storeLine` in
- * the app). A pack that comes with the app is never offered: no target can name it.
+ * Names a promo's target for the operator to pick. Targets come from the catalog (`catalog`,
+ * `parseTarget` in `@pocketvcr/shared`) and are named as the app's store names them
+ * (`StoreTarget.storeName` and `storeLine` in the app). A pack that comes with the app is never
+ * offered, since no target can name it.
  */
 
 const KindLabel: Record<PackKind, string> = {
@@ -29,7 +30,7 @@ const BundleTitle: Record<PackKind, string> = {
 }
 
 /**
- * The name the app's store gives `target`.
+ * Returns the name the app's store gives `target`.
  */
 export function targetName(target: StoreTarget): string {
   switch (target.type) {
@@ -49,7 +50,8 @@ export function targetName(target: StoreTarget): string {
 }
 
 /**
- * The line under the name in the app's store row. Own the Store speaks to a `member` as one.
+ * Returns the line under the name in the app's store row. Own the Store addresses a
+ * `member` as a member.
  */
 export function targetLine(target: StoreTarget, member: boolean): string {
   switch (target.type) {
@@ -68,7 +70,7 @@ export function targetLine(target: StoreTarget, member: boolean): string {
 }
 
 /**
- * `text` named for the operator: the app's name, with what kind of thing it is where that helps.
+ * Names `text` for the operator: the app's name, plus the kind of thing where that helps.
  */
 export function describeTarget(text: string): string {
   const target = parseTarget(text)
@@ -92,7 +94,8 @@ const option = (value: string): TargetOption => {
 }
 
 /**
- * Every target a promo can name, in groups: the places, the things sold whole, then the packs by kind.
+ * Lists every target a promo can name, in groups: the places, the things sold whole,
+ * then the packs by kind.
  */
 export const TargetGroups: TargetGroup[] = [
   {

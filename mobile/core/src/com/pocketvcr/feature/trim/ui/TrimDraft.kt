@@ -6,10 +6,9 @@ import com.pocketvcr.core.model.tape.TapeLimits
 import kotlin.time.Duration
 
 /**
- * The part being chosen: where it starts and where it ends (exclusive), in the video's own time
- * on the frame grid, inside a video that is [length] long. It is never shorter than
- * [TapeLimits.ShortestPart], which needs a video of at least that. An untrimmed end is the
- * video's own, so the draft of a whole video starts at zero and ends at [length].
+ * Holds the part being chosen: its start and its end (exclusive), in the video's own time on the frame grid, inside a
+ * video that is [length] long. It is never shorter than [TapeLimits.ShortestPart], which needs a video of at least
+ * that. An untrimmed end is the video's own, so the draft of a whole video starts at zero and ends at [length].
  */
 @Immutable
 internal data class TrimDraft(

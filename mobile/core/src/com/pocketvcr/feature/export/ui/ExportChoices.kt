@@ -12,9 +12,8 @@ import kotlin.time.Instant
 internal enum class TextChoice { Off, PlayAndCounter, DateStamp }
 
 /**
- * The day a video with no date of its own shows: the day the tape was added. It is never the
- * tape's own date, which is that of the first video it was made with, and that video may be
- * off the tape by now.
+ * Returns the day shown for a video with no date of its own: the day the tape was added. Never the tape's own date,
+ * which comes from the first video it was made with, and that video may be off the tape by now.
  */
 private fun Tape.undatedStamp(): Instant = addedAt
 
@@ -50,7 +49,7 @@ internal data class ExportChoices(
   val quality: ExportQuality,
   val text: TextChoice,
   /**
-   * The estimate while the copy is made, then the size it came out at.
+   * Estimated size while the copy is made, then its actual size.
    */
   val bytes: Long?,
 )

@@ -6,11 +6,14 @@ import StoreButton from './StoreButton.astro'
 <div class="hero">
   <h1>Shot today. <span>Taped in '89.</span></h1>
   <p>{site.description}</p>
-  <!-- The web app sends phones here, so they reach the stores. A store with no listing yet says so. -->
+  <!-- The web app sends phones here to reach the stores. A store with no listing yet says so. -->
   <div class="stores" id="get">
     {stores.map((store) => <StoreButton href={store.url} store={store.kind}>{store.name}</StoreButton>)}
   </div>
-  <!-- Only where the web app runs: a computer's window, wide enough. CSS, so the page keeps its one script. -->
+  <!--
+    Shown only where the web app runs: a computer's window that is wide enough. Done in CSS, so the
+    page keeps its one script.
+  -->
   <a class="try" href="/app/">Try it in your browser</a>
   <p class="hint">The keys on the deck work. Try rewind, or eject the tape.</p>
 </div>
@@ -33,7 +36,7 @@ import StoreButton from './StoreButton.astro'
 
   h1 span {
     color: var(--magenta);
-    /* The magenta phrase breaks as one piece on a narrow screen. */
+    /* Keeps the magenta phrase on one line on a narrow screen. */
     white-space: nowrap;
   }
 
@@ -68,7 +71,7 @@ import StoreButton from './StoreButton.astro'
     display: flex;
     flex-direction: column;
     gap: 14px;
-    /* Room for the buttons' offset shadow. */
+    /* Leaves room for the buttons' offset shadow. */
     padding: 4px 4px 0 0;
   }
 

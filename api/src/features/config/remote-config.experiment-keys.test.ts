@@ -1,6 +1,6 @@
-// The cap on experiment keys ever published (ExperimentKeysEverMax): the history's keys read in one
-// query, the api's publish and rollback held to them, and the count on GET /v1/admin/config. Against
-// the local D1 and KV, emptied and migrated before every test (src/test/setup.ts).
+// Tests the cap on experiment keys ever published (ExperimentKeysEverMax): the history's keys read
+// in one query, the api's publish and rollback held to them, and the count on GET /v1/admin/config.
+// Runs against the local D1 and KV, emptied and migrated before every test (src/test/setup.ts).
 import { AdminHeader, ExperimentKeysEverMax } from '@pocketvcr/shared'
 import { env, exports } from 'cloudflare:workers'
 import { describe, expect, test } from 'vitest'
@@ -24,7 +24,7 @@ const call = (method: string, path: string, body?: unknown) =>
 const experiment = (key: string) => ({ key, arms: [{ variant: 'a', percent: { min: 0, max: 100 } }] })
 
 /**
- * Rows written straight to D1, as a history of earlier publishes, each with up to 20 experiments.
+ * Writes rows straight to D1 as a history of earlier publishes, each with up to 20 experiments.
  */
 async function seed(keys: string[]) {
   for (let at = 0; at < keys.length; at += 20) {

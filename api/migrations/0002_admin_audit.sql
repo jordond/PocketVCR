@@ -1,12 +1,13 @@
--- Every change an operator made, newest last. Append-only: one row per
--- publish (`config.publish`) or rollback (`config.rollback`), written in the same D1 batch as the
--- version it records, so neither lands without the other. Nothing updates or deletes a row.
+-- Records every change an operator made, newest last. Append-only: each publish (`config.publish`)
+-- or rollback (`config.rollback`) adds one row, written in the same D1 batch as the version it
+-- records, so neither lands without the other. Nothing updates or deletes a row.
 --
--- `id` is the order and the cursor: AUTOINCREMENT, so an id is never reused. `at` is when, in epoch
--- milliseconds; the writers set it, and the default is only for a row written by hand. `actor` is who
--- (the operator's email from the dashboard, `cli:<username>` from `kit config`). `event_type` is what,
--- `subject_id` what it was made against (`remote_config` for the store display config), and `data`
--- a JSON object of the details: for a config event, the version it wrote and its note.
+-- `id` sets the order and serves as the cursor. It is AUTOINCREMENT, so an id is never reused. `at`
+-- is the time in epoch milliseconds. The writers set it, and the default applies only to a row
+-- written by hand. `actor` names the operator (their email from the dashboard, `cli:<username>`
+-- from `kit config`). `event_type` names the change, `subject_id` names its target (`remote_config`
+-- for the store display config), and `data` holds the details as a JSON object. For a config event,
+-- that is the version it wrote and its note.
 CREATE TABLE admin_audit (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   at INTEGER NOT NULL DEFAULT (CAST(strftime('%s', 'now') AS INTEGER) * 1000),

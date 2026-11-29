@@ -4,9 +4,10 @@ import { Field } from '../ui/Field'
 import { TextInput } from '../ui/inputs'
 
 /**
- * A date and time in the operator's zone, stored in UTC with whole seconds (`lib/datetime.ts`). A date
- * whose year is not yet from 2000 to 2100, as one typed field by field passes through, stays in the
- * field and is not written until it is one. The promo form's From and To, and a condition's.
+ * Edits a date and time in the operator's zone, stored in UTC with whole seconds
+ * (`lib/datetime.ts`). Typing a date field by field passes through years outside 2000 to 2100. Such
+ * a date stays in the field and is not written until its year is in range. Used for the promo
+ * form's From and To, and for a condition's dates.
  */
 export function DateField({
   label,
@@ -24,8 +25,9 @@ export function DateField({
   onChange: (value: string | undefined) => void
 }) {
   const instant = typeof value === 'string' ? value : undefined
-  // What was typed, and the stored value it was typed over. A date still being typed (its year not yet
-  // in range) is kept here and not written to the draft. A change from elsewhere shows the stored one.
+  // Holds the typed text and the stored value it was typed over. A date still being typed (its
+  // year not yet in range) is kept here and not written to the draft. A change from elsewhere
+  // shows the stored value.
   const [typed, setTyped] = useState<{ text: string; over: string | undefined } | null>(null)
   const shown = typed !== null && typed.over === instant ? typed.text : toLocalInput(instant, zone)
   const pending =

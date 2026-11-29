@@ -1,4 +1,5 @@
-// The matcher of an experiment's segment, over the shapes RevenueCat might give a custom attribute.
+// Tests the matcher of an experiment's segment over the shapes RevenueCat might
+// give a custom attribute.
 import { describe, expect, test } from 'vitest'
 import { matchExperimentSegment } from './experiment-results.segment'
 

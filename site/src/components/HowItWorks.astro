@@ -4,9 +4,9 @@ import MakeACopy from './MakeACopy.astro'
 import PickVideo from './PickVideo.astro'
 import PopItIn from './PopItIn.astro'
 
-// The app's three intro cards (IntroScreen.kt), side by side: each card's stage on its ground, its
-// step, its title and its sentence, all in the app's words (strings_intro.xml). The stages are
-// decoration. The words carry the content.
+// Shows the app's three intro cards (IntroScreen.kt) side by side. Each card has its stage on its
+// ground, its step, its title and its sentence, all in the app's words (strings_intro.xml). The
+// stages are decoration. The words carry the content.
 
 const cards: { card: Card; title: string; sentence: string }[] = [
   { card: 'pick', title: 'Pick a video', sentence: 'Any video on this device becomes a tape.' },
@@ -90,7 +90,7 @@ const cards: { card: Card; title: string; sentence: string }[] = [
     text-align: center;
   }
 
-  /* IntroLook: each card's ground, its words, its tag and its title's shadow. */
+  /* IntroLook: sets each card's ground, its words, its tag and its title's shadow. */
   .pick {
     --tag: #ffffff;
     --tilt: -3deg;

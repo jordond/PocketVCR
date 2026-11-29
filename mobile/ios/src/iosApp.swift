@@ -9,7 +9,7 @@ struct ComposeView: UIViewControllerRepresentable {
     func updateUIViewController(_ uiViewController: UIViewControllerType, context: Context) {}
 }
 
-/// What the Compose screens ask of the system bars. SwiftUI owns them, so it has to be told.
+/// Holds what the Compose screens ask of the system bars. SwiftUI owns them, so it has to be told.
 final class DisplayModel: ObservableObject {
     @Published var systemBarsHidden = false
 

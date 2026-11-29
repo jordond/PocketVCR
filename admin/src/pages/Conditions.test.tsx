@@ -11,7 +11,7 @@ afterEach(() => {
 })
 
 /**
- * The error tied to `control` by `aria-describedby`, or null.
+ * Returns the error tied to `control` by `aria-describedby`, or null.
  */
 function errorOf(control: HTMLElement): string | null {
   const ids = control.getAttribute('aria-describedby')?.split(' ') ?? []
@@ -38,7 +38,7 @@ describe('the conditions screen', () => {
     expect(review().disabled).toBe(false)
   })
 
-  test('says each criterion in words, and shows the check’s problem at its field', async () => {
+  test("says each criterion in words, and shows the check's problem at its field", async () => {
     renderEditor(new FakeApi({ conditions: [ios] }), <Conditions />)
 
     expect(await screen.findByText('On iOS.')).toBeTruthy()
@@ -79,7 +79,7 @@ describe('the conditions screen', () => {
     expect((screen.getByLabelText('Languages') as HTMLTextAreaElement).value).toBe('en\nfr-CA\n')
   })
 
-  test('keeps a new condition’s id open while it is typed through a published one', async () => {
+  test("keeps a new condition's id open while it is typed through a published one", async () => {
     renderEditor(new FakeApi({ conditions: [guests] }), <Conditions />)
 
     fireEvent.click(await screen.findByRole('button', { name: 'New condition' }))
@@ -99,7 +99,8 @@ describe('the conditions screen', () => {
     renderEditor(api, <Conditions />)
     const base = api.newest?.config as Record<string, unknown>
 
-    // In the JSON tab, guests goes, with the promo's use of it, and a new condition takes its place.
+    // In the JSON tab, removes guests and the promo's use of it, and puts a new
+    // condition in its place.
     fireEvent.click(await screen.findByRole('tab', { name: 'JSON' }))
     const replaced = {
       ...base,
@@ -165,7 +166,7 @@ describe('the conditions screen', () => {
     expect(review().disabled).toBe(false)
   })
 
-  test('lists the conditions on the rail in their order, which is the overrides’ priority', async () => {
+  test("lists the conditions on the rail in their order, which is the overrides' priority", async () => {
     renderEditor(new FakeApi({ conditions: [ios, guests] }), <Conditions />)
 
     const rail = await screen.findByRole('list', { name: 'Conditions, first match first' })
@@ -178,8 +179,8 @@ describe('the conditions screen', () => {
 })
 
 /**
- * Lays the rows of every list out one under the other, as a browser would: the test DOM has no
- * layout, and the rail's keyboard moves go by where each row is.
+ * Lays the rows of every list out one under the other, as a browser would. The test DOM has no
+ * layout, and the rail's keyboard moves depend on each row's position.
  */
 function layOutRows() {
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {

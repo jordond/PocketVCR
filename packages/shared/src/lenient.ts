@@ -1,13 +1,13 @@
 import { z } from 'zod'
 
 /**
- * A null reads as absent, so a field's default or its absence applies, as in the app's reader.
+ * Reads a null as absent, so a field's default or its absence applies, as in the app's reader.
  */
 export const nullAsAbsent = <T extends z.ZodType>(schema: T) =>
   z.preprocess((value) => (value === null ? undefined : value), schema)
 
 /**
- * A list whose items that do not parse as `item` are skipped. Anything but a list reads as absent.
+ * Reads a list and skips items that do not parse as `item`. Anything but a list reads as absent.
  */
 export const skipping = <T extends z.ZodType>(item: T) =>
   z.preprocess(
@@ -19,7 +19,8 @@ export const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
 /**
- * A record whose entries that do not parse as `entry` are skipped. Anything but an object reads as absent.
+ * Reads a record and skips entries that do not parse as `entry`. Anything but an
+ * object reads as absent.
  */
 export const skippingRecord = <T extends z.ZodType>(entry: T) =>
   z.preprocess(
@@ -31,7 +32,7 @@ export const skippingRecord = <T extends z.ZodType>(entry: T) =>
   )
 
 /**
- * A value that does not parse as `schema` reads as absent, so the default applies.
+ * Reads a value that does not parse as `schema` as absent, so the default applies.
  */
 export const orAbsent = <T extends z.ZodType>(schema: T) =>
   z.preprocess((value) => (schema.safeParse(value).success ? value : undefined), schema)

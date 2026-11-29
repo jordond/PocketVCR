@@ -1,4 +1,5 @@
-// wrangler.jsonc as committed: no Cloudflare account in it, as for the api and the dashboard.
+// Checks wrangler.jsonc as committed: it names no Cloudflare account, as for the
+// api and the dashboard.
 import path from 'node:path'
 import { describe, expect, test } from 'vite-plus/test'
 import { experimental_readRawConfig } from 'wrangler'

@@ -12,9 +12,9 @@ import { CriteriaFields } from './CriteriaFields'
 const textOf = (value: unknown): string => (typeof value === 'string' ? value : '')
 
 /**
- * One condition's fields: its id, label and description, a summary of its criteria in words, and the
- * criteria. The id is typed freely only while the condition is unpublished and nothing names it.
- * Otherwise "Give it a new id" asks first and rewrites every reference in the draft.
+ * Edits one condition's fields: its id, label and description, a summary of its criteria in words,
+ * and the criteria. The id can be typed freely only while the condition is unpublished and nothing
+ * names it. Otherwise "Give it a new id" asks first and rewrites every reference in the draft.
  */
 export function ConditionForm({
   condition,
@@ -34,14 +34,15 @@ export function ConditionForm({
   problems: Problem[]
   onChange: (condition: DraftCondition) => void
   /**
-   * Gives it the id `to` and rewrites the references to it.
+   * Gives the condition the id `to` and rewrites the references to it.
    */
   onRename: (to: string) => void
 }) {
   const path = `conditions.${index}`
   const criteria = criteriaOf(condition)
   const summary = describeCriteria(criteria)
-  // Each problem at the field that shows it. What no field shows is listed with its path below.
+  // Places each problem at the field that shows it. Problems no field shows are listed
+  // with their paths below.
   const placed = placeProblems(problems, path, conditionSlots(index, condition))
   const criteriaOwn = placed.at(`${path}.criteria`)
   const others = placed.rest
@@ -57,7 +58,7 @@ export function ConditionForm({
         onChange={onChange}
         onRename={onRename}
       />
-      <Field label="Label" hint="What the dashboard calls it. Not sent to the app." error={placed.at(`${path}.label`)}>
+      <Field label="Label" hint="Name shown in the dashboard. Not sent to the app." error={placed.at(`${path}.label`)}>
         {(ids) => (
           <TextInput
             ids={ids}
@@ -69,7 +70,7 @@ export function ConditionForm({
       </Field>
       <Field
         label="Description"
-        hint="Why it exists, for whoever reads it later. Optional."
+        hint="Say why it exists, for whoever reads it later. Optional."
         error={placed.at(`${path}.description`)}
       >
         {(ids) => (
@@ -94,8 +95,8 @@ export function ConditionForm({
         ) : (
           <>
             <p className="mt-2 text-sm text-muted">
-              An install matches when all of these hold. One whose fact the install does not send fails, so it never
-              widens to everyone.
+              An install matches when all of these hold. A criterion fails when the install does not send its fact, so a
+              missing fact never widens the condition to everyone.
             </p>
             <ul className="mt-2 flex list-disc flex-col gap-1 pl-5">
               {summary.map((line) => (
@@ -149,7 +150,7 @@ function IdField({
     return (
       <Field
         label="Id"
-        hint="Lower-case words joined by hyphens, as ios-1-2. What promos, overrides and experiments name it by."
+        hint="Use lower-case words joined by hyphens, such as ios-1-2. Promos, overrides and experiments refer to it by this id."
         error={error}
       >
         {(ids) => (
@@ -169,8 +170,8 @@ function IdField({
         label="Id"
         hint={
           published
-            ? 'Published, so fixed here: promos, overrides and experiments name it by it.'
-            : 'Named by a promo, an override or an experiment, so fixed here.'
+            ? 'Published, so it cannot change here: promos, overrides and experiments refer to it by this id.'
+            : 'A promo, an override or an experiment refers to it, so it cannot change here.'
         }
         error={error}
       >

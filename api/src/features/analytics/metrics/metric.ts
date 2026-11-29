@@ -10,9 +10,9 @@ import type { RcChartsReader } from '../../../lib/revenuecat-charts'
 import type { MetricWindow } from '../analytics.window'
 
 /**
- * Every metric of the dashboard's Analytics pages, computed from D1 `pocketvcr-analytics`
- *. Each is one or a few statements over `event`, and none reads a row a
- * debug build sent. A device is an analytics ID.
+ * Computes every metric of the dashboard's Analytics pages from D1 `pocketvcr-analytics`.
+ * Each runs one or a few statements over `event`, and none reads a row a debug build sent. A
+ * device is an analytics ID.
  */
 type Stamped = 'metricId' | 'generatedAt' | 'cached' | 'window'
 export type Tiles = Omit<AnalyticsTilesBody, Stamped>
@@ -24,7 +24,7 @@ type Table = Omit<AnalyticsTableBody, Stamped>
 export type MetricPayload = Tiles | Timeseries | Breakdown | Funnel | Cohort | Table
 
 /**
- * A metric RevenueCat could not answer: no key, or a failed read.
+ * Thrown when RevenueCat could not answer a metric: no key, or a failed read.
  */
 export class MetricUnavailable extends Error {
   constructor(

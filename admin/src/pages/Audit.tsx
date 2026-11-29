@@ -14,7 +14,7 @@ const EventWords: Record<string, string> = {
 }
 
 /**
- * What a row's `data` says, in words: the version written and its note.
+ * Describes a row's `data` in words: the version written and its note.
  */
 function describe(entry: AdminAuditEntry): string {
   const data = entry.data
@@ -25,14 +25,14 @@ function describe(entry: AdminAuditEntry): string {
 }
 
 /**
- * `/audit`: the audit log, newest first, a page at a time.
+ * `/audit`: shows the audit log, newest first, a page at a time.
  */
 export function Audit() {
   return (
     <div className="flex max-w-[960px] flex-col gap-8">
       <ScreenTitle>Audit</ScreenTitle>
       <p className="text-muted">
-        Every publish and rollback, from the dashboard and from kit config, with who made it.
+        Lists every publish and rollback, from the dashboard and from kit config, with who made it.
       </p>
       <Card>
         <table className="w-full border-collapse text-left">
@@ -67,7 +67,7 @@ function AuditRows() {
     <tbody>
       <QueryState
         queries={[audit]}
-        pending="Reading the audit log…"
+        pending="Reading the audit log..."
         failure="The audit log could not be read"
         frame={(content) => <WholeRow>{content}</WholeRow>}
       >
@@ -96,7 +96,7 @@ function AuditRows() {
                 <WholeRow>
                   <NextPage
                     query={audit}
-                    pending="Reading the audit log…"
+                    pending="Reading the audit log..."
                     failure="The audit log could not be read"
                     more="Older entries"
                   />

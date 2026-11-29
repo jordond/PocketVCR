@@ -38,7 +38,8 @@ const answer = (fields: Partial<AdminExperimentResults> = {}) => ({
 })
 
 /**
- * The panel alone over a fetch that answers `respond` for each call, recording the URLs asked.
+ * Renders the panel alone over a fetch that answers `respond` for each call, and
+ * records the URLs requested.
  */
 function renderPanel(respond: (url: string) => Response | Promise<Response>) {
   const asked: string[] = []
@@ -65,7 +66,7 @@ describe('the results panel', () => {
   test('says it is reading while the api has not answered', async () => {
     renderPanel(() => new Promise<Response>(() => undefined))
 
-    expect(await screen.findByText('Reading the results from RevenueCat…')).toBeTruthy()
+    expect(await screen.findByText('Reading the results from RevenueCat...')).toBeTruthy()
   })
 
   test('draws each arm, then what fell in no arm, with revenue, new customers and purchases per new customer', async () => {
@@ -86,8 +87,8 @@ describe('the results panel', () => {
     expect(text).toContain('RevenueCat marks the days from 21 Nov 2026 as not complete yet')
     expect(text).toContain('2 Nov 2026 to 22 Nov 2026, UTC')
     expect(text).toContain('a copy the api kept')
-    expect(text).toContain('Production purchases only')
-    expect(text).toContain('No test of significance is computed')
+    expect(text).toContain('Counts production purchases only')
+    expect(text).toContain('No significance test is computed')
   })
 
   test('draws the bars to scale, from the row with the most purchases', async () => {

@@ -6,7 +6,7 @@ import { dollars, fraction, NoValue, whole } from './format'
  */
 export type ResultRow = {
   /**
-   * The variant, or null for the row of what is in no arm.
+   * Variant, or null for the row that holds what is in no arm.
    */
   variant: string | null
   purchases: number
@@ -17,14 +17,14 @@ export type ResultRow = {
    */
   perCustomer: number | null
   /**
-   * The bar's length: this row's purchases as a share of the most any row has, 0 to 100.
+   * Length of the bar: this row's purchases as a share of the largest row's, 0 to 100.
    */
   bar: number
 }
 
 /**
- * The rows the panel draws: each arm in order, then "in no arm" when RevenueCat split anything under
- * a value that is no arm. The bars are scaled to the row with the most purchases.
+ * Returns the rows the panel draws: each arm in order, then "in no arm" when RevenueCat split
+ * anything under a value that is no arm. Scales the bars to the row with the most purchases.
  */
 export function resultRows({ arms, other }: Pick<AdminExperimentResults, 'arms' | 'other'>): ResultRow[] {
   const all = [...arms, ...(other === null ? [] : [{ variant: null, ...other }])]

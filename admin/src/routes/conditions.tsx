@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { Conditions } from '../pages/Conditions'
 
 /**
- * `?id=`: the condition shown first. Anything but a string is dropped.
+ * `?id=`: selects the condition shown first. Anything but a string is dropped.
  */
 const Search = z.object({ id: z.string().optional().catch(undefined) })
 

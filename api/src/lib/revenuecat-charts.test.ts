@@ -1,4 +1,4 @@
-// The RevenueCat charts reader against fixtures, with `fetch` stubbed: nothing is sent.
+// Tests the RevenueCat charts reader against fixtures, with `fetch` stubbed, so nothing is sent.
 import { describe, expect, test } from 'vitest'
 import { json, stubFetch } from '../test/rc-fetch'
 import {

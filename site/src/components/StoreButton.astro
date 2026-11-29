@@ -1,7 +1,7 @@
 ---
 interface Props {
   /**
-   * The store's listing, or null while the app is not there: the button then says it is coming soon.
+   * Store listing URL, or null while the app is not listed. The button then says it is coming soon.
    */
   href: string | null
   store: 'apple' | 'google'
@@ -12,7 +12,8 @@ const { href, store } = Astro.props
 
 {
   href === null ? (
-    // Not a link until there is a listing: out of the tab order, and announced as unavailable.
+    // Stays a non-link until there is a listing: out of the tab order, and
+    // announced as unavailable.
     <span class:list={['button', store, 'soon']} role="link" aria-disabled="true">
       <slot />{' '}
       <small>Coming soon</small>

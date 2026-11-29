@@ -64,7 +64,8 @@ describe('the experiments screen', () => {
     ])
     expect((screen.getByRole('button', { name: '50/50' }) as HTMLButtonElement).disabled).toBe(true)
 
-    // Typed digit by digit, 7 then 70, the bound is written once, on Enter: no neighbour moves on the way.
+    // Typed digit by digit, 7 then 70. The bound is written once, on Enter, so no
+    // neighbour moves on the way.
     const thirdArm = screen.getByRole('region', { name: 'Arm 3: arm-3' })
     fireEvent.change(within(thirdArm).getByLabelText('From bucket'), { target: { value: '7' } })
     fireEvent.change(within(thirdArm).getByLabelText('From bucket'), { target: { value: '70' } })
@@ -88,7 +89,7 @@ describe('the experiments screen', () => {
       [33, 66],
     ])
     expect(screen.getByText(/34 of the 100 buckets are in no arm/)).toBeTruthy()
-    // Split evenly is the published split again, so the draft has no changes left.
+    // Split evenly gives the published split again, so the draft has no changes left.
     fireEvent.click(screen.getByRole('button', { name: 'Split evenly' }))
     expect(screen.getByRole('img', { name: /a, buckets 0 to 49; b, buckets 50 to 99/ })).toBeTruthy()
     expect(saved()).toBeUndefined()
@@ -157,7 +158,7 @@ describe('the experiments screen', () => {
     ])
   })
 
-  test('keeps a new experiment’s key open while it is typed through a published key', async () => {
+  test("keeps a new experiment's key open while it is typed through a published key", async () => {
     renderEditor(new FakeApi({ experiments: [{ key: 'flyer', arms: [arm('a', 0, 100)] }] }), <Experiments />)
 
     fireEvent.click(await screen.findByRole('button', { name: 'New experiment' }))

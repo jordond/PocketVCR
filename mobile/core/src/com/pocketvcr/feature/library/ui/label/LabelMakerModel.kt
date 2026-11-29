@@ -164,7 +164,7 @@ internal class LabelMakerModel(
     viewModelScope.launchReporting(Log, "Could not keep the label", onFailure = { emit(Event.Failed) }) {
       try {
         repository.relabel(tape.id, name, sleeve, style, stickers)
-        // Which parts of the label changed, never what they say.
+        // Records which parts of the label changed, never their text.
         analytics.track(
           AnalyticsEvent.LabelSaved(
             title = name != null && name != tape.name,

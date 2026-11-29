@@ -1,4 +1,4 @@
-// The tape packs and the hubs, ported from the app: TapeReels.kt for the geometry and ReelMotion.kt
+// Ports the tape packs and the hubs from the app: TapeReels.kt for the geometry and ReelMotion.kt
 // for how the hubs spin up and brake (mobile/core/src/com/pocketvcr/ui/hardware/cassette/).
 
 const HubRadiusMm = 13
@@ -7,16 +7,16 @@ const TapeSpeedMmPerSecond = 33.35
 const PackAreaMm = FullRadiusMm * FullRadiusMm - HubRadiusMm * HubRadiusMm
 
 /**
- * The geometry of the two tape packs. The amount of tape is constant, so the packs trade area, and
- * a reel's angle is a function of how much tape has passed: the reels turn exactly when the
- * position moves, slowly in play and fast while winding.
+ * Computes the geometry of the two tape packs. The amount of tape is constant, so the packs trade
+ * area, and a reel's angle is a function of how much tape has passed. The reels turn exactly when
+ * the position moves, slowly in play and fast while winding.
  */
 export const TapeReels = {
   HubRadiusMm,
   FullRadiusMm,
 
   /**
-   * The radius of a pack that holds `share` of the tape, from 0 (the bare hub) to 1.
+   * Returns the radius of a pack that holds `share` of the tape, from 0 (the bare hub) to 1.
    */
   packRadiusMm: (share: number): number =>
     Math.sqrt(HubRadiusMm * HubRadiusMm + Math.min(1, Math.max(0, share)) * PackAreaMm),
@@ -45,15 +45,15 @@ const BlurFullRadiansPerSecond = 24
 const RestingTurnsPerSecond = 0.01
 const ShortestTickMillis = 16
 /**
- * The position is taken to have stopped when it has not moved for this long.
+ * Time without movement after which the position counts as stopped.
  */
 const StallMillis = 250
 
 /**
- * How the two hubs are drawn while the tape moves. The position arrives in ticks (a video's
- * `currentTime`), so the hubs do not follow it directly: each hub's speed is measured from the last
- * two positions and approached with a time constant, slower to spin up than to brake, and the drawn
- * angle is that speed added up. Call `advance` once for each frame drawn.
+ * Animates the two hubs while the tape moves. The position arrives in ticks (a video's
+ * `currentTime`), so the hubs do not follow it directly. Each hub's speed is measured from the last
+ * two positions and approached with a time constant, slower to spin up than to brake. The drawn
+ * angle is that speed integrated over time. Call `advance` once for each frame drawn.
  */
 export class ReelMotion {
   supplyTurns = 0
@@ -71,7 +71,8 @@ export class ReelMotion {
   private takeUpSpeed = 0
 
   /**
-   * How far the hub teeth have smeared into a ring, from 0 to 1, by the speed of the faster hub.
+   * Returns how far the hub teeth have smeared into a ring, from 0 to 1, by the
+   * speed of the faster hub.
    */
   get blur(): number {
     const fastest = Math.max(Math.abs(this.supplySpeed), Math.abs(this.takeUpSpeed)) * RadiansPerTurn
@@ -124,9 +125,10 @@ export class ReelMotion {
   }
 
   /**
-   * Turns the hubs towards their own speeds, in turns a second, while the position holds at
-   * `played`: the site's ident, at the head of the tape, which the app has no need of. It
-   * spins up and brakes as `advance` does, and leaves the hubs where `advance` carries on from them.
+   * Turns the hubs towards the given speeds, in turns per second, while the position
+   * holds at `played`. The site's ident uses this at the head of the tape. The app does
+   * not need it. It spins up and brakes as `advance` does, and leaves the hubs where
+   * `advance` can carry on from them.
    */
   spin(nowMillis: number, supplyPerSecond: number, takeUpPerSecond: number, played: number, runtimeSeconds: number) {
     this.started = true

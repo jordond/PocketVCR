@@ -6,10 +6,10 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
 /**
- * What a bar shows: [span] of the video from [start]. A video whose length is not known yet has no
- * span, and then everything is at the bar's start. No answer here is NaN, and [along], which the
- * bar is laid out from, is always within the bar: a place that is not a number cannot be laid out.
- * [fraction] and [time] can still be infinite, for a time or a fraction far enough off the bar.
+ * Maps a bar to the part of the video it shows: [span] of the video from [start]. A video whose length is not known
+ * yet has no span, and then everything is at the bar's start. No answer here is NaN, and [along], which the bar is
+ * laid out from, is always within the bar: a place that is not a number cannot be laid out. [fraction] and [time] can
+ * still be infinite, for a time or a fraction far enough off the bar.
  */
 internal class TrimScale(
   val start: Duration,

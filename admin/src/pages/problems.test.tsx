@@ -8,9 +8,9 @@ import { Experiments } from './Experiments'
 import { Placements } from './Placements'
 
 /*
- * The guard on the forms of conditions, overrides and experiments: every problem the shared publish
- * check finds in a draft is shown on the screen that edits it, at a field or listed with its path,
- * never only in the bar. Each draft below is built to make the check name as many paths as it can.
+ * Guards the forms of conditions, overrides and experiments. Every problem the shared publish check
+ * finds in a draft must show on the screen that edits it, at a field or listed with its path, never
+ * only in the bar. Each draft below is built to make the check name as many paths as it can.
  */
 
 beforeEach(() => sessionStorage.clear())
@@ -24,7 +24,8 @@ const guests = { id: 'guests', label: 'Guests', criteria: { member: false } }
 const published = { conditions: [guests], store: { promos: [promo('a')] } }
 
 /**
- * `screen` over a published version, with `draft` kept for a reload over it, as the editor reads it.
+ * Renders `screen` over a published version, with `draft` kept for a reload over it, as
+ * the editor reads it.
  */
 function renderDraft(draft: Record<string, unknown>, page: ReactNode) {
   const api = new FakeApi(published)
@@ -36,7 +37,8 @@ function renderDraft(draft: Record<string, unknown>, page: ReactNode) {
 const occurrences = (text: string, message: string): number => text.split(message).length - 1
 
 /**
- * Every problem of `draft` under `section` is written on the page titled `title`, as many times as it is found.
+ * Expects every problem of `draft` under `section` on the page titled `title`, as many
+ * times as it is found.
  */
 async function expectEveryProblemShown(draft: Record<string, unknown>, title: string, section: string) {
   const problems = draftProblems(draft).filter(({ path }) => path === section || path.startsWith(`${section}.`))

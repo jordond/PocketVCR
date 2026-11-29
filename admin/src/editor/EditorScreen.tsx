@@ -13,13 +13,13 @@ const EditorViewContext = createContext<{ showJson: () => void }>({ showJson: ()
 export const useEditorView = () => useContext(EditorViewContext)
 
 /**
- * An editing screen: its forms, or the draft as JSON, once the stored document is read. While it is
- * read, or when the read failed, it says so, with a way to try again.
+ * Wraps an editing screen. Shows its forms, or the draft as JSON, once the stored document is read.
+ * While the read is pending or after it failed, says so, with a way to try again.
  */
 export function EditorScreen({ formLabel, children }: { formLabel: string; children: ReactNode }) {
   const { loading, loadError, reload, base, jsonEdit } = useDraft()
   const [view, setView] = useState<View>('form')
-  if (loading || (base === null && loadError === null)) return <Pending>Reading the stored config…</Pending>
+  if (loading || (base === null && loadError === null)) return <Pending>Reading the stored config...</Pending>
   if (base === null) {
     return (
       <Card title="The config could not be read">

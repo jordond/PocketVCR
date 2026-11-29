@@ -3,8 +3,8 @@ import { conditionsOf } from './condition-draft'
 import { isObject, type JsonObject } from './json'
 
 /*
- * The condition overrides of the draft, `overrides`: for each leaf, a value
- * per condition, and the first condition in the conditions' order that matches wins. An object in the
+ * Edits the condition overrides of the draft, `overrides`. Each leaf has a value per condition, and
+ * the first condition in the conditions' order that matches wins. `overrides` is an object in the
  * document, so a publish sends a removed override as `null` (`publishBody`).
  */
 
@@ -17,7 +17,8 @@ export const leafPath = (placement: Placement, field: 'enabled' | 'style'): stri
   `store.placements.${placement}.${field}`
 
 /**
- * Every leaf an override or an arm can set, placement by placement: the switch, then the style.
+ * Lists every leaf an override or an arm can set, placement by placement: the
+ * switch, then the style.
  */
 export const Leaves: Leaf[] = Placements.flatMap((placement) =>
   OverrideFields.filter((field) => field === 'enabled' || PlacementStyles[placement].length > 0).map((field) => ({
@@ -33,8 +34,9 @@ export const overridesOf = (document: JsonObject): JsonObject =>
 export type LeafOverride = { conditionId: string; value: unknown }
 
 /**
- * The overrides of the leaf `path` in `document`, in the conditions' order, which is the order they
- * are tried in. One for a condition not in the list comes last (the publish check refuses it).
+ * Returns the overrides of the leaf `path` in `document`, in the conditions' order, which is
+ * the order they are tried in. An override for a condition not in the list comes last (the
+ * publish check refuses it).
  */
 export function overridesAt(document: JsonObject, path: string): LeafOverride[] {
   const byCondition = overridesOf(document)[path]
@@ -50,8 +52,8 @@ export function overridesAt(document: JsonObject, path: string): LeafOverride[] 
 }
 
 /**
- * `document` with the override of the leaf `path` for `conditionId` set to `value`, or removed when
- * `value` is undefined. A leaf left with no override is removed whole.
+ * Returns `document` with the override of the leaf `path` for `conditionId` set to `value`, or
+ * removed when `value` is undefined. A leaf left with no override is removed whole.
  */
 export function withOverride(document: JsonObject, path: string, conditionId: string, value: unknown): JsonObject {
   const overrides = { ...overridesOf(document) }
@@ -64,18 +66,19 @@ export function withOverride(document: JsonObject, path: string, conditionId: st
 }
 
 /**
- * The value a new override of `leaf` starts at: the switch off, or the placement's first style.
+ * Returns the starting value for a new override of `leaf`: the switch off, or the
+ * placement's first style.
  */
 export const firstValue = (leaf: Leaf): unknown =>
   leaf.field === 'enabled' ? false : (PlacementStyles[leaf.placement][0] ?? '')
 
 /**
- * The anchor of `placement`'s card on the placements screen, for a link to its overrides.
+ * Returns the anchor of `placement`'s card on the placements screen, for a link to its overrides.
  */
 export const placementAnchor = (placement: Placement): string => `placement-${placement}`
 
 /**
- * The anchor of the placement the leaf `path` is on, or null when it is not a leaf.
+ * Returns the anchor of the placement that owns the leaf `path`, or null when `path` is not a leaf.
  */
 export function placementOfPath(path: string): string | null {
   const leaf = overrideLeaf(path)

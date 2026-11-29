@@ -5,10 +5,11 @@ import { Check, Choice } from '../ui/inputs'
 export type ConditionChoice = { id: string; label: string }
 
 /**
- * Who something is for: everyone, or the installs that match any of the conditions picked. A promo's
- * "Shown to" and an experiment's audience. `picked` is undefined for everyone. An empty list, while
- * the operator is still picking, is everyone too, and says so. A picked id that is not a condition of
- * the draft stays ticked and is named, so the publish check's problem can be put right here.
+ * Picks an audience: everyone, or the installs that match any of the picked conditions. Used for a
+ * promo's "Shown to" and an experiment's audience. `picked` is undefined for everyone. An empty
+ * list, while the operator is still picking, also means everyone, and the picker says so. A picked
+ * id that is not a condition of the draft stays ticked and is named, so the operator can fix the
+ * publish check's problem here.
  */
 export function AudiencePicker({
   legend,

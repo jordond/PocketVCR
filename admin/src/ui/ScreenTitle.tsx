@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 
 /**
- * A screen's title in Bungee, with the app's echo: a hard magenta copy offset down and to the end.
+ * Shows a screen's title in Bungee, with the app's echo: a hard magenta copy offset
+ * down and to the end.
  */
 export function ScreenTitle({ children }: { children: ReactNode }) {
   return (

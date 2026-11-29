@@ -20,8 +20,8 @@ const entry = (id: number, fields: Partial<AdminAuditEntry> = {}): AdminAuditEnt
 })
 
 /**
- * `/api/audit` over `rows`, newest first as the api pages it: `limit` rows older than `before`.
- * `fail` answers a call with a 500 when it says so.
+ * Stubs `/api/audit` over `rows`, newest first as the api pages it: `limit` rows older than
+ * `before`. `fail` decides which calls answer a 500.
  */
 function stubAudit(rows: AdminAuditEntry[], fail: (url: URL) => boolean = () => false) {
   const asked: string[] = []

@@ -12,7 +12,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-// A Worker of its own with the api's handlers, so a route can throw on purpose.
+// Builds a Worker of its own with the api's handlers, so a route can throw on purpose.
 const throwing = (error: Error): Hono<AppEnv> => {
   const worker = new Hono<AppEnv>()
   worker.onError(onError)

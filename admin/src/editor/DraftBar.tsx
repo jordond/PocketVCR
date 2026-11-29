@@ -10,9 +10,9 @@ import { ReviewDialog } from './ReviewDialog'
 const changeCount = (count: number): string => (count === 1 ? '1 change' : `${count} changes`)
 
 /**
- * The bar at the foot of the page while the draft differs from the version it was read from: how
- * many changes, Discard and Review. Review is disabled while the publish check would refuse the
- * draft, with the problems listed. Review opens the dialog that publishes.
+ * Shows a bar at the foot of the page while the draft differs from the version it was read from. It
+ * holds the change count, Discard and Review. Review is disabled while the publish check would
+ * refuse the draft, with the problems listed. Review opens the dialog that publishes.
  */
 export function DraftBar() {
   const editor = useDraft()
@@ -27,7 +27,7 @@ export function DraftBar() {
     if (dirty) setPublished(null)
   }, [dirty])
 
-  // A conflict answers the publish in a dialog of its own.
+  // A conflict answers the publish in its own dialog.
   useEffect(() => {
     if (conflict !== null) setReviewing(false)
   }, [conflict])
@@ -41,7 +41,8 @@ export function DraftBar() {
   }
 
   const blocked = problems.length > 0
-  // An edit that stores the same document, as a field cleared back to its default: nothing to publish.
+  // An edit can store the same document, as when a field is cleared back to its default. Then there
+  // is nothing to publish.
   const nothing = !blocked && changes.length === 0
   return (
     <div className="sticky bottom-0 z-10 flex flex-col gap-3 border-t-3 border-ink bg-yellow px-6 py-3">
@@ -87,7 +88,7 @@ export function DraftBar() {
         error={editor.publishError}
         pending={editor.publishing}
         action="Publish"
-        pendingAction="Publishing…"
+        pendingAction="Publishing..."
         onConfirm={async (note) => {
           const result = await editor.publish(note)
           if (result.ok) {

@@ -2,15 +2,16 @@ import { ConditionIdPattern } from '@pocketvcr/shared'
 import { isObject, type JsonObject } from './json'
 
 /**
- * A slug: lower-case letters and digits in words joined by single hyphens, as `horror-launch`. Promo
- * ids and condition ids follow the same rule, which the shared package holds for conditions.
+ * Matches a slug: lower-case letters and digits in words joined by single hyphens, like
+ * `horror-launch`. Promo ids and condition ids follow the same rule. The shared package
+ * defines it for conditions.
  */
 export const SlugPattern = ConditionIdPattern
 
 export const SlugMessage = 'Use lower-case letters and digits, with single hyphens between words.'
 
 /**
- * The first of `base`, `base-2`, `base-3`… that none of `taken` is.
+ * Returns the first of `base`, `base-2`, `base-3`... that is not in `taken`.
  */
 export function freeId(base: string, taken: readonly string[]): string {
   if (!taken.includes(base)) return base
@@ -18,14 +19,15 @@ export function freeId(base: string, taken: readonly string[]): string {
 }
 
 /**
- * The id of a copy of the entry `id`, free among `taken`: `id-copy`, then `id-copy-2` and on. A copy
- * of a copy is named from the original, so it reads `id-copy-2`, not `id-copy-copy`.
+ * Returns the id for a copy of the entry `id`, free among `taken`: `id-copy`, then `id-copy-2` and
+ * so on. A copy of a copy is named from the original, so it reads `id-copy-2`, not `id-copy-copy`.
  */
 export const copyId = (id: string, taken: readonly string[]): string =>
   freeId(`${id.replace(/-copy(?:-\d+)?$/, '')}-copy`, taken)
 
 /**
- * `list` with the item at `from` moved to `to`. `list` itself when either is out of range.
+ * Returns `list` with the item at `from` moved to `to`, or `list` itself when
+ * either is out of range.
  */
 export function moveItem<T>(list: T[], from: number, to: number): T[] {
   if (from === to || from < 0 || to < 0 || from >= list.length || to >= list.length) return list
@@ -38,31 +40,32 @@ export function moveItem<T>(list: T[], from: number, to: number): T[] {
 export type DraftEntry<K extends string> = JsonObject & Record<K, string>
 
 /**
- * One list of the draft document (the promos, the conditions, the experiments) as its screen reads
- * and writes it. An entry is kept as the JSON object it is, so a field the form does not know is
- * carried as it was, and an entry that is not one the form can read keeps its place in `raw`.
+ * Reads and writes one list of the draft document (the promos, the conditions, the experiments) for
+ * its screen. An entry is kept as its JSON object, so a field the form does not know is carried
+ * unchanged, and an entry the form cannot read keeps its place in `raw`.
  */
 export type EntityList<T> = {
   /**
-   * The list as it is, every entry in its place: an index here is the one the publish check names.
+   * Returns the list as it is, every entry in its place. An index here matches the one the
+   * publish check names.
    */
   raw: (document: JsonObject) => unknown[]
   is: (item: unknown) => item is T
   as: (item: unknown) => T | null
   id: (entry: T) => string
   /**
-   * The entries the form can read, in their order. Their indexes are not the list's.
+   * Returns the entries the form can read, in order. Their indexes differ from the list's.
    */
   of: (document: JsonObject) => T[]
   /**
-   * `document` with the list replaced by `list`, every other key as it was.
+   * Returns `document` with the list replaced by `list` and every other key unchanged.
    */
   with: (document: JsonObject, list: unknown[]) => JsonObject
 }
 
 /**
- * The list read by `read` from a document and written back by `write`, whose entries are told by a
- * string `idField`.
+ * Builds the list that `read` reads from a document and `write` writes back. A string `idField`
+ * identifies its entries.
  */
 export function entityList<K extends string>(options: {
   idField: K

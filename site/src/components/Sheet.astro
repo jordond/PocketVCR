@@ -4,17 +4,17 @@ import { site } from '../site'
 
 interface Props {
   /**
-   * The page's own path, marked as current in `links`.
+   * This page's own path. Marked as current in `links`.
    */
   href: string
   title: string
   description: string
   /**
-   * The date the page last changed, as `YYYY-MM-DD`. Left out, the page shows no date.
+   * Date the page last changed, as `YYYY-MM-DD`. When omitted, the page shows no date.
    */
   updated?: string
   /**
-   * The pages this one links to at its foot, itself included.
+   * Pages this one links to at its foot, including itself.
    */
   links: { href: string; title: string }[]
   linksLabel: string
@@ -62,7 +62,7 @@ const updatedText =
 
 <style>
   .page {
-    /* The layout's main is a wrapping row on a wide screen. This takes the whole row. */
+    /* Takes the whole row. The layout's main is a wrapping row on a wide screen. */
     flex: 1 1 100%;
     min-width: 0;
     max-width: 760px;
@@ -132,7 +132,7 @@ const updatedText =
     gap: 12px;
   }
 
-  /* A play triangle, as on the deck's key. */
+  /* Draws a play triangle, like the one on the deck's key. */
   .short :global(li)::before {
     content: '';
     flex: none;
@@ -180,7 +180,7 @@ const updatedText =
     border-top: 0;
   }
 
-  /* The section number, set like a tape counter. */
+  /* Sets the section number like a tape counter. */
   .sheet :global(h2)::before {
     content: counter(section, decimal-leading-zero);
     display: block;
@@ -228,7 +228,7 @@ const updatedText =
     overflow-wrap: anywhere;
   }
 
-  /* The one thing to do on a page, such as the address a request goes to. */
+  /* Highlights the one thing to do on a page, such as the address to send a request to. */
   .sheet :global(.callout) {
     margin: 18px 0;
     padding: 16px;

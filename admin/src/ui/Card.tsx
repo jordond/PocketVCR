@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 /**
- * A white card with an ink outline and a hard offset shadow (`elevation.md`), titled in Bungee.
+ * White card with an ink outline and a hard offset shadow (`elevation.md`), titled in Bungee.
  */
 export function Card({ title, children, className = '' }: { title?: string; children: ReactNode; className?: string }) {
   return (

@@ -8,7 +8,7 @@ const holds = (criteria: Record<string, unknown>, facts: ConfigFacts, now = Now,
   matchesCondition(condition(criteria, id), facts, now)
 
 describe('bucketOf', () => {
-  // FNV-1a over the UTF-8 of `seed:id`, checked against a second implementation written apart.
+  // Checks FNV-1a over the UTF-8 of `seed:id` against a second, separately written implementation.
   test.each([
     ['rollout', 'user-1', 17],
     ['flyer_after_tap', '00000000-0000-4000-8000-000000000000', 4],

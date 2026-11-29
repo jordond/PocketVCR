@@ -9,7 +9,7 @@ const conditions = [
 const flyer = 'store.placements.shelf_flyer.enabled'
 
 describe('the leaves', () => {
-  test('are each placement’s switch, and its style where it has styles, each a leaf the check takes', () => {
+  test("are each placement's switch, and its style where it has styles, each a leaf the check takes", () => {
     expect(Leaves.map(({ path }) => path)).toContain(flyer)
     expect(Leaves.map(({ path }) => path)).toContain('store.placements.shelf_button.style')
     for (const leaf of Leaves) {
@@ -19,7 +19,7 @@ describe('the leaves', () => {
 })
 
 describe('the overrides of a leaf', () => {
-  test('are listed in the conditions’ order, whatever the order of the keys', () => {
+  test("are listed in the conditions' order, whatever the order of the keys", () => {
     const document = { conditions, overrides: { [flyer]: { guests: true, ios: false } } }
 
     expect(overridesAt(document, flyer)).toEqual([

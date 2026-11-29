@@ -7,7 +7,7 @@ import com.pocketvcr.core.model.tape.TapeRestoreOutcome
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * One per holder, which calls [closeAll] when it is gone for good.
+ * Create one per holder. The holder calls [closeAll] when it is gone for good.
  */
 internal interface TapeRemovals {
   /**

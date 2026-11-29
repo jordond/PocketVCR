@@ -14,7 +14,7 @@ afterEach(() => {
 })
 
 /**
- * The error tied to `control` by `aria-describedby`, or null.
+ * Returns the error tied to `control` by `aria-describedby`, or null.
  */
 function errorOf(control: HTMLElement): string | null {
   const ids = control.getAttribute('aria-describedby')?.split(' ') ?? []

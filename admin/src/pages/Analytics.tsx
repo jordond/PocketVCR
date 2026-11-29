@@ -26,20 +26,20 @@ import { MetricWords, PageWords, PlatformWords, RangeWords } from './analytics/w
 type Search = { page: AnalyticsPage; range: AnalyticsRange; platform: AnalyticsPlatform }
 
 /**
- * The metrics of each page, in the order the registry lists them.
+ * Returns the metrics of each page, in the order the registry lists them.
  */
 const metricsOf = (page: AnalyticsPage): AnalyticsMetricId[] =>
   AnalyticsMetricIds.filter((id) => AnalyticsMetrics[id].page === page)
 
 /**
- * The kinds that are wide: they take the whole row, and the rest sit two to a row.
+ * Wide kinds take the whole row. The rest sit two to a row.
  */
 const Wide = new Set(['tiles', 'timeseries', 'cohort', 'table'])
 
 /**
- * `/analytics`: the usage counts the app sends, a page a tab, each card
- * one metric the api computes and caches. Devices are analytics IDs: random, one an install, and
- * gone when its switch goes off.
+ * `/analytics`: shows the usage counts the app sends. Each tab is a page, and each card is one
+ * metric the api computes and caches. Devices are analytics IDs: random, one per install, and
+ * erased when the install's switch goes off.
  */
 export function Analytics({
   page,
@@ -48,8 +48,8 @@ export function Analytics({
   onChange,
 }: Search & { onChange: (change: Partial<Search>) => void }) {
   const client = useQueryClient()
-  // Each metric counted again replaces its card's answer as it comes. One that fails leaves its card
-  // as it was and says so beside the button.
+  // Each recounted metric replaces its card's answer as it arrives. A metric that fails leaves its
+  // card unchanged and says so beside the button.
   const recount = useMutation({
     mutationFn: () =>
       Promise.all(
@@ -59,7 +59,8 @@ export function Analytics({
         }),
       ),
   })
-  // A failed count again was for the metrics shown then: it goes once another page or window is up.
+  // A failed recount belonged to the metrics shown at the time, so it clears once another
+  // page or window is shown.
   const change = (next: Partial<Search>) => {
     recount.reset()
     onChange(next)
@@ -68,8 +69,8 @@ export function Analytics({
     <div className="flex max-w-[1100px] flex-col gap-6">
       <ScreenTitle>Analytics</ScreenTitle>
       <p className="max-w-[70ch] text-muted">
-        Counts of what is used, from the installs whose Usage counts switch is on. A device is a random ID of its own,
-        never the Support ID. Days are UTC, and today is part of a day.
+        Counts usage on installs that have the Usage counts switch on. Each device gets its own random ID, never the
+        Support ID. Days are UTC, and today is a partial day.
       </p>
       <div className="flex flex-wrap items-end gap-6">
         <OptionPicker
@@ -88,7 +89,7 @@ export function Analytics({
         />
         <div className="flex flex-wrap items-center gap-3">
           <Button variant="outline" disabled={recount.isPending} onClick={() => recount.mutate()}>
-            {recount.isPending ? 'Counting again…' : 'Count again'}
+            {recount.isPending ? 'Counting again...' : 'Count again'}
           </Button>
           {recount.isError && (
             <p role="alert" className="text-sm text-danger">
@@ -110,8 +111,8 @@ export function Analytics({
         </div>
         {page === 'overview' && (
           <p className="mt-6 max-w-[70ch] text-sm text-muted">
-            A past day’s number can fall after the fact: switching Usage counts off erases that install’s counts, and
-            counts older than 25 months are deleted. A card is counted again at most every quarter of an hour.
+            A past day's number can fall later: switching Usage counts off erases that install's counts, and counts
+            older than 25 months are deleted. Each card is recounted at most every 15 minutes.
           </p>
         )}
       </Tabs>
@@ -167,7 +168,7 @@ function MetricCard({
     <Card title={title} className={Wide.has(AnalyticsMetrics[id].kind) ? 'md:col-span-2' : ''}>
       <div className="flex flex-col gap-3">
         {note !== undefined && <p className="text-sm text-muted">{note}</p>}
-        <QueryState queries={[metric]} pending="Counting…" failure="This could not be counted">
+        <QueryState queries={[metric]} pending="Counting..." failure="This could not be counted">
           {() => metric.data !== undefined && <Body body={metric.data} />}
         </QueryState>
       </div>
@@ -176,7 +177,7 @@ function MetricCard({
 }
 
 function Body({ body }: { body: AdminAnalyticsMetric }) {
-  // Only a counted metric says when it was counted: the two RevenueCat could not give do not.
+  // Only a counted metric says when it was counted. The two RevenueCat could not provide do not.
   if (!('generatedAt' in body)) {
     return body.kind === 'not_connected' ? (
       <Notice title="RevenueCat is not connected">

@@ -31,15 +31,15 @@ export function onError(err: Error, c: Context<AppEnv>): Response {
 }
 
 /**
- * The answer to a path no route matches, in the same shape as every other error.
+ * Answers a path no route matches, in the same shape as every other error.
  */
 export function notFound(c: Context<AppEnv>): Response {
   return c.json(errorBody(ErrorCode.NotFound, 'Not found'), 404)
 }
 
 /**
- * The code of a 4xx `HTTPException`'s status: its own where `ErrorCode` has one, `BAD_REQUEST`
- * otherwise.
+ * Maps a 4xx `HTTPException`'s status to its code: its own where `ErrorCode` has one,
+ * `BAD_REQUEST` otherwise.
  */
 const CodeOfStatus: Partial<Record<number, ErrorCode>> = {
   401: ErrorCode.Unauthorized,

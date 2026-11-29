@@ -1,9 +1,10 @@
 import { type ReactNode, useEffect, useId, useRef } from 'react'
 
 /**
- * Focus back to `opener`, or to the page's main region when it is gone: a publish unmounts the bar's
- * Review button, and the conflict dialog opens from inside the review. The main region is a stable
- * place beside the bar's status line, which reads out what happened.
+ * Returns focus to `opener`, or to the page's main region when `opener` is gone. That happens
+ * when a publish unmounts the bar's Review button, and when the conflict dialog opens from
+ * inside the review. The main region is a stable target beside the bar's status line, which
+ * reads out what happened.
  */
 function returnFocus(opener: Element | null) {
   const back = opener instanceof HTMLElement && opener.isConnected ? opener : document.getElementById('main')
@@ -11,11 +12,12 @@ function returnFocus(opener: Element | null) {
 }
 
 /**
- * A modal dialog on the native `<dialog>`: the browser moves focus into it, keeps it there, makes the
- * page behind it inert and closes it on Escape. On closing, focus goes back to what had it before it
- * opened, or to the main region when that is gone. White, an ink outline, `shapes.md` corners and a
- * hard shadow, titled in Bungee. A native element and not a library's, since a library's scroll lock
- * adds a `<style>` element, which the dashboard's content security policy refuses.
+ * Modal dialog on the native `<dialog>`. The browser moves focus into it, keeps it there, makes the
+ * page behind it inert and closes it on Escape. On closing, focus returns to the element that had
+ * it before, or to the main region when that element is gone. It is white, with an ink outline,
+ * `shapes.md` corners and a hard shadow, titled in Bungee. It uses the native element instead of a
+ * library, since a library's scroll lock adds a `<style>` element, which the dashboard's content
+ * security policy refuses.
  */
 export function Dialog({
   open,
@@ -42,7 +44,8 @@ export function Dialog({
   const id = useId()
   const shown = useRef(false)
 
-  // A dialog removed while open (the bar and its review go once a publish lands) gives focus back too.
+  // A dialog removed while open (the bar and its review go once a publish
+  // lands) also returns focus.
   useEffect(
     () => () => {
       if (shown.current) returnFocus(opener.current)

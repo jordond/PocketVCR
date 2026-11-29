@@ -76,7 +76,7 @@ internal class AnalyticsIds(
 
   private suspend fun update(block: (AnalyticsIdsRecord) -> AnalyticsIdsRecord): AnalyticsIdsRecord {
     val stored = store.update(block)
-    // Each time: a store is rewritten by replacing its file, which drops the mark.
+    // Runs every time, because a store is rewritten by replacing its file, which drops the mark.
     backup.exclude(AnalyticsFile)
     return stored
   }

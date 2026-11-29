@@ -4,7 +4,7 @@ import { FakeApi, renderEditor } from '../../test/fake-api'
 import { Simulator } from './Simulator'
 
 /**
- * The stored-config contract's targeted document and its first case.
+ * Loads the stored-config contract's targeted document and its first case.
  */
 const fixtures = import.meta.glob<unknown>('../../../../contract/stored-config/targeted*.json', {
   import: 'default',
@@ -17,7 +17,8 @@ const first = (fixture('targeted.cases.json') as Case[])[0] as Case
 
 beforeEach(() => {
   sessionStorage.clear()
-  // Only the clock: the case's time, so the holidays condition is judged as the contract judges it.
+  // Fakes only the clock, set to the case's time, so the holidays condition is
+  // evaluated as in the contract.
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date(first.at))
 })
@@ -31,7 +32,7 @@ afterEach(() => {
 const change = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
 
 describe('the simulator', () => {
-  test('shows what an install of the contract’s first case is served: its conditions, its arm, its placements', async () => {
+  test("shows what an install of the contract's first case is served: its conditions, its arm, its placements", async () => {
     renderEditor(new FakeApi(targeted), <Simulator />)
 
     // The draft is read before the experiments show: wait for them, not for the panel.
@@ -84,7 +85,7 @@ describe('the simulator', () => {
     change('Install id', String(first.facts.install))
     expect(screen.getByRole('status').textContent).toBe('Matched guests. flyer_after_tap: keep; paused: no arm.')
 
-    // The holidays begin while the panel is open: the next change is judged at the new time.
+    // The holidays begin while the panel is open, so the next change is evaluated at the new time.
     vi.setSystemTime(new Date('2026-12-24T09:00:00Z'))
     change('Language', 'fr-CA')
     expect(screen.getByRole('status').textContent).toBe(

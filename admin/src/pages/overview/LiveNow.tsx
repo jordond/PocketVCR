@@ -32,8 +32,9 @@ export function ShownText({ shown: what }: { shown: Shown }) {
 }
 
 /**
- * Targets whose showing depends on what the customer owns beyond the card, which the dashboard cannot
- * know: a pack, a bundle, Own the Store and a kind's page. The card is taken as a member's only thing.
+ * Targets that show depending on what the customer owns beyond the card, which the
+ * dashboard cannot know: a pack, a bundle, Own the Store and a kind's page. A member is
+ * assumed to own only the card.
  */
 const OwnedByGuess: ReadonlySet<string> = new Set(['pack', 'bundle', 'own_the_store', 'category'])
 
@@ -43,10 +44,11 @@ const Viewers: { viewer: Viewer; label: string }[] = [
 ]
 
 /**
- * What is live in `config`, the published document, now: each placement's switch and what it shows
- * a guest and a member (the first promo that passes, dates applied, as the preview reads the app's
- * checks), read from the base document, with what of its targeting can change that, and then the promos
- * running and those scheduled, and the conditions, overrides and experiments the document holds.
+ * Shows what is live now in `config`, the published document. Lists each placement's switch and
+ * what it shows a guest and a member (the first promo that passes, with dates applied, as the
+ * preview reads the app's checks), read from the base document, plus the targeting that can
+ * change that. Then lists the promos running and scheduled, and the conditions, overrides and
+ * experiments the document holds.
  */
 export function LiveNow({ config, servedAs }: { config: JsonObject; servedAs: string }) {
   const [now] = useState(() => Date.now())
@@ -58,16 +60,16 @@ export function LiveNow({ config, servedAs }: { config: JsonObject; servedAs: st
     <>
       <Card title="Live now">
         <p className="mb-4 text-sm text-muted">
-          What each placement shows now from {servedAs}, the document the app is served, to a customer who owns nothing
-          but, for a member, the card. The dashboard cannot know the rest, which the app checks on the device: a
-          customer who put a promo away, or who owns what it is about, is shown the next one, and a pack the store does
-          not stock is passed over.
+          Shows what each placement displays now from {servedAs}, the document the app is served. Assumes a customer who
+          owns nothing (a member owns only the card). The dashboard cannot know the rest, which the app checks on the
+          device: a customer who put a promo away, or who owns its target, is shown the next one, and a pack the store
+          does not stock is skipped.
         </p>
         {targeted && (
           <p className="mb-4 text-sm text-muted">
-            This is the base document, before any condition or experiment: what an install that matches no condition and
-            is in no experiment is served, with each promo counted whatever its conditions. The last column names what
-            can change it for some installs.
+            This is the base document, before any condition or experiment. An install that matches no condition and is
+            in no experiment gets it, with every promo counted whatever its conditions. The last column names what can
+            change it for some installs.
           </p>
         )}
         <div className="overflow-x-auto">
@@ -128,8 +130,8 @@ export function LiveNow({ config, servedAs }: { config: JsonObject; servedAs: st
       {targeted && (
         <Card title="Targeting">
           <p className="mb-3 text-sm text-muted">
-            The conditions, overrides and experiments of the stored document, which the api resolves for each install
-            before it is sent. Edit them on{' '}
+            The stored document's conditions, overrides and experiments. The api resolves them for each install before
+            it sends the config. Edit them on{' '}
             <Link to="/conditions" className="underline">
               Conditions
             </Link>

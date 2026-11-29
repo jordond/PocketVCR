@@ -11,7 +11,7 @@ import { Check, Select } from '../../ui/inputs'
 import { TagWords } from '../promos/PromoForm'
 
 /**
- * A leaf as a list names it: its placement's title and the field.
+ * Names a leaf for a list: its placement's title and the field.
  */
 export const leafName = (leaf: Leaf): string =>
   `${PlacementMetadata[leaf.placement].title}: ${leaf.field === 'enabled' ? 'shown' : 'style'}`
@@ -57,7 +57,7 @@ const leafValue = (leaf: Leaf, value: unknown): string =>
       : ''
 
 /**
- * One value of `leaf`: the switch on or off, or one of the placement's styles.
+ * Edits one value of `leaf`: the switch on or off, or one of the placement's styles.
  */
 export function LeafValue({
   leaf,
@@ -106,8 +106,8 @@ export function LeafValue({
 }
 
 /**
- * What one arm changes: leaves it sets (a placement's switch or style) and promos it patches (any of
- * the fields an arm may change). An arm with neither is the control.
+ * Edits what one arm changes: the leaves it sets (a placement's switch or style) and the promos it
+ * patches (any of the fields an arm may change). An arm with neither is the control.
  */
 export function ArmChanges({
   arm,
@@ -118,7 +118,7 @@ export function ArmChanges({
 }: {
   arm: JsonObject
   /**
-   * The arm's path in the document, `experiments.<i>.arms.<j>`.
+   * Path of the arm in the document, `experiments.<i>.arms.<j>`.
    */
   path: string
   promoIds: string[]
@@ -329,7 +329,7 @@ const strings = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((each): each is string => typeof each === 'string') : []
 
 /**
- * One field of a promo patch, edited as the promo form edits it, with a way to stop changing it.
+ * Edits one field of a promo patch the way the promo form does, with a way to stop changing it.
  */
 function PatchField({
   field,

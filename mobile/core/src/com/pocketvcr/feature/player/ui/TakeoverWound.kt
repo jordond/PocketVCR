@@ -10,9 +10,9 @@ import com.pocketvcr.designsystem.motion.LocalMotionFrozen
 import com.pocketvcr.designsystem.theme.Motion
 
 /**
- * How far a wait has got, for the reel it fills, or null with no wait. The wait is reported
- * in steps, so the reel runs on to each one, and goes straight back when a new wait starts from
- * nothing. Call the result while drawing.
+ * Returns the progress of a wait, for the reel it fills, or null when there is no wait. The wait is reported in
+ * steps, so the reel runs on to each one, and goes straight back when a new wait starts from nothing. Call the
+ * result while drawing.
  */
 @Composable
 internal fun rememberTakeoverWound(fraction: Float?): (() -> Float)? {

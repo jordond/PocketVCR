@@ -3,8 +3,9 @@ import { VIEWS } from './test/visual/pages'
 
 const PORT = 4329
 
-// The visual tests: `bun run test:visual` after `kit build site`. They serve dist/ the way the
-// preview's screenshots do. Reduced motion puts every stage and the deck on its rest frame.
+// Configures the visual tests: run `bun run test:visual` after `kit build site`. They
+// serve dist/ the way the preview's screenshots do. Reduced motion puts every stage and
+// the deck on its rest frame.
 export default defineConfig({
   testDir: './test/visual',
   testMatch: '*.visual.ts',

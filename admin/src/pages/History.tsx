@@ -17,9 +17,9 @@ import { ScreenTitle } from '../ui/ScreenTitle'
 import { Tag } from '../ui/Tag'
 
 /**
- * `/history`: every version, newest first, a page at a time. Selecting one shows what it changed
- * against the one before. "Roll back to this" publishes it again through the same review as a
- * publish, made against the newest version.
+ * `/history`: lists every version, newest first, a page at a time. Selecting one shows what it
+ * changed against the version before. "Roll back to this" publishes it again through the same
+ * review as a publish, made against the newest version.
  */
 export function History() {
   const [selected, setSelected] = useState<number | null>(null)
@@ -43,12 +43,13 @@ export function History() {
 }
 
 /**
- * The versions, newest first, as many pages as were asked for, then the way to the next page.
+ * Lists the versions, newest first, for as many pages as were asked for, then the
+ * link to the next page.
  */
 function VersionList({ selected, onSelect }: { selected: number | null; onSelect: (version: number) => void }) {
   const history = useInfiniteQuery(HistoryPagesQuery)
   return (
-    <QueryState queries={[history]} pending="Reading the history…" failure="The history could not be read">
+    <QueryState queries={[history]} pending="Reading the history..." failure="The history could not be read">
       {() => {
         const versions = history.data?.pages.flatMap((page) => page.versions) ?? []
         if (versions.length === 0) {
@@ -73,7 +74,7 @@ function VersionList({ selected, onSelect }: { selected: number | null; onSelect
             </ol>
             <NextPage
               query={history}
-              pending="Reading the history…"
+              pending="Reading the history..."
               failure="The history could not be read"
               more="Older versions"
             />
@@ -115,10 +116,10 @@ function VersionRow({
 function VersionDetail({ version, onRolledBack }: { version: number; onRolledBack: (message: string) => void }) {
   const current = useQuery(versionQuery(version))
   const previous = useQuery({ ...versionQuery(version - 1), enabled: version > 1 })
-  // The version before one may be gone from the history. Then the diff is against nothing.
+  // The version before this one may be gone from the history. Then the diff is against nothing.
   const previousGone = previous.error instanceof ApiError && previous.error.code === ApiErrorCode.NotFound
-  // Kept here, not in the card: a read again after a refused rollback that fails replaces the card,
-  // and the reason it was refused stays on screen beside the failure.
+  // Kept here, not in the card. When the reload after a refused rollback fails, it replaces the
+  // card, and the reason for the refusal stays on screen beside the failure.
   const [refused, setRefused] = useState<string | null>(null)
   const refusal = refused !== null && (
     <Notice tone="error" title="Not rolled back">
@@ -128,7 +129,7 @@ function VersionDetail({ version, onRolledBack }: { version: number; onRolledBac
   return (
     <QueryState
       queries={version > 1 && !previousGone ? [current, previous] : [current]}
-      pending={`Reading v${version}…`}
+      pending={`Reading v${version}...`}
       failure={`v${version} could not be read`}
       frame={(content) => (
         <div className="flex flex-col gap-4">
@@ -202,7 +203,7 @@ function VersionCard({
         error={null}
         pending={editor.rollingBack}
         action="Roll back"
-        pendingAction="Rolling back…"
+        pendingAction="Rolling back..."
         onConfirm={async (note) => {
           const result = await editor.rollback(version, note)
           setReviewing(false)

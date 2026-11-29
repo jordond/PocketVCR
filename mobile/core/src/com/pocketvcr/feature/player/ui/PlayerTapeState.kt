@@ -17,7 +17,7 @@ internal data class PlayerTapeState(
   val videos: Int = 0,
   val sleeve: Sleeve = Sleeve.Magenta,
   /**
-   * The video's width over its height, as it was recorded.
+   * Aspect ratio of the video as recorded (width over height).
    */
   val pictureAspect: Float = PlayerModel.TelevisionAspect,
   val playing: List<PartId> = emptyList(),

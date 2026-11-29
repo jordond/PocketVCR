@@ -2,8 +2,9 @@ import { z } from 'zod'
 import type { JsonObject } from './json'
 
 /**
- * The draft kept in `sessionStorage` while it has changes, so a reload of the tab keeps it: the draft,
- * and the document and version it was made from, which carrying it over a newer version needs.
+ * Draft kept in `sessionStorage` while it has changes, so a tab reload keeps it. Holds
+ * the draft, plus the document and version it was made from, which are needed to carry it
+ * over a newer version.
  */
 export type SavedDraft = { baseVersion: number | null; base: JsonObject; draft: JsonObject }
 
@@ -16,7 +17,7 @@ const Saved = z.object({
 })
 
 /**
- * The saved draft, or null when there is none or what is there does not read.
+ * Returns the saved draft, or null when there is none or the stored value does not parse.
  */
 export function readSavedDraft(storage: Storage | undefined = globalThis.sessionStorage): SavedDraft | null {
   try {
@@ -30,7 +31,7 @@ export function readSavedDraft(storage: Storage | undefined = globalThis.session
 }
 
 /**
- * Keeps `saved`, or forgets the saved draft when `saved` is null. A storage that refuses is let be.
+ * Keeps `saved`, or forgets the saved draft when `saved` is null. Ignores a storage that refuses.
  */
 export function writeSavedDraft(saved: SavedDraft | null, storage: Storage | undefined = globalThis.sessionStorage) {
   try {

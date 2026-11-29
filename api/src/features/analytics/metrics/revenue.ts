@@ -18,7 +18,7 @@ async function revenueTotals({ revenuecat, window }: MetricContext): Promise<Til
       ['new_customers', 'count', RcChart.CustomersNew, undefined],
     ]
     const tiles: AnalyticsTile[] = []
-    // One after another: RevenueCat's charts are rate limited.
+    // Reads the charts one after another, because RevenueCat rate limits them.
     for (const [key, unit, chart, measure] of charts) {
       tiles.push({
         key,
@@ -41,7 +41,8 @@ export const revenueMetrics: Record<Extract<AnalyticsMetricId, `revenue.${string
     breakdown(context, ['purchase_finished'], prop('failure'), propIs('outcome', 'failed')),
   'revenue.restores': (context) => breakdown(context, ['restore_finished'], prop('outcome')),
   'revenue.experiments': async (context) => {
-    // Installs per arm, the denominator of an experiment's results: the arms ride on `app_opened`.
+    // Counts installs per arm, the denominator of an experiment's results. The arms
+    // ride on `app_opened`.
     const scope = within(context, context.window.current, ['app_opened'])
     const rows = await all<Record<string, string | number | null>>(
       context,

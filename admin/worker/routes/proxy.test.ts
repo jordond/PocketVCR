@@ -11,7 +11,7 @@ const app = makeApp(cfAccess(testKeys))
 const Origin = 'https://admin.pocketvcr.com'
 
 /**
- * `path` on the dashboard, signed in, against a fake api that records what it received.
+ * Calls `path` on the dashboard, signed in, against a fake api that records what it received.
  */
 async function call(path: string, init: RequestInit = {}, answer?: (request: Request) => Response) {
   const { api, received } = fakeApi(answer)

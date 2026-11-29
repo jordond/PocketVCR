@@ -10,7 +10,8 @@ const display = ['Arial Black', 'Impact', 'sans-serif']
 export default defineConfig({
   site: site.url,
   output: 'static',
-  // With `file`, the page is served at the URL its canonical tag names: no trailing slash to redirect.
+  // With `file`, each page is served at the URL its canonical tag names, with no
+  // trailing-slash redirect.
   trailingSlash: 'never',
   build: { format: 'file' },
   integrations: [
@@ -49,9 +50,10 @@ export default defineConfig({
       subsets: ['latin'],
       fallbacks: ['ui-monospace', 'Menlo', 'monospace'],
     },
-    // The cassette label's handwriting, from the app's own file, cut down to the letters of the two
-    // names the page writes ("Lake weekend", "Home video"): 3 KB. A new name needs a new cut:
-    // pyftsubset permanent_marker_regular.ttf --text="..." --flavor=woff2 --layout-features='*'
+    // Loads the cassette label's handwriting from the app's own font file, cut down to the letters
+    // of the two names the page writes ("Lake weekend", "Home video"): 3 KB. A new name needs a new
+    // cut: pyftsubset permanent_marker_regular.ttf --text="..." --flavor=woff2
+    // --layout-features='*'
     {
       provider: fontProviders.local(),
       name: 'Permanent Marker',

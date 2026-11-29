@@ -18,9 +18,8 @@ import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
 
 /**
- * What the television's tube shows of the picture. It changes with the deck's mode and not with the
- * counter or the remote's keys, which are in [PlayerOsd] and [RemoteControls], so a tick or a press
- * leaves the picture alone.
+ * Describes what the television's tube shows of the picture. It changes with the deck's mode, not with the counter or
+ * the remote's keys, which are in [PlayerOsd] and [RemoteControls], so a tick or a press leaves the picture alone.
  */
 @Immutable
 internal data class PlayerTube(

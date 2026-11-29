@@ -19,7 +19,7 @@ import com.pocketvcr.designsystem.theme.Motion
 import com.pocketvcr.navigation.ScreenMotion
 import com.pocketvcr.navigation.motion
 
-// The share of its width a covered screen moves while the screen over it slides the whole way.
+// Fraction of its width that a covered screen moves while the covering screen slides the full width.
 private const val CoveredShare = 0.3f
 
 private val Cut = ContentTransform(EnterTransition.None, ExitTransition.None)

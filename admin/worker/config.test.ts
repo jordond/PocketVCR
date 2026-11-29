@@ -1,5 +1,6 @@
-// wrangler.jsonc as committed, read in Node by vite.config.ts and handed in as TEST_WRANGLER: the
-// settings the gate rests on, which no deploy should be able to lose without a test failing.
+// Tests wrangler.jsonc as committed, which vite.config.ts reads in Node and hands in as
+// TEST_WRANGLER. Covers the settings the gate depends on, so no deploy can lose one
+// without a test failing.
 import { env } from 'cloudflare:workers'
 import { describe, expect, test } from 'vitest'
 import { devBypassOpen } from './middleware/cf-access'

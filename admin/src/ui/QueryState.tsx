@@ -3,8 +3,8 @@ import { Button } from './Button'
 import { Notice, Pending } from './Notice'
 
 /**
- * The part of a React Query result `QueryState` reads. An infinite query whose next page failed
- * still has its pages: that failure is the list's to show under them, not this one's.
+ * Part of a React Query result that `QueryState` reads. An infinite query whose next page failed
+ * still has its pages. The list shows that failure under them, not `QueryState`.
  */
 export type Readable = {
   isPending: boolean
@@ -17,10 +17,10 @@ export type Readable = {
 const failed = (query: Readable): boolean => query.isError && query.isFetchNextPageError !== true
 
 /**
- * What a screen shows for the reads `queries`: `pending` while any is being read, then, when any
- * failed, `failure` as the title of an error with its message and a Try again that reads again each
- * read that failed, and otherwise `children`, called once every read has its data. `frame` places
- * the pending line and the error where the children would go (a table row, say).
+ * Shows the state of the reads `queries` for a screen. Shows `pending` while any is being read.
+ * When any failed, shows an error titled `failure` with its message and a Try again that re-runs
+ * each failed read. Otherwise renders `children`, called once every read has its data. `frame`
+ * places the pending line and the error where the children would go (a table row, say).
  */
 export function QueryState({
   queries,
@@ -69,8 +69,9 @@ export type Paged = {
 }
 
 /**
- * The foot of a list read a page at a time: `pending` while the next page is read, an error titled
- * `failure` with a Try again when that read failed, else the `more` button while there is a next page.
+ * Foot of a list read a page at a time. Shows `pending` while the next page is read, an
+ * error titled `failure` with a Try again when that read failed, else the `more` button
+ * while there is a next page.
  */
 export function NextPage({
   query,

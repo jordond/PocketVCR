@@ -9,7 +9,8 @@ import { experimental_readRawConfig } from 'wrangler'
 // the Worker itself and does not read this file.
 
 /**
- * Each file of a contract/ directory by name, as text, for the contract tests (workerd has no file system).
+ * Reads each file of a contract/ directory by name, as text, for the contract tests (workerd
+ * has no file system).
  */
 const contractFixtures = (folder: string): Record<string, string> => {
   const directory = fileURLToPath(new URL(`../contract/${folder}/`, import.meta.url).href)
@@ -23,9 +24,9 @@ const contractFixtures = (folder: string): Record<string, string> => {
 const ignorePatterns = ['node_modules/**', 'dist/**', '.wrangler/**', 'worker-configuration.d.ts']
 
 /**
- * The internal secret the tests' Worker holds (`requireAdmin`). A throwaway: the real one is a Worker
- * secret, and `.dev.vars`, which holds it locally, is never committed. The tests read it from the
- * binding.
+ * Internal secret the tests' Worker holds (`requireAdmin`). It is a throwaway: the real one is
+ * a Worker secret, and `.dev.vars`, which holds it locally, is never committed. The tests read
+ * it from the binding.
  */
 const TestInternalSecret = 'test-internal-secret-not-a-real-one-0123456789abcdef'
 
@@ -60,7 +61,7 @@ export default defineConfig({
           // test: blank is `not_connected`, and a test that needs a key sets a made-up one itself.
           REVENUECAT_API_KEY: '',
           REVENUECAT_PROJECT_ID: '',
-          // wrangler.jsonc as committed, for the test of its settings (src/config.test.ts).
+          // Passes wrangler.jsonc as committed, for the test of its settings (src/config.test.ts).
           TEST_WRANGLER: JSON.stringify(experimental_readRawConfig({ config: './wrangler.jsonc' }).rawConfig),
         },
       },

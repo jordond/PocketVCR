@@ -22,14 +22,14 @@ export const RangeWords: Record<AnalyticsRange, string> = { '7d': '7 days', '30d
 export const PlatformWords: Record<AnalyticsPlatform, string> = { all: 'All', android: 'Android', ios: 'iOS' }
 
 /**
- * Each metric's title, and where it needs one, what its numbers mean.
+ * Title of each metric and, where needed, a note on what its numbers mean.
  */
 export const MetricWords: Record<AnalyticsMetricId, { title: string; note?: string }> = {
   'overview.tiles': { title: 'In this window' },
   'overview.activeDevices': { title: 'Active devices a day' },
   'overview.activation': {
     title: 'New devices, to a copy',
-    note: 'Of the devices first opened in the window, how many did each.',
+    note: 'Counts how many of the devices first opened in the window reached each step.',
   },
   'overview.platforms': { title: 'Platforms' },
   'users.tiles': { title: 'Devices' },
@@ -40,7 +40,7 @@ export const MetricWords: Record<AnalyticsMetricId, { title: string; note?: stri
   'engagement.tiles': { title: 'How often' },
   'engagement.daysActive': {
     title: 'Days active of the last 28',
-    note: 'How many devices were active on that many days.',
+    note: 'Counts the devices that were active on that many days.',
   },
   'engagement.topScreens': { title: 'Screens' },
   'engagement.lastScreens': { title: 'Where sessions end' },
@@ -51,12 +51,12 @@ export const MetricWords: Record<AnalyticsMetricId, { title: string; note?: stri
   'engagement.watched': { title: 'Watched in a sitting' },
   'retention.days': {
     title: 'Came back',
-    note: 'Of the devices first opened in the window and old enough, the share active that many days later.',
+    note: 'Shows the share of devices first opened in the window, and old enough, that were active that many days later.',
   },
   'retention.weekly': { title: 'By week of first open', note: 'Weeks run Monday to Sunday, UTC.' },
   'funnels.activation': {
     title: 'New devices, to a copy',
-    note: 'Of the devices first opened in the window, how many did each.',
+    note: 'Counts how many of the devices first opened in the window reached each step.',
   },
   'funnels.export': { title: 'Copies' },
   'funnels.exportOutcomes': { title: 'How copies ended' },
@@ -72,7 +72,7 @@ export const MetricWords: Record<AnalyticsMetricId, { title: string; note?: stri
   'revenue.restores': { title: 'Restores' },
   'revenue.experiments': {
     title: 'Devices in each arm',
-    note: 'The denominator of an experiment’s results: devices that opened the app in that arm.',
+    note: "Counts the devices that opened the app in each arm. An experiment's results use this as the denominator.",
   },
   'features.look': { title: 'Picture controls moved' },
   'features.label': { title: 'Label parts changed' },
@@ -90,7 +90,7 @@ export const MetricWords: Record<AnalyticsMetricId, { title: string; note?: stri
 }
 
 /**
- * A key as the api writes it, in words: `copy_made` is "Copy made".
+ * Converts a key as the api writes it to words: `copy_made` gives "Copy made".
  */
 export function keyLabel(key: string): string {
   const spaced = key.replace(/_/g, ' ')
@@ -98,7 +98,7 @@ export function keyLabel(key: string): string {
 }
 
 /**
- * A value in its unit. Null, which is a share of nothing, is a dash.
+ * Formats a value in its unit. Null, a share of nothing, gives a dash.
  */
 export function formatValue(value: number | null, unit: AnalyticsUnit | 'text'): string {
   if (value === null) return NoValue
@@ -109,7 +109,8 @@ export function formatValue(value: number | null, unit: AnalyticsUnit | 'text'):
 }
 
 /**
- * How `value` compares with `previous`, in words, or null where there is nothing to compare.
+ * Describes how `value` compares with `previous`, in words, or returns null when there
+ * is nothing to compare.
  */
 export function describeChange(value: number | null, previous: number | null, unit: AnalyticsUnit): string | null {
   if (value === null || previous === null) return null

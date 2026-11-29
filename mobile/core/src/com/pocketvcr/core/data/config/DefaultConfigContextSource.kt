@@ -42,7 +42,7 @@ internal class DefaultConfigContextSource(
       appVersion = appInfo.version,
       build = appInfo.build,
       locale = locale.languageTag,
-      // The stored standing, since at launch the one in hand is a guest's until it has been read.
+      // Reads the stored standing, since at launch the in-memory one is a guest's until the read finishes.
       member = membership.storedStanding().isMember,
     )
 
@@ -53,7 +53,7 @@ internal class DefaultConfigContextSource(
   @OptIn(ExperimentalUuidApi::class)
   private suspend fun installId(): InstallId {
     val stored = store.update { if (it.id != null) it else InstallIdRecord(Uuid.random().toString()) }
-    // Each time, so a file made before the mark existed, or written again, is marked too.
+    // Runs every time, so a file made before the mark existed, or rewritten since, is marked too.
     backup.exclude(InstallIdFile)
     return InstallId(checkNotNull(stored.id))
   }

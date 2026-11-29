@@ -6,7 +6,7 @@ import { Dialog } from './Dialog'
 afterEach(cleanup)
 
 /**
- * A page with a main region, and a button that opens a dialog and goes away once it is used.
+ * Renders a page with a main region, and a button that opens a dialog and is removed once used.
  */
 function Page() {
   const [open, setOpen] = useState(false)
@@ -30,7 +30,7 @@ describe('a dialog', () => {
     const opener = screen.getByRole('button', { name: 'Review' })
     opener.focus()
     fireEvent.click(opener)
-    // Escape, as the browser reports it to a modal dialog.
+    // Sends Escape, as the browser reports it to a modal dialog.
     fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }))
 
     expect(document.activeElement).toBe(opener)

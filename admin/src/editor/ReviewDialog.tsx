@@ -9,8 +9,8 @@ import { DiffTable } from './DiffTable'
 import { ProblemList } from './ProblemList'
 
 /**
- * The one gate of every write: the diff, a note kept with the version, and the action. Publish uses
- * it for the draft, and the history for a rollback, with its own title and action.
+ * Gates every write. Shows the diff, a note kept with the version, and the action. Publish uses it
+ * for the draft, and the history uses it for a rollback, with its own title and action.
  */
 export function ReviewDialog({
   open,
@@ -66,7 +66,7 @@ export function ReviewDialog({
       <DiffTable changes={changes} caption="What changes" />
       {children}
       <ProblemList problems={problems} />
-      <Field label="Note" hint="Why, in a line. Kept with the version in the history.">
+      <Field label="Note" hint="Say why in one line. The note is kept with the version in the history.">
         {(ids) => (
           <TextInput ids={ids} value={note} maxLength={NoteMax} onChange={(event) => setNote(event.target.value)} />
         )}

@@ -19,7 +19,7 @@ import {
 } from './sql'
 
 /**
- * A tile from one number a span: this window's and the one before.
+ * Builds a tile from one number per span: this window's and the previous window's.
  */
 export async function tile(
   context: MetricContext,
@@ -32,8 +32,8 @@ export async function tile(
 }
 
 /**
- * Tiles from one read a span that answers every tile's number at once, for tiles that share their
- * counts. The tiles come in the order of `units`.
+ * Builds tiles from one read per span that answers every tile's number at once, for tiles that
+ * share their counts. Returns the tiles in the order of `units`.
  */
 export async function tilesOf<Key extends string>(
   context: MetricContext,
@@ -58,8 +58,8 @@ export const newDevicesTile = (context: MetricContext): Promise<AnalyticsTile> =
 export const MostRows = 50
 
 /**
- * Events of `names` that meet `where`, grouped by `expression`, with how many there were and from
- * how many devices, the busiest first.
+ * Groups events of `names` that meet `where` by `expression`. Returns the event count and the
+ * device count for each group, busiest first.
  */
 export async function breakdown(
   context: MetricContext,
@@ -86,8 +86,8 @@ export async function breakdown(
 }
 
 /**
- * For events of `name` that carry flags: how many devices, and how many events, had each flag set.
- * The columns are named by the flag's place in `keys`, so no key becomes SQL text.
+ * Counts, for events of `name` that carry flags, the devices and the events that had each flag set.
+ * Names the columns by the flag's position in `keys`, so no key becomes SQL text.
  */
 export async function flags(context: MetricContext, name: EventName, keys: readonly string[]): Promise<Breakdown> {
   const columns = keys.flatMap((key, index) => [
@@ -114,7 +114,7 @@ export async function flags(context: MetricContext, name: EventName, keys: reado
 }
 
 /**
- * One series a day from `(day, n)` rows, with nought for a day that has none.
+ * Builds one daily series from `(day, n)` rows, with zero for a day that has no row.
  */
 function daily(span: Span, rows: { day: number; n: number }[]): number[] {
   const byDay = new Map(rows.map((row) => [row.day, row.n]))
@@ -150,9 +150,9 @@ export async function dailyEvents(
 export const buckets = (context: MetricContext): string[] => daysOf(context.window.current).map(utcDay)
 
 /**
- * A funnel among the devices that are new in the window: how many of them did each of `steps` in
- * it. The steps are not held to their order: a device that did a later one without an earlier is
- * counted at the later.
+ * Builds a funnel over the devices that are new in the window, counting how many did each of
+ * `steps` in it. Step order is not enforced: a device that did a later step without an earlier one
+ * counts at the later step.
  */
 export async function funnelOfNew(context: MetricContext, steps: readonly FunnelStep[]): Promise<Funnel> {
   const span = context.window.current
@@ -177,7 +177,7 @@ export async function funnelOfNew(context: MetricContext, steps: readonly Funnel
 }
 
 /**
- * A funnel among every device active in the window.
+ * Builds a funnel over every device active in the window.
  */
 export async function funnelOfAll(context: MetricContext, steps: readonly FunnelStep[]): Promise<Funnel> {
   const counts = await Promise.all(
@@ -187,7 +187,7 @@ export async function funnelOfAll(context: MetricContext, steps: readonly Funnel
 }
 
 /**
- * A step of a funnel: the devices that sent `name`, of the rows that meet `where`.
+ * One funnel step: the devices that sent `name`, among the rows that meet `where`.
  */
 type FunnelStep = { key: string; name: EventName; where?: Clause }
 

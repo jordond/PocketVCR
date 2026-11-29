@@ -1,6 +1,6 @@
-// The guard src/test/setup.ts puts round `fetch`: no test may reach RevenueCat. A call that would is
-// refused, recorded, and fails its test after it ends, even when the code under test swallowed the
-// refusal (the reader answers `upstream`).
+// Tests the guard src/test/setup.ts puts round `fetch`, so no test can reach RevenueCat. A call
+// that would is refused and recorded, and fails its test after it ends, even when the code under
+// test swallowed the refusal (the reader answers `upstream`).
 import { describe, expect, test } from 'vitest'
 import { takeBlockedCalls } from './outbound-guard'
 

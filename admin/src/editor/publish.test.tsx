@@ -13,7 +13,7 @@ afterEach(() => {
 const flyerSwitch = () => screen.findByRole('switch', { name: 'Flyer on the shelf: shown' })
 
 /**
- * Switches the flyer off on the placements screen, an edit of one change.
+ * Switches the flyer off on the placements screen, which makes one change.
  */
 async function switchFlyerOff() {
   fireEvent.click(await flyerSwitch())
@@ -153,7 +153,8 @@ describe('a refused publish', () => {
     const api = new FakeApi({})
     renderEditor(api, <Placements />)
     await switchFlyerOff()
-    // The api refuses what the draft's own check let through: a document it holds now refuses the merge.
+    // The api refuses what the draft's own check let through: the document it holds
+    // now refuses the merge.
     api.fetch.mockImplementationOnce(async () =>
       Response.json(
         { error: { code: 'BAD_REQUEST', message: '✖ cannot today\n  → at store.placements.shelf_flyer.enabled' } },

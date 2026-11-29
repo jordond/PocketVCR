@@ -1,6 +1,7 @@
-// GET /v1/admin/experiments/:key/results against the local KV and D1, with `fetch` stubbed: no test
-// sends anything to RevenueCat. Without a key the route goes through the real AdminApi entrypoint,
-// and with one through the admin app over the same bindings plus a made-up key and project.
+// Tests GET /v1/admin/experiments/:key/results against the local KV and D1, with `fetch`
+// stubbed, so no test sends anything to RevenueCat. Without a key the route goes through the
+// real AdminApi entrypoint. With one it goes through the admin app over the same bindings plus a
+// made-up key and project.
 import { AdminExperimentResults, AdminHeader } from '@pocketvcr/shared'
 import { env, exports } from 'cloudflare:workers'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
@@ -28,7 +29,7 @@ const headers = {
 const connected = { ...env, REVENUECAT_API_KEY: 'sk_test_not_a_real_key', REVENUECAT_PROJECT_ID: 'proj1ab2c3d4' }
 
 /**
- * Through the admin app with RevenueCat "connected". `bindings` overrides any binding.
+ * Calls through the admin app with RevenueCat "connected". `bindings` overrides any binding.
  */
 const call = (path: string, bindings: Partial<Cloudflare.Env> = {}) =>
   Promise.resolve(adminApp.request(path, { headers }, { ...connected, ...bindings }))
@@ -67,12 +68,13 @@ const stub = (routes: Parameters<typeof routeFetch>[0] = allCharts) => {
 const path = '/v1/admin/experiments/flyer/results'
 
 /**
- * The answers kept for `flyer`, whatever the window and the arms: `ok` ones (`exp`) or failures (`fail`).
+ * Lists the answers kept for `flyer`, whatever the window and the arms: `ok` ones (`exp`)
+ * or failures (`fail`).
  */
 const kept = async (kind: 'exp' | 'fail' = 'exp') => (await env.CONFIG.list({ prefix: `results:${kind}:flyer:` })).keys
 
 /**
- * How many seconds the one answer of `kind` kept for `flyer` is held for from now.
+ * Returns the seconds from now that the one answer of `kind` kept for `flyer` is held.
  */
 const holds = async (kind: 'exp' | 'fail' = 'exp') => {
   const [only, ...rest] = await kept(kind)

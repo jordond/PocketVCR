@@ -4,15 +4,17 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Plugin } from 'vite'
 
 /**
- * What `kit web assemble` copies into the built site, keyed by the path the site serves it at. The
- * dev server reads it in place from build/web-app, so run `kit web assemble` before `kit dev site`.
+ * Lists what `kit web assemble` copies into the built site, keyed by the path the site serves
+ * it at. The dev server reads each in place from build/web-app, so run `kit web assemble`
+ * before `kit dev site`.
  */
 export const BUILT_MOUNTS: Record<string, string> = {
   '/app/': 'build/web-app',
 }
 
 /**
- * The Content-Type of each file the site and the web app serve, by extension, for the local servers.
+ * Maps file extension to Content-Type for every file the site and the web app serve. Used
+ * by the local servers.
  */
 export const CONTENT_TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -37,9 +39,10 @@ export const CONTENT_TYPES: Record<string, string> = {
 }
 
 /**
- * A Vite plugin for `astro dev` that serves each of {@link BUILT_MOUNTS} straight from its directory under
- * `repoRoot`. A request for a directory gets its index.html, the mount's path without its slash is
- * sent to the one with it, and a mount that has not been built answers 404 with where it looked.
+ * Vite plugin for `astro dev`. Serves each of {@link BUILT_MOUNTS} straight from its directory
+ * under `repoRoot`. A request for a directory gets its index.html, a mount's path without its
+ * trailing slash redirects to the path with it, and a mount that has not been built returns 404
+ * with the path it looked in.
  */
 export function builtMounts(repoRoot: string): Plugin {
   const mounts = Object.keys(BUILT_MOUNTS).sort((a, b) => b.length - a.length)
@@ -47,8 +50,8 @@ export function builtMounts(repoRoot: string): Plugin {
     name: 'pocketvcr-built-mounts',
     apply: 'serve',
     configureServer(server) {
-      // Put first once every plugin has added its own: Astro answers a request for a page (one that
-      // accepts text/html) with its 404 before a plugin's middleware sees it.
+      // Moves this middleware first once every plugin has added its own. Astro answers a request
+      // for a page (one that accepts text/html) with its 404 before a plugin's middleware sees it.
       return () => {
         server.middlewares.stack.unshift({ route: '', handle: mount })
       }

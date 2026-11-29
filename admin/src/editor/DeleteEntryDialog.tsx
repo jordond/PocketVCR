@@ -2,8 +2,8 @@ import { Button } from '../ui/Button'
 import { Dialog } from '../ui/Dialog'
 
 /**
- * Asks before the entry `name` is deleted from the draft. One never published goes for good. For one
- * published, `publishedNote` says what the delete does once the draft is published.
+ * Asks before deleting the entry `name` from the draft. An entry never published is gone for good.
+ * For a published entry, `publishedNote` says what the delete does once the draft is published.
  */
 export function DeleteEntryDialog({
   open,

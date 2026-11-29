@@ -3,12 +3,13 @@ import type { AppEnv } from './env'
 import { sha256Hex } from './lib/hash'
 
 /**
- * Cache-Control for a response the app keeps and revalidates on every use: no shared cache keeps it.
+ * Cache-Control for a response the app keeps and revalidates on every use. No
+ * shared cache keeps it.
  */
 export const Revalidate = 'private, max-age=0, must-revalidate'
 
 /**
- * A strong entity tag of `value`'s JSON: the SHA-256 of it, quoted. Equal bodies, equal tags.
+ * Builds a strong entity tag from `value`'s JSON: its SHA-256, quoted. Equal bodies get equal tags.
  */
 async function entityTagOf(value: unknown): Promise<string> {
   return `"${await sha256Hex(JSON.stringify(value))}"`
@@ -26,8 +27,8 @@ function matchesIfNoneMatch(header: string | undefined, etag: string): boolean {
 }
 
 /**
- * `body` as JSON with its content-hash `ETag` and `Revalidate`, or a bodiless 304 with the same
- * headers when the request's `If-None-Match` already names it. Set any other header first.
+ * Answers `body` as JSON with its content-hash `ETag` and `Revalidate`, or a bodiless 304 with the
+ * same headers when the request's `If-None-Match` already names it. Set any other header first.
  */
 export async function revalidatedJson(c: Context<AppEnv>, body: unknown): Promise<Response> {
   const etag = await entityTagOf(body)

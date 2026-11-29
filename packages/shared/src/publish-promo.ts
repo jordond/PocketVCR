@@ -6,9 +6,9 @@ import type { PromoPatchField } from './resolve-config'
 import { notAnObjectKey, oneOf, publishTarget } from './strict'
 
 /*
- * The strict reading of one promo for publishing, and of the patch an
- * experiment's arm makes to one. `publish-config.ts` checks the promos of a document with it, and
- * `publish-targeting.ts` checks every promo an arm patches, as patched.
+ * Reads one promo strictly for publishing, and the patch an experiment's arm makes to one.
+ * `publish-config.ts` checks a document's promos with it, and `publish-targeting.ts` checks every
+ * promo an arm patches, as patched.
  */
 
 // Required, with no default (a default would let an empty list through before `.min` runs): a promo
@@ -20,8 +20,8 @@ const placements = z
   .min(1, 'a promo names at least one placement')
 
 /**
- * The fields of a promo an arm may also change (`PromoPatchFields`), each as a patch reads it: no
- * default, no null. The key order is the order a patch is stored in.
+ * Promo fields an arm may also change (`PromoPatchFields`), each as a patch reads it: no default,
+ * no null. A patch is stored in this key order.
  */
 const patchFields = {
   placements,
@@ -34,7 +34,7 @@ const patchFields = {
 } satisfies Record<PromoPatchField, z.ZodType>
 
 /**
- * The same fields as the promo check reads them, defaults filled. The key order is the stored one.
+ * Same fields as the promo check reads them, with defaults filled. Stored in this key order.
  */
 const patchable = {
   placements: patchFields.placements,
@@ -52,7 +52,8 @@ export const PublishPromo = z
     target: publishTarget,
     ...patchable,
     /**
-     * Shown when any of these conditions matches. None, or an empty list, is everyone. Stored only.
+     * Shows the promo when any of these conditions matches. None, or an empty list, means
+     * everyone. Stored only.
      */
     conditionIds: nullAsAbsent(z.array(z.string()).optional()).transform((ids) =>
       ids === undefined || ids.length === 0 ? undefined : ids,
@@ -67,9 +68,9 @@ export const PublishPromo = z
 export type PublishPromo = z.output<typeof PublishPromo>
 
 /**
- * What an arm changes on one promo: any of the `patchable` fields, none of them defaulted, so a field
- * the arm leaves out keeps the promo's. Not `id`, not `target`, not `conditionIds`: a different target
- * or audience of conditions is a different promo.
+ * Describes what an arm changes on one promo: any of the `patchable` fields, none defaulted, so a
+ * field the arm leaves out keeps the promo's value. An arm cannot change `id`, `target` or
+ * `conditionIds`, because a different target or audience makes a different promo.
  */
 export const PublishPromoPatch = z.preprocess((value, ctx) => {
   if (!isObject(value)) return value

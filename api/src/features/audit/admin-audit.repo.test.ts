@@ -1,4 +1,5 @@
-// The audit log against the local D1, emptied and migrated before every test (src/test/setup.ts).
+// Tests the audit log against the local D1, emptied and migrated before every test
+// (src/test/setup.ts).
 import { env } from 'cloudflare:workers'
 import { describe, expect, test } from 'vitest'
 import { seedVersion } from '../../test/history'
@@ -11,7 +12,7 @@ const publish = (base: number) => ({ eventType: 'config.publish', base }) as con
 describe('a version and its audit row', () => {
   test('land together, the audit row naming the version the batch wrote', async () => {
     const history = new D1RemoteConfigHistoryRepo(env.DB)
-    // A row written without an audit row first, so the versions and the audit ids differ.
+    // Writes a row without an audit row first, so the versions and the audit ids differ.
     await seedVersion(env.DB, { schema: 1 }, author())
 
     const version = await history.appendIfNewest({ schema: 1 }, author('second'), publish(1))

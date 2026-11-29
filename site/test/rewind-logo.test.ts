@@ -1,5 +1,6 @@
-// The rewind logo's curves, pinned to the same values as the app's RewindLogoCurvesTest.kt
-// (mobile/core/test/com/pocketvcr/feature/intro/ui/components/). A change on either side shows up here.
+// Pins the rewind logo's curves to the same values as the app's RewindLogoCurvesTest.kt
+// (mobile/core/test/com/pocketvcr/feature/intro/ui/components/). A change on either
+// side shows up here.
 import { describe, expect, test } from 'vite-plus/test'
 import {
   bandProgress,

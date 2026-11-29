@@ -7,7 +7,7 @@ import com.pocketvcr.core.model.tape.RemovedPart
 import com.pocketvcr.core.model.tape.TapeId
 
 /**
- * One per holder, which calls [closeAll] when it is gone for good.
+ * Create one per holder. The holder calls [closeAll] when it is gone for good.
  */
 internal interface PartRemovals {
   /**

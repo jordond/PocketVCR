@@ -3,7 +3,7 @@ import type { JsonObject } from './json'
 import { BlankInputs, factsOf, type SimulatorInputs, simulate, spread, timeOf } from './simulator'
 
 /**
- * The stored-config contract: a targeted document and what each install is served from it.
+ * Loads the stored-config contract: a targeted document and what it serves each install.
  */
 const fixtures = import.meta.glob<unknown>('../../../contract/stored-config/targeted*.json', {
   import: 'default',
@@ -28,7 +28,7 @@ const targeted = fixture('targeted.json') as JsonObject
 const cases = fixture('targeted.cases.json') as Case[]
 
 /**
- * A case's facts as the simulator's fields hold them: text, empty for not sent.
+ * Converts a case's facts to the simulator's field values: text, empty for not sent.
  */
 const inputsOf = ({ facts, at }: Case): SimulatorInputs => ({
   platform: facts.platform ?? '',

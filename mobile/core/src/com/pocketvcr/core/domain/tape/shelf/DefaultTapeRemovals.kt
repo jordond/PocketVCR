@@ -168,7 +168,7 @@ internal class DefaultTapeRemovals(
     val removed: RemovedTape,
     val heldBefore: Int,
     val lapse: Job,
-    // The order the offers were made in, which an offer made again keeps.
+    // Sequence number of the offer. An offer made again keeps it.
     val made: Long,
   )
 }

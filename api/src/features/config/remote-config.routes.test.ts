@@ -1,4 +1,4 @@
-// GET /v1/config through the Worker's own fetch handler, against the local KV and D1.
+// Tests GET /v1/config through the Worker's own fetch handler, against the local KV and D1.
 import { DefaultRemoteConfig, RemoteConfigKey, RequestHeader } from '@pocketvcr/shared'
 import { env, exports } from 'cloudflare:workers'
 import { describe, expect, test } from 'vitest'

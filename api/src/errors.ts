@@ -6,8 +6,8 @@ export { ErrorCode }
 type ErrorBody = { error: { code: ErrorCode; message: string; problems?: AdminProblem[] } }
 
 /**
- * An error a route throws on purpose. The error handler answers it with its own status and code,
- * and with `problems` beside the message when it has them.
+ * Thrown by a route on purpose. The error handler answers it with its own status and code, and adds
+ * `problems` beside the message when it has them.
  */
 export class AppError extends Error {
   constructor(
@@ -22,8 +22,8 @@ export class AppError extends Error {
 }
 
 /**
- * The house error body, `{ "error": { "code", "message" } }`, with `problems` only when given, so
- * every other error reads as it always has.
+ * Builds the house error body, `{ "error": { "code", "message" } }`. Adds `problems` only when
+ * given, so every other error keeps its shape.
  */
 export const errorBody = (code: ErrorCode, message: string, problems?: AdminProblem[]): ErrorBody => ({
   error: problems === undefined ? { code, message } : { code, message, problems },

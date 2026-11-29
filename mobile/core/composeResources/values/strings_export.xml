@@ -60,7 +60,7 @@
     <string name="export_failed_retry">Try again</string>
     <string name="export_failed_close">Close</string>
     <string name="export_tag">Exporting %1$d%</string>
-    <!-- Tape to tape, while a copy is made on a two-pane window. -->
+    <!-- Strings for the tape-to-tape view, shown while a copy is made in a two-pane window. -->
     <string name="dubbing_out_in">VIDEO OUT → VIDEO IN</string>
     <string name="dubbing_deck_tape">Deck 1 · the tape</string>
     <string name="dubbing_deck_copy">Deck 2 · the copy</string>

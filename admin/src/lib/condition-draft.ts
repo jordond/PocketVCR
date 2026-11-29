@@ -3,10 +3,9 @@ import { isObject, type JsonObject } from './json'
 import { rawPromos } from './promo-draft'
 
 /**
- * The conditions of the draft, `conditions`, as the conditions screen edits them. A condition is kept as the JSON
- * object it is, so a field the form does not know is
- * carried as it was. The list's order is the overrides' priority: for each leaf, the first condition
- * that matches wins.
+ * One condition of the draft's `conditions`, as the conditions screen edits it. A condition is kept
+ * as its JSON object, so a field the form does not know is carried unchanged. The list's order sets
+ * the overrides' priority: for each leaf, the first condition that matches wins.
  */
 export type DraftCondition = DraftEntry<'id'>
 
@@ -25,7 +24,8 @@ export const conditionChoices = (document: JsonObject): { id: string; label: str
   }))
 
 /**
- * The ids an object key cannot be: the merge skips them, so an entry under one could never change again.
+ * Ids that cannot be object keys. The merge skips them, so an entry under one
+ * could never change again.
  */
 const ReservedIds: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype'])
 
@@ -38,7 +38,7 @@ export function conditionIdProblem(id: string, others: readonly string[]): strin
 }
 
 /**
- * A new condition with no criteria, which matches everyone until one is given.
+ * Builds a new condition with no criteria. It matches everyone until one is added.
  */
 export const newCondition = (taken: string[]): DraftCondition => ({
   id: freeId('new-condition', taken),
@@ -47,7 +47,7 @@ export const newCondition = (taken: string[]): DraftCondition => ({
 })
 
 /**
- * A copy of `condition` under a free id made from its own, to go after it.
+ * Copies `condition` under a free id made from its own, to go after it.
  */
 export function duplicateCondition(condition: DraftCondition, taken: string[]): DraftCondition {
   const label = typeof condition.label === 'string' ? `${condition.label} (copy)` : 'Copy'
@@ -55,7 +55,8 @@ export function duplicateCondition(condition: DraftCondition, taken: string[]): 
 }
 
 /**
- * Where a condition is named: by the promos, the override leaves and the experiments of the draft.
+ * Lists where a condition is named: the promos, the override leaves and the
+ * experiments of the draft.
  */
 export type ConditionUsage = {
   promos: { index: number; id: string }[]
@@ -87,7 +88,7 @@ export const isUsed = (usage: ConditionUsage): boolean =>
   usage.promos.length + usage.overrides.length + usage.experiments.length > 0
 
 /**
- * `usage` in words, one line a kind, for the refusal of a delete.
+ * Describes `usage` in words, one line per kind, for refusing a delete.
  */
 export function usageLines(usage: ConditionUsage): string[] {
   const lines: string[] = []
@@ -101,12 +102,13 @@ const renamed = (ids: unknown, from: string, to: string): unknown =>
   Array.isArray(ids) ? ids.map((each) => (each === from ? to : each)) : ids
 
 /**
- * `document` with the condition at `index` given the id `to`. When it is the only condition with its
- * id, every reference to that id in the draft is rewritten too: a promo's and an experiment's
- * `conditionIds`, and the overrides' condition keys, which keep their place. When another condition
- * has the same id (a draft the JSON tab left so), only this entry is renamed and the references stay,
- * since they cannot be told apart. With `keepBuckets`, a percent criterion that buckets by the id (no
- * seed of its own) is given the old id as its seed, so no install moves in or out of the slice.
+ * Returns `document` with the condition at `index` given the id `to`. When it is the only
+ * condition with its id, also rewrites every reference to that id in the draft: a promo's and an
+ * experiment's `conditionIds`, and the overrides' condition keys, which keep their place. When
+ * another condition has the same id (a draft the JSON tab left that way), renames only this entry
+ * and leaves the references, since they cannot be told apart. With `keepBuckets`, a percent
+ * criterion that buckets by the id (no seed of its own) gets the old id as its seed, so no install
+ * moves in or out of the slice.
  */
 export function renameCondition(document: JsonObject, index: number, to: string, keepBuckets: boolean): JsonObject {
   const list = rawConditions(document)
@@ -155,9 +157,9 @@ export function renameCondition(document: JsonObject, index: number, to: string,
 }
 
 /**
- * `document` without the condition at `index`, or null when the condition is still named anywhere:
- * a delete is refused while it is used, since a name left dangling fails the publish check, and the
- * operator decides what each user of it does instead.
+ * Returns `document` without the condition at `index`, or null when the condition is still named
+ * anywhere. A delete is refused while the condition is used, since a dangling name fails the
+ * publish check. The operator decides what each user of it does instead.
  */
 export function deleteCondition(document: JsonObject, index: number): JsonObject | null {
   const list = rawConditions(document)

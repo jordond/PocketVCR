@@ -15,11 +15,11 @@ const DeletedKind: Record<string, string> = {
 const versionName = (version: number | null): string => (version === null ? 'nothing published' : `v${version}`)
 
 /**
- * Someone published since the draft was made: say so, show what changed underneath, mark where it
- * and the draft changed the same thing, name each promo, condition or experiment the draft edited
- * that was deleted underneath with a way to keep it, show both orders when both reordered, and let
- * the operator keep their changes over the newer version or discard them. It stays open until one
- * is chosen.
+ * Opens when someone published since the draft was made. Says so and shows what changed underneath.
+ * Marks where the newer version and the draft changed the same thing. Names each promo, condition
+ * or experiment the draft edited that was deleted underneath, with a way to keep it. Shows both
+ * orders when both reordered. Lets the operator keep their changes over the newer version or
+ * discard them. Stays open until the operator chooses.
  */
 export function ConflictDialog() {
   const { conflict, keepMine, takeTheirs } = useDraft()
@@ -29,7 +29,7 @@ export function ConflictDialog() {
   const clashes = rebased?.clashes ?? []
   const deleted = rebased?.deletedUnderneath ?? []
   const orders = rebased?.orders ?? []
-  // Clashes other than the deleted promos, which are settled by their own ticks.
+  // Counts the clashes other than the deleted promos, which are settled by their own ticks.
   const overlaps = clashes.length - deleted.length
   const settle = (choose: () => void) => {
     choose()

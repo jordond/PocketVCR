@@ -8,8 +8,9 @@ type Param = string | number
 declare const madeHere: unique symbol
 
 /**
- * SQL text and the values it binds, in order. Only `sql`, `identifier`, `int` and `join` make one,
- * so text that reaches SQLite unbound is always the templates' own or one they let through.
+ * Holds SQL text and the values it binds, in order. Only `sql`, `identifier`, `int` and
+ * `join` make one, so any text that reaches SQLite unbound comes from the templates or from
+ * what they let through.
  */
 export type Clause = { readonly sql: string; readonly params: readonly Param[]; readonly [madeHere]: true }
 
@@ -18,9 +19,9 @@ const clause = (text: string, params: readonly Param[]): Clause => ({ sql: text,
 const isClause = (value: Param | Clause): value is Clause => typeof value === 'object'
 
 /**
- * SQL from a template. Every value put into it is bound as a parameter, except a `Clause`, whose text
- * is spliced in with its own parameters. A value therefore never becomes SQL text: only the
- * template's own text does, and what `identifier` and `int` let through.
+ * Builds SQL from a template. Binds every interpolated value as a parameter, except a `Clause`,
+ * whose text is spliced in with its own parameters. A value therefore never becomes SQL text. Only
+ * the template's own text does, plus what `identifier` and `int` let through.
  */
 export function sql(strings: TemplateStringsArray, ...values: readonly (Param | Clause)[]): Clause {
   let text = strings[0] ?? ''
@@ -48,8 +49,8 @@ export function join(clauses: readonly Clause[], separator: ', ' | ' AND '): Cla
 }
 
 /**
- * The names the metrics write into SQL as text, since SQLite binds values, not names: the events
- * table and the aliases of its self-joins. Anything else is refused.
+ * Lists the names the metrics write into SQL as text, since SQLite binds values, not names: the
+ * events table and the aliases of its self-joins. Anything else is refused.
  */
 const Identifiers: readonly string[] = [EventTable, 'e', 'f']
 
@@ -61,8 +62,8 @@ export function identifier(name: string): Clause {
 }
 
 /**
- * An integer constant as SQL text. Not bound, so that `ts / 86400000` stays an integer division
- * whatever type a bound number would reach SQLite as.
+ * Writes an integer constant as SQL text. It is not bound, so `ts / 86400000` stays an integer
+ * division whatever type a bound number would reach SQLite as.
  */
 export function int(value: number): Clause {
   if (!Number.isSafeInteger(value)) throw new Error(`not an integer: ${value}`)
@@ -74,8 +75,8 @@ export const eventTable = identifier(EventTable)
 const qualified = (alias?: Alias): Clause => (alias === undefined ? nothing : sql`${identifier(alias)}.`)
 
 /**
- * The rows of `names` in `span` on the window's platform, never a debug build's, that also meet
- * `where`. `alias` qualifies the columns in a join.
+ * Selects the rows of `names` in `span` on the window's platform that also meet `where`, never a
+ * debug build's. `alias` qualifies the columns in a join.
  */
 export function within(
   { window }: MetricContext,
@@ -99,14 +100,14 @@ export function within(
 }
 
 /**
- * The property `key` of a row's `props`. The JSON path is bound.
+ * Reads the property `key` from a row's `props`. The JSON path is bound.
  */
 export const prop = (key: string, alias?: Alias): Clause => sql`json_extract(${qualified(alias)}props, ${`$.${key}`})`
 
 export const propIs = (key: string, value: string, alias?: Alias): Clause => sql`${prop(key, alias)} = ${value}`
 
 /**
- * The devices whose first open fell in `span`: an `app_opened` on day nought.
+ * Selects the devices whose first open fell in `span`: an `app_opened` on day zero.
  */
 export const newDevices = (context: MetricContext, span: Span): Clause =>
   sql`SELECT DISTINCT install FROM ${eventTable} WHERE ${within(context, span, ['app_opened'], propIs('days', '0'))}`

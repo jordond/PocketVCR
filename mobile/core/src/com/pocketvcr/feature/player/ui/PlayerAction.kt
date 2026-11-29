@@ -70,7 +70,7 @@ internal sealed interface PlayerAction {
 
   data class SlidePicture(
     /**
-     * A share of the picture's length along the axis it slides.
+     * Fraction of the picture's length along its slide axis.
      */
     val by: Float,
   ) : PlayerAction

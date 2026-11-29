@@ -13,8 +13,8 @@ const strings = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((each): each is string => typeof each === 'string') : []
 
 /**
- * One experiment's fields: its key (fixed once published), the budget of keys, whether it is on, its
- * audience, its arms, and the publish check's warnings that name it.
+ * Edits one experiment's fields: its key (fixed once published), the budget of keys, whether it is
+ * on, its audience, its arms, and the publish check's warnings that name it.
  */
 export function ExperimentForm({
   experiment,
@@ -49,7 +49,8 @@ export function ExperimentForm({
   const used = new Set([...everKeys, ...draftKeys]).size
   const retired = isRetiredKey(experiment.key, everKeys, publishedKeys)
   const enabled = experiment.enabled !== false
-  // Each problem at the field that shows it. What no field shows is listed with its path below.
+  // Places each problem at the field that shows it. Problems no field shows are listed
+  // with their paths below.
   const placed = placeProblems(problems, path, experimentSlots(index, experiment, PromoPatchFields))
   const own = placed.at(path)
   const others = placed.rest
@@ -137,7 +138,7 @@ export function ExperimentForm({
       <section className="flex flex-col gap-3">
         <h3 className="font-display text-base leading-[18px]">Arms</h3>
         <p className="text-sm text-muted">
-          Each install with an id has a bucket of this experiment, 0 to 99, the same on every request. An arm takes a
+          Each install with an id gets a bucket in this experiment, 0 to 99, the same on every request. An arm takes a
           range of buckets and says what it changes. Ranges ascend and do not overlap.
         </p>
         <ArmsEditor

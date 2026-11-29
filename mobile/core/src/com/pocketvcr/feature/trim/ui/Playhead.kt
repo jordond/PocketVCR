@@ -6,10 +6,9 @@ import kotlin.math.absoluteValue
 import kotlin.time.Duration
 
 /**
- * What the model knows of where the player's picture is going. Filmstrip emits one completion for
- * each seek, a replaced seek completes at its own position, and a scrub seek lands on a sync
- * sample up to half a second early, so only the newest completion counts, and after a scrub only
- * the exact settle does.
+ * Tracks what the model knows about where the player's picture is going. Filmstrip emits one completion for each
+ * seek, a replaced seek completes at its own position, and a scrub seek lands on a sync sample up to half a second
+ * early, so only the newest completion counts, and after a scrub only the exact settle does.
  */
 internal class Playhead(
   private val player: TapePlayer,
@@ -51,8 +50,8 @@ internal class Playhead(
     ((clipStart() ?: Duration.ZERO) + position).coerceIn(Duration.ZERO, state().lastFrame)
 
   /**
-   * The frame that is on screen when the player is at [position]: the one the position is in, not the
-   * nearest, which is the next frame for the second half of every frame.
+   * Returns the frame on screen when the player is at [position]: the frame that contains the position, not the
+   * nearest one, which is the next frame for the second half of every frame.
    */
   fun frameAt(position: Duration): Duration {
     val last = state().lastFrame
@@ -78,8 +77,8 @@ internal class Playhead(
   fun settle() = rest(frameAt(player.currentPosition()))
 
   /**
-   * The frame the picture is on now. While it plays the place is read from a position that is floored
-   * to a tick, so the exact one is asked for.
+   * Returns the frame the picture is on now. While it plays, the place is read from a position floored to a tick, so
+   * the exact position is requested.
    */
   fun placeNow(): Duration = if (state().playing) frameAt(player.currentPosition()) else state().place
 

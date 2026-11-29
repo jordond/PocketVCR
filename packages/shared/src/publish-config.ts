@@ -13,9 +13,9 @@ import { PlacementStyles, Placements } from './remote-config'
 import { issuePath, named, publishTarget as target, uniqueBy } from './strict'
 
 /*
- * The check a whole document passes before it is published. The served
- * reader is lenient so that an older app reads a newer document. This is strict so that an operator
- * learns of a mistake before any app does. Run on the merged document, never on the partial alone.
+ * Checks a whole document before it is published. The served reader is lenient so that an older app
+ * reads a newer document. This check is strict so that an operator learns of a mistake before any
+ * app does. Run it on the merged document, never on the partial alone.
  *
  * - An unknown key is an error, at every level: a misspelt field would otherwise be dropped silently.
  * - A placement key, a promo's placement, tag and audience must be ones this release names
@@ -30,7 +30,8 @@ import { issuePath, named, publishTarget as target, uniqueBy } from './strict'
  * - A null where the served reader has a default reads as that default, a null placement as no
  *   entry, and a null override as no override, so a merged `null` puts a field back to its default.
  *
- * What passes is written in the stored shape with every default filled in, which is what is stored.
+ * A passing document is written in the stored shape with every default filled in, and
+ * that is what is stored.
  */
 
 export const PublishSchema = 1
@@ -41,7 +42,7 @@ const PublishPlacement = z.strictObject({
 })
 
 /**
- * zod's record drops a `__proto__` key without a word. This names it as the unknown placement it is.
+ * Refuses a `__proto__` key by name as an unknown placement. zod's record would drop it silently.
  */
 const refusingProto = <T extends z.ZodType>(schema: T) =>
   z.preprocess((value, ctx) => {
@@ -64,7 +65,8 @@ const PublishStore = z.strictObject({
         .default({})
         .check((ctx) => {
           for (const [key, placement] of Object.entries(ctx.value)) {
-            // Own keys only: `constructor` or `toString` would otherwise read through the prototype.
+            // Reads own keys only: `constructor` or `toString` would otherwise read
+            // through the prototype.
             const styles = Object.hasOwn(PlacementStyles, key)
               ? (PlacementStyles as Record<string, readonly string[]>)[key]
               : undefined
@@ -103,7 +105,7 @@ const PublishStore = z.strictObject({
 })
 
 /**
- * The strict reading of a whole document for publishing. Its output is the stored shape, defaults filled.
+ * Reads a whole document strictly for publishing. Outputs the stored shape with defaults filled.
  */
 export const PublishRemoteConfig = z
   .strictObject({
@@ -122,21 +124,21 @@ export const PublishRemoteConfig = z
 export type PublishedRemoteConfig = z.output<typeof PublishRemoteConfig>
 
 /**
- * One problem the check found: where, as the keys and list indexes down to the field
- * (`['store', 'promos', 0, 'target']`), and what, in the words of the message.
+ * Describes one problem the check found. `path` lists the keys and list indexes down to the field
+ * (`['store', 'promos', 0, 'target']`), and `message` says what is wrong.
  */
 export type PublishProblem = { path: (string | number)[]; message: string }
 
 /**
- * What passed and is still worth a look: two experiments that may share installs and change the same
- * thing. Said with the result and never a reason to refuse.
+ * Flags something that passed but deserves a look: two experiments that may share installs and
+ * change the same thing. Reported with the result and never a reason to refuse.
  */
 export type PublishWarning = PublishProblem
 
 /**
- * What the check needs of the history beside the document: the experiment keys of every version
- * published before, from D1 (`D1RemoteConfigHistoryRepo.experimentKeys`). Empty when not given, as on
- * a check that cannot read the history. The api and `kit config` always give it.
+ * Carries what the check needs from the history besides the document: the experiment keys of every
+ * version published before, from D1 (`D1RemoteConfigHistoryRepo.experimentKeys`). Empty when
+ * omitted, as in a check that cannot read the history. The api and `kit config` always pass it.
  */
 export type PublishHistory = { experimentKeysEverPublished?: Iterable<string> }
 
@@ -145,9 +147,9 @@ export type PublishResult =
   | { ok: false; message: string; problems: PublishProblem[] }
 
 /**
- * `document`, the merged one, checked for publishing: the document to store, or a message that names
- * every problem with its path, one a line, and the same problems one by one for a form to show at
- * their fields.
+ * Checks `document`, the merged one, for publishing. Returns the document to store, or a message
+ * that names every problem with its path, one per line, plus the same problems as a list so a form
+ * can show each at its field.
  */
 export function checkForPublish(document: unknown, history: PublishHistory = {}): PublishResult {
   const result = PublishRemoteConfig.safeParse(document)

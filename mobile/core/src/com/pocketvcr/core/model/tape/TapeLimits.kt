@@ -10,6 +10,6 @@ internal object TapeLimits {
   // So that at least half of a later video is clear of the join.
   val ShortestPart = 2.seconds
 
-  // How long a taken-off video, or the order before a move, can be put back.
+  // Time during which a removed video, or the order before a move, can be restored.
   val UndoWindow = 8.seconds
 }

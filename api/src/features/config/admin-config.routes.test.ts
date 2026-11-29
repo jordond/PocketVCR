@@ -1,5 +1,5 @@
-// /v1/admin/config and /v1/admin/audit through the Worker's AdminApi entrypoint, against the local KV
-// and D1, emptied and migrated before every test (src/test/setup.ts).
+// Tests /v1/admin/config and /v1/admin/audit through the Worker's AdminApi entrypoint, against the
+// local KV and D1, emptied and migrated before every test (src/test/setup.ts).
 import { AdminErrorBody, AdminHeader, checkForPublish, RemoteConfig } from '@pocketvcr/shared'
 import { env, exports } from 'cloudflare:workers'
 import { describe, expect, test } from 'vitest'
@@ -125,7 +125,7 @@ describe('PUT /v1/admin/config', () => {
     expect(await json(await call('GET', '/v1/admin/config'))).toMatchObject({ version: null })
   })
 
-  test('sends the refused publish’s problems one by one beside the message', async () => {
+  test("sends the refused publish's problems one by one beside the message", async () => {
     const config = { store: { placements: { shelf_sign: {} }, featured: ['pack:Laserdisc'] } }
     const checked = checkForPublish(config, { experimentKeysEverPublished: [] })
     if (checked.ok) throw new Error('the document was meant not to pass')

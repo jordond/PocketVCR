@@ -9,9 +9,9 @@ const Look: Record<NoticeTone, string> = {
 }
 
 /**
- * A box of news on the page. `warning` is yellow and `error` white with a danger outline, both read
- * out at once (`alert`). `info` is white and read out when it changes (`status`). Each starts with a
- * title in words, so nothing is told by its colour alone.
+ * Shows a message box on the page. `warning` is yellow and `error` is white with a danger outline,
+ * and both are read out at once (`alert`). `info` is white and read out when it changes (`status`).
+ * Each starts with a title in words, so nothing depends on colour alone.
  */
 export function Notice({
   tone = 'info',
@@ -37,7 +37,7 @@ export function Notice({
 }
 
 /**
- * A line that says the page is reading or writing, read out politely.
+ * Shows a line that says the page is reading or writing, read out politely.
  */
 export function Pending({ children }: { children: ReactNode }) {
   return (

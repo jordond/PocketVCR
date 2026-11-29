@@ -5,7 +5,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * One per holder.
+ * Create one per holder.
  */
 internal interface VideoPager {
   val paged: StateFlow<PagedVideos>

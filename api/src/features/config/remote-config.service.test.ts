@@ -1,5 +1,5 @@
-// The publish service against the local D1 and KV of wrangler.jsonc, emptied and migrated before
-// every test (src/test/setup.ts).
+// Tests the publish service against the local D1 and KV of wrangler.jsonc, emptied and migrated
+// before every test (src/test/setup.ts).
 import { DefaultRemoteConfig, readStoredRemoteConfig, RemoteConfig } from '@pocketvcr/shared'
 import { env } from 'cloudflare:workers'
 import { describe, expect, test } from 'vitest'
@@ -19,7 +19,7 @@ function make(kv: KVNamespace = env.CONFIG) {
 }
 
 /**
- * The local KV, with every write failing.
+ * Wraps the local KV so every write fails.
  */
 const failingWrites = (): KVNamespace =>
   new Proxy(env.CONFIG, {
@@ -147,8 +147,8 @@ describe('publish', () => {
 describe('two publishes at once', () => {
   test('leave KV on the newer row when the older one writes KV last', async () => {
     const newer = RemoteConfig.parse({ store: { featured: ['store'] } })
-    // Before this publish's KV write lands, another publishes and writes KV first: this one's write
-    // then lands last, with the older row.
+    // Another publish lands and writes KV before this publish's KV write. This one's write then
+    // lands last, with the older row.
     let raced = false
     const overtaken = new Proxy(env.CONFIG, {
       get: (target, key) =>
@@ -236,7 +236,8 @@ describe('versions', () => {
 
 describe('a publish made over a version that has since been replaced', () => {
   /**
-   * A history whose first conditional append is overtaken: `other` publishes just before it lands.
+   * Builds a history whose first conditional append is overtaken: `other` publishes
+   * just before it lands.
    */
   function overtaken(other: () => Promise<unknown>) {
     const history = new D1RemoteConfigHistoryRepo(env.DB)

@@ -15,8 +15,8 @@ internal enum class PlayerZoomKey {
 }
 
 /**
- * The picture's width over its height as its shape crops it, before ZOOM. The television stands tall or lies wide for
- * it.
+ * Aspect ratio of the picture as its shape crops it, before ZOOM (width over height). The television stands tall or
+ * lies wide to suit it.
  */
 internal val PlayerModel.State.shapedAspect: Float
   get() = look.shape.crop?.aspect ?: tape.pictureAspect

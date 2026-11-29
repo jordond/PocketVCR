@@ -1,9 +1,9 @@
 /**
- * The app's own words that the preview prints, copied from its string files so the operator sees the
- * words that ship: `mobile/core/composeResources/values/strings_store_display.xml`,
- * `strings_membership.xml`, `strings_packs.xml`, `strings_export.xml` and `strings.xml`. Each key is
- * the string's name there. A change to one of those strings is copied here by hand, and
- * app-strings.test.ts fails until it is.
+ * Holds the app's own words that the preview prints, copied from its string files so the operator
+ * sees the words that ship: `mobile/core/composeResources/values/strings_store_display.xml`,
+ * `strings_membership.xml`, `strings_packs.xml`, `strings_export.xml` and `strings.xml`. Each key
+ * is the string's name there. Copy a change to one of those strings here by hand.
+ * app-strings.test.ts fails until you do.
  */
 export const AppStrings = {
   shelf_title: 'Your tapes',
@@ -17,18 +17,18 @@ export const AppStrings = {
   store_title: 'The store',
   store_tagline: 'Buy once, keep it. No subscription.',
   store_own_title: 'Own the store',
-  store_own_guest: 'The card and every pack.',
-  store_own_member: 'Everything you do not have yet, and every pack to come.',
+  store_own_guest: 'Get the card and every pack.',
+  store_own_member: 'Get everything you do not have yet, and every pack to come.',
   store_card_name: 'Membership card',
   store_card_line: 'Unlimited shelf, 1080p, no watermark',
   store_packs_decks: 'Decks',
   store_packs_formats: 'Formats',
   store_packs_sleeves: 'Sleeves',
   store_packs_sounds: 'Sounds',
-  category_decks_tagline: 'A new television, deck and remote. Yours to keep.',
-  category_formats_tagline: 'Another kind of tape, with its own picture and its own on-screen text.',
-  category_sleeves_tagline: 'Printed sleeves for a genre, and stickers for the label.',
-  category_sounds_tagline: "Another deck's clunks and whirrs.",
+  category_decks_tagline: 'Swap in a new television, deck and remote. Yours to keep.',
+  category_formats_tagline: 'Play your tapes as another kind of tape, with its own picture and on-screen text.',
+  category_sleeves_tagline: 'Dress your tapes in printed genre sleeves, with stickers for the label.',
+  category_sounds_tagline: "Hear another deck's clunks and whirrs.",
   bundle_title_decks: 'Every deck',
   bundle_title_formats: 'Every format',
   bundle_title_sleeves: 'Every sleeve pack',
@@ -74,15 +74,16 @@ export const AppStrings = {
 export type AppString = keyof typeof AppStrings
 
 /**
- * The string name of a pack's `<name>_name` and `<name>_line`, from its `Pack` enum name, as the app's
- * `Pack.title` and `Pack.line` map them (`ui/copy/PackNames.kt`): `HorrorSleeves` is
- * `pack_horror_sleeves`, `TopLoaderSounds` is `pack_top_loader_sounds`.
+ * Builds the string name of a pack's `<name>_name` and `<name>_line` from its `Pack` enum name, the
+ * way the app's `Pack.title` and `Pack.line` map them (`ui/copy/PackNames.kt`): `HorrorSleeves`
+ * gives `pack_horror_sleeves`, `TopLoaderSounds` gives `pack_top_loader_sounds`.
  */
 export const packStringKey = (pack: string): string =>
   `pack_${pack.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase()}`
 
 /**
- * A pack's name and line as the app prints them, or null for a pack this copy does not have.
+ * Returns a pack's name and line as the app prints them, or null for a pack
+ * this copy does not have.
  */
 export function packStrings(pack: string): { name: string; line: string } | null {
   const key = packStringKey(pack)

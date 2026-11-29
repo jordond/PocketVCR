@@ -11,10 +11,10 @@ import { Tabs } from '../../ui/Tabs'
 import { TagWords } from './PromoForm'
 
 /**
- * A drawing of each placement `promo` sits on, as a guest or a member sees it now: the flyer over
- * the shelf, the tag on the store button, the offer on the copy's done step. Built from the app's
- * look and its own words (`lib/app-strings.ts`), labelled as a preview and not a copy of the app.
- * When the app would not show the promo it says so and why, and the drawing is marked "Not shown".
+ * Draws each placement `promo` sits on, as a guest or a member sees it now: the flyer over the
+ * shelf, the tag on the store button, the offer on the copy's done step. Uses the app's look and
+ * its own words (`lib/app-strings.ts`), and is labelled as a preview, not a copy of the app.
+ * When the app would not show the promo, it says so and why, and marks the drawing "Not shown".
  * Prices are a placeholder.
  */
 export function PromoPreview({
@@ -34,7 +34,7 @@ export function PromoPreview({
   return (
     <section aria-label="Preview" className="flex flex-col gap-3">
       <h2 className="font-display text-base leading-[18px]">Preview</h2>
-      <p className="text-sm text-muted">A drawing of each placement, now, from the draft. Not the app itself.</p>
+      <p className="text-sm text-muted">Draws each placement as it is now in the draft. This is not the app itself.</p>
       <Tabs
         label="Seen by"
         value={viewer}
@@ -121,7 +121,8 @@ function PlacementPreview({
 }
 
 /**
- * The shelf: its title on the aisle's teal, two sleeves, and the foot strip with the store button.
+ * Draws the shelf: its title on the aisle's teal, two sleeves, and the foot strip
+ * with the store button.
  */
 function Shelf({ children, tagged = false }: { children?: ReactNode; tagged?: boolean }) {
   return (
@@ -162,7 +163,8 @@ function Shelf({ children, tagged = false }: { children?: ReactNode; tagged?: bo
 }
 
 /**
- * A row of the store: art, the tag's words over the name, a price placeholder and the close button.
+ * Draws a row of the store: art, the tag's words over the name, a price placeholder
+ * and the close button.
  */
 function StoreRow({
   name,
@@ -191,7 +193,8 @@ function StoreRow({
 }
 
 /**
- * The copy's done step on the night ground: the title, the sticker, and the offer under the save buttons.
+ * Draws the copy's done step on the night background: the title, the sticker, and the offer
+ * under the save buttons.
  */
 function CopyReady({ name, line }: { name: string; line: string }) {
   return (

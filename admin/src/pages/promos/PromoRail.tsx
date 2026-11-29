@@ -13,8 +13,8 @@ const StatusTone: Record<PromoStatus, TagTone> = {
 }
 
 /**
- * The rail row of `promo` (null for an entry that is not a promo): its id, its target, where it
- * stands at `now`, and how many `problems` it has.
+ * Builds the rail row of `promo` (null for an entry that is not a promo): its id, its target, its
+ * status at `now`, and its count of `problems`.
  */
 export function promoRailItem(promo: DraftPromo | null, now: number, problems: number): RailItem {
   const status = promo === null ? null : promoStatus(promo, now)

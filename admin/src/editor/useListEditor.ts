@@ -5,9 +5,9 @@ import type { JsonObject } from '../lib/json'
 import { useDraft } from './DraftProvider'
 
 /**
- * Where the selection goes when the entry at `from` moves to `to` while the one at `selected` is
- * selected: the moved entry stays selected, and an entry the move steps over keeps its selection
- * by shifting one place with it.
+ * Returns the new selection when the entry at `from` moves to `to` while the one at `selected` is
+ * selected. The moved entry stays selected, and an entry the move steps over keeps its selection by
+ * shifting one place with it.
  */
 export function selectionAfterMove(selected: number, from: number, to: number): number {
   if (from === selected) return to
@@ -17,10 +17,10 @@ export function selectionAfterMove(selected: number, from: number, to: number): 
 }
 
 /**
- * The state of a list editor (the promos, the conditions, the experiments screens): which entry is
- * selected, and the edits each makes to its list of the draft. Edits go to the list as it is, by its
- * own index, so an entry the form cannot read stays in its place. The entry whose id is `selectId`
- * is selected first, else the first.
+ * Holds the state of a list editor (the promos, conditions and experiments screens): the selected
+ * entry, and the edits each screen makes to its list of the draft. Edits address the list as it is,
+ * by its own index, so an entry the form cannot read stays in its place. Selects the entry whose id
+ * is `selectId` first, else the first entry.
  */
 export function useListEditor<T extends JsonObject>(list: EntityList<T>, selectId: string | undefined) {
   const { draft, edit } = useDraft()
@@ -42,7 +42,7 @@ export function useListEditor<T extends JsonObject>(list: EntityList<T>, selectI
   return {
     items,
     /**
-     * The list's entries by position, null where an entry is not one the form can read.
+     * Entries of the list by position, null where the form cannot read an entry.
      */
     entries,
     ids: entries.flatMap((each) => (each === null ? [] : [list.id(each)])),
@@ -68,8 +68,8 @@ export function useListEditor<T extends JsonObject>(list: EntityList<T>, selectI
     askDelete: () => setDeleting(true),
     keep: () => setDeleting(false),
     /**
-     * Deletes the selected entry, or makes the edit `through` in place of a plain delete, and selects
-     * the one before it.
+     * Deletes the selected entry, or applies the edit `through` instead of a plain delete, and
+     * selects the entry before it.
      */
     remove: (through?: (document: JsonObject) => JsonObject) => {
       edit(through ?? ((document) => setOf(document, (current) => current.filter((_, at) => at !== index))))

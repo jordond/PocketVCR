@@ -45,7 +45,7 @@ private const val SampleValue = 0.85f
 
 private fun fourMinutes() = 240.seconds
 
-// Where the video starts on the tape, so that the picture at 2:10 is at 7:42 on it.
+// Start of the video on the tape, so the picture at 2:10 is at 7:42 on the tape.
 private fun fromPlayerMark() = 332.seconds
 
 private fun sample(
@@ -65,7 +65,8 @@ private fun sample(
 )
 
 /**
- * What [sample] is, as the board draws it: 3 of 5 videos, 4 minutes long, unless it says otherwise.
+ * Builds the state for [sample] as the board draws it: 3 of 5 videos, 4 minutes long, unless the
+ * sample says otherwise.
  */
 internal fun trimState(sample: TrimSample): TrimModel.State =
   when (sample) {

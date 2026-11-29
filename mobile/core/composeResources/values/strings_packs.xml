@@ -17,7 +17,7 @@
     <string name="pack_edit_bay_about">1989. A studio monitor over an editing deck with a jog wheel and meters.</string>
     <string name="pack_vhs_name">VHS</string>
     <string name="pack_vhs_line">The house format</string>
-    <string name="pack_vhs_about">The tape this shop was built on.</string>
+    <string name="pack_vhs_about">This shop was built on VHS.</string>
     <string name="pack_betamax_name">Betamax</string>
     <string name="pack_betamax_line">Sharper and cooler, a thin noise bar</string>
     <string name="pack_betamax_about">1975. The format that lost. Sharper than VHS and a little cooler.</string>
@@ -32,7 +32,7 @@
     <string name="pack_broadcast_about">A studio tape: clean, loud colour and a LIVE bug in the corner.</string>
     <string name="pack_plain_sleeves_name">Plain</string>
     <string name="pack_plain_sleeves_line">White, with a stripe in four colours</string>
-    <string name="pack_plain_sleeves_about">The sleeve every tape starts in.</string>
+    <string name="pack_plain_sleeves_about">Every tape starts in this sleeve.</string>
     <string name="pack_horror_sleeves_name">Horror</string>
     <string name="pack_horror_sleeves_line">4 sleeves, 6 stickers</string>
     <string name="pack_horror_sleeves_about">Four sleeves and six label stickers for the tapes you watch through your fingers.</string>
@@ -46,7 +46,7 @@
     <string name="pack_wedding_sleeves_line">4 sleeves, 6 stickers</string>
     <string name="pack_wedding_sleeves_about">Four sleeves and six label stickers for the tapes you only get one take of.</string>
     <string name="pack_rental_sounds_name">The Rental</string>
-    <string name="pack_rental_sounds_line">The deck you have been hearing</string>
+    <string name="pack_rental_sounds_line">You have been hearing this deck</string>
     <string name="pack_rental_sounds_about">The front-loader's clunks and motors, as they have always been.</string>
     <string name="pack_top_loader_sounds_name">Rec Room</string>
     <string name="pack_top_loader_sounds_line">Heavy keys and a loud motor</string>
@@ -60,10 +60,10 @@
     <string name="pack_edit_bay_sounds_name">Edit bay</string>
     <string name="pack_edit_bay_sounds_line">A studio deck threading, shuttling and humming</string>
     <string name="pack_edit_bay_sounds_about">A studio deck: the tape threading, the shuttle and a hum that fills the room.</string>
-    <string name="category_decks_tagline">A new television, deck and remote. Yours to keep.</string>
-    <string name="category_formats_tagline">Another kind of tape, with its own picture and its own on-screen text.</string>
-    <string name="category_sleeves_tagline">Printed sleeves for a genre, and stickers for the label.</string>
-    <string name="category_sounds_tagline">Another deck's clunks and whirrs.</string>
+    <string name="category_decks_tagline">Swap in a new television, deck and remote. Yours to keep.</string>
+    <string name="category_formats_tagline">Play your tapes as another kind of tape, with its own picture and on-screen text.</string>
+    <string name="category_sleeves_tagline">Dress your tapes in printed genre sleeves, with stickers for the label.</string>
+    <string name="category_sounds_tagline">Hear another deck's clunks and whirrs.</string>
     <string name="category_own">Own the store · %1$s</string>
     <string name="category_own_unpriced">Own the store</string>
 

@@ -22,7 +22,7 @@ internal fun PreviewPlayerPicture(modifier: Modifier) {
 }
 
 /**
- * The fold across the middle of a tabletop preview, in pixels.
+ * Returns the fold across the middle of a tabletop preview, in pixels.
  */
 internal fun Density.previewTabletopFold(): Rect {
   val middle = (PreviewSizes.TabletopHeight / 2).dp.toPx()

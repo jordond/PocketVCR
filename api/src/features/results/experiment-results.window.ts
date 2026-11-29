@@ -3,36 +3,39 @@ import { AppError, ErrorCode } from '../../errors'
 import { DayMs, utcDay } from '../../lib/time'
 
 /**
- * The longest window read, in days. RevenueCat's docs give no limit on a daily chart's range. A year
- * is assumed to be inside it, and is longer than any test should run.
+ * Longest window read, in days. RevenueCat's docs give no limit on a daily chart's range. A year is
+ * assumed to be within it, and is longer than any test should run.
  */
 export const MaxWindowDays = 366
 
 /**
- * How long a window that includes today is cached: RevenueCat's numbers for today still move.
+ * Cache time for a window that includes today, since RevenueCat's numbers for today still move.
  */
 export const InProgressTtlSeconds = 3_600
 export const FinishedTtlSeconds = 86_400
 
 /**
- * KV's shortest expiry, and how long `upstream` and a `rate_limited` that named no longer wait are held.
+ * KV's shortest expiry. Also the hold for `upstream` and for a `rate_limited` that
+ * named no longer wait.
  */
 export const BriefHoldSeconds = 60
 /**
- * How long `unauthorized` is held: a new key is a secret pushed, minutes of the operator's, and Refresh skips it.
+ * Hold for `unauthorized`. Fixing the key means pushing a secret, which takes the operator minutes,
+ * and Refresh skips the hold.
  */
 const RefusedHoldSeconds = 300
 /**
- * How long `no_segment` and `unmatched` are held. RevenueCat offers the attribute's segment only once
- * customers in production carry it, and its numbers lag by hours, so asking again sooner than an hour
- * learns nothing and spends calls on every view. Refresh skips the hold, once a minute.
+ * Hold for `no_segment` and `unmatched`. RevenueCat offers the attribute's segment only once
+ * customers in production carry it, and its numbers lag by hours, so asking again sooner than an
+ * hour learns nothing and spends calls on every view. Refresh skips the hold, once a minute.
  */
 const NoSplitHoldSeconds = 3_600
 
 /**
- * How long an answer is kept: `ok` for `windowTtl`, but an hour whenever RevenueCat marks a day
- * incomplete. A failure briefly, so views in the meantime call nothing (`rate_limited` for its
- * Retry-After). `not_connected` not at all, since it costs no call. Null is not kept.
+ * Returns how long to keep an answer. `ok` is kept for `windowTtl`, or an hour whenever
+ * RevenueCat marks a day incomplete. A failure is kept briefly, so views in the meantime call
+ * nothing (`rate_limited` for its Retry-After). `not_connected` is not kept, since it costs no
+ * call. Null means not kept.
  */
 export function holdSeconds(
   answer: { state: ExperimentResultsState; incompleteFrom: string | null; retryAfterSeconds: number | null },
@@ -60,10 +63,10 @@ const epochOf = (day: string): number => Date.parse(`${day}T00:00:00Z`)
 type ResultsWindow = { from: string; to: string; ttlSeconds: number }
 
 /**
- * The days to read, UTC, both included. `to` is today unless an earlier day is asked for, and never
- * after today. `from` is the day the first version carrying the experiment was published unless
- * another is asked for, and is moved up so the window is at most `MaxWindowDays`. A `from` after
- * `to` is a 400.
+ * Returns the days to read, UTC, both included. `to` is today unless an earlier day is asked for,
+ * and never after today. `from` is the day the first version carrying the experiment was published
+ * unless another is asked for, and is moved up so the window is at most `MaxWindowDays`. A `from`
+ * after `to` gets a 400.
  */
 export function resultsWindow(
   asked: { from?: string | undefined; to?: string | undefined },

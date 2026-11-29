@@ -171,7 +171,7 @@ private fun tape(parts: List<TapePart>): Tape =
     sleeve = Sleeve.Teal,
   )
 
-// How many videos the tape holds.
+// Number of videos on the tape.
 private class TapeActionsSheetProvider : PreviewParameterProvider<Int> {
   override val values = sequenceOf(1, 5)
 }

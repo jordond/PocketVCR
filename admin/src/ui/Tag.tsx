@@ -10,8 +10,9 @@ const Fill: Record<TagTone, string> = {
 }
 
 /**
- * A printed tag, tilted a few degrees as the app's are. Yellow with ink text, white, teal with white
- * text, or white with danger text and outline. The words say what it means. The colour only helps.
+ * Shows a printed tag, tilted a few degrees like the app's. Yellow with ink text, white,
+ * teal with white text, or white with danger text and outline. The words carry the meaning.
+ * The colour only helps.
  */
 export function Tag({ children, tone = 'yellow' }: { children: ReactNode; tone?: TagTone }) {
   return (

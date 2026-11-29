@@ -1,20 +1,21 @@
 ---
-// The app's television, the Rental's (mobile/core/src/com/pocketvcr/ui/hardware/television/Television.kt): a
-// cream body on two feet with a magenta shadow, the 4:3 tube in a frame, and a chin with speaker
-// slots, the name and a power light. No set has an aerial. Sizes are the app's dp, drawn at
-// `width` and scaled with the drawing. The slot is the picture, which fills the tube. Over it go
-// the noise bars, the blue screen and the deck's on-screen display (OsdOverlay.kt).
+// Draws the app's Rental television
+// (mobile/core/src/com/pocketvcr/ui/hardware/television/Television.kt): a cream body on two feet
+// with a magenta shadow, the 4:3 tube in a frame, and a chin with speaker slots, the name and a
+// power light. No set has an aerial. Sizes are the app's dp, drawn at `width` and scaled with the
+// drawing. The slot holds the picture, which fills the tube. The noise bars, the blue screen and
+// the deck's on-screen display (OsdOverlay.kt) go over it.
 
 interface Props {
   width: number
   /**
-   * What the tube shows, for a screen reader.
+   * Describes what the tube shows, for a screen reader.
    */
   label: string
   osd?: { topLeft?: string; topRight?: string; bottomLeft?: string }
   blue?: boolean
   /**
-   * The body's outline: the theme's shadow, or ink on a light ground.
+   * Colour of the body's outline: the theme's shadow, or ink on a light ground.
    */
   outline?: string
   class?: string
@@ -37,8 +38,8 @@ const chinY = tube.y + tube.height + 12
 const viewWidth = width + Elevation
 const viewHeight = bodyHeight + Foot + Elevation
 
-// OsdOverlay: text 8% of the picture's height, 5% in from its corners, with a hard shadow 2/22 of
-// the text's size.
+// OsdOverlay: text is 8% of the picture's height, 5% in from its corners, with a hard shadow
+// 2/22 of the text's size.
 const text = tube.height * 0.08
 const inset = tube.height * 0.05
 const shadow = (text * 2) / 22

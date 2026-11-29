@@ -21,9 +21,9 @@
     <string name="contents_note_failed">This video can't be played, so it was left off the tape.</string>
     <string name="contents_note_uncopied">This video is on the tape, but its copy couldn't be made. The tape skips it until it is.</string>
     <string name="contents_note_stopped">This video's copy was stopped. It carries on when you come back to the app, or now with Try again.</string>
-    <string name="contents_note_gone">Deleted or moved off this phone. The tape skips it.</string>
-    <string name="contents_note_outside">Not among the photos the app may see.</string>
-    <string name="contents_note_only">The only video. To clear the tape, remove it from the shelf.</string>
+    <string name="contents_note_gone">This video was deleted or moved off this phone. The tape skips it.</string>
+    <string name="contents_note_outside">The app doesn't have access to this video.</string>
+    <string name="contents_note_only">This is the only video. To clear the tape, remove it from the shelf.</string>
     <string name="contents_progress">Being made ready</string>
 
     <string name="contents_action_trim">Trim</string>

@@ -81,7 +81,8 @@ internal fun VideoGridScreen(
   val targetName = state.targetName(zone)
   val readers = remember(model) { GridReaders(model.thumbnail, model.inCloud, model.leftOffRows) }
 
-  // What the picker brought to the shelf, which sent it here to be taped as the grid tapes several.
+  // Tapes what the picker brought to the shelf. The shelf sent it here to be taped the way the grid
+  // tapes several videos.
   LaunchedEffect(navigator) {
     model.awaitShelf()
     navigator.takeBrowsed().takeIf { it.isNotEmpty() }?.let { browsed(it, true) }

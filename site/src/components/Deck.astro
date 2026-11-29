@@ -2,12 +2,12 @@
 import Cassette, { type Sleeve } from './Cassette.astro'
 import HardwareKey, { type KeyIcon, type KeyLight } from './HardwareKey.astro'
 
-// The app's deck, the Rental's (mobile/core/src/com/pocketvcr/ui/hardware/deck/VcrDeck.kt): a well under a
-// smoked lid with the cassette lying in it, the display (DeckDisplay.kt) and the four keys
-// (HardwareKey.kt). `wide` is the layout of a deck 520 or more across, with the display and the
-// keys beside the well. `plain` has them in a row under it. Sizes are the app's dp, drawn at
-// `width` and scaled with the drawing. With `buttons` the keys are real buttons over the drawing,
-// for the page's script. Without, they are drawn and do nothing.
+// Draws the app's Rental deck (mobile/core/src/com/pocketvcr/ui/hardware/deck/VcrDeck.kt): a well
+// under a smoked lid with the cassette lying in it, the display (DeckDisplay.kt) and the four keys
+// (HardwareKey.kt). `wide` lays out a deck 520 or more across, with the display and the keys beside
+// the well. `plain` puts them in a row under it. Sizes are the app's dp, drawn at `width` and
+// scaled with the drawing. With `buttons`, the keys are real buttons over the drawing, for the
+// page's script. Without it, they are drawn and do nothing.
 
 export type DeckKey = 'rewind' | 'play' | 'fastForward' | 'eject'
 export type TapeRun = 'still' | 'play' | 'forward' | 'reverse'
@@ -18,17 +18,17 @@ interface Props {
   layout: 'wide' | 'plain'
   tape?: { label: string; sleeve: Sleeve; played: number } | undefined
   /**
-   * How far the lid is shut, from 0 to 1.
+   * Lid position, from 0 (open) to 1 (shut).
    */
   lid?: number
   status: string
   readout: string
   /**
-   * A deck with nothing to count shows the clock nobody set, which flashes.
+   * Shows the unset clock, which flashes. For a deck with nothing to count.
    */
   unset?: boolean
   /**
-   * The key whose mode runs, which stays down with its light on.
+   * Key whose mode is running. It stays down with its light on.
    */
   active?: DeckKey | undefined
   playing?: boolean
@@ -71,7 +71,7 @@ const wellHeight = wellWidth / WellAspect
 const panelHeight =
   layout === 'wide' ? 2 * Inset + wellHeight : 2 * Inset + wellHeight + Gap + KeyRow + Gap + Strip
 
-// The display and the keys: beside the well, or in a row under it.
+// Places the display and the keys beside the well, or in a row under it.
 const column =
   layout === 'wide'
     ? { x: Inset + wellWidth + 12, y: Inset, width: inner - wellWidth - 12 }
@@ -86,7 +86,7 @@ const keysX = layout === 'wide' ? column.x : display.x + display.width + Gap
 const keysWidth = column.x + column.width - keysX
 const stripY = keysY + KeyRow + Gap
 
-// The keys' weights, in the order the tape runs: rewind, play and pause, fast forward and eject.
+// Key weights, in the order the tape runs: rewind, play and pause, fast forward and eject.
 const weights: [DeckKey, number][] = [
   ['rewind', 50],
   ['play', 74],
@@ -111,7 +111,7 @@ const names: Record<DeckKey, string> = {
   eject: 'Eject',
 }
 
-// The cassette's place in the well, and the cassette's own size.
+// Places the cassette in the well, at the cassette's own size.
 const place = {
   x: (wellWidth * 13) / 326,
   y: (wellHeight * 8) / 181,
@@ -119,8 +119,8 @@ const place = {
 }
 const placeHeight = (place.width * 206) / 374
 
-// LidGlints: the centre and the width of each, in shares of the well's width, on a line that
-// reaches (75, -141) / 326 of the width each way from its middle.
+// LidGlints: centre and width of each glint, as shares of the well's width, on a line that reaches
+// (75, -141) / 326 of the width each way from its middle.
 const glints = [
   [77 / 326, 34 / 326],
   [110.5 / 326, 9 / 326],
@@ -132,7 +132,7 @@ const glints = [
   return { d: `M${mx - rx} ${my - ry} L${mx + rx} ${my + ry}`, width: across * wellWidth }
 })
 
-// The display's lights (DisplayIndicators): 2.6 times as wide as the mode line is tall.
+// Display lights (DisplayIndicators): 2.6 times as wide as the mode line is tall.
 const Line = 20
 const IndicatorGhost = 0.14
 const ring = Array.from({ length: 8 }, (_, segment) => {
@@ -394,7 +394,7 @@ const pct = (value: number, of: number): string => `${((value / of) * 100).toFix
     border-radius: 4px;
   }
 
-  /* A cassette out of the well, over it: hidden until the script lifts one out. */
+  /* Holds a cassette above the well. Hidden until the script lifts one out. */
   .deck > :global(.hover) {
     position: absolute;
     left: var(--hoverLeft);

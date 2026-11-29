@@ -3,7 +3,7 @@ package com.pocketvcr.core.platform.app
 import kotlin.jvm.JvmInline
 
 /**
- * The system opens it in whichever app handles it: a web page, a store listing or an email.
+ * Holds a URI. The system opens it in whatever app handles it (browser, store, mail).
  */
 @JvmInline
 internal value class ExternalLink(

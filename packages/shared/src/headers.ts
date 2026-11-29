@@ -1,23 +1,23 @@
 import type { ConfigFacts } from './conditions'
 
 /**
- * The facts the app sends with a request, one header each. All are asserted by the client and none
- * is stored: the device re-checks everything that matters before it shows an offer, so a false
- * claim gains nothing.
+ * Names the facts the app sends with a request, one header per fact. The client asserts all of them
+ * and none is stored. The device re-checks everything that matters before it shows an offer, so a
+ * false claim gains nothing.
  */
 export const RequestHeader = {
   /**
-   * The random install id. The only identity there is: no accounts.
+   * Random install id. There are no accounts, so this is the only identity.
    */
   Install: 'X-PVCR-Install',
   Platform: 'X-PVCR-Platform',
   /**
-   * The app's version name, such as `1.2.0`.
+   * App version name, such as `1.2.0`.
    */
   Version: 'X-PVCR-Version',
   Build: 'X-PVCR-Build',
   /**
-   * The device's locale, such as `en-CA`.
+   * Device locale, such as `en-CA`.
    */
   Locale: 'X-PVCR-Locale',
   /**

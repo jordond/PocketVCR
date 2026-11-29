@@ -16,7 +16,7 @@ const failedRead = (message: string) => read({ isError: true, error: new Error(m
 
 function show(queries: Readable[]) {
   render(
-    <QueryState queries={queries} pending="Reading…" failure="It could not be read">
+    <QueryState queries={queries} pending="Reading..." failure="It could not be read">
       {() => <p>The data</p>}
     </QueryState>,
   )
@@ -25,7 +25,7 @@ function show(queries: Readable[]) {
 describe('the state of a read', () => {
   test('is pending while any read is', () => {
     show([read(), read({ isPending: true })])
-    expect(screen.getByRole('status').textContent).toBe('Reading…')
+    expect(screen.getByRole('status').textContent).toBe('Reading...')
     expect(screen.queryByText('The data')).toBeNull()
   })
 
@@ -54,7 +54,7 @@ describe('the state of a read', () => {
     render(
       <QueryState
         queries={[read({ isPending: true })]}
-        pending="Reading…"
+        pending="Reading..."
         failure="It could not be read"
         frame={(content) => <div data-frame="yes">{content}</div>}
       >
@@ -75,7 +75,7 @@ describe('the foot of a paged list', () => {
     ...fields,
   })
   const foot = (query: ReturnType<typeof paged>) =>
-    render(<NextPage query={query} pending="Reading more…" failure="More could not be read" more="Older" />)
+    render(<NextPage query={query} pending="Reading more..." failure="More could not be read" more="Older" />)
 
   test('offers the next page while there is one, and nothing after the last', () => {
     const query = paged()
@@ -89,7 +89,7 @@ describe('the foot of a paged list', () => {
 
   test('says it is reading the next page, and when that read failed, reads it again on Try again', () => {
     foot(paged({ isFetchingNextPage: true }))
-    expect(screen.getByRole('status').textContent).toBe('Reading more…')
+    expect(screen.getByRole('status').textContent).toBe('Reading more...')
     cleanup()
     const query = paged({ isFetchNextPageError: true, error: new Error('Down.') })
     foot(query)

@@ -1,7 +1,7 @@
 import { CoarseTimeEvents, EventLimits, type ReadBatch, type ReadEvent } from '@pocketvcr/shared'
 
 /**
- * The table of `migrations-analytics/0001_event.sql`.
+ * Table created by `migrations-analytics/0001_event.sql`.
  */
 export const EventTable = 'event'
 
@@ -9,33 +9,33 @@ const Hour = 60 * 60 * 1000
 const Day = 24 * Hour
 
 /**
- * How many rows one statement of the prune deletes, so no single write holds the database long.
+ * Rows one prune statement deletes, so no single write holds the database long.
  */
 const PruneChunk = 5000
 /**
- * The most statements one run of the prune makes. What is left goes the next day.
+ * Maximum statements in one prune run. The rest waits for the next day.
  */
 const PruneRounds = 20
 
 const toHour = (ms: number): number => Math.floor(ms / Hour) * Hour
 
 /**
- * The usage counts in D1 `pocketvcr-analytics`. It writes what the
- * route read, erases an analytics ID's rows and prunes old ones. The dashboard's metrics read the
- * table themselves (`features/analytics/`).
+ * Stores the usage counts in D1 `pocketvcr-analytics`. Writes what the route read, erases an
+ * analytics ID's rows and prunes old ones. The dashboard's metrics read the table themselves
+ * (`features/analytics/`).
  */
 export class EventsRepo {
   constructor(private readonly db: D1Database) {}
 
   /**
-   * Stores `events` of one batch in one D1 batch, and answers how many were new. An event id already
-   * stored is left as it is, so a batch whose answer was lost costs nothing sent again.
+   * Stores `events` of one batch in one D1 batch, and returns how many were new. An event id
+   * already stored is left alone, so resending a batch whose answer was lost costs nothing.
    *
-   * No more than `EventLimits.perInstallPerDay` are stored for one analytics ID in 24 hours: past
-   * that the rest are dropped, since no real install comes near it.
+   * Stores at most `EventLimits.perInstallPerDay` events for one analytics ID in 24 hours and drops
+   * the rest, since no real install comes near that.
    *
-   * The two purchase events are stored with both times at the start of their hour, so a purchase
-   * here cannot be matched with one at RevenueCat by its time.
+   * Stores the two purchase events with both times at the start of their hour, so a purchase here
+   * cannot be matched by time with one at RevenueCat.
    */
   async store(batch: ReadBatch['batch'], events: ReadEvent[], now: number): Promise<number> {
     if (events.length === 0) return 0
@@ -74,12 +74,12 @@ export class EventsRepo {
   }
 
   /**
-   * How many rows `install` has that were received at or after `since`. A row's device time is at
-   * most `EventLimits.maxAgeMs` before its receipt, and an hour more for a purchase, whose time is
-   * moved to the start of its hour, so the bound on `ts` drops no row the count wants. It lets the
-   * `(install, ts)` index limit the scan to those days rather than every row the ID ever sent. The
-   * count is exact only while `maxAgeMs` does not shrink: lowering it undercounts, for one day, the
-   * rows received under the older and longer age.
+   * Counts the rows `install` has that were received at or after `since`. A row's device time is at
+   * most `EventLimits.maxAgeMs` before its receipt, plus an hour for a purchase, whose time is
+   * moved to the start of its hour, so the bound on `ts` drops no row the count needs. The bound
+   * lets the `(install, ts)` index limit the scan to those days instead of every row the ID ever
+   * sent. The count is exact only while `maxAgeMs` does not shrink: lowering it undercounts, for
+   * one day, the rows received under the older, longer age.
    */
   private async storedSince(install: string, since: number): Promise<number> {
     const row = await this.db
@@ -96,7 +96,7 @@ export class EventsRepo {
 
   /**
    * Deletes the rows whose device time is more than `EventLimits.retentionMs` before `now`, a chunk
-   * at a time, and answers how many went.
+   * at a time, and returns how many it deleted.
    */
   async prune(now: number): Promise<number> {
     const before = now - EventLimits.retentionMs

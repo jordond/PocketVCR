@@ -49,8 +49,8 @@ internal fun TubeIdent(
     LaunchedEffect(ident) { if (ident == TapeIdent.Logo) dispatch(PlayerAction.SkipIdent) }
     return
   }
-  // The motion clock's time when the logo's started, so the logo follows the clock, which a screenshot can freeze. It is
-  // read only while drawing, so the television does not recompose each frame.
+  // Motion clock time when the logo started, so the logo follows the clock, which a screenshot can freeze. Read only
+  // while drawing, so the television does not recompose each frame.
   val clock = LocalMotionClock.current
   val origin =
     remember(clock, startedAt) {

@@ -30,9 +30,10 @@ import { ResultsPanel } from './experiments/ResultsPanel'
 import { Simulator } from './simulator/Simulator'
 
 /**
- * `/experiments`: a rail of the experiments in list order (for an install in two that change the same
- * thing, the later wins) beside one experiment's form: key, running, audience, arms. New, duplicate,
- * delete, and reorder by dragging or from the keyboard. The simulator is below.
+ * `/experiments`: shows a rail of the experiments in list order beside one experiment's form:
+ * key, running, audience, arms. For an install in two experiments that change the same thing, the
+ * later one wins. Supports new, duplicate, delete, and reorder by dragging or from the keyboard.
+ * The simulator is below.
  */
 export function Experiments({ selectKey }: { selectKey?: string | undefined }) {
   return (
@@ -65,8 +66,8 @@ function ExperimentEditor({ selectKey }: { selectKey: string | undefined }) {
     return entry !== null && entry !== undefined && publishedKeys.includes(entry.key)
   })
   const everKeys = stored?.experimentKeys.keys ?? []
-  // The key whose results show: one ever published, decided when the entry is selected, so a key typed
-  // through a published one on the way to another asks RevenueCat for nothing.
+  // Key whose results show: one ever published. Decided when the entry is selected, so a key that
+  // passes through a published one while being typed asks RevenueCat for nothing.
   const resultsKey = useLatched(
     `${generation}:${index}:${items.length}:${base?.version ?? 'none'}:${everKeys.length}`,
     () => {

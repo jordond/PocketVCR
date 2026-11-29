@@ -1,4 +1,4 @@
-// A stand-in for `fetch` that answers RevenueCat's chart calls from the fixtures and records each one,
+// Stands in for `fetch`: answers RevenueCat's chart calls from the fixtures and records each one,
 // so no test sends anything anywhere.
 import { urlOf } from './outbound-guard'
 
@@ -7,8 +7,8 @@ export type Sent = { url: URL; authorization: string | null }
 export type Answer = () => Response
 
 /**
- * A `fetch` that records each call and answers it with what `answerFor` gives for its URL and its
- * number (from 1). A call `answerFor` has no answer for throws.
+ * Builds a `fetch` that records each call and answers it with what `answerFor` returns for its URL
+ * and its number (from 1). Throws on a call `answerFor` has no answer for.
  */
 function recordingFetch(answerFor: (url: URL, call: number) => Answer | undefined) {
   const calls: Sent[] = []
@@ -23,7 +23,8 @@ function recordingFetch(answerFor: (url: URL, call: number) => Answer | undefine
 }
 
 /**
- * The chart a call to `url` names, or `options` for a chart's options, or undefined for any other URL.
+ * Returns the chart a call to `url` names, `options` for a chart's options, or
+ * undefined for any other URL.
  */
 const routeOf = (url: URL): string | undefined => {
   const [, chart, options] = /\/charts\/([^/?]+)(\/options)?$/.exec(url.pathname) ?? []
@@ -47,6 +48,6 @@ export const json =
     Response.json(body, { status, headers })
 
 /**
- * The chart a call asked for, or `options`, for asserting the order of calls.
+ * Returns the chart a call asked for, or `options`, for asserting the order of calls.
  */
 export const chartOf = ({ url }: Sent): string => routeOf(url) ?? url.pathname

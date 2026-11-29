@@ -75,7 +75,7 @@ internal data class Sizes(
   val spineBand: Dp = 22.dp,
   val spineGap: Dp = 4.dp,
   /**
-   * How far the leaning tape stands from its neighbour before it is tipped onto it.
+   * Gap between the leaning tape and its neighbour before the tape tips onto it.
    */
   val spineLean: Dp = 26.dp,
   val spineSticker: Dp = 52.dp,
@@ -87,7 +87,7 @@ internal data class Sizes(
   val cardBand: Dp = 6.dp,
   val gridCellMin: Dp = 140.dp,
   /**
-   * Both the width at which tape contents splits into two panes and the height it needs for both.
+   * Width at which tape contents splits into two panes, and also the height both panes need.
    */
   val contentsBeside: Dp = 600.dp,
   val gridTagOverhang: Dp = 6.dp,
@@ -136,12 +136,12 @@ internal data class Sizes(
   val packBoxFloor: Dp = 92.dp,
   val packBoxDisplay: Dp = 108.dp,
   /**
-   * The narrowest a pack's slot on a category's shelf gets before a slot is taken off the shelf.
+   * Minimum width of a pack's slot on a category's shelf. Below it, the shelf drops a slot.
    */
   val packBoxSlotMin: Dp = 132.dp,
   val packBoxLabel: Dp = 34.dp,
   /**
-   * The narrowest a deck's display set is drawn beside its box before the box is left out.
+   * Minimum width of a deck's display set drawn beside its box. Below it, the box is left out.
    */
   val displaySetMin: Dp = 200.dp,
   val shelfPlank: Dp = 12.dp,

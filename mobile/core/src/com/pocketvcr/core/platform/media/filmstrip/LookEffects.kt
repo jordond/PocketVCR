@@ -76,7 +76,7 @@ internal fun VhsLook.toEffects(
 
 // Built from the effects filmstrip has. None has been looked at on a device.
 private class FormatGrade(
-  // The share of the look's wear the tape effect is given.
+  // Fraction of the look's wear passed to the tape effect.
   val wear: Float,
   val grade: List<EffectSpec>,
 )

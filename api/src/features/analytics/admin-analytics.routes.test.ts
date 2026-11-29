@@ -1,4 +1,5 @@
-// The dashboard's metrics, through the admin app with the local bindings, over events a test seeds.
+// Tests the dashboard's metrics through the admin app with the local bindings, over
+// events a test seeds.
 import {
   AdminAnalyticsMetric,
   AdminHeader,
@@ -116,7 +117,7 @@ afterEach(() => {
 })
 
 describe('GET /v1/admin/analytics/:metricId', () => {
-  test('is the dashboard’s alone: 404 on the public app, 401 without the secret', async () => {
+  test("is the dashboard's alone: 404 on the public app, 401 without the secret", async () => {
     const outside = await app.request('/v1/admin/analytics/overview.tiles', {}, env)
     const unsigned = await adminApp.request('/v1/admin/analytics/overview.tiles', {}, env)
 
@@ -151,7 +152,7 @@ describe('GET /v1/admin/analytics/:metricId', () => {
     },
   )
 
-  test('leaves out a debug build’s events and another platform’s', async () => {
+  test("leaves out a debug build's events and another platform's", async () => {
     await seed(
       { name: 'tape_played', install: 'a' },
       { name: 'tape_played', install: 'b', platform: 'ios' },
@@ -241,7 +242,7 @@ describe('GET /v1/admin/analytics/:metricId', () => {
     expect(row(doors, 'flyer')).toEqual({ devices: 1, events: 1 })
   })
 
-  test('funnels.gates sets each gate’s closings beside its showings', async () => {
+  test("funnels.gates sets each gate's closings beside its showings", async () => {
     await seed(
       { name: 'gate_shown', props: { gate: 'quality', screen: 'export' } },
       { name: 'gate_shown', props: { gate: 'quality', screen: 'export' } },
@@ -323,7 +324,7 @@ describe('GET /v1/admin/analytics/:metricId', () => {
     )
   })
 
-  test('retention.days is the share of a day’s new devices active that many days later', async () => {
+  test("retention.days is the share of a day's new devices active that many days later", async () => {
     const day = Today - 10 * DayMs
     await seed(
       firstOpen('a', day),
@@ -346,7 +347,7 @@ describe('GET /v1/admin/analytics/:metricId', () => {
     expect(value(body, 'day_30')?.value).toBeNull()
   })
 
-  test('retention.weekly follows each week’s new devices through the weeks after', async () => {
+  test("retention.weekly follows each week's new devices through the weeks after", async () => {
     const thisWeek = weekIndex(Now)
     const twoBack = weekStart(thisWeek - 2)
     await seed(
@@ -393,7 +394,7 @@ describe('GET /v1/admin/analytics/:metricId', () => {
     expect(body.tiles.map((tile) => tile.previous)).toEqual([0, 0, 0, null, null])
   })
 
-  test('engagement.deck sets each sitting’s flags against the sittings, and the sittings against the plays', async () => {
+  test("engagement.deck sets each sitting's flags against the sittings, and the sittings against the plays", async () => {
     const sitting = (ended: boolean, fullscreen: boolean): Seed => ({
       name: 'deck_session',
       props: { watched: '50-75', ended, fullscreen, remote: false },
@@ -506,7 +507,7 @@ describe('the metrics pinned to their numbers', () => {
     ])
   })
 
-  test('users.newDevices counts a day’s devices on their first open', async () => {
+  test("users.newDevices counts a day's devices on their first open", async () => {
     await seed(
       firstOpen('a', Today),
       firstOpen('a', Today + 1000),
@@ -521,7 +522,7 @@ describe('the metrics pinned to their numbers', () => {
     expect(body.series).toEqual([{ key: 'new_devices', unit: 'count', values: [0, 0, 0, 0, 1, 0, 2] }])
   })
 
-  test('platform.failures counts a day’s failed plays and failed copies, every one', async () => {
+  test("platform.failures counts a day's failed plays and failed copies, every one", async () => {
     await seed(
       { name: 'playback_failed', install: 'a', props: { error: 'unsupported' } },
       { name: 'playback_failed', install: 'a', props: { error: 'unsupported' } },

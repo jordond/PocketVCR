@@ -54,7 +54,7 @@ const descriptor = (display_name: string, flags: { is_other?: boolean; is_total?
 type Point = { cohort: number; measure: number; value: number | null; incomplete: boolean; segment?: number }
 
 /**
- * One value a day for each of `daily`'s segments, measure `measureIndex`.
+ * Builds one value a day for each of `daily`'s segments, measure `measureIndex`.
  */
 const split = (daily: number[][], measureIndex = 0, incompleteFrom?: number): Point[] =>
   [Nov19, Nov20].flatMap((cohort, day) =>
@@ -169,7 +169,7 @@ export const optionsWith = (...ids: string[]) => ({
 })
 
 /**
- * The 400 RevenueCat gives for a segment the chart does not offer.
+ * The 400 RevenueCat returns for a segment the chart does not offer.
  */
 export const UnsupportedSegment = {
   object: 'error',

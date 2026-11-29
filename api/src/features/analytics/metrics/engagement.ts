@@ -64,8 +64,8 @@ export const engagementMetrics: Record<Extract<AnalyticsMetricId, `engagement.${
   },
   'engagement.topScreens': (context) => breakdown(context, ['screen_view'], prop('screen')),
   'engagement.lastScreens': async (context) => {
-    // The last screen of each session, where sessions end: SQLite takes the bare column `k` from the
-    // row that holds `MAX(ts)`.
+    // Finds the last screen of each session, where the session ends. SQLite takes the bare column
+    // `k` from the row that holds `MAX(ts)`.
     const rows = await all<{ k: string; n: number }>(
       context,
       sql`SELECT k, COUNT(*) AS n FROM (
@@ -99,7 +99,7 @@ export const engagementMetrics: Record<Extract<AnalyticsMetricId, `engagement.${
         ])
         return {
           tapes_played: plays,
-          // A sitting is recorded when the tape comes out, so one the system ended has none.
+          // A sitting is recorded when the tape comes out, so a play the system ended has none.
           plays_with_a_sitting: share(sittings, plays),
           watched_to_the_end: share(ended, sittings),
           used_fullscreen: share(fullscreen, sittings),

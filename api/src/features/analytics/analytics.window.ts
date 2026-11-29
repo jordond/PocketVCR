@@ -7,8 +7,8 @@ import { DayMs, WeekMs } from '../../lib/time'
 export type Span = { start: number; end: number }
 
 /**
- * What a metric is computed for: the window, the one before it of the same length, and the platform.
- * Days are UTC. The window ends with today, which is part of a day until midnight UTC.
+ * Inputs to a metric: the window, the previous window of the same length, and the platform. Days
+ * are UTC. The window ends with today, which is a partial day until midnight UTC.
  */
 export type MetricWindow = {
   now: number
@@ -26,13 +26,13 @@ export function windowOf(range: AnalyticsRange, platform: AnalyticsPlatform, now
 }
 
 /**
- * Each day of `span`, as its start in epoch milliseconds.
+ * Lists each day of `span` by its start in epoch milliseconds.
  */
 export const daysOf = (span: Span): number[] =>
   Array.from({ length: Math.round((span.end - span.start) / DayMs) }, (_, index) => span.start + index * DayMs)
 
 /**
- * Weeks run Monday to Sunday, UTC: 1970-01-01 was a Thursday, so the count is moved by three days.
+ * Weeks run Monday to Sunday, UTC. 1970-01-01 was a Thursday, so the count shifts by three days.
  */
 export const WeekShift = 3 * DayMs
 export const weekIndex = (ms: number): number => Math.floor((ms + WeekShift) / WeekMs)

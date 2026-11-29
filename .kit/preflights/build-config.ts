@@ -1,7 +1,6 @@
 import { definePreflight, KitError } from '@jordond/kit'
 
-// The PVCR_* values each platform's release must be built with (tools/buildconfig/README.md). A build
-// without them is a working app that talks to no server, reports no crash and sells nothing.
+// The PVCR_* values each platform's release must be built with (tools/buildconfig/README.md).
 const required: Record<'ios' | 'android', string[]> = {
   ios: ['PVCR_API_URL', 'PVCR_SENTRY_DSN', 'PVCR_REVENUECAT_IOS'],
   android: ['PVCR_API_URL', 'PVCR_SENTRY_DSN', 'PVCR_REVENUECAT_ANDROID'],

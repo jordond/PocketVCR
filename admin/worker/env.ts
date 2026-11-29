@@ -1,8 +1,8 @@
 /**
- * The dashboard Worker's bindings, from wrangler.jsonc through `wrangler types`
- * (worker-configuration.d.ts), and its secret from bindings.d.ts: the api over the `API` service
- * binding, which `/api/*` is proxied to with the internal secret stamped on, and the SPA's files in
- * `ASSETS` for every other path.
+ * Bindings of the dashboard Worker, from wrangler.jsonc through `wrangler types`
+ * (worker-configuration.d.ts), plus its secret from bindings.d.ts. `API` is the service binding to
+ * the api: `/api/*` is proxied to it with the internal secret added. `ASSETS` holds the SPA's files
+ * for every other path.
  */
 export type Bindings = Cloudflare.Env
 

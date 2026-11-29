@@ -1,5 +1,5 @@
-// Through the Worker's own fetch handler, inside workerd, with the bindings of wrangler.jsonc served
-// locally: what `wrangler dev` would answer.
+// Tests through the Worker's own fetch handler, inside workerd, with the bindings of wrangler.jsonc
+// served locally, so answers match `wrangler dev`.
 import { EventLimits } from '@pocketvcr/shared'
 import { env, exports } from 'cloudflare:workers'
 import { describe, expect, test, vi } from 'vitest'

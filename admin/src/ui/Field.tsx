@@ -5,16 +5,17 @@ export type FieldIds = { id: string; describedBy: string | undefined; invalid: b
 const isInvalid = (error: string | null | undefined): error is string => error != null && error !== ''
 
 /**
- * The ids that describe the control of the field `id`: its hint's when `hasHint`, its error's when
- * `invalid`, or none.
+ * Returns the ids that describe the control of the field `id`: its hint's when `hasHint`, its
+ * error's when `invalid`, or none.
  */
 function describedBy(id: string, hasHint: boolean, invalid: boolean): string | undefined {
   return [hasHint ? `${id}-hint` : null, invalid ? `${id}-error` : null].filter(Boolean).join(' ') || undefined
 }
 
 /**
- * A labelled field: the label in Rubik 700, a hint under it, the control, and the error under the
- * control, in words and in the danger colour, tied to it with `aria-describedby` and `aria-invalid`.
+ * Labelled field: the label in Rubik 700, a hint under it, the control, and the error under the
+ * control. The error is in words and in the danger colour, tied to the control with
+ * `aria-describedby` and `aria-invalid`.
  */
 export function Field({
   label,
@@ -46,7 +47,7 @@ export function Field({
 }
 
 /**
- * A field's error: a mark and the words, never the colour alone.
+ * Shows a field's error as a mark and words, never colour alone.
  */
 export function ErrorText({ id, children }: { id?: string; children: ReactNode }) {
   return (
@@ -58,7 +59,7 @@ export function ErrorText({ id, children }: { id?: string; children: ReactNode }
 }
 
 /**
- * A group of checks or choices under one legend, with a hint and an error tied to the group.
+ * Groups checks or choices under one legend, with a hint and an error tied to the group.
  */
 export function FieldSet({
   legend,

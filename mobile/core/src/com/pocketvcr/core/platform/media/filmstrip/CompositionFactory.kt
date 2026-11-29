@@ -24,7 +24,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /**
- * The played file's size: a copy's when a copy is played, never the original's.
+ * Size of the played file. When a copy is played, this is the copy's size, never the original's.
  */
 @JvmInline
 internal value class PlayedSize(

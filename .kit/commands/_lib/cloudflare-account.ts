@@ -1,14 +1,3 @@
-// The Cloudflare account comes from `CLOUDFLARE_ACCOUNT_ID`, never from a committed file: no
-// wrangler config names an `account_id`, and wrangler reads the variable itself. kit.config.ts
-// resolves it on every kit run, from the repo's `.env` and the environment:
-//
-// - `.env` alone, or the environment alone (CI has no `.env`), gives the id.
-// - Both, with the same id, give it. Both, with different ids, refuse a command that reaches the
-//   account: a variable exported in the shell for another project never picks this one's account.
-//
-// A command that reaches the account stops before wrangler runs when there is no id, so it never
-// falls back to whichever account a login happens to see. The commands it covers are the ones
-// `remoteCommand` names. `--help` on any of them runs on without an id.
 import { ExitCode, KitError } from '@jordond/kit'
 
 export const AccountVariable = 'CLOUDFLARE_ACCOUNT_ID'

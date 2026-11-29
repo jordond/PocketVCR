@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro'
 import { legal, liveStores, site } from '../site'
 
-// llmstxt.org: a title, a quoted summary, detail, then link sections. It reads the page's own
+// Follows llmstxt.org: a title, a quoted summary, detail, then link sections. Reads the page's own
 // constants, so it cannot drift from the page.
 export const GET: APIRoute = () => {
   const lines = [

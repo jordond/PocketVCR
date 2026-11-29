@@ -240,7 +240,7 @@ internal class InternalSettingsModel(
     val standing: Standing,
     val overriding: Boolean,
     /**
-     * The store the next launch sells from, null where it cannot be chosen (a release build, desktop, web).
+     * Store the next launch sells from. Null where it cannot be chosen (a release build, desktop, web).
      */
     val billingEnvironment: BillingEnvironment? = null,
     /**

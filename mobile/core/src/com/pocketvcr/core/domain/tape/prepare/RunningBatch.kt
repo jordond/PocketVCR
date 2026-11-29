@@ -29,7 +29,7 @@ internal class RunningBatch(
     if (intent == BatchIntent.Add) after.map { it.id }.toSet() - before.map { it.id }.toSet() else emptySet()
 
   /**
-   * The video a tape this batch made took its date, frame and label picture from.
+   * Video that supplied the date, frame and label picture of a tape this batch made.
    */
   var firstVideo: PartId? = after.firstOrNull()?.id
 

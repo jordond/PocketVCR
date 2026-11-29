@@ -2,8 +2,8 @@ import type { Problem } from '../lib/draft'
 import { ErrorText } from '../ui/Field'
 
 /**
- * The problems the publish check names on the list at `path` itself, not on one of its entries (two
- * entries under one id, say), across the whole editor.
+ * Shows the problems the publish check reports on the list at `path` itself, not on one of its
+ * entries (two entries under one id, say), across the whole editor.
  */
 export function ListProblems({ problems, path }: { problems: Problem[]; path: string }) {
   return problems

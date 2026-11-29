@@ -85,9 +85,9 @@ internal fun TrimReadouts(
 }
 
 /**
- * The length as the display writes it: from the whole second the Start shows to the whole second
- * the part ends in. Each readout drops what is under a second, so the length's own seconds dropped
- * on their own would not add up with the Start and End beside it (1:54, 2:06 and 0:11).
+ * Returns the length as the display writes it: from the whole second the Start shows to the whole second the part
+ * ends in. Each readout drops what is under a second, so the length's own seconds dropped on their own would not add
+ * up with the Start and End beside it (1:54, 2:06 and 0:11).
  */
 internal fun shownLength(
   start: Duration,

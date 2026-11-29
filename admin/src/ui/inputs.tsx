@@ -2,8 +2,9 @@ import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTML
 import type { FieldIds } from './Field'
 
 /**
- * The form controls, native elements in the design system's look: white, a `borders.regular` ink
- * outline, `shapes.sm` corners, the danger outline when invalid. Each takes the ids of its `Field`.
+ * Form controls: native elements in the design system's look. White, with a
+ * `borders.regular` ink outline, `shapes.sm` corners, and the danger outline when invalid.
+ * Each takes the ids of its `Field`.
  */
 const Control =
   'w-full rounded-sm border-3 border-ink bg-white px-3 py-2 text-base text-ink aria-[invalid=true]:border-danger disabled:border-muted disabled:text-muted [&[readonly]]:bg-paper'
@@ -55,22 +56,23 @@ function ChoiceInput({ type, label, description, ...props }: ChoiceProps & { typ
 }
 
 /**
- * A check box with its label beside it, and a sentence under the label when it needs one.
+ * Shows a check box with its label beside it, and a sentence under the label when one is given.
  */
 export function Check(props: ChoiceProps) {
   return <ChoiceInput {...props} type="checkbox" />
 }
 
 /**
- * One choice of a group of radio buttons, with its label and a line under it when it needs one.
+ * Shows one choice of a group of radio buttons, with its label and a line under
+ * it when one is given.
  */
 export function Choice(props: ChoiceProps) {
   return <ChoiceInput {...props} type="radio" />
 }
 
 /**
- * An on and off switch: a button with the `switch` role, its state in words beside the track as well
- * as in the thumb's place and colour.
+ * Shows an on/off switch: a button with the `switch` role. Its state is written in words beside the
+ * track, as well as shown by the thumb's position and colour.
  */
 export function Switch({
   checked,

@@ -1,8 +1,9 @@
-// The hero's deck: four working keys, the footage as the tape, and the display, the key lights,
-// the lid and the cassette following the mode. The words are the app's (PlayerCopy.kt: the
-// on-screen display, and `deck_status`, the mode and the tape speed), the noise bars NoiseBars.kt's
-// for pause and for picture search at 7x, and the hubs ReelMotion.kt's. The tape opens on the
-// rewind logo (ident.ts): on load, after a tape goes in and on play from the stop at its start.
+// Runs the hero's deck: four working keys, the footage as the tape, and the display, the key
+// lights, the lid and the cassette, which all follow the mode. The words are the app's
+// (PlayerCopy.kt: the on-screen display, and `deck_status`, the mode and the tape speed). The noise
+// bars for pause and for picture search at 7x come from NoiseBars.kt, and the hubs from
+// ReelMotion.kt. The tape opens on the rewind logo (ident.ts): on load, after a tape goes in, and
+// on play from a stop at its start.
 
 import { cassetteView } from './cassette'
 import { Motion, span, swing } from './curves'
@@ -15,11 +16,12 @@ type Mode = 'ident' | 'play' | 'pause' | 'ff' | 'rew' | 'stop' | 'ejecting' | 'o
 type Key = 'rewind' | 'play' | 'fastForward' | 'eject'
 
 /**
- * Picture search, both ways.
+ * Picture search rate, in both directions.
  */
 const SearchRate = 7
 /**
- * A rewind is a stepped seek, about 15 a second, as a video element cannot play backwards.
+ * Interval between rewind steps. A rewind is a stepped seek, about 15 a second, because a video
+ * element cannot play backwards.
  */
 const SeekEvery = 1 / 15
 const EjectSeconds = 0.5
@@ -28,7 +30,7 @@ const WobbleLoop = 3200
 const PushLoop = 600
 
 /**
- * `osd_*`: what the television writes at its top left.
+ * `osd_*`: words the television writes at its top left.
  */
 const osdWords: Record<Mode, string> = {
   ident: '',
@@ -43,7 +45,7 @@ const osdWords: Record<Mode, string> = {
 }
 
 /**
- * The transport's own word, which `deck_status` writes before the tape speed.
+ * Transport word for each mode. `deck_status` writes it before the tape speed.
  */
 const transportWords: Record<Mode, string | null> = {
   ident: 'PLAY',
@@ -58,7 +60,7 @@ const transportWords: Record<Mode, string | null> = {
 }
 
 /**
- * `Duration.toCounter`: h:mm:ss.
+ * Ports `Duration.toCounter`: h:mm:ss.
  */
 const counter = (seconds: number): string => {
   const whole = Math.max(0, Math.floor(seconds))
@@ -99,10 +101,10 @@ export function startDeck(root: HTMLElement): void {
   )
   const views = [inWell, hover].flatMap((svg) => (svg ? [cassetteView(svg)] : []))
   const reels = new ReelMotion()
-  // The tube's size in its own units, for the noise.
+  // Tube size in its own units, for the noise.
   const glass = tube.querySelector('svg.glass')?.getAttribute('viewBox')?.split(' ').map(Number) ?? [0, 0, 548, 411]
   const [, , width = 548, height = 411] = glass
-  // The cassette's offset shadow while it is out of the well: the deck's elevation, in its units.
+  // Offset shadow for the cassette while it is out of the well: the deck's elevation, in its units.
   const hoverShadow = Number(
     hover
       ?.querySelector('[data-shadow]')
@@ -115,10 +117,10 @@ export function startDeck(root: HTMLElement): void {
   const ident = still || !identCanvas ? null : identOf(identCanvas)
   let identReady = false
   void ident?.ready.then(() => (identReady = true))
-  // When the cut into the footage began, on the frame clock. It outlives the ident's mode, as the
+  // Frame-clock time when the cut into the footage began. It outlives the ident's mode, because the
   // footage plays under it.
   let cutFrom: number | null = null
-  // The ident where the tape plays from its start, and the footage where there is none.
+  // Plays the ident from the start of the tape, or the footage when there is no ident.
   const fromTheTop: Mode = ident ? 'ident' : 'play'
   // The hubs turn through the ident at play speed while the tape holds at its start, and carry on
   // turning into the footage, or brake on a pause, until the tape has moved off its start.
@@ -234,7 +236,7 @@ export function startDeck(root: HTMLElement): void {
     } else reels.advance(now, played, duration(), !still)
     for (const view of views) view.reels(played, reels.supplyTurns, reels.takeUpTurns, still ? 0 : reels.blur)
 
-    // The television.
+    // Television.
     const bars =
       mode === 'pause'
         ? NoiseBars.Pause
@@ -258,7 +260,7 @@ export function startDeck(root: HTMLElement): void {
           : 'The television showing a blue screen',
     )
 
-    // The display.
+    // Display.
     const word = transportWords[mode]
     text(status, word ? `${word} SP` : '')
     text(readout, loaded ? counter(state.pos) : '12:00')
@@ -272,7 +274,7 @@ export function startDeck(root: HTMLElement): void {
       set(segment, 'opacity', lit ? '1' : '0.14')
     })
 
-    // The keys: the active one stays down with its light on, and blinks while paused.
+    // Keys: the active one stays down with its light on, and blinks while paused.
     const active: Key | null =
       playing || mode === 'pause' ? 'play' : mode === 'ff' ? 'fastForward' : mode === 'rew' ? 'rewind' : null
     for (const [key, button] of keys) {

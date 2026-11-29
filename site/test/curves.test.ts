@@ -1,6 +1,6 @@
-// The page's ports of the app's curves, pinned to the app's own tests (IntroKeyframesTest.kt,
-// TapeReelsTest.kt, NoiseBarsTest.kt and ReelMotionTest.kt in mobile/core/test/com/pocketvcr/) and to
-// values computed from the Kotlin functions on the JVM. A change on either side shows up here.
+// Pins the page's ports of the app's curves to the app's own tests (IntroKeyframesTest.kt,
+// TapeReelsTest.kt, NoiseBarsTest.kt and ReelMotionTest.kt in mobile/core/test/com/pocketvcr/) and
+// to values computed from the Kotlin functions on the JVM. A change on either side shows up here.
 import { describe, expect, test } from 'vite-plus/test'
 import {
   copyFlight,
@@ -91,7 +91,7 @@ describe('IntroKeyframes', () => {
   })
 
   /**
-   * The loop's phase `beats` after the first video reached the tape.
+   * Returns the loop's phase `beats` after the first video reached the tape.
    */
   const beat = (beats: number): number => (((ThumbnailAtTape + beats / TapeWind.Videos) % 1) + 1) % 1
 

@@ -10,15 +10,15 @@ const Centres = { supply: 80, 'take-up': 294 } as const
 
 export interface CassetteView {
   /**
-   * `played` from 0 to 1, each hub's turns, and the blur of the teeth from 0 to 1.
+   * Sets `played` from 0 to 1, each hub's turns, and the blur of the teeth from 0 to 1.
    */
   reels(played: number, supplyTurns: number, takeUpTurns: number, blur: number): void
   /**
-   * How much of the name is written, from 0 to 1.
+   * Sets how much of the name is written, from 0 to 1.
    */
   name(reveal: number): void
   /**
-   * The offset shadow, in the cassette's units.
+   * Sets the offset shadow, in the cassette's units.
    */
   shadow(units: number): void
 }
@@ -37,7 +37,8 @@ export function cassetteView(svg: SVGSVGElement): CassetteView {
   const name = svg.querySelector<SVGTextElement>('[data-name]')
   const clip = svg.querySelector('[data-name-clip]')
   const shadow = svg.querySelector('[data-shadow]')
-  // The name's line, measured once its face has loaded (`lineReveal` over the measured widths).
+  // Left edge of the name's line, measured once its face has loaded (`lineReveal` over
+  // the measured widths).
   let nameLeft = 120
   let nameWidth = 0
   const measure = () => {
