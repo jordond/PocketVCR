@@ -1,4 +1,4 @@
-package com.pocketvcr.app
+package com.pocketvcr.app.di
 
 import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.core.di.ResourceDispatcher

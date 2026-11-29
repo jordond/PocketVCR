@@ -1,17 +1,18 @@
-package com.pocketvcr.app
+package com.pocketvcr.app.di
 
 import com.pocketvcr.core.di.AppScope
-import com.pocketvcr.core.di.MainDispatcher
+import com.pocketvcr.core.di.IoDispatcher
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Provides
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
+
+internal expect fun platformIoDispatcher(): CoroutineDispatcher
 
 @BindingContainer
 @ContributesTo(AppScope::class)
-internal object MainDispatcherBindings {
+internal object IoDispatcherBindings {
   @Provides
-  @MainDispatcher
-  fun provideMainDispatcher(): CoroutineDispatcher = Dispatchers.Main
+  @IoDispatcher
+  fun provideIoDispatcher(): CoroutineDispatcher = platformIoDispatcher()
 }

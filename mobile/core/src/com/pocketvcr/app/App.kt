@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.LifecycleStartEffect
+import com.pocketvcr.app.di.appGraph
 import com.pocketvcr.core.platform.launch.LaunchSwitches
 import com.pocketvcr.core.platform.review.RatingDialogEffect
 import com.pocketvcr.designsystem.motion.LocalMotionFrozen

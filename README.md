@@ -125,7 +125,7 @@ own server, RevenueCat and Sentry projects in its `PVCR_*` values. Never point a
 
 ## Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Every commit needs a DCO sign-off (`git commit -s`). Report a
+Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Report a
 security problem privately, as [SECURITY.md](SECURITY.md) says, not in an issue. Everyone here follows the
 [code of conduct](CODE_OF_CONDUCT.md).
 

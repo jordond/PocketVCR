@@ -8,18 +8,11 @@ clone, and [docs/build.md](docs/build.md) covers building, testing and releasing
 Open an issue first for anything bigger than a small fix, so we can agree on the shape before you spend time
 on it. Security problems go to a private report ([SECURITY.md](SECURITY.md)), never an issue.
 
-## Sign-off (DCO)
-
-Every commit needs a `Signed-off-by:` line, which certifies the
-[Developer Certificate of Origin](https://developercertificate.org): that you wrote the change, or have the right
-to submit it, under this repository's licence. `git commit -s` adds it. A pull request with an unsigned commit
-cannot merge; `git rebase --signoff main` signs every commit on a branch.
-
 ## Licence of contributions
 
-Contributions are licensed GPL-3.0-or-later plus the section 7 additional permission at the top of
-[LICENSE](LICENSE) (app stores, and linking with Google Play's libraries). There is no CLA: you keep the copyright
-in what you write. Don't add artwork, fonts, sounds or code under another licence without saying so in the pull
+By opening a pull request you license your contribution under [LICENSE](LICENSE): GPL-3.0-or-later plus the
+section 7 additional permission at its top (app stores, and linking with Google Play's libraries). There is no
+CLA: you keep the copyright in what you write. Don't add artwork, fonts, sounds or code under another licence without saying so in the pull
 request; each needs a line in [REUSE.toml](REUSE.toml) and, if it ships, [NOTICE](NOTICE). The PocketVCR name
 and `brand/` are not open for reuse ([TRADEMARKS.md](TRADEMARKS.md)).
 

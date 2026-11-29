@@ -1,4 +1,4 @@
-package com.pocketvcr.app
+package com.pocketvcr.app.di
 
 import androidx.lifecycle.ViewModel
 import com.pocketvcr.core.di.AppScope

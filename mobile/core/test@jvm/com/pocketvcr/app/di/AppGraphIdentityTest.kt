@@ -1,4 +1,4 @@
-package com.pocketvcr.app
+package com.pocketvcr.app.di
 
 import dev.zacsweers.metro.createGraph
 import io.github.vinceglb.filekit.FileKit

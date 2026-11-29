@@ -44,6 +44,6 @@ jobs:
           if git diff --quiet; then echo "The checksum is current."; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -s -am "chore(deps): the Kotlin Toolchain $version checksum"
+          git commit -am "chore(deps): the Kotlin Toolchain $version checksum"
           git push origin "HEAD:refs/heads/$HEAD_REF"
           gh workflow run ci.yml --ref "$HEAD_REF" -f app=always

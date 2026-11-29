@@ -1,4 +1,4 @@
-package com.pocketvcr.app
+package com.pocketvcr.app.di
 
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers

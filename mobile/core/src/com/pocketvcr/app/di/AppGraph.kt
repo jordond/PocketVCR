@@ -1,5 +1,6 @@
-package com.pocketvcr.app
+package com.pocketvcr.app.di
 
+import com.pocketvcr.app.AppStartup
 import com.pocketvcr.core.data.analytics.Analytics
 import com.pocketvcr.core.data.settings.SettingsRepository
 import com.pocketvcr.core.di.AppScope
