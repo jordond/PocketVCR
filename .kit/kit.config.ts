@@ -60,15 +60,6 @@ export default defineConfig({
       typecheck: 'bun run typecheck',
       test: 'bun run test',
     },
-    // The repo's own kit commands (.kit/commands). kit runs them with Bun.
-    kit: {
-      kind: 'custom',
-      dir: '.kit',
-      lint: 'bun run lint',
-      format: 'bun run format',
-      typecheck: 'bun run typecheck',
-      test: 'bun run test',
-    },
   },
   // What each key is for is in .env.example. admin/.dev.vars also opens the dashboard's dev bypass:
   // ENVIRONMENT "dev" and a blank audience, two lines that exist only in that git-ignored file. No

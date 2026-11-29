@@ -2,17 +2,10 @@
   "name": "pocketvcr",
   "private": true,
   "type": "module",
-  "scripts": {
-    "typecheck": "tsc --noEmit",
-    "lint": "vp lint",
-    "format": "vp fmt",
-    "test": "bun test"
-  },
   "devDependencies": {
     "@jordond/kit": "^0.18.0",
     "@types/bun": "^1.4.5",
     "typescript": "^6.0.3",
-    "vite-plus": "^1.7.0",
-    "zod": "^4.6.7"
+    "vite-plus": "^1.7.0"
   }
 }
