@@ -27,7 +27,6 @@ import {
   runQuiet,
   type TypedConfirmation,
 } from '@jordond/kit'
-import { accountId, refuseWithoutAccount } from './_lib/cloudflare-account'
 import { jsonDiff } from './_lib/diff'
 import type * as ContractModule from '../../packages/shared/src/contract'
 import type * as SharedModule from '../../packages/shared/src/index'
@@ -537,7 +536,6 @@ async function storeAction(ctx: Ctx, root: string, action: Exclude<Action, 'fixt
   await requireInstalled(root, 'packages/shared', 'zod', 'bun install --cwd packages/shared')
   await requireInstalled(root, 'api', 'wrangler', 'bun install --cwd api')
   const remote = ctx.args.remote === true
-  if (remote && accountId(process.env) === undefined) refuseWithoutAccount(`kit config ${action} --remote`)
   if (remote) await refusePlaceholders(api)
   const shared = (await import(path.join(root, 'packages/shared/src/index.ts'))) as Shared
   const stores = new Stores(api, shared, remote)
@@ -729,6 +727,8 @@ export default defineCommand({
   group: 'Develop',
   override: true,
   args,
+  // --remote reads or writes the account's D1 and KV: kit checks CLOUDFLARE_ACCOUNT_ID first.
+  remote: (ctx) => !!ctx.args.remote,
   examples: [
     'kit config                                   # the resolved kit.config.ts, as JSON',
     'kit config fixtures                          # write the contract files the schema makes',

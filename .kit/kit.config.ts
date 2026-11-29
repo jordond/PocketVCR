@@ -1,10 +1,4 @@
 import { defineConfig } from '@jordond/kit'
-import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { cloudflareAccount } from './commands/_lib/cloudflare-account'
-
-const dotenv = join(import.meta.dirname, '..', '.env')
-
 // kit config: values, and the Cloudflare account resolved from .env and the environment. Paths are relative to the repo root. https://github.com/jordond/kit
 export default defineConfig({
   name: 'pocketvcr',
@@ -92,14 +86,9 @@ export default defineConfig({
     ],
   },
   cloudflare: {
-    // CLOUDFLARE_ACCOUNT_ID from .env or the environment. No wrangler config names the account. A
-    // command that reaches the account stops before it runs when there is no id, or when the shell
-    // and .env name different ones (commands/_lib/cloudflare-account.ts).
-    accountId: cloudflareAccount(
-      process.argv.slice(2),
-      process.env,
-      existsSync(dotenv) ? readFileSync(dotenv, 'utf8') : undefined,
-    ),
+    // CLOUDFLARE_ACCOUNT_ID from .env or the shell: no wrangler config names the account. A command
+    // that reaches the account stops before it runs when there is no id, or when the two differ.
+    accountId: 'from-env',
     d1: {
       main: { name: 'pocketvcr-db', target: 'api', default: true },
       // The usage counts, a database of their own.
