@@ -17,7 +17,7 @@ export const ConfigVersionHeader = 'X-PVCR-Config-Version'
 const VaryBy = Object.values(RequestHeader).join(', ')
 
 /**
- * `GET /v1/config`: the store display config for this request (docs/api.md, "Serving"). The stored
+ * `GET /v1/config`: the store display config for this request. The stored
  * document from KV, the default when there is none or it cannot be read, resolved for the request's
  * facts at the time of the request and stripped to the served shape. The body is the document
  * itself, in the shape of `contract/remote-config/`. When it was published goes in `Last-Modified`.

@@ -45,7 +45,7 @@ export const reorderInstructions = (noun: string): string =>
   `To move ${/^[aeiou]/.test(noun) ? 'an' : 'a'} ${noun}, focus its handle and press Space. Move it with the up and down arrows, then press Space to drop it there, or Escape to leave it where it was.`
 
 /**
- * A list whose order matters, as the promos rail is drawn (docs/admin.md, "The look and the policy"):
+ * A list whose order matters, as the promos rail is drawn:
  * a row moves by dragging its handle, or from the keyboard, Space on the handle, the arrows, Space
  * again, and each move is read out. `@dnd-kit/core` moves a row through its `style` property and adds
  * no `<style>` element, which the content security policy would refuse.

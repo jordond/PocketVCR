@@ -10,7 +10,7 @@ import {
 import type { JsonObject } from './json'
 
 /*
- * The simulator (docs/admin.md, "The simulator"): `resolveRemoteConfig` from `@pocketvcr/shared`, the
+ * The simulator: `resolveRemoteConfig` from `@pocketvcr/shared`, the
  * function the Worker and `kit config simulate` run, over the draft or the published document, here
  * in the browser. Nothing is fetched and nothing is written.
  */

@@ -40,7 +40,7 @@ async function cached(kv: KVNamespace, key: string): Promise<AdminAnalyticsMetri
 
 /**
  * `GET /v1/admin/analytics/:metricId?range=&platform=&refresh=`, behind `requireAdmin` on the
- * `AdminApi` entrypoint only (docs/admin.md, "Analytics"). One metric of the dashboard's Analytics
+ * `AdminApi` entrypoint only. One metric of the dashboard's Analytics
  * pages, computed from the usage counts in D1 `pocketvcr-analytics` and kept in KV for
  * `MetricTtlSeconds`, so opening a page does not scan the events again. 400 for a metric, range or
  * platform that is not one.

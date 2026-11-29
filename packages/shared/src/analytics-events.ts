@@ -4,7 +4,7 @@ import { Placements } from './remote-config'
 import { parseTarget } from './store-target'
 
 /*
- * The usage counts the app sends to `POST /v1/events` (docs/api.md, "Usage counts"). The vocabulary
+ * The usage counts the app sends to `POST /v1/events`. The vocabulary
  * is closed: every event is named here with the properties it may carry, each an enum, a flag, a
  * bucket or a small count. Nothing the user typed and nothing about a video's content has a place
  * in it. It crosses the wire from the app, so it is part of the contract: `contract/analytics/`
@@ -283,7 +283,7 @@ export type EventName = keyof typeof EventProps
 export const EventNames = Object.keys(EventProps) as EventName[]
 
 /**
- * The two events whose stored time is coarsened to the hour (docs/api.md, "Usage counts").
+ * The two events whose stored time is coarsened to the hour.
  */
 export const CoarseTimeEvents: readonly EventName[] = ['purchase_started', 'purchase_finished']
 

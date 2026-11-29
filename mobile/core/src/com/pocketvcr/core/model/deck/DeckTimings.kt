@@ -7,7 +7,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * Every value is an estimate (docs/specs/vcr.md marks each `[E]`). The animations take their length from the
+ * Every value is an estimate. The animations take their length from the
  * same values, so the two cannot disagree.
  */
 @Immutable
@@ -25,7 +25,7 @@ internal data class DeckTimings(
   val stop: Duration = 1200.milliseconds,
   val ejectUnthread: Duration = 600.milliseconds,
   val ejectUnseat: Duration = 500.milliseconds,
-  // A paused deck stops by itself to spare the tape (docs/specs/vcr.md, rule 4).
+  // A paused deck stops by itself to spare the tape.
   val pauseTimeout: Duration = 5.minutes,
   // From one end of the tape to the other, whatever the video's length.
   val fullWind: Duration = 6.seconds,

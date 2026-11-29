@@ -3,8 +3,8 @@ import { copyId, type DraftEntry, entityList, freeId } from './draft-list'
 import { isObject, type JsonObject } from './json'
 
 /**
- * The experiments of the draft, `experiments`, as the experiments screen edits them (docs/api.md,
- * "Targeting"). An experiment's arms split the 100 buckets of `exp:<key>`: each range is half-open,
+ * The experiments of the draft, `experiments`, as the experiments screen edits them. An experiment's arms split the
+ * 100 buckets of `exp:<key>`: each range is half-open,
  * holds at least one bucket, and the ranges ascend without overlapping. They need not cover all 100;
  * an install in no arm is in no experiment. Later in the list wins on a leaf two experiments share.
  */

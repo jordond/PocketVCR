@@ -246,8 +246,7 @@ dependencies:
 Verified on 2026-11-11 with toolchain 0.13.0: DataStore 1.3.0 resolves and compiles for Android,
 iOS, JVM and Wasm. `datastore-core-okio` publishes no Android variant and the toolchain takes its
 JVM one on Android, as it does for stateholder. Okio is declared because the app names its types, and
-`okio` in `libs.versions.toml` is the version DataStore 1.3.0 asks for. Which artifact holds what
-is in [specs/persistence.md](specs/persistence.md).
+`okio` in `libs.versions.toml` is the version DataStore 1.3.0 asks for.
 
 ### Room
 
@@ -459,10 +458,10 @@ install it, so the flows are syntax-checked locally only.
 ## Releases with kit
 
 [kit](https://github.com/jordond/kit) (`@jordond/kit`, a dev dependency) owns versions and store
-releases. Run `bun install --cwd .kit` (enough for `kit check kit`, while `kit test kit` and `kit config`
-also need `bun install --cwd packages/shared`), then `kit init` (copies `.env.example` to `.env` and
-downloads the toolchain), then `kit doctor`. `kit` is `.kit/node_modules/.bin/kit`. Install it
-globally (`bun add -g @jordond/kit`) to type just `kit`, which runs this repo's pinned copy.
+releases. Install it globally (`bun add -g @jordond/kit`): in this repo the global `kit` runs the repo's
+pinned copy. Then run `kit init` (installs `.kit/`, copies `.env.example` to `.env` and downloads the
+toolchain) and `kit doctor`. `kit test kit` and `kit config` also need `bun install --cwd packages/shared`.
+Without the global install, run `bun install --cwd .kit` and use `.kit/node_modules/.bin/kit`.
 
 | Task | Command |
 |---|---|
@@ -530,7 +529,7 @@ simulator is running. When nothing is running, kit creates and boots the device 
 | `qa-mixtape` | `mixtape` (tag `mixtape`) | `mixtape` | `kit qa <target> --suite qa-mixtape` only |
 
 `kit qa` and `kit shots` build and install the debug app, load the fixture, then run the flows.
-The flows launch the app with the automation switch (see [specs/testing.md](specs/testing.md)), so
+The flows launch the app with the automation switch, so
 nothing on screen moves except a playing tape. `qa-picker` adds a clip to the device's gallery and picks it in the app's video grid, so it changes the device and is not
 part of `kit qa`.
 It reads `mobile/maestro/media/steps.mp4`, which has to be a real copy of the fixture's clip and not a
@@ -702,8 +701,7 @@ After a deploy, check:
 own like `site/`. There is no root `package.json` and so no bun workspace (see [Files](#files)).
 Run `bun install --cwd packages/shared` and then `bun install --cwd api` once. `kit dev api` serves
 it locally, `kit check api shared` and `kit test api shared` lint and test both, and the `api` job
-in `ci.yml` runs those two and `kit build api`. Nothing deploys it yet. [api.md](api.md) has its routes, its bindings,
-its tests and the steps before the first deploy.
+in `ci.yml` runs those two and `kit build api`. Nothing deploys it yet.
 
 ## If the toolchain blocks the project
 

@@ -1,4 +1,4 @@
--- Every change an operator made, newest last (docs/api.md, "The audit log"). Append-only: one row per
+-- Every change an operator made, newest last. Append-only: one row per
 -- publish (`config.publish`) or rollback (`config.rollback`), written in the same D1 batch as the
 -- version it records, so neither lands without the other. Nothing updates or deletes a row.
 --

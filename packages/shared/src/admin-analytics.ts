@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 /*
  * The wire shapes of `/v1/admin/analytics/:metricId`, which only the dashboard calls
- * (docs/admin.md, "Analytics"). Like the rest of `/v1/admin/*` they are outside the contract.
+ *. Like the rest of `/v1/admin/*` they are outside the contract.
  *
  * A metric is one card on one page. Its id names both, its `kind` says which body it answers with,
  * and the dashboard draws each kind one way. The api computes them from the usage counts in D1

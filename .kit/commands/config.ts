@@ -1,4 +1,4 @@
-// `kit config <action>`: the store display config (docs/api.md, "The contract" and "Publishing").
+// `kit config <action>`: the store display config.
 //
 // `kit config fixtures` writes the files of contract/remote-config/ that come from the zod schema
 // in packages/shared rather than by hand: default.json (what an empty document reads as) and
@@ -155,7 +155,7 @@ export class Stores {
     const start = stdout.indexOf('[')
     if (code !== 0 || start === -1) {
       const hint = this.remote
-        ? `Are the migrations applied? kit db list --remote shows what is pending (docs/api.md, "Deploying")`
+        ? `Are the migrations applied? kit db list --remote shows what is pending`
         : 'wrangler wrote why above'
       throw new KitError(`the query on ${DB} failed`, hint, ExitCode.failed)
     }
@@ -210,7 +210,7 @@ export class Stores {
    *
    * Both statements go in one `wrangler d1 execute` and carry the same condition. The audit row goes
    * first and does not touch the history, so both see the same newest version and both land or
-   * neither does, whether or not D1 runs them as one transaction (docs/api.md, "Publishing").
+   * neither does, whether or not D1 runs them as one transaction.
    * wrangler takes no bound values, so the api's statements are written again here with the values
    * spelled in. `test/config-append.test.ts` fails when the two drift apart.
    */
@@ -305,7 +305,7 @@ async function refusePlaceholders(api: string): Promise<void> {
   if (placeholder !== undefined) {
     throw new KitError(
       `api/wrangler.jsonc still has the placeholder id ${placeholder}, so --remote has no store to write`,
-      'Make the KV namespace and the D1 database and put their ids in api/wrangler.jsonc (docs/api.md, "Deploying")',
+      'Make the KV namespace and the D1 database and put their ids in api/wrangler.jsonc',
       ExitCode.precondition,
     )
   }
@@ -541,7 +541,7 @@ async function storeAction(ctx: Ctx, root: string, action: Exclude<Action, 'fixt
   if (missing.length > 0 && !ctx.flags.dryRun && (action === 'set' || action === 'rollback')) {
     throw new KitError(
       `${DB} (${remote ? 'remote' : 'local'}) has no ${missing.join(' or ')} table, so nothing was published`,
-      `Apply the migrations first: kit db list${remote ? ' --remote' : ''} shows what is pending (docs/api.md, "Deploying")`,
+      `Apply the migrations first: kit db list${remote ? ' --remote' : ''} shows what is pending`,
       ExitCode.precondition,
     )
   }
@@ -549,7 +549,7 @@ async function storeAction(ctx: Ctx, root: string, action: Exclude<Action, 'fixt
     stores.noTable = missing.includes(shared.RemoteConfigTable)
     ctx.log.warn(
       remote
-        ? `${DB} (remote) has no ${missing.join(' or ')} table: apply the migrations before publishing; the real run refuses (docs/api.md, "Deploying")`
+        ? `${DB} (remote) has no ${missing.join(' or ')} table: apply the migrations before publishing; the real run refuses`
         : `${DB} (local) has no ${missing.join(' or ')} table yet; a run without --dry-run applies the migrations`,
     )
   }

@@ -20,7 +20,7 @@ const PruneRounds = 20
 const toHour = (ms: number): number => Math.floor(ms / Hour) * Hour
 
 /**
- * The usage counts in D1 `pocketvcr-analytics` (docs/api.md, "Usage counts"). It writes what the
+ * The usage counts in D1 `pocketvcr-analytics`. It writes what the
  * route read, erases an analytics ID's rows and prunes old ones. The dashboard's metrics read the
  * table themselves (`features/analytics/`).
  */

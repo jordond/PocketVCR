@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * Runs the transport state machine of docs/specs/vcr.md. A transition between modes takes time and cannot be
+ * Runs the deck's transport state machine. A transition between modes takes time and cannot be
  * interrupted.
  */
 internal interface Deck {

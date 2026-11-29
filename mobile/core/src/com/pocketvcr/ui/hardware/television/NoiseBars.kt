@@ -59,8 +59,8 @@ private const val MaxStreak = 0.12f
 private const val MinStreakAlpha = 0.35f
 
 /**
- * Holds the noise bars a 2-head deck shows when its heads cross tracks they cannot read (docs/specs/vcr.md, "Picture
- * search"). Positions and sizes are shares of the picture height. [jitterLines] displaces each bar by up to that many
+ * Holds the noise bars a 2-head deck shows when its heads cross tracks they cannot read. Positions and sizes are shares
+ * of the picture height. [jitterLines] displaces each bar by up to that many
  * lines, anew every field. [drift] is in picture heights per second down the picture, and negative is up.
  */
 @Immutable

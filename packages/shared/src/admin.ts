@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { ExperimentKeysEverMax } from './publish-targeting'
 
 /*
- * The wire shapes of the api's `/v1/admin/*` routes, which only the dashboard calls (docs/admin.md).
+ * The wire shapes of the api's `/v1/admin/*` routes, which only the dashboard calls.
  * They are not part of the contract: the app never sees them, and nothing in `contract/` describes
  * them.
  */

@@ -8,7 +8,7 @@ import kotlin.time.DurationUnit
 
 /**
  * Turns the reels by how much tape has passed, with no clock, so they turn exactly when the position moves
- * (docs/specs/vcr.md, "The cassette").
+ *.
  */
 internal object TapeReels {
   const val HubRadiusMm = 13f

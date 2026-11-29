@@ -20,7 +20,7 @@ import type { z } from 'zod'
 
 /**
  * The dashboard's calls, to its own Worker's `/api/*`, which proxies them to the api's
- * `/v1/admin/*` (docs/admin.md). Every answer is read against its shape from `@pocketvcr/shared`,
+ * `/v1/admin/*`. Every answer is read against its shape from `@pocketvcr/shared`,
  * so a caller gets a typed value or an `ApiError` whose message can be shown as it is.
  */
 const Base = '/api'

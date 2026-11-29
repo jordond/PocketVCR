@@ -1,7 +1,7 @@
 # Contributing
 
 Thanks for helping with PocketVCR. This file says how to get a change merged. The README covers setting up a
-clone; [docs/](docs/README.md) is the reference for how the app is built.
+clone, and [docs/build.md](docs/build.md) covers building, testing and releasing.
 
 ## Before you write code
 
@@ -25,10 +25,6 @@ and `brand/` are not open for reuse ([TRADEMARKS.md](TRADEMARKS.md)).
 
 ## The rules a change follows
 
-- [docs/conventions.md](docs/conventions.md) is the list of hard rules for the app's code: types, layers,
-  injection, comments, UI tiers, screens and their Models, coroutines, tests, naming. Review holds them.
-- [docs/architecture.md](docs/architecture.md) is the package tree and who may import whom, and
-  [docs/glossary.md](docs/glossary.md) the house words (tape, deck, shelf, sleeve, standing).
 - [AGENTS.md](AGENTS.md) has the rules for the api, the dashboard and the contract. The ones that catch people
   out:
   - A change to what the app is sent changes three places: the zod schema in `packages/shared`, the Kotlin model in

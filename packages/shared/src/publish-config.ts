@@ -13,7 +13,7 @@ import { PlacementStyles, Placements } from './remote-config'
 import { issuePath, named, publishTarget as target, uniqueBy } from './strict'
 
 /*
- * The check a whole document passes before it is published (docs/api.md, "Publishing"). The served
+ * The check a whole document passes before it is published. The served
  * reader is lenient so that an older app reads a newer document. This is strict so that an operator
  * learns of a mistake before any app does. Run on the merged document, never on the partial alone.
  *

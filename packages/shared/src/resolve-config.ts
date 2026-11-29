@@ -3,7 +3,7 @@ import { type Assignment, type Placement, type PlacementConfig, Placements, Remo
 import type { StoredPromo, StoredRemoteConfig } from './stored-config'
 
 /*
- * The resolver (docs/api.md, "Targeting"): the stored document as it applies to one request. The Worker,
+ * The resolver: the stored document as it applies to one request. The Worker,
  * `kit config simulate` and the dashboard's simulator call this one function, so what they show is
  * what an app is sent. It is pure: the time is passed in, and nothing is read or written.
  *

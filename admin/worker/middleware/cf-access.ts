@@ -43,7 +43,7 @@ export const devBypassOpen = (env: Pick<Bindings, 'ENVIRONMENT' | 'CF_ACCESS_AUD
   env.ENVIRONMENT === 'dev' && env.CF_ACCESS_AUD === ''
 
 /**
- * The gate of `/api/*` (docs/admin.md). Verifies the Cloudflare Access token in
+ * The gate of `/api/*`. Verifies the Cloudflare Access token in
  * `Cf-Access-Jwt-Assertion` with jose against the team's keys: RS256 only, the audience
  * `CF_ACCESS_AUD`, the issuer `https://<CF_ACCESS_TEAM_DOMAIN>`, and not expired. The token's email
  * becomes the request's `actor`.

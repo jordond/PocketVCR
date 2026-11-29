@@ -14,8 +14,7 @@ const textOf = (value: unknown): string => (typeof value === 'string' ? value : 
 /**
  * One condition's fields: its id, label and description, a summary of its criteria in words, and the
  * criteria. The id is typed freely only while the condition is unpublished and nothing names it.
- * Otherwise "Give it a new id" asks first and rewrites every reference in the draft (docs/admin.md,
- * "A condition's form").
+ * Otherwise "Give it a new id" asks first and rewrites every reference in the draft.
  */
 export function ConditionForm({
   condition,

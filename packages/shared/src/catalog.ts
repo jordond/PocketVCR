@@ -4,7 +4,7 @@ import catalogJson from '../../../contract/catalog.json' with { type: 'json' }
 /*
  * What the store sells, read from `contract/catalog.json` at the repo root. The app's `Pack` enum
  * and `StoreItem.all` are the source: a Kotlin test fails when the file differs from them, so a
- * pack added to the app without it fails CI (docs/api.md, "The contract").
+ * pack added to the app without it fails CI.
  */
 
 /**

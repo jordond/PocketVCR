@@ -3,7 +3,6 @@
   "name": "pocketvcr-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-14",
-  // No account_id: wrangler takes the account from CLOUDFLARE_ACCOUNT_ID (docs/api-deploy.md).
   "workers_dev": false,
   "preview_urls": false,
   "routes": [{ "pattern": "api.pocketvcr.com", "custom_domain": true }],
@@ -19,7 +18,6 @@
       "database_id": "cf23dde5-9322-4612-8610-ee5aff73b7ad",
       "migrations_dir": "migrations",
     },
-    // The usage counts, in a database of their own (docs/api.md, "Usage counts").
     {
       "binding": "ANALYTICS",
       "database_name": "pocketvcr-analytics",
@@ -27,14 +25,10 @@
       "migrations_dir": "migrations-analytics",
     },
   ],
-  // EVENTS_RETIRED "true" answers `POST /v1/events` with 410, which stops every app sending until its
-  // next launch: the kill switch of the usage counts.
   "vars": { "REVENUECAT_PROJECT_ID": "projd2d1fc4a", "EVENTS_RETIRED": "false" },
   "ratelimits": [
     { "name": "LIMIT_IP", "namespace_id": "2001", "simple": { "limit": 120, "period": 60 } },
-    // `/v1/events` alone, so a busy network's batches never spend the config's allowance.
     { "name": "LIMIT_EVENTS", "namespace_id": "2002", "simple": { "limit": 60, "period": 60 } },
   ],
-  // Once a day: prune usage counts older than 25 months.
   "triggers": { "crons": ["17 4 * * *"] },
 }

@@ -1,4 +1,4 @@
--- Every store display config ever published, newest last (docs/api.md, "Publishing"). Append-only:
+-- Every store display config ever published, newest last. Append-only:
 -- a publish and a rollback each add a row, and nothing updates or deletes one. KV `CONFIG` holds a
 -- copy of the newest, which is what the Worker serves.
 --

@@ -5,7 +5,7 @@ import { isObject, nullAsAbsent, orAbsent, skipping, skippingRecord } from './le
 /*
  * The store display config as the app reads it (`RemoteConfig` in the app's
  * `core/model/config/`): the served document, with no server-only section. The fixtures in
- * `contract/remote-config/` hold the two readers to the same outcomes (docs/api.md, "The contract").
+ * `contract/remote-config/` hold the two readers to the same outcomes.
  *
  * As lenient as the app's reader, so a document written for a later release reads here as it does
  * on an older app:

@@ -3,7 +3,7 @@ import { PrototypeKeys } from './merge-config'
 import { parseTarget } from './store-target'
 
 /*
- * The building blocks of the publish check (docs/api.md, "Publishing"), shared by the promo, the
+ * The building blocks of the publish check, shared by the promo, the
  * document and the targeting checks.
  */
 

@@ -2,7 +2,6 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "pocketvcr-site",
   "compatibility_date": "2026-11-14",
-  // A pull request that changes the site gets a preview at pr-<number>-pocketvcr-site.<subdomain>.workers.dev.
   "preview_urls": true,
   "assets": { "directory": "./dist", "not_found_handling": "404-page" },
   "routes": [

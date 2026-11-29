@@ -1,8 +1,7 @@
 # Deck sounds
 
 The television's two sounds, `tube_on` and `tube_off`, are not recordings: see "The television"
-at the end. Where the 14 deck sound files come from, how each is cut, and what is still to be checked. What each sound is for is in [specs/vcr.md](specs/vcr.md), under
-"Sound".
+at the end. Where the 14 deck sound files come from, how each is cut, and what is still to be checked.
 
 **Status: cut, not yet approved.** The files in `mobile/core/composeResources/files/sounds` are cut
 from the recordings below. Nobody has listened to them: the cuts were chosen from level

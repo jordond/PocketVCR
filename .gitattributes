@@ -18,5 +18,5 @@ kotlin text eol=lf
 *.ico binary
 *.woff2 binary
 
-# Written by `wrangler types` (docs/api.md, "Bindings")
+# Written by `wrangler types`
 api/worker-configuration.d.ts linguist-generated=true

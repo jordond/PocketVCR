@@ -1,6 +1,6 @@
 // Every fixture of contract/remote-config/ that passes the publish check, published whole and then
 // fetched from GET /v1/config, comes back as its `.expected.json` document: what the app reads of it
-// (docs/api.md, "The contract"). vite.config.ts hands the files in as TEST_FIXTURES.
+//. vite.config.ts hands the files in as TEST_FIXTURES.
 import { checkForPublish } from '@pocketvcr/shared'
 import { env, exports } from 'cloudflare:workers'
 import { describe, expect, test } from 'vitest'

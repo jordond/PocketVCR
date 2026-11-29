@@ -26,7 +26,7 @@ export const ContentSecurityPolicy = {
 }
 
 /**
- * The dashboard's Worker (docs/admin.md). `/api/*` is gated by Cloudflare Access and, for a change,
+ * The dashboard's Worker. `/api/*` is gated by Cloudflare Access and, for a change,
  * by its origin. It is answered here or proxied to the api. Any other path that reaches the Worker
  * is a file of the SPA. The tests build it with a key set of their own (`makeApp`).
  */

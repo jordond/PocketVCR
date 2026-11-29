@@ -36,7 +36,7 @@ internal const val EventsStored = "stored"
 private const val DefaultRetryAfterSeconds = 60L
 
 /**
- * Sends one request to `/v1/events` (docs/api.md, "Usage counts"), with no retry: the pipeline decides
+ * Sends one request to `/v1/events`, with no retry: the pipeline decides
  * when the next is made. No cookie, cache or logging plugin is installed and the user agent is a plain
  * name, so nothing else is sent or kept.
  *

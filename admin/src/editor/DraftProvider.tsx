@@ -92,7 +92,7 @@ const failed = (error: unknown): WriteResult => ({
 
 /**
  * The one draft of the stored document, above the routes, so every screen edits the same draft and a
- * promo and a placement change publish together (docs/admin.md, "The draft"). It is seeded from
+ * promo and a placement change publish together. It is seeded from
  * `GET /api/config` with the version it was read at, kept in `sessionStorage` while it has changes,
  * checked as it is edited with the publish check the api runs, and published with that version as
  * `baseVersion`.

@@ -30,7 +30,7 @@ export function summaryOf(result: Resolution): string {
 }
 
 /**
- * The simulator (docs/admin.md, "The simulator"): what one install is served, worked out here in the
+ * The simulator: what one install is served, worked out here in the
  * browser by `resolveRemoteConfig`, the function the Worker and `kit config simulate` run, over the
  * draft or the published version. Nothing is fetched and nothing is written.
  */

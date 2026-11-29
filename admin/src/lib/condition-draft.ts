@@ -3,8 +3,8 @@ import { isObject, type JsonObject } from './json'
 import { rawPromos } from './promo-draft'
 
 /**
- * The conditions of the draft, `conditions`, as the conditions screen edits them (docs/api.md,
- * "Targeting"). A condition is kept as the JSON object it is, so a field the form does not know is
+ * The conditions of the draft, `conditions`, as the conditions screen edits them. A condition is kept as the JSON
+ * object it is, so a field the form does not know is
  * carried as it was. The list's order is the overrides' priority: for each leaf, the first condition
  * that matches wins.
  */

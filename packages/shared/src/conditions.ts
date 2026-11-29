@@ -4,7 +4,7 @@ import { isObject } from './lenient'
 import { named, notAnObjectKey, percentBound } from './strict'
 
 /*
- * Conditions: who a part of the stored document applies to (docs/api.md, "Targeting"). The rules:
+ * Conditions: who a part of the stored document applies to. The rules:
  * a condition's criteria are flat and ANDed, an empty one matches everyone, and a criterion
  * whose fact the request did not send fails, so targeting that cannot be judged never widens to
  * everyone.

@@ -8,7 +8,6 @@ precedence = "closest"
 SPDX-FileCopyrightText = "2026 Jordon de Hoog and the PocketVCR contributors"
 SPDX-License-Identifier = "GPL-3.0-or-later"
 
-# The name, the logo, the app icons and the brand artwork: see TRADEMARKS.md.
 [[annotations]]
 path = [
   "brand/**",
@@ -45,7 +44,6 @@ precedence = "override"
 SPDX-FileCopyrightText = "2010 Font Diner, Inc."
 SPDX-License-Identifier = "Apache-2.0"
 
-# Sound sources: docs/sounds.md names each one. One source carries the Public Domain Mark rather than CC0.
 [[annotations]]
 path = "mobile/core/composeResources/files/sounds/**"
 precedence = "override"

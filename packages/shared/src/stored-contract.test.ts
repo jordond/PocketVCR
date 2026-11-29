@@ -6,7 +6,7 @@ import { checkForPublish } from './publish-config'
 import { resolveRemoteConfig } from './resolve-config'
 import { readStoredRemoteConfig } from './stored-config'
 
-// The stored documents and what each request must be served of them (docs/api.md, "The contract").
+// The stored documents and what each request must be served of them.
 // The api's contract test publishes the same files and asks its Worker for each case.
 const directory = new URL(`../../../${StoredFixturesDirectory}/`, import.meta.url)
 const read = (name: string): unknown => JSON.parse(readFileSync(new URL(name, directory), 'utf8'))

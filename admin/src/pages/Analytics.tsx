@@ -37,7 +37,7 @@ const metricsOf = (page: AnalyticsPage): AnalyticsMetricId[] =>
 const Wide = new Set(['tiles', 'timeseries', 'cohort', 'table'])
 
 /**
- * `/analytics`: the usage counts the app sends (docs/admin.md, "Analytics"), a page a tab, each card
+ * `/analytics`: the usage counts the app sends, a page a tab, each card
  * one metric the api computes and caches. Devices are analytics IDs: random, one an install, and
  * gone when its switch goes off.
  */

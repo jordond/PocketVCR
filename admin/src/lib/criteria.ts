@@ -2,7 +2,7 @@ import { isObject, type JsonObject } from './json'
 import { showInstant } from './datetime'
 
 /*
- * A condition's criteria in the operator's words (docs/api.md, "Targeting"): flat and ANDed, an empty
+ * A condition's criteria in the operator's words: flat and ANDed, an empty
  * one matching everyone, and a criterion whose fact the install did not send failing, so targeting
  * that cannot be judged never widens to everyone.
  */

@@ -6,7 +6,7 @@ import type { PromoPatchField } from './resolve-config'
 import { notAnObjectKey, oneOf, publishTarget } from './strict'
 
 /*
- * The strict reading of one promo for publishing (docs/api.md, "Publishing"), and of the patch an
+ * The strict reading of one promo for publishing, and of the patch an
  * experiment's arm makes to one. `publish-config.ts` checks the promos of a document with it, and
  * `publish-targeting.ts` checks every promo an arm patches, as patched.
  */

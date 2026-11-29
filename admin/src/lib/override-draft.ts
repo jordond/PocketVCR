@@ -3,7 +3,7 @@ import { conditionsOf } from './condition-draft'
 import { isObject, type JsonObject } from './json'
 
 /*
- * The condition overrides of the draft, `overrides` (docs/api.md, "Targeting"): for each leaf, a value
+ * The condition overrides of the draft, `overrides`: for each leaf, a value
  * per condition, and the first condition in the conditions' order that matches wins. An object in the
  * document, so a publish sends a removed override as `null` (`publishBody`).
  */

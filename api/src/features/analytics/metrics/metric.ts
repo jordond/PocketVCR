@@ -11,7 +11,7 @@ import type { MetricWindow } from '../analytics.window'
 
 /**
  * Every metric of the dashboard's Analytics pages, computed from D1 `pocketvcr-analytics`
- * (docs/admin.md, "Analytics"). Each is one or a few statements over `event`, and none reads a row a
+ *. Each is one or a few statements over `event`, and none reads a row a
  * debug build sent. A device is an analytics ID.
  */
 type Stamped = 'metricId' | 'generatedAt' | 'cached' | 'window'

@@ -42,7 +42,7 @@ private val Written =
   }
 
 /**
- * Holds the served document's contract with packages/shared (docs/api.md, "The contract"): every fixture in
+ * Holds the served document's contract with packages/shared: every fixture in
  * contract/remote-config/ reads as its `.expected.json`, which the zod schema's test asserts too. The repo
  * root is two above this module's directory.
  */

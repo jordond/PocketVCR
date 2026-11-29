@@ -58,7 +58,7 @@ internal enum class TransportButton {
   ;
 
   /**
-   * Searches faster while held down (docs/specs/vcr.md, picture search).
+   * Searches faster while held down.
    */
   val holdable: Boolean
     get() = this == Rewind || this == FastForward

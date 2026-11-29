@@ -14,7 +14,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Holds the usage counts' contract with packages/shared (docs/api.md, "Usage counts"):
+ * Holds the usage counts' contract with packages/shared:
  * contract/analytics/events.json holds one of every event, and the app must write each exactly so. The zod
  * schema's test asserts the server stores every one of them, and that the file holds every event and every
  * property the schema lists.

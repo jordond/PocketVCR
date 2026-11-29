@@ -19,8 +19,8 @@ const published = ({ version, publishedAt, config, warnings }: Published): Admin
 })
 
 /**
- * `/v1/admin/config`: the dashboard's reads and writes of the store display config (docs/api.md,
- * "Admin routes"), over `RemoteConfigService`, behind `requireAdmin`. The wire shapes are in
+ * `/v1/admin/config`: the dashboard's reads and writes of the store display config, over `RemoteConfigService`,
+ * behind `requireAdmin`. The wire shapes are in
  * `packages/shared/src/admin.ts`, outside the contract. No CORS headers: the only caller is the
  * dashboard's Worker, over a service binding.
  *

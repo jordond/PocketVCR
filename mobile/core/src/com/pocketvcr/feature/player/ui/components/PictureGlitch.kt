@@ -77,7 +77,7 @@ internal fun rememberSettleProgress(
 }
 
 /**
- * Reads the bounce (docs/specs/vcr.md, rule 5) and the wobble in the layer block, from [settleProgress]. The wobble's
+ * Reads the bounce and the wobble in the layer block, from [settleProgress]. The wobble's
  * loop runs only while play locks in.
  */
 @Composable

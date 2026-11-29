@@ -15,7 +15,7 @@ import kotlin.test.assertEquals
 
 /**
  * Holds contract/catalog.json, which packages/shared reads to check a promo's target, to what [Pack] and
- * [StoreItem.all] say (docs/api.md, "The contract"). The repo root is two above this module's directory.
+ * [StoreItem.all] say. The repo root is two above this module's directory.
  */
 class CatalogContractTest {
   private val file = File(coreModule, "../../contract/catalog.json").canonicalFile

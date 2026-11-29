@@ -36,7 +36,7 @@ app.all('/v1/admin', notFound)
 app.all('/v1/admin/*', notFound)
 
 /**
- * The dashboard's routes, `/v1/admin/*` (docs/api.md, "Admin routes"). Served only by `AdminApi`,
+ * The dashboard's routes, `/v1/admin/*`. Served only by `AdminApi`,
  * which only the dashboard's Worker reaches, over its service binding. `requireAdmin` stays in front
  * of every path as the second lock.
  */

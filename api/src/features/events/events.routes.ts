@@ -53,7 +53,7 @@ async function boundedBody(request: Request): Promise<string> {
 }
 
 /**
- * `POST /v1/events` and `DELETE /v1/events`: the usage counts (docs/api.md, "Usage counts"). Public
+ * `POST /v1/events` and `DELETE /v1/events`: the usage counts. Public
  * and unauthenticated, as `/v1/config` is. The caller's IP address is read by the rate limit and
  * nowhere else, and is never stored.
  *

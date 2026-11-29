@@ -24,7 +24,7 @@ export default defineConfig({
       format: 'bun run format',
       test: 'bun run test',
     },
-    // The Worker behind api.pocketvcr.com (docs/api.md). Its packages install in api/, as the
+    // The Worker behind api.pocketvcr.com. Its packages install in api/, as the
     // site's do in site/: there is no root package.json (docs/build.md, "Files").
     api: {
       kind: 'worker',
@@ -38,7 +38,7 @@ export default defineConfig({
       // finds this Worker: wrangler and the Cloudflare Vite plugin default to different ones.
       dev: 'bun run dev',
     },
-    // The dashboard at admin.pocketvcr.com (docs/admin.md): a Vite SPA on a Worker of its own, which
+    // The dashboard at admin.pocketvcr.com: a Vite SPA on a Worker of its own, which
     // proxies to the api's /v1/admin/* over a service binding. Its packages install in admin/.
     admin: {
       kind: 'vite',
@@ -53,7 +53,7 @@ export default defineConfig({
     shared: {
       kind: 'custom',
       dir: 'packages/shared',
-      // The catalog and the config fixtures it reads and writes (docs/api.md, "The contract").
+      // The catalog and the config fixtures it reads and writes.
       paths: ['contract'],
       lint: 'bun run lint',
       format: 'bun run format',
@@ -79,7 +79,7 @@ export default defineConfig({
       'admin/.dev.vars': { vars: { ENVIRONMENT: 'dev', CF_ACCESS_AUD: '' }, pick: ['INTERNAL_API_SECRET'] },
     },
     // CF_ACCESS_TEAM_DOMAIN is no secret, but a Worker secret outlives every deploy and is never in
-    // the repo. A Worker without it refuses every request (docs/admin.md, "Setup steps").
+    // the repo. A Worker without it refuses every request.
     workerSecrets: {
       api: ['INTERNAL_API_SECRET', 'REVENUECAT_API_KEY'],
       admin: ['INTERNAL_API_SECRET', 'CF_ACCESS_TEAM_DOMAIN'],
@@ -111,7 +111,7 @@ export default defineConfig({
     ),
     d1: {
       main: { name: 'pocketvcr-db', target: 'api', default: true },
-      // The usage counts, a database of their own (docs/api.md, "Usage counts").
+      // The usage counts, a database of their own.
       analytics: { name: 'pocketvcr-analytics', target: 'api' },
     },
   },

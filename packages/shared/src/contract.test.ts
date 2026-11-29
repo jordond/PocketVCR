@@ -4,7 +4,7 @@ import { FixturesDirectory, GeneratedFixtures } from './contract'
 import { Audiences, parseRemoteConfig, Placements, PromoTags, RemoteConfig } from './remote-config'
 import { parseTarget } from './store-target'
 
-// The served document's contract with the app (docs/api.md, "The contract"). The app's
+// The served document's contract with the app. The app's
 // RemoteConfigContractTest reads the same files and asserts the same outcomes.
 const directory = new URL(`../../../${FixturesDirectory}/`, import.meta.url)
 const read = (name: string): string => readFileSync(new URL(name, directory), 'utf8')

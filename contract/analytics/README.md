@@ -1,6 +1,6 @@
 # contract/analytics
 
-The usage counts the app sends to `POST /v1/events` (docs/api.md, "Usage counts").
+The usage counts the app sends to `POST /v1/events`.
 
 - `events.json`: one batch holding every event the app can send, each with every property it can
   carry. The app's `AnalyticsContractTest` writes each event and must get exactly these, and the shared

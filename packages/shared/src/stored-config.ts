@@ -4,7 +4,7 @@ import { isObject, nullAsAbsent, orAbsent, skipping, skippingRecord } from './le
 import { DefaultRemoteConfig, PlacementConfig, Promo } from './remote-config'
 
 /*
- * The stored document (docs/api.md, "Targeting"). Stored is not served: the stored
+ * The stored document. Stored is not served: the stored
  * document is the served `RemoteConfig`'s `schema` and `store`, with a promo's `conditionIds`, plus
  * what only the server reads: `conditions`, `overrides` and the `experiments` themselves. The Worker
  * resolves it for each request (`resolveRemoteConfig`) and parses the result as the served schema,

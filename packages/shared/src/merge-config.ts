@@ -1,5 +1,5 @@
 /*
- * How a publish lands on the stored document (docs/api.md, "Publishing"): the partial an operator
+ * How a publish lands on the stored document: the partial an operator
  * sends is merged over the latest stored document, never put in its place, so a tool that knows only
  * some of the fields cannot erase the rest.
  *

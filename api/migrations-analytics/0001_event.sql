@@ -1,4 +1,4 @@
--- The usage counts the app sends to `POST /v1/events` (docs/api.md, "Usage counts"), one row an
+-- The usage counts the app sends to `POST /v1/events`, one row an
 -- event. A database of its own, `pocketvcr-analytics`: a long write holds a whole D1 database, and
 -- the config and its history must never wait behind this.
 --

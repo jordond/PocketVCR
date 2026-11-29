@@ -32,7 +32,7 @@ function SignedIn() {
 }
 
 /**
- * Every screen, under the one draft that the editors share (docs/admin.md, "The draft").
+ * Every screen, under the one draft that the editors share.
  */
 function Root() {
   return (

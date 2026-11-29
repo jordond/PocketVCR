@@ -40,9 +40,8 @@ const Failure: Record<
     title: 'RevenueCat is not connected',
     body: () => (
       <p>
-        The api has no RevenueCat key or project id, so it reads nothing. They are set as docs/admin.md says under
-        "Setup steps": a key that can read charts, pushed as a Worker secret, and the project id in the api's
-        wrangler.jsonc.
+        The api has no RevenueCat key or project id, so it reads nothing. Push a key that can read charts as a Worker
+        secret, and set the project id in the api's wrangler.jsonc.
       </p>
     ),
   },
@@ -53,8 +52,7 @@ const Failure: Record<
       <p>
         RevenueCat offers no segment for the attribute exp_&lt;key&gt;. That may be because no customer in production
         carries it yet (its charts count production purchases only), or because RevenueCat does not offer a custom
-        attribute as a segment to the api at all, which no call has confirmed yet: step 3 of the results under "Setup
-        steps" in docs/admin.md settles it.
+        attribute as a segment to the api at all, which no call has confirmed yet.
       </p>
     ),
   },
@@ -74,8 +72,7 @@ const Failure: Record<
     body: () => (
       <p>
         The key may have been revoked or lack the charts_metrics:charts:read permission, or the RevenueCat plan may not
-        include the Charts API. Check the plan, or make a new key and push it, as docs/admin.md says under "Setup
-        steps".
+        include the Charts API. Check the plan, or make a new key and push it as a Worker secret.
       </p>
     ),
   },
@@ -97,7 +94,7 @@ const Failure: Record<
 }
 
 /**
- * The results of a published experiment (docs/admin.md, "Results"): per arm, purchases with a bar,
+ * The results of a published experiment: per arm, purchases with a bar,
  * revenue, new customers and purchases per new customer, over the window the api read, with when it
  * was read and a Refresh. Every state the api answers is drawn with what to do. The bars are an SVG
  * drawn with attributes and classes, since the content security policy refuses inline styles.

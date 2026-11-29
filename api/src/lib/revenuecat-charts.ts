@@ -12,7 +12,7 @@ import { utcDay } from './time'
  *
  * Read defensively: the shape of a segmented answer is not in RevenueCat's docs beyond "segment
  * information", so `readChart` takes a value's segment as an index into `segments` or as its name,
- * and anything else is an `upstream` error rather than a guess (docs/api.md, "Results").
+ * and anything else is an `upstream` error rather than a guess.
  */
 
 const RcApiBase = 'https://api.revenuecat.com/v2'

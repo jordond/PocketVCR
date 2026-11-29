@@ -5,8 +5,8 @@ import { parseOr400, query } from '../../validate'
 import { ExperimentResultsService } from './experiment-results.service'
 
 /**
- * `/v1/admin/experiments`, behind `requireAdmin` on the `AdminApi` entrypoint only (docs/api.md,
- * "Results"). The wire shape is `AdminExperimentResults` in `packages/shared/src/admin-results.ts`.
+ * `/v1/admin/experiments`, behind `requireAdmin` on the `AdminApi` entrypoint only. The wire shape is
+ * `AdminExperimentResults` in `packages/shared/src/admin-results.ts`.
  *
  * - `GET /:key/results?from=&to=&refresh=`: purchases, revenue and new customers per arm of an
  *   experiment ever published, read from RevenueCat and cached. 404 for a key never published, 400

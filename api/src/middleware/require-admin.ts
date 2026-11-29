@@ -30,7 +30,7 @@ export function actorOf(header: string | undefined): string {
 }
 
 /**
- * The second lock of `/v1/admin/*` (docs/api.md, "Admin routes"). The first is where the routes are
+ * The second lock of `/v1/admin/*`. The first is where the routes are
  * served: only on the api's `AdminApi` entrypoint, which no route on the internet reaches and the
  * dashboard's Worker binds by name. `api.pocketvcr.com` answers them 404. That Worker checks the
  * operator's Cloudflare Access session, then stamps `X-Internal-Secret` and `X-Admin-Actor`. A

@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vite-plus/test'
 import { AnalyticsFixturesDirectory } from './contract'
 import { EventBatch, EventLimits, EventNames, EventProps, readEvent, readEventBatch } from './analytics-events'
 
-// The usage counts' contract with the app (docs/api.md, "Usage counts"). The app's
+// The usage counts' contract with the app. The app's
 // AnalyticsContractTest writes every event and compares it with events.json.
 const directory = new URL(`../../../${AnalyticsFixturesDirectory}/`, import.meta.url)
 const read = (name: string): unknown => JSON.parse(readFileSync(new URL(name, directory), 'utf8'))

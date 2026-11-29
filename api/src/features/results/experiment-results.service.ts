@@ -127,7 +127,7 @@ const stateOf = (error: RcChartsError): ExperimentResultsState => {
 }
 
 /**
- * Purchases per arm of an experiment (docs/api.md, "Results"), read from RevenueCat's charts split by
+ * Purchases per arm of an experiment, read from RevenueCat's charts split by
  * the attribute `exp_<key>` and cached in KV. RevenueCat is asked which segments the purchases chart
  * offers (kept a day), then for purchases, revenue and new customers split by the attribute's segment,
  * one after another, stopping at the first refusal: at most four calls a view, and up to eight

@@ -128,8 +128,8 @@ describe('the results panel', () => {
   })
 
   test.each([
-    ['not_connected', 'RevenueCat is not connected', 'Setup steps'],
-    ['no_segment', 'RevenueCat has no split by this experiment yet', 'step 3'],
+    ['not_connected', 'RevenueCat is not connected', 'Worker secret'],
+    ['no_segment', 'RevenueCat has no split by this experiment yet', 'exp_<key>'],
     ['unmatched', 'RevenueCat split the purchases under no arm', 'variants'],
     ['unauthorized', "RevenueCat refused the api's key", 'charts_metrics:charts:read'],
     ['rate_limited', 'RevenueCat asked to wait', 'Try again in 40 seconds'],

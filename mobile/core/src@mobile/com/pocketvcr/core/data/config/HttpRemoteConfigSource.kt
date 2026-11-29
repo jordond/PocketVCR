@@ -31,7 +31,7 @@ private object ConfigHeader {
 }
 
 /**
- * Asks the api's `GET /v1/config` (docs/api.md, "Serving"). It sends the install's facts, one header
+ * Asks the api's `GET /v1/config`. It sends the install's facts, one header
  * each, and the stored document's ETag, and never retries: the next launch or return asks again. No
  * cookie, cache or logging plugin is installed, and the user agent is a plain name, so nothing else is
  * sent or kept.

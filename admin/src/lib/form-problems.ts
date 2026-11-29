@@ -2,7 +2,7 @@ import type { Problem } from './draft'
 import { isObject, type JsonObject } from './json'
 
 /*
- * Where a form shows each problem the publish check finds (docs/admin.md, "The draft"). A form names
+ * Where a form shows each problem the publish check finds. A form names
  * its slots, the paths its fields show a problem at. Each slot takes the first problem at its path (or
  * under it, for a list field such as `locales`, whose problems are at `locales.0`). Every problem no
  * slot took is the form's to show as it is, with its path, so none is shown nowhere.

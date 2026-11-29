@@ -1,5 +1,5 @@
 /*
- * The dashboard's look is the app's (docs/design-system.md): print colours, Bungee and Rubik, thick ink
+ * The dashboard's look is the app's: print colours, Bungee and Rubik, thick ink
  * outlines and hard offset shadows with no blur. Only the tokens this page uses are here. The palette
  * replaces Tailwind's, so a class can name only these colours.
  */

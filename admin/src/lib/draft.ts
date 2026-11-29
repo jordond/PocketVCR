@@ -2,7 +2,7 @@ import { type AdminProblem, checkForPublish } from '@pocketvcr/shared'
 import { isObject, type JsonObject, sameJson, unionKeys } from './json'
 
 /*
- * The editor's one draft of the stored document (docs/admin.md, "The draft"). These are the pure
+ * The editor's one draft of the stored document. These are the pure
  * parts: what changed against the document the draft was read from, what a publish sends, how a
  * draft is carried over a version published since, and what the publish check says about it.
  */
@@ -129,7 +129,7 @@ export const reviewChanges = (base: JsonObject, draft: JsonObject): Change[] =>
   diffDocuments(storedForm(base), storedForm(draft))
 
 /**
- * The `config` of the `PUT` that turns `base` into `draft` (docs/api.md, "Publishing"). It mirrors
+ * The `config` of the `PUT` that turns `base` into `draft`. It mirrors
  * `mergeConfig`, which merges every plain object key by key at every depth and replaces anything
  * else: where both sides are objects the body names only the keys that differ, at any depth. A list
  * or a scalar that changed goes whole, and a key the draft removed goes as `null`, never left out,

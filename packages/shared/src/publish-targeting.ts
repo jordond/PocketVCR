@@ -7,7 +7,7 @@ import { overrideLeaf } from './resolve-config'
 import { issuePath, named, notAnObjectKey, percentBound, repeatedIn, uniqueBy } from './strict'
 
 /*
- * The publish check of the stored-only sections (docs/api.md, "Publishing"): `conditions`,
+ * The publish check of the stored-only sections: `conditions`,
  * `overrides` and `experiments`, and how they name each other and the promos. `publish-config.ts`
  * reads each section with the schemas here, then runs `checkTargeting` over the whole document.
  */

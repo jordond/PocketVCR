@@ -52,7 +52,7 @@ export default defineConfig({
   // copies are two settings, and the one in src/lib/zod-config.ts must hold for both.
   resolve: { dedupe: ['zod'] },
   server: {
-    // The fonts are the app's own files, outside this package (docs/design-system.md, "Typography").
+    // The fonts are the app's own files, outside this package.
     fs: { allow: ['.', '../mobile/core/composeResources/font'] },
   },
   test: {

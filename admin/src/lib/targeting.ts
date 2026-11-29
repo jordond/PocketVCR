@@ -3,7 +3,7 @@ import { isObject, type JsonObject } from './json'
 import { promosOf } from './promo-draft'
 
 /*
- * What of the stored document's targeting (docs/api.md, "Targeting") can change what a placement
+ * What of the stored document's targeting can change what a placement
  * shows, for the overview, which reads the base document, with each condition and experiment named
  * so the overview can link to where it is edited.
  */

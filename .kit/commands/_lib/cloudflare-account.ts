@@ -102,7 +102,7 @@ export function accountId(env: Readonly<Record<string, string | undefined>>): st
 export function refuseWithoutAccount(command: string): never {
   throw new KitError(
     `${command} reaches the Cloudflare account, and ${AccountVariable} is not set`,
-    `Put the account id in .env as ${AccountVariable}= (docs/api-deploy.md, "The account"), or export it in the shell`,
+    `Put the account id in .env as ${AccountVariable}=, or export it in the shell`,
     ExitCode.config,
   )
 }

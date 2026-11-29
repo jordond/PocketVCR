@@ -54,7 +54,7 @@ const conflict = (base: number, newest: number): AppError =>
   )
 
 /**
- * Publishing the store display config (docs/api.md, "Publishing"). D1 keeps every published document
+ * Publishing the store display config. D1 keeps every published document
  * and is the truth. KV keeps a copy of the newest, which is what `GET /v1/config` serves.
  *
  * A write goes to D1 first and KV second, so a published document always has its history row: when

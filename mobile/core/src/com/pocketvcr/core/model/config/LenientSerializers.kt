@@ -18,7 +18,7 @@ import kotlinx.serialization.json.intOrNull
 
 /*
  * Each serializer reads a document's parts one by one, so one this release cannot read (a promo with no id,
- * a value of the wrong type) is skipped and the rest stands (docs/api.md, "The contract"). Each writes as the
+ * a value of the wrong type) is skipped and the rest stands. Each writes as the
  * plain serializer does, so the JSON on the device does not change.
  */
 

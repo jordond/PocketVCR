@@ -4,7 +4,7 @@ import { DayMs, utcDay } from '../../lib/time'
 
 /**
  * The longest window read, in days. RevenueCat's docs give no limit on a daily chart's range. A year
- * is assumed to be inside it (docs/api.md, "Results"), and is longer than any test should run.
+ * is assumed to be inside it, and is longer than any test should run.
  */
 export const MaxWindowDays = 366
 
