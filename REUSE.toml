@@ -1,5 +1,3 @@
-# Licensing of the files that are not under the repository's licence (LICENSE: GPL-3.0-or-later with a
-# section 7 permission). https://reuse.software/spec-3.3/
 version = 1
 
 [[annotations]]
@@ -49,3 +47,15 @@ path = "mobile/core/composeResources/files/sounds/**"
 precedence = "override"
 SPDX-FileCopyrightText = "The recordists named in docs/sounds.md"
 SPDX-License-Identifier = "CC0-1.0"
+
+[[annotations]]
+path = [
+  "mobile/fixtures/shelf/videos/*.mp4",
+  "mobile/fixtures/shelf/labels/*.jpg",
+  "mobile/fixtures/mixtape/videos/*.mp4",
+  "site/src/assets/tape-lake.jpg",
+  "site/public/video/lake-vhs.*",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "Public domain: the Prelinger Archives films named in mobile/fixtures/README.md"
+SPDX-License-Identifier = "CC-PDDC"
