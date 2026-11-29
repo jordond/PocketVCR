@@ -3,8 +3,8 @@ name: distribute
 # Build and upload one platform to one store track with `kit release`. Version names come from
 # libs.versions.toml at the dispatched ref (`kit version bump` first). Build numbers from the stores.
 # prod runs in the `production` environment: give it required reviewers. Every other track runs in
-# `release`. An environment's secrets win over the repo-level ones passed below, so this block goes
-# once every secret lives in both environments and the repo-level copies are deleted.
+# `release`. Both environments hold every release secret and APP_DOTENV (`env.githubSecrets` in
+# .kit/kit.config.ts), and the job reads them there, so this caller passes none.
 on:
   workflow_dispatch:
     inputs:
@@ -31,17 +31,3 @@ jobs:
       track: ${{ inputs.track }}
       notes: ${{ inputs.notes }}
       environment: release
-    secrets:
-      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-      ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
-      MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
-      MATCH_GIT_URL: ${{ secrets.MATCH_GIT_URL }}
-      MATCH_GIT_BASIC_AUTHORIZATION: ${{ secrets.MATCH_GIT_BASIC_AUTHORIZATION }}
-      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-      ANDROID_KEYSTORE_ALIAS: ${{ secrets.ANDROID_KEYSTORE_ALIAS }}
-      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-      PLAY_SERVICE_ACCOUNT_BASE64: ${{ secrets.PLAY_SERVICE_ACCOUNT_BASE64 }}
-      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-      # The app's build values (PVCR_* lines): the api address, the Sentry DSN, the RevenueCat keys.
-      APP_DOTENV: ${{ secrets.APP_DOTENV }}
