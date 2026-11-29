@@ -1,0 +1,49 @@
+name: kotlin wrapper
+
+# Renovate bumps kotlin_cli_version in the kotlin and kotlin.bat wrappers, but can't work out the
+# distribution's checksum, so its branch fails on the first download. This writes the new checksum
+# to both wrappers on the branch, then starts ci there: a push made with the workflow's token starts
+# no workflow itself.
+on:
+  pull_request:
+    branches: [main]
+    paths: [kotlin, kotlin.bat]
+
+concurrency:
+  group: kotlin-wrapper-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checksum:
+    if: github.actor == 'renovate[bot]' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: write
+    env:
+      HEAD_REF: ${{ github.event.pull_request.head.ref }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Write the checksum, push and run ci
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^kotlin_cli_version=\([A-Za-z0-9._+-]*\)$/\1/p' kotlin)
+          [ -n "$version" ] || { echo "::error::No kotlin_cli_version in kotlin"; exit 1; }
+          url="https://packages.jetbrains.team/maven/p/amper/amper/org/jetbrains/kotlin/kotlin-cli/$version/kotlin-cli-$version-dist.tgz"
+          sha=$(curl -fsSL --retry 5 "$url" | sha256sum | cut -d' ' -f1)
+          sed -i "s/^kotlin_cli_sha256=.*/kotlin_cli_sha256=$sha/" kotlin
+          sed -i "s/^set kotlin_cli_sha256=.*/set kotlin_cli_sha256=$sha/" kotlin.bat
+          sed -i "s/^set kotlin_cli_version=.*/set kotlin_cli_version=$version/" kotlin.bat
+          if git diff --quiet; then echo "The checksum is current."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -s -am "chore(deps): the Kotlin Toolchain $version checksum"
+          git push origin "HEAD:refs/heads/$HEAD_REF"
+          gh workflow run ci.yml --ref "$HEAD_REF" -f app=always

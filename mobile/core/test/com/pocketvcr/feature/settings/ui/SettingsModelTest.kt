@@ -696,6 +696,21 @@ class SettingsModelTest : ModelTest() {
     }
 
   @Test
+  fun sourceCodeRow_tapped_opensTheRepository() =
+    test {
+      val model = model()
+      val events = collected(model.events)
+
+      model.openSourceCode()
+      runCurrent()
+
+      assertEquals(
+        listOf<SettingsModel.Event>(SettingsModel.Event.Open(ExternalLink("https://github.com/jordond/PocketVCR"))),
+        events,
+      )
+    }
+
+  @Test
   fun legalRows_tapped_openTheSitePages() =
     test {
       val model = model()

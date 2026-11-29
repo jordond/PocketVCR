@@ -4,6 +4,7 @@ import com.pocketvcr.core.platform.app.ExternalLink
 
 internal val PrivacyPolicyLink = ExternalLink("https://pocketvcr.com/privacy")
 internal val TermsLink = ExternalLink("https://pocketvcr.com/terms")
+internal val SourceCodeLink = ExternalLink("https://github.com/jordond/PocketVCR")
 
 internal const val PrivacyEmail = "privacy@pocketvcr.com"
 

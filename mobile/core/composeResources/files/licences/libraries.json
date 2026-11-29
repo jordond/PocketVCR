@@ -977,6 +977,15 @@
       ]
     },
     {
+      "id": "pocketvcr",
+      "name": "PocketVCR",
+      "version": null,
+      "licence": "GPL-3.0-or-later",
+      "licenceName": "GNU General Public License 3.0 or later",
+      "text": "pocketvcr-gpl-3.0-or-later.txt",
+      "url": "https://github.com/jordond/PocketVCR"
+    },
+    {
       "id": "poko-annotations",
       "name": "Poko Annotations",
       "version": "0.23.2",

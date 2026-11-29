@@ -195,6 +195,10 @@ internal class SettingsModel(
     emit(Event.Open(TermsLink))
   }
 
+  fun openSourceCode() {
+    emit(Event.Open(SourceCodeLink))
+  }
+
   fun rateApp() {
     analytics.track(AnalyticsEvent.RateAppTapped)
     state.value.appListing?.let { emit(Event.Rate(it)) }

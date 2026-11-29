@@ -1,0 +1,153 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":configMigration",
+    "helpers:pinGitHubActionDigests",
+    "abandonments:recommended"
+  ],
+  "enabledManagers": ["gradle", "bun", "mise", "github-actions", "custom.regex"],
+  "customManagers": [
+    {
+      "description": "The Kotlin Toolchain the kotlin and kotlin.bat wrappers download. kotlin-wrapper.yml writes the new checksum.",
+      "customType": "regex",
+      "managerFilePatterns": ["/^kotlin$/", "/^kotlin\\.bat$/"],
+      "matchStrings": ["kotlin_cli_version=(?<currentValue>[A-Za-z0-9._+-]+)"],
+      "depNameTemplate": "org.jetbrains.kotlin:kotlin-cli",
+      "datasourceTemplate": "maven",
+      "registryUrlTemplate": "https://packages.jetbrains.team/maven/p/amper/amper"
+    },
+    {
+      "description": "Maven coordinates written inline in a module.yaml",
+      "customType": "regex",
+      "managerFilePatterns": ["/(^|/)module\\.yaml$/"],
+      "matchStrings": [
+        "(?:^\\s*-\\s*|dependency:\\s*)(?<depName>[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+):(?<currentValue>[0-9][A-Za-z0-9._+-]*)\\s*$"
+      ],
+      "datasourceTemplate": "maven"
+    },
+    {
+      "description": "sentry-cocoa, the SwiftPM package sentry-kmp calls on iOS",
+      "customType": "regex",
+      "managerFilePatterns": ["/^mobile/core/module\\.yaml$/"],
+      "matchStrings": [
+        "repository:\\s*\"https://github\\.com/(?<depName>getsentry/sentry-cocoa)\\.git\"\\s*\\n\\s*version:\\s*\"(?<currentValue>[^\"]+)\""
+      ],
+      "datasourceTemplate": "github-tags"
+    }
+  ],
+  "gitIgnoredAuthors": ["41898282+github-actions[bot]@users.noreply.github.com"],
+  "ignorePaths": ["**/node_modules/**", "**/build/**", "scratchpad/**", ".internal/**"],
+  "labels": ["dependencies"],
+  "semanticCommits": "enabled",
+  "semanticCommitType": "chore",
+  "semanticCommitScope": "deps",
+  "commitBody": "Signed-off-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "minimumReleaseAge": "3 days",
+  "schedule": ["before 6am on monday"],
+  "timezone": "America/Toronto",
+  "prConcurrentLimit": 5,
+  "prHourlyLimit": 0,
+  "rebaseWhen": "conflicted",
+  "dependencyDashboard": { "enabled": true },
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": {
+    "labels": ["dependencies", "security"],
+    "schedule": ["at any time"],
+    "minimumReleaseAge": null
+  },
+  "packageRules": [
+    {
+      "description": "The Kotlin Toolchain",
+      "matchPackageNames": ["org.jetbrains.kotlin:kotlin-cli"],
+      "groupName": "kotlin toolchain"
+    },
+    {
+      "description": "Kotlin language libraries",
+      "matchPackageNames": ["org.jetbrains.kotlin:*", "org.jetbrains.kotlin.*", "!org.jetbrains.kotlin:kotlin-cli"],
+      "groupName": "kotlin"
+    },
+    {
+      "matchPackageNames": ["org.jetbrains.kotlinx:*", "org.jetbrains.kotlinx.*"],
+      "groupName": "kotlinx"
+    },
+    {
+      "description": "Compose Multiplatform and the JetBrains builds of AndroidX",
+      "matchPackageNames": ["org.jetbrains.compose:*", "org.jetbrains.compose.*", "org.jetbrains.androidx.*"],
+      "groupName": "compose"
+    },
+    {
+      "matchPackageNames": ["androidx.*"],
+      "groupName": "androidx"
+    },
+    {
+      "matchPackageNames": ["io.ktor:*"],
+      "groupName": "ktor"
+    },
+    {
+      "description": "Metro: the runtime in the catalog and the compiler plugin in module.yaml",
+      "matchPackageNames": ["dev.zacsweers.metro:*", "dev.zacsweers.metro.*"],
+      "groupName": "metro"
+    },
+    {
+      "description": "Sentry: the KMP SDK and the Cocoa SDK it is built against",
+      "matchPackageNames": ["io.sentry:*", "io.sentry.*", "getsentry/sentry-cocoa"],
+      "groupName": "sentry"
+    },
+    {
+      "description": "jordond's libraries",
+      "matchPackageNames": ["dev.jordond.*", "dev.jordond:*", "io.github.jordond:*"],
+      "groupName": "jordond libraries"
+    },
+    {
+      "description": "kit: the npm package and the setup action and workflow, which must move together",
+      "matchPackageNames": ["@jordond/kit", "jordond/kit"],
+      "groupName": "kit",
+      "pinDigests": true
+    },
+    {
+      "matchPackageNames": ["wrangler", "miniflare", "@cloudflare/**"],
+      "groupName": "cloudflare"
+    },
+    {
+      "matchPackageNames": ["astro", "@astrojs/**"],
+      "groupName": "astro"
+    },
+    {
+      "matchPackageNames": ["vite", "vite-plus", "@vitejs/**", "react", "react-dom", "@types/react", "@types/react-dom"],
+      "groupName": "vite and react"
+    },
+    {
+      "matchPackageNames": ["typescript", "@types/**", "oxlint", "oxfmt", "@playwright/test", "playwright"],
+      "groupName": "lint and type tooling"
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "groupName": "github actions",
+      "semanticCommitType": "ci"
+    },
+    {
+      "description": "Merge minor and patch updates of stable packages once every check passes",
+      "matchUpdateTypes": ["minor", "patch"],
+      "matchCurrentVersion": "!/^v?0/",
+      "automerge": true,
+      "automergeType": "pr",
+      "automergeStrategy": "squash",
+      "platformAutomerge": false
+    },
+    {
+      "description": "Never merged without a person: no CI lane covers iOS on a pull request, and these break in ways tests miss",
+      "matchPackageNames": [
+        "org.jetbrains.kotlin:kotlin-cli",
+        "org.jetbrains.compose:*",
+        "org.jetbrains.compose.*",
+        "getsentry/sentry-cocoa",
+        "com.revenuecat.*",
+        "com.revenuecat.purchases:*",
+        "@jordond/kit",
+        "jordond/kit"
+      ],
+      "automerge": false
+    }
+  ]
+}

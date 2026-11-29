@@ -3,10 +3,24 @@ package licences
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class LicencesTest {
+  @Test
+  fun appLicenceText_isTheRepositoryLicence() {
+    var directory: java.io.File? = java.io.File(System.getProperty("user.dir")).absoluteFile
+    while (directory != null && !directory.resolve("tools/licences/texts").isDirectory) directory = directory.parentFile
+    val root = assertNotNull(directory, "no repository root above ${System.getProperty("user.dir")}")
+
+    assertEquals(
+      root.resolve("LICENSE").readText(),
+      root.resolve("tools/licences/texts/pocketvcr-gpl-3.0-or-later.txt").readText(),
+      "tools/licences/texts/pocketvcr-gpl-3.0-or-later.txt must be a copy of LICENSE",
+    )
+  }
+
   @Test
   fun spdx_apacheAndMitNames_areNormalised() {
     assertEquals("Apache-2.0", SpdxLicences.fromPom("The Apache Software License, Version 2.0", null)?.id)

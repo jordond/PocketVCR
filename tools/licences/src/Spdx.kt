@@ -100,6 +100,15 @@ internal object SpdxLicences {
         null,
       ),
       spdx("blessing", "SQLite blessing (public domain)", "blessing.txt", false, null),
+      // The app's own licence. No POM names it: only the app's entry in overrides.json uses it, with the text of the
+      // repository's LICENSE (tools/licences/texts/pocketvcr-gpl-3.0-or-later.txt).
+      spdx(
+        "GPL-3.0-or-later",
+        "GNU General Public License 3.0 or later",
+        "pocketvcr-gpl-3.0-or-later.txt",
+        false,
+        null,
+      ),
       spdx(
         "MPL-2.0",
         "Mozilla Public License 2.0",

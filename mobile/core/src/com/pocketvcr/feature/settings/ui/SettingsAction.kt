@@ -71,6 +71,8 @@ internal sealed interface SettingsAction {
 
   data object OpenTerms : SettingsAction
 
+  data object OpenSourceCode : SettingsAction
+
   data object RateApp : SettingsAction
 
   data object CopySupportId : SettingsAction

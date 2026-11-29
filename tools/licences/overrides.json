@@ -1,6 +1,20 @@
 {
   "libraries": [
     {
+      "id": "pocketvcr",
+      "name": "PocketVCR",
+      "licence": "GPL-3.0-or-later",
+      "text": "pocketvcr-gpl-3.0-or-later.txt",
+      "url": "https://github.com/jordond/PocketVCR",
+      "platforms": [
+        "android",
+        "ios",
+        "desktop",
+        "web"
+      ],
+      "source": "LICENSE at the repository root"
+    },
+    {
       "id": "bungee",
       "name": "Bungee",
       "licence": "OFL-1.1",

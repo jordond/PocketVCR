@@ -1,0 +1,53 @@
+# Licensing of the files that are not under the repository's licence (LICENSE: GPL-3.0-or-later with a
+# section 7 permission). https://reuse.software/spec-3.3/
+version = 1
+
+[[annotations]]
+path = "**"
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Jordon de Hoog and the PocketVCR contributors"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# The name, the logo, the app icons and the brand artwork: see TRADEMARKS.md.
+[[annotations]]
+path = [
+  "brand/**",
+  "mobile/android/res/mipmap-*/**",
+  "mobile/ios/src/Assets.xcassets/AppIcon*.appiconset/**",
+  "site/public/*.png",
+  "site/public/*.ico",
+  "site/public/*.svg",
+  "site/src/assets/mark-cassette.svg",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Jordon de Hoog"
+SPDX-License-Identifier = "LicenseRef-PocketVCR-Brand"
+
+[[annotations]]
+path = "brand/promo/music/oldskool.mp3"
+precedence = "override"
+SPDX-FileCopyrightText = "Of Far Different Nature"
+SPDX-License-Identifier = "CC0-1.0"
+
+[[annotations]]
+path = [
+  "mobile/core/composeResources/font/bungee_regular.ttf",
+  "mobile/core/composeResources/font/rubik.ttf",
+  "mobile/core/composeResources/font/share_tech_mono_regular.ttf",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "The font authors; see tools/licences/texts/"
+SPDX-License-Identifier = "OFL-1.1"
+
+[[annotations]]
+path = ["mobile/core/composeResources/font/permanent_marker_regular.ttf", "site/src/assets/fonts/permanent-marker-*.woff2"]
+precedence = "override"
+SPDX-FileCopyrightText = "2010 Font Diner, Inc."
+SPDX-License-Identifier = "Apache-2.0"
+
+# Sound sources: docs/sounds.md names each one. One source carries the Public Domain Mark rather than CC0.
+[[annotations]]
+path = "mobile/core/composeResources/files/sounds/**"
+precedence = "override"
+SPDX-FileCopyrightText = "The recordists named in docs/sounds.md"
+SPDX-License-Identifier = "CC0-1.0"

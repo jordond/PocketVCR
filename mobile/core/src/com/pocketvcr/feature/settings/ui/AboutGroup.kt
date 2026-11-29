@@ -37,6 +37,8 @@ import com.pocketvcr.resources.settings_licences
 import com.pocketvcr.resources.settings_privacy_policy
 import com.pocketvcr.resources.settings_rate
 import com.pocketvcr.resources.settings_show_intro
+import com.pocketvcr.resources.settings_source_code
+import com.pocketvcr.resources.settings_source_code_note
 import com.pocketvcr.resources.settings_support_id
 import com.pocketvcr.resources.settings_terms
 import com.pocketvcr.resources.settings_usage_counts
@@ -82,6 +84,12 @@ internal fun AboutGroup(
       label = Res.string.settings_licences,
       onClick = dispatcher.rememberRelay(SettingsAction.ShowLicences),
       picked = licencesShown,
+    )
+    Separator()
+    ActionRow(
+      label = Res.string.settings_source_code,
+      onClick = dispatcher.rememberRelay(SettingsAction.OpenSourceCode),
+      note = Res.string.settings_source_code_note,
     )
     Separator()
     ActionRow(Res.string.settings_privacy_policy, onClick = dispatcher.rememberRelay(SettingsAction.OpenPrivacyPolicy))

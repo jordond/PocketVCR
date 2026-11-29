@@ -11,6 +11,8 @@
     <string name="settings_version_development">Development build</string>
     <string name="settings_show_intro">Show the intro again</string>
     <string name="settings_licences">Licences</string>
+    <string name="settings_source_code">Source code</string>
+    <string name="settings_source_code_note">PocketVCR is free software under the GNU GPL, version 3 or later. Its code is on GitHub.</string>
     <string name="settings_rate">Rate the app</string>
     <string name="settings_privacy_policy">Privacy policy</string>
     <string name="settings_terms">Terms and conditions</string>

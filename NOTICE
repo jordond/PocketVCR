@@ -1,0 +1,24 @@
+PocketVCR
+Copyright (C) 2026 Jordon de Hoog and the PocketVCR contributors
+Licensed under GPL-3.0-or-later with an additional permission; see LICENSE.
+
+The PocketVCR name, logo and the files in brand/ are not licensed under the GPL; see TRADEMARKS.md.
+
+This repository includes the following third-party files:
+
+Fonts (mobile/core/composeResources/font/, site/src/assets/fonts/)
+- Bungee, Rubik, Share Tech Mono: SIL Open Font License 1.1. Their copyright lines and licence texts are in
+  tools/licences/texts/.
+- Permanent Marker: Apache License 2.0. Copyright (c) 2010 by Font Diner, Inc.
+
+Sounds and music (mobile/core/composeResources/files/sounds/, brand/promo/music/)
+- Recordings dedicated to the public domain under CC0 1.0, and one source carrying the Public Domain Mark 1.0.
+  No attribution is required; docs/sounds.md and brand/promo/music/README.md credit each source.
+
+The apps built from this repository also contain:
+- Portions of this software are copyright (C) The FreeType Project (https://freetype.org). All rights
+  reserved.
+- This software is based in part on the work of the Independent JPEG Group.
+
+The full list of libraries in the apps and their licences is in the app under Settings, Licences, and in
+mobile/core/composeResources/files/licences/libraries.json.

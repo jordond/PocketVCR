@@ -21,3 +21,5 @@ TAKE IT HOME
 - Save to your gallery, save to a file, or share
 
 Your videos stay on this device. No account, no upload.
+
+PocketVCR is free software under the GNU GPL v3 or later. Get the source code at github.com/jordond/PocketVCR.

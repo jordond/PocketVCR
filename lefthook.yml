@@ -7,3 +7,11 @@ pre-commit:
         test -x ./.kit/node_modules/.bin/kit || { echo "kit is not installed: run bun install --cwd .kit"; exit 1; };
         ./.kit/node_modules/.bin/kit lint --staged --fix
       stage_fixed: true
+
+# Every commit is signed off (DCO): CONTRIBUTING.md, "Sign-off". `git commit -s` adds the line.
+commit-msg:
+  commands:
+    sign-off:
+      run: >-
+        grep -q '^Signed-off-by: ' {1} ||
+        { echo "Sign off the commit: git commit -s (CONTRIBUTING.md, Sign-off)"; exit 1; }

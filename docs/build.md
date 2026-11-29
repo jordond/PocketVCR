@@ -47,7 +47,7 @@ other recipe as documented and unverified until it has been run.
 `./kotlin run -m desktop` enables Compose Hot Reload by default. Hot reload works on the JVM
 target only, which is why the desktop app exists.
 
-iOS builds need macOS with Xcode 16 or later. The iOS release build is `xcodebuild archive`
+iOS builds need macOS with Xcode 26 or later. The iOS release build is `xcodebuild archive`
 against `mobile/ios/module.xcodeproj`, scheme `app`.
 
 The scheme's name is fixed by the toolchain: every iOS build runs `xcodebuild -scheme app`, and

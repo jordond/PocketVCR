@@ -127,6 +127,7 @@ internal fun SettingsScreen(
         SettingsAction.DismissRestoreNotice -> model.dismissRestoreNotice()
         SettingsAction.OpenPrivacyPolicy -> model.openPrivacyPolicy()
         SettingsAction.OpenTerms -> model.openTerms()
+        SettingsAction.OpenSourceCode -> model.openSourceCode()
         SettingsAction.RateApp -> model.rateApp()
         SettingsAction.CopySupportId -> model.copySupportId()
         SettingsAction.RequestDataDeletion -> model.requestDataDeletion()

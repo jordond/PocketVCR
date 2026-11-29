@@ -1,0 +1,3 @@
+# The DCO app's settings: a missing sign-off can be fixed by a later commit that signs off the earlier ones.
+allowRemediationCommits:
+  individual: true
