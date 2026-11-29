@@ -1,5 +1,22 @@
 root = true
 
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+
+[*.{swift,m,h,py}]
+indent_size = 4
+
+[*.bat]
+end_of_line = crlf
+
+[*.md]
+trim_trailing_whitespace = false
+
 [*.{kt,kts}]
 indent_size = 2
 indent_style = space
@@ -30,3 +47,5 @@ ktlint_function_naming_ignore_when_annotated_with = Composable
 ktlint_standard_property-naming = disabled
 # Compose files often hold several small composables; don't force filename = single class
 ktlint_standard_filename = disabled
+# ktlint 1.x ships no-unused-imports off by default (it cannot resolve types); turn it on so stale imports fail
+ktlint_standard_no-unused-imports = enabled

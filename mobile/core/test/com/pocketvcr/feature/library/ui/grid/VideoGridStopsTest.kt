@@ -1,16 +1,13 @@
 package com.pocketvcr.feature.library.ui.grid
 
-import com.pocketvcr.core.domain.tape.ShelfNotice
+import com.pocketvcr.core.model.tape.shelf.ShelfNotice
 import com.pocketvcr.feature.library.ui.grid.VideoGridModel.Event
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** A taping the system stopped, one a video the tape had failed in, and one that ends with nobody watching. */
-@OptIn(ExperimentalCoroutinesApi::class)
 internal class VideoGridStopsTest : VideoGridTestBase() {
   @Test
   fun taping_theSystemStopsTheCopiesOfANewTape_shelvesItWithoutPlayingItAndClearsThePicks() =
@@ -55,8 +52,7 @@ internal class VideoGridStopsTest : VideoGridTestBase() {
   fun taping_theSystemStopsAnAddToATape_leavesTheGridWithTheVideosOnTheTape() =
     test {
       val tape = tapeOfVideos(0, 3)
-      val model = model()
-      model.addTo(tape.id)
+      val model = model(addTo = tape.id)
       runCurrent()
       val events = eventsOf(model)
       pick(model, 5, 6)
@@ -80,8 +76,7 @@ internal class VideoGridStopsTest : VideoGridTestBase() {
   fun taping_aVideoTheTapeHadFailsAndTheAddedOnesAreMadeReady_endsAsTapedAndDoesNotSayAllFailed() =
     test {
       val tape = tapeOfVideos(0, 3)
-      val model = model()
-      model.addTo(tape.id)
+      val model = model(addTo = tape.id)
       runCurrent()
       val events = eventsOf(model)
       pick(model, 5, 6)

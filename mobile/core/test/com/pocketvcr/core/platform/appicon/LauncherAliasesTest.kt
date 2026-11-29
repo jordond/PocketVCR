@@ -1,6 +1,6 @@
 package com.pocketvcr.core.platform.appicon
 
-import com.pocketvcr.core.domain.appicon.AppIcon
+import com.pocketvcr.core.model.appicon.AppIcon
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -44,7 +44,7 @@ class LauncherAliasesTest {
   }
 }
 
-/** [enabled] holds only what was set at run time, as `getComponentEnabledSetting` does. */
+// [enabled] holds only what was set at run time, as `getComponentEnabledSetting` does.
 private class FakeLauncherAliases(
   enabled: Set<AppIcon> = emptySet(),
   private var failOnce: Pair<AppIcon, Boolean>? = null,

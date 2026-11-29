@@ -2,12 +2,11 @@ import { Link } from '@tanstack/react-router'
 import { FieldSet } from '../ui/Field'
 import { Check, Choice } from '../ui/inputs'
 
-/** A condition as a picker offers it. */
 export type ConditionChoice = { id: string; label: string }
 
 /**
  * Who something is for: everyone, or the installs that match any of the conditions picked. A promo's
- * "Shown to" and an experiment's audience. [picked] is undefined for everyone; an empty list, while
+ * "Shown to" and an experiment's audience. `picked` is undefined for everyone. An empty list, while
  * the operator is still picking, is everyone too, and says so. A picked id that is not a condition of
  * the draft stays ticked and is named, so the publish check's problem can be put right here.
  */
@@ -27,7 +26,6 @@ export function AudiencePicker({
   some: string
   picked: string[] | undefined
   conditions: ConditionChoice[]
-  /** What the publish check says of the list, shown under it. */
   error: string | undefined
   onChange: (picked: string[] | undefined) => void
 }) {

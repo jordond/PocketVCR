@@ -4,44 +4,49 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import com.pocketvcr.core.domain.settings.DeckStyle
-import com.pocketvcr.core.domain.store.DisplayPrice
-import com.pocketvcr.core.domain.store.Pack
-import com.pocketvcr.core.domain.store.PackKind
-import com.pocketvcr.core.platform.sound.SoundSample
-import com.pocketvcr.feature.membership.domain.Purchase
-import com.pocketvcr.feature.membership.ui.Offer
+import com.pocketvcr.core.model.settings.DeckStyle
+import com.pocketvcr.core.model.store.Pack
+import com.pocketvcr.core.model.store.PackKind
+import com.pocketvcr.core.model.store.StoreItem
+import com.pocketvcr.core.platform.sound.SoundDemo
+import com.pocketvcr.designsystem.kit.text.ScreenTitle
+import com.pocketvcr.designsystem.kit.text.Tag
+import com.pocketvcr.designsystem.kit.text.Text
+import com.pocketvcr.designsystem.preview.LargeTextPreview
+import com.pocketvcr.designsystem.preview.PreviewTheme
+import com.pocketvcr.designsystem.preview.WindowPreviews
+import com.pocketvcr.designsystem.theme.Ground
+import com.pocketvcr.designsystem.theme.Theme
+import com.pocketvcr.feature.membership.domain.PurchaseState
+import com.pocketvcr.feature.membership.ui.BuyingBackHandler
+import com.pocketvcr.feature.membership.ui.ItemOffer
 import com.pocketvcr.feature.membership.ui.SaleAction
 import com.pocketvcr.feature.membership.ui.SaleCopy
 import com.pocketvcr.feature.membership.ui.about
 import com.pocketvcr.feature.membership.ui.components.DisplayShelf
-import com.pocketvcr.feature.membership.ui.components.PackPreview
+import com.pocketvcr.feature.membership.ui.components.PackShowcase
 import com.pocketvcr.feature.membership.ui.components.SalePage
 import com.pocketvcr.feature.membership.ui.ownedCaption
 import com.pocketvcr.feature.membership.ui.packTag
-import com.pocketvcr.feature.membership.ui.rememberSaleDispatcher
+import com.pocketvcr.feature.membership.ui.previewPrice
+import com.pocketvcr.navigation.AppNavigator
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.pack_included
 import com.pocketvcr.resources.pack_included_caption
 import com.pocketvcr.resources.store_card_yours
-import com.pocketvcr.ui.components.StandingTag
-import com.pocketvcr.ui.components.title
-import com.pocketvcr.ui.kit.ScreenTitle
-import com.pocketvcr.ui.kit.Tag
-import com.pocketvcr.ui.kit.Text
-import com.pocketvcr.ui.theme.Theme
+import com.pocketvcr.ui.copy.title
+import com.pocketvcr.ui.store.StandingTag
 import dev.stateholder.dispatcher.Dispatcher
+import dev.stateholder.dispatcher.rememberDispatcher
+import dev.stateholder.extensions.HandleEvents
 import dev.stateholder.extensions.collectAsState
-import dev.zacsweers.metrox.viewmodel.metroViewModel
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import org.jetbrains.compose.resources.stringResource
 
 private const val KindTagTilt = -3f
@@ -49,34 +54,48 @@ private const val KindTagTilt = -3f
 @Composable
 internal fun PackScreen(
   pack: Pack,
-  model: PackModel = metroViewModel(),
+  navigator: AppNavigator,
+  model: PackModel = assistedMetroViewModel<PackModel, PackModel.Factory> { create(pack) },
 ) {
   val state by model.collectAsState()
-  val sample by model.sample.collectAsState()
-  LaunchedEffect(model, pack) { model.open(pack) }
+  HandleEvents(model) { event ->
+    when (event) {
+      is PackModel.Event.Bought -> navigator.toJoined(event.item)
+    }
+  }
+  BuyingBackHandler(state.offer)
+  val buying = state.offer == ItemOffer.Buying
+  val dispatcher =
+    rememberDispatcher<SaleAction> { action ->
+      when (action) {
+        SaleAction.Back -> if (!buying) navigator.back()
+        SaleAction.RetryPrice -> model.loadPrices()
+        SaleAction.Buy -> model.buy()
+        SaleAction.CheckHold -> model.checkHold()
+        SaleAction.DismissNotice -> model.dismissNotice()
+        SaleAction.BuyAgain -> model.buyAgain()
+      }
+    }
+
   PackScreen(
     pack = pack,
-    sample = sample,
+    sample = state.sample,
     offer = state.offer,
-    purchase = state.purchase,
-    checkingHold = state.checkingHold,
+    purchase = state.sale.purchase,
+    checkingHold = state.sale.checkingHold,
     onHear = model::hear,
-    dispatcher = rememberSaleDispatcher(model, state.offer),
+    dispatcher = dispatcher,
   )
 }
 
-/**
- * A pack's page: what it is, what it looks or sounds like, and on the counter the button
- * that buys it. A deck is on display beside its box.
- */
 @Composable
 internal fun PackScreen(
   pack: Pack,
   sample: PackSample,
-  offer: Offer,
-  purchase: Purchase,
+  offer: ItemOffer,
+  purchase: PurchaseState,
   checkingHold: Boolean,
-  onHear: (SoundSample) -> Unit,
+  onHear: (SoundDemo) -> Unit,
   dispatcher: Dispatcher<SaleAction>,
   modifier: Modifier = Modifier,
 ) {
@@ -93,7 +112,6 @@ internal fun PackScreen(
       ScreenTitle(pack.title)
       Text(pack.about, color = Theme.colors.contentMuted, style = Theme.typography.body)
     }
-    // A deck stands on display beside its box; every other kind is shown as it was.
     val deck = remember(pack) { DeckStyle.entries.firstOrNull { it.pack == pack } }
     if (pack.kind == PackKind.Decks && deck != null) {
       DisplayShelf(
@@ -101,14 +119,14 @@ internal fun PackScreen(
         modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = Theme.spacing.md),
       )
     } else {
-      PackPreview(
+      PackShowcase(
         pack = pack,
         modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = Theme.spacing.md),
         sample = sample,
         onHear = onHear,
       )
     }
-    if (offer == Offer.Owned) {
+    if (offer == ItemOffer.Owned) {
       Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs)) {
         StandingTag(stringResource(if (pack.included) Res.string.pack_included else Res.string.store_card_yours))
         Text(
@@ -120,41 +138,55 @@ internal fun PackScreen(
   }
 }
 
-private class PackBoard(
+private class PreviewPackScreen(
   val pack: Pack,
-  val offer: Offer = Offer.Buy(DisplayPrice("USD 1.99")),
+  val offer: ItemOffer = ItemOffer.Buy(previewPrice(StoreItem.OfPack(pack))),
+  val sample: PackSample = PackSample(),
 )
 
-/** One page per kind, then the states of one page. */
-private class PackBoardProvider : PreviewParameterProvider<PackBoard> {
+private class PackScreenProvider : PreviewParameterProvider<PreviewPackScreen> {
   override val values =
     sequenceOf(
-      PackBoard(Pack.RecRoom),
-      PackBoard(Pack.Betamax),
-      PackBoard(Pack.HorrorSleeves),
-      PackBoard(Pack.TopLoaderSounds),
-      PackBoard(Pack.RecRoom, Offer.Owned),
-      PackBoard(Pack.Rental, Offer.Owned),
-      PackBoard(Pack.RecRoom, Offer.OnHold),
-      PackBoard(Pack.RecRoom, Offer.NotOnSale),
-      PackBoard(Pack.RecRoom, Offer.Offline),
+      PreviewPackScreen(Pack.RecRoom),
+      PreviewPackScreen(Pack.Betamax),
+      PreviewPackScreen(Pack.Betamax, sample = PackSample(pending = true)),
+      PreviewPackScreen(Pack.HorrorSleeves),
+      PreviewPackScreen(Pack.TopLoaderSounds),
+      PreviewPackScreen(Pack.RecRoom, ItemOffer.Owned),
+      PreviewPackScreen(Pack.Rental, ItemOffer.Owned),
+      PreviewPackScreen(Pack.RecRoom, ItemOffer.Loading),
+      PreviewPackScreen(Pack.RecRoom, ItemOffer.Buying),
+      PreviewPackScreen(Pack.RecRoom, ItemOffer.OnHold),
+      PreviewPackScreen(Pack.RecRoom, ItemOffer.NotOnSale),
+      PreviewPackScreen(Pack.RecRoom, ItemOffer.Offline),
     )
 }
 
-@Preview
 @Composable
-private fun PackScreenPreview(
-  @PreviewParameter(PackBoardProvider::class) board: PackBoard,
-) {
-  Theme {
+private fun PackScreenOf(page: PreviewPackScreen) {
+  PreviewTheme(Ground.Till) {
     PackScreen(
-      pack = board.pack,
-      sample = PackSample(),
-      offer = board.offer,
-      purchase = Purchase.Idle,
+      pack = page.pack,
+      sample = page.sample,
+      offer = page.offer,
+      purchase = PurchaseState.Idle,
       checkingHold = false,
       onHear = {},
       dispatcher = {},
     )
   }
+}
+
+@WindowPreviews
+@Composable
+private fun PackScreenPreview(
+  @PreviewParameter(PackScreenProvider::class) page: PreviewPackScreen,
+) {
+  PackScreenOf(page)
+}
+
+@LargeTextPreview
+@Composable
+private fun PackScreenLargeTextPreview() {
+  PackScreenOf(PreviewPackScreen(Pack.RecRoom))
 }

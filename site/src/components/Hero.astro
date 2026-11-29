@@ -1,15 +1,14 @@
 ---
-import { site } from '../site'
+import { site, stores } from '../site'
 import StoreButton from './StoreButton.astro'
 ---
 
 <div class="hero">
   <h1>Shot today. <span>Taped in '89.</span></h1>
   <p>{site.description}</p>
-  <!-- The web app sends phones here, so they reach the stores. -->
+  <!-- The web app sends phones here, so they reach the stores. A store with no listing yet says so. -->
   <div class="stores" id="get">
-    <StoreButton href={site.appStoreUrl} store="apple">App Store</StoreButton>
-    <StoreButton href={site.playStoreUrl} store="google">Google Play</StoreButton>
+    {stores.map((store) => <StoreButton href={store.url} store={store.kind}>{store.name}</StoreButton>)}
   </div>
   <!-- Only where the web app runs: a computer's window, wide enough. CSS, so the page keeps its one script. -->
   <a class="try" href="/app/">Try it in your browser</a>
@@ -27,8 +26,7 @@ import StoreButton from './StoreButton.astro'
   h1 {
     font-family: var(--font-display);
     font-weight: 400;
-    /* 38px on a 390px screen, 64px at 1440px. */
-    font-size: clamp(38px, 28.34px + 2.476vw, 64px);
+    font-size: var(--headline-size);
     line-height: 1.04;
     overflow-wrap: break-word;
   }
@@ -41,8 +39,7 @@ import StoreButton from './StoreButton.astro'
 
   p {
     max-width: 480px;
-    /* 17px on a 390px screen, 20px at 1440px. */
-    font-size: clamp(17px, 15.89px + 0.286vw, 20px);
+    font-size: var(--lead-size);
     line-height: 1.4;
   }
 

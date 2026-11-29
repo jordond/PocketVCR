@@ -24,9 +24,10 @@ import com.pocketvcr.resources.pack_buy_loading
 import com.pocketvcr.resources.pack_buying
 import org.jetbrains.compose.resources.StringResource
 
-/** The words of a buy button that name the thing being sold. */
 internal enum class SaleCopy(
-  /** Takes the price. */
+  /**
+   * Takes the price.
+   */
   val buy: StringResource,
   val loading: StringResource,
   val buying: StringResource,

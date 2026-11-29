@@ -1,6 +1,6 @@
 // GET /v1/admin/experiments/:key/results against the local KV and D1, with `fetch` stubbed: no test
-// sends anything to RevenueCat. Without a key the route goes through the real AdminApi entrypoint;
-// with one, through the admin app over the same bindings plus a made-up key and project.
+// sends anything to RevenueCat. Without a key the route goes through the real AdminApi entrypoint,
+// and with one through the admin app over the same bindings plus a made-up key and project.
 import { AdminExperimentResults, AdminHeader } from '@pocketvcr/shared'
 import { env, exports } from 'cloudflare:workers'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
@@ -14,10 +14,9 @@ import {
   RevenueSplit,
   UnsupportedSegment,
 } from '../../test/revenuecat-charts-responses'
+import { DayMs, utcDay } from '../../lib/time'
 import { ResultsKey } from './experiment-results.cache'
-import { dayOf } from './experiment-results.window'
 
-const DayMs = 86_400_000
 const firstPublished = Date.now() - 3 * DayMs
 
 const headers = {
@@ -28,7 +27,9 @@ const headers = {
 
 const connected = { ...env, REVENUECAT_API_KEY: 'sk_test_not_a_real_key', REVENUECAT_PROJECT_ID: 'proj1ab2c3d4' }
 
-/** Through the admin app with RevenueCat "connected"; [bindings] overrides any binding. */
+/**
+ * Through the admin app with RevenueCat "connected". `bindings` overrides any binding.
+ */
 const call = (path: string, bindings: Partial<Cloudflare.Env> = {}) =>
   Promise.resolve(adminApp.request(path, { headers }, { ...connected, ...bindings }))
 
@@ -37,7 +38,9 @@ const results = async (response: Response) => {
   return AdminExperimentResults.parse(await response.json())
 }
 
-/** Publishes a version carrying [experiments], as a row of the history published at [at]. */
+/**
+ * Publishes a version carrying `experiments`, as a row of the history published at `at`.
+ */
 const publish = (experiments: unknown[], at = firstPublished) =>
   env.DB.prepare('INSERT INTO remote_config (data, actor, note, created_at) VALUES (?, ?, ?, ?)')
     .bind(JSON.stringify({ schema: 1, experiments }), 'cli:me', null, at)
@@ -63,10 +66,14 @@ const stub = (routes: Parameters<typeof routeFetch>[0] = allCharts) => {
 
 const path = '/v1/admin/experiments/flyer/results'
 
-/** The answers kept for `flyer`, whatever the window and the arms: `ok` ones (`exp`) or failures (`fail`). */
+/**
+ * The answers kept for `flyer`, whatever the window and the arms: `ok` ones (`exp`) or failures (`fail`).
+ */
 const kept = async (kind: 'exp' | 'fail' = 'exp') => (await env.CONFIG.list({ prefix: `results:${kind}:flyer:` })).keys
 
-/** How many seconds the one answer of [kind] kept for `flyer` is held for from now. */
+/**
+ * How many seconds the one answer of `kind` kept for `flyer` is held for from now.
+ */
 const holds = async (kind: 'exp' | 'fail' = 'exp') => {
   const [only, ...rest] = await kept(kind)
   expect(rest).toEqual([])
@@ -91,7 +98,7 @@ describe('GET /v1/admin/experiments/:key/results', () => {
 
     expect(body).toMatchObject({
       state: 'not_connected',
-      window: { from: dayOf(firstPublished), to: dayOf(Date.now()) },
+      window: { from: utcDay(firstPublished), to: utcDay(Date.now()) },
       arms: [],
       other: null,
       cached: false,
@@ -114,7 +121,7 @@ describe('GET /v1/admin/experiments/:key/results', () => {
       'exp_flyer',
       'exp_flyer',
     ])
-    expect(calls[1]?.url.searchParams.get('start_date')).toBe(dayOf(firstPublished))
+    expect(calls[1]?.url.searchParams.get('start_date')).toBe(utcDay(firstPublished))
     expect(body.state).toBe('ok')
     expect(body.arms.map(({ variant, purchases, customers }) => ({ variant, purchases, customers }))).toEqual([
       { variant: 'control', purchases: 5, customers: 90 },
@@ -137,7 +144,7 @@ describe('GET /v1/admin/experiments/:key/results', () => {
       ['control', 5],
       ['new', 0],
     ])
-    expect(body.window.from).toBe(dayOf(firstPublished))
+    expect(body.window.from).toBe(utcDay(firstPublished))
   })
 
   test('serves a second view from the cache, without a call', async () => {
@@ -298,7 +305,7 @@ describe('GET /v1/admin/experiments/:key/results', () => {
     const { calls } = stub()
     await results(await call(path))
 
-    await results(await call(`${path}?from=${dayOf(firstPublished - DayMs)}`))
+    await results(await call(`${path}?from=${utcDay(firstPublished - DayMs)}`))
 
     expect(calls.map(chartOf).slice(4)).toEqual(['non-subscription_purchases', 'revenue', 'customers_new'])
   })

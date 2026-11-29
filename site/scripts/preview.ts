@@ -14,17 +14,22 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import path from 'node:path'
 import { chromium } from 'playwright'
+import { CONTENT_TYPES } from '../src/lib/devMounts'
 
 const DIST = path.join(import.meta.dirname, '../dist')
 const SHOTS = '__screenshots__'
 const COMMENT = path.join(import.meta.dirname, '../comment.md')
 
+/**
+ * Every page, in the order the comment shows them: the first in the open, the rest folded.
+ */
 const PAGES = [
-  { name: 'home', path: '/' },
-  { name: '404', path: '/no-such-page' },
-  { name: 'privacy', path: '/privacy' },
-  { name: 'terms', path: '/terms' },
-  { name: 'data-deletion', path: '/data-deletion' },
+  { name: 'home', path: '/', title: 'Home page' },
+  { name: 'help', path: '/help', title: 'Help page' },
+  { name: '404', path: '/no-such-page', title: '404 page' },
+  { name: 'privacy', path: '/privacy', title: 'Privacy policy' },
+  { name: 'terms', path: '/terms', title: 'Terms and conditions' },
+  { name: 'data-deletion', path: '/data-deletion', title: 'Delete your data' },
 ] as const
 
 // The two sizes the design was drawn at.
@@ -33,24 +38,11 @@ const VIEWS = [
   { name: 'mobile', width: 390, height: 844, scale: 2, shown: 200 },
 ] as const
 
-const TYPES: Record<string, string> = {
-  '.html': 'text/html; charset=utf-8',
-  '.css': 'text/css',
-  '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.webp': 'image/webp',
-  '.avif': 'image/avif',
-  '.ico': 'image/x-icon',
-  '.woff2': 'font/woff2',
-  '.js': 'text/javascript',
-  '.webm': 'video/webm',
-  '.mp4': 'video/mp4',
-}
-
 const file = (page: string, view: string): string => `${page}-${view}.png`
 
-/** `dist/` as Workers Static Assets serves it: `/` is index.html, `/privacy` is privacy.html, an unknown path is the 404 page. */
+/**
+ * `dist/` as Workers Static Assets serves it: `/` is index.html, `/privacy` is privacy.html, an unknown path is the 404 page.
+ */
 function serve(): Promise<{ url: string; close: () => void }> {
   const server = createServer((req, res) => {
     const pathname = decodeURIComponent(new URL(req.url ?? '/', 'http://localhost').pathname)
@@ -58,7 +50,9 @@ function serve(): Promise<{ url: string; close: () => void }> {
     const wanted = path.join(DIST, path.extname(named) === '' ? `${named}.html` : named)
     const found = wanted.startsWith(DIST) && existsSync(wanted)
     const target = found ? wanted : path.join(DIST, '404.html')
-    res.writeHead(found ? 200 : 404, { 'Content-Type': TYPES[path.extname(target)] ?? 'application/octet-stream' })
+    res.writeHead(found ? 200 : 404, {
+      'Content-Type': CONTENT_TYPES[path.extname(target)] ?? 'application/octet-stream',
+    })
     res.end(readFileSync(target))
   })
   return new Promise((resolve) => {
@@ -126,12 +120,9 @@ function comment(): void {
     '',
     '### 📸 Screenshots',
     '',
-    ...table('home'),
-    '<details><summary>404 page</summary>',
-    '',
-    ...table('404'),
-    '</details>',
-    '',
+    ...PAGES.flatMap(({ name, title }, index) =>
+      index === 0 ? table(name) : [`<details><summary>${title}</summary>`, '', ...table(name), '</details>', ''],
+    ),
     '_Updates on every push to this pull request that changes the site._',
   ]
   writeFileSync(COMMENT, `${lines.join('\n')}\n`)

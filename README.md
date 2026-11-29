@@ -1,51 +1,81 @@
 # PocketVCR
 
-This project is targeting Android, iOS, Desktop (JVM), Web (Wasm), built with
+PocketVCR turns the videos on your phone into VHS tapes and plays them on an on-screen VCR. It is a Compose
+Multiplatform app for Android and iOS, and a web app at [pocketvcr.com/app](https://pocketvcr.com/app), built with
 the [Kotlin Toolchain](https://kotlin-toolchain.org/latest/).
 
-- [/mobile/android](./mobile/android) contains the Android application.
-- [/mobile/desktop](./mobile/desktop) contains the desktop (JVM) application.
-- [/mobile/ios](./mobile/ios) contains the iOS application.
-- [/mobile/core](./mobile/core) holds the code shared across your applications — Compose UI,
-  business logic, and platform-specific implementations. [src](./mobile/core/src) is for common code; the
-  sibling `src@<platform>` folders (for example `src@android`) hold code compiled only for the platform named in the
-  folder.
-- [/mobile/web](./mobile/web) contains the web application, compiled to WebAssembly with Kotlin/Wasm.
-- [/site](./site) is the landing page for pocketvcr.com, built with Astro. It is not the web application.
+- [/mobile/android](./mobile/android), [/mobile/ios](./mobile/ios) and [/mobile/web](./mobile/web) start the app on
+  each platform. The web app is compiled to WebAssembly with Kotlin/Wasm. [/mobile/desktop](./mobile/desktop) is a
+  desktop (JVM) shell for development only and is not shipped.
+- [/mobile/core](./mobile/core) is the code they share: the Compose UI, the domain and data layers, and the
+  platform implementations. [src](./mobile/core/src) is common code, and each `src@<platform>` folder (for example
+  `src@android`) is compiled only for the platform it names.
+- [/api](./api) is the Cloudflare Worker behind the app's remote config and usage counts, and [/admin](./admin) is
+  the dashboard that edits the config. [/packages/shared](./packages/shared) is the code the two share, and
+  [/contract](./contract) holds the fixtures both the api and the app read.
+- [/site](./site) is the landing page for pocketvcr.com, built with Astro. It is not the web app.
+- [/docs](./docs/README.md) describes the architecture, the conventions, the design system and the specs.
 
-The `kotlin` (macOS/Linux) and `kotlin.bat` (Windows) scripts in the project root are self-bootstrapping wrappers for
-the Kotlin Toolchain: they download the pinned toolchain version on first use, so no separate installation is required.
-Build the whole project with `./kotlin build`.
+## Before you start
 
-### Running
+- [mise](https://mise.jdx.dev): `mise install` sets up the pinned bun, ktlint and lefthook (`mise.toml`).
+- macOS with Xcode 16 or later, for the iOS app.
+- `ffmpeg` and `ffprobe` 8.0 or later on the `PATH`, for the desktop app only.
+- [Maestro](https://maestro.dev) 2.9.0, only for `kit qa` and `kit shots`.
 
-Run each module from the command line:
+Then, once per clone:
 
-- Android app: `./kotlin run -m android`
-- Desktop app: `./kotlin run -m desktop`
-- iOS app: `./kotlin run -m ios`
-- Web app: `./kotlin run -m web`
+```sh
+mise install
+bun install --cwd .kit
+./.kit/node_modules/.bin/kit init     # copies .env.example to .env and downloads the toolchain
+./.kit/node_modules/.bin/kit doctor   # reports anything missing
+lefthook install                      # runs kit lint on staged Kotlin files before each commit
+```
 
-### Testing
+`bun add -g @jordond/kit` lets you type `kit` instead, and it runs this repo's pinned copy. Build, test and lint
+through `kit`, not `./kotlin` directly: kit runs each tool in the right directory with this repo's config.
+`kit --help` lists every command, and [AGENTS.md](AGENTS.md) has the short table.
 
-Run the project's tests with `./kotlin test`, or `./kotlin test -m <module>` for a single module.
+## The app
 
-### Releases
-
-Versions and store releases go through [kit](https://github.com/jordond/kit): `bun install --cwd .kit`, `kit init`,
-then `kit release android|ios --track internal`. See [docs/build.md](docs/build.md#releases-with-kit).
+| Task | Command |
+| --- | --- |
+| Desktop app with hot reload | `kit dev app` |
+| Android, iOS or web app | `kit kotlin run -m android`, `kit kotlin run -m ios`, `kit kotlin run -m web` |
+| Build | `kit build app` |
+| Test | `kit test app -p jvm -p android -p iosSimulatorArm64` |
+| Lint and typecheck | `kit check app` (`kit check --fix` applies the fixes) |
 
 kit also runs the app on a simulator or an emulator (`kit qa ios|android`) and makes the store screenshots
 (`kit shots ios|ipad|android`, then `kit shots export`). See
 [docs/build.md](docs/build.md#qa-and-store-screenshots-with-kit).
 
-### The site
+## The api, the dashboard and the site
 
-`bun install --cwd site` once, then `kit dev site` serves the landing page and `kit deploy site` puts it on
-Cloudflare. `kit icons` writes its favicons and `kit og` its link preview image. See
-[docs/build.md](docs/build.md#the-site).
+`api/`, `admin/`, `packages/shared/` and `site/` are bun packages of their own, and `kit dev api`, `kit dev admin`
+and `kit dev site` serve them locally. [docs/api.md](docs/api.md), [docs/admin.md](docs/admin.md) and
+[docs/build.md](docs/build.md#the-site) cover the setup.
 
----
+## What runs without accounts
 
-Learn more
-about [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-multiplatform-dev/get-started.html), [Kotlin Toolchain](https://kotlin-toolchain.org/latest/), [Compose Multiplatform](https://kotlinlang.org/compose-multiplatform/), [Kotlin/Wasm](https://kotl.in/wasm/), [Ktor](https://ktor.io/).
+| Part | Without your own accounts |
+| --- | --- |
+| App tests, and the api, dashboard and site in local dev and tests | Yes, all local. |
+| App: run on your own iPhone | Needs your own Apple team as `DEVELOPMENT_TEAM` in `mobile/ios/Configuration/Config.xcconfig`. |
+| App: purchases | Needs RevenueCat and store accounts. |
+| App: crash reports | Needs a Sentry project. |
+| Deploying the api, dashboard or site | Needs a Cloudflare account. |
+| Store releases (`kit release`) | Needs App Store Connect and Google Play accounts, signing keys and a Sentry token. The keys are listed in `.env.example`. |
+
+A build you make yourself still talks to the production services today: the api address
+(`ServerAddress.Production` in `mobile/core/src/com/pocketvcr/core/model/app/ServerAddress.kt`), the Sentry DSN
+in `mobile/core/src/com/pocketvcr/core/platform/crash/CrashLaunch.kt` and the RevenueCat keys in
+`RevenueCatBilling.kt`, `Billing.android.kt` and `Billing.ios.kt` (under `core/platform/billing`) are compiled in.
+
+## Further reading
+
+[Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-multiplatform-dev/get-started.html),
+[Kotlin Toolchain](https://kotlin-toolchain.org/latest/),
+[Compose Multiplatform](https://kotlinlang.org/compose-multiplatform/), [Kotlin/Wasm](https://kotl.in/wasm/) and
+[Ktor](https://ktor.io/).

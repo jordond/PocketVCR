@@ -6,7 +6,7 @@ import { AdminAuditRepo } from './admin-audit.repo'
 
 /**
  * `GET /v1/admin/audit?limit=&before=`: the newest rows of the audit log, newest first, behind
- * `requireAdmin`; with `before`, the rows older than that id, for the next page.
+ * `requireAdmin`. With `before`, the rows older than that id, for the next page.
  */
 export const adminAuditRoutes = new Hono<AdminEnv>().get('/', async (c) => {
   const { limit, before } = query(c, AdminListQuery)

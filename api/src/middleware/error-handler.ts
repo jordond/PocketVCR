@@ -11,9 +11,9 @@ import { AppError, ErrorCode, errorBody } from '../errors'
  */
 export function onError(err: Error, c: Context<AppEnv>): Response {
   if (err instanceof AppError) {
-    return c.json(errorBody(err.code, err.message), err.status)
+    return c.json(errorBody(err.code, err.message, err.problems), err.status)
   }
-  // Hono's own answer to one is a plain-text body; the house shape replaces it. A 5xx falls through
+  // Hono's own answer to one is a plain-text body. The house shape replaces it. A 5xx falls through
   // to the bare 500 below, with its status, so its message stays in the logs.
   if (err instanceof HTTPException && err.status < 500) {
     return c.json(errorBody(codeFor(err.status), err.message || 'Request failed'), err.status)
@@ -30,15 +30,25 @@ export function onError(err: Error, c: Context<AppEnv>): Response {
   return c.json(errorBody(ErrorCode.Internal, 'Internal error'), status)
 }
 
-/** The answer to a path no route matches, in the same shape as every other error. */
+/**
+ * The answer to a path no route matches, in the same shape as every other error.
+ */
 export function notFound(c: Context<AppEnv>): Response {
   return c.json(errorBody(ErrorCode.NotFound, 'Not found'), 404)
 }
 
-/** The code of a 4xx `HTTPException`'s status. */
-function codeFor(status: number): ErrorCode {
-  if (status === 401) return ErrorCode.Unauthorized
-  if (status === 404) return ErrorCode.NotFound
-  if (status === 429) return ErrorCode.RateLimited
-  return ErrorCode.BadRequest
+/**
+ * The code of a 4xx `HTTPException`'s status: its own where `ErrorCode` has one, `BAD_REQUEST`
+ * otherwise.
+ */
+const CodeOfStatus: Partial<Record<number, ErrorCode>> = {
+  401: ErrorCode.Unauthorized,
+  403: ErrorCode.Forbidden,
+  404: ErrorCode.NotFound,
+  409: ErrorCode.Conflict,
+  410: ErrorCode.Gone,
+  413: ErrorCode.PayloadTooLarge,
+  429: ErrorCode.RateLimited,
 }
+
+const codeFor = (status: number): ErrorCode => CodeOfStatus[status] ?? ErrorCode.BadRequest

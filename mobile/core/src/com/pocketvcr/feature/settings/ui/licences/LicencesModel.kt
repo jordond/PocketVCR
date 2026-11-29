@@ -3,10 +3,10 @@ package com.pocketvcr.feature.settings.ui.licences
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.pocketvcr.core.data.licences.LicenceRepository
 import com.pocketvcr.core.di.AppScope
-import com.pocketvcr.core.domain.licences.Licence
-import com.pocketvcr.core.domain.licences.LicenceId
-import com.pocketvcr.core.domain.licences.LicenceRepository
+import com.pocketvcr.core.model.licences.Licence
+import com.pocketvcr.core.model.licences.LicenceId
 import dev.stateholder.extensions.viewmodel.StateViewModel
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -14,7 +14,6 @@ import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.launch
 
-/** Lists the licences and shows the text of one at a time, inside the same screen. */
 @Inject
 @ContributesIntoMap(AppScope::class, binding<ViewModel>())
 @ViewModelKey

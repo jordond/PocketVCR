@@ -10,7 +10,9 @@ import { upstreamUrl } from './proxy'
 const app = makeApp(cfAccess(testKeys))
 const Origin = 'https://admin.pocketvcr.com'
 
-/** [path] on the dashboard, signed in, against a fake api that records what it received. */
+/**
+ * `path` on the dashboard, signed in, against a fake api that records what it received.
+ */
 async function call(path: string, init: RequestInit = {}, answer?: (request: Request) => Response) {
   const { api, received } = fakeApi(answer)
   const headers = new Headers(init.headers)
@@ -34,6 +36,16 @@ describe('the proxy', () => {
 
     expect(received[0]?.headers.get(AdminHeader.InternalSecret)).toBe(env.INTERNAL_API_SECRET)
     expect(received[0]?.headers.get(AdminHeader.Actor)).toBe(Operator)
+  })
+
+  test('sends the secret blank, never a guess, on a Worker whose secret was never set', async () => {
+    const { api, received } = fakeApi()
+    const { INTERNAL_API_SECRET: _, ...unset } = bindings({ API: api })
+    const headers = { 'Cf-Access-Jwt-Assertion': await token(), 'X-Internal-Secret': 'guessed' }
+
+    await app.request(`${Origin}/api/config`, { headers }, unset)
+
+    expect(received[0]?.headers.get(AdminHeader.InternalSecret)).toBe('')
   })
 
   test("strips the caller's credentials and every Cloudflare Access header", async () => {

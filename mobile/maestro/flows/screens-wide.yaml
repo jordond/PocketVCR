@@ -2,7 +2,7 @@ appId: com.pocketvcr
 tags:
   - screens-wide
 ---
-# The screens that have a layout of their own on an expanded window (screens.md section 14), on a
+# The screens that have a layout of their own on an expanded window, on a
 # tablet on its side. `screens.yaml` covers every screen on whatever window the device has upright,
 # which on a tablet is the medium layouts.
 #

@@ -26,16 +26,19 @@ class RevenueCatApiKeyTest {
 
   @Test
   fun revenueCatApiKey_debugBuildChoosingThePlatformsStore_isStoreKey() {
-    assertEquals(store, revenueCatApiKey(store, testStore, isDebugBuild = true, BillingStore.Platform))
+    assertEquals(store, revenueCatApiKey(store, testStore, isDebugBuild = true, BillingEnvironment.Platform))
   }
 
   @Test
   fun revenueCatApiKey_debugBuildChoosingThePlatformsStoreWithoutItsKey_isTestStoreKey() {
-    assertEquals(testStore, revenueCatApiKey(storeApiKey = null, testStore, isDebugBuild = true, BillingStore.Platform))
+    assertEquals(
+      testStore,
+      revenueCatApiKey(storeApiKey = null, testStore, isDebugBuild = true, BillingEnvironment.Platform),
+    )
   }
 
   @Test
   fun revenueCatApiKey_releaseBuildChoosingTheTestStore_isStoreKey() {
-    assertEquals(store, revenueCatApiKey(store, testStore, isDebugBuild = false, BillingStore.Test))
+    assertEquals(store, revenueCatApiKey(store, testStore, isDebugBuild = false, BillingEnvironment.Test))
   }
 }

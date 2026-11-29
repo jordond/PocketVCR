@@ -5,31 +5,32 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import com.pocketvcr.feature.membership.domain.Purchase
+import com.pocketvcr.designsystem.kit.button.Button
+import com.pocketvcr.designsystem.kit.button.ButtonSize
+import com.pocketvcr.designsystem.kit.button.ButtonVariant
+import com.pocketvcr.designsystem.kit.overlay.Dialog
+import com.pocketvcr.designsystem.motion.rememberLast
+import com.pocketvcr.designsystem.preview.LargeTextPreview
+import com.pocketvcr.designsystem.preview.PreviewSizes
+import com.pocketvcr.designsystem.preview.PreviewTheme
 import com.pocketvcr.feature.membership.domain.PurchaseNotice
+import com.pocketvcr.feature.membership.domain.PurchaseState
 import com.pocketvcr.feature.membership.ui.body
 import com.pocketvcr.feature.membership.ui.title
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.purchase_close
 import com.pocketvcr.resources.purchase_ok
 import com.pocketvcr.resources.purchase_try_again
-import com.pocketvcr.ui.kit.Button
-import com.pocketvcr.ui.kit.ButtonSize
-import com.pocketvcr.ui.kit.ButtonVariant
-import com.pocketvcr.ui.kit.Dialog
-import com.pocketvcr.ui.ktx.rememberLast
-import com.pocketvcr.ui.theme.Theme
 import org.jetbrains.compose.resources.stringResource
 
-/** What a purchase that did not end with the card says. */
 @Composable
 internal fun PurchaseNoticeDialog(
-  purchase: Purchase,
+  purchase: PurchaseState,
   onClose: () -> Unit,
   onRetry: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val notice = (purchase as? Purchase.Notice)?.notice
+  val notice = (purchase as? PurchaseState.Notice)?.notice
   // The dialog fades out after the notice is cleared, and it keeps its words while it does.
   val shown = rememberLast(notice) ?: return
   Dialog(
@@ -48,16 +49,22 @@ internal fun PurchaseNoticeDialog(
   }
 }
 
-private class PurchaseNoticeProvider : PreviewParameterProvider<PurchaseNotice> {
+private class PurchaseNoticeDialogProvider : PreviewParameterProvider<PurchaseNotice> {
   override val values = PurchaseNotice.entries.asSequence()
 }
 
-@Preview
+@Preview(widthDp = PreviewSizes.PhoneWidth, heightDp = PreviewSizes.PhoneHeight)
 @Composable
 private fun PurchaseNoticeDialogPreview(
-  @PreviewParameter(PurchaseNoticeProvider::class) notice: PurchaseNotice,
+  @PreviewParameter(PurchaseNoticeDialogProvider::class) notice: PurchaseNotice,
 ) {
-  Theme {
-    PurchaseNoticeDialog(purchase = Purchase.Notice(notice), onClose = {}, onRetry = {})
+  PreviewTheme { PurchaseNoticeDialog(purchase = PurchaseState.Notice(notice), onClose = {}, onRetry = {}) }
+}
+
+@LargeTextPreview
+@Composable
+private fun PurchaseNoticeDialogLargeTextPreview() {
+  PreviewTheme {
+    PurchaseNoticeDialog(purchase = PurchaseState.Notice(PurchaseNotice.entries.first()), onClose = {}, onRetry = {})
   }
 }

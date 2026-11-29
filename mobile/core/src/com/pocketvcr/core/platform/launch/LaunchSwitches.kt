@@ -1,19 +1,16 @@
 package com.pocketvcr.core.platform.launch
 
 /**
- * What a UI automation run turns on when it launches the app. Maestro sends a switch as a
- * `launchApp` argument, which reaches Android as an intent extra and iOS as a process argument.
+ * Maestro sends each as a `launchApp` argument: an intent extra on Android, a process argument on iOS.
  */
 data class LaunchSwitches(
   /**
-   * Endless animations hold still, so a flow can wait for the screen to settle. Two that do end
-   * are skipped as well: the arrival of a `Sticker` and the television's warm-up.
+   * Endless animations hold still so a flow can wait for the screen, and a `Sticker`'s arrival and the warm-up skip.
    */
   val automation: Boolean = false,
   /**
-   * Everything in the store is owned, through the development override, so the store screenshots
-   * show no price, lock or watermark. The override is kept, so it outlasts the launch that set it.
-   * It does nothing in a release build.
+   * Owns everything through the development override, so store screenshots show no price, lock or
+   * watermark. The override is kept, so it outlasts this launch. Does nothing in a release build.
    */
   val ownsEverything: Boolean = false,
 ) {

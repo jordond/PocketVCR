@@ -3,7 +3,9 @@ import { sameJson } from '../lib/json'
 import { Field } from '../ui/Field'
 import { TextArea } from '../ui/inputs'
 
-/** The entries of [text]: one a line, or split at commas, trimmed, the blank ones dropped. */
+/**
+ * The entries of `text`: one a line, or split at commas, trimmed, the blank ones dropped.
+ */
 export const listOfText = (text: string): string[] =>
   text
     .split(/[\n,]/)
@@ -12,7 +14,7 @@ export const listOfText = (text: string): string[] =>
 
 /**
  * A list of short texts typed one a line (or split at commas). What is typed stays as typed while it
- * reads as the list in the draft, so a new line being begun is not taken away; a change from elsewhere
+ * reads as the list in the draft, so a new line being begun is not taken away. A change from elsewhere
  * shows the draft's list. An empty list is written as undefined: no criterion.
  */
 export function ListField({

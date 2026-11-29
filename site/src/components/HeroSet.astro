@@ -8,9 +8,9 @@ import Television from './Television.astro'
 // The hero's hardware: the Rental television stacked on the Rental's wide deck, with "Lake weekend"
 // in the well, the stripe band coming out from behind the set and the "Be kind rewind" sticker.
 // It is drawn on a 600 by 672 grid that scales to the column, so a phone sees the same set smaller.
-// The television is on the poster frame until the page's script plays the footage; with no script,
+// The television is on the poster frame until the page's script plays the footage. With no script,
 // or with reduced motion, that frame is what shows.
-// The tape opens on the rewind logo, drawn on a canvas over the footage; the canvas is
+// The tape opens on the rewind logo, drawn on a canvas over the footage. The canvas is
 // empty, and so shows nothing, until the script draws on it.
 
 const poster = await getImage({ src: tape, width: 480, height: 360, format: 'webp' })
@@ -100,7 +100,7 @@ const label = 'The television playing a home video of a mountain lake, with the 
   }
 
   /* Anchored at the right of the set, so it never shows through the gap between the television and
-     the deck. The header's `overflow: hidden` clips what runs past the page. */
+     the deck. The layout's `overflow: hidden` (BaseLayout's .page) clips what runs past the page. */
   .band {
     position: absolute;
     top: 45%;
@@ -129,14 +129,5 @@ const label = 'The television playing a home video of a mountain lake, with the 
     font-size: calc(13 * var(--u));
     line-height: calc(16 * var(--u));
     transform: rotate(calc(12deg - var(--wobble, 0) * 1deg));
-  }
-
-  .visually-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 </style>

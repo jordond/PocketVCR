@@ -8,31 +8,4 @@
     <string name="card_art_never_expires">Never expires</string>
     <string name="card_art_paid_once">Paid once</string>
 
-    <string name="gallery_section_store">The store</string>
-    <string name="gallery_store_locked">Locked choices</string>
-    <string name="gallery_store_card">The card</string>
-    <string name="gallery_store_rows">Rows</string>
-    <string name="gallery_store_shop">The shop</string>
-    <string name="gallery_section_grounds">Colour grounds</string>
-    <string name="gallery_ground_card">The deck</string>
-    <string name="gallery_ground_row">A row in a card</string>
-    <string name="gallery_ground_band">August 2024</string>
-    <string name="gallery_ground_band_count">12</string>
-    <string name="gallery_ground_button">Browse</string>
-    <string name="gallery_quality_480">480p</string>
-    <string name="gallery_quality_720">720p</string>
-    <string name="gallery_quality_1080">1080p</string>
-    <string name="gallery_shape_original">Original</string>
-    <string name="gallery_shape_four_three">4:3</string>
-    <string name="gallery_shape_wide">16:9</string>
-    <string name="gallery_shape_square">1:1</string>
-    <string name="gallery_shape_vertical">9:16</string>
-    <string name="gallery_store_price">USD 4.99</string>
-    <string name="gallery_store_yours">Yours</string>
-    <string name="gallery_store_card_since">Nov 2026</string>
-    <string name="gallery_store_card_line">Unlimited shelf, 1080p, no watermark</string>
-    <string name="gallery_store_category">Decks</string>
-    <string name="gallery_store_category_count">4 packs</string>
-    <string name="gallery_store_pack">Deck: The Rec Room</string>
-    <string name="gallery_store_pack_line">A 1978 console TV, top-loader and remote.</string>
 </resources>

@@ -43,10 +43,10 @@
   --font-display: 'Bungee', system-ui, sans-serif;
   --font-body: 'Rubik', system-ui, sans-serif;
 
-  /* shapes.xs, shapes.sm; buttons are pills. */
+  /* shapes.xs and shapes.sm. Buttons are pills. */
   --radius-xs: 4px;
   --radius-sm: 10px;
-  /* shapes.md: dialogs; shapes.lg: the preview's phone. */
+  /* shapes.md for dialogs, and shapes.lg for the preview's phone. */
   --radius-md: 16px;
   --radius-lg: 26px;
 

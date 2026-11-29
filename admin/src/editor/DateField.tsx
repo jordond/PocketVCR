@@ -25,7 +25,7 @@ export function DateField({
 }) {
   const instant = typeof value === 'string' ? value : undefined
   // What was typed, and the stored value it was typed over. A date still being typed (its year not yet
-  // in range) is kept here and not written to the draft; a change from elsewhere shows the stored one.
+  // in range) is kept here and not written to the draft. A change from elsewhere shows the stored one.
   const [typed, setTyped] = useState<{ text: string; over: string | undefined } | null>(null)
   const shown = typed !== null && typed.over === instant ? typed.text : toLocalInput(instant, zone)
   const pending =

@@ -5,12 +5,12 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pocketvcr.core.di.AppScope
-import com.pocketvcr.core.domain.tape.AddTapeOutcome
-import com.pocketvcr.core.domain.tape.ShelveVideo
-import com.pocketvcr.core.domain.tape.Tape
-import com.pocketvcr.core.domain.tape.TapeId
-import com.pocketvcr.core.domain.tape.TapeLabels
-import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.domain.tape.add.ShelveVideo
+import com.pocketvcr.core.domain.tape.sleeve.TapeLabels
+import com.pocketvcr.core.model.tape.Tape
+import com.pocketvcr.core.model.tape.TapeId
+import com.pocketvcr.core.model.tape.add.AddTapeOutcome
+import com.pocketvcr.core.model.tape.video.VideoRef
 import dev.stateholder.extensions.viewmodel.UiStateViewModel
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -19,9 +19,7 @@ import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.launch
 
 /**
- * The counter: one button that picks a video. The video is made into a tape as the shelf
- * makes one, and the screen tapes it into the deck and plays it. Nothing is kept on
- * a shelf: on web the deck holds the one tape there is.
+ * Web keeps no shelf: the deck holds the one tape there is.
  */
 @Inject
 @ContributesIntoMap(AppScope::class, binding<ViewModel>())
@@ -30,11 +28,8 @@ internal class CounterModel(
   private val shelveVideo: ShelveVideo,
   private val labels: TapeLabels,
 ) : UiStateViewModel<CounterModel.State, CounterModel.Event>(State()) {
-  /**
-   * Makes the first of [videos] into a tape. The picker is held to one, so there are no others; a
-   * video that is already the tape plays at once, and one that cannot be read is said.
-   */
   fun picked(videos: List<VideoRef>) {
+    // The picker is held to one video.
     val video = videos.firstOrNull() ?: return
     if (state.value.adding) return
     updateState { it.copy(adding = true) }
@@ -43,7 +38,7 @@ internal class CounterModel(
         when (val outcome = shelveVideo(video)) {
           is AddTapeOutcome.Added -> Event.Made(outcome.tape, labels.picture(outcome.tape))
           is AddTapeOutcome.Existing -> Event.Play(outcome.tape.id)
-          // A guest's shelf is never full on web, which keeps one tape; nothing is sold to make room.
+          // A guest's shelf is never full on web, which keeps one tape. Nothing is sold to make room.
           AddTapeOutcome.Unreadable, AddTapeOutcome.ShelfFull -> Event.Unreadable
         }
       updateState { it.copy(adding = false) }
@@ -53,18 +48,15 @@ internal class CounterModel(
 
   @Immutable
   internal data class State(
-    /** A picked video is being made into a tape, so the button waits. */
     val adding: Boolean = false,
   )
 
   internal sealed interface Event {
-    /** A tape was made for the picked video, to be taped into the deck with its label's [picture]. */
     data class Made(
       val tape: Tape,
       val picture: ImageBitmap?,
     ) : Event
 
-    /** The picked video is already the tape. */
     data class Play(
       val tape: TapeId,
     ) : Event

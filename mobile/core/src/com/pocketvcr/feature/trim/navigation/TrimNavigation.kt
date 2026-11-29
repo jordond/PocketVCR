@@ -4,8 +4,9 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.feature.trim.ui.TrimScreen
-import com.pocketvcr.ui.navigation.AppNavigator
-import com.pocketvcr.ui.navigation.FeatureNavigation
+import com.pocketvcr.navigation.AppNavigator
+import com.pocketvcr.navigation.FeatureNavigation
+import com.pocketvcr.navigation.TrimRoute
 import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
 import kotlinx.serialization.modules.SerializersModule
@@ -24,7 +25,7 @@ internal class TrimNavigation : FeatureNavigation {
 
   override fun EntryProviderScope<NavKey>.registerEntries(navigator: AppNavigator) {
     entry<TrimRoute> { route ->
-      TrimScreen(tape = route.tape, part = route.part, at = route.at, origin = route.from)
+      TrimScreen(tape = route.tape, part = route.part, at = route.at, origin = route.from, navigator = navigator)
     }
   }
 }

@@ -11,7 +11,7 @@ import {
 } from './condition-draft'
 import { describeCriteria } from './criteria'
 import { draftProblems } from './draft'
-import { moveItem } from './promo-draft'
+import { moveItem } from './draft-list'
 
 const guests = { id: 'guests', label: 'Guests', criteria: { member: false } }
 const ios = { id: 'ios', label: 'iOS', criteria: { platforms: ['ios'] } }
@@ -149,7 +149,7 @@ describe('the criteria in words', () => {
       'Guests only.',
       'Language en or fr-CA, or a regional form of one.',
       "Installs in buckets 0 to 9 of 100 (10%), by the condition's id.",
-      'One of 2 of our own phones.',
+      'One of 2 test devices.',
     ])
   })
 })

@@ -1,12 +1,13 @@
 name: app
 
 # Only when the app's files change: a change to the site, the api, the dashboard or the docs does not
-# need the app's tests. A pull request is linted and tested for the JVM and Android; a push to main is
+# need the app's tests. A pull request is linted and tested for the JVM and Android. A push to main is
 # linted and compiled for the JVM, Android and wasmJs, since what was merged was tested in its pull
 # request, and a commit pushed straight to main still gets the compile. A break only wasmJs has
-# shows on main, after the merge. The compile keeps the toolchain cache warm on main, which pull
-# requests restore from.
+# shows on main, after the merge. A run started by hand does both. The compile keeps the toolchain
+# cache warm on main, which pull requests restore from.
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths:
@@ -16,8 +17,13 @@ on:
       - 'libs.versions.toml'
       - 'project.yaml'
       - 'kotlin'
+      - 'kotlin.bat'
+      - 'templates/**'
+      - 'mise.toml'
       - '.editorconfig'
-      - '.kit/**'
+      - '.kit/kit.config.ts'
+      - '.kit/package.json'
+      - '.kit/bun.lock'
       - '.github/workflows/app.yml'
       - '.github/scripts/**'
   pull_request:
@@ -28,8 +34,13 @@ on:
       - 'libs.versions.toml'
       - 'project.yaml'
       - 'kotlin'
+      - 'kotlin.bat'
+      - 'templates/**'
+      - 'mise.toml'
       - '.editorconfig'
-      - '.kit/**'
+      - '.kit/kit.config.ts'
+      - '.kit/package.json'
+      - '.kit/bun.lock'
       - '.github/workflows/app.yml'
       - '.github/scripts/**'
 
@@ -44,11 +55,11 @@ env:
   KOTLIN_CLI_NO_WELCOME_BANNER: '1'
   # The toolchain leaves two Gradle daemons running after an Android build, one with a 4 GB heap.
   # On the 8 GB runner they starved the wasm link, and the runner stopped answering. This asks the
-  # toolchain to stop them when it exits; the steps below also stop them by name.
+  # toolchain to stop them when it exits. The steps below also stop them by name.
   AMPER_NO_GRADLE_DAEMON: '1'
 
-# Linux only: the iOS targets need macOS and are compiled by the distribute workflow.
-# Keep the setup action on the same version as @jordond/kit in .kit/bun.lock; `kit doctor --ci` checks it.
+# Linux only: the iOS targets need macOS and are compiled in ios.yml.
+# Keep the setup action on the same version as @jordond/kit in .kit/bun.lock. `kit doctor --ci` checks it.
 jobs:
   lint:
     runs-on: ubuntu-latest
@@ -61,9 +72,9 @@ jobs:
       # The site, the api and the dashboard are linted in ci.yml, which installs their packages first.
       - run: kit lint app
 
-  # A push to main: the JVM, Android and wasmJs builds, with no tests.
+  # The JVM, Android and wasmJs builds, with no tests.
   compile:
-    if: github.event_name == 'push'
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -72,29 +83,28 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/JetBrains/Kotlin
-          key: kotlin-toolchain-${{ runner.os }}-${{ hashFiles('kotlin', 'libs.versions.toml', '**/module.yaml') }}
+          key: kotlin-toolchain-${{ runner.os }}-${{ hashFiles('kotlin', 'libs.versions.toml', '**/module.yaml', 'templates/**') }}
           restore-keys: kotlin-toolchain-${{ runner.os }}-
       - run: .github/scripts/ci-monitor.sh timeout -k 30s 15m kit build app -p jvm -p android
       - run: pkill -f GradleDaemon || true
       # wasmJs is linked on its own, with no Gradle daemon beside it.
       - run: .github/scripts/ci-monitor.sh timeout -k 30s 15m kit build app -p wasmJs
 
-  # A pull request. The tests compile the JVM and Android code, so they are not built again here;
-  # the push to main builds them, and the distribute workflow packages them.
+  # The tests compile the JVM and Android code, so it is not built again here.
   test:
-    if: github.event_name == 'pull_request'
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: jordond/kit/.github/actions/setup@d882e840d131bb1a2a3266ae1908dbcc4f8544bf # v0.15.0
-      # The wrapper downloads its own JRE and the toolchain its JDK; only the caches need restoring.
+      # The wrapper downloads its own JRE and the toolchain its JDK, so only the caches need restoring.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/JetBrains/Kotlin
-          key: kotlin-toolchain-${{ runner.os }}-${{ hashFiles('kotlin', 'libs.versions.toml', '**/module.yaml') }}
+          key: kotlin-toolchain-${{ runner.os }}-${{ hashFiles('kotlin', 'libs.versions.toml', '**/module.yaml', 'templates/**') }}
           restore-keys: kotlin-toolchain-${{ runner.os }}-
-      # A stale list fails here; the annotation and summary put the fix on the run page, not only in the log.
+      # A stale list fails here. The annotation and summary put the fix on the run page, not only in the log.
       - name: Check the licence list is fresh
         run: |
           if ! kit kotlin check licencesFresh; then
@@ -103,23 +113,18 @@ jobs:
             printf '### Licence list is stale\n\n%s\n' "$fix" >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
-      # No wasmJs tests: the toolchain writes the test page itself, so it does not get the import
-      # map in mobile/web/resources/index.html that lets mediabunny load (docs/roadmap.md, spike 0.7).
-      # Put wasmJs back when the toolchain reads the browser field of package.json. It is built on a push to main.
-      # Each step runs under `timeout`, which the kernel enforces: a starved runner cannot enforce
-      # the job's own limit. `ci-monitor` prints memory and disk into the step's log every 30
-      # seconds, so a step that stalls shows why while it can still be read. Each names `app`: the
-      # site, the api and the dashboard are tested and built in their own jobs, and a bare `kit test`
-      # runs their scripts too, passing them the platforms, which they refuse.
+      # No wasmJs tests: the toolchain writes the test page itself, without the import map in
+      # mobile/web/resources/index.html that lets mediabunny load. The compile job builds wasmJs.
+      # Each step runs under `timeout`, which the kernel enforces where a starved runner cannot
+      # enforce the job's limit, and `ci-monitor` logs memory and disk every 30 seconds so a stall
+      # shows why. Each names `app`: a bare `kit test` would pass the platforms to the other targets,
+      # which refuse them.
       - run: nproc && free -m && df -h /
-      # The rendered tests draw frames through filmstrip's ffmpeg backend, which needs ffmpeg 8.0 or
-      # newer, and make their test clips with libx264. Ubuntu's package is 6.1, so this is BtbN's
-      # x86_64 GPL build with libx264, checked by hash, of the version the goldens were made with
-      # (9.0.2). Those were made by a Homebrew arm64 build, so it is the golden tolerance that holds
-      # the two together, not identity. The release is
-      # a month-end release, which BtbN keeps (its daily ones go after about two weeks). The
-      # download is cached under its hash, so a run does not need the release to be there.
-      # GitHub sets CI, under which the rendered tests fail and do not skip when ffmpeg is missing.
+      # The rendered tests need ffmpeg 8.0 or newer with libx264. Ubuntu's is 6.1. This is BtbN's
+      # x86_64 GPL build of 9.0.2, the version the goldens were made with (on a Homebrew arm64
+      # build, so the golden tolerance holds the two together, not identity), checked by hash. It is
+      # a month-end release, which BtbN keeps, and the download is cached under its hash. Under CI
+      # the rendered tests fail rather than skip when ffmpeg is missing.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ${{ runner.temp }}/ffmpeg-download
@@ -139,6 +144,6 @@ jobs:
           echo "$RUNNER_TEMP/$FFMPEG_BUILD/bin" >> "$GITHUB_PATH"
       - run: ffmpeg -hide_banner -version | head -1 && ffmpeg -hide_banner -encoders | grep libx264
       # The rendered tests that try every combination of shape, size and order render a spread of
-      # them here (RenderedMedia.sampled); a local run renders them all, and
+      # them here (RenderedMedia.sampled). A local run renders them all, and
       # POCKETVCR_EVERY_COMBINATION set here would too.
       - run: .github/scripts/ci-monitor.sh timeout -k 30s 30m kit test app -p jvm -p android

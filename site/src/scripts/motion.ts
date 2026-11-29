@@ -34,7 +34,9 @@ const observer =
         if (live.size > 0 && request === 0) request = requestAnimationFrame(tick)
       })
 
-/** Draws `frame` on every animation frame while `element` is on screen, and calls `hidden` as it leaves. */
+/**
+ * Draws `frame` on every animation frame while `element` is on screen, and calls `hidden` as it leaves.
+ */
 export function whileOnScreen(element: Element, frame: Frame, hidden?: () => void): void {
   if (hidden) hiddenOf.set(element, hidden)
   const frames = framesOf.get(element)
@@ -45,7 +47,9 @@ export function whileOnScreen(element: Element, frame: Frame, hidden?: () => voi
   }
 }
 
-/** A loop's phase at `now`, from 0 up to 1, for a loop `millis` long. */
+/**
+ * A loop's phase at `now`, from 0 up to 1, for a loop `millis` long.
+ */
 export const loop = (now: number, millis: number): number => (now % millis) / millis
 
 const SvgNs = 'http://www.w3.org/2000/svg'
@@ -80,7 +84,9 @@ export function paintNoise(group: SVGGElement, bars: NoiseBars | null, width: nu
   }
 }
 
-/** Sets an attribute only when it changes, so a still frame writes nothing. */
+/**
+ * Sets an attribute only when it changes, so a still frame writes nothing.
+ */
 export function set(element: Element | null | undefined, name: string, value: string): void {
   if (element && element.getAttribute(name) !== value) element.setAttribute(name, value)
 }

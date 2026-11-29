@@ -1,17 +1,12 @@
+import { ErrorCode } from '@pocketvcr/shared'
 import type { Context } from 'hono'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
 import type { AdminWorkerEnv } from './env'
 
-/** The codes of the errors this Worker answers itself, in the api's shape: `{ error: { code, message } }`. */
-export const ErrorCode = {
-  BadRequest: 'BAD_REQUEST',
-  Unauthorized: 'UNAUTHORIZED',
-  Forbidden: 'FORBIDDEN',
-  NotFound: 'NOT_FOUND',
-  Internal: 'INTERNAL',
-} as const
-export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode]
-
+/**
+ * An error this Worker answers itself, in the api's shape, `{ error: { code, message } }`, with the
+ * api's codes.
+ */
 export const refuse = (c: Context<AdminWorkerEnv>, code: ErrorCode, message: string, status: ContentfulStatusCode) =>
   c.json({ error: { code, message } }, status)
 

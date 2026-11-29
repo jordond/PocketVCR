@@ -1,9 +1,8 @@
 package com.pocketvcr.core.platform.billing
 
-import com.pocketvcr.core.domain.store.BillingFailure
-import com.pocketvcr.core.domain.store.ProductId
-import com.pocketvcr.core.domain.store.PurchaseResult
-import com.pocketvcr.core.domain.store.RestoreResult
+import com.pocketvcr.core.model.store.BillingFailure
+import com.pocketvcr.core.model.store.BillingPurchaseOutcome
+import com.pocketvcr.core.model.store.ProductId
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -26,12 +25,12 @@ class NoBillingTest {
   @Test
   fun purchase_anyProduct_failsAsUnavailable() =
     runTest {
-      assertEquals(PurchaseResult.Failed(BillingFailure.Unavailable), NoBilling.purchase(membership))
+      assertEquals(BillingPurchaseOutcome.Failed(BillingFailure.Unavailable), NoBilling.purchase(membership))
     }
 
   @Test
   fun restore_failsAsUnavailable() =
     runTest {
-      assertEquals(RestoreResult.Failed(BillingFailure.Unavailable), NoBilling.restore())
+      assertEquals(BillingRestoreOutcome.Failed(BillingFailure.Unavailable), NoBilling.restore())
     }
 }

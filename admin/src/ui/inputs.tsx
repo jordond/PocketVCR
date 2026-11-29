@@ -3,7 +3,7 @@ import type { FieldIds } from './Field'
 
 /**
  * The form controls, native elements in the design system's look: white, a `borders.regular` ink
- * outline, `shapes.sm` corners, the danger outline when invalid. Each takes the ids of its [Field].
+ * outline, `shapes.sm` corners, the danger outline when invalid. Each takes the ids of its `Field`.
  */
 const Control =
   'w-full rounded-sm border-3 border-ink bg-white px-3 py-2 text-base text-ink aria-[invalid=true]:border-danger disabled:border-muted disabled:text-muted [&[readonly]]:bg-paper'
@@ -40,15 +40,12 @@ export function Select({
   )
 }
 
-/** A check box with its label beside it, and a sentence under the label when it needs one. */
-export function Check({
-  label,
-  description,
-  ...props
-}: InputHTMLAttributes<HTMLInputElement> & { label: ReactNode; description?: ReactNode }) {
+type ChoiceProps = InputHTMLAttributes<HTMLInputElement> & { label: ReactNode; description?: ReactNode }
+
+function ChoiceInput({ type, label, description, ...props }: ChoiceProps & { type: 'checkbox' | 'radio' }) {
   return (
     <label className="flex items-start gap-3">
-      <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-magenta" {...props} />
+      <input type={type} className="mt-0.5 size-5 shrink-0 accent-magenta" {...props} />
       <span className="flex flex-col">
         <span className="font-bold">{label}</span>
         {description !== undefined && <span className="text-sm text-muted">{description}</span>}
@@ -57,21 +54,18 @@ export function Check({
   )
 }
 
-/** One choice of a group of radio buttons, with its label and a line under it when it needs one. */
-export function Choice({
-  label,
-  description,
-  ...props
-}: InputHTMLAttributes<HTMLInputElement> & { label: ReactNode; description?: ReactNode }) {
-  return (
-    <label className="flex items-start gap-3">
-      <input type="radio" className="mt-0.5 size-5 shrink-0 accent-magenta" {...props} />
-      <span className="flex flex-col">
-        <span className="font-bold">{label}</span>
-        {description !== undefined && <span className="text-sm text-muted">{description}</span>}
-      </span>
-    </label>
-  )
+/**
+ * A check box with its label beside it, and a sentence under the label when it needs one.
+ */
+export function Check(props: ChoiceProps) {
+  return <ChoiceInput {...props} type="checkbox" />
+}
+
+/**
+ * One choice of a group of radio buttons, with its label and a line under it when it needs one.
+ */
+export function Choice(props: ChoiceProps) {
+  return <ChoiceInput {...props} type="radio" />
 }
 
 /**

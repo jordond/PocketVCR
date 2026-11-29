@@ -1,23 +1,21 @@
 package com.pocketvcr.core.platform.media
 
 import androidx.compose.runtime.Immutable
-import com.pocketvcr.core.domain.export.ExportQuality
-import com.pocketvcr.core.domain.export.OnScreenText
-import com.pocketvcr.core.domain.export.PartSource
-import com.pocketvcr.core.domain.look.PictureRatio
-import com.pocketvcr.core.domain.look.VhsLook
-import com.pocketvcr.core.domain.media.MediaError
-import com.pocketvcr.core.domain.tape.PartToPlay
-import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.model.export.ExportFrom
+import com.pocketvcr.core.model.export.ExportQuality
+import com.pocketvcr.core.model.export.OnScreenText
+import com.pocketvcr.core.model.look.PictureRatio
+import com.pocketvcr.core.model.look.VhsLook
+import com.pocketvcr.core.model.media.MediaError
+import com.pocketvcr.core.model.tape.play.PartToPlay
+import com.pocketvcr.core.model.tape.video.VideoRef
 import kotlinx.coroutines.flow.Flow
 import kotlin.time.Duration
-import kotlin.time.Instant
 
 @Immutable
-sealed interface ExportProgress {
+internal sealed interface ExportProgress {
   data object Started : ExportProgress
 
-  /** A copy is queued behind an export that is running, and has not begun. */
   data object Waiting : ExportProgress
 
   data class Running(
@@ -34,25 +32,23 @@ sealed interface ExportProgress {
   ) : ExportProgress
 }
 
-/** Writes a tape's videos back to back with its [VhsLook] to [TapeExporter.export]'s output, as H.264 and AAC in MP4. */
-interface TapeExporter {
+/**
+ * Writes H.264 and AAC in MP4.
+ */
+internal interface TapeExporter {
   /**
-   * Exports to [output] while the flow is collected, ending in [ExportProgress.Finished] or
-   * [ExportProgress.Failed]. Finished carries what was actually written: on the web that is a
-   * `blob:` URL the caller owns, whatever [output] asked for. Cancelling the collector cancels the
-   * export. A second export while one runs fails with [MediaError.Busy]. A [watermark] is drawn
-   * over everything else.
+   * Exports to [output] while collected, ending in [ExportProgress.Finished] with what was written (a
+   * `blob:` URL the caller owns on the web) or [ExportProgress.Failed]. Cancelling the collector cancels
+   * the export, and a second export while one runs fails with [MediaError.Busy].
    *
-   * [parts] are laid, each from the files [from] says, as the player lays them, from their in points to their out points, each
-   * from the file it came with, in [frame] and with the join at every video after the first. The
-   * join is always whole, whatever the person's motion setting says. A copy being made waits it
-   * out: the flow then sends [ExportProgress.Waiting] and begins when that copy is done. A part
-   * that cannot be read fails the export before any file is written.
+   * Lays [parts] from [from]'s files as the player does, in [frame], with [watermark] over everything and
+   * the join always whole. While a copy is being made it sends [ExportProgress.Waiting] and begins once
+   * that copy is done. A part that cannot be read fails the export before any file is written.
    */
   fun export(
     parts: List<PartToPlay>,
     frame: PictureRatio,
-    from: PartSource,
+    from: ExportFrom,
     look: VhsLook,
     quality: ExportQuality,
     text: OnScreenText,
@@ -61,10 +57,9 @@ interface TapeExporter {
   ): Flow<ExportProgress>
 
   /**
-   * Writes the whole of [video] to [output] in [CopyFormat], with no look and no trim, no taller
-   * than [heightPx], for the deck to play in place of the video. It reports as
-   * [export] does. It waits for an export that is running and does not fail with
-   * [MediaError.Busy].
+   * Writes the whole of [video] to [output], with no look and no trim, no taller than [heightPx], for the
+   * deck to play in place of the video. Reports as [export] does, but waits for a running export instead
+   * of failing with [MediaError.Busy].
    */
   fun copy(
     video: VideoRef,
@@ -72,25 +67,25 @@ interface TapeExporter {
     output: VideoRef,
   ): Flow<ExportProgress>
 
-  /** The largest size in bytes the export of [parts] is expected to take, or null when it cannot be told. */
+  /**
+   * Gives the most bytes the export should take, or null when it cannot be told.
+   */
   suspend fun estimate(
     parts: List<PartToPlay>,
     frame: PictureRatio,
-    from: PartSource,
+    from: ExportFrom,
     look: VhsLook,
     quality: ExportQuality,
     text: OnScreenText,
   ): Long?
 
   /**
-   * The height in pixels of the picture the copy has: the tape's frame as the parts and the
-   * [look]'s shape size it, which is as tall as the tallest video needs. No quality above it
-   * adds anything. Null when it cannot be told.
+   * As tall as the tallest video needs in the tape's frame, so no quality above it adds anything.
    */
   suspend fun frameHeight(
     parts: List<PartToPlay>,
     frame: PictureRatio,
-    from: PartSource,
+    from: ExportFrom,
     look: VhsLook,
   ): Int?
 }

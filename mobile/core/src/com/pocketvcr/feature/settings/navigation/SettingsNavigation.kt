@@ -5,12 +5,17 @@ import androidx.navigation3.runtime.NavKey
 import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.feature.settings.ui.SettingsScreen
 import com.pocketvcr.feature.settings.ui.appicon.AppIconScreen
-import com.pocketvcr.feature.settings.ui.deck.DeckScreen
+import com.pocketvcr.feature.settings.ui.deckstyle.DeckStyleScreen
 import com.pocketvcr.feature.settings.ui.internal.InternalSettingsScreen
 import com.pocketvcr.feature.settings.ui.licences.LicencesScreen
-import com.pocketvcr.ui.navigation.AppNavigator
-import com.pocketvcr.ui.navigation.FeatureNavigation
-import com.pocketvcr.ui.navigation.SplitPaneMetadata
+import com.pocketvcr.navigation.AppIconRoute
+import com.pocketvcr.navigation.AppNavigator
+import com.pocketvcr.navigation.DeckStyleRoute
+import com.pocketvcr.navigation.FeatureNavigation
+import com.pocketvcr.navigation.InternalSettingsRoute
+import com.pocketvcr.navigation.LicencesRoute
+import com.pocketvcr.navigation.SettingsRoute
+import com.pocketvcr.navigation.SplitPaneMetadata
 import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
 import kotlinx.serialization.modules.SerializersModule
@@ -26,26 +31,26 @@ internal class SettingsNavigation : FeatureNavigation {
         subclass(SettingsRoute::class)
         subclass(LicencesRoute::class)
         subclass(AppIconRoute::class)
-        subclass(DeckRoute::class)
+        subclass(DeckStyleRoute::class)
         subclass(InternalSettingsRoute::class)
       }
     }
 
   override fun EntryProviderScope<NavKey>.registerEntries(navigator: AppNavigator) {
     entry<SettingsRoute>(metadata = SplitPaneMetadata.master()) {
-      SettingsScreen()
+      SettingsScreen(navigator)
     }
     entry<LicencesRoute>(metadata = SplitPaneMetadata.detail(LicencesRoute)) {
-      LicencesScreen()
+      LicencesScreen(navigator)
     }
     entry<AppIconRoute> {
-      AppIconScreen()
+      AppIconScreen(navigator)
     }
-    entry<DeckRoute> {
-      DeckScreen()
+    entry<DeckStyleRoute> {
+      DeckStyleScreen(navigator)
     }
     entry<InternalSettingsRoute> {
-      InternalSettingsScreen()
+      InternalSettingsScreen(navigator)
     }
   }
 }

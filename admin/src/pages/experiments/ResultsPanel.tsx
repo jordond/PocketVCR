@@ -4,7 +4,8 @@ import type { ReactNode } from 'react'
 import { getExperimentResults } from '../../lib/api'
 import { showInstant } from '../../lib/datetime'
 import { resultsQuery } from '../../lib/queries'
-import { noPurchases, type ResultRow, resultRows, showCount, showDay, showDollars, showRatio } from '../../lib/results'
+import { showDay } from '../../lib/format'
+import { noPurchases, type ResultRow, resultRows, showCount, showDollars, showRatio } from '../../lib/results'
 import { Button } from '../../ui/Button'
 import { Card } from '../../ui/Card'
 import { Notice, Pending } from '../../ui/Notice'
@@ -12,7 +13,9 @@ import { Tag } from '../../ui/Tag'
 
 const RevenueCatDashboard = 'https://app.revenuecat.com/'
 
-/** Where the split can be read by hand, whatever the api could read. */
+/**
+ * Where the split can be read by hand, whatever the api could read.
+ */
 function InRevenueCat({ attribute }: { attribute: string }) {
   return (
     <p className="text-sm">
@@ -25,7 +28,9 @@ function InRevenueCat({ attribute }: { attribute: string }) {
   )
 }
 
-/** Each state but `ok`: what it means and what to do, in the operator's words. */
+/**
+ * Each state but `ok`: what it means and what to do, in the operator's words.
+ */
 const Failure: Record<
   Exclude<ExperimentResultsState, 'ok'>,
   { tone: 'warning' | 'error'; title: string; body: (results: AdminExperimentResults) => ReactNode }
@@ -35,9 +40,9 @@ const Failure: Record<
     title: 'RevenueCat is not connected',
     body: () => (
       <p>
-        The api has no RevenueCat key or project id, so it reads nothing. The owner sets them as docs/admin.md says
-        under "The owner's steps": a key that can read charts, pushed as a Worker secret, and the project id in the
-        api's wrangler.jsonc.
+        The api has no RevenueCat key or project id, so it reads nothing. They are set as docs/admin.md says under
+        "Setup steps": a key that can read charts, pushed as a Worker secret, and the project id in the api's
+        wrangler.jsonc.
       </p>
     ),
   },
@@ -48,7 +53,7 @@ const Failure: Record<
       <p>
         RevenueCat offers no segment for the attribute exp_&lt;key&gt;. That may be because no customer in production
         carries it yet (its charts count production purchases only), or because RevenueCat does not offer a custom
-        attribute as a segment to the api at all, which no call has confirmed yet: the owner's step 3 under "The owner's
+        attribute as a segment to the api at all, which no call has confirmed yet: step 3 of the results under "Setup
         steps" in docs/admin.md settles it.
       </p>
     ),
@@ -69,8 +74,8 @@ const Failure: Record<
     body: () => (
       <p>
         The key may have been revoked or lack the charts_metrics:charts:read permission, or the RevenueCat plan may not
-        include the Charts API. The owner checks the plan, or makes a new key and pushes it, as docs/admin.md says under
-        "The owner's steps".
+        include the Charts API. Check the plan, or make a new key and push it, as docs/admin.md says under "Setup
+        steps".
       </p>
     ),
   },
@@ -117,7 +122,11 @@ export function ResultsPanel({ experimentKey }: { experimentKey: string }) {
         </p>
         {query.isPending && <Pending>Reading the results from RevenueCat…</Pending>}
         {query.isError && (
-          <Notice tone="error" title="The results could not be read">
+          <Notice
+            tone="error"
+            title="The results could not be read"
+            action={<Button onClick={() => void query.refetch()}>Try again</Button>}
+          >
             <p>{query.error.message}</p>
           </Notice>
         )}
@@ -147,7 +156,9 @@ export function ResultsPanel({ experimentKey }: { experimentKey: string }) {
   )
 }
 
-/** A refresh refused with nothing kept: the api's own minute, answered with no call to RevenueCat. */
+/**
+ * A refresh refused with nothing kept: the api's own minute, answered with no call to RevenueCat.
+ */
 const waitedOut = (results: AdminExperimentResults) => results.refreshLimited && !results.cached
 
 function Fetched({ results }: { results: AdminExperimentResults }) {

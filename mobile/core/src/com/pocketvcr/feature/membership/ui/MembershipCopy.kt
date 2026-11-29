@@ -1,8 +1,8 @@
 package com.pocketvcr.feature.membership.ui
 
 import androidx.compose.runtime.Composable
-import com.pocketvcr.core.domain.membership.Gate
-import com.pocketvcr.core.domain.membership.GuestLimits
+import com.pocketvcr.core.model.membership.Gate
+import com.pocketvcr.core.model.membership.GuestLimits
 import com.pocketvcr.feature.membership.domain.PurchaseNotice
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.gate_icons_body
@@ -35,7 +35,6 @@ internal val Gate.title: StringResource
       Gate.Icons -> Res.string.gate_icons_title
     }
 
-/** The gate's one sentence. The guest's numbers come from [GuestLimits], so the words cannot drift from the rule. */
 @Composable
 internal fun Gate.body(): String =
   when (this) {

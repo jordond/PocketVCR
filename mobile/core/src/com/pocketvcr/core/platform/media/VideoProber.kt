@@ -1,12 +1,12 @@
 package com.pocketvcr.core.platform.media
 
 import androidx.compose.runtime.Immutable
-import com.pocketvcr.core.domain.media.MediaError
-import com.pocketvcr.core.domain.tape.VideoInfo
-import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.model.media.MediaError
+import com.pocketvcr.core.model.tape.video.VideoInfo
+import com.pocketvcr.core.model.tape.video.VideoRef
 
 @Immutable
-sealed interface ProbeOutcome {
+internal sealed interface ProbeOutcome {
   data class Playable(
     val info: VideoInfo,
   ) : ProbeOutcome
@@ -16,6 +16,9 @@ sealed interface ProbeOutcome {
   ) : ProbeOutcome
 }
 
-interface VideoProber {
+internal interface VideoProber {
   suspend fun probe(video: VideoRef): ProbeOutcome
 }
+
+internal suspend fun VideoProber.infoOrNull(video: VideoRef): VideoInfo? =
+  (probe(video) as? ProbeOutcome.Playable)?.info

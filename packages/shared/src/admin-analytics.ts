@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-/**
+/*
  * The wire shapes of `/v1/admin/analytics/:metricId`, which only the dashboard calls
  * (docs/admin.md, "Analytics"). Like the rest of `/v1/admin/*` they are outside the contract.
  *
@@ -26,7 +26,9 @@ export type AnalyticsKind = (typeof AnalyticsKinds)[number]
 
 type MetricMeta = { readonly page: AnalyticsPage; readonly kind: AnalyticsKind; readonly source: 'd1' | 'revenuecat' }
 
-/** Every metric, in the order its page shows them. */
+/**
+ * Every metric, in the order its page shows them.
+ */
 export const AnalyticsMetrics = {
   'overview.tiles': { page: 'overview', kind: 'tiles', source: 'd1' },
   'overview.activeDevices': { page: 'overview', kind: 'timeseries', source: 'd1' },
@@ -91,7 +93,6 @@ export const AnalyticsRangeDays: Record<AnalyticsRange, number> = { '7d': 7, '30
 export const AnalyticsPlatforms = ['all', 'android', 'ios'] as const
 export type AnalyticsPlatform = (typeof AnalyticsPlatforms)[number]
 
-/** The `:metricId` of the route. */
 export const AdminAnalyticsParam = z.strictObject({ metricId: z.enum(AnalyticsMetricIds) })
 
 /**
@@ -105,22 +106,29 @@ export const AdminAnalyticsQuery = z.strictObject({
 })
 export type AdminAnalyticsQuery = z.infer<typeof AdminAnalyticsQuery>
 
-/** `percent` is a fraction, 0.25 for 25%. `usd` is US dollars. */
+/**
+ * `percent` is a fraction, 0.25 for 25%. `usd` is US dollars.
+ */
 export const AnalyticsUnits = ['count', 'percent', 'ratio', 'usd'] as const
 const Unit = z.enum(AnalyticsUnits)
 export type AnalyticsUnit = z.infer<typeof Unit>
 
 const base = {
   metricId: z.enum(AnalyticsMetricIds),
-  /** When it was computed, in epoch milliseconds. */
+  /**
+   * When it was computed, in epoch milliseconds.
+   */
   generatedAt: z.number(),
-  /** True when it was answered from the cache. */
   cached: z.boolean(),
-  /** The window, in epoch milliseconds, `end` exclusive: whole UTC days, today's being part of a day. */
+  /**
+   * The window, in epoch milliseconds, `end` exclusive: whole UTC days, today's being part of a day.
+   */
   window: z.object({ start: z.number(), end: z.number() }),
 }
 
-/** A number with the same number over the window before, where there is one to compare. */
+/**
+ * A number with the same number over the window before, where there is one to compare.
+ */
 export const AnalyticsTile = z.object({
   key: z.string(),
   unit: Unit,
@@ -132,7 +140,9 @@ export type AnalyticsTile = z.infer<typeof AnalyticsTile>
 export const AnalyticsTilesBody = z.object({ kind: z.literal('tiles'), ...base, tiles: z.array(AnalyticsTile) })
 export type AnalyticsTilesBody = z.infer<typeof AnalyticsTilesBody>
 
-/** One value a bucket for each series. A bucket is a UTC day, `YYYY-MM-DD`. */
+/**
+ * One value a bucket for each series. A bucket is a UTC day, `YYYY-MM-DD`.
+ */
 export const AnalyticsTimeseriesBody = z.object({
   kind: z.literal('timeseries'),
   ...base,
@@ -141,7 +151,9 @@ export const AnalyticsTimeseriesBody = z.object({
 })
 export type AnalyticsTimeseriesBody = z.infer<typeof AnalyticsTimeseriesBody>
 
-/** Rows by a key, largest first, each with one value a series. */
+/**
+ * Rows by a key, largest first, each with one value a series.
+ */
 export const AnalyticsBreakdownBody = z.object({
   kind: z.literal('breakdown'),
   ...base,
@@ -150,7 +162,9 @@ export const AnalyticsBreakdownBody = z.object({
 })
 export type AnalyticsBreakdownBody = z.infer<typeof AnalyticsBreakdownBody>
 
-/** Steps in order, each the number of devices that reached it. */
+/**
+ * Steps in order, each the number of devices that reached it.
+ */
 export const AnalyticsFunnelBody = z.object({
   kind: z.literal('funnel'),
   ...base,
@@ -200,5 +214,7 @@ export const AdminAnalyticsMetric = z.discriminatedUnion('kind', [
 ])
 export type AdminAnalyticsMetric = z.infer<typeof AdminAnalyticsMetric>
 
-/** The KV prefix of the cached metrics, apart from `remote_config` and the results' `results:`. */
+/**
+ * The KV prefix of the cached metrics, apart from `remote_config` and the results' `results:`.
+ */
 export const AnalyticsKvPrefix = 'analytics:'

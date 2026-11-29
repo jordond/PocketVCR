@@ -14,7 +14,9 @@ import { Dialog } from '../../ui/Dialog'
 import { ErrorText, Field, FieldSet } from '../../ui/Field'
 import { Check, Choice, Select, TextInput } from '../../ui/inputs'
 
-/** The words for each tag, the app's own (`store_tag_*`). */
+/**
+ * The words for each tag, the app's own (`store_tag_*`).
+ */
 export const TagWords: Record<string, string> = {
   new: AppStrings.store_tag_new,
   pick: AppStrings.store_tag_pick,
@@ -47,9 +49,7 @@ export function PromoForm({
 }: {
   promo: DraftPromo
   index: number
-  /** The draft's conditions, for "Shown to". */
   conditions: ConditionChoice[]
-  /** Whether a promo with this id is in the published document. */
   published: boolean
   otherIds: string[]
   problems: Problem[]

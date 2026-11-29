@@ -3,7 +3,9 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { FakeApi, renderEditor } from '../../test/fake-api'
 import { Simulator } from './Simulator'
 
-/** The stored-config contract's targeted document and its first case. */
+/**
+ * The stored-config contract's targeted document and its first case.
+ */
 const fixtures = import.meta.glob<unknown>('../../../../contract/stored-config/targeted*.json', {
   import: 'default',
   eager: true,

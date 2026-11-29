@@ -22,7 +22,7 @@ YouTube, `portrait.html` at 1080 by 1920 for the social apps, and `appstore.html
 the App Store's app preview. Apple takes screen captures of the iOS app only, with no device around
 them, so that cut is the iOS footage edge to edge with a caption on each scene, and it opens on
 footage, with the logo at its end. `kit promo` renders each to an MP4 in `build/promo`, which git
-ignores; `kit promo portrait` renders one, and `--fps 60` doubles the 30 frames a second. It needs Chrome and `brew install ffmpeg`. The phones in the film play
+ignores. `kit promo portrait` renders one, and `--fps 60` doubles the 30 frames a second. It needs Chrome and `brew install ffmpeg`. The phones in the film play
 clips cut from the screen footage below: before it renders, `kit promo` cuts each recording to the
 window `CLIPS` names in `.kit/commands/promo.ts`, into `build/promo/clips`, and a phone plays its
 clip over the seconds its `data-for` gives, so a long window plays fast. A phone with no recording
@@ -37,13 +37,13 @@ it in. `promo/music/README.md` has where it came from and how to change it.
 The screen footage for the film is `kit promo record`: one MP4 for each of eight clips, from
 `a-taping` to `h-fullscreen`, in `mobile/maestro/recordings/android`, which git ignores. Boot the
 emulator the Android shots are taken on first (`kit device boot android --device
-kit_pixel_10_pro_xl`); `kit promo record b e` records some. `kit promo record --platform ios`
+kit_pixel_10_pro_xl`). `kit promo record b e` records some. `kit promo record --platform ios`
 records a to g from the iPhone simulator into `mobile/maestro/recordings/ios`, for the App Store
 cut. Each clip is a Maestro flow,
 `mobile/maestro/flows/promo-*.yaml`, with the shots' fixture and 9:41 status bar, and the command
 records the emulator's display while the flow says. The clips are at the display's size, 1344 by
-2992 (h on its side), at the frame times the emulator drew, about 50 a second. The film uses a to g;
-h, fullscreen playback on its side, is there for a cut that opens on the picture.
+2992 (h on its side), at the frame times the emulator drew, about 50 a second. The film uses a to g.
+Clip h, fullscreen playback on its side, is there for a cut that opens on the picture.
 
 `creative/` is the App Store's product page header and search results artwork, which App Store
 Connect shows on iOS 27 and later: `header.html` at 3840 by 1646 and `search.html` at 3840 by 2560.
@@ -52,14 +52,14 @@ Connect shows on iOS 27 and later: `header.html` at 3840 by 1646 and `search.htm
 refuses. fastlane does not upload them: they go in by hand, in the version's Header and Search
 Results tab or the Asset Library. Apple crops each differently on every device and keeps only its
 art safe area, so the logo and tagline of the header and the tops of the search art's phones stay
-inside it; open a page with `?guides` to see it. The search art's phones show the iOS raw shots
+inside it. Open a page with `?guides` to see it. The search art's phones show the iOS raw shots
 `kit shots ios` writes, so render again after new ones. `creative/creative.css` has the numbers.
 
 The rest of this folder is the app icon.
 
 ## App icons
 
-The app ships six home-screen icons (D156 in [decisions.md](../docs/decisions.md)). Every icon
+The app ships six home-screen icons. Every icon
 file is generated from one master and six recipes, and none is drawn by hand.
 
 - `app-icons/cassette.svg` is the colour master: the cassette of `Cassette.kt`'s top view on its
@@ -98,7 +98,7 @@ as it was. A run that changes nothing leaves no diff.
 | `mobile/android/res/mipmap-<density>/ic_launcher_monochrome.webp` | The silhouette, which every adaptive icon names. |
 | `mobile/android/res/mipmap-anydpi-v26/<launcher>.xml` | The adaptive icon: background, foreground and monochrome. |
 | `mobile/android/res/values/<launcher>_background.xml` | The ground colour. Stripes has `drawable/ic_launcher_stripes_background.xml` instead, a vector with one path for each band. |
-| `brand/mark.svg`, `.idea/icon.svg` | The mark. IntelliJ shows `.idea/icon.svg` as the project's icon; `.gitignore` lets that one file through. |
+| `brand/mark.svg`, `.idea/icon.svg` | The mark. IntelliJ shows `.idea/icon.svg` as the project's icon, and `.gitignore` lets that one file through. |
 | `brand/icon.png` | The default app icon on its ground, opaque, 1024 px: for the store consoles, RevenueCat and the Access application. |
 | `mobile/fastlane/metadata/android/en-US/images/icon.png` | The same at 512 px, the Play listing's icon. |
 | `site/public/favicon.svg`, `favicon.ico` | The small cut in the default icon's colours, on transparent. The `.ico` holds 16, 32 and 48 px. |

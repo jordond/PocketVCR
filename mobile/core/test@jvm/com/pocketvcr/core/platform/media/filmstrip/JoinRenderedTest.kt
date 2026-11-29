@@ -1,11 +1,11 @@
 package com.pocketvcr.core.platform.media.filmstrip
 
-import com.pocketvcr.core.domain.look.PictureRatio
-import com.pocketvcr.core.domain.look.VhsLook
-import com.pocketvcr.core.domain.tape.FrameGrid
-import com.pocketvcr.core.domain.tape.PartId
-import com.pocketvcr.core.domain.tape.TapePart
-import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.model.look.PictureRatio
+import com.pocketvcr.core.model.look.VhsLook
+import com.pocketvcr.core.model.tape.FrameGrid
+import com.pocketvcr.core.model.tape.PartId
+import com.pocketvcr.core.model.tape.TapePart
+import com.pocketvcr.core.model.tape.video.VideoRef
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effects.filters.tape.TapeSettle
@@ -29,8 +29,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * The join and the layout around it, rendered by filmstrip's ffmpeg backend. The look has no wear,
- * so the tape effect leaves every picture alone and what is left is the join's own.
+ * The look has no wear, so the tape effect leaves every picture alone and what is left is the join's own.
  */
 class JoinRenderedTest {
   private val factory = CompositionFactory()
@@ -44,7 +43,7 @@ class JoinRenderedTest {
     source: MediaSource,
     from: Long,
     to: Long,
-  ) = PlayingPart(
+  ) = ResolvedPart(
     TapePart(
       PartId(id),
       VideoRef.File(id),
@@ -57,7 +56,7 @@ class JoinRenderedTest {
     source,
   )
 
-  /** A, from its start for [firstFrames], then B from its frame [BFrom] for [BFrames]: B's join starts at that frame. */
+  // A from its start for [firstFrames], then B from its frame [BFrom], where B's join starts.
   private fun tape(
     firstFrames: Long,
     rollJoin: Boolean = true,
@@ -132,14 +131,14 @@ class JoinRenderedTest {
     assertTrue(last < first / SettledBy, "the join has settled by its last frame: $first then $last")
   }
 
-  /** B alone from the join's first frame, with no join: the source frames as they are. */
+  // The source frames as they are.
   private fun tapeOfB(): Composition =
     compositionOf {
       clip(b) { trim(FrameGrid.frames(BFrom), FrameGrid.frames(BFrom + BFrames)) }
       effects { add(Crop(AspectRatio(16, 9), Fit.Contain)) }
     }
 
-  /** The tape by hand, with the join's tape effect and no band: what reduced motion is meant to be. */
+  // What reduced motion is meant to be.
   private fun tapeWithoutABand(firstFrames: Long): Composition =
     compositionOf {
       clip(a) { trim(Duration.ZERO, FrameGrid.frames(firstFrames)) }
@@ -242,7 +241,7 @@ class JoinRenderedTest {
   }
 }
 
-/** Where the weight of the rows sits, 0 at the top to 1 at the bottom, with the top and bottom edges meeting. */
+// 0 at the top to 1 at the bottom, with the top and bottom edges meeting.
 private fun DoubleArray.bandCentre(): Double {
   var x = 0.0
   var y = 0.0
@@ -254,7 +253,7 @@ private fun DoubleArray.bandCentre(): Double {
   return (atan2(y, x) / (2 * PI)).let { if (it < 0) it + 1 else it }
 }
 
-/** The strongest nine rows' mean over the mean of all of them: a band is a few rows that stand out. */
+// The strongest nine rows' mean over the mean of all of them: a band is a few rows that stand out.
 private fun DoubleArray.peakOverMean(): Double {
   val window = size / 10
   val peak = (0..size - window).maxOf { start -> (start until start + window).sumOf { this[it] } / window }

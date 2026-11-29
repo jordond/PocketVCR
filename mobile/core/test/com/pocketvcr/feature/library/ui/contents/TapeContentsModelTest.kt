@@ -1,24 +1,26 @@
 package com.pocketvcr.feature.library.ui.contents
 
-import com.pocketvcr.core.domain.media.MediaError
-import com.pocketvcr.core.domain.membership.FakeMembershipRepository
-import com.pocketvcr.core.domain.membership.Gate
-import com.pocketvcr.core.domain.membership.GuestLimits
-import com.pocketvcr.core.domain.membership.Standing
-import com.pocketvcr.core.domain.tape.PartId
-import com.pocketvcr.core.domain.tape.PrepareBatch
-import com.pocketvcr.core.domain.tape.PrepareProgress
-import com.pocketvcr.core.domain.tape.PreparingPart
-import com.pocketvcr.core.domain.tape.TapeLimits
-import com.pocketvcr.core.domain.tape.VideoRef
-import com.pocketvcr.core.domain.tape.tape
+import com.pocketvcr.core.data.membership.FakeMembershipRepository
+import com.pocketvcr.core.model.media.MediaError
+import com.pocketvcr.core.model.membership.Gate
+import com.pocketvcr.core.model.membership.GuestLimits
+import com.pocketvcr.core.model.membership.Standing
+import com.pocketvcr.core.model.tape.PartId
+import com.pocketvcr.core.model.tape.TapeLimits
+import com.pocketvcr.core.model.tape.prepare.PrepareBatch
+import com.pocketvcr.core.model.tape.prepare.PrepareProgress
+import com.pocketvcr.core.model.tape.prepare.PreparingPart
+import com.pocketvcr.core.model.tape.tape
+import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.feature.library.ui.contents.TapeContentsModel.Event
-import com.pocketvcr.ui.components.SleeveBlock
-import com.pocketvcr.ui.components.contents.RowKind
-import com.pocketvcr.ui.components.contents.RowNote
-import com.pocketvcr.ui.components.contents.RowTag
-import com.pocketvcr.ui.components.contents.noteKinds
-import com.pocketvcr.ui.components.contents.tagKind
+import com.pocketvcr.testing.collected
+import com.pocketvcr.ui.contents.RowKind
+import com.pocketvcr.ui.contents.RowNote
+import com.pocketvcr.ui.contents.RowTag
+import com.pocketvcr.ui.contents.noteKinds
+import com.pocketvcr.ui.contents.tagKind
+import com.pocketvcr.ui.sleeve.SleeveBlock
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -401,5 +403,17 @@ internal class TapeContentsModelTest : TapeContentsModelTestBase() {
 
       assertEquals(TapeContentsModel.BandEnd.Ready(3, 5), state.band)
       assertEquals(3, state.summary?.ready)
+    }
+
+  @Test
+  fun openGate_requestsTheSheetForThatGate() =
+    test {
+      val model = open(shelve(1))
+      val requested = collected(gates.requests.map(::listOf))
+
+      model.openGate(Gate.Shelf)
+      runCurrent()
+
+      assertEquals(listOf(Gate.Shelf), requested)
     }
 }

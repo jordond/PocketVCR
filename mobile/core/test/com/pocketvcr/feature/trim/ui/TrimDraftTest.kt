@@ -1,6 +1,6 @@
 package com.pocketvcr.feature.trim.ui
 
-import com.pocketvcr.core.domain.tape.FrameGrid
+import com.pocketvcr.core.model.tape.FrameGrid
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -48,7 +48,7 @@ internal class TrimDraftTest {
     val moved = whole.withEnd(100.seconds).draft.withStart(100.seconds)
 
     assertEquals(98.seconds, moved.draft.from)
-    assertEquals(Stop.Minimum, moved.stop)
+    assertEquals(TabLimit.Minimum, moved.stop)
   }
 
   @Test
@@ -61,7 +61,7 @@ internal class TrimDraftTest {
     val moved = whole.withEnd(9.minutes)
 
     assertEquals(4.minutes, moved.draft.to)
-    assertEquals(Stop.VideoEnd, moved.stop)
+    assertEquals(TabLimit.VideoEnd, moved.stop)
   }
 
   @Test
@@ -69,7 +69,7 @@ internal class TrimDraftTest {
     val moved = whole.withStart(100.seconds).draft.withEnd(101.seconds)
 
     assertEquals(102.seconds, moved.draft.to)
-    assertEquals(Stop.Minimum, moved.stop)
+    assertEquals(TabLimit.Minimum, moved.stop)
   }
 
   @Test
@@ -82,32 +82,32 @@ internal class TrimDraftTest {
 
   @Test
   fun moved_eachTab_goesToItsOwnMove() {
-    assertEquals(whole.withStart(5.seconds), whole.moved(Tab.Start, 5.seconds))
-    assertEquals(whole.withEnd(5.seconds + FrameGrid.Frame), whole.moved(Tab.End, 5.seconds))
+    assertEquals(whole.withStart(5.seconds), whole.moved(TrimTab.Start, 5.seconds))
+    assertEquals(whole.withEnd(5.seconds + FrameGrid.Frame), whole.moved(TrimTab.End, 5.seconds))
   }
 
   @Test
   fun at_eachTab_isItsOwnEdge() {
     val draft = TrimDraft(10.seconds, 20.seconds, 4.minutes)
 
-    assertEquals(10.seconds, draft.at(Tab.Start))
-    assertEquals(20.seconds - FrameGrid.Frame, draft.at(Tab.End))
+    assertEquals(10.seconds, draft.at(TrimTab.Start))
+    assertEquals(20.seconds - FrameGrid.Frame, draft.at(TrimTab.End))
   }
 
   @Test
   fun moved_endTab_keepsTheFrameItIsOnAsTheLastOneKept() {
-    val moved = whole.moved(Tab.End, 126.seconds)
+    val moved = whole.moved(TrimTab.End, 126.seconds)
 
     assertEquals(126.seconds + FrameGrid.Frame, moved.draft.to)
-    assertEquals(126.seconds, moved.draft.at(Tab.End))
+    assertEquals(126.seconds, moved.draft.at(TrimTab.End))
   }
 
   @Test
   fun moved_endTabOnTheLastFrameOfTheVideo_keepsTheWholeEnd() {
-    val moved = whole.moved(Tab.End, 4.minutes - FrameGrid.Frame)
+    val moved = whole.moved(TrimTab.End, 4.minutes - FrameGrid.Frame)
 
     assertEquals(4.minutes, moved.draft.to)
-    assertEquals(Stop.VideoEnd, moved.stop)
+    assertEquals(TabLimit.VideoEnd, moved.stop)
   }
 
   @Test
@@ -127,7 +127,7 @@ internal class TrimDraftTest {
   fun moved_eachTabAtTheEdgesOfItsReach_givesTheSameTimeWhetherAskedForFromTheStartOrTheEndAndNoUnexpectedStop() {
     val draft = TrimDraft(10.seconds, 2.minutes, 4.minutes)
 
-    Tab.entries.forEach { tab ->
+    TrimTab.entries.forEach { tab ->
       val reach = draft.reach(tab)
       val first = draft.moved(tab, reach.start)
       val last = draft.moved(tab, reach.endInclusive)
@@ -137,7 +137,7 @@ internal class TrimDraftTest {
       assertEquals(draft.moved(tab, first.draft.at(tab)).draft.at(tab), first.draft.at(tab))
       assertEquals(draft.moved(tab, last.draft.at(tab)).draft.at(tab), last.draft.at(tab))
       assertNull(first.stop)
-      assertEquals(if (tab == Tab.End) Stop.VideoEnd else null, last.stop)
+      assertEquals(if (tab == TrimTab.End) TabLimit.VideoEnd else null, last.stop)
     }
   }
 }

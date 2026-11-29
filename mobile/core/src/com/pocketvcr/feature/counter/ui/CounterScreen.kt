@@ -29,11 +29,29 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
-import com.pocketvcr.core.domain.tape.TapeId
-import com.pocketvcr.core.platform.files.rememberVideoPicker
-import com.pocketvcr.feature.library.ui.grid.tapePrint
+import com.pocketvcr.core.model.tape.TapeId
+import com.pocketvcr.core.platform.picker.rememberVideoPicker
+import com.pocketvcr.designsystem.kit.button.Button
+import com.pocketvcr.designsystem.kit.button.ButtonSize
+import com.pocketvcr.designsystem.kit.foundation.GroundSurface
+import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarHostState
+import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarMessage
+import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarProvider
+import com.pocketvcr.designsystem.kit.text.Tag
+import com.pocketvcr.designsystem.kit.text.Text
+import com.pocketvcr.designsystem.motion.LocalReducedMotion
+import com.pocketvcr.designsystem.motion.rememberLoopPhase
+import com.pocketvcr.designsystem.motion.skipMotion
+import com.pocketvcr.designsystem.preview.LargeTextPreview
+import com.pocketvcr.designsystem.preview.PreviewTheme
+import com.pocketvcr.designsystem.preview.WindowPreviews
+import com.pocketvcr.designsystem.theme.Ground
+import com.pocketvcr.designsystem.theme.Motion
+import com.pocketvcr.designsystem.theme.Theme
+import com.pocketvcr.navigation.AppNavigator
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.counter_body
 import com.pocketvcr.resources.counter_no_tape
@@ -45,63 +63,46 @@ import com.pocketvcr.resources.deck_readout_empty
 import com.pocketvcr.resources.osd_speed_sp
 import com.pocketvcr.resources.osd_stop
 import com.pocketvcr.resources.shelf_unreadable
-import com.pocketvcr.ui.components.BlueScreen
-import com.pocketvcr.ui.components.Deck
-import com.pocketvcr.ui.components.DeckKeys
-import com.pocketvcr.ui.components.DeckTape
-import com.pocketvcr.ui.components.OriginKind
-import com.pocketvcr.ui.components.OsdOverlay
-import com.pocketvcr.ui.components.SleeveOrigin
-import com.pocketvcr.ui.components.SleevePrint
-import com.pocketvcr.ui.components.Television
-import com.pocketvcr.ui.components.rememberSleeveMeasures
-import com.pocketvcr.ui.kit.Button
-import com.pocketvcr.ui.kit.ButtonSize
-import com.pocketvcr.ui.kit.Ground
-import com.pocketvcr.ui.kit.Tag
-import com.pocketvcr.ui.kit.Text
-import com.pocketvcr.ui.kit.snackbar.SnackbarHostState
-import com.pocketvcr.ui.kit.snackbar.SnackbarMessage
-import com.pocketvcr.ui.kit.snackbar.SnackbarProvider
-import com.pocketvcr.ui.ktx.rememberLoopPhase
-import com.pocketvcr.ui.locals.LocalAppNavigator
-import com.pocketvcr.ui.locals.LocalMotionFrozen
-import com.pocketvcr.ui.locals.LocalReducedMotion
-import com.pocketvcr.ui.navigation.TapingSession
-import com.pocketvcr.ui.theme.Ground
-import com.pocketvcr.ui.theme.Motion
-import com.pocketvcr.ui.theme.Theme
+import com.pocketvcr.ui.hardware.deck.DeckKeys
+import com.pocketvcr.ui.hardware.deck.VcrDeck
+import com.pocketvcr.ui.hardware.television.BlueScreen
+import com.pocketvcr.ui.hardware.television.OsdOverlay
+import com.pocketvcr.ui.hardware.television.Television
+import com.pocketvcr.ui.locals.LocalPlayerOrigin
+import com.pocketvcr.ui.locals.LocalTapingSession
+import com.pocketvcr.ui.sleeve.OriginKind
+import com.pocketvcr.ui.sleeve.SleeveOrigin
+import com.pocketvcr.ui.sleeve.rememberSleeveMeasures
+import com.pocketvcr.ui.sleeve.tapePrint
+import com.pocketvcr.ui.taping.TapingSession
 import com.pocketvcr.ui.web.LocalAppReady
+import dev.stateholder.dispatcher.Dispatcher
+import dev.stateholder.dispatcher.rememberDispatcher
+import dev.stateholder.dispatcher.rememberRelay
 import dev.stateholder.extensions.HandleEvents
 import dev.stateholder.extensions.collectAsState
 import dev.zacsweers.metrox.viewmodel.metroViewModel
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.datetime.TimeZone
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
-/** The text and the deck beside the television fit this width, as an expanded window's pane does. */
+// Fits the text and the deck beside the television, as an expanded window's pane does.
 private val TwoPaneMin = 840.dp
 
-/** The new sleeve lands in front of the television, as tall as this share of it at most. */
 private const val SleeveShare = 0.6f
 
-/** The share of a blink that "NO TAPE" is lit. */
 private const val BlinkLit = 0.5f
 
-/**
- * The web app's start: the television on its blue screen, and beside it a pane that says
- * what to do and holds an empty deck and "Pick a video". A picked video is taped, its sleeve
- * comes to stand in front of the television, and the player opens with the takeover pulling the
- * tape out of that sleeve, as it does from a sleeve on the shelf.
- */
 @Composable
-internal fun CounterScreen(model: CounterModel = metroViewModel()) {
-  val navigator = LocalAppNavigator.current
+internal fun CounterScreen(
+  navigator: AppNavigator,
+  model: CounterModel = metroViewModel(),
+) {
   val state by model.collectAsState()
-  val taping = navigator.taping
+  val taping = LocalTapingSession.current
+  val playerOrigin = LocalPlayerOrigin.current
   val picker = rememberVideoPicker(model::picked)
   val snackbars = remember { SnackbarHostState() }
-  val unreadable = stringResource(Res.string.shelf_unreadable)
   val zone = remember { TimeZone.currentSystemDefault() }
   var made by remember { mutableStateOf<CounterModel.Event.Made?>(null) }
   var television by remember { mutableStateOf<Rect?>(null) }
@@ -111,11 +112,10 @@ internal fun CounterScreen(model: CounterModel = metroViewModel()) {
     when (event) {
       is CounterModel.Event.Made -> made = event
       is CounterModel.Event.Play -> navigator.toPlayer(event.tape)
-      CounterModel.Event.Unreadable -> snackbars.show(SnackbarMessage(text = unreadable))
+      CounterModel.Event.Unreadable -> snackbars.show(SnackbarMessage(text = getString(Res.string.shelf_unreadable)))
     }
   }
 
-  // The new tape's sleeve is printed, and the taping starts with it. It lands in front of the television.
   val pending = made
   val print = pending?.let { tapePrint(it.tape, zone, it.picture) }
   LaunchedEffect(pending?.tape?.id) {
@@ -137,26 +137,31 @@ internal fun CounterScreen(model: CounterModel = metroViewModel()) {
   val reducedMotion = LocalReducedMotion.current
   PlayWhenLanded(taping, reducedMotion) { tape ->
     made = null
-    navigator.toPlayer(tape, origin = landing?.takeIf { pending?.tape?.id == tape })
+    playerOrigin.give(tape, landing?.takeIf { pending?.tape?.id == tape })
+    navigator.toPlayer(tape)
   }
 
   // The page's loading screen goes once the counter has drawn.
   val ready = LocalAppReady.current
   LaunchedEffect(ready) { ready() }
 
+  val dispatcher =
+    rememberDispatcher<CounterAction> { action ->
+      when (action) {
+        CounterAction.Pick -> picker.pick(1)
+        is CounterAction.PlaceTelevision -> television = action.bounds
+      }
+    }
+
   SnackbarProvider(modifier = Modifier.fillMaxSize(), state = snackbars) {
-    CounterContent(
-      adding = state.adding || pending != null,
-      onPick = { picker.pick(1) },
-      onTelevision = { television = it },
-    )
+    CounterScreen(adding = state.adding || pending != null, dispatcher = dispatcher)
   }
 }
 
 /**
- * Calls [play] once with the tape of a run that has landed its sleeve, or that ends with a tape
- * made when it was skipped. The overlay stops drawing the sleeve as it lands, which is when the
- * takeover starts drawing it. A run that rewinds, for a video that could not be read, plays nothing.
+ * Calls [play] once with the tape of a run that has landed its sleeve, or that ends with a tape made
+ * when it was skipped. The overlay stops drawing the sleeve as it lands, which is when the takeover
+ * starts drawing it. A run that rewinds, for an unreadable video, plays nothing.
  */
 @Composable
 private fun PlayWhenLanded(
@@ -191,13 +196,14 @@ private fun PlayWhenLanded(
 }
 
 @Composable
-private fun CounterContent(
+internal fun CounterScreen(
   adding: Boolean,
-  onPick: () -> Unit,
-  onTelevision: (Rect) -> Unit,
+  dispatcher: Dispatcher<CounterAction>,
   modifier: Modifier = Modifier,
 ) {
-  Ground(Ground.Night, modifier.fillMaxSize()) {
+  val onPick = dispatcher.rememberRelay(CounterAction.Pick)
+  val onTelevision = { bounds: Rect -> dispatcher(CounterAction.PlaceTelevision(bounds)) }
+  GroundSurface(Ground.Night, modifier.fillMaxSize()) {
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
       if (maxWidth >= TwoPaneMin) {
         // Laid out as the expanded player is, so the counter and the player it opens share their places.
@@ -250,10 +256,9 @@ private fun CounterContent(
   }
 }
 
-/** The television on the blue screen of a deck with nothing in it: STOP, SP, the counter at zero, and "NO TAPE" blinking. */
 @Composable
 private fun NoTapeTelevision(modifier: Modifier = Modifier) {
-  val still = LocalMotionFrozen.current || LocalReducedMotion.current
+  val still = skipMotion()
   val blink = rememberLoopPhase(Motion.BlinkLoop, label = "CounterNoTape", frozenPhase = if (still) 0f else null)
   val lit by remember(blink) { derivedStateOf { blink.value < BlinkLit } }
   val noTape = stringResource(Res.string.counter_no_tape)
@@ -284,7 +289,7 @@ private fun CounterPane(
     Text(Res.string.counter_title, color = Theme.colors.content, style = Theme.typography.screenTitle)
     Text(Res.string.counter_body, color = Theme.colors.contentMuted, style = Theme.typography.bodyLarge)
     Box(Modifier.padding(bottom = Theme.spacing.sm).padding(end = Theme.elevation.lg)) {
-      Deck(
+      VcrDeck(
         readout = stringResource(Res.string.deck_readout_empty),
         status = stringResource(Res.string.counter_no_tape),
         tape = null,
@@ -298,26 +303,28 @@ private fun CounterPane(
     Button(
       text = Res.string.counter_pick,
       onClick = onPick,
+      modifier = Modifier.fillMaxWidth(),
       size = ButtonSize.Large,
       loading = adding,
       enabled = !adding,
-      fullWidth = true,
     )
   }
 }
 
-@Preview(widthDp = 1440, heightDp = 760)
-@Composable
-private fun CounterPreview() {
-  Theme {
-    CounterContent(adding = false, onPick = {}, onTelevision = {})
-  }
+private class CounterProvider : PreviewParameterProvider<Boolean> {
+  override val values = sequenceOf(false, true)
 }
 
-@Preview(widthDp = 600, heightDp = 900)
+@WindowPreviews
 @Composable
-private fun CounterNarrowPreview() {
-  Theme {
-    CounterContent(adding = false, onPick = {}, onTelevision = {})
-  }
+private fun CounterScreenPreview(
+  @PreviewParameter(CounterProvider::class) adding: Boolean,
+) {
+  PreviewTheme(Ground.Night) { CounterScreen(adding = adding, dispatcher = {}) }
+}
+
+@LargeTextPreview
+@Composable
+private fun CounterScreenLargeTextPreview() {
+  PreviewTheme(Ground.Night) { CounterScreen(adding = false, dispatcher = {}) }
 }

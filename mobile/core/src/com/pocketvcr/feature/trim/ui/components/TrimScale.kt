@@ -1,6 +1,6 @@
 package com.pocketvcr.feature.trim.ui.components
 
-import com.pocketvcr.feature.trim.ui.Trim
+import com.pocketvcr.feature.trim.ui.TrimMeasures
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
@@ -19,18 +19,12 @@ internal class TrimScale(
     get() = span > Duration.ZERO && span.isFinite() && start.isFinite()
 
   /**
-   * Where [at] is along the bar, 0 at its start and 1 at its end. Outside that range it is off the
-   * bar. The bar's span and start are finite here, so only an infinite [at] gives an infinite share.
+   * 0 at the bar's start and 1 at its end. Only an infinite [at] gives an infinite share.
    */
   fun fraction(at: Duration): Float = if (measures) ((at - start) / span).toFloat() else 0f
 
-  /** Where [at] is drawn along the bar: its [fraction], held to the bar's two ends. */
   fun along(at: Duration): Float = fraction(at).coerceIn(0f, 1f)
 
-  /**
-   * The time at [fraction] of the bar, which is the bar's start when it shows no span or [fraction]
-   * is no number or infinite.
-   */
   fun time(fraction: Float): Duration {
     if (!measures || !fraction.isFinite()) return start
     return start + span * fraction.toDouble()
@@ -47,7 +41,7 @@ internal class TrimScale(
       zoom: Float,
     ): TrimScale {
       val whole = length.known().toDouble(DurationUnit.SECONDS)
-      val close = Trim.CloseUp.toDouble(DurationUnit.SECONDS)
+      val close = TrimMeasures.CloseUp.toDouble(DurationUnit.SECONDS)
       val stretch = if (zoom.isNaN()) 0.0 else zoom.coerceIn(0f, 1f).toDouble()
       return TrimScale(
         start = (windowStart.known().toDouble(DurationUnit.SECONDS) * stretch).seconds,

@@ -1,54 +1,49 @@
 package com.pocketvcr.feature.library.ui.grid
 
-import androidx.compose.ui.unit.IntSize
-import com.pocketvcr.core.domain.library.DeviceVideo
-import com.pocketvcr.core.domain.library.DeviceVideoId
-import com.pocketvcr.core.domain.membership.FakeMembershipRepository
-import com.pocketvcr.core.domain.membership.Standing
-import com.pocketvcr.core.domain.tape.AddTape
-import com.pocketvcr.core.domain.tape.AddTapeOutcome
-import com.pocketvcr.core.domain.tape.FakeShelfNotices
-import com.pocketvcr.core.domain.tape.FakeShelveVideo
-import com.pocketvcr.core.domain.tape.FakeTapeRepository
-import com.pocketvcr.core.domain.tape.PrepareParts
-import com.pocketvcr.core.domain.tape.Tape
-import com.pocketvcr.core.domain.tape.TapeLimits
-import com.pocketvcr.core.domain.tape.TapeRepository
-import com.pocketvcr.core.domain.tape.TapeReuse
-import com.pocketvcr.core.domain.tape.VideoInfo
-import com.pocketvcr.core.domain.tape.VideoRef
-import com.pocketvcr.core.domain.tape.addVideo
-import com.pocketvcr.core.platform.files.FakeVideoDownloads
-import com.pocketvcr.core.platform.files.FakeVideoIdentity
-import com.pocketvcr.core.platform.files.FakeVideoLibrary
-import com.pocketvcr.core.platform.media.FakeDeviceThumbnails
-import com.pocketvcr.core.platform.media.FakeRecordedDateReader
-import com.pocketvcr.core.platform.media.FakeTapeLabels
+import com.pocketvcr.core.data.library.LibraryVideos
+import com.pocketvcr.core.data.membership.FakeMembershipRepository
+import com.pocketvcr.core.data.tape.FakeShelfNotices
+import com.pocketvcr.core.data.tape.FakeTapeRepository
+import com.pocketvcr.core.data.tape.TapeRepository
+import com.pocketvcr.core.data.tape.VideoMatch
+import com.pocketvcr.core.data.tape.addVideo
+import com.pocketvcr.core.domain.library.DefaultVideoPager
+import com.pocketvcr.core.domain.membership.GateRequests
+import com.pocketvcr.core.domain.tape.add.AddTape
+import com.pocketvcr.core.domain.tape.add.DefaultAddParts
+import com.pocketvcr.core.domain.tape.add.DefaultAddPicked
+import com.pocketvcr.core.domain.tape.add.DefaultLeftOffReader
+import com.pocketvcr.core.domain.tape.add.DefaultPickedTaping
+import com.pocketvcr.core.domain.tape.add.FakeShelveVideo
+import com.pocketvcr.core.domain.tape.add.NewPartReader
+import com.pocketvcr.core.domain.tape.add.tapeCounter
+import com.pocketvcr.core.domain.tape.prepare.PrepareParts
+import com.pocketvcr.core.domain.tape.sleeve.FakeTapeLabels
+import com.pocketvcr.core.model.library.DeviceVideo
+import com.pocketvcr.core.model.library.DeviceVideoId
+import com.pocketvcr.core.model.membership.Standing
+import com.pocketvcr.core.model.tape.Tape
+import com.pocketvcr.core.model.tape.TapeId
+import com.pocketvcr.core.model.tape.TapeLimits
+import com.pocketvcr.core.model.tape.add.AddTapeOutcome
+import com.pocketvcr.core.model.tape.add.TapeReuse
+import com.pocketvcr.core.model.tape.video.VideoRef
+import com.pocketvcr.core.platform.library.FakeVideoLibrary
+import com.pocketvcr.core.platform.library.VideoLibrary
 import com.pocketvcr.core.platform.media.FakeVideoProber
 import com.pocketvcr.core.platform.media.FakeVideoThumbnailer
-import com.pocketvcr.core.platform.media.ProbeOutcome
-import com.pocketvcr.feature.library.domain.DefaultAddParts
-import com.pocketvcr.feature.library.domain.DefaultAddPicked
-import com.pocketvcr.feature.library.domain.DefaultLeftOffReader
-import com.pocketvcr.feature.library.domain.DefaultPickedTaping
-import com.pocketvcr.feature.library.domain.DefaultVideoPager
-import com.pocketvcr.feature.library.domain.NewPartReader
-import com.pocketvcr.feature.library.domain.tapeCounter
+import com.pocketvcr.core.platform.media.metadata.FakeRecordedDateReader
+import com.pocketvcr.core.platform.media.pictures.FakeDeviceThumbnails
+import com.pocketvcr.core.platform.video.FakeVideoDownloads
+import com.pocketvcr.core.platform.video.FakeVideoIdentity
 import com.pocketvcr.feature.library.ui.grid.VideoGridModel.Event
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import com.pocketvcr.testing.ModelTest
+import com.pocketvcr.testing.playable
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
 import kotlin.time.Duration.Companion.minutes
 
-/** Puts the video on the shelf as a tape of one, as the real use case does, and remembers what it was given. */
 internal class StoringAddTape(
   private val repository: FakeTapeRepository,
 ) : AddTape {
@@ -63,53 +58,51 @@ internal class StoringAddTape(
   }
 }
 
-/** The grid's Model on fakes, with the real adding of picked videos and a queue a test scripts. */
-@OptIn(ExperimentalCoroutinesApi::class)
-internal abstract class VideoGridTestBase {
-  protected val dispatcher = StandardTestDispatcher()
+internal abstract class VideoGridTestBase(
+  standing: Standing = Standing(hasCard = true),
+  onDevice: Int = TapeLimits.MostVideos + 3,
+) : ModelTest() {
   protected val fake = FakeVideoLibrary()
   protected val repository = FakeTapeRepository()
   protected val identity = FakeVideoIdentity()
   protected val downloads = FakeVideoDownloads()
-  protected val membership = FakeMembershipRepository(Standing(hasCard = true))
-  protected val prober = FakeVideoProber(ProbeOutcome.Playable(VideoInfo(1.minutes, IntSize(1920, 1080), 30f)))
+  protected val membership = FakeMembershipRepository(standing)
+  protected val prober = FakeVideoProber(playable(1.minutes))
   protected val prepare = ScriptedPrepareParts(repository)
   protected val notices = FakeShelfNotices()
   protected val thumbnails = FakeDeviceThumbnails()
   protected val labels = FakeTapeLabels()
+  protected val gates = GateRequests()
   protected val addTape = StoringAddTape(repository)
   protected val addParts =
     DefaultAddParts(repository, NewPartReader(prober, FakeRecordedDateReader(), downloads), identity, membership)
 
   init {
-    fake.videos = videos(MostPicked + 3)
+    fake.videos = videos(onDevice)
   }
 
-  @BeforeTest
-  fun setUp() = Dispatchers.setMain(dispatcher)
+  protected open val library: VideoLibrary get() = fake
 
-  @AfterTest
-  fun tearDown() = Dispatchers.resetMain()
-
-  protected fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
+  protected open val adding: AddTape get() = addTape
 
   /**
-   * [settled] is false for a Model as it is in the first composition, before anything it collects
-   * has arrived. [queue] is the scripted one unless a test runs the Model on the real queue.
+   * Builds the Model as in the first composition, before anything it collects has arrived, when
+   * [settled] is false.
    */
   protected fun TestScope.model(
-    adding: AddTape = addTape,
+    adding: AddTape = this@VideoGridTestBase.adding,
     settled: Boolean = true,
     shelf: TapeRepository = repository,
     queue: PrepareParts = prepare,
+    addTo: TapeId? = null,
   ): VideoGridModel =
     VideoGridModel(
-      DefaultVideoPager(fake),
+      addTo,
+      DefaultVideoPager(library),
       shelf,
       FakeShelveVideo(adding),
-      thumbnails,
-      identity,
-      downloads,
+      LibraryVideos(thumbnails, downloads),
+      VideoMatch(identity),
       DefaultPickedTaping(
         DefaultAddPicked(adding, addParts, queue, repository),
         queue,
@@ -121,6 +114,7 @@ internal abstract class VideoGridTestBase {
       DefaultLeftOffReader(prober, FakeRecordedDateReader(), downloads, FakeVideoThumbnailer()),
       membership,
       labels,
+      gates,
     ).also { if (settled) runCurrent() }
 
   protected fun TestScope.eventsOf(model: VideoGridModel): List<Event> {

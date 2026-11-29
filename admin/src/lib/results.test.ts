@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { noPurchases, resultRows, showDay, showDollars, showRatio } from './results'
+import { showDay } from './format'
+import { noPurchases, resultRows, showDollars, showRatio } from './results'
 
 const arm = (variant: string, purchases: number, customers: number | null = 10) => ({
   variant,

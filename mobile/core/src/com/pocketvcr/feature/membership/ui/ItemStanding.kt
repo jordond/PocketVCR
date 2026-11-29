@@ -2,11 +2,12 @@ package com.pocketvcr.feature.membership.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import com.pocketvcr.core.domain.membership.Standing
-import com.pocketvcr.core.domain.store.DisplayPrice
-import com.pocketvcr.core.domain.store.Pack
-import com.pocketvcr.core.domain.store.StoreItem
-import com.pocketvcr.core.domain.store.item
+import com.pocketvcr.core.domain.store.PricesState
+import com.pocketvcr.core.model.membership.Standing
+import com.pocketvcr.core.model.store.DisplayPrice
+import com.pocketvcr.core.model.store.Pack
+import com.pocketvcr.core.model.store.StoreItem
+import com.pocketvcr.core.model.store.item
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.store_count_all
 import com.pocketvcr.resources.store_count_none
@@ -15,15 +16,12 @@ import com.pocketvcr.resources.store_count_some
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** What the tag at the end of an item's row says. */
 @Immutable
 internal sealed interface ItemStanding {
-  /** A pack that comes with the app. */
   data object Included : ItemStanding
 
   data object Yours : ItemStanding
 
-  /** A pack the customer has, which is the one chosen now. */
   data object InUse : ItemStanding
 
   data object OnHold : ItemStanding
@@ -37,11 +35,13 @@ internal sealed interface ItemStanding {
   ) : ItemStanding
 }
 
-/** Null while the store has not answered, when there is nothing to say. */
+/**
+ * Null while the store has not answered, when there is nothing to say.
+ */
 internal fun itemStanding(
   item: StoreItem,
   standing: Standing,
-  prices: Prices,
+  prices: PricesState,
 ): ItemStanding? =
   when {
     standing.has(item) -> {
@@ -52,18 +52,20 @@ internal fun itemStanding(
     }
     else -> {
       when (prices) {
-        Prices.Loading -> ItemStanding.Loading
-        Prices.Unavailable -> null
-        is Prices.Loaded -> prices.prices[item]?.let(ItemStanding::Price) ?: ItemStanding.NotSold
+        PricesState.Loading -> ItemStanding.Loading
+        PricesState.Unavailable -> null
+        is PricesState.Loaded -> prices.prices[item]?.let(ItemStanding::Price) ?: ItemStanding.NotSold
       }
     }
   }
 
-/** [inUse] is the packs chosen now: the deck and the sounds, which are app-wide. */
+/**
+ * [inUse] holds the packs chosen now: the deck and the sounds, which are app-wide.
+ */
 internal fun packStanding(
   pack: Pack,
   standing: Standing,
-  prices: Prices,
+  prices: PricesState,
   inUse: Set<Pack> = emptySet(),
 ): ItemStanding? {
   if (pack in inUse) return ItemStanding.InUse
@@ -71,10 +73,8 @@ internal fun packStanding(
   return itemStanding(item, standing, prices)
 }
 
-/** How many of a kind's packs are sold and how many of them the customer has. */
 @Immutable
 internal sealed interface PackCount {
-  /** Nothing of the kind is sold yet. */
   data object ComingSoon : PackCount
 
   data class Packs(

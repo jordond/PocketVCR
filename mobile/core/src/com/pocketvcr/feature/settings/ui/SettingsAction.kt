@@ -1,14 +1,7 @@
 package com.pocketvcr.feature.settings.ui
 
 import androidx.compose.runtime.Immutable
-import com.pocketvcr.core.domain.analytics.AnalyticsEvent
-import com.pocketvcr.core.domain.analytics.LegalPage
-import com.pocketvcr.core.domain.analytics.StoreDoor
-import com.pocketvcr.core.domain.look.TapeSpeed
-import com.pocketvcr.core.platform.app.Link
-import com.pocketvcr.core.platform.app.StoreListing
-import com.pocketvcr.core.platform.files.VideoLibraryPermission
-import com.pocketvcr.ui.navigation.AppNavigator
+import com.pocketvcr.core.model.look.TapeSpeed
 
 @Immutable
 internal sealed interface SettingsAction {
@@ -64,7 +57,7 @@ internal sealed interface SettingsAction {
 
   data object ShowAppIcon : SettingsAction
 
-  data object ShowDeck : SettingsAction
+  data object ShowDeckStyle : SettingsAction
 
   data object ShowInternal : SettingsAction
 
@@ -83,115 +76,4 @@ internal sealed interface SettingsAction {
   data object CopySupportId : SettingsAction
 
   data object RequestDataDeletion : SettingsAction
-}
-
-/** What Settings asks of the system outside the app: a page, the store, the clipboard, a mail app. */
-internal interface SettingsEffects {
-  fun open(link: Link)
-
-  fun rate(listing: StoreListing)
-
-  fun copySupportId()
-
-  fun requestDataDeletion()
-}
-
-internal fun SettingsAction.perform(
-  model: SettingsModel,
-  navigator: AppNavigator,
-  permission: VideoLibraryPermission,
-  effects: SettingsEffects,
-) {
-  when (this) {
-    SettingsAction.Back -> {
-      navigator.back()
-    }
-    is SettingsAction.SetAutoPlay -> {
-      model.setAutoPlay(on)
-    }
-    is SettingsAction.SetAutoRewind -> {
-      model.setAutoRewind(on)
-    }
-    is SettingsAction.SetTapeSpeed -> {
-      model.setTapeSpeed(speed)
-    }
-    is SettingsAction.SetWear -> {
-      model.setWear(wear)
-    }
-    is SettingsAction.SetTvGlass -> {
-      model.setTvGlass(on)
-    }
-    is SettingsAction.SetDeckSounds -> {
-      model.setDeckSounds(on)
-    }
-    is SettingsAction.SetVibration -> {
-      model.setVibration(on)
-    }
-    is SettingsAction.SetCrashReports -> {
-      model.setCrashReports(on)
-    }
-    is SettingsAction.SetUsageCounts -> {
-      model.setUsageCounts(on)
-    }
-    SettingsAction.ChooseVideos -> {
-      permission.chooseMore()
-    }
-    SettingsAction.AskToClearShelf -> {
-      model.askToClearShelf()
-    }
-    SettingsAction.ConfirmClearShelf -> {
-      model.clearShelf()
-    }
-    SettingsAction.KeepShelf -> {
-      model.keepShelf()
-    }
-    SettingsAction.ShowIntro -> {
-      model.count(AnalyticsEvent.IntroReplayed)
-      navigator.toIntro()
-    }
-    SettingsAction.ShowLicences -> {
-      model.count(AnalyticsEvent.LicencesOpened)
-      navigator.toLicences()
-    }
-    SettingsAction.ShowAppIcon -> {
-      navigator.toAppIcon()
-    }
-    SettingsAction.ShowDeck -> {
-      navigator.toDeck()
-    }
-    SettingsAction.ShowInternal -> {
-      navigator.toInternalSettings()
-    }
-    SettingsAction.OpenStore -> {
-      model.count(AnalyticsEvent.StoreOpened(StoreDoor.Settings))
-      navigator.toStore()
-    }
-    SettingsAction.Restore -> {
-      model.restore()
-    }
-    SettingsAction.DismissRestoreNotice -> {
-      model.dismissRestoreNotice()
-    }
-    SettingsAction.OpenPrivacyPolicy -> {
-      model.count(AnalyticsEvent.LegalOpened(LegalPage.Privacy))
-      effects.open(PrivacyPolicyLink)
-    }
-    SettingsAction.OpenTerms -> {
-      model.count(AnalyticsEvent.LegalOpened(LegalPage.Terms))
-      effects.open(TermsLink)
-    }
-    SettingsAction.RateApp -> {
-      model.count(AnalyticsEvent.RateAppTapped)
-      model.state.value.storeListing
-        ?.let(effects::rate)
-    }
-    SettingsAction.CopySupportId -> {
-      model.count(AnalyticsEvent.SupportIdCopied)
-      effects.copySupportId()
-    }
-    SettingsAction.RequestDataDeletion -> {
-      model.count(AnalyticsEvent.DeletionRequestStarted)
-      effects.requestDataDeletion()
-    }
-  }
 }

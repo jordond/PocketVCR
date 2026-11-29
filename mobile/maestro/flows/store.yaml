@@ -8,7 +8,7 @@ tags:
 # Not covered: the purchase itself. The Test Store answers with a dialog of its own whose words
 # this flow has not been run against, and a purchase makes the device a member until its data is
 # cleared, which the flows after it would have to know. Buying, the gates after it, a pending
-# purchase, a restore and a refund are in docs/device-pass.md, by hand.
+# purchase, a restore and a refund are checked by hand.
 #
 # The fixture's shelf is a member's. Run this with PVCR_GUEST=1, which makes it a guest's
 # (mobile/fixtures/prepare.ts). Its six tapes are then a full shelf.
@@ -77,8 +77,8 @@ tags:
 - runFlow:
     file: ../subflows/settle.yaml
     env:
-      SETTLED: Get the card to use it
-- tapOn: Get the card to use it
+      SETTLED: Get the card to use this icon
+- tapOn: Get the card to use this icon
 - runFlow:
     file: ../subflows/settle.yaml
     env:

@@ -1,37 +1,30 @@
 package com.pocketvcr.feature.library.ui.label
 
-import com.pocketvcr.core.domain.analytics.NoAnalytics
-import com.pocketvcr.core.domain.membership.FakeMembershipRepository
-import com.pocketvcr.core.domain.membership.Standing
-import com.pocketvcr.core.domain.store.DisplayPrice
-import com.pocketvcr.core.domain.store.Ownership
-import com.pocketvcr.core.domain.store.Pack
-import com.pocketvcr.core.domain.store.StoreItem
-import com.pocketvcr.core.domain.tape.FakeTapeRepository
-import com.pocketvcr.core.domain.tape.LabelSource
-import com.pocketvcr.core.domain.tape.LabelSticker
-import com.pocketvcr.core.domain.tape.PartId
-import com.pocketvcr.core.domain.tape.Sleeve
-import com.pocketvcr.core.domain.tape.SleeveStyle
-import com.pocketvcr.core.domain.tape.Tape
-import com.pocketvcr.core.domain.tape.VideoRef
-import com.pocketvcr.core.domain.tape.addVideo
-import com.pocketvcr.core.platform.files.FakeVideoAccess
+import com.pocketvcr.core.data.analytics.NoAnalytics
+import com.pocketvcr.core.data.membership.FakeMembershipRepository
+import com.pocketvcr.core.data.tape.FakeTapeRepository
+import com.pocketvcr.core.data.tape.addVideo
+import com.pocketvcr.core.domain.tape.play.DefaultTapeAvailability
+import com.pocketvcr.core.domain.tape.sleeve.FakeTapeLabels
+import com.pocketvcr.core.model.membership.Standing
+import com.pocketvcr.core.model.store.DisplayPrice
+import com.pocketvcr.core.model.store.Ownership
+import com.pocketvcr.core.model.store.Pack
+import com.pocketvcr.core.model.store.StoreItem
+import com.pocketvcr.core.model.tape.LabelOrigin
+import com.pocketvcr.core.model.tape.PartId
+import com.pocketvcr.core.model.tape.Tape
+import com.pocketvcr.core.model.tape.sleeve.LabelSticker
+import com.pocketvcr.core.model.tape.sleeve.Sleeve
+import com.pocketvcr.core.model.tape.sleeve.SleeveStyle
+import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.media.BlankImageBitmap
-import com.pocketvcr.core.platform.media.FakeTapeLabels
-import com.pocketvcr.feature.library.domain.DefaultTapeAvailability
+import com.pocketvcr.core.platform.video.FakeVideoAccess
 import com.pocketvcr.feature.library.ui.label.LabelMakerModel.Event
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.StandardTestDispatcher
+import com.pocketvcr.testing.ModelTest
+import com.pocketvcr.testing.collected
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -40,19 +33,9 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
-@OptIn(ExperimentalCoroutinesApi::class)
-class LabelMakerModelTest {
-  private val dispatcher = StandardTestDispatcher()
+class LabelMakerModelTest : ModelTest() {
   private val repository = FakeTapeRepository()
   private var membership = FakeMembershipRepository()
-
-  @BeforeTest
-  fun setUp() = Dispatchers.setMain(dispatcher)
-
-  @AfterTest
-  fun tearDown() = Dispatchers.resetMain()
-
-  private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
 
   private suspend fun tape(name: String? = null): Tape {
     val tape = repository.addVideo(VideoRef.Kept("kept-${repository.current.size}"), 7.minutes)
@@ -64,16 +47,8 @@ class LabelMakerModelTest {
   private val access = FakeVideoAccess()
 
   private fun TestScope.model(tape: Tape): LabelMakerModel =
-    LabelMakerModel(repository, membership, labels, DefaultTapeAvailability(access), NoAnalytics).also {
-      it.open(tape.id)
-      runCurrent()
-    }
-
-  private fun TestScope.eventsOf(model: LabelMakerModel): List<Event> {
-    val events = mutableListOf<Event>()
-    backgroundScope.launch { model.events.collect { events += it } }
-    return events
-  }
+    LabelMakerModel(tape.id, repository, membership, labels, DefaultTapeAvailability(access), NoAnalytics)
+      .also { runCurrent() }
 
   private fun storedName(tape: Tape) = repository.current.first { it.id == tape.id }.name
 
@@ -123,7 +98,7 @@ class LabelMakerModelTest {
     test {
       val tape = tape()
       val model = model(tape)
-      val events = eventsOf(model)
+      val events = collected(model.events)
       repository.relabelFailure = IllegalStateException("disk full")
 
       model.setName("Beach")
@@ -141,7 +116,7 @@ class LabelMakerModelTest {
     test {
       val tape = tape("Beach")
       val model = model(tape)
-      val events = eventsOf(model)
+      val events = collected(model.events)
 
       model.useTheDate()
       runCurrent()
@@ -155,7 +130,7 @@ class LabelMakerModelTest {
     test {
       val tape = tape("Beach")
       val model = model(tape)
-      val events = eventsOf(model)
+      val events = collected(model.events)
 
       repository.remove(tape.id)
       runCurrent()
@@ -168,7 +143,7 @@ class LabelMakerModelTest {
     test {
       val tape = tape()
       val model = model(tape)
-      val events = eventsOf(model)
+      val events = collected(model.events)
 
       model.setName("  Beach day ")
       model.save()
@@ -196,7 +171,7 @@ class LabelMakerModelTest {
     test {
       val tape = tape()
       val model = model(tape)
-      val events = eventsOf(model)
+      val events = collected(model.events)
       val sleeve = tape.otherSleeve()
 
       model.setName("Beach day")
@@ -214,7 +189,7 @@ class LabelMakerModelTest {
     test {
       val tape = tape("Beach")
       val model = model(tape)
-      val events = eventsOf(model)
+      val events = collected(model.events)
 
       model.save()
       runCurrent()
@@ -244,7 +219,7 @@ class LabelMakerModelTest {
     test {
       val tape = tape()
       val model = model(tape)
-      val events = eventsOf(model)
+      val events = collected(model.events)
       val sleeve = tape.otherSleeve()
       repository.relabelFailure = IllegalStateException("disk full")
 
@@ -318,7 +293,7 @@ class LabelMakerModelTest {
   fun setStyle_notOwned_opensItsPackAndLeavesTheTapeAlone() =
     test {
       val model = model(tape())
-      val events = eventsOf(model)
+      val events = collected(model.events)
 
       model.setStyle(SleeveStyle.Action)
       runCurrent()
@@ -398,7 +373,7 @@ class LabelMakerModelTest {
 
   private suspend fun outdatedTape(): Tape {
     val tape = tape()
-    repository.setLabelSource(tape.id, LabelSource(PartId("older"), Duration.ZERO))
+    repository.setLabelOrigin(tape.id, LabelOrigin(PartId("older"), Duration.ZERO))
     return tape
   }
 
@@ -419,7 +394,7 @@ class LabelMakerModelTest {
   fun open_pictureOfTheFirstVideo_hidesTheRow() =
     test {
       val tape = tape()
-      repository.setLabelSource(tape.id, LabelSource(tape.parts.first().id, Duration.ZERO))
+      repository.setLabelOrigin(tape.id, LabelOrigin(tape.parts.first().id, Duration.ZERO))
 
       val model = model(tape)
 
@@ -459,7 +434,7 @@ class LabelMakerModelTest {
   fun useFirstPicture_pictureCannotBeMade_saysSoAndKeepsTheOffer() =
     test {
       val model = model(outdatedTape())
-      val events = eventsOf(model)
+      val events = collected(model.events)
 
       model.useFirstPicture()
       runCurrent()

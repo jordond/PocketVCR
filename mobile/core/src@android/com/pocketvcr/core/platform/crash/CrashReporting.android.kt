@@ -1,20 +1,15 @@
 package com.pocketvcr.core.platform.crash
 
 import android.content.Context
-import android.os.Build
 import androidx.startup.Initializer
+import com.pocketvcr.core.platform.app.AppContext
+import com.pocketvcr.core.platform.app.buildNumber
 import io.github.vinceglb.filekit.initializer.FileKitInitializer
 
-/** The application context, set by [CrashReportingInitializer] before anything here is read. */
-@Volatile
-internal var crashContext: Context? = null
-
-private fun context(): Context = checkNotNull(crashContext) { "CrashReportingInitializer has not run" }
-
-internal actual object CrashSwitchStore {
+internal actual object CrashSwitchPrefs {
   private const val File = "crash_reports"
 
-  private val preferences get() = context().getSharedPreferences(File, Context.MODE_PRIVATE)
+  private val preferences get() = AppContext.context.getSharedPreferences(File, Context.MODE_PRIVATE)
 
   actual fun read(
     key: String,
@@ -30,24 +25,17 @@ internal actual object CrashSwitchStore {
 }
 
 /**
- * Starts crash reporting as the process starts, before any activity. It is an App Startup
- * initializer rather than an Application class: Play's integrity protection replaces the
- * application class in the builds it delivers.
+ * An App Startup initializer: Play's integrity protection replaces the Application class in the builds it delivers.
  */
 class CrashReportingInitializer : Initializer<Unit> {
   override fun create(context: Context) {
-    crashContext = context.applicationContext
+    AppContext.hold(context)
     val info = context.packageManager.getPackageInfo(context.packageName, 0)
-    val build =
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-        info.longVersionCode
-      } else {
-        @Suppress("DEPRECATION")
-        info.versionCode.toLong()
-      }
-    CrashLaunch.start(version = info.versionName, build = build.toString())
+    CrashLaunch.start(version = info.versionName, build = info.buildNumber.toString())
   }
 
-  // FileKit holds the context that debugBuild reads.
+  /**
+   * Only sets the order: FileKit starts before crash reporting.
+   */
   override fun dependencies(): List<Class<out Initializer<*>>> = listOf(FileKitInitializer::class.java)
 }

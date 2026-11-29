@@ -6,20 +6,22 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import co.touchlab.kermit.Logger
-import com.pocketvcr.core.domain.appicon.AppIcon
-import io.github.vinceglb.filekit.FileKit
-import io.github.vinceglb.filekit.context
-import kotlinx.coroutines.CancellationException
+import co.touchlab.kermit.Severity
+import com.pocketvcr.core.ktx.valueOnFailure
+import com.pocketvcr.core.model.appicon.AppIcon
+import com.pocketvcr.core.platform.app.AppContext
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 private val Log = Logger.withTag("AppIconSwitcher")
 
-internal actual fun platformAppIconSwitcher(): AppIconSwitcher = AndroidAppIconSwitcher()
+internal actual fun platformAppIconSwitcher(
+  io: CoroutineDispatcher,
+  main: CoroutineDispatcher,
+): AppIconSwitcher = AndroidAppIconSwitcher(io)
 
 internal class AndroidAppIconSwitcher(
-  private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+  private val dispatcher: CoroutineDispatcher,
 ) : AppIconSwitcher {
   override val isSupported: Boolean = true
 
@@ -28,14 +30,13 @@ internal class AndroidAppIconSwitcher(
   override suspend fun current(): AppIcon = withContext(dispatcher) { aliases().showing() }
 
   /**
-   * Read off the task's base intent and not the Activity's: `onNewIntent` replaces the latter, which
-   * would hide that the task was opened through a launcher alias.
+   * Reads the task's base intent: `onNewIntent` replaces the Activity's, hiding that a launcher alias opened it.
    */
   override suspend fun closesApp(icon: AppIcon): Boolean =
     withContext(dispatcher) {
       val aliases = aliases()
       val disabled = AppIcon.entries.filter { it != icon }.mapTo(mutableSetOf(), aliases::component)
-      FileKit.context
+      AppContext.context
         .getSystemService(ActivityManager::class.java)
         .appTasks
         .any { it.taskInfo?.baseIntent?.component in disabled }
@@ -43,25 +44,20 @@ internal class AndroidAppIconSwitcher(
 
   override suspend fun set(icon: AppIcon): Boolean =
     withContext(dispatcher) {
-      try {
+      valueOnFailure(Log, "Switching the launcher alias to ${icon.id} failed", Severity.Error, onFailure = { false }) {
         val aliases = aliases()
         aliases.switchTo(icon, previous = aliases.showing())
         true
-      } catch (cancelled: CancellationException) {
-        throw cancelled
-      } catch (cause: Exception) {
-        Log.e(cause) { "Switching the launcher alias to ${icon.id} failed" }
-        false
       }
     }
 
-  private fun aliases(): PackageManagerAliases = PackageManagerAliases(FileKit.context)
+  private fun aliases(): PackageManagerAliases = PackageManagerAliases(AppContext.context)
 }
 
 /**
- * The alias classes are looked up in the installed manifest and never derived from the application
- * class: Play's integrity protection replaces that with `com.pairip.application.Application`, so a
- * derived name is a component that does not exist, and only in the build Play delivers.
+ * Looks the alias classes up in the installed manifest, never from the application class: Play's
+ * integrity protection replaces that with `com.pairip.application.Application`, only in the build Play
+ * delivers, so a derived name is a component that does not exist.
  */
 private class PackageManagerAliases(
   context: Context,

@@ -8,15 +8,20 @@ import { type Placement, PlacementStyles } from '@pocketvcr/shared'
 export type PlacementMetadata = {
   key: Placement
   title: string
-  /** What the surface is and where the app draws it, in the operator's words. */
+  /**
+   * What the surface is and where the app draws it, in the operator's words.
+   */
   description: string
-  /** What the app does when the document has no entry for it. */
+  /**
+   * What the app does when the document has no entry for it.
+   */
   appDefault: string
-  /** The styles the placement knows (`PlacementStyles`), each with its words. Empty: no style to pick. */
+  /**
+   * The styles the placement knows (`PlacementStyles`), each with its words. Empty: no style to pick.
+   */
   styles: { value: string; label: string }[]
 }
 
-/** The words for each style a placement knows. */
 const StyleLabels: Record<string, string> = {
   foot: 'At the end of the foot strip, beside "Add a video"',
 }
@@ -29,7 +34,7 @@ export const PlacementMetadata: Record<Placement, PlacementMetadata> = {
     key: 'shelf_button',
     title: 'Store button on the shelf',
     description:
-      'The round store button on the shelf. A promo on it puts a "New" tag on the button until the store is next opened; the button always opens the store.',
+      'The round store button on the shelf. A promo on it puts a "New" tag on the button until the store is next opened. The button always opens the store.',
     appDefault: 'On, at the foot.',
     styles: stylesOf('shelf_button'),
   },

@@ -1,13 +1,12 @@
 # Deck sounds
 
 The television's two sounds, `tube_on` and `tube_off`, are not recordings: see "The television"
-at the end. Where the 14 deck sound files come from, how each is cut, and what is still to be checked (D113
-in [decisions.md](decisions.md)). What each sound is for is in [vcr-spec.md](vcr-spec.md), under
+at the end. Where the 14 deck sound files come from, how each is cut, and what is still to be checked. What each sound is for is in [specs/vcr.md](specs/vcr.md), under
 "Sound".
 
 **Status: cut, not yet approved.** The files in `mobile/core/composeResources/files/sounds` are cut
 from the recordings below. Nobody has listened to them: the cuts were chosen from level
-envelopes and spectrograms. D113 leaves the approval to the owner, by ear. To go back to the
+envelopes and spectrograms. The approval is left to the maintainer, by ear. To go back to the
 synthesised placeholders, run `python3 tools/sounds/synth_sounds.py`.
 
 ## Source
@@ -20,7 +19,7 @@ Every clip comes from one pack, so the deck sounds like one machine.
 - Licence: Creative Commons 0 (public domain dedication). The licence line on each of the 12
   sound pages used was read on 2026-11-12, and each links to
   `creativecommons.org/publicdomain/zero/1.0/`. CC0 asks for no attribution. The uploader is
-  named in the app's licences screen only if the owner wants it there.
+  named in the app's licences screen only if the maintainer wants it there.
 - Files: Freesound's high quality previews (Ogg Vorbis, 48 kHz stereo, about 192 kbit/s), because
   the original WAV files need a Freesound account. The script checks each against a SHA-256
   hash. Cutting from the originals is a matter of putting them in `tools/sounds/sources` and
@@ -90,7 +89,7 @@ ear as the Rental's, and its packs should not be sold before it.
 Every source but the Top-loader's is CC0. The licence line on each sound's page was read on
 2026-11-15, and each links to `creativecommons.org/publicdomain/zero/1.0/`. The files are
 Freesound's high quality previews, checked against a SHA-256 hash, as the Rental's are. The
-Top-loader's source carries the Public Domain Mark, which the owner accepted.
+Top-loader's source carries the Public Domain Mark, which the maintainer accepted.
 
 ### Combo
 
@@ -164,7 +163,7 @@ hums at a steady level under everything, so every clip has it.
 | `tape_end_clunk` | stop, unthread | 2.06 to 2.46 |
 | `eject` | unthread, eject | 3.60 to 4.72 |
 | `search_motor` | jog, shuttle, stop | 11.86 to 12.10, 16.00 to 16.40, 23.00 to 23.40 |
-| `wind_whine` | fast forward; thread, shuttle, stop | 0.00 to 0.30 and 8.00 to 8.40; 12.20 to 12.70 |
+| `wind_whine` | fast forward, then thread, shuttle, stop | 0.00 to 0.30 and 8.00 to 8.40, then 12.20 to 12.70 |
 
 ### Top-loader
 
@@ -177,7 +176,7 @@ hash.
 - Licence: the item's licence is `creativecommons.org/publicdomain/mark/1.0/`, read from its
   metadata on 2026-11-15. The Public Domain Mark is a label its uploader put on the recording to
   say it is free of copyright. It is not a dedication, as CC0 is, so it rests on the uploader's
-  word. The owner accepted that on 2026-11-15. It asks for no attribution.
+  word. The maintainer accepted that on 2026-11-15. It asks for no attribution.
 - No CC0 recording of a top-loading video recorder was found. The item names no model, so whether
   this machine loads from the top is not known, and the pack's words promise keys, clunks and a
   motor and no lid. It is a Betamax and not a VHS recorder.

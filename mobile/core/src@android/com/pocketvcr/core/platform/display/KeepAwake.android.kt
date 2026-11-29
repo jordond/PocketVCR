@@ -4,9 +4,10 @@ import android.view.WindowManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalContext
+import com.pocketvcr.core.platform.app.activity
 
 @Composable
-actual fun KeepAwakeEffect() {
+internal actual fun KeepAwakeEffect() {
   val activity = LocalContext.current.activity ?: return
   DisposableEffect(activity) {
     activity.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)

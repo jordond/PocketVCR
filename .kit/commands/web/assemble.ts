@@ -1,12 +1,12 @@
 // `kit web assemble`: the web app as the site serves it at pocketvcr.com/app.
 //
-// It links the release Wasm build of mobile/web (minutes; `--skip-build` reuses the last one) and
+// It links the release Wasm build of mobile/web (minutes, and `--skip-build` reuses the last one) and
 // writes build/web-app/, which `kit dev site` serves at /app/ (site/src/lib/devMounts.ts):
 // - web.wasm without its `name` section (12 MB of debug names), which keeps it under the 25 MiB a
 //   Workers Static Assets file may be, and every .wasm and .mjs of the app renamed by content hash,
 //   with the references between them rewritten. The toolchain does not hash them.
 // - site/app/index.html with one static import map written in, in place of the toolchain's
-//   import-map-loader.js, so no browser has to take two import maps; node:fs/promises maps to
+//   import-map-loader.js, so no browser has to take two import maps, and node:fs/promises maps to
 //   empty.mjs. Its CSP hash goes into the headers block.
 // - sizes.json: the entry's name and each .wasm's size, for the loading screen's count.
 // - _headers.app: the /app/* block for site/dist/_headers.
@@ -17,6 +17,8 @@ import { defineCommand, ExitCode, KitError, runLines } from '@jordond/kit'
 import { createHash } from 'node:crypto'
 import { cp, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { requireRoot } from '../_lib/root'
+import { kitCommand } from '../_lib/run'
 
 const BUILT = 'build/tasks/_web_buildWasmJsAppWasmJsRelease'
 const OUT = 'build/web-app'
@@ -24,15 +26,21 @@ const PAGE = 'site/app'
 const FONTS = 'mobile/core/composeResources/font'
 const SITE_DIST = 'site/dist'
 const BASE = '/app/'
-/** Workers Static Assets serves no file larger than this. */
+/**
+ * Workers Static Assets serves no file larger than this.
+ */
 const MAX_FILE = 25 * 1024 * 1024
 const IMPORT_MAP_MARK = '<!-- IMPORT_MAP -->'
 
-/** The app's own files, and the names the others use for them. Hashed leaves first, so each file's references are known before it is hashed. */
+/**
+ * The app's own files, and the names the others use for them. Hashed leaves first, so each file's references are known before it is hashed.
+ */
 const LEAVES = ['web.wasm', 'skiko.wasm', 'web.js-builtins.mjs']
 const LINKED = ['skiko.mjs', 'web.import-object.mjs', 'web.mjs']
 
-/** Removes the custom section named `name` from a Wasm module: function names for stack traces, which nothing else reads. */
+/**
+ * Removes the custom section named `name` from a Wasm module: function names for stack traces, which nothing else reads.
+ */
 export function stripNameSection(wasm: Uint8Array): Uint8Array {
   const leb = (at: number): [number, number] => {
     let value = 0
@@ -80,14 +88,23 @@ async function filesUnder(dir: string): Promise<string[]> {
   return entries.filter((entry) => entry.isFile()).map((entry) => path.join(entry.parentPath, entry.name))
 }
 
-/** Reads the import map the toolchain's loader would inject: `JSON.stringify({...})`. */
+/**
+ * Reads the import map the toolchain's loader would inject: `JSON.stringify({...})`.
+ */
 function toolchainImports(loader: string): Record<string, string> {
   const json = loader.match(/JSON\.stringify\((\{[\s\S]*?\})\);/)?.[1]
-  if (!json) throw new Error('import-map-loader.js has no import map in it')
+  if (!json)
+    throw new KitError(
+      'import-map-loader.js has no import map in it',
+      'The toolchain changed its output',
+      ExitCode.failed,
+    )
   return (JSON.parse(json) as { imports: Record<string, string> }).imports
 }
 
-/** Copies each vendor module the map names, with the folder of modules it imports, leaving out types, maps and sources. */
+/**
+ * Copies each vendor module the map names, with the folder of modules it imports, leaving out types, maps and sources.
+ */
 async function copyVendors(from: string, to: string, imports: Record<string, string>): Promise<Record<string, string>> {
   const mapped: Record<string, string> = {}
   for (const [name, target] of Object.entries(imports)) {
@@ -95,7 +112,7 @@ async function copyVendors(from: string, to: string, imports: Record<string, str
     // The whole package's modules, since its entry imports across its folders (mediabunny's src/ imports shared/).
     const folder = path.join(from, 'vendors', name)
     for (const source of await filesUnder(folder)) {
-      if (!/\.m?js$/.test(source) || /\.min\.js$/.test(source)) continue
+      if (!/\.m?js$/.test(source) || source.endsWith('.min.js')) continue
       const dest = path.join(to, path.relative(from, source))
       await mkdir(path.dirname(dest), { recursive: true })
       await cp(source, dest)
@@ -150,19 +167,17 @@ export default defineCommand({
   },
   examples: 'kit web assemble\nkit web assemble --skip-build\nkit web assemble --site   # after astro build',
   async run(ctx) {
-    const root = ctx.root
-    if (root === undefined) throw new KitError('No kit.config.ts found', 'Run it inside the repo', ExitCode.config)
+    const root = requireRoot(ctx, 'kit web assemble')
     const at = (relative: string) => path.join(root, relative)
 
     if (!ctx.args['skip-build']) {
       ctx.log.step('Linking the release Wasm build (this takes a few minutes)')
-      const kit = process.argv[1]
-      if (kit === undefined) throw new Error('cannot find the running kit')
       const { code, output } = await runLines(
-        [process.execPath, '--no-env-file', kit, 'kotlin', 'build', '-m', 'web', '-p', 'wasmJs', '-v', 'release'],
+        kitCommand('kotlin', 'build', '-m', 'web', '-p', 'wasmJs', '-v', 'release'),
         { cwd: root },
       )
-      if (code !== 0) throw new KitError(`The release build failed:\n${output.slice(-4000)}`)
+      if (code !== 0)
+        throw new KitError(`The release build failed:\n${output.slice(-4000)}`, undefined, ExitCode.failed)
     }
 
     const built = at(BUILT)
@@ -194,7 +209,8 @@ export default defineCommand({
       new RegExp(`(from\\s*|\\(\\s*)(['"])(\\./)?${name.replaceAll('.', '\\.')}\\2`, 'g')
     const rewrite = (text: string) =>
       Object.entries(names).reduce(
-        (result, [from, to]) => result.replace(reference(from), (_, lead, quote, dot) => `${lead}${quote}${dot ?? ''}${to}${quote}`),
+        (result, [from, to]) =>
+          result.replace(reference(from), (_, lead, quote, dot) => `${lead}${quote}${dot ?? ''}${to}${quote}`),
         text,
       )
     for (const name of LINKED) {
@@ -265,7 +281,10 @@ export default defineCommand({
 
     const sizes = Object.fromEntries(
       await Promise.all(
-        ['web.wasm', 'skiko.wasm', 'web.mjs'].map(async (name) => [name, (await stat(path.join(out, names[name]!))).size]),
+        ['web.wasm', 'skiko.wasm', 'web.mjs'].map(async (name) => [
+          name,
+          (await stat(path.join(out, names[name]!))).size,
+        ]),
       ),
     )
     if (ctx.flags.json) {

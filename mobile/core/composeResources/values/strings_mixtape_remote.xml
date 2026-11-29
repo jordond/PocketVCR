@@ -8,5 +8,4 @@
     <string name="remote_index_forward_dead">Index forward, nothing to skip to</string>
     <string name="remote_lcd_index">INDEX</string>
     <string name="remote_lcd_index_none">--</string>
-    <string name="gallery_remote_tape_of_one">A tape of one</string>
 </resources>

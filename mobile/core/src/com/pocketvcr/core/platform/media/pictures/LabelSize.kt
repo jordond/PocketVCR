@@ -1,0 +1,16 @@
+package com.pocketvcr.core.platform.media.pictures
+
+import androidx.compose.ui.unit.IntSize
+import kotlin.math.ceil
+
+private const val SlotWidthPx = 480
+private const val SlotHeightPx = 360
+
+/**
+ * The sleeve's 4:3 slot crops, so a video narrower than 4:3 needs more height than the slot has.
+ */
+internal fun labelHeightPx(video: IntSize): Int {
+  val widerThanSlot = video.width * SlotHeightPx >= video.height * SlotWidthPx
+  if (widerThanSlot || video.width <= 0) return SlotHeightPx
+  return ceil(SlotWidthPx.toDouble() * video.height / video.width).toInt()
+}

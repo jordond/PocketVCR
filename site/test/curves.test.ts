@@ -90,7 +90,9 @@ describe('IntroKeyframes', () => {
     near(gulp(1).y, 1)
   })
 
-  /** The loop's phase `beats` after the first video reached the tape. */
+  /**
+   * The loop's phase `beats` after the first video reached the tape.
+   */
   const beat = (beats: number): number => (((ThumbnailAtTape + beats / TapeWind.Videos) % 1) + 1) % 1
 
   test('TapeWind winds a share on for each video, then to the end and back', () => {
@@ -166,7 +168,9 @@ describe('TapeReels', () => {
 })
 
 describe('ReelMotion', () => {
-  /** Drives a ReelMotion as the player does: a frame every 16 ms, the position moving every third. */
+  /**
+   * Drives a ReelMotion as the player does: a frame every 16 ms, the position moving every third.
+   */
   const rig = (start = 0.3, runtime = 180) => {
     const motion = new ReelMotion()
     let now = 0

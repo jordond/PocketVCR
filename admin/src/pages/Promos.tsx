@@ -1,28 +1,19 @@
 import { useState } from 'react'
+import { DeleteEntryDialog } from '../editor/DeleteEntryDialog'
 import { useDraft } from '../editor/DraftProvider'
 import { EditorScreen } from '../editor/EditorScreen'
 import { problemsAt } from '../editor/ProblemList'
-import {
-  asPromo,
-  duplicatePromo,
-  isPublished,
-  moveItem,
-  newPromo,
-  PromoFormKeys,
-  promosOf,
-  rawPromos,
-  withPromos,
-} from '../lib/promo-draft'
+import { reorderInstructions, SortableRail } from '../editor/SortableRail'
+import { UnreadableEntry } from '../editor/UnreadableEntry'
+import { useListEditor } from '../editor/useListEditor'
 import { conditionChoices } from '../lib/condition-draft'
+import { duplicatePromo, isPublished, newPromo, PromoFormKeys, promoList, promosOf } from '../lib/promo-draft'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
-import { Dialog } from '../ui/Dialog'
 import { ScreenTitle } from '../ui/ScreenTitle'
 import { PromoForm } from './promos/PromoForm'
 import { PromoPreview } from './promos/PromoPreview'
-import { PromoRail, ReorderInstructions } from './promos/PromoRail'
-import { useEditorView } from '../editor/EditorScreen'
-import { Tag } from '../ui/Tag'
+import { promoRailItem } from './promos/PromoRail'
 
 /**
  * `/promos`: a rail of the promos in priority order beside one promo's form and its preview. New,
@@ -41,32 +32,14 @@ export function Promos({ selectId }: { selectId?: string | undefined }) {
 }
 
 function PromoEditor({ selectId }: { selectId: string | undefined }) {
-  const { draft, base, edit, problems } = useDraft()
-  const items = rawPromos(draft)
-  const promos = items.map(asPromo)
+  const { draft, base, problems } = useDraft()
+  const list = useListEditor(promoList, selectId)
+  const { items, entries: promos, ids, index, entry: promo } = list
   const published = base === null ? [] : promosOf(base.config)
-  const [selected, setSelected] = useState(() =>
-    Math.max(
-      0,
-      promos.findIndex((each) => each !== null && each.id === selectId),
-    ),
-  )
-  const [deleting, setDeleting] = useState(false)
   const [now] = useState(() => Date.now())
   const [formKeys] = useState(() => new PromoFormKeys())
-  const index = Math.min(selected, items.length - 1)
-  const promo = promos[index] ?? null
-
-  // Edits go to the list as it is, by its own index, so an entry the form cannot read stays in place.
-  const setPromos = (next: (items: unknown[]) => unknown[]) =>
-    edit((document) => withPromos(document, next(rawPromos(document))))
-  const ids = promos.flatMap((each) => (each === null ? [] : [each.id]))
   const entryIds = promos.map((each) => each?.id ?? null)
-
-  const add = () => {
-    setPromos((list) => [...list, newPromo(ids)])
-    setSelected(items.length)
-  }
+  const add = () => list.add(newPromo(ids))
 
   if (items.length === 0) {
     return (
@@ -90,53 +63,37 @@ function PromoEditor({ selectId }: { selectId: string | undefined }) {
           <strong>First match wins.</strong> On each placement the app shows the first promo in this list that it can
           show. Drag a promo to change the order.
         </p>
-        <p className="text-sm text-muted">{ReorderInstructions}</p>
-        <PromoRail
-          promos={promos}
+        <p className="text-sm text-muted">{reorderInstructions('promo')}</p>
+        <SortableRail
+          label="Promos, first match first"
+          noun="promo"
+          items={promos.map((each, at) => promoRailItem(each, now, problemsAt(problems, `store.promos.${at}`).length))}
           selected={index}
-          now={now}
-          problemCounts={promos.map((_, at) => problemsAt(problems, `store.promos.${at}`).length)}
-          onSelect={setSelected}
-          onMove={(from, to) => {
-            setPromos((list) => moveItem(list, from, to))
-            if (from === index) setSelected(to)
-            else if (from < index && to >= index) setSelected(index - 1)
-            else if (from > index && to <= index) setSelected(index + 1)
-          }}
+          onSelect={list.select}
+          onMove={list.move}
         />
         <Button variant="outline" onClick={add}>
           New promo
         </Button>
       </div>
-      {promo === null && index >= 0 && (
+      {promo === null ? (
         <UnreadableEntry
+          rule="A promo is an object with an id."
           entry={items[index]}
-          problems={problemsAt(problems, `store.promos.${index}`).length}
-          onDelete={() => setDeleting(true)}
+          problems={problemsAt(problems, `store.promos.${index}`)}
+          onDelete={list.askDelete}
         />
-      )}
-      {promo !== null && (
+      ) : (
         <Card>
           <div className="flex flex-col gap-6">
             <div className="flex flex-wrap items-center gap-3">
               <h2 className="mr-auto font-display text-xl leading-6 break-all">
                 {promo.id === '' ? 'No id yet' : promo.id}
               </h2>
-              <Button
-                variant="outline"
-                small
-                onClick={() => {
-                  setPromos((list) => [
-                    ...list.slice(0, index + 1),
-                    duplicatePromo(promo, ids),
-                    ...list.slice(index + 1),
-                  ])
-                  setSelected(index + 1)
-                }}
-              >
+              <Button variant="outline" small onClick={() => list.duplicate(duplicatePromo(promo, ids))}>
                 Duplicate
               </Button>
-              <Button variant="danger" small onClick={() => setDeleting(true)}>
+              <Button variant="danger" small onClick={list.askDelete}>
                 Delete
               </Button>
             </div>
@@ -146,12 +103,12 @@ function PromoEditor({ selectId }: { selectId: string | undefined }) {
                 promo={promo}
                 index={index}
                 published={isPublished(promo.id, published)}
-                otherIds={promos.flatMap((each, at) => (each === null || at === index ? [] : [each.id]))}
+                otherIds={list.otherIds}
                 problems={problems}
                 conditions={conditionChoices(draft)}
                 onChange={(next) => {
                   formKeys.renamed(promo.id, next.id, index, entryIds)
-                  setPromos((list) => list.map((each, at) => (at === index ? next : each)))
+                  list.replace(next)
                 }}
               />
               <PromoPreview draft={draft} promo={promo} index={index} now={now} />
@@ -159,67 +116,14 @@ function PromoEditor({ selectId }: { selectId: string | undefined }) {
           </div>
         </Card>
       )}
-      <Dialog
-        open={deleting}
-        onClose={() => setDeleting(false)}
-        title={`Delete ${promo === null ? 'this entry' : promo.id === '' ? 'this promo' : promo.id}?`}
-        description={
-          promo !== null && isPublished(promo.id, published)
-            ? 'It goes from the draft now, and from the app when the draft is published. Discard brings it back until then.'
-            : 'It has not been published, so it goes for good. Discard brings back the whole draft as it was published.'
-        }
-        footer={
-          <>
-            <Button variant="outline" onClick={() => setDeleting(false)}>
-              Keep it
-            </Button>
-            <Button
-              variant="danger"
-              onClick={() => {
-                setPromos((list) => list.filter((_, at) => at !== index))
-                setSelected(Math.max(0, index - 1))
-                setDeleting(false)
-              }}
-            >
-              Delete
-            </Button>
-          </>
-        }
+      <DeleteEntryDialog
+        open={list.deleting}
+        name={promo === null ? 'this entry' : promo.id === '' ? 'this promo' : promo.id}
+        published={promo !== null && isPublished(promo.id, published)}
+        publishedNote="It goes from the draft now, and from the app when the draft is published. Discard brings it back until then."
+        onClose={list.keep}
+        onDelete={() => list.remove()}
       />
     </div>
-  )
-}
-
-/**
- * An entry of the promos list the form cannot read (not an object with a string id), as the JSON tab
- * left it. It stays in its place; it is shown as it is, with the way to the JSON tab to mend it.
- */
-function UnreadableEntry({ entry, problems, onDelete }: { entry: unknown; problems: number; onDelete: () => void }) {
-  const { showJson } = useEditorView()
-  return (
-    <Card>
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <h2 className="mr-auto font-display text-xl leading-6">An entry the form cannot edit</h2>
-          {problems > 0 && <Tag tone="danger">{problems === 1 ? '1 problem' : `${problems} problems`}</Tag>}
-          <Button variant="danger" small onClick={onDelete}>
-            Delete
-          </Button>
-        </div>
-        <p>A promo is an object with an id. This entry is not one, so only the JSON tab can change it.</p>
-        <pre
-          tabIndex={0}
-          aria-label="The entry, as JSON"
-          className="overflow-auto rounded-xs border-2 border-ink bg-paper p-4 text-sm leading-5"
-        >
-          {JSON.stringify(entry, null, 2)}
-        </pre>
-        <div>
-          <Button variant="outline" onClick={showJson}>
-            Edit it in the JSON tab
-          </Button>
-        </div>
-      </div>
-    </Card>
   )
 }

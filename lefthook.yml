@@ -1,6 +1,9 @@
-# Git hooks (https://lefthook.dev). Run `lefthook install` once per clone.
+# Git hooks (https://lefthook.dev). `mise install` provides lefthook; run `lefthook install` once per clone.
 pre-commit:
   commands:
     lint:
-      run: ./.kit/node_modules/.bin/kit lint --staged --fix
+      # kit is installed per clone, in .kit, so say how when it is not there yet.
+      run: >-
+        test -x ./.kit/node_modules/.bin/kit || { echo "kit is not installed: run bun install --cwd .kit"; exit 1; };
+        ./.kit/node_modules/.bin/kit lint --staged --fix
       stage_fixed: true

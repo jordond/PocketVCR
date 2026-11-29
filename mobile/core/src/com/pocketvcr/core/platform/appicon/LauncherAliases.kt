@@ -1,16 +1,18 @@
 package com.pocketvcr.core.platform.appicon
 
 import co.touchlab.kermit.Logger
-import com.pocketvcr.core.domain.appicon.AppIcon
+import com.pocketvcr.core.ktx.nullOnFailure
+import com.pocketvcr.core.model.appicon.AppIcon
 
 private val Log = Logger.withTag("LauncherAliases")
 
 /**
- * Android's launcher activity-aliases, one for each [AppIcon]. It is in common code so that the
- * order of a switch is tested on every platform's test run.
+ * Android's launcher activity-aliases, in common code so the order of a switch is tested on every platform's run.
  */
 internal interface LauncherAliases {
-  /** True only for an alias that was enabled at run time. The manifest's default reads false. */
+  /**
+   * True only for an alias enabled at run time. The manifest's default reads false.
+   */
   fun isEnabled(icon: AppIcon): Boolean
 
   fun setEnabled(
@@ -19,24 +21,26 @@ internal interface LauncherAliases {
   )
 }
 
-/** The manifest enables only the default alias, so with no other alias switched on the default is showing. */
+/**
+ * The manifest enables only the default alias.
+ */
 internal fun LauncherAliases.showing(): AppIcon =
   AppIcon.entries.firstOrNull { it != AppIcon.Default && isEnabled(it) } ?: AppIcon.Default
 
 /**
- * Enables [icon] before it disables the rest, so that in between the app has two launcher entries
- * and never none. A throw part way puts [previous] back as the only alias, as far as it can, and
- * is thrown again.
+ * Enables [icon] before disabling the rest, so the app has two launcher entries in between and never none.
+ * A throw part way puts [previous] back as the only alias, as far as it can, and is thrown again.
  */
 internal fun LauncherAliases.switchTo(
   icon: AppIcon,
   previous: AppIcon,
 ) {
+  var shown = false
   try {
     showOnly(icon)
-  } catch (cause: Exception) {
-    restore(previous)
-    throw cause
+    shown = true
+  } finally {
+    if (!shown) restore(previous)
   }
 }
 
@@ -47,7 +51,6 @@ private fun LauncherAliases.showOnly(icon: AppIcon) {
 
 private fun LauncherAliases.restore(previous: AppIcon) {
   (listOf(previous) + AppIcon.entries.filter { it != previous }).forEach { alias ->
-    runCatching { setEnabled(alias, alias == previous) }
-      .onFailure { Log.w(it) { "Restoring launcher alias ${alias.androidAlias} failed" } }
+    nullOnFailure(Log, "Restoring launcher alias ${alias.androidAlias} failed") { setEnabled(alias, alias == previous) }
   }
 }

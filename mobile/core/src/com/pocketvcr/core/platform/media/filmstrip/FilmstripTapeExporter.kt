@@ -1,15 +1,15 @@
 package com.pocketvcr.core.platform.media.filmstrip
 
 import com.pocketvcr.core.di.AppScope
-import com.pocketvcr.core.domain.export.ExportQuality
-import com.pocketvcr.core.domain.export.OnScreenText
-import com.pocketvcr.core.domain.export.PartSource
-import com.pocketvcr.core.domain.look.PictureRatio
-import com.pocketvcr.core.domain.look.VhsLook
-import com.pocketvcr.core.domain.media.MediaError
-import com.pocketvcr.core.domain.tape.PartToPlay
-import com.pocketvcr.core.domain.tape.VideoRef
-import com.pocketvcr.core.platform.media.CopyFormat
+import com.pocketvcr.core.model.export.ExportFrom
+import com.pocketvcr.core.model.export.ExportQuality
+import com.pocketvcr.core.model.export.OnScreenText
+import com.pocketvcr.core.model.look.PictureRatio
+import com.pocketvcr.core.model.look.VhsLook
+import com.pocketvcr.core.model.media.MediaError
+import com.pocketvcr.core.model.tape.play.PartToPlay
+import com.pocketvcr.core.model.tape.video.CopyFormat
+import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.media.ExportProgress
 import com.pocketvcr.core.platform.media.TapeExporter
 import dev.jordond.filmstrip.Filmstrip
@@ -33,7 +33,6 @@ import kotlin.time.Duration
 
 private const val UnnamedOutput = "the export has no output file"
 private const val UnwritableOutput = "the export has nowhere to write"
-private const val NoWatermark = "the watermark could not be read"
 
 @ContributesBinding(AppScope::class)
 @Inject
@@ -43,16 +42,16 @@ internal class FilmstripTapeExporter(
   private val sources: VideoSourceResolver,
   private val layouts: ExportLayouts,
 ) : TapeExporter {
-  /** One piece of filmstrip work at a time: an export, or a copy for the deck. */
+  // One piece of filmstrip work at a time: an export, or a copy for the deck.
   private val running = Mutex()
 
-  /** filmstrip queues a second export behind the first. The app refuses it, so one is never hidden. */
+  // filmstrip queues a second export behind the first. The app refuses it, so one is never hidden.
   private val exporting = Mutex()
 
   override fun export(
     parts: List<PartToPlay>,
     frame: PictureRatio,
-    from: PartSource,
+    from: ExportFrom,
     look: VhsLook,
     quality: ExportQuality,
     text: OnScreenText,
@@ -82,7 +81,7 @@ internal class FilmstripTapeExporter(
   private suspend fun FlowCollector<ExportProgress>.write(
     parts: List<PartToPlay>,
     frame: PictureRatio,
-    from: PartSource,
+    from: ExportFrom,
     look: VhsLook,
     quality: ExportQuality,
     text: OnScreenText,
@@ -91,8 +90,8 @@ internal class FilmstripTapeExporter(
   ) {
     val composition =
       when (val laid = layouts.compose(parts, frame, from, look, text, watermark)) {
-        is Laid.Composed -> laid.composition
-        is Laid.Failed -> return emit(ExportProgress.Failed(laid.error))
+        is LayoutOutcome.Composed -> laid.composition
+        is LayoutOutcome.Failed -> return emit(ExportProgress.Failed(laid.error))
       }
     val sink = output.toMediaSink()
     if (sink == null) {
@@ -139,7 +138,7 @@ internal class FilmstripTapeExporter(
   override suspend fun estimate(
     parts: List<PartToPlay>,
     frame: PictureRatio,
-    from: PartSource,
+    from: ExportFrom,
     look: VhsLook,
     quality: ExportQuality,
     text: OnScreenText,
@@ -153,7 +152,7 @@ internal class FilmstripTapeExporter(
           look,
           text,
           watermark = false,
-        ) as? Laid.Composed
+        ) as? LayoutOutcome.Composed
       )?.composition
     val plan =
       when (val verdict = filmstrip.plan(composition ?: return null, exportSpec(quality.heightPx))) {
@@ -167,15 +166,12 @@ internal class FilmstripTapeExporter(
   override suspend fun frameHeight(
     parts: List<PartToPlay>,
     frame: PictureRatio,
-    from: PartSource,
+    from: ExportFrom,
     look: VhsLook,
   ): Int? = layouts.frameHeight(parts, frame, from, look)
 }
 
-/**
- * A copy in [CopyFormat]: everything `ExportSpec` can pin. It has no way to ask for 48 kHz
- * or stereo, so the audio is the source's.
- */
+// `ExportSpec` has no way to ask for 48 kHz or stereo, so the audio is the source's.
 private fun copySpec(heightPx: Int): ExportSpec =
   exportSpec(heightPx, CopyFormat.KeyFrameInterval, frameRate = CopyFormat.FrameRate)
 

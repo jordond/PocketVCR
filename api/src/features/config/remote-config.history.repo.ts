@@ -6,7 +6,9 @@ import {
   UnknownAdminActor,
 } from '@pocketvcr/shared'
 
-/** One published document, as `history` lists it. `data` is as written: parse it to read it. */
+/**
+ * One published document, as `history` lists it. `data` is as written: parse it to read it.
+ */
 export type RemoteConfigVersion = {
   version: number
   data: unknown
@@ -30,7 +32,9 @@ const Columns = 'version, data, actor, note, created_at'
 export class D1RemoteConfigHistoryRepo {
   constructor(private readonly db: D1Database) {}
 
-  /** The newest [limit] rows, newest first; with [before], only the rows older than that version. */
+  /**
+   * The newest `limit` rows, newest first. With `before`, only the rows older than that version.
+   */
   async history(limit: number, before?: number): Promise<RemoteConfigVersion[]> {
     const statement =
       before === undefined
@@ -42,7 +46,9 @@ export class D1RemoteConfigHistoryRepo {
     return results.map(toVersion)
   }
 
-  /** The newest row, or undefined when nothing has been published. */
+  /**
+   * The newest row, or undefined when nothing has been published.
+   */
   async latest(): Promise<RemoteConfigVersion | undefined> {
     const row = await this.db
       .prepare(`SELECT ${Columns} FROM ${RemoteConfigTable} ORDER BY version DESC LIMIT 1`)
@@ -50,14 +56,16 @@ export class D1RemoteConfigHistoryRepo {
     return row === null ? undefined : toVersion(row)
   }
 
-  /** The distinct experiment keys of every row, in one query (`ExperimentKeysQuery`). */
+  /**
+   * The distinct experiment keys of every row, in one query (`ExperimentKeysQuery`).
+   */
   async experimentKeys(): Promise<string[]> {
     const { results } = await this.db.prepare(ExperimentKeysQuery).all<{ key: string }>()
     return results.map(({ key }) => key)
   }
 
   /**
-   * Experiment [key] across the history: when the first version that carried it was published, and
+   * Experiment `key` across the history: when the first version that carried it was published, and
    * the experiment as the newest such version holds it, unparsed. Undefined when no version ever
    * carried it. One query, guarded as `ExperimentKeysQuery` is against a row or an entry of any shape.
    */
@@ -76,7 +84,6 @@ export class D1RemoteConfigHistoryRepo {
     return { firstPublishedAt: row.first, experiment: JSON.parse(row.experiment) as unknown }
   }
 
-  /** Row [version], or undefined when there is none. */
   async at(version: number): Promise<RemoteConfigVersion | undefined> {
     const row = await this.db
       .prepare(`SELECT ${Columns} FROM ${RemoteConfigTable} WHERE version = ?`)
@@ -85,23 +92,10 @@ export class D1RemoteConfigHistoryRepo {
     return row === null ? undefined : toVersion(row)
   }
 
-  /** Adds [data] as the newest row, whatever is newest now, and gives its version. Unaudited: for tests and repair. */
-  async append(
-    data: unknown,
-    { actor, note, createdAt }: { actor: string | null; note: string | null; createdAt: number },
-  ): Promise<number> {
-    const row = await this.db
-      .prepare(`INSERT INTO ${RemoteConfigTable} (data, actor, note, created_at) VALUES (?, ?, ?, ?) RETURNING version`)
-      .bind(JSON.stringify(data), actor, note, createdAt)
-      .first<{ version: number }>()
-    if (row === null) throw new Error(`${RemoteConfigTable} gave no version for the new row`)
-    return row.version
-  }
-
   /**
-   * Adds [data] as version `base + 1`, with the audit log's row for it ([eventType]), only while
-   * [base] is still the newest version (0 for none). Gives the new version, or null when another
-   * version was appended since [base] was read, in which case neither row is written.
+   * Adds `data` as version `base + 1`, with the audit log's row for it (`eventType`), only while
+   * `base` is still the newest version (0 for none). Gives the new version, or null when another
+   * version was appended since `base` was read, in which case neither row is written.
    *
    * One D1 batch, which is one transaction. Both statements carry the same condition, evaluated on
    * the same table: the audit row goes first and does not touch `remote_config`, so both see the same

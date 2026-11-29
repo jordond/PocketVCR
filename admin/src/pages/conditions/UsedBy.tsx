@@ -2,7 +2,9 @@ import { Link } from '@tanstack/react-router'
 import { type ConditionUsage, isUsed } from '../../lib/condition-draft'
 import { placementOfPath } from '../../lib/override-draft'
 
-/** The link's hash for the placement the leaf [path] is on, or none. */
+/**
+ * The link's hash for the placement the leaf `path` is on, or none.
+ */
 const anchorOf = (path: string): { hash?: string } => {
   const anchor = placementOfPath(path)
   return anchor === null ? {} : { hash: anchor }

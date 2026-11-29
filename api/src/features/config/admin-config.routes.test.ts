@@ -1,6 +1,6 @@
 // /v1/admin/config and /v1/admin/audit through the Worker's AdminApi entrypoint, against the local KV
 // and D1, emptied and migrated before every test (src/test/setup.ts).
-import { AdminHeader, RemoteConfig } from '@pocketvcr/shared'
+import { AdminErrorBody, AdminHeader, checkForPublish, RemoteConfig } from '@pocketvcr/shared'
 import { env, exports } from 'cloudflare:workers'
 import { describe, expect, test } from 'vitest'
 
@@ -125,6 +125,22 @@ describe('PUT /v1/admin/config', () => {
     expect(await json(await call('GET', '/v1/admin/config'))).toMatchObject({ version: null })
   })
 
+  test('sends the refused publish’s problems one by one beside the message', async () => {
+    const config = { store: { placements: { shelf_sign: {} }, featured: ['pack:Laserdisc'] } }
+    const checked = checkForPublish(config, { experimentKeysEverPublished: [] })
+    if (checked.ok) throw new Error('the document was meant not to pass')
+
+    const response = await call('PUT', '/v1/admin/config', { config })
+
+    const { error } = AdminErrorBody.parse(await response.json())
+    expect(error.message).toBe(checked.message)
+    expect(error.problems).toEqual(checked.problems)
+    expect(error.problems.map(({ path }) => path)).toEqual([
+      ['store', 'placements', 'shelf_sign'],
+      ['store', 'featured', 0],
+    ])
+  })
+
   test('refuses a body that is not JSON, not an object, or has an unknown key', async () => {
     for (const body of ['{not json', { config: [] }, { config: {}, actor: 'someone else' }, {}]) {
       const response = await call('PUT', '/v1/admin/config', body)
@@ -180,6 +196,25 @@ describe('POST /v1/admin/config/rollback', () => {
 
     expect(response.status).toBe(404)
     expect(await json(response)).toMatchObject({ error: { code: 'NOT_FOUND' } })
+  })
+
+  test('refuses a version that no longer passes with 400 and its problems one by one, and writes nothing', async () => {
+    const stale = { schema: 1, store: { placements: { shelf_sign: {} } } }
+    await env.DB.prepare('INSERT INTO remote_config (data, actor, note, created_at) VALUES (?, ?, ?, ?)')
+      .bind(JSON.stringify(stale), 'cli:me', null, 5)
+      .run()
+    const checked = checkForPublish(stale, { experimentKeysEverPublished: [] })
+    if (checked.ok) throw new Error('the document was meant not to pass')
+
+    const response = await call('POST', '/v1/admin/config/rollback', { version: 1 })
+
+    expect(response.status).toBe(400)
+    const { error } = AdminErrorBody.parse(await response.json())
+    expect(error.code).toBe('BAD_REQUEST')
+    expect(error.message).toBe(checked.message)
+    expect(error.problems).toEqual(checked.problems)
+    expect(error.problems.map(({ path }) => path)).toEqual([['store', 'placements', 'shelf_sign']])
+    expect(await json(await call('GET', '/v1/admin/config'))).toMatchObject({ version: 1 })
   })
 })
 

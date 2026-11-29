@@ -1,6 +1,6 @@
 package com.pocketvcr.feature.trim.ui
 
-import com.pocketvcr.core.domain.media.MediaError
+import com.pocketvcr.core.model.media.MediaError
 import com.pocketvcr.core.platform.media.ClipSpan
 import com.pocketvcr.core.platform.media.TapePlayerEvent
 import kotlinx.coroutines.CompletableDeferred
@@ -17,9 +17,9 @@ import kotlin.time.Duration.Companion.seconds
 internal class TrimModelPreviewTest : TrimModelTestBase() {
   private suspend fun TestScope.trimmed(): TrimModel {
     val model = open(shelve(), at = 114.seconds)
-    model.stamp(Tab.Start)
+    model.stamp(TrimTab.Start)
     model.moveTo(126.seconds)
-    model.stamp(Tab.End)
+    model.stamp(TrimTab.End)
     return model
   }
 
@@ -35,7 +35,7 @@ internal class TrimModelPreviewTest : TrimModelTestBase() {
       assertEquals(2, player.clips.size)
       assertTrue(model.state.value.previewing)
       assertTrue(model.state.value.playing)
-      assertEquals(Status.Previewing, model.state.value.status)
+      assertEquals(TrimStatus.Previewing, model.state.value.status)
       assertEquals(114.seconds, model.state.value.place)
     }
 
@@ -148,7 +148,7 @@ internal class TrimModelPreviewTest : TrimModelTestBase() {
       player.moveTo(5.seconds)
       runCurrent()
 
-      model.outer(Way.On)
+      model.outer(TrimWay.On)
       runCurrent()
 
       assertFalse(model.state.value.previewing)
@@ -166,7 +166,7 @@ internal class TrimModelPreviewTest : TrimModelTestBase() {
       player.moveTo(10.seconds)
       runCurrent()
 
-      model.stamp(Tab.End)
+      model.stamp(TrimTab.End)
       runCurrent()
 
       assertEquals(124.seconds + Frame, model.draft().to)
@@ -195,7 +195,7 @@ internal class TrimModelPreviewTest : TrimModelTestBase() {
       runCurrent()
 
       assertFalse(model.state.value.previewing)
-      assertEquals(Phase.Failed(MediaError.Unsupported), model.state.value.phase)
+      assertEquals(TrimPhase.Failed(MediaError.Unsupported), model.state.value.phase)
     }
 
   @Test
@@ -219,7 +219,7 @@ internal class TrimModelPreviewTest : TrimModelTestBase() {
       model.preview()
       runCurrent()
 
-      model.search(Way.On, held = true)
+      model.search(TrimWay.On, held = true)
       runCurrent()
 
       assertFalse(model.state.value.previewing)

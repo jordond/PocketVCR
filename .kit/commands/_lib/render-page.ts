@@ -1,0 +1,76 @@
+// What `kit og`, `kit feature` and `kit creative` share: `kit shots pages` renders a page of
+// shots.pages (kit.config.ts) at twice its size, serving the repo over local http because headless
+// Chrome drops @font-face fetches on file://, and magick turns the render into the file the repo keeps.
+import { ExitCode, KitError } from '@jordond/kit'
+import { copyFile, mkdtemp, rm } from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
+import { kitCommand, MAGICK, must, requireTools } from './run'
+
+/**
+ * Without these every run stamps a new date into the PNG, and a run that changes nothing dirties git.
+ */
+export const PNG_STABLE = ['-strip', '-define', 'png:exclude-chunks=date,time'] as const
+
+export type Page = {
+  /**
+   * The page's name in shots.pages.
+   */
+  page: string
+  /**
+   * The file `kit shots pages` writes for it.
+   */
+  rendered: string
+  /**
+   * Where the result goes, from the repo root.
+   */
+  out: string
+  /**
+   * The magick options between the render and the result, which is written as `format`.
+   */
+  convert: readonly string[]
+  format: 'PNG8' | 'PNG24'
+  /**
+   * The size the result must come out at, as `WxH`, when a store takes no other.
+   */
+  exact?: string
+}
+
+export type Rendered = { file: string; bytes: number }
+
+/**
+ * Renders each of `pages` and copies the result under `root`. With `dryRun` it renders them and
+ * copies nothing. `command` names the caller in errors and in its temporary directory.
+ */
+export async function renderPages(
+  root: string,
+  command: string,
+  pages: readonly Page[],
+  dryRun: boolean,
+): Promise<Rendered[]> {
+  requireTools(`kit ${command}`, [MAGICK])
+  const tmp = await mkdtemp(path.join(os.tmpdir(), `pocketvcr-${command}-`))
+  try {
+    const written: Rendered[] = []
+    for (const { page, rendered, out, convert, format, exact } of pages) {
+      await must(kitCommand('shots', 'pages', page, '--out', tmp, '--quiet'), root)
+      const staged = path.join(tmp, path.basename(out))
+      await must(['magick', path.join(tmp, rendered), ...convert, ...PNG_STABLE, `${format}:${staged}`], root)
+      if (exact !== undefined) {
+        const made = (await must(['magick', 'identify', '-format', '%wx%h', staged], root)).trim()
+        if (made !== exact) {
+          throw new KitError(
+            `${path.basename(out)} came out ${made}, and the store wants exactly ${exact}`,
+            undefined,
+            ExitCode.failed,
+          )
+        }
+      }
+      if (!dryRun) await copyFile(staged, path.join(root, out))
+      written.push({ file: out, bytes: Bun.file(staged).size })
+    }
+    return written
+  } finally {
+    await rm(tmp, { recursive: true, force: true })
+  }
+}

@@ -2,97 +2,98 @@ package com.pocketvcr.feature.library.ui.grid
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import co.touchlab.kermit.Logger
+import com.pocketvcr.core.data.library.LibraryVideos
+import com.pocketvcr.core.data.membership.MembershipRepository
+import com.pocketvcr.core.data.tape.ShelfNotices
+import com.pocketvcr.core.data.tape.TapeRepository
+import com.pocketvcr.core.data.tape.VideoMatch
 import com.pocketvcr.core.di.AppScope
-import com.pocketvcr.core.domain.library.DeviceVideo
-import com.pocketvcr.core.domain.library.DeviceVideoId
-import com.pocketvcr.core.domain.library.LibraryAccess
-import com.pocketvcr.core.domain.library.PagePhase
 import com.pocketvcr.core.domain.library.VideoPager
-import com.pocketvcr.core.domain.membership.Gate
-import com.pocketvcr.core.domain.membership.MembershipRepository
-import com.pocketvcr.core.domain.tape.LeftOffReader
-import com.pocketvcr.core.domain.tape.PickedTaping
-import com.pocketvcr.core.domain.tape.ShelfNotices
-import com.pocketvcr.core.domain.tape.ShelveVideo
-import com.pocketvcr.core.domain.tape.Sleeve
-import com.pocketvcr.core.domain.tape.TapeId
-import com.pocketvcr.core.domain.tape.TapeLabels
-import com.pocketvcr.core.domain.tape.TapeRepository
-import com.pocketvcr.core.domain.tape.TapeReuse
-import com.pocketvcr.core.domain.tape.VideoIdentity
-import com.pocketvcr.core.domain.tape.VideoKey
-import com.pocketvcr.core.domain.tape.VideoRef
-import com.pocketvcr.core.domain.tape.soleTapes
-import com.pocketvcr.core.platform.files.VideoDownloads
-import com.pocketvcr.core.platform.media.DeviceThumbnails
+import com.pocketvcr.core.domain.membership.GateRequests
+import com.pocketvcr.core.domain.tape.add.LeftOffReader
+import com.pocketvcr.core.domain.tape.add.PickedTaping
+import com.pocketvcr.core.domain.tape.add.ShelveVideo
+import com.pocketvcr.core.domain.tape.sleeve.TapeLabels
+import com.pocketvcr.core.model.library.DeviceVideo
+import com.pocketvcr.core.model.library.DeviceVideoId
+import com.pocketvcr.core.model.library.LibraryAccess
+import com.pocketvcr.core.model.library.PagePhase
+import com.pocketvcr.core.model.membership.Gate
+import com.pocketvcr.core.model.tape.TapeId
+import com.pocketvcr.core.model.tape.add.TapeReuse
+import com.pocketvcr.core.model.tape.sleeve.Sleeve
+import com.pocketvcr.core.model.tape.video.VideoKey
+import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.feature.library.ui.grid.components.LeftOffRows
-import com.pocketvcr.ui.components.taping.TapingCount
+import com.pocketvcr.ui.taping.TapingCount
 import dev.stateholder.extensions.viewmodel.UiStateViewModel
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
-import dev.zacsweers.metro.Inject
-import dev.zacsweers.metro.binding
-import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 
-/** The size the taping card's sleeve asks its picture at when no cell has asked for one. */
+private val Log = Logger.withTag("VideoGridModel")
+
+// The taping card's sleeve picture size when no cell has asked for one.
 private const val SleevePicturePx = 512
 
-/** The video grid (screens.md section 4): the device's videos, paged, and the way from one to a tape. */
-@Inject
-@ContributesIntoMap(AppScope::class, binding<ViewModel>())
-@ViewModelKey
+/**
+ * Opened to [addTo] a tape, the grid is picking videos for that tape from the start.
+ */
+@AssistedInject
 internal class VideoGridModel(
+  @Assisted addTo: TapeId?,
   private val pager: VideoPager,
   private val repository: TapeRepository,
-  private val shelveVideo: ShelveVideo,
-  thumbnails: DeviceThumbnails,
-  private val identity: VideoIdentity,
-  private val downloads: VideoDownloads,
+  shelveVideo: ShelveVideo,
+  private val videos: LibraryVideos,
+  private val match: VideoMatch,
   taping: PickedTaping,
   notices: ShelfNotices,
-  /** What the dialog for the videos left off shows of each. It is the dialog's, so it goes with this Model. */
   private val leftOff: LeftOffReader,
   private val membership: MembershipRepository,
   labels: TapeLabels,
+  private val gates: GateRequests,
 ) : UiStateViewModel<VideoGridModel.State, VideoGridModel.Event>(
     State(access = pager.paged.value.access, member = membership.standing.value.isMember),
   ) {
-  /** The size the cells last asked their pictures at, so the taping card's sleeve asks for the one already made. */
+  // Reused by the taping card's sleeve, so it asks for the picture already made.
   private var cellPx = SleevePicturePx
 
-  /** Cells ask for their picture through this, so the screen never holds a platform type. */
+  /**
+   * Keeps platform types out of the screen.
+   */
   val thumbnail: suspend (DeviceVideoId, Int) -> ImageBitmap? = { id, sizePx ->
     cellPx = sizePx
-    thumbnails.thumbnail(id, sizePx)
+    videos.thumbnail(id, sizePx)
   }
 
-  /** What the rows of the dialog for the videos left off read, asked by each row like the thumbnail. */
   val leftOffRows = LeftOffRows(facts = leftOff::facts, picture = leftOff::picture)
 
   override fun onCleared() {
     leftOff.release()
   }
 
-  /** Whether a video is only in iCloud, asked by the cell like the thumbnail. */
-  val inCloud: suspend (VideoRef) -> Boolean = downloads::isPending
+  val inCloud: suspend (VideoRef) -> Boolean = videos::inCloud
 
   private val shelfCounted = CompletableDeferred<Unit>()
 
   /**
-   * Returns once the shelf's videos are counted. Videos that are here before the grid's first
-   * frame, as the ones the shelf's picker brought are, wait for it, or a guest's room would be
-   * worked out from an empty shelf.
+   * Returns once the shelf's videos are counted. Videos here before the grid's first frame, as the
+   * shelf's picker brought, wait for it, or a guest's room would be worked out from an empty shelf.
    */
   suspend fun awaitShelf() = shelfCounted.await()
 
   private var tapesByVideo = emptyMap<VideoKey, TapeId>()
   private var heldKeys = emptySet<VideoKey>()
-  private var targetId: TapeId? = null
   private val zone = TimeZone.currentSystemDefault()
 
   private val tapings =
@@ -103,22 +104,24 @@ internal class VideoGridModel(
       state,
       ::updateState,
       ::emit,
-      pictureOf = { thumbnails.thumbnail(it.id, cellPx) },
+      pictureOf = { videos.thumbnail(it.id, cellPx) },
       labelOf = labels::picture,
     )
+  private val shelving = GridShelving(shelveVideo, viewModelScope, state, ::updateState, ::emit)
 
-  /** What the taping card needs to be drawn again when its screen is made anew, as it is by a rotation on Android. */
-  val card: TapingCard?
-    get() = tapings.card
-
-  fun begun(card: TapingCard) = tapings.begun(card)
+  /**
+   * Prints on [card] a sleeve picture that was read after the screen built it.
+   */
+  fun begun(card: TapingCard) {
+    updateState { it.copy(card = it.sleeve?.picture?.let(card::pictured) ?: card) }
+  }
 
   init {
     viewModelScope.launch {
       repository.tapes
-        .catch { }
+        .catch { Log.w(it) { "Could not read the shelf, so it is counted as it stands" } }
         .collect { tapes ->
-          tapesByVideo = identity.soleTapes(tapes).mapValues { it.value.id }
+          tapesByVideo = match.soleTapes(tapes).mapValues { it.value.id }
           val shelfVideos = tapes.sumOf { it.parts.size }
           updateState {
             it.copy(onShelf = shelfOf(it.videos), nextSleeve = Sleeve.next(tapes.size), shelfVideos = shelfVideos)
@@ -144,69 +147,58 @@ internal class VideoGridModel(
       }
     }
     pager.start(viewModelScope)
+    addTo?.let(::watchTarget)
   }
 
-  fun retry() = pager.retry()
-
-  /** The screen went out of view, so what it shows may be stale when it returns. */
-  fun leave() = pager.leave()
-
-  /** The grid came back to the front, where access or the videos may have changed. */
-  fun resume() = pager.resume()
-
-  fun nearEnd() = pager.nearEnd()
-
-  /**
-   * Plays the tape that is already on the shelf for the video, or makes one. It is true when
-   * a tape is being made, which is when the screen starts taping the video.
-   */
-  fun open(id: DeviceVideoId): Boolean {
-    val state = state.value
-    if (state.adding || state.taping != null) return false
-    val video = state.videos.firstOrNull { it.id == id } ?: return false
-    val existing = state.onShelf[id]
-    if (existing != null) {
-      emit(Event.Play(existing))
-      return false
-    }
-    updateState { it.copy(adding = true, opening = id) }
-    shelveOne(video.video)
-    return true
+  fun retry() {
+    pager.retry()
   }
 
-  /** A video chosen with the system picker takes the same way as one chosen here. */
-  fun add(video: VideoRef) {
-    if (state.value.adding) return
-    updateState { it.copy(adding = true) }
-    shelveOne(video)
+  fun leave() {
+    pager.leave()
   }
+
+  fun resume() {
+    pager.resume()
+  }
+
+  fun nearEnd() {
+    pager.nearEnd()
+  }
+
+  fun open(id: DeviceVideoId) = shelving.open(id)
+
+  fun add(video: VideoRef) = shelving.add(video)
 
   fun startSelecting() {
     updateState { it.copy(selecting = true) }
   }
 
   fun stopSelecting() {
+    if (state.value.target != null) {
+      emit(Event.Back)
+      return
+    }
     updateState { it.copy(selecting = false, picked = emptyList(), inCloud = emptySet()) }
   }
 
-  /** The grid was opened to add videos to [tape], so it is selecting from the start. */
-  fun addTo(tape: TapeId?) {
-    if (tape == null || tape == targetId) return
-    targetId = tape
+  private fun watchTarget(tape: TapeId) {
     updateState { it.copy(selecting = true) }
     viewModelScope.launch {
-      repository.tape(tape).catch { }.collect { found ->
+      repository.tape(tape).catch { Log.w(it) { "Could not read the tape the grid adds to" } }.collect { found ->
         if (found == null) {
           emit(Event.Leave)
         } else {
-          heldKeys = found.parts.mapTo(mutableSetOf()) { identity.key(it.video) }
+          heldKeys = found.parts.mapTo(mutableSetOf()) { match.key(it.video) }
           updateState { it.copy(target = AddTarget(found), onTape = onTapeOf(it.videos)) }
         }
       }
     }
   }
 
-  /** Picks or unpicks a video. A video past the limit is not picked, and a guest's tap on one opens the gate. */
+  /**
+   * Picks or unpicks [id]. A video past the limit is not picked, and a guest's tap on one opens the gate.
+   */
   fun toggle(id: DeviceVideoId) {
     val current = state.value
     if (!current.selecting || current.taping != null || current.adding) return
@@ -226,58 +218,47 @@ internal class VideoGridModel(
     }
   }
 
-  /** Nothing more fits, which the bar says of a full tape and the gate answers on a guest's full shelf. */
   private fun refuseForRoom(limits: PickLimits) {
     if (limits.shelfFull) emit(Event.OpenGate(Gate.Shelf))
   }
 
   /**
-   * "Browse": how many videos the system picker is asked for, which is the room left beside the
-   * picked. It is null where nothing more fits, which is answered as a tap on a video is, since a
-   * picker opened there could bring nothing that goes on.
+   * Opens the system picker for the room left beside the picked. Where nothing more fits it answers
+   * as a tap on a video does, since the picker could bring nothing that goes on.
    */
-  fun browse(): Int? {
+  fun browse() {
     val limits = state.value.limits
-    if (limits.room > 0) return limits.room
-    refuseForRoom(limits)
-    return null
+    if (limits.room > 0) emit(Event.OpenPicker(limits.room)) else refuseForRoom(limits)
   }
 
-  /**
-   * Acts on the bar's button. True when a tape is being made or added to, which is when the screen
-   * starts the taping. A selection always makes a new tape, also of a video that is a tape
-   * already, and one video is made as it is from a cell.
-   */
-  fun confirm(): Boolean {
+  fun confirm() {
     val current = state.value
-    if (current.adding || current.taping != null || current.picked.isEmpty()) return false
+    if (current.adding || current.taping != null || current.picked.isEmpty()) return
     val videos = current.picked.mapNotNull { id -> current.videos.firstOrNull { it.id == id } }
     if (current.target == null && videos.size == 1) {
       // A selection always makes a tape, also of a video that is a tape already.
       val only = videos.single()
       updateState { it.copy(adding = true, opening = only.id) }
-      shelveOne(only.video, TapeReuse.Never)
-      return true
+      shelving.shelve(only.video, TapeReuse.Never)
+      return
     }
     tapings.start(videos.map { it.video }, current.target?.tape)
-    return true
   }
 
   /**
-   * What the system picker brought. The videos go after the ones picked here, in the order the
-   * system gives, all on one tape; the ones that fit go on and the rest are named. True when
-   * a taping of several starts, now or when the dialog that names the rest is closed. [fromShelf]
-   * is true for the videos the shelf's picker brought, which the grid was opened to tape.
+   * Puts [videos] after the ones picked here, in the order the system gave, all on one tape. The
+   * ones that fit go on and the rest are named. [fromShelf] is true for what the shelf's picker
+   * brought, which the grid was opened to tape.
    */
   fun browsed(
     videos: List<VideoRef>,
     fromShelf: Boolean = false,
-  ): Boolean {
+  ) {
     if (fromShelf) tapings.openedForBrowsed = true
     val current = state.value
-    if (videos.isEmpty() || current.adding || current.taping != null) return false
+    if (videos.isEmpty() || current.adding || current.taping != null) return
     val picks = current.picked.mapNotNull { id -> current.videos.firstOrNull { it.id == id }?.video }
-    val plan = browsedPlan(videos, picks, heldKeys, onto = current.target != null, current.limits, identity::key)
+    val plan = browsedPlan(videos, picks, heldKeys, onto = current.target != null, current.limits, match::key)
     when (plan) {
       BrowsedPlan.Nothing -> Unit
       is BrowsedPlan.One -> add(plan.video)
@@ -285,40 +266,28 @@ internal class VideoGridModel(
       BrowsedPlan.ShelfFull -> tapings.end(Event.OpenGate(Gate.Shelf))
       is BrowsedPlan.Over -> updateState { it.copy(overLimit = plan.dialog) }
     }
-    return plan is BrowsedPlan.Add || (plan is BrowsedPlan.Over && plan.dialog.fit > 0)
   }
 
-  /** The dialog was closed: what fitted goes on. */
   fun dismissOverLimit() {
     val over = state.value.overLimit ?: return
     updateState { it.copy(overLimit = null) }
     when (val proceed = over.proceed) {
-      is Proceed.Add -> tapings.start(proceed.videos, state.value.target?.tape)
-      is Proceed.Shelve -> tapings.finishedWith(proceed.tape, proceed.stopped)
-      Proceed.Lost -> tapings.end(Event.AllFailed)
-      Proceed.Nothing -> tapings.leaveIfRefused()
+      is OverLimitProceed.Add -> tapings.start(proceed.videos, state.value.target?.tape)
+      is OverLimitProceed.Shelve -> tapings.finishedWith(proceed.tape, proceed.stopped)
+      OverLimitProceed.Lost -> tapings.end(Event.AllFailed)
+      OverLimitProceed.Nothing -> tapings.leaveIfRefused()
     }
   }
 
-  /** Cancel on the taping card, the one Cancel that puts the tape back as it was. */
-  fun cancelTaping() = tapings.cancel()
+  /**
+   * Puts the tape back as it was. Only the taping card's Cancel does that.
+   */
+  fun cancelTaping() {
+    tapings.cancel()
+  }
 
-  /** The work goes on without the card, and the tape is on the shelf already. */
-  fun keepBrowsing() = tapings.keepBrowsing()
-
-  private fun shelveOne(
-    video: VideoRef,
-    reuse: TapeReuse = TapeReuse.Reuse,
-  ) {
-    viewModelScope.launch {
-      val event =
-        try {
-          shelveVideo(video, reuse).event
-        } finally {
-          updateState { it.copy(adding = false, opening = null) }
-        }
-      emit(event)
-    }
+  fun keepBrowsing() {
+    tapings.keepBrowsing()
   }
 
   private fun State.withVideos(
@@ -334,50 +303,39 @@ internal class VideoGridModel(
       picked = picked.filter { id -> videos.any { it.id == id } },
     )
 
-  private fun onTapeOf(videos: List<DeviceVideo>) = videos.among(heldKeys, identity::key)
+  private fun onTapeOf(videos: List<DeviceVideo>) = videos.among(heldKeys, match::key)
 
-  private fun shelfOf(videos: List<DeviceVideo>) = videos.tapesAmong(tapesByVideo, identity::key)
+  private fun shelfOf(videos: List<DeviceVideo>) = videos.tapesAmong(tapesByVideo, match::key)
+
+  fun openGate(gate: Gate) = gates.request(gate)
 
   @Immutable
   internal data class State(
     val phase: PagePhase = PagePhase.Loading,
-    /** Loading has gone on long enough to say so. */
     val slow: Boolean = false,
     val access: LibraryAccess = LibraryAccess.Full,
-    /** Newest first, as many as have been paged in. */
     val videos: List<DeviceVideo> = emptyList(),
-    /** [videos] under their month headings. It is kept here so that the screen does not sort them as it composes. */
+    // Kept here so the screen does not sort as it composes.
     val sections: List<GridSection> = emptyList(),
-    /** How many videos the library holds, of which [videos] are the first. */
     val total: Int = 0,
-    /** The videos that are already tapes, and the tape each is. */
     val onShelf: Map<DeviceVideoId, TapeId> = emptyMap(),
-    /** A tape is being made, from a cell or from the picker. */
     val adding: Boolean = false,
-    /** The cell's video, when the tape is being made from one. Its picture is away, on the sleeve. */
     val opening: DeviceVideoId? = null,
-    /** The sleeve the next tape gets, for the sleeve that is printed before the tape is made. */
     val nextSleeve: Sleeve = Sleeve.next(0),
-    /** Videos are being picked for a tape, and a tap picks and does not play. */
     val selecting: Boolean = false,
-    /** The videos picked, in the order they will play. */
+    // In the order they will play.
     val picked: List<DeviceVideoId> = emptyList(),
-    /** The tape the videos are added to, when the grid was opened for that. */
     val target: AddTarget? = null,
-    /** The videos that are on [target] already, which cannot be picked again. */
     val onTape: Set<DeviceVideoId> = emptySet(),
-    /** A member's shelf has no limit. */
     val member: Boolean = false,
-    /** Every video on every tape, which is what a guest's shelf counts. */
+    // Every video on every tape: what a guest's shelf counts.
     val shelfVideos: Int = 0,
-    /** The picked videos that are only in iCloud. */
     val inCloud: Set<DeviceVideoId> = emptySet(),
-    /** Several videos are being taped, which the card shows. */
     val taping: TapingCount? = null,
-    /** What the sleeve on that card is printed from. */
-    val sleeve: TapingSleeve? = null,
-    /** The system picker brought more than fits. */
+    val sleeve: TapingCardSleeve? = null,
     val overLimit: OverLimit? = null,
+    // Kept so a card drawn again after an Android rotation has the same sleeve.
+    val card: TapingCard? = null,
   )
 
   internal sealed interface Event {
@@ -385,14 +343,12 @@ internal class VideoGridModel(
       val tape: TapeId,
     ) : Event
 
-    /** A tape was made for the video, and goes onto the shelf. */
     data class Taped(
       val tape: TapeId,
     ) : Event
 
     /**
-     * The copies of a new tape were stopped, by the system or by the cover's Cancel. The tape is on
-     * the shelf as it is, with its videos, and is not played.
+     * Says the copies were stopped. The tape stays on the shelf as it is and is not played.
      */
     data class Shelved(
       val tape: TapeId,
@@ -400,21 +356,30 @@ internal class VideoGridModel(
 
     data object Unreadable : Event
 
-    /** None of the videos could be played, so nothing was shelved. A grid that leaves for it tells the shelf instead. */
+    /**
+     * Says nothing was shelved. A grid that leaves for it tells the shelf instead.
+     */
     data object AllFailed : Event
 
-    /** The user cancelled and the tape is as it was. */
     data object Cancelled : Event
 
-    /**
-     * The grid closes back to where it was opened from: the tape it was opened for is gone or has
-     * its videos, or the taping of what the shelf's picker brought ended with no tape to play
-     * where the library cannot be listed.
-     */
     data object Leave : Event
 
     data class OpenGate(
       val gate: Gate,
     ) : Event
+
+    data class OpenPicker(
+      val limit: Int,
+    ) : Event
+
+    data object Back : Event
+  }
+
+  @AssistedFactory
+  @ManualViewModelAssistedFactoryKey
+  @ContributesIntoMap(AppScope::class)
+  fun interface Factory : ManualViewModelAssistedFactory {
+    fun create(addTo: TapeId?): VideoGridModel
   }
 }

@@ -4,11 +4,12 @@ import tailwindcss from '@tailwindcss/vite'
 import { tanstackRouter } from '@tanstack/router-plugin/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite-plus'
+import { readFileSync } from 'node:fs'
 import { experimental_readRawConfig } from 'wrangler'
 
 // Vite+ builds, serves, lints, formats and tests the dashboard. `vp dev` runs the SPA and its Worker
 // together through the Cloudflare plugin, the Worker's `API` binding reaching a `kit dev api` running
-// beside it; `vp build` writes the SPA to dist/client and the Worker beside it.
+// beside it. `vp build` writes the SPA to dist/client and the Worker beside it.
 
 const ignorePatterns = [
   'node_modules/**',
@@ -20,12 +21,13 @@ const ignorePatterns = [
 
 /**
  * The bindings the Worker's tests add: a throwaway secret in place of the one `.dev.vars` holds, and
- * wrangler.jsonc as committed, for the test of its settings (workerd has no file system). Each test
- * passes its own fake `API` and `ASSETS`.
+ * wrangler.jsonc and public/_headers as committed, for the tests of their settings (workerd has no
+ * file system). Each test passes its own fake `API` and `ASSETS`.
  */
 const workerTestBindings = {
   INTERNAL_API_SECRET: 'test-internal-secret-not-a-real-one-0123456789abcdef',
   TEST_WRANGLER: JSON.stringify(experimental_readRawConfig({ config: './wrangler.jsonc' }).rawConfig),
+  TEST_HEADERS: readFileSync('./public/_headers', 'utf8'),
 }
 
 export default defineConfig({
@@ -55,7 +57,7 @@ export default defineConfig({
   },
   test: {
     // Two runtimes, none of the build's plugins: the Worker's tests run in workerd with the bindings
-    // of wrangler.jsonc served locally, as the api's do; the SPA's in Node with a DOM.
+    // of wrangler.jsonc served locally, as the api's do. The SPA's in Node with a DOM.
     projects: [
       {
         extends: false,

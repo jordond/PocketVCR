@@ -20,8 +20,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.pocketvcr.designsystem.icons.Icons
+import com.pocketvcr.designsystem.kit.foundation.Surface
+import com.pocketvcr.designsystem.preview.LargeTextPreview
+import com.pocketvcr.designsystem.preview.PreviewSizes
+import com.pocketvcr.designsystem.preview.PreviewTheme
+import com.pocketvcr.designsystem.theme.Ground
+import com.pocketvcr.designsystem.theme.Theme
+import com.pocketvcr.designsystem.theme.colors
 import com.pocketvcr.feature.trim.ui.TrimAction
-import com.pocketvcr.feature.trim.ui.Way
+import com.pocketvcr.feature.trim.ui.TrimWay
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.action_pause
 import com.pocketvcr.resources.action_play
@@ -36,28 +46,14 @@ import com.pocketvcr.resources.trim_key_preview_mark
 import com.pocketvcr.resources.trim_key_preview_word
 import com.pocketvcr.resources.trim_key_rewind
 import com.pocketvcr.ui.TestTags
-import com.pocketvcr.ui.components.HardwareKey
-import com.pocketvcr.ui.components.HoldEffect
-import com.pocketvcr.ui.components.HoldTracker
-import com.pocketvcr.ui.components.LocalHardwareSet
-import com.pocketvcr.ui.components.LocalKeySkin
-import com.pocketvcr.ui.icons.Icons
-import com.pocketvcr.ui.kit.Ground
-import com.pocketvcr.ui.kit.Surface
-import com.pocketvcr.ui.theme.Ground
-import com.pocketvcr.ui.theme.Theme
-import com.pocketvcr.ui.theme.colors
+import com.pocketvcr.ui.hardware.HardwareKey
+import com.pocketvcr.ui.hardware.KeyHoldEffect
+import com.pocketvcr.ui.hardware.KeyHoldTracker
+import com.pocketvcr.ui.hardware.LocalHardwareSet
+import com.pocketvcr.ui.hardware.LocalKeySkin
 import dev.stateholder.dispatcher.Dispatcher
 import org.jetbrains.compose.resources.stringResource
 
-/**
- * Six keys on a panel in the tape's deck style: rewind, play and pause, fast forward, then
- * `IN`, `OUT` and `PREVIEW`, each with a plain word under its mark. Paused, the outer keys step a
- * frame and say so on the key; playing they are rewind and forward, which search while held.
- * `IN` and `OUT` take the place the picture is at and do nothing else. The keys grow with the
- * system's text size, and none does anything until [enabled] is true. [oneRow] puts all six in a
- * row, for a phone on its side.
- */
 @Composable
 internal fun TrimKeys(
   playing: Boolean,
@@ -115,7 +111,7 @@ private fun RowScope.TransportKeys(
   OuterKey(
     icon = if (playing) Icons.Rewind else Icons.StepBack,
     word = backWord,
-    way = Way.Back,
+    way = TrimWay.Back,
     playing = playing,
     enabled = enabled,
     dispatcher = dispatcher,
@@ -134,7 +130,7 @@ private fun RowScope.TransportKeys(
   OuterKey(
     icon = if (playing) Icons.FastForward else Icons.StepForward,
     word = onWord,
-    way = Way.On,
+    way = TrimWay.On,
     playing = playing,
     enabled = enabled,
     dispatcher = dispatcher,
@@ -145,15 +141,15 @@ private fun RowScope.TransportKeys(
 private fun RowScope.OuterKey(
   icon: ImageVector,
   word: String,
-  way: Way,
+  way: TrimWay,
   playing: Boolean,
   enabled: Boolean,
   dispatcher: Dispatcher<TrimAction>,
 ) {
   val source = remember { MutableInteractionSource() }
-  val hold = remember { HoldTracker() }
+  val hold = remember { KeyHoldTracker() }
   val searching by rememberUpdatedState(playing)
-  HoldEffect(source, hold) { held -> if (searching || !held) dispatcher(TrimAction.Search(way, held)) }
+  KeyHoldEffect(source, hold) { held -> if (searching || !held) dispatcher(TrimAction.Search(way, held)) }
   HardwareKey(
     icon = icon,
     contentDescription = null,
@@ -213,20 +209,43 @@ private fun RowScope.MarkKey(
   )
 }
 
-/** A key as tall as the design's and taller when its words wrap, and as tall as the others in its row. */
 @Composable
 private fun RowScope.keyModifier(): Modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = Theme.sizes.trimKey)
 
-@Preview(widthDp = 360)
+private class PreviewTrimKeys(
+  val playing: Boolean = false,
+  val previewing: Boolean = false,
+  val enabled: Boolean = true,
+)
+
+private class TrimKeysProvider : PreviewParameterProvider<PreviewTrimKeys> {
+  override val values =
+    sequenceOf(PreviewTrimKeys(), PreviewTrimKeys(playing = true, previewing = true), PreviewTrimKeys(enabled = false))
+}
+
+@Preview(widthDp = PreviewSizes.PhoneWidth)
 @Composable
-private fun TrimKeysPreview() {
-  Theme {
-    Ground(Ground.Night) {
-      Column(Modifier.padding(Theme.spacing.md), verticalArrangement = Arrangement.spacedBy(Theme.spacing.md)) {
-        TrimKeys(playing = false, previewing = false, enabled = true, oneRow = false, dispatcher = {})
-        TrimKeys(playing = true, previewing = true, enabled = true, oneRow = false, dispatcher = {})
-        TrimKeys(playing = false, previewing = false, enabled = false, oneRow = false, dispatcher = {})
-      }
-    }
+private fun TrimKeysPreview(
+  @PreviewParameter(TrimKeysProvider::class) keys: PreviewTrimKeys,
+) {
+  PreviewTheme(fillWindow = false, ground = Ground.Night) {
+    TrimKeys(keys.playing, keys.previewing, keys.enabled, oneRow = false, dispatcher = {
+    })
+  }
+}
+
+@Preview(widthDp = PreviewSizes.LandscapeWidth)
+@Composable
+private fun TrimKeysOneRowPreview() {
+  PreviewTheme(fillWindow = false, ground = Ground.Night) {
+    TrimKeys(playing = false, previewing = false, enabled = true, oneRow = true, dispatcher = {})
+  }
+}
+
+@LargeTextPreview
+@Composable
+private fun TrimKeysLargeTextPreview() {
+  PreviewTheme(ground = Ground.Night) {
+    TrimKeys(playing = false, previewing = false, enabled = true, oneRow = false, dispatcher = {})
   }
 }

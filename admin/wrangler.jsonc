@@ -3,7 +3,7 @@
   "name": "pocketvcr-admin",
   "main": "./worker/index.ts",
   "compatibility_date": "2026-11-14",
-  "account_id": "REDACTED",
+  // No account_id: wrangler takes the account from CLOUDFLARE_ACCOUNT_ID (docs/api-deploy.md).
   // Cloudflare Access sits in front of the hostname admin.pocketvcr.com and of nothing else. A
   // workers.dev address or a per-version preview URL reaches this same Worker with no Access in the
   // way: `cfAccess` still refuses /api/* there for want of a token, but the assets would be handed to
@@ -12,7 +12,7 @@
   "preview_urls": false,
   "routes": [{ "pattern": "admin.pocketvcr.com", "custom_domain": true }],
   // The SPA's files, built by `vp build`. Every path that is not a file answers index.html, so the
-  // router's paths load the page. Only /api/* reaches the Worker first; public/_headers gives the
+  // router's paths load the page. Only /api/* reaches the Worker first, and public/_headers gives the
   // files their security headers.
   "assets": {
     "directory": "./dist/client",
@@ -30,12 +30,13 @@
     "logs": { "invocation_logs": false },
   },
   // `cfAccess` verifies the Access token against the team's keys, for the application whose audience
-  // tag is CF_ACCESS_AUD. Until the owner makes that application and pastes its tag here, the value is
-  // a placeholder no token carries, so every request is refused. Never set it blank here: a blank
-  // audience with ENVIRONMENT "dev" is the local bypass, and only the git-ignored .dev.vars that
-  // `kit env sync` writes sets both (docs/admin.md, "The dev bypass").
+  // tag is CF_ACCESS_AUD, and a token for any other application is refused. Never set it blank here: a
+  // blank audience with ENVIRONMENT "dev" is the local bypass, and only the git-ignored .dev.vars
+  // that `kit env sync` writes sets both (docs/admin.md, "The dev bypass"). The team's domain,
+  // CF_ACCESS_TEAM_DOMAIN, is a Worker secret that `kit env push` sets, never a var here: a deploy
+  // keeps it, and a Worker without it refuses every request. A deployment of its own changes these
+  // and the values above (docs/admin.md, "Setup steps").
   "vars": {
-    "CF_ACCESS_TEAM_DOMAIN": "REDACTED.cloudflareaccess.com",
     "CF_ACCESS_AUD": "1aee4720cc8d9a239dee51a7a7397f20916dc63b653601d62b50b5a2a14d0fce",
     "ENVIRONMENT": "production",
   },

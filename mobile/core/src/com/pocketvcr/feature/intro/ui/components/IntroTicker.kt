@@ -16,14 +16,20 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
-import com.pocketvcr.ui.theme.Theme
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.pocketvcr.designsystem.preview.LargeTextPreview
+import com.pocketvcr.designsystem.preview.PreviewSizes
+import com.pocketvcr.designsystem.preview.PreviewTheme
+import com.pocketvcr.designsystem.theme.Theme
+import com.pocketvcr.feature.intro.ui.IntroCard
+import com.pocketvcr.feature.intro.ui.IntroGroundBox
+import org.jetbrains.compose.resources.stringResource
 
-/** How long one copy of the words takes to pass a point. */
 private const val TickerLoop = 3500
 
 /**
- * A band across the card in which [text] runs end to end, over and over, towards the left. It is
- * decoration and says nothing to a screen reader.
+ * Decoration, silent to a screen reader.
  */
 @Composable
 internal fun IntroTicker(
@@ -58,10 +64,30 @@ internal fun IntroTicker(
   )
 }
 
-@Preview(widthDp = 390)
+private class IntroTickerProvider : PreviewParameterProvider<IntroCard> {
+  override val values = IntroCard.entries.asSequence()
+}
+
 @Composable
-private fun IntroTickerPreview() {
-  Theme {
-    IntroTicker(text = "Be kind // Rewind //", band = Theme.colors.outline, color = Theme.colors.highlight)
+private fun CardTicker(card: IntroCard) {
+  PreviewTheme(fillWindow = false) {
+    IntroGroundBox(card.ground, Modifier) {
+      val look = card.look()
+      IntroTicker(stringResource(card.ticker), band = look.tickerBand, color = look.tickerText)
+    }
   }
+}
+
+@Preview(widthDp = PreviewSizes.PhoneWidth)
+@Composable
+private fun IntroTickerPreview(
+  @PreviewParameter(IntroTickerProvider::class) card: IntroCard,
+) {
+  CardTicker(card)
+}
+
+@LargeTextPreview
+@Composable
+private fun IntroTickerLargeTextPreview() {
+  CardTicker(IntroCard.PickVideo)
 }

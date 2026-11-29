@@ -42,18 +42,26 @@
     <string name="contents_guest_full">A guest's shelf holds %1$d videos. Yours has %2$d.</string>
     <string name="contents_over_limit">Your shelf has %1$d videos. A guest's holds %2$d. Nothing is taken away, and nothing more fits.</string>
 
-    <string name="contents_taken_off">Video taken off the tape</string>
-    <string name="contents_taken_off_many">%1$d videos taken off the tape</string>
+    <plurals name="contents_taken_off">
+        <item quantity="one">Video taken off the tape</item>
+        <item quantity="other">%1$d videos taken off the tape</item>
+    </plurals>
     <string name="contents_order_changed">Order changed</string>
     <string name="contents_undo">Undo</string>
     <string name="contents_label_old">The tape's label still shows the old start.</string>
     <string name="contents_label_update">Update label</string>
-    <string name="contents_put_back_already">That video is already back on the tape.</string>
-    <string name="contents_put_back_already_many">Those videos are already back on the tape.</string>
-    <string name="contents_put_back_full">The tape is full, so the video could not be put back.</string>
-    <string name="contents_put_back_full_many">The tape is full, so %1$d videos could not be put back.</string>
-    <string name="contents_put_back_shelf_full">The shelf is full, so the video could not be put back.</string>
-    <string name="contents_put_back_shelf_full_many">The shelf is full, so %1$d videos could not be put back.</string>
+    <plurals name="contents_put_back_already">
+        <item quantity="one">That video is already back on the tape.</item>
+        <item quantity="other">Those videos are already back on the tape.</item>
+    </plurals>
+    <plurals name="contents_put_back_full">
+        <item quantity="one">The tape is full, so the video could not be put back.</item>
+        <item quantity="other">The tape is full, so %1$d videos could not be put back.</item>
+    </plurals>
+    <plurals name="contents_put_back_shelf_full">
+        <item quantity="one">The shelf is full, so the video could not be put back.</item>
+        <item quantity="other">The shelf is full, so %1$d videos could not be put back.</item>
+    </plurals>
 
     <string name="contents_sheet_line">Tap a video to wind to it. To change the order or take one off, open this tape from the shelf.</string>
     <string name="contents_sheet_playing">Playing now</string>
@@ -75,12 +83,4 @@
     <string name="sleeve_being_made">Being made ready</string>
     <string name="sleeve_not_added">%1$d not added</string>
 
-    <string name="gallery_section_contents">On this tape</string>
-    <string name="gallery_contents_rows">Rows, with their actions as words</string>
-    <string name="gallery_contents_actions">Row actions</string>
-    <string name="gallery_contents_actions_dead">One that cannot be used now keeps its word</string>
-    <string name="gallery_contents_sleeve">The sleeve cut into one block for each video</string>
-    <string name="gallery_contents_sheet">The list as the player shows it</string>
-    <string name="gallery_contents_sleeve_duration">14 min</string>
-    <string name="gallery_contents_sleeve_name">Lake weekend</string>
 </resources>

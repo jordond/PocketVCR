@@ -1,78 +1,57 @@
 package com.pocketvcr.feature.settings.ui.internal
 
-import com.pocketvcr.core.domain.analytics.FakeUsageCounts
-import com.pocketvcr.core.domain.config.ConfigSync
-import com.pocketvcr.core.domain.config.DisplayFacts
-import com.pocketvcr.core.domain.config.FakeConfigContextSource
-import com.pocketvcr.core.domain.config.FakeConfigServer
-import com.pocketvcr.core.domain.config.FakeRemoteConfigOverride
-import com.pocketvcr.core.domain.config.FakeRemoteConfigRepository
-import com.pocketvcr.core.domain.config.FakeStoreDisplayRepository
-import com.pocketvcr.core.domain.config.InstallId
-import com.pocketvcr.core.domain.config.Placement
-import com.pocketvcr.core.domain.config.PromoId
-import com.pocketvcr.core.domain.config.PromoTag
-import com.pocketvcr.core.domain.config.RemoteConfig
-import com.pocketvcr.core.domain.config.ServerAddress
-import com.pocketvcr.core.domain.config.Shown
-import com.pocketvcr.core.domain.config.StoreDisplayState
-import com.pocketvcr.core.domain.config.StoreTarget
-import com.pocketvcr.core.domain.config.SyncOutcome
-import com.pocketvcr.core.domain.config.shown
-import com.pocketvcr.core.domain.membership.FakeMembershipRepository
-import com.pocketvcr.core.domain.membership.FakeStandingOverride
-import com.pocketvcr.core.domain.membership.Standing
-import com.pocketvcr.core.domain.settings.FakeSettingsRepository
-import com.pocketvcr.core.domain.store.Ownership
-import com.pocketvcr.core.domain.store.Pack
+import com.pocketvcr.core.data.analytics.FakeUsageCounts
+import com.pocketvcr.core.data.config.FakeApiServer
+import com.pocketvcr.core.data.config.FakeConfigContextSource
+import com.pocketvcr.core.data.config.FakeRemoteConfigOverride
+import com.pocketvcr.core.data.config.FakeRemoteConfigRepository
+import com.pocketvcr.core.data.config.FakeStoreDisplayRepository
+import com.pocketvcr.core.data.membership.FakeMembershipRepository
+import com.pocketvcr.core.data.membership.FakeStandingOverride
+import com.pocketvcr.core.data.settings.CrashReportsRepository
+import com.pocketvcr.core.data.settings.FakeSettingsRepository
+import com.pocketvcr.core.model.app.ServerAddress
+import com.pocketvcr.core.model.config.ConfigSync
+import com.pocketvcr.core.model.config.DisplayFacts
+import com.pocketvcr.core.model.config.InstallId
+import com.pocketvcr.core.model.config.Placement
+import com.pocketvcr.core.model.config.PlacementShown
+import com.pocketvcr.core.model.config.PromoId
+import com.pocketvcr.core.model.config.PromoTag
+import com.pocketvcr.core.model.config.RemoteConfig
+import com.pocketvcr.core.model.config.StoreDisplayState
+import com.pocketvcr.core.model.config.StoreTarget
+import com.pocketvcr.core.model.config.SyncOutcome
+import com.pocketvcr.core.model.config.shown
+import com.pocketvcr.core.model.membership.Standing
+import com.pocketvcr.core.model.store.Ownership
+import com.pocketvcr.core.model.store.Pack
 import com.pocketvcr.core.platform.app.FakeAppInfo
-import com.pocketvcr.core.platform.billing.FakeBillingStoreChoice
+import com.pocketvcr.core.platform.billing.FakeBillingEnvironmentChoice
 import com.pocketvcr.core.platform.crash.FakeCrashReports
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import com.pocketvcr.testing.ModelTest
+import com.pocketvcr.testing.SetClock
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.TimeZone
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import kotlin.time.Clock
 import kotlin.time.Instant
 
 private val Member = Standing(hasCard = true)
 private val Now = Instant.parse("2026-12-01T12:00:00Z")
 
-private object DecemberClock : Clock {
-  override fun now(): Instant = Now
-}
-
-/** The store display group of the internal settings (screens.md section 10j). */
-@OptIn(ExperimentalCoroutinesApi::class)
-class InternalSettingsStoreDisplayTest {
-  private val dispatcher = StandardTestDispatcher()
+class InternalSettingsStoreDisplayTest : ModelTest() {
   private var membership = FakeMembershipRepository()
   private var displayOverride = FakeRemoteConfigOverride()
   private val display = FakeStoreDisplayRepository(StoreDisplayState(dismissed = setOf(PromoId("put-away"))))
   private val remoteConfig = FakeRemoteConfigRepository()
-  private var server = FakeConfigServer()
+  private var server = FakeApiServer()
   private val contexts = FakeConfigContextSource()
-
-  @BeforeTest
-  fun setUp() = Dispatchers.setMain(dispatcher)
-
-  @AfterTest
-  fun tearDown() = Dispatchers.resetMain()
-
-  private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
 
   private fun TestScope.model() =
     InternalSettingsModel(
@@ -80,22 +59,22 @@ class InternalSettingsStoreDisplayTest {
       membership,
       FakeStandingOverride(),
       FakeAppInfo(isDebugBuild = displayOverride.available),
-      DecemberClock,
+      SetClock(Now),
       { TimeZone.UTC },
       displayOverride,
       display,
       remoteConfig,
       server,
       contexts,
-      FakeBillingStoreChoice(),
-      FakeCrashReports(),
+      FakeBillingEnvironmentChoice(),
+      CrashReportsRepository(FakeCrashReports()),
       FakeUsageCounts(),
     ).also { runCurrent() }
 
   private fun RemoteConfig?.shown(
     placement: Placement,
     standing: Standing,
-  ): Shown? =
+  ): PlacementShown? =
     assertNotNull(this).store.shown(placement, DisplayFacts(true, standing, membership.stocked, Now, emptySet()))
 
   @Test
@@ -124,7 +103,7 @@ class InternalSettingsStoreDisplayTest {
       model.useStoreDisplay(StoreDisplayPreset.PackFlyer)
 
       val config = displayOverride.config.value
-      val flyer = assertIs<Shown.Promoted>(config.shown(Placement.ShelfFlyer, Standing()))
+      val flyer = assertIs<PlacementShown.Promoted>(config.shown(Placement.ShelfFlyer, Standing()))
       val target = assertIs<StoreTarget.OfPack>(flyer.target)
       assertEquals(PromoTag.New, flyer.tag)
       assertEquals(false, target.pack.included)
@@ -140,7 +119,7 @@ class InternalSettingsStoreDisplayTest {
 
       model().useStoreDisplay(StoreDisplayPreset.PackFlyer)
 
-      val flyer = assertIs<Shown.Promoted>(displayOverride.config.value.shown(Placement.ShelfFlyer, owner))
+      val flyer = assertIs<PlacementShown.Promoted>(displayOverride.config.value.shown(Placement.ShelfFlyer, owner))
       assertIs<StoreTarget.OfPack>(flyer.target)
     }
 
@@ -151,7 +130,7 @@ class InternalSettingsStoreDisplayTest {
 
       val config = displayOverride.config.value
       assertEquals(StoreTarget.OwnTheStore, config.shown(Placement.CopyReady, Member)?.target)
-      assertEquals(Shown.BuiltIn(StoreTarget.Card), config.shown(Placement.CopyReady, Standing()))
+      assertEquals(PlacementShown.BuiltIn(StoreTarget.Card), config.shown(Placement.CopyReady, Standing()))
     }
 
   @Test
@@ -206,7 +185,7 @@ class InternalSettingsStoreDisplayTest {
   @Test
   fun server_inAReleaseBuild_isNotShown() =
     test {
-      server = FakeConfigServer(available = false)
+      server = FakeApiServer(available = false)
 
       val model = model()
       model.chooseServer("https://worker.example.com")

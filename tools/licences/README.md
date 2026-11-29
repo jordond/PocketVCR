@@ -45,12 +45,12 @@ treats a missing field as all four.
 
 CI runs it before the tests. It builds the same result in memory and fails, naming the libraries and files that differ, when:
 
-- `libraries.json` or a file in `texts/` differs from what the generator would write;
-- a library has neither a licence in its POM nor an entry in `overrides.json`;
-- a POM names a licence `Spdx.kt` does not know, including an LGPL with no version or a version `Spdx.kt` has no row for;
-- a library in `libs.versions.toml` is neither resolved on any platform nor covered by an override;
+- `libraries.json` or a file in `texts/` differs from what the generator would write
+- a library has neither a licence in its POM nor an entry in `overrides.json`
+- a POM names a licence `Spdx.kt` does not know, including an LGPL with no version or a version `Spdx.kt` has no row for
+- a library in `libs.versions.toml` is neither resolved on any platform nor covered by an override
 - an override is on no platform (no resolved artifact and no `platforms`), or lists `platforms` for a library the
-  graph already places;
+  graph already places
 - an override pins a `version` that differs from the resolved one.
 
 It is never skipped by execution avoidance.

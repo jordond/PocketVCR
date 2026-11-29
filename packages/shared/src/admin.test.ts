@@ -1,11 +1,14 @@
 import { describe, expect, test } from 'vite-plus/test'
 import {
   AdminConfigVersionDocument,
+  AdminErrorBody,
   AdminListQuery,
   AdminPublishBody,
   AdminRollbackBody,
   AdminVersionParam,
-} from './index'
+  NoteMax,
+} from './admin'
+import { ErrorCode } from './errors'
 
 describe('AdminListQuery', () => {
   test('reads a limit from the query string and fills the default', () => {
@@ -76,5 +79,36 @@ describe('AdminRollbackBody', () => {
     expect(AdminRollbackBody.parse({ version: 3 })).toEqual({ version: 3 })
     expect(AdminRollbackBody.safeParse({ version: 0 }).success).toBe(false)
     expect(AdminRollbackBody.safeParse({ version: '3' }).success).toBe(false)
+  })
+})
+
+describe('the note', () => {
+  test('holds at most NoteMax characters once trimmed', () => {
+    expect(AdminPublishBody.safeParse({ config: {}, note: ` ${'n'.repeat(NoteMax)} ` }).success).toBe(true)
+    expect(AdminPublishBody.safeParse({ config: {}, note: 'n'.repeat(NoteMax + 1) }).success).toBe(false)
+    expect(AdminRollbackBody.safeParse({ version: 1, note: 'n'.repeat(NoteMax + 1) }).success).toBe(false)
+  })
+})
+
+describe('AdminErrorBody', () => {
+  test('reads the problems of a refused publish beside the message', () => {
+    const body = {
+      error: {
+        code: ErrorCode.BadRequest,
+        message: '✖ p is the id of an earlier promo: ids are unique\n  → at store.promos[1].id',
+        problems: [{ path: ['store', 'promos', 1, 'id'], message: 'p is the id of an earlier promo: ids are unique' }],
+      },
+    }
+    expect(AdminErrorBody.parse(JSON.parse(JSON.stringify(body)))).toEqual(body)
+  })
+
+  test('reads an error with no problems, from any other route or an older api, as none', () => {
+    expect(AdminErrorBody.parse({ error: { code: ErrorCode.NotFound, message: 'Not found' } })).toEqual({
+      error: { code: ErrorCode.NotFound, message: 'Not found', problems: [] },
+    })
+  })
+
+  test('reads a code a later api adds', () => {
+    expect(AdminErrorBody.safeParse({ error: { code: 'TEAPOT', message: 'no' } }).success).toBe(true)
   })
 })

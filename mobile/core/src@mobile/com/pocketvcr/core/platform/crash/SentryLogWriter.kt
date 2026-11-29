@@ -2,16 +2,16 @@ package com.pocketvcr.core.platform.crash
 
 import co.touchlab.kermit.LogWriter
 import co.touchlab.kermit.Severity
-import com.pocketvcr.core.domain.crash.LogRoute
-import com.pocketvcr.core.domain.crash.logRoute
+import com.pocketvcr.core.model.crash.LogDestination
+import com.pocketvcr.core.model.crash.logDestination
 import io.sentry.kotlin.multiplatform.Sentry
 import io.sentry.kotlin.multiplatform.SentryLevel
 import io.sentry.kotlin.multiplatform.protocol.Breadcrumb
 
 /**
- * Keeps the app's Kermit lines as the recent lines of the next report, and reports an error that
- * carries an exception. Kermit's own writers stay in place for logcat and the Xcode console. Paths
- * are taken out of each line on its way to Sentry, by the options' breadcrumb hook.
+ * Keeps the app's Kermit lines as the next report's recent lines and reports an error carrying an
+ * exception. Kermit's own writers stay for logcat and the Xcode console. The options' breadcrumb hook
+ * takes paths out of each line on its way to Sentry.
  */
 internal object SentryLogWriter : LogWriter() {
   override fun log(
@@ -20,10 +20,10 @@ internal object SentryLogWriter : LogWriter() {
     tag: String,
     throwable: Throwable?,
   ) {
-    val route = logRoute(severity, hasThrowable = throwable != null)
-    if (route == LogRoute.Drop) return
+    val destination = logDestination(severity, hasThrowable = throwable != null)
+    if (destination == LogDestination.Drop) return
     Sentry.addBreadcrumb(breadcrumb(severity, message, tag))
-    if (route == LogRoute.Event && throwable != null) {
+    if (destination == LogDestination.Event && throwable != null) {
       Sentry.captureException(throwable) { scope -> scope.setTag("log.tag", tag) }
     }
   }

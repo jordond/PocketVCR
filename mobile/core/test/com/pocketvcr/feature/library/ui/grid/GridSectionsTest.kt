@@ -1,8 +1,8 @@
 package com.pocketvcr.feature.library.ui.grid
 
-import com.pocketvcr.core.domain.library.DeviceVideo
-import com.pocketvcr.core.domain.library.DeviceVideoId
-import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.model.library.DeviceVideo
+import com.pocketvcr.core.model.library.DeviceVideoId
+import com.pocketvcr.core.model.tape.video.VideoRef
 import kotlinx.datetime.Month
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test

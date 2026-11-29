@@ -50,6 +50,7 @@ Desktop.ini
 # Editors
 .vscode/
 .fleet/
+.hotswan/
 *.iml
 *.swp
 *.swo
@@ -68,7 +69,24 @@ local.properties
 # Secrets
 .env.*
 !.env.example
+.dev.vars*
 *.jks
 *.keystore
+# Store signing and upload: App Store Connect keys, certificates, provisioning profiles
+*.p8
+*.p12
+*.mobileprovision
+
+# Release builds, kept out of git wherever a build or a download leaves them
+*.ipa
+*.apk
+*.aab
+*.dSYM.zip
 # Written per release build: the ProGuard UUID Sentry matches a stack trace to its mapping with
 mobile/android/assets/sentry-debug-meta.properties
+
+# Private working files
+.internal/
+CLAUDE.md
+.claude/
+scratchpad/

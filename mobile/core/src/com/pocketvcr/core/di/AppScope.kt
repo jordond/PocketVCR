@@ -1,3 +1,3 @@
 package com.pocketvcr.core.di
 
-abstract class AppScope private constructor()
+internal abstract class AppScope private constructor()

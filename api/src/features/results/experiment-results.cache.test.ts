@@ -5,10 +5,13 @@ import { AdminHeader, DefaultRemoteConfig, RemoteConfigKey, ResultsKvPrefix } fr
 import { env, exports } from 'cloudflare:workers'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { RcChart } from '../../lib/revenuecat-charts'
-import { ConfigVersionHeader, serviceOf } from '../config/remote-config.routes'
-import { ResultsCache, ResultsKey, variantsTag } from './experiment-results.cache'
+import { ConfigVersionHeader } from '../config/remote-config.routes'
+import { RemoteConfigService } from '../config/remote-config.service'
+import { ExperimentResultsCache, ResultsKey, variantsTag } from './experiment-results.cache'
 
-/** One of every key the results write, each holding something a reader of documents could mistake for one. */
+/**
+ * One of every key the results write, each holding something a reader of documents could mistake for one.
+ */
 const keys = [
   ResultsKey.results('flyer', '0123456789ab', '2026-11-01', '2026-11-22'),
   ResultsKey.results('remote_config', '0123456789ab', '2026-11-01', '2026-11-22'),
@@ -37,7 +40,7 @@ describe('the results keys', () => {
 
     expect(await response.json()).toEqual(DefaultRemoteConfig)
     expect(response.headers.has(ConfigVersionHeader)).toBe(false)
-    expect((await serviceOf(env).read()).metadata).toBeNull()
+    expect((await RemoteConfigService.from(env).read()).metadata).toBeNull()
   })
 
   test('are not read by the admin config routes', async () => {
@@ -58,9 +61,9 @@ describe('the results keys', () => {
   })
 })
 
-describe('ResultsCache', () => {
+describe('ExperimentResultsCache', () => {
   test('reads back only an ok answer in the shape, and a missing one as a miss', async () => {
-    const cache = new ResultsCache(env.CONFIG)
+    const cache = new ExperimentResultsCache(env.CONFIG)
     const body = {
       state: 'ok' as const,
       window: { from: '2026-11-01', to: '2026-11-22' },
@@ -95,7 +98,7 @@ describe('ResultsCache', () => {
 
   test('tells a held refresh apart from a KV it cannot reach', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    const cache = new ResultsCache(env.CONFIG)
+    const cache = new ExperimentResultsCache(env.CONFIG)
     expect(await cache.takeRefresh('a_test')).toBe('taken')
     expect(await cache.takeRefresh('a_test')).toBe('held')
 
@@ -103,7 +106,7 @@ describe('ResultsCache', () => {
       get: () => Promise.reject(new Error('KV down')),
       put: () => Promise.reject(new Error('KV down')),
     } as unknown as KVNamespace
-    expect(await new ResultsCache(broken).takeRefresh('a_test')).toBe('unknown')
+    expect(await new ExperimentResultsCache(broken).takeRefresh('a_test')).toBe('unknown')
     vi.restoreAllMocks()
   })
 })

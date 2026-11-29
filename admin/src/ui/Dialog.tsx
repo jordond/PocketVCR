@@ -1,11 +1,21 @@
 import { type ReactNode, useEffect, useId, useRef } from 'react'
 
 /**
+ * Focus back to `opener`, or to the page's main region when it is gone: a publish unmounts the bar's
+ * Review button, and the conflict dialog opens from inside the review. The main region is a stable
+ * place beside the bar's status line, which reads out what happened.
+ */
+function returnFocus(opener: Element | null) {
+  const back = opener instanceof HTMLElement && opener.isConnected ? opener : document.getElementById('main')
+  back?.focus()
+}
+
+/**
  * A modal dialog on the native `<dialog>`: the browser moves focus into it, keeps it there, makes the
  * page behind it inert and closes it on Escape. On closing, focus goes back to what had it before it
- * opened, or to the main region when that is gone. White, an ink outline, `shapes.md` corners and a hard shadow, titled in Bungee. A native
- * element and not a library's, since a library's scroll lock adds a `<style>` element, which the
- * dashboard's content security policy refuses.
+ * opened, or to the main region when that is gone. White, an ink outline, `shapes.md` corners and a
+ * hard shadow, titled in Bungee. A native element and not a library's, since a library's scroll lock
+ * adds a `<style>` element, which the dashboard's content security policy refuses.
  */
 export function Dialog({
   open,
@@ -17,7 +27,9 @@ export function Dialog({
   wide = false,
 }: {
   open: boolean
-  /** Called when the dialog asks to close: Escape, or a button of its own that calls it. */
+  /**
+   * Called when the dialog asks to close: Escape, or a button of its own that calls it.
+   */
   onClose: () => void
   title: string
   description?: ReactNode
@@ -33,12 +45,7 @@ export function Dialog({
   // A dialog removed while open (the bar and its review go once a publish lands) gives focus back too.
   useEffect(
     () => () => {
-      if (!shown.current) return
-      const back =
-        opener.current instanceof HTMLElement && opener.current.isConnected
-          ? opener.current
-          : document.getElementById('main')
-      back?.focus()
+      if (shown.current) returnFocus(opener.current)
     },
     [],
   )
@@ -53,14 +60,7 @@ export function Dialog({
     } else if (!open && dialog.open) {
       dialog.close()
       shown.current = false
-      // The opener can be gone by now: a publish unmounts the bar's Review button, and the conflict
-      // dialog opens from inside the review. Then focus goes to the page's main region, a stable place
-      // beside the bar's status line, which reads out what happened.
-      const back =
-        opener.current instanceof HTMLElement && opener.current.isConnected
-          ? opener.current
-          : document.getElementById('main')
-      back?.focus()
+      returnFocus(opener.current)
     }
   }, [open])
 

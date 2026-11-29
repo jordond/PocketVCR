@@ -11,13 +11,15 @@ interface Props {
   title?: string
   description?: string
   noindex?: boolean
-  /** The first screen is the header and the main part alone, filling the viewport. */
+  /**
+   * The first screen is the header and the main part alone, filling the viewport.
+   */
   fill?: boolean
 }
 
 const { title = site.title, description = site.description, noindex = false, fill = false } = Astro.props
 
-// `build.format: 'file'` puts the file name in the path (`/index.html`); the served URL has none.
+// `build.format: 'file'` puts the file name in the path (`/index.html`). The served URL has none.
 const canonical = new URL(Astro.url.pathname.replace(/(index)?\.html$/, ''), site.url).href
 const ogImage = new URL(site.ogImage, site.url).href
 ---
@@ -58,12 +60,14 @@ const ogImage = new URL(site.ogImage, site.url).href
   <body>
     <a class="skip-link" href="#top">Skip to content</a>
     <Stripes height={[12, 14]} />
-    <header>
-      <SiteHeader />
+    <div class="page">
+      <header>
+        <SiteHeader />
+      </header>
       <main id="top" class:list={{ fill }}>
         <slot />
       </main>
-    </header>
+    </div>
     <slot name="after" />
     <Stripes height={[16, 24]} bordered />
     <Footer />
@@ -78,8 +82,9 @@ const ogImage = new URL(site.ogImage, site.url).href
     flex-direction: column;
   }
 
-  /* Clips the rotated stripe band, so the page never scrolls sideways. */
-  header {
+  /* Clips the rotated stripe band, so the page never scrolls sideways. A div, not the header: the
+     banner landmark holds the site's bar alone, and main is not inside it. */
+  .page {
     flex: 1 0 auto;
     overflow: hidden;
   }

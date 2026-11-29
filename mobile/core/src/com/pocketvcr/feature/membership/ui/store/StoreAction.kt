@@ -1,7 +1,7 @@
 package com.pocketvcr.feature.membership.ui.store
 
 import androidx.compose.runtime.Immutable
-import com.pocketvcr.core.domain.store.PackKind
+import com.pocketvcr.core.model.store.PackKind
 
 @Immutable
 internal sealed interface StoreAction {

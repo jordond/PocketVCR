@@ -2,7 +2,14 @@ package com.pocketvcr.feature.membership.ui.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.pocketvcr.designsystem.preview.LargeTextPreview
+import com.pocketvcr.designsystem.preview.PreviewTheme
+import com.pocketvcr.designsystem.theme.Ground
 import com.pocketvcr.feature.membership.ui.ItemStanding
+import com.pocketvcr.feature.membership.ui.previewPrice
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.pack_in_use
 import com.pocketvcr.resources.pack_included
@@ -10,11 +17,10 @@ import com.pocketvcr.resources.store_card_loading
 import com.pocketvcr.resources.store_card_not_sold
 import com.pocketvcr.resources.store_card_on_hold
 import com.pocketvcr.resources.store_card_yours
-import com.pocketvcr.ui.components.PriceTag
-import com.pocketvcr.ui.components.StandingTag
+import com.pocketvcr.ui.store.PriceTag
+import com.pocketvcr.ui.store.StandingTag
 import org.jetbrains.compose.resources.stringResource
 
-/** The tag at the end of an item's row: its price, or how it stands for this customer. */
 @Composable
 internal fun ItemTag(
   standing: ItemStanding?,
@@ -30,4 +36,31 @@ internal fun ItemTag(
     ItemStanding.Loading -> PriceTag(stringResource(Res.string.store_card_loading), modifier)
     is ItemStanding.Price -> PriceTag(standing.price.formatted, modifier)
   }
+}
+
+private class ItemTagProvider : PreviewParameterProvider<ItemStanding> {
+  override val values =
+    sequenceOf(
+      ItemStanding.Price(previewPrice()),
+      ItemStanding.Included,
+      ItemStanding.Yours,
+      ItemStanding.InUse,
+      ItemStanding.OnHold,
+      ItemStanding.Loading,
+      ItemStanding.NotSold,
+    )
+}
+
+@Preview
+@Composable
+private fun ItemTagPreview(
+  @PreviewParameter(ItemTagProvider::class) standing: ItemStanding,
+) {
+  PreviewTheme(Ground.Till, fillWindow = false) { ItemTag(standing) }
+}
+
+@LargeTextPreview
+@Composable
+private fun ItemTagLargeTextPreview() {
+  PreviewTheme(Ground.Till, fillWindow = false) { ItemTag(ItemStanding.NotSold) }
 }

@@ -1,14 +1,16 @@
 import { AdminExperimentResults, ResultsKvPrefix } from '@pocketvcr/shared'
+import { sha256Hex } from '../../lib/hash'
+import { logFailure } from '../../lib/log'
 import type { RcChart, RcSegmentOption } from '../../lib/revenuecat-charts'
 
 /**
- * Every key the results keep in KV `CONFIG`, all under [ResultsKvPrefix], which is apart from the
+ * Every key the results keep in KV `CONFIG`, all under `ResultsKvPrefix`, which is apart from the
  * stored document's `remote_config`: nothing that serves or lists the document can read one
  * (`experiment-results.cache.test.ts`).
  */
 export const ResultsKey = {
   /**
-   * An answer for one experiment over one window, mapped to the arms tagged [tag] ([variantsTag]), so
+   * An answer for one experiment over one window, mapped to the arms tagged `tag` (`variantsTag`), so
    * a publish that renames, adds or reorders an arm is not served the mapping before it.
    */
   results: (key: string, tag: string, from: string, to: string) => `${ResultsKvPrefix}exp:${key}:${tag}:${from}:${to}`,
@@ -17,56 +19,65 @@ export const ResultsKey = {
    * `fail:` segment is none of `exp:`, `options:` and `refresh:`, whatever the experiment key.
    */
   failure: (key: string, tag: string, from: string, to: string) => `${ResultsKvPrefix}fail:${key}:${tag}:${from}:${to}`,
-  /** The segments a chart offers, for a day. */
+  /**
+   * The segments a chart offers, for a day.
+   */
   options: (chart: RcChart) => `${ResultsKvPrefix}options:${chart}`,
-  /** Set for a minute by a refresh, which another refresh of the same experiment then waits out. */
+  /**
+   * Set for a minute by a refresh, which another refresh of the same experiment then waits out.
+   */
   refresh: (key: string) => `${ResultsKvPrefix}refresh:${key}`,
 } as const
 
-/** The first 12 hex digits of the SHA-256 of [variants] in order: which arms an answer was mapped to. */
-export async function variantsTag(variants: string[]): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(variants)))
-  return [...new Uint8Array(digest)]
-    .slice(0, 6)
-    .map((byte) => byte.toString(16).padStart(2, '0'))
-    .join('')
-}
+/**
+ * The first 12 hex digits of the SHA-256 of `variants` in order: which arms an answer was mapped to.
+ */
+export const variantsTag = (variants: string[]): Promise<string> => sha256Hex(JSON.stringify(variants), 6)
 
-/** How long a chart's segments are kept. */
 const OptionsTtlSeconds = 86_400
-/** How long a refresh holds off the next one. KV's shortest expiry is a minute. */
+/**
+ * How long a refresh holds off the next one. KV's shortest expiry is a minute.
+ */
 const RefreshTtlSeconds = 60
 
-/** What is kept of an answer: all but what says how it was served. */
+/**
+ * What is kept of an answer: all but what says how it was served.
+ */
 export type StoredResults = Omit<AdminExperimentResults, 'cached' | 'refreshLimited' | 'refreshFailed'>
 
-/** Whether a refresh may go ahead: `taken` (it may, and is marked), `held` (one was made within a minute), or `unknown` (KV failed). */
-export type RefreshTurn = 'taken' | 'held' | 'unknown'
+/**
+ * Whether a refresh may go ahead: `taken` (it may, and is marked), `held` (one was made within a
+ * minute), or `unknown` (KV failed).
+ */
+type RefreshTurn = 'taken' | 'held' | 'unknown'
 
-const warn = (message: string, err: unknown) =>
-  console.warn({ message, error: err instanceof Error ? err.message : String(err) })
+const warn = (message: string, err: unknown) => logFailure('warn', message, err)
 
 /**
  * The results' cache in KV. Best effort both ways: a failed read is a miss and a failed write is
  * logged, so KV costs a call to RevenueCat at worst, never the answer.
  */
-export class ResultsCache {
+export class ExperimentResultsCache {
   constructor(private readonly kv: KVNamespace) {}
 
-  /** The `ok` answer kept for [key] mapped to [variants] over the window. */
+  /**
+   * The `ok` answer kept for `key` mapped to `variants` over the window.
+   */
   async results(key: string, variants: string[], from: string, to: string): Promise<AdminExperimentResults | null> {
     const kept = await this.read(ResultsKey.results(key, await variantsTag(variants), from, to))
     return kept?.state === 'ok' ? kept : null
   }
 
-  /** The failed read kept for the same, any state but `ok` and `not_connected`. */
+  /**
+   * The failed read kept for the same, any state but `ok` and `not_connected`.
+   */
   async failure(key: string, variants: string[], from: string, to: string): Promise<AdminExperimentResults | null> {
     const kept = await this.read(ResultsKey.failure(key, await variantsTag(variants), from, to))
     return kept === null || kept.state === 'ok' || kept.state === 'not_connected' ? null : kept
   }
 
   /**
-   * Keeps [body] for [ttlSeconds]: an `ok` one as the answer, clearing any failure kept beside it; any
+   * Keeps `body` for `ttlSeconds`: an `ok` one as the answer, clearing any failure kept beside it. Any
    * other under its own key, so it never overwrites the `ok` one.
    */
   async putResults(key: string, variants: string[], body: StoredResults, ttlSeconds: number): Promise<void> {
@@ -116,7 +127,7 @@ export class ResultsCache {
   }
 
   /**
-   * Whether a refresh of [key] may go ahead now, marking it when it may, so a second within a minute
+   * Whether a refresh of `key` may go ahead now, marking it when it may, so a second within a minute
    * is `held`. A KV that fails is `unknown`, never `held`: nothing says a refresh was made. KV is not
    * atomic, so two at the same instant may both be `taken`: the limit is against a button pressed
    * again, not a flood, which the per-IP limit and RevenueCat's own 429 answer.

@@ -1,10 +1,11 @@
-import { AdminHeader } from '@pocketvcr/shared'
-import type { Context } from 'hono'
-import { Hono } from 'hono'
+import { AdminHeader, ErrorCode } from '@pocketvcr/shared'
+import { type Context, Hono } from 'hono'
 import type { AdminWorkerEnv } from '../env'
-import { ErrorCode, refuse } from '../errors'
+import { refuse } from '../errors'
 
-/** The dashboard's prefix, and the api's tree it maps to. Nothing else on the api is reachable. */
+/**
+ * The dashboard's prefix, and the api's tree it maps to. Nothing else on the api is reachable.
+ */
 const Prefix = '/api'
 const Upstream = '/v1/admin'
 
@@ -25,7 +26,9 @@ const InternalOrigin = 'https://api.internal'
 const Stripped = ['cookie', 'authorization', AdminHeader.InternalSecret.toLowerCase(), AdminHeader.Actor.toLowerCase()]
 const StrippedPrefix = 'cf-access-'
 
-/** The headers to send on: the caller's, without [Stripped] and every `Cf-Access-*` one. */
+/**
+ * The headers to send on: the caller's, without `Stripped` and every `Cf-Access-*` one.
+ */
 export function forwardedHeaders(incoming: Headers): Headers {
   const headers = new Headers()
   incoming.forEach((value, name) => {
@@ -37,9 +40,9 @@ export function forwardedHeaders(incoming: Headers): Headers {
 }
 
 /**
- * The api URL for a dashboard [requestUrl] under `/api/`, or null when its path could leave
+ * The api URL for a dashboard `requestUrl` under `/api/`, or null when its path could leave
  * `/v1/admin/`. The URL parser has already resolved `.` and `..` segments, `%2e` spellings of them
- * among them; what is left to refuse is a segment the api could read differently: an encoded slash
+ * among them. What is left to refuse is a segment the api could read differently: an encoded slash
  * or backslash, a backslash, an encoded dot, or an empty segment. The query string goes along.
  */
 export function upstreamUrl(requestUrl: string): URL | null {
@@ -53,8 +56,8 @@ export function upstreamUrl(requestUrl: string): URL | null {
 }
 
 /**
- * `/api/*` → the api's `/v1/admin/*`, over the service binding. `cfAccess` has verified the operator;
- * this strips what the browser sent ([forwardedHeaders]) and stamps `X-Internal-Secret` and
+ * `/api/*` → the api's `/v1/admin/*`, over the service binding. `cfAccess` has verified the operator,
+ * and this strips what the browser sent (`forwardedHeaders`) and stamps `X-Internal-Secret` and
  * `X-Admin-Actor`, the only trust the api reads. `cf-connecting-ip` goes along, so the api's
  * per-IP rate limit counts the operator's address. The answer comes back as the api gave it.
  */

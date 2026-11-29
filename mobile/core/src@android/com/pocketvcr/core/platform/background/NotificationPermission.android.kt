@@ -13,7 +13,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 
 @Composable
-actual fun rememberNotificationPermission(onDone: () -> Unit): () -> Unit {
+internal actual fun rememberNotificationPermission(onDone: () -> Unit): () -> Unit {
   val context = LocalContext.current
   val done by rememberUpdatedState(onDone)
   val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { done() }

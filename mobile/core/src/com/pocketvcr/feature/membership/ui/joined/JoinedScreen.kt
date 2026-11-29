@@ -8,28 +8,43 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import com.pocketvcr.core.domain.store.Pack
-import com.pocketvcr.core.domain.store.PackKind
-import com.pocketvcr.core.domain.store.StoreItem
+import com.pocketvcr.core.model.store.Pack
+import com.pocketvcr.core.model.store.PackKind
+import com.pocketvcr.core.model.store.StoreItem
+import com.pocketvcr.designsystem.kit.button.Button
+import com.pocketvcr.designsystem.kit.button.ButtonSize
+import com.pocketvcr.designsystem.kit.foundation.GroundSurface
+import com.pocketvcr.designsystem.kit.layout.safePadding
+import com.pocketvcr.designsystem.kit.layout.scrollUnderBars
+import com.pocketvcr.designsystem.kit.text.ScreenTitle
+import com.pocketvcr.designsystem.kit.text.Sticker
+import com.pocketvcr.designsystem.kit.text.Text
+import com.pocketvcr.designsystem.motion.skipMotion
+import com.pocketvcr.designsystem.preview.LargeTextPreview
+import com.pocketvcr.designsystem.preview.PreviewTheme
+import com.pocketvcr.designsystem.preview.WindowPreviews
+import com.pocketvcr.designsystem.theme.Ground
+import com.pocketvcr.designsystem.theme.Motion
+import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.feature.membership.ui.bundleOwnedCaption
-import com.pocketvcr.feature.membership.ui.components.PackPreview
+import com.pocketvcr.feature.membership.ui.components.PackShowcase
 import com.pocketvcr.feature.membership.ui.ownedCaption
 import com.pocketvcr.feature.membership.ui.takeover
+import com.pocketvcr.navigation.AppNavigator
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.own_sticker
 import com.pocketvcr.resources.purchase_carry_on
@@ -41,27 +56,17 @@ import com.pocketvcr.resources.purchase_owner_body
 import com.pocketvcr.resources.purchase_owner_tag
 import com.pocketvcr.resources.purchase_owner_title
 import com.pocketvcr.resources.purchase_pack_title
-import com.pocketvcr.ui.components.MembershipCard
-import com.pocketvcr.ui.components.PackArt
-import com.pocketvcr.ui.components.StandingTag
-import com.pocketvcr.ui.components.artColor
-import com.pocketvcr.ui.components.bundleTitle
-import com.pocketvcr.ui.components.memberSinceText
-import com.pocketvcr.ui.components.title
-import com.pocketvcr.ui.kit.Button
-import com.pocketvcr.ui.kit.ButtonSize
-import com.pocketvcr.ui.kit.Ground
-import com.pocketvcr.ui.kit.ScreenTitle
-import com.pocketvcr.ui.kit.Sticker
-import com.pocketvcr.ui.kit.Text
-import com.pocketvcr.ui.kit.safePadding
-import com.pocketvcr.ui.kit.scrollUnderBars
-import com.pocketvcr.ui.locals.LocalAppNavigator
-import com.pocketvcr.ui.locals.LocalMotionFrozen
-import com.pocketvcr.ui.locals.LocalReducedMotion
-import com.pocketvcr.ui.theme.Ground
-import com.pocketvcr.ui.theme.Motion
-import com.pocketvcr.ui.theme.Theme
+import com.pocketvcr.ui.copy.bundleTitle
+import com.pocketvcr.ui.copy.memberSinceText
+import com.pocketvcr.ui.copy.title
+import com.pocketvcr.ui.membership.MembershipCard
+import com.pocketvcr.ui.store.PackArt
+import com.pocketvcr.ui.store.StandingTag
+import com.pocketvcr.ui.store.artColor
+import dev.stateholder.dispatcher.Dispatcher
+import dev.stateholder.dispatcher.rememberDispatcher
+import dev.stateholder.dispatcher.rememberRelay
+import dev.stateholder.extensions.collectAsState
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -71,7 +76,6 @@ private const val StickerTilt = 17f
 private const val TagTilt = -3f
 private const val ArrivalScale = 0.6f
 
-/** What the takeover shows for an item: its ground, its words and its sticker. */
 private class Celebration(
   val ground: Ground,
   val tag: StringResource,
@@ -124,30 +128,32 @@ private val StoreItem.celebration: Celebration
 @Composable
 internal fun JoinedScreen(
   item: StoreItem,
+  navigator: AppNavigator,
   model: JoinedModel = metroViewModel(),
 ) {
-  val navigator = LocalAppNavigator.current
-  val standing by model.standing.collectAsState()
-  JoinedScreen(item = item, since = standing.memberSince?.memberSinceText(), onCarryOn = navigator::back)
+  val state by model.collectAsState()
+  val dispatcher =
+    rememberDispatcher<JoinedAction> { action ->
+      when (action) {
+        JoinedAction.CarryOn -> navigator.back()
+      }
+    }
+  JoinedScreen(item = item, since = state.standing.memberSince?.memberSinceText(), dispatcher = dispatcher)
 }
 
-/**
- * The celebration of a purchase: what was bought, on the taping's yellow for the card
- * and Own the Store and on its kind's ground for a pack, and the way back.
- */
 @Composable
 internal fun JoinedScreen(
   item: StoreItem,
   since: String?,
-  onCarryOn: () -> Unit,
+  dispatcher: Dispatcher<JoinedAction>,
   modifier: Modifier = Modifier,
 ) {
-  val still = LocalMotionFrozen.current || LocalReducedMotion.current
+  val still = skipMotion()
   val arrival = remember { Animatable(if (still) 1f else 0f) }
   LaunchedEffect(arrival) { arrival.animateTo(1f, Motion.Pop) }
   val celebration = item.celebration
 
-  Ground(celebration.ground, modifier = modifier.fillMaxSize()) {
+  GroundSurface(celebration.ground, modifier = modifier.fillMaxSize()) {
     Column(
       modifier =
         Modifier
@@ -189,7 +195,7 @@ internal fun JoinedScreen(
               }
             }
             is StoreItem.OfPack -> {
-              PackPreview(item.pack, lead = true)
+              PackShowcase(item.pack, lead = true)
             }
           }
           Sticker(
@@ -211,13 +217,13 @@ internal fun JoinedScreen(
       }
       Button(
         text = Res.string.purchase_carry_on,
-        onClick = onCarryOn,
+        onClick = dispatcher.rememberRelay(JoinedAction.CarryOn),
         modifier =
           Modifier
             .safePadding(WindowInsetsSides.Bottom)
-            .padding(top = Theme.spacing.md, end = Theme.elevation.sm, bottom = Theme.spacing.lg),
+            .padding(top = Theme.spacing.md, end = Theme.elevation.sm, bottom = Theme.spacing.lg)
+            .fillMaxWidth(),
         size = ButtonSize.Large,
-        fullWidth = true,
       )
     }
   }
@@ -225,7 +231,7 @@ internal fun JoinedScreen(
 
 private const val BundleArtAspect = 2f
 
-private class JoinedItemProvider : PreviewParameterProvider<StoreItem> {
+private class JoinedScreenProvider : PreviewParameterProvider<StoreItem> {
   override val values =
     sequenceOf(
       StoreItem.Card,
@@ -238,12 +244,16 @@ private class JoinedItemProvider : PreviewParameterProvider<StoreItem> {
     )
 }
 
-@Preview
+@WindowPreviews
 @Composable
 private fun JoinedScreenPreview(
-  @PreviewParameter(JoinedItemProvider::class) item: StoreItem,
+  @PreviewParameter(JoinedScreenProvider::class) item: StoreItem,
 ) {
-  Theme {
-    JoinedScreen(item = item, since = "Nov 2026", onCarryOn = {})
-  }
+  PreviewTheme { JoinedScreen(item = item, since = "Nov 2026", dispatcher = {}) }
+}
+
+@LargeTextPreview
+@Composable
+private fun JoinedScreenLargeTextPreview() {
+  PreviewTheme { JoinedScreen(item = StoreItem.Card, since = "Nov 2026", dispatcher = {}) }
 }

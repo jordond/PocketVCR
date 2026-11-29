@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { FakeApi, promo, renderEditor } from '../test/fake-api'
+import { FakeApi, promo, renderEditor, savedDraft } from '../test/fake-api'
 import { Experiments } from './Experiments'
 
 beforeEach(() => sessionStorage.clear())
@@ -12,11 +12,9 @@ afterEach(() => {
 
 type Arm = { variant: string; percent: { min: number; max: number } }
 const saved = () =>
-  (
-    JSON.parse(sessionStorage.getItem('pocketvcr-admin-draft') ?? '{}') as {
-      draft?: { experiments: { key: string; enabled?: boolean; arms: (Arm & Record<string, unknown>)[] }[] }
-    }
-  ).draft
+  savedDraft() as
+    | { experiments: { key: string; enabled?: boolean; arms: (Arm & Record<string, unknown>)[] }[] }
+    | undefined
 const ranges = () => saved()?.experiments[0]?.arms.map((arm) => [arm.percent.min, arm.percent.max])
 const review = () => screen.getByRole('button', { name: 'Review' }) as HTMLButtonElement
 const arm = (variant: string, min: number, max: number, fields: Record<string, unknown> = {}) => ({

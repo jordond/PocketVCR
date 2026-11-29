@@ -1,33 +1,27 @@
 package com.pocketvcr.core.platform.crash
 
-import com.pocketvcr.core.domain.crash.CrashConfig
-import com.pocketvcr.core.domain.crash.CrashEnvironment
-import com.pocketvcr.core.domain.crash.CrashReporter
-import com.pocketvcr.core.domain.crash.CrashReports
-import com.pocketvcr.core.domain.crash.crashReportsWanted
-import com.pocketvcr.core.domain.crash.releaseName
+import com.pocketvcr.core.model.crash.CrashConfig
+import com.pocketvcr.core.model.crash.CrashEnvironment
+import com.pocketvcr.core.model.crash.crashReportsWanted
+import com.pocketvcr.core.model.crash.releaseName
 import com.pocketvcr.core.platform.app.debugBuild
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlin.concurrent.Volatile
 
-/**
- * The project's DSN. It can only send events, and every installed app carries it, so it is not a
- * secret. The token that uploads symbols is, and lives only in CI.
- */
-internal const val CrashDsn =
+// Not a secret: it can only send events and every installed app carries it. The symbol upload token lives only in CI.
+private const val CrashDsn =
   "REDACTED"
 
-/** Starts reporting at launch when the switches say so, and starts or stops it when they change. */
 internal object CrashLaunch : CrashReports {
   private const val OnKey = "crash_reports_on"
   private const val InDebugBuildsKey = "crash_reports_in_debug_builds"
 
   private val reporter: CrashReporter get() = platformCrashReporter()
 
-  private val onState = MutableStateFlow(CrashSwitchStore.read(OnKey, default = true))
-  private val inDebugBuildsState = MutableStateFlow(CrashSwitchStore.read(InDebugBuildsKey, default = false))
+  private val onState = MutableStateFlow(CrashSwitchPrefs.read(OnKey, default = true))
+  private val inDebugBuildsState = MutableStateFlow(CrashSwitchPrefs.read(InDebugBuildsKey, default = false))
 
   @Volatile
   private var release: String? = null
@@ -38,7 +32,9 @@ internal object CrashLaunch : CrashReports {
 
   override val inDebugBuilds: StateFlow<Boolean> = inDebugBuildsState.asStateFlow()
 
-  /** Called first thing at launch, with the app's version and build as the platform reads them. */
+  /**
+   * Called first thing at launch.
+   */
   fun start(
     version: String?,
     build: String?,
@@ -48,13 +44,13 @@ internal object CrashLaunch : CrashReports {
   }
 
   override fun setOn(on: Boolean) {
-    CrashSwitchStore.write(OnKey, on)
+    CrashSwitchPrefs.write(OnKey, on)
     onState.value = on
     apply()
   }
 
   override fun setInDebugBuilds(on: Boolean) {
-    CrashSwitchStore.write(InDebugBuildsKey, on)
+    CrashSwitchPrefs.write(InDebugBuildsKey, on)
     inDebugBuildsState.value = on
     apply()
   }
@@ -74,10 +70,9 @@ internal object CrashLaunch : CrashReports {
 }
 
 /**
- * Where the switches are kept: a small store of their own that launch can read at once, before
- * DataStore has been opened. SharedPreferences on Android, NSUserDefaults on iOS, memory elsewhere.
+ * Read at launch before DataStore opens: SharedPreferences on Android, NSUserDefaults on iOS, memory elsewhere.
  */
-internal expect object CrashSwitchStore {
+internal expect object CrashSwitchPrefs {
   fun read(
     key: String,
     default: Boolean,

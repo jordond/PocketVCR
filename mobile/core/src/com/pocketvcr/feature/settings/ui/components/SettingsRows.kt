@@ -15,13 +15,29 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import com.pocketvcr.ui.components.BandedCard
-import com.pocketvcr.ui.icons.Icons
-import com.pocketvcr.ui.kit.Icon
-import com.pocketvcr.ui.kit.Switch
-import com.pocketvcr.ui.kit.Text
-import com.pocketvcr.ui.theme.SleeveColor
-import com.pocketvcr.ui.theme.Theme
+import androidx.compose.ui.tooling.preview.Preview
+import com.pocketvcr.designsystem.icons.Icons
+import com.pocketvcr.designsystem.kit.button.Icon
+import com.pocketvcr.designsystem.kit.input.Switch
+import com.pocketvcr.designsystem.kit.text.Text
+import com.pocketvcr.designsystem.preview.LargeTextPreview
+import com.pocketvcr.designsystem.preview.PreviewSizes
+import com.pocketvcr.designsystem.preview.PreviewTheme
+import com.pocketvcr.designsystem.theme.Ground
+import com.pocketvcr.designsystem.theme.SleeveColor
+import com.pocketvcr.designsystem.theme.Theme
+import com.pocketvcr.resources.Res
+import com.pocketvcr.resources.settings_auto_rewind
+import com.pocketvcr.resources.settings_auto_rewind_note
+import com.pocketvcr.resources.settings_clear_shelf
+import com.pocketvcr.resources.settings_clear_shelf_running
+import com.pocketvcr.resources.settings_deck
+import com.pocketvcr.resources.settings_deck_sounds
+import com.pocketvcr.resources.settings_group_deck
+import com.pocketvcr.resources.settings_licences
+import com.pocketvcr.resources.settings_support_id
+import com.pocketvcr.resources.settings_version
+import com.pocketvcr.ui.print.BandedCard
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -33,6 +49,7 @@ internal fun ActionRow(
   enabled: Boolean = true,
   note: StringResource? = null,
   picked: Boolean = false,
+  modifier: Modifier = Modifier,
 ) {
   val labelColor =
     when {
@@ -43,7 +60,7 @@ internal fun ActionRow(
     }
   Row(
     modifier =
-      Modifier
+      modifier
         .fillMaxWidth()
         .then(if (picked) Modifier.background(Theme.colors.highlight) else Modifier)
         .semantics { selected = picked }
@@ -69,22 +86,23 @@ internal fun ValueRow(
   label: StringResource,
   value: String,
   onClick: (() -> Unit)? = null,
+  modifier: Modifier = Modifier,
 ) {
-  ValueRow(label, onClick) {
+  ValueRow(label, onClick, modifier) {
     Text(value, color = Theme.colors.contentMuted, style = Theme.typography.body)
   }
 }
 
-/** A row that shows a value at its end, and a chevron after it where the row leads somewhere. */
 @Composable
 internal fun ValueRow(
   label: StringResource,
   onClick: (() -> Unit)? = null,
+  modifier: Modifier = Modifier,
   value: @Composable () -> Unit,
 ) {
   Row(
     modifier =
-      Modifier
+      modifier
         .fillMaxWidth()
         .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
         .padding(Theme.spacing.md),
@@ -97,15 +115,15 @@ internal fun ValueRow(
   }
 }
 
-/** A group of settings as a [BandedCard]. */
 @Composable
-internal fun Group(
+internal fun SettingsGroup(
   heading: StringResource,
   color: SleeveColor,
   icon: ImageVector? = null,
+  modifier: Modifier = Modifier,
   rows: @Composable ColumnScope.() -> Unit,
 ) {
-  BandedCard(stringResource(heading), color, icon = icon, content = rows)
+  BandedCard(stringResource(heading), color, modifier = modifier, icon = icon, content = rows)
 }
 
 @Composable
@@ -114,9 +132,10 @@ internal fun SwitchRow(
   checked: Boolean,
   onCheckedChange: (Boolean) -> Unit,
   note: StringResource? = null,
+  modifier: Modifier = Modifier,
 ) {
   Row(
-    modifier = Modifier.fillMaxWidth().padding(Theme.spacing.md),
+    modifier = modifier.fillMaxWidth().padding(Theme.spacing.md),
     horizontalArrangement = Arrangement.spacedBy(Theme.spacing.md),
     verticalAlignment = Alignment.CenterVertically,
   ) {
@@ -132,17 +151,58 @@ internal fun SwitchRow(
   }
 }
 
-/** A row whose control is too wide to sit beside its label. */
 @Composable
 internal fun StackedRow(
   label: StringResource,
+  modifier: Modifier = Modifier,
   control: @Composable ColumnScope.() -> Unit,
 ) {
   Column(
-    modifier = Modifier.fillMaxWidth().padding(Theme.spacing.md),
+    modifier = modifier.fillMaxWidth().padding(Theme.spacing.md),
     verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
   ) {
     Text(label, style = Theme.typography.bodyLarge)
     control()
   }
+}
+
+@Composable
+private fun EveryRow() {
+  PreviewTheme(Ground.Counter, fillWindow = false) {
+    SettingsGroup(Res.string.settings_group_deck, SleeveColor.Magenta) {
+      ActionRow(Res.string.settings_licences, onClick = {})
+      ActionRow(Res.string.settings_licences, onClick = {}, picked = true)
+      ActionRow(
+        Res.string.settings_clear_shelf,
+        onClick = {},
+        danger = true,
+        enabled = false,
+        note = Res.string.settings_clear_shelf_running,
+      )
+      ValueRow(Res.string.settings_deck, value = "Rec Room", onClick = {})
+      ValueRow(Res.string.settings_version, value = "1.0.0")
+      SwitchRow(Res.string.settings_deck_sounds, checked = true, onCheckedChange = {})
+      SwitchRow(Res.string.settings_auto_rewind, checked = false, onCheckedChange = {
+      }, note = Res.string.settings_auto_rewind_note)
+      StackedRow(Res.string.settings_support_id) { Text("\$RCAnonymousID:7f3c2a91d05e4b6c8a1f9e2d3b4c5a6f") }
+    }
+  }
+}
+
+@Preview(widthDp = PreviewSizes.PhoneWidth)
+@Composable
+private fun SettingsGroupPreview() {
+  EveryRow()
+}
+
+@Preview(widthDp = PreviewSizes.PhoneSmallWidth)
+@Composable
+private fun SettingsGroupSmallPreview() {
+  EveryRow()
+}
+
+@LargeTextPreview
+@Composable
+private fun SettingsGroupLargeTextPreview() {
+  EveryRow()
 }

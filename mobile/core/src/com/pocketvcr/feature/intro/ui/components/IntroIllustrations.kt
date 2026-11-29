@@ -38,8 +38,15 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
+import com.pocketvcr.designsystem.motion.LocalMotionFrozen
+import com.pocketvcr.designsystem.motion.skipMotion
+import com.pocketvcr.designsystem.preview.PreviewSizes
+import com.pocketvcr.designsystem.preview.PreviewTheme
+import com.pocketvcr.designsystem.theme.Ground
+import com.pocketvcr.designsystem.theme.SleeveColor
+import com.pocketvcr.designsystem.theme.Theme
+import com.pocketvcr.designsystem.theme.colors
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.deck_readout_eject
 import com.pocketvcr.resources.deck_readout_empty
@@ -49,24 +56,18 @@ import com.pocketvcr.resources.intro_cassette_label
 import com.pocketvcr.resources.intro_deck_no_tape
 import com.pocketvcr.resources.osd_play
 import com.pocketvcr.resources.osd_speed_sp
-import com.pocketvcr.ui.components.Cassette
-import com.pocketvcr.ui.components.CassetteReels
-import com.pocketvcr.ui.components.Deck
-import com.pocketvcr.ui.components.DeckKeys
-import com.pocketvcr.ui.components.DeckTape
-import com.pocketvcr.ui.components.NoiseBarOverlay
-import com.pocketvcr.ui.components.NoiseBars
-import com.pocketvcr.ui.components.OsdOverlay
-import com.pocketvcr.ui.components.Television
-import com.pocketvcr.ui.components.TransportButton
-import com.pocketvcr.ui.components.deckFixedHeight
-import com.pocketvcr.ui.components.toCounter
-import com.pocketvcr.ui.locals.LocalMotionFrozen
-import com.pocketvcr.ui.locals.rememberSkipMotion
-import com.pocketvcr.ui.theme.Ground
-import com.pocketvcr.ui.theme.SleeveColor
-import com.pocketvcr.ui.theme.Theme
-import com.pocketvcr.ui.theme.colors
+import com.pocketvcr.ui.copy.toCounter
+import com.pocketvcr.ui.hardware.cassette.Cassette
+import com.pocketvcr.ui.hardware.cassette.CassetteReels
+import com.pocketvcr.ui.hardware.deck.DeckKeys
+import com.pocketvcr.ui.hardware.deck.DeckTape
+import com.pocketvcr.ui.hardware.deck.TransportButton
+import com.pocketvcr.ui.hardware.deck.VcrDeck
+import com.pocketvcr.ui.hardware.deck.deckFixedHeight
+import com.pocketvcr.ui.hardware.television.NoiseBarOverlay
+import com.pocketvcr.ui.hardware.television.NoiseBars
+import com.pocketvcr.ui.hardware.television.OsdOverlay
+import com.pocketvcr.ui.hardware.television.Television
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration.Companion.seconds
 
@@ -79,10 +80,8 @@ private const val SunLoop = 5000
 private const val HillsLoop = 6000
 private const val CounterLoop = 60_000
 
-/** How many things are in flight on a card, each a share of the cycle behind the one before. */
 private const val InFlight = 3
 
-/** Where in its flight everything in flight is drawn when nothing moves. */
 private const val ThumbnailRest = 0.3f
 private const val CopyRest = 0.45f
 
@@ -90,16 +89,12 @@ private const val CassetteShare = 0.94f
 private const val ThumbnailShare = 92f / 320f
 private const val ThumbnailLift = 34f / 320f
 
-/**
- * How long a tape the first card's cassette is taken to hold. A short one turns its hubs a turn or
- * two for each video, where a real tape's would spin to a blur.
- */
+// A short tape turns its hubs a turn or two per video, where a real tape's would spin to a blur.
 private val WindRuntime = 30.seconds
 
-/** The deck's well is this tall for each unit of the deck's width. */
 private const val DeckHeightPerWidth = 0.56f
 
-/** A deck narrower than this many of the smallest illustration has no room for its keys. */
+// A deck narrower than this many of the smallest illustration has no room for its keys.
 private const val KeyedDeckWidths = 2f
 private const val HoverRise = 0.5f
 private const val HoverScale = 1.12f
@@ -112,13 +107,12 @@ private const val CopyStripeTop = 42f / 78f
 private const val CopyStripeHeight = 8f / 78f
 private const val CopyLineHeight = 3f / 78f
 
-/** The second the television's counter shows when nothing moves. */
 private const val CounterRestSecond = 24
 private const val CounterSeconds = 60
 
 private val TrackingBar = NoiseBars(count = 1, thickness = 0.06f, jitterLines = 1, drift = 0.3f)
 
-/** Where something in flight is furthest from the middle, in widths of what it flies to or from, and its tilt there. */
+// In widths of what it flies to or from.
 @Immutable
 private class Far(
   val x: Float,
@@ -126,7 +120,6 @@ private class Far(
   val tiltDegrees: Float,
 )
 
-/** A video flying into the first card's tape, from [start], in the order they reach it. */
 @Immutable
 private class IncomingVideo(
   val picture: VideoPicture,
@@ -155,9 +148,9 @@ private fun fitWidth(
   fixedHeight: Dp = Dp.Hairline,
 ): Dp = minOf(maxWidth, ((maxHeight - fixedHeight) / heightPerWidth).coerceAtLeast(Dp.Hairline))
 
-/** [flight] towards or away from [far], for a layer that is [share] as wide as what it flies to or from. */
+// [share] is the layer's width as a share of what it flies to or from.
 private fun GraphicsLayerScope.fly(
-  flight: Flight,
+  flight: IntroFlight,
   far: Far,
   share: Float,
   lift: Float = 0f,
@@ -171,14 +164,9 @@ private fun GraphicsLayerScope.fly(
   alpha = flight.alpha
 }
 
-/**
- * A cassette that bobs while home videos fly into it from all sides, one after another, each a
- * different picture. It swallows each one and its reels wind the tape on from the left reel to the
- * right, its name written as the first goes in; after the last it rewinds (see [TapeWind]).
- */
 @Composable
 internal fun PickVideoIllustration(modifier: Modifier = Modifier) {
-  val still = rememberSkipMotion()
+  val still = skipMotion()
   val cycle = rememberIntroLoop(VideoBeatMillis * TapeWind.Videos, label = "IntroVideos")
   val lift = Theme.spacing.xs
 
@@ -194,10 +182,10 @@ internal fun PickVideoIllustration(modifier: Modifier = Modifier) {
         modifier =
           Modifier.fillMaxWidth().graphicsLayer {
             if (still) return@graphicsLayer
-            val squash = gulp(TapeWind.gulpPhase(cycle.value))
+            val squash = cassetteGulp(TapeWind.gulpPhase(cycle.value))
             scaleX = squash.x
             scaleY = squash.y
-            translationY = -swing(cycle.value) * lift.toPx()
+            translationY = -loopSwing(cycle.value) * lift.toPx()
           },
       )
       IncomingVideos.forEachIndexed { index, video ->
@@ -205,7 +193,7 @@ internal fun PickVideoIllustration(modifier: Modifier = Modifier) {
           picture = video.picture,
           modifier =
             Modifier.fillMaxWidth(ThumbnailShare).graphicsLayer {
-              val phase = if (still) ThumbnailRest else staggered(cycle.value, index.toFloat() / TapeWind.Videos)
+              val phase = if (still) ThumbnailRest else staggeredPhase(cycle.value, index.toFloat() / TapeWind.Videos)
               fly(thumbnailFlight(phase), video.start, ThumbnailShare, ThumbnailLift)
             },
         )
@@ -224,23 +212,19 @@ private fun VideoThumbnail(
   }
 }
 
-/**
- * The deck on a loop: the lid opens, the cassette comes out of the well, hangs over it and drops
- * back in, the lid shuts, and the tape plays while the counter runs.
- */
 @Composable
 internal fun PopItInIllustration(modifier: Modifier = Modifier) {
-  val loop = rememberIntroLoop(DeckLoop.Steps * DeckStepMillis, label = "IntroDeck", rest = DeckLoop.RestPhase)
+  val loop = rememberIntroLoop(DeckCardLoop.Steps * DeckStepMillis, label = "IntroDeck", rest = DeckCardLoop.RestPhase)
   val spin = rememberIntroLoop(DeckReelLoop, label = "IntroDeckReels")
-  val step by remember(loop) { derivedStateOf { DeckLoop.step(loop.value) } }
-  val seated by remember(loop) { derivedStateOf { DeckLoop.seated(loop.value) } }
-  val loaded = step >= DeckLoop.LoadedStep
-  val playing = step >= DeckLoop.PlayingStep
+  val step by remember(loop) { derivedStateOf { DeckCardLoop.step(loop.value) } }
+  val seated by remember(loop) { derivedStateOf { DeckCardLoop.seated(loop.value) } }
+  val loaded = step >= DeckCardLoop.LoadedStep
+  val playing = step >= DeckCardLoop.PlayingStep
   var place by remember { mutableStateOf(Rect.Zero) }
   val label = stringResource(Res.string.intro_cassette_label)
   val reels =
     remember(loop, spin) {
-      val turns = { if (DeckLoop.step(loop.value) >= DeckLoop.PlayingStep) spin.value else 0f }
+      val turns = { if (DeckCardLoop.step(loop.value) >= DeckCardLoop.PlayingStep) spin.value else 0f }
       CassetteReels(supplyTurns = turns, takeUpTurns = turns)
     }
   val keys =
@@ -269,24 +253,24 @@ internal fun PopItInIllustration(modifier: Modifier = Modifier) {
       }
     }
   val counter =
-    if (loaded) (step - DeckLoop.LoadedStep).seconds.toCounter() else stringResource(Res.string.deck_readout_empty)
+    if (loaded) (step - DeckCardLoop.LoadedStep).seconds.toCounter() else stringResource(Res.string.deck_readout_empty)
 
   BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
     val keyed = maxWidth >= Theme.sizes.illustrationMin * KeyedDeckWidths
     val width = fitWidth(maxWidth, maxHeight, DeckHeightPerWidth, deckFixedHeight(keyed))
     Box(Modifier.width(width).padding(end = Theme.elevation.lg), contentAlignment = Alignment.BottomCenter) {
-      Deck(
+      VcrDeck(
         readout = if (keyed || playing) counter else status,
         status = status,
         tape = if (seated) DeckTape(label = label, sleeveColor = SleeveColor.Yellow, reels = reels) else null,
-        lid = { DeckLoop.lid(loop.value) },
+        lid = { DeckCardLoop.lid(loop.value) },
         elevation = Theme.elevation.lg,
         keys = keys.takeIf { keyed },
         clockUnset = keyed && !seated,
         onCassetteBounds = { place = it },
         modifier = Modifier.fillMaxWidth(),
       )
-      // The keys are for show here. This takes the touches meant for them and consumes none, so a swipe still pages.
+      // The keys are for show: this takes their touches and consumes none, so a swipe still pages.
       Box(Modifier.matchParentSize().pointerInput(Unit) {})
       if (!seated) {
         Cassette(
@@ -294,7 +278,7 @@ internal fun PopItInIllustration(modifier: Modifier = Modifier) {
           sleeveColor = SleeveColor.Yellow,
           elevation = Theme.elevation.lg,
           shadowColor = Theme.colors.shadow,
-          lift = { 1f - DeckLoop.insertion(loop.value) },
+          lift = { 1f - DeckCardLoop.insertion(loop.value) },
           modifier =
             Modifier
               .matchParentSize()
@@ -304,7 +288,7 @@ internal fun PopItInIllustration(modifier: Modifier = Modifier) {
                   placeable.place(place.left.toInt(), place.top.toInt())
                 }
               }.graphicsLayer {
-                val hover = 1f - DeckLoop.insertion(loop.value)
+                val hover = 1f - DeckCardLoop.insertion(loop.value)
                 translationY = -hover * size.height * HoverRise
                 scaleX = lerp(1f, HoverScale, hover)
                 scaleY = scaleX
@@ -316,13 +300,9 @@ internal fun PopItInIllustration(modifier: Modifier = Modifier) {
   }
 }
 
-/**
- * The television bobbing while the home video plays on it, with the deck's on-screen display and a
- * band of tracking noise, and copies of the tape flying out of it one after another.
- */
 @Composable
 internal fun MakeACopyIllustration(modifier: Modifier = Modifier) {
-  val still = rememberSkipMotion()
+  val still = skipMotion()
   val cycle = rememberIntroLoop(FlightLoop, label = "IntroCopies")
   val bob = rememberIntroLoop(TelevisionBobLoop, label = "IntroTelevisionBob")
   val sun = rememberIntroLoop(SunLoop, label = "IntroSceneSun")
@@ -332,7 +312,7 @@ internal fun MakeACopyIllustration(modifier: Modifier = Modifier) {
   val second by remember(minute) {
     derivedStateOf { (minute.value * CounterSeconds).toInt().coerceIn(0, CounterSeconds - 1) }
   }
-  val motion = remember(sun, hills) { SceneMotion(sun = { sway(sun.value) }, hills = { sway(hills.value) }) }
+  val motion = remember(sun, hills) { SceneMotion(sun = { loopSway(sun.value) }, hills = { loopSway(hills.value) }) }
   val lift = Theme.spacing.xs
   val play = stringResource(Res.string.osd_play)
   val speed = stringResource(Res.string.osd_speed_sp)
@@ -340,7 +320,7 @@ internal fun MakeACopyIllustration(modifier: Modifier = Modifier) {
 
   Box(modifier, contentAlignment = Alignment.Center) {
     Television(
-      Modifier.fillMaxWidth().graphicsLayer { translationY = -swing(bob.value) * lift.toPx() },
+      Modifier.fillMaxWidth().graphicsLayer { translationY = -loopSwing(bob.value) * lift.toPx() },
     ) {
       HomeVideoScene(Modifier.fillMaxSize(), framed = false, motion = motion)
       if (!still) NoiseBarOverlay(TrackingBar, Modifier.matchParentSize())
@@ -356,7 +336,7 @@ internal fun MakeACopyIllustration(modifier: Modifier = Modifier) {
         art = copies[index],
         modifier =
           Modifier.fillMaxWidth(CopyShare).graphicsLayer {
-            val phase = if (still) CopyRest else staggered(cycle.value, index.toFloat() / InFlight)
+            val phase = if (still) CopyRest else staggeredPhase(cycle.value, index.toFloat() / InFlight)
             fly(copyFlight(phase), end, CopyShare)
           },
       )
@@ -383,7 +363,6 @@ private fun copyArts(): List<CopyArt> {
   }
 }
 
-/** A copy of the tape in its sleeve, small: a white slipcase with a picture window and a stripe. */
 @Composable
 private fun TapeCopy(
   art: CopyArt,
@@ -431,35 +410,39 @@ private fun DrawScope.drawCopy(
   drawOutline(sleeve, outline, style = Stroke(border))
 }
 
-/** Motion is frozen so the illustration is drawn as it rests, and not at the start of its loops. */
+// Freezes motion so the illustration is drawn at rest, not at the start of its loops.
 @Composable
-private fun PreviewIllustration(
-  ground: Ground = Ground.Takeover,
+private fun IllustrationAtRest(
+  ground: Ground,
   illustration: @Composable (Modifier) -> Unit,
 ) {
-  Theme(ground) {
+  PreviewTheme(ground) {
     CompositionLocalProvider(LocalMotionFrozen provides true) {
-      Box(Modifier.background(Theme.colors.ground).padding(Theme.spacing.xxl)) {
-        illustration(Modifier.size(width = 320.dp, height = 300.dp))
-      }
+      illustration(Modifier.fillMaxSize().padding(Theme.spacing.xxl))
     }
   }
 }
 
-@Preview
+@Preview(widthDp = PreviewSizes.PhoneWidth, heightDp = PreviewSizes.LandscapeHeight)
 @Composable
 private fun PickVideoIllustrationPreview() {
-  PreviewIllustration { PickVideoIllustration(it) }
+  IllustrationAtRest(Ground.Takeover) { PickVideoIllustration(it) }
 }
 
-@Preview
+@Preview(widthDp = PreviewSizes.PhoneWidth, heightDp = PreviewSizes.LandscapeHeight)
 @Composable
 private fun PopItInIllustrationPreview() {
-  PreviewIllustration { PopItInIllustration(it) }
+  IllustrationAtRest(Ground.Takeover) { PopItInIllustration(it) }
 }
 
-@Preview
+@Preview(widthDp = PreviewSizes.PhoneSmallWidth, heightDp = PreviewSizes.LandscapeHeight)
+@Composable
+private fun PopItInIllustrationNarrowPreview() {
+  IllustrationAtRest(Ground.Takeover) { PopItInIllustration(it) }
+}
+
+@Preview(widthDp = PreviewSizes.PhoneWidth, heightDp = PreviewSizes.LandscapeHeight)
 @Composable
 private fun MakeACopyIllustrationPreview() {
-  PreviewIllustration(Ground.Night) { MakeACopyIllustration(it) }
+  IllustrationAtRest(Ground.Night) { MakeACopyIllustration(it) }
 }

@@ -1,3 +1,4 @@
+import { NoteMax } from '@pocketvcr/shared'
 import { type ReactNode, useState } from 'react'
 import type { Change, Problem } from '../lib/draft'
 import { Button } from '../ui/Button'
@@ -6,9 +7,6 @@ import { ErrorText, Field } from '../ui/Field'
 import { TextInput } from '../ui/inputs'
 import { DiffTable } from './DiffTable'
 import { ProblemList } from './ProblemList'
-
-/** The longest note a version keeps (`AdminPublishBody`). */
-const NoteMax = 500
 
 /**
  * The one gate of every write: the diff, a note kept with the version, and the action. Publish uses

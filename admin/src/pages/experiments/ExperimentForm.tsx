@@ -31,13 +31,12 @@ export function ExperimentForm({
 }: {
   experiment: DraftExperiment
   index: number
-  /** Whether an experiment with this key is in the published document. */
   published: boolean
-  /** Every key ever published, from `GET /api/config`. */
+  /**
+   * Every key ever published, from `GET /api/config`.
+   */
   everKeys: string[]
-  /** The keys of the published document. */
   publishedKeys: string[]
-  /** The keys of the draft's experiments. */
   draftKeys: string[]
   conditions: ConditionChoice[]
   promoIds: string[]
@@ -50,7 +49,7 @@ export function ExperimentForm({
   const used = new Set([...everKeys, ...draftKeys]).size
   const retired = isRetiredKey(experiment.key, everKeys, publishedKeys)
   const enabled = experiment.enabled !== false
-  // Each problem at the field that shows it; what no field shows is listed with its path below.
+  // Each problem at the field that shows it. What no field shows is listed with its path below.
   const placed = placeProblems(problems, path, experimentSlots(index, experiment, PromoPatchFields))
   const own = placed.at(path)
   const others = placed.rest
@@ -118,7 +117,7 @@ export function ExperimentForm({
           onChange={(on) => onChange({ ...experiment, enabled: on })}
         />
         <p id={enabledHint} className="text-sm text-muted">
-          Off: no install is put in an arm and nothing is assigned; the experiment and its arms are kept, and an
+          Off: no install is put in an arm and nothing is assigned. The experiment and its arms are kept, and an
           attribute already set stays where it is.
         </p>
         {placed.at(`${path}.enabled`) !== undefined && <ErrorText>{placed.at(`${path}.enabled`)}</ErrorText>}

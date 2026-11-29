@@ -8,7 +8,7 @@ class HapticPlanTest {
     pattern: HapticPattern,
     sdk: Int,
     amplitude: Boolean = true,
-    primitives: Set<Primitive> = Primitive.entries.toSet(),
+    primitives: Set<HapticPrimitive> = HapticPrimitive.entries.toSet(),
   ) = hapticPlan(pattern, sdk, amplitude) { it in primitives }
 
   @Test
@@ -27,7 +27,7 @@ class HapticPlanTest {
   fun clunk_onApi31WithPrimitives_isAClickThenAThud() =
     assertEquals(
       HapticPlan.Composition(
-        listOf(PrimitiveStep(Primitive.Click, 1f), PrimitiveStep(Primitive.Thud, 0.6f, 25)),
+        listOf(PrimitiveStep(HapticPrimitive.Click, 1f), PrimitiveStep(HapticPrimitive.Thud, 0.6f, 25)),
       ),
       plan(HapticPattern.Clunk, 31),
     )
@@ -36,7 +36,7 @@ class HapticPlanTest {
   fun clunk_onApi31WithoutAThud_isTheHeavyClick() =
     assertEquals(
       HapticPlan.Predefined(PredefinedEffect.HeavyClick),
-      plan(HapticPattern.Clunk, 31, primitives = setOf(Primitive.Click)),
+      plan(HapticPattern.Clunk, 31, primitives = setOf(HapticPrimitive.Click)),
     )
 
   @Test
@@ -46,7 +46,7 @@ class HapticPlanTest {
   @Test
   fun thud_onApi33WithAThud_isAComposedThud() =
     assertEquals(
-      HapticPlan.Composition(listOf(PrimitiveStep(Primitive.Thud, 0.8f))),
+      HapticPlan.Composition(listOf(PrimitiveStep(HapticPrimitive.Thud, 0.8f))),
       plan(HapticPattern.Thud, 33),
     )
 

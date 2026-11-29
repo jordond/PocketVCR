@@ -26,7 +26,7 @@ internal class TrimModelZoomTest : TrimModelTestBase() {
       runCurrent()
 
       assertEquals(1, player.framesAsked.size)
-      assertEquals(Trim.CloseUpFrames, model.state.value.frames.size)
+      assertEquals(TrimMeasures.CloseUpFrames, model.state.value.frames.size)
     }
 
   @Test
@@ -41,10 +41,10 @@ internal class TrimModelZoomTest : TrimModelTestBase() {
       assertTrue(state.zoomed)
       assertEquals(105.seconds, state.windowStart)
       assertEquals(135.seconds, state.windowEnd)
-      assertEquals(Status.CloseUp, state.status)
+      assertEquals(TrimStatus.CloseUp, state.status)
       assertEquals(1, player.framesAsked.size)
-      assertEquals(Trim.CloseUpFrames, player.framesAsked.single().size)
-      assertEquals(Trim.CloseUpFrames, state.frames.size)
+      assertEquals(TrimMeasures.CloseUpFrames, player.framesAsked.single().size)
+      assertEquals(TrimMeasures.CloseUpFrames, state.frames.size)
       assertTrue(player.framesAsked.single().all { it >= 105.seconds && it <= 135.seconds })
     }
 
@@ -100,7 +100,7 @@ internal class TrimModelZoomTest : TrimModelTestBase() {
 
       assertEquals(185.seconds, model.state.value.windowStart)
       assertEquals(2, player.framesAsked.size)
-      assertEquals(Trim.CloseUpFrames, model.state.value.frames.size)
+      assertEquals(TrimMeasures.CloseUpFrames, model.state.value.frames.size)
       assertTrue(
         model.state.value.frames
           .all { it.at >= 185.seconds },
@@ -134,7 +134,7 @@ internal class TrimModelZoomTest : TrimModelTestBase() {
       runCurrent()
       advanceUntilIdle()
 
-      assertEquals(Trim.CloseUpFrames, player.framesClosed.size)
+      assertEquals(TrimMeasures.CloseUpFrames, player.framesClosed.size)
     }
 
   @Test
@@ -146,7 +146,7 @@ internal class TrimModelZoomTest : TrimModelTestBase() {
       model.toggleZoom()
       runCurrent()
 
-      assertEquals(Trim.CloseUpFrames - 1, model.state.value.frames.size)
+      assertEquals(TrimMeasures.CloseUpFrames - 1, model.state.value.frames.size)
     }
 
   @Test
@@ -165,15 +165,15 @@ internal class TrimModelZoomTest : TrimModelTestBase() {
         model.state.value.frames
           .isEmpty(),
       )
-      assertEquals(Status.Whole, model.state.value.status)
-      assertEquals(Trim.CloseUpFrames, player.framesClosed.size)
+      assertEquals(TrimStatus.Whole, model.state.value.status)
+      assertEquals(TrimMeasures.CloseUpFrames, player.framesClosed.size)
     }
 
   @Test
   fun toggleZoom_withATrim_keepsTheDraftAndTheClipThePlayerHolds() =
     test {
       val model = open(shelve(), at = 120.seconds)
-      model.stamp(Tab.Start)
+      model.stamp(TrimTab.Start)
 
       model.toggleZoom()
       runCurrent()
@@ -190,13 +190,13 @@ internal class TrimModelZoomTest : TrimModelTestBase() {
       runCurrent()
       model.beginScrub()
 
-      model.moveTab(Tab.End, 130.seconds)
-      model.moveTab(Tab.End, 136.seconds)
-      model.moveTab(Tab.End, 150.seconds)
+      model.moveTab(TrimTab.End, 130.seconds)
+      model.moveTab(TrimTab.End, 136.seconds)
+      model.moveTab(TrimTab.End, 150.seconds)
       runCurrent()
 
       assertEquals(105.seconds, model.state.value.windowStart)
-      assertEquals(135.seconds, model.draft().at(Tab.End))
+      assertEquals(135.seconds, model.draft().at(TrimTab.End))
       assertEquals(135.seconds, model.state.value.place)
       model.endScrub()
       assertEquals(105.seconds, model.state.value.windowStart)
@@ -210,9 +210,9 @@ internal class TrimModelZoomTest : TrimModelTestBase() {
       runCurrent()
       model.beginScrub()
 
-      model.moveTab(Tab.Start, 110.seconds)
-      model.moveTab(Tab.Start, 104.seconds)
-      model.moveTab(Tab.Start, 90.seconds)
+      model.moveTab(TrimTab.Start, 110.seconds)
+      model.moveTab(TrimTab.Start, 104.seconds)
+      model.moveTab(TrimTab.Start, 90.seconds)
       runCurrent()
 
       assertEquals(105.seconds, model.state.value.windowStart)
@@ -229,7 +229,7 @@ internal class TrimModelZoomTest : TrimModelTestBase() {
       model.toggleZoom()
       runCurrent()
       model.beginScrub()
-      model.moveTab(Tab.End, 130.seconds)
+      model.moveTab(TrimTab.End, 130.seconds)
 
       model.moveTo(200.seconds)
       runCurrent()
@@ -247,7 +247,7 @@ internal class TrimModelZoomTest : TrimModelTestBase() {
       model.toggleZoom()
       runCurrent()
 
-      model.nudge(Tab.Start, Way.On)
+      model.nudge(TrimTab.Start, TrimWay.On)
       runCurrent()
 
       assertEquals(1.seconds, model.state.value.place)
@@ -260,8 +260,8 @@ internal class TrimModelZoomTest : TrimModelTestBase() {
       val model = open(shelve(), at = 120.seconds)
       model.beginScrub()
 
-      model.moveTab(Tab.Start, 50.seconds)
-      model.moveTab(Tab.Start, 200.seconds)
+      model.moveTab(TrimTab.Start, 50.seconds)
+      model.moveTab(TrimTab.Start, 200.seconds)
       model.endScrub()
       runCurrent()
 
@@ -277,13 +277,13 @@ internal class TrimModelZoomTest : TrimModelTestBase() {
       val model = open(shelve(), at = 120.seconds)
       model.toggleZoom()
       runCurrent()
-      val parked = model.draft().at(Tab.End)
+      val parked = model.draft().at(TrimTab.End)
       model.beginScrub()
 
-      model.moveTab(Tab.End, parked)
+      model.moveTab(TrimTab.End, parked)
       runCurrent()
 
-      assertEquals(parked, model.draft().at(Tab.End))
+      assertEquals(parked, model.draft().at(TrimTab.End))
       assertEquals(105.seconds, model.state.value.windowStart)
     }
 
@@ -295,12 +295,12 @@ internal class TrimModelZoomTest : TrimModelTestBase() {
       runCurrent()
       model.beginScrub()
 
-      model.moveTab(Tab.End, 135.seconds)
-      model.moveTab(Tab.End, 130.seconds)
+      model.moveTab(TrimTab.End, 135.seconds)
+      model.moveTab(TrimTab.End, 130.seconds)
       model.endScrub()
       runCurrent()
 
-      assertEquals(130.seconds, model.draft().at(Tab.End))
+      assertEquals(130.seconds, model.draft().at(TrimTab.End))
       assertEquals(105.seconds, model.state.value.windowStart)
       assertEquals(130.seconds, model.state.value.place)
     }
@@ -317,7 +317,7 @@ internal class TrimModelZoomTest : TrimModelTestBase() {
       model.release()
       advanceUntilIdle()
 
-      assertEquals(Trim.CloseUpFrames * 2, player.framesClosed.size)
+      assertEquals(TrimMeasures.CloseUpFrames * 2, player.framesClosed.size)
       assertEquals(player.framesClosed.size, player.framesClosed.toSet().size)
     }
 
@@ -330,14 +330,14 @@ internal class TrimModelZoomTest : TrimModelTestBase() {
 
       model.release()
 
-      assertEquals(Trim.CloseUpFrames, player.framesClosed.size)
+      assertEquals(TrimMeasures.CloseUpFrames, player.framesClosed.size)
     }
 
   @Test
   fun frameTimes_aWindow_areTheMiddlesOfEqualCellsOnTheFrameGrid() {
     val times = frameTimes(100.seconds)
 
-    assertEquals(Trim.CloseUpFrames, times.size)
+    assertEquals(TrimMeasures.CloseUpFrames, times.size)
     assertTrue(times.first() > 100.seconds && times.last() < 130.seconds)
     assertEquals(times.sorted(), times)
   }

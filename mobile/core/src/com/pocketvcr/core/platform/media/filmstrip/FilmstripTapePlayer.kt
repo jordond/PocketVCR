@@ -1,11 +1,11 @@
 package com.pocketvcr.core.platform.media.filmstrip
 
-import com.pocketvcr.core.domain.look.PictureRatio
-import com.pocketvcr.core.domain.look.VhsLook
-import com.pocketvcr.core.domain.media.MediaError
-import com.pocketvcr.core.domain.tape.PartId
-import com.pocketvcr.core.domain.tape.PartToPlay
-import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.model.look.PictureRatio
+import com.pocketvcr.core.model.look.VhsLook
+import com.pocketvcr.core.model.media.MediaError
+import com.pocketvcr.core.model.tape.PartId
+import com.pocketvcr.core.model.tape.play.PartToPlay
+import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.media.ClipFrame
 import com.pocketvcr.core.platform.media.ClipSpan
 import com.pocketvcr.core.platform.media.TapeEdge
@@ -39,9 +39,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.update
@@ -49,10 +51,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
 import kotlin.time.Duration
 
-/**
- * A VHS picture has about 240 lines, so a preview taller than this costs frame rate and shows
- * nothing more.
- */
+// A VHS picture has about 240 lines, so a taller preview costs frame rate and shows nothing more.
 private const val PreviewHeightPx = 480
 private const val EventBuffer = 16
 
@@ -71,11 +70,10 @@ internal class FilmstripTapePlayer(
   private val mutablePlayer = MutableStateFlow<VideoPlayer?>(null)
   private var relay: Job? = null
 
-  /** The video last given to [loadClip], which [frames] reads whatever span is playing. */
+  // [frames] reads it whatever span is playing.
   private var clip: MediaSource? = null
   private val layout = TapeLayout(compositions, sources, prober, sizer, reducedMotion)
 
-  /** What `TapePicture` draws. Null until the first [load]. */
   val player: StateFlow<VideoPlayer?> = mutablePlayer.asStateFlow()
 
   override val state: StateFlow<TapePlayerState> = mutableState.asStateFlow()
@@ -114,16 +112,20 @@ internal class FilmstripTapePlayer(
     heightPx: Int,
   ): Flow<ClipFrame> {
     val source = clip ?: return emptyFlow()
-    // The renderer documents one result for each time and no order, and a picture may land on a key frame near its time.
-    val waiting = at.toMutableList()
-    return renderer.frames(compositions.clipOf(source), at, heightPx).mapNotNull { result ->
-      val landed = (result as? FrameResult.Success)?.presentationTime
-      val asked = landed?.let { time -> waiting.minByOrNull { (it - time).absoluteValue } }
-      asked?.let { waiting.remove(it) }
-      (result.toThumbnailOutcome() as? ThumbnailOutcome.Made)?.let { made ->
-        if (asked == null) made.thumbnail.close()
-        asked?.let { ClipFrame(it, made.thumbnail) }
-      }
+    return flow {
+      // The renderer promises one result per time in no order, and a picture may land on a key frame near its time.
+      val waiting = at.toMutableList()
+      val frames =
+        renderer.frames(compositions.clipOf(source), at, heightPx).mapNotNull { result ->
+          val landed = (result as? FrameResult.Success)?.presentationTime
+          val asked = landed?.let { time -> waiting.minByOrNull { (it - time).absoluteValue } }
+          asked?.let { waiting.remove(it) }
+          (result.toThumbnailOutcome() as? ThumbnailOutcome.Made)?.let { made ->
+            if (asked == null) made.thumbnail.close()
+            asked?.let { ClipFrame(it, made.thumbnail) }
+          }
+        }
+      emitAll(frames)
     }
   }
 
@@ -148,22 +150,15 @@ internal class FilmstripTapePlayer(
     return error
   }
 
-  override suspend fun setLook(look: VhsLook): MediaError? {
-    val composition = layout.compose(look) ?: return null
-    val current = mutablePlayer.value ?: return null
-    return current.setComposition(composition).toMediaError()
-  }
+  override suspend fun setLook(look: VhsLook): MediaError? = recompose(layout.compose(look))
 
-  override suspend fun setCrops(crops: Map<PartId, Float>): MediaError? {
-    val composition = layout.slide(crops) ?: return null
-    val current = mutablePlayer.value ?: return null
-    return current.setComposition(composition).toMediaError()
-  }
+  override suspend fun setCrops(crops: Map<PartId, Float>): MediaError? = recompose(layout.slide(crops))
 
-  override suspend fun setScreenCrop(ratio: PictureRatio?): MediaError? {
-    val composition = layout.setScreenCrop(ratio) ?: return null
+  override suspend fun setScreenCrop(ratio: PictureRatio?): MediaError? = recompose(layout.setScreenCrop(ratio))
+
+  private suspend fun recompose(composition: Composition?): MediaError? {
     val current = mutablePlayer.value ?: return null
-    return current.setComposition(composition).toMediaError()
+    return composition?.let { current.setComposition(it).toMediaError() }
   }
 
   override fun play() {

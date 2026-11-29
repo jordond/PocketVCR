@@ -1,46 +1,38 @@
 package com.pocketvcr.feature.trim.ui
 
-import androidx.compose.ui.unit.IntSize
-import com.pocketvcr.core.domain.analytics.NoAnalytics
-import com.pocketvcr.core.domain.tape.CopyOutcome
-import com.pocketvcr.core.domain.tape.FakePrepareParts
-import com.pocketvcr.core.domain.tape.FakeTapeRepository
-import com.pocketvcr.core.domain.tape.PartId
-import com.pocketvcr.core.domain.tape.Tape
-import com.pocketvcr.core.domain.tape.TapePart
-import com.pocketvcr.core.domain.tape.VideoInfo
-import com.pocketvcr.core.domain.tape.VideoRef
-import com.pocketvcr.core.domain.tape.tape
-import com.pocketvcr.core.platform.files.FakeVideoAccess
-import com.pocketvcr.core.platform.files.FakeVideoDownloads
-import com.pocketvcr.core.platform.media.FakeTapeCopies
+import com.pocketvcr.core.data.analytics.Analytics
+import com.pocketvcr.core.data.analytics.NoAnalytics
+import com.pocketvcr.core.data.tape.FakeTapeRepository
+import com.pocketvcr.core.data.tape.TapeRepository
+import com.pocketvcr.core.domain.tape.play.DefaultTapeAvailability
+import com.pocketvcr.core.domain.tape.prepare.FakePrepareParts
+import com.pocketvcr.core.domain.trim.DefaultTrimOpening
+import com.pocketvcr.core.domain.trim.TrimOpening
+import com.pocketvcr.core.model.tape.PartId
+import com.pocketvcr.core.model.tape.Tape
+import com.pocketvcr.core.model.tape.TapePart
+import com.pocketvcr.core.model.tape.tape
+import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.media.FakeTapePlayer
 import com.pocketvcr.core.platform.media.FakeVideoProber
 import com.pocketvcr.core.platform.media.ProbeOutcome
 import com.pocketvcr.core.platform.media.TapePlayerFactory
-import com.pocketvcr.core.platform.media.held
-import com.pocketvcr.feature.library.domain.DefaultTapeAvailability
-import com.pocketvcr.feature.trim.domain.DefaultTrimOpening
+import com.pocketvcr.core.platform.media.copies.FakeTapeCopies
+import com.pocketvcr.core.platform.media.copies.held
+import com.pocketvcr.core.platform.video.FakeVideoAccess
+import com.pocketvcr.core.platform.video.FakeVideoDownloads
 import com.pocketvcr.feature.trim.ui.TrimModel.Event
-import com.pocketvcr.ui.navigation.TrimOrigin
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import com.pocketvcr.navigation.TrimOrigin
+import com.pocketvcr.testing.ModelTest
+import com.pocketvcr.testing.videoInfo
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-@OptIn(ExperimentalCoroutinesApi::class)
-internal abstract class TrimModelTestBase {
-  internal val dispatcher = StandardTestDispatcher()
+internal abstract class TrimModelTestBase : ModelTest() {
   internal val repository = FakeTapeRepository()
   internal val prepare = FakePrepareParts()
   internal val copies = FakeTapeCopies()
@@ -49,25 +41,19 @@ internal abstract class TrimModelTestBase {
   internal val downloads = FakeVideoDownloads()
   internal val player = FakeTapePlayer(duration = FourMinutes).apply { honoursTick = true }
 
-  @BeforeTest
-  fun setUp() {
-    Dispatchers.setMain(dispatcher)
+  init {
     prepare.holding = { part -> copies.held(part, prober, downloads) }
   }
 
-  @AfterTest
-  fun tearDown() = Dispatchers.resetMain()
-
-  internal fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
-
-  /** What the prober says of every video: [length] long, a 1080p picture. */
   internal fun probes(length: Duration) {
     prober.outcome = ProbeOutcome.Playable(info(length))
   }
 
-  internal fun info(length: Duration) = VideoInfo(length, IntSize(1920, 1080), 30f)
+  internal fun info(length: Duration) = videoInfo(length)
 
-  /** Puts a tape of [count] videos, each [length] long, on the shelf. The probe says the same length and every video has its copy. */
+  /**
+   * The probe says the same length, and every video has its copy.
+   */
   internal suspend fun shelve(
     count: Int = 1,
     length: Duration = FourMinutes,
@@ -87,11 +73,20 @@ internal abstract class TrimModelTestBase {
     index: Int = 0,
     at: Duration? = null,
     origin: TrimOrigin = TrimOrigin.Shelf,
+    tapes: TapeRepository = repository,
+    trimOpening: TrimOpening = opening(),
+    analytics: Analytics = NoAnalytics,
   ): TrimModel =
-    TrimModel(repository, opening(), TapePlayerFactory { player }, NoAnalytics).also {
-      it.open(made.id, made.parts[index].id, at, origin)
-      runCurrent()
-    }
+    TrimModel(
+      made.id,
+      made.parts[index].id,
+      at,
+      origin,
+      tapes,
+      trimOpening,
+      TapePlayerFactory { player },
+      analytics,
+    ).also { runCurrent() }
 
   internal fun TestScope.eventsOf(model: TrimModel): List<Event> {
     val events = mutableListOf<Event>()

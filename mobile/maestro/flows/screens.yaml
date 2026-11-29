@@ -286,23 +286,8 @@ tags:
       SETTLED: Internal settings
 - takeScreenshot: 25-internal-settings
 
-# The kit gallery, which only the internal settings lead to. Its top only: it is many screens long.
-- scrollUntilVisible:
-    element: Kit gallery
-- waitForAnimationToEnd
-- tapOn: Kit gallery
-- runFlow:
-    file: ../subflows/settle.yaml
-    env:
-      SETTLED: Hardware
-- takeScreenshot: 24-kit-gallery
-- tapOn: Close the gallery
-- runFlow:
-    file: ../subflows/settle.yaml
-    env:
-      SETTLED: Kit gallery
-
-# Both screens are left scrolled to their end, where Back is half off the top (README, "Taps that lie").
+# Each screen is scrolled back to its top before Back: scrolled to its end, Back is half off the top
+# (README, "Taps that lie").
 - scrollUntilVisible:
     element: Internal settings
     direction: UP

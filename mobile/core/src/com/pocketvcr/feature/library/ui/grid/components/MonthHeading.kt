@@ -7,6 +7,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.pocketvcr.designsystem.preview.LargeTextPreview
+import com.pocketvcr.designsystem.preview.PreviewSizes
+import com.pocketvcr.designsystem.preview.PreviewTheme
+import com.pocketvcr.designsystem.theme.SleeveColor
+import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.grid_month
 import com.pocketvcr.resources.grid_month_april
@@ -21,14 +28,11 @@ import com.pocketvcr.resources.grid_month_may
 import com.pocketvcr.resources.grid_month_november
 import com.pocketvcr.resources.grid_month_october
 import com.pocketvcr.resources.grid_month_september
-import com.pocketvcr.ui.components.Band
-import com.pocketvcr.ui.theme.SleeveColor
-import com.pocketvcr.ui.theme.Theme
+import com.pocketvcr.ui.print.BandHeading
 import kotlinx.datetime.Month
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** "August 2024" and the count of its videos, as a band in a sleeve colour. */
 @Composable
 internal fun MonthHeading(
   month: Month,
@@ -45,7 +49,7 @@ internal fun MonthHeading(
       .background(Theme.colors.ground)
       .padding(top = Theme.spacing.sm, end = Theme.elevation.sm, bottom = Theme.spacing.sm + Theme.elevation.sm),
   ) {
-    Band(
+    BandHeading(
       heading = stringResource(Res.string.grid_month, stringResource(month.label), year),
       color = color,
       trailing = count.toString(),
@@ -70,12 +74,24 @@ private val Month.label: StringResource
       Month.DECEMBER -> Res.string.grid_month_december
     }
 
-@Preview
+private class MonthHeadingProvider : PreviewParameterProvider<SleeveColor> {
+  override val values = SleeveColor.entries.asSequence()
+}
+
+@Preview(widthDp = PreviewSizes.PhoneWidth)
 @Composable
-private fun MonthHeadingPreview() {
-  Theme {
-    Box(Modifier.background(Theme.colors.ground).padding(Theme.spacing.md)) {
-      MonthHeading(month = Month.AUGUST, year = 2024, count = 12, color = SleeveColor.Magenta)
-    }
+private fun MonthHeadingPreview(
+  @PreviewParameter(MonthHeadingProvider::class) color: SleeveColor,
+) {
+  PreviewTheme(fillWindow = false) {
+    MonthHeading(month = Month.SEPTEMBER, year = 2024, count = 1200, color = color)
+  }
+}
+
+@LargeTextPreview
+@Composable
+private fun MonthHeadingLargeTextPreview() {
+  PreviewTheme(fillWindow = false) {
+    MonthHeading(month = Month.SEPTEMBER, year = 2024, count = 12, color = SleeveColor.Magenta)
   }
 }

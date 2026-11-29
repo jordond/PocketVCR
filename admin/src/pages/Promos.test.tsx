@@ -1,7 +1,10 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { FakeApi, promo, renderEditor } from '../test/fake-api'
+import { fromLocalInput } from '../lib/datetime'
+import { FakeApi, promo, renderEditor, savedDraft, seedSavedDraft } from '../test/fake-api'
 import { Promos } from './Promos'
+
+const promosSaved = () => (savedDraft()?.store as { promos: Record<string, unknown>[] } | undefined)?.promos
 
 beforeEach(() => sessionStorage.clear())
 
@@ -10,7 +13,9 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-/** The error tied to [control] by `aria-describedby`, or null. */
+/**
+ * The error tied to `control` by `aria-describedby`, or null.
+ */
 function errorOf(control: HTMLElement): string | null {
   const ids = control.getAttribute('aria-describedby')?.split(' ') ?? []
   const text = ids.map((id) => document.getElementById(id)?.textContent ?? '').find((each) => each.startsWith('✖'))
@@ -136,7 +141,7 @@ describe('the promos screen', () => {
 
     fireEvent.change(from, { target: { value: '2026-12-01T00:00' } })
     expect(from.value).toBe('2026-12-01T00:00')
-    expect(screen.getByText(/^Stored as 2026-12-0/)).toBeTruthy()
+    expect(screen.getByText(`Stored as ${fromLocalInput('2026-12-01T00:00')}`)).toBeTruthy()
   })
 })
 
@@ -177,10 +182,7 @@ describe("the form's own state", () => {
 
     fireEvent.click(await screen.findByRole('radio', { name: /Staff pick/ }))
 
-    const saved = JSON.parse(sessionStorage.getItem('pocketvcr-admin-draft') ?? '{}') as {
-      draft: { store: { promos: Record<string, unknown>[] } }
-    }
-    expect(saved.draft.store.promos[0]).toMatchObject({ tag: 'pick', conditionIds: ['guests'] })
+    expect(promosSaved()?.[0]).toMatchObject({ tag: 'pick', conditionIds: ['guests'] })
     const shownTo = screen.getByRole('group', { name: 'Shown to' })
     expect((within(shownTo).getByRole('radio', { name: /Some conditions/ }) as HTMLInputElement).checked).toBe(true)
     expect((within(shownTo).getByRole('checkbox', { name: /Guests/ }) as HTMLInputElement).checked).toBe(true)
@@ -195,12 +197,7 @@ describe("the form's own state", () => {
       store: { promos: [promo('a')] },
     })
     renderEditor(api, <Promos />)
-    const saved = () =>
-      (
-        JSON.parse(sessionStorage.getItem('pocketvcr-admin-draft') ?? '{}') as {
-          draft?: { store: { promos: Record<string, unknown>[] } }
-        }
-      ).draft?.store.promos[0]
+    const saved = () => promosSaved()?.[0]
 
     const shownTo = await screen.findByRole('group', { name: 'Shown to' })
     expect((within(shownTo).getByRole('radio', { name: /Everyone/ }) as HTMLInputElement).checked).toBe(true)
@@ -219,15 +216,7 @@ describe("the form's own state", () => {
 describe('an entry of the promos list the form cannot read', () => {
   test('stays in its place through form edits, and problems stay on the promo they belong to', async () => {
     const api = new FakeApi({ store: { promos: [promo('a')] } })
-    const base = api.newest?.config ?? {}
-    sessionStorage.setItem(
-      'pocketvcr-admin-draft',
-      JSON.stringify({
-        baseVersion: 1,
-        base,
-        draft: { ...base, store: { promos: [promo('a'), 42, promo('b', { placements: [] })] } },
-      }),
-    )
+    seedSavedDraft(api, { store: { promos: [promo('a'), 42, promo('b', { placements: [] })] } })
     renderEditor(api, <Promos />)
 
     const rail = await screen.findByRole('list', { name: 'Promos, first match first' })
@@ -241,9 +230,6 @@ describe('an entry of the promos list the form cannot read', () => {
     expect(errorOf(placements)).toBe('a promo names at least one placement')
     fireEvent.click(within(placements).getByRole('checkbox', { name: 'Flyer on the shelf' }))
 
-    const saved = JSON.parse(sessionStorage.getItem('pocketvcr-admin-draft') ?? '{}') as {
-      draft: { store: { promos: unknown[] } }
-    }
-    expect(saved.draft.store.promos).toEqual([promo('a'), 42, promo('b', { placements: ['shelf_flyer'] })])
+    expect(promosSaved()).toEqual([promo('a'), 42, promo('b', { placements: ['shelf_flyer'] })])
   })
 })

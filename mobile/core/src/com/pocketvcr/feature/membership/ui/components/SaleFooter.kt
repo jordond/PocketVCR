@@ -6,23 +6,27 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.pocketvcr.feature.membership.ui.Offer
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.pocketvcr.designsystem.kit.button.Button
+import com.pocketvcr.designsystem.kit.button.ButtonSize
+import com.pocketvcr.designsystem.kit.button.ButtonVariant
+import com.pocketvcr.designsystem.preview.LargeTextPreview
+import com.pocketvcr.designsystem.preview.PreviewSizes
+import com.pocketvcr.designsystem.preview.PreviewTheme
+import com.pocketvcr.designsystem.theme.Ground
+import com.pocketvcr.designsystem.theme.Theme
+import com.pocketvcr.feature.membership.ui.ItemOffer
 import com.pocketvcr.feature.membership.ui.SaleCopy
+import com.pocketvcr.feature.membership.ui.previewPrice
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.card_check_hold
 import com.pocketvcr.resources.store_try_again
-import com.pocketvcr.ui.kit.Button
-import com.pocketvcr.ui.kit.ButtonSize
-import com.pocketvcr.ui.kit.ButtonVariant
-import com.pocketvcr.ui.theme.Theme
 
-/**
- * The foot of a page that sells one item: the buy button, with "Check again" under
- * an order on hold and "Try again" when the store did not answer.
- */
 @Composable
 internal fun SaleFooter(
-  offer: Offer,
+  offer: ItemOffer,
   copy: SaleCopy,
   checkingHold: Boolean,
   onBuy: () -> Unit,
@@ -36,7 +40,7 @@ internal fun SaleFooter(
     verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
   ) {
     BuyButton(offer = offer, copy = copy, onBuy = onBuy)
-    if (offer == Offer.OnHold) {
+    if (offer == ItemOffer.OnHold) {
       Button(
         text = Res.string.card_check_hold,
         onClick = onCheckHold,
@@ -46,7 +50,7 @@ internal fun SaleFooter(
         elevation = Theme.elevation.sm,
       )
     }
-    if (offer == Offer.Offline) {
+    if (offer == ItemOffer.Offline) {
       Button(
         text = Res.string.store_try_again,
         onClick = onRetry,
@@ -56,4 +60,50 @@ internal fun SaleFooter(
       )
     }
   }
+}
+
+private class PreviewSaleFooter(
+  val offer: ItemOffer,
+  val checkingHold: Boolean = false,
+)
+
+private class SaleFooterProvider : PreviewParameterProvider<PreviewSaleFooter> {
+  override val values =
+    sequenceOf(
+      PreviewSaleFooter(ItemOffer.Buy(previewPrice())),
+      PreviewSaleFooter(ItemOffer.Loading),
+      PreviewSaleFooter(ItemOffer.Buying),
+      PreviewSaleFooter(ItemOffer.OnHold),
+      PreviewSaleFooter(ItemOffer.OnHold, checkingHold = true),
+      PreviewSaleFooter(ItemOffer.Offline),
+      PreviewSaleFooter(ItemOffer.NotOnSale),
+    )
+}
+
+@Composable
+private fun SaleFooterOf(footer: PreviewSaleFooter) {
+  PreviewTheme(Ground.Till, fillWindow = false) {
+    SaleFooter(
+      offer = footer.offer,
+      copy = SaleCopy.Card,
+      checkingHold = footer.checkingHold,
+      onBuy = {},
+      onCheckHold = {},
+      onRetry = {},
+    )
+  }
+}
+
+@Preview(widthDp = PreviewSizes.PhoneWidth)
+@Composable
+private fun SaleFooterPreview(
+  @PreviewParameter(SaleFooterProvider::class) footer: PreviewSaleFooter,
+) {
+  SaleFooterOf(footer)
+}
+
+@LargeTextPreview
+@Composable
+private fun SaleFooterLargeTextPreview() {
+  SaleFooterOf(PreviewSaleFooter(ItemOffer.OnHold))
 }

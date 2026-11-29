@@ -1,6 +1,6 @@
 package com.pocketvcr.feature.library.ui.contents
 
-import com.pocketvcr.core.domain.tape.PartId
+import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.platform.media.BlankImageBitmap
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test

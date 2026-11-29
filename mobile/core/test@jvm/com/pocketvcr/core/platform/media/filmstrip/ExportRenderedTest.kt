@@ -1,24 +1,23 @@
 package com.pocketvcr.core.platform.media.filmstrip
 
 import androidx.compose.ui.unit.IntSize
-import com.pocketvcr.core.domain.export.ExportQuality
-import com.pocketvcr.core.domain.export.OnScreenText
-import com.pocketvcr.core.domain.export.PartSource
-import com.pocketvcr.core.domain.look.PictureRatio
-import com.pocketvcr.core.domain.look.PictureShape
-import com.pocketvcr.core.domain.look.TapeFormat
-import com.pocketvcr.core.domain.look.VhsLook
-import com.pocketvcr.core.domain.media.MediaError
-import com.pocketvcr.core.domain.tape.FrameGrid
-import com.pocketvcr.core.domain.tape.PartId
-import com.pocketvcr.core.domain.tape.PartToPlay
-import com.pocketvcr.core.domain.tape.TapePart
-import com.pocketvcr.core.domain.tape.VideoInfo
-import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.model.export.ExportFrom
+import com.pocketvcr.core.model.export.ExportQuality
+import com.pocketvcr.core.model.export.OnScreenText
+import com.pocketvcr.core.model.look.PictureRatio
+import com.pocketvcr.core.model.look.PictureShape
+import com.pocketvcr.core.model.look.TapeFormat
+import com.pocketvcr.core.model.look.VhsLook
+import com.pocketvcr.core.model.media.MediaError
+import com.pocketvcr.core.model.tape.FrameGrid
+import com.pocketvcr.core.model.tape.PartId
+import com.pocketvcr.core.model.tape.TapePart
+import com.pocketvcr.core.model.tape.play.PartToPlay
+import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.media.ExportProgress
 import com.pocketvcr.core.platform.media.FakeVideoProber
-import com.pocketvcr.core.platform.media.ProbeOutcome
 import com.pocketvcr.core.platform.motion.ReducedMotion
+import com.pocketvcr.testing.playable
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.compositionOf
@@ -50,9 +49,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /**
- * A tape of two videos made into a copy by the real exporter and read back, and the composition the
- * exporter lays under reduced motion. Each video is numbered by its frames, so a frame says which
- * video and which frame of it it is.
+ * Each video is numbered by its frames, so a frame says which video and which frame of it it is.
  */
 class ExportRenderedTest {
   private val factory = CompositionFactory()
@@ -61,7 +58,7 @@ class ExportRenderedTest {
   private val a by lazy { RenderedMedia.numbered("export-a", id = 0) }
   private val b by lazy { RenderedMedia.numbered("export-b", id = 1) }
   private val prober =
-    FakeVideoProber(ProbeOutcome.Playable(VideoInfo(4.seconds, IntSize(ClipWidth, ClipHeight), frameRate = 30f)))
+    FakeVideoProber(playable(4.seconds, IntSize(ClipWidth, ClipHeight)))
   private val resolver =
     VideoSourceResolver { video -> (video as? VideoRef.File)?.let { files[it.path] } }
   private val watermarkPng =
@@ -76,7 +73,7 @@ class ExportRenderedTest {
         )
       }.toByteArray()
   private val layouts =
-    ExportLayouts(factory, resolver, prober, RenderedMedia.filmstrip, Watermarks({ watermarkPng }, prober))
+    ExportLayouts(factory, resolver, prober, RenderedMedia.filmstrip, WatermarkOverlays({ watermarkPng }, prober))
   private val exporter = FilmstripTapeExporter(RenderedMedia.filmstrip, factory, resolver, layouts)
 
   private val extra = mutableMapOf<String, MediaSource>()
@@ -99,12 +96,11 @@ class ExportRenderedTest {
     ),
   )
 
-  /** [parts] exported at the lowest quality, read back as a source. */
   private fun exported(
     parts: List<PartToPlay>,
     look: VhsLook = this.look,
     text: OnScreenText = OnScreenText.Off,
-    from: PartSource = PartSource.Copies,
+    from: ExportFrom = ExportFrom.Copies,
     watermark: Boolean = false,
   ): MediaSource {
     val output = File.createTempFile("pocketvcr-export", ".mp4").also { it.deleteOnExit() }
@@ -136,8 +132,7 @@ class ExportRenderedTest {
       (RenderedMedia.filmstrip.probe(source) as ProbeResult.Success).info.duration
     }
 
-  /** Every frame of [source] in order, as the picture of [ClipWidth] by [ClipHeight] its number is read from. */
-  private fun decodeAll(source: MediaSource): List<Rendered> {
+  private fun decodeAll(source: MediaSource): List<RenderedFrame> {
     val path = (source as MediaSource.Path).path
     val process =
       ProcessBuilder(
@@ -162,7 +157,7 @@ class ExportRenderedTest {
         for (channel in 0 until 3) rgba[pixel * 4 + channel] = grey
         rgba[pixel * 4 + 3] = -1
       }
-      Rendered(ClipWidth, ClipHeight, rgba)
+      RenderedFrame(ClipWidth, ClipHeight, rgba)
     }
   }
 
@@ -211,7 +206,7 @@ class ExportRenderedTest {
           .export(
             listOf(gone),
             frame,
-            PartSource.Copies,
+            ExportFrom.Copies,
             look,
             ExportQuality.P480,
             OnScreenText.Off,
@@ -224,7 +219,6 @@ class ExportRenderedTest {
     assertTrue(!output.exists(), "nothing was written")
   }
 
-  /** What the player lays when the person asks for less motion: the join without its roll. */
   private object Reduced : ReducedMotion {
     override val enabled: StateFlow<Boolean> = MutableStateFlow(true)
   }
@@ -239,11 +233,11 @@ class ExportRenderedTest {
           layouts.compose(
             parts,
             frame,
-            PartSource.Copies,
+            ExportFrom.Copies,
             look,
             OnScreenText.Off,
             watermark = false,
-          ) as Laid.Composed
+          ) as LayoutOutcome.Composed
         ).composition
       val player = TapeLayout(factory, resolver, prober, { null }, Reduced).also { it.load(parts, frame) }
       val reduced = checkNotNull(player.compose(look))
@@ -255,7 +249,7 @@ class ExportRenderedTest {
         RenderedMedia.render(
           factory.create(
             parts.map {
-              PlayingPart(
+              ResolvedPart(
                 it.part,
                 files.getValue((it.part.video as VideoRef.File).path),
                 PlayedSize(IntSize(ClipWidth, ClipHeight)),
@@ -273,7 +267,7 @@ class ExportRenderedTest {
     }
   }
 
-  /** The overlay as it was made before several videos, for a copy of one video of [size]. */
+  // The overlay as made before several videos.
   private fun overlayBefore(
     look: VhsLook,
     size: IntSize,
@@ -284,7 +278,7 @@ class ExportRenderedTest {
     scale = watermarkScale(look.shape.crop?.aspect ?: (size.width.toFloat() / size.height)),
   )
 
-  /** A video as the exporter writes it today, before there were several: one source, laid by `create(source)`. */
+  // A video as written before there were several: one source, laid by `create(source)`.
   private fun writtenBefore(
     source: MediaSource,
     look: VhsLook,
@@ -323,7 +317,7 @@ class ExportRenderedTest {
     watermark: Boolean = false,
   ) {
     extra[name] = source
-    prober.outcome = ProbeOutcome.Playable(VideoInfo(4.seconds, size, frameRate = 30f))
+    prober.outcome = playable(4.seconds, size)
     val whole =
       PartToPlay.original(
         TapePart(PartId(name), VideoRef.File(name), 4.seconds, from = null, to = null, recordedAt = null, ready = true),
@@ -337,12 +331,12 @@ class ExportRenderedTest {
         layouts.compose(
           listOf(whole),
           frame,
-          PartSource.Originals,
+          ExportFrom.Originals,
           look,
           text,
           watermark,
         )
-      } as Laid.Composed
+      } as LayoutOutcome.Composed
     val before = factory.create(source, look, text, overlay)
     for (slot in listOf(0, 15, 60, 119)) {
       val seenNow = RenderedMedia.render(laid.composition, slot)
@@ -351,7 +345,7 @@ class ExportRenderedTest {
       assertTrue(seenNow.meanAbsDiff(seenBefore) < Identical, "frame $slot of $label is as it was before")
     }
 
-    val now = exported(listOf(whole), look, text, PartSource.Originals, watermark)
+    val now = exported(listOf(whole), look, text, ExportFrom.Originals, watermark)
     val written = writtenBefore(source, look, text, overlay)
     assertEquals(lengthOf(written), lengthOf(now), "length of $label")
     assertEquals(
@@ -387,12 +381,12 @@ class ExportRenderedTest {
         layouts.compose(
           listOf(whole),
           frame,
-          PartSource.Originals,
+          ExportFrom.Originals,
           look,
           OnScreenText.DateStamp(tapes),
           watermark = false,
         )
-      } as Laid.Composed
+      } as LayoutOutcome.Composed
 
     val stamp =
       laid.composition.clips
@@ -442,7 +436,7 @@ class ExportRenderedTest {
     const val JoinShowsBy = 2.0
     const val Noise = 2.0
 
-    /** Two renders of one composition are the same frame; an extra pass or a missing overlay is far more. */
+    // An extra pass or a missing overlay differs far more.
     const val Identical = 0.1
     const val FirstFrames = 56
     const val TapeFrames = 120

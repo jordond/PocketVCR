@@ -6,8 +6,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -15,7 +15,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAbsoluteAlignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -30,27 +29,27 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
+import com.pocketvcr.designsystem.icons.Icons
+import com.pocketvcr.designsystem.kit.button.Icon
+import com.pocketvcr.designsystem.kit.text.Sticker
+import com.pocketvcr.designsystem.motion.LocalMotionFrozen
+import com.pocketvcr.designsystem.motion.skipMotion
+import com.pocketvcr.designsystem.preview.PreviewSizes
+import com.pocketvcr.designsystem.preview.PreviewTheme
+import com.pocketvcr.designsystem.theme.Motion
+import com.pocketvcr.designsystem.theme.ShadowCast
+import com.pocketvcr.designsystem.theme.Theme
+import com.pocketvcr.designsystem.theme.offsetShadow
 import com.pocketvcr.feature.intro.ui.IntroCard
+import com.pocketvcr.feature.intro.ui.IntroGroundBox
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.intro_pick_sticker
 import com.pocketvcr.resources.intro_sticker
-import com.pocketvcr.ui.components.taping.starPath
-import com.pocketvcr.ui.icons.Icons
-import com.pocketvcr.ui.kit.Icon
-import com.pocketvcr.ui.kit.Sticker
-import com.pocketvcr.ui.locals.LocalMotionFrozen
-import com.pocketvcr.ui.locals.rememberSkipMotion
-import com.pocketvcr.ui.theme.Ground
-import com.pocketvcr.ui.theme.Motion
-import com.pocketvcr.ui.theme.ShadowCast
-import com.pocketvcr.ui.theme.Theme
-import com.pocketvcr.ui.theme.offsetShadow
+import com.pocketvcr.ui.taping.starPath
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.sign
-import com.pocketvcr.ui.kit.Ground as GroundBox
 
 private const val SunburstLoop = 36_000
 private const val TwinkleLoop = 2200
@@ -65,11 +64,11 @@ private const val TwinklePoints = 4
 private const val TwinkleInnerRatio = 0.35f
 private const val TwinkleTurnDegrees = 45f
 
-/** The room the illustration is given inside the disc, in diameters. */
+// In disc diameters.
 private const val IllustrationWidth = 0.85f
 private const val IllustrationHeight = 0.95f
 
-/** A disc narrower than this many stickers has no badge, which would cover the illustration. */
+// A disc narrower than this many stickers has no badge, which would cover the illustration.
 private const val BadgeRoom = 2.5f
 
 private const val WobbleDegrees = 8f
@@ -81,10 +80,7 @@ private val PlayBadgePlace = BiasAbsoluteAlignment(0.92f, -0.96f)
 private val CopyStickerPlace = BiasAbsoluteAlignment(0.92f, 0.79f)
 
 /**
- * The picture of one card: a sunburst disc that turns slowly, the card's illustration on it, a few
- * stars that twinkle and, where there is room, one badge. The disc is as large as the stage allows, with room
- * left for its shadow, and stays inside it. It is decoration, so it says nothing to a screen reader. [active] is whether the
- * card is the one showing, which is when its badge arrives.
+ * Decoration, silent to a screen reader. [active] marks the card showing, which is when its badge arrives.
  */
 @Composable
 internal fun IntroStage(
@@ -104,7 +100,7 @@ internal fun IntroStage(
         IntroCard.PopItIn -> PopItInIllustration(room)
         IntroCard.MakeACopy -> MakeACopyIllustration(room)
       }
-      Twinkles(look.twinkles, Modifier.matchParentSize())
+      Twinkles(look.stars, Modifier.matchParentSize())
       if (diameter >= Theme.sizes.sticker * BadgeRoom) Badge(card, active)
     }
   }
@@ -151,10 +147,10 @@ private fun Sunburst(
 
 @Composable
 private fun Twinkles(
-  twinkles: List<Twinkle>,
+  stars: List<SunburstStar>,
   modifier: Modifier = Modifier,
 ) {
-  val still = rememberSkipMotion()
+  val still = skipMotion()
   val phase = rememberIntroLoop(TwinkleLoop, label = "IntroTwinkle")
   val outline = Theme.colors.shadow
   val outlineWidth = Theme.borders.thin
@@ -165,17 +161,17 @@ private fun Twinkles(
       val centre = Offset(size.width / 2f, size.height / 2f)
       val radius = size.minDimension / 2f
       onDrawBehind {
-        twinkles.forEach { twinkle ->
-          val grown = if (still) 1f else swing(staggered(phase.value, twinkle.behind))
-          val reach = twinkle.radius * radius * grown
+        stars.forEach { sunStar ->
+          val grown = if (still) 1f else loopSwing(staggeredPhase(phase.value, sunStar.behind))
+          val reach = sunStar.radius * radius * grown
           if (reach > 0f) {
-            val at = centre + Offset(twinkle.x, twinkle.y) * radius
+            val at = centre + Offset(sunStar.x, sunStar.y) * radius
             withTransform({
               translate(at.x, at.y)
               rotate((1f - grown) * TwinkleTurnDegrees, Offset.Zero)
               scale(reach, reach, Offset.Zero)
             }) {
-              drawPath(star, twinkle.fill)
+              drawPath(star, sunStar.fill)
               drawPath(star, outline, style = Stroke(outlineWidth.toPx() * grown / reach))
             }
           }
@@ -215,7 +211,6 @@ private fun BoxScope.Badge(
   }
 }
 
-/** A sticker that pops when its card arrives and then rocks back towards level and out again. */
 @Composable
 private fun WobblingSticker(
   text: StringResource,
@@ -224,7 +219,7 @@ private fun WobblingSticker(
   active: Boolean,
   modifier: Modifier = Modifier,
 ) {
-  val shown = active || rememberSkipMotion()
+  val shown = active || skipMotion()
   if (!shown) return
   val wobble = rememberIntroLoop(WobbleLoop, label = "IntroStickerWobble")
   Sticker(
@@ -234,11 +229,10 @@ private fun WobblingSticker(
     elevation = Theme.elevation.sm,
     modifier =
       modifier
-        .graphicsLayer { rotationZ = -tiltDegrees.sign * swing(wobble.value) * WobbleDegrees },
+        .graphicsLayer { rotationZ = -tiltDegrees.sign * loopSwing(wobble.value) * WobbleDegrees },
   )
 }
 
-/** The play key as a badge: it pops when its card arrives and then bobs. Nothing happens when it is tapped. */
 @Composable
 private fun PlayBadge(
   active: Boolean,
@@ -257,7 +251,7 @@ private fun PlayBadge(
           scaleX = scale
           scaleY = scale
           alpha = if (arrival.value > 0f) 1f else 0f
-          translationY = -swing(bob.value) * lift.toPx()
+          translationY = -loopSwing(bob.value) * lift.toPx()
         }.offsetShadow(Theme.elevation.sm, shape, Theme.colors.shadow, ShadowCast.Below)
         .background(Theme.colors.highlight, shape)
         .border(Theme.borders.regular, Theme.colors.outline, shape),
@@ -267,25 +261,20 @@ private fun PlayBadge(
   }
 }
 
-private class StageCardProvider : PreviewParameterProvider<IntroCard> {
+private class IntroStageProvider : PreviewParameterProvider<IntroCard> {
   override val values = IntroCard.entries.asSequence()
 }
 
-/** Motion is frozen so the stage is drawn as it rests, and not at the start of its loops. */
-@Preview(widthDp = 390)
+// Freezes motion so the stage is drawn at rest, not at the start of its loops.
+@Preview(widthDp = PreviewSizes.PhoneWidth, heightDp = PreviewSizes.LandscapeHeight)
 @Composable
 private fun IntroStagePreview(
-  @PreviewParameter(StageCardProvider::class) card: IntroCard,
+  @PreviewParameter(IntroStageProvider::class) card: IntroCard,
 ) {
-  Theme {
-    CompositionLocalProvider(LocalMotionFrozen provides true) {
-      GroundBox(if (card == IntroCard.MakeACopy) Ground.Night else Ground.Takeover) {
-        IntroStage(
-          card = card,
-          look = card.look(),
-          active = true,
-          modifier = Modifier.padding(vertical = Theme.spacing.md).height(420.dp),
-        )
+  PreviewTheme {
+    IntroGroundBox(card.ground, Modifier.fillMaxSize()) {
+      CompositionLocalProvider(LocalMotionFrozen provides true) {
+        IntroStage(card = card, look = card.look(), active = true, modifier = Modifier.fillMaxSize())
       }
     }
   }

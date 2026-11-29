@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { FakeApi, promo, renderEditor } from '../test/fake-api'
+import { FakeApi, promo, renderEditor, savedDraft } from '../test/fake-api'
 import { Conditions } from './Conditions'
 
 beforeEach(() => sessionStorage.clear())
@@ -10,15 +10,16 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-/** The error tied to [control] by `aria-describedby`, or null. */
+/**
+ * The error tied to `control` by `aria-describedby`, or null.
+ */
 function errorOf(control: HTMLElement): string | null {
   const ids = control.getAttribute('aria-describedby')?.split(' ') ?? []
   const text = ids.map((id) => document.getElementById(id)?.textContent ?? '').find((each) => each.startsWith('✖'))
   return text === undefined ? null : text.replace(/^✖\s*/, '')
 }
 
-const saved = () =>
-  (JSON.parse(sessionStorage.getItem('pocketvcr-admin-draft') ?? '{}') as { draft?: Record<string, unknown> }).draft
+const saved = savedDraft
 
 const review = () => screen.getByRole('button', { name: 'Review' }) as HTMLButtonElement
 
@@ -64,7 +65,7 @@ describe('the conditions screen', () => {
     ])
   })
 
-  test('takes languages and our own phones a line each, and draws the slice of installs', async () => {
+  test('takes languages a line each, and draws the slice of installs', async () => {
     renderEditor(new FakeApi({ conditions: [guests] }), <Conditions />)
 
     fireEvent.change(await screen.findByLabelText('Languages'), { target: { value: 'en\nfr-CA\n' } })
@@ -173,5 +174,43 @@ describe('the conditions screen', () => {
         .getAllByRole('button', { name: /^Move/ })
         .map((each) => each.getAttribute('aria-label')),
     ).toEqual(['Move ios, position 1 of 2', 'Move guests, position 2 of 2'])
+  })
+})
+
+/**
+ * Lays the rows of every list out one under the other, as a browser would: the test DOM has no
+ * layout, and the rail's keyboard moves go by where each row is.
+ */
+function layOutRows() {
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    const row = this.closest('li')
+    const at = row === null ? 0 : [...(row.parentElement?.children ?? [])].indexOf(row)
+    return DOMRect.fromRect({ x: 0, y: at * 60, width: 300, height: 50 })
+  })
+}
+
+const savedIds = () => (saved()?.conditions as { id: string }[] | undefined)?.map(({ id }) => id)
+
+describe('the conditions rail from the keyboard', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  test('moves a condition down with Space, the arrow and Space, and keeps it selected', async () => {
+    layOutRows()
+    renderEditor(new FakeApi({ conditions: [ios, guests] }), <Conditions />)
+    const rail = await screen.findByRole('list', { name: 'Conditions, first match first' })
+    expect(await screen.findByRole('heading', { name: 'ios' })).toBeTruthy()
+
+    const handle = within(rail).getByRole('button', { name: 'Move ios, position 1 of 2' })
+    handle.focus()
+    fireEvent.keyDown(handle, { code: 'Space', key: ' ' })
+    // The sensor listens for the arrows from the task after the pick-up.
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    fireEvent.keyDown(handle, { code: 'ArrowDown', key: 'ArrowDown' })
+    fireEvent.keyDown(handle, { code: 'Space', key: ' ' })
+
+    await vi.waitFor(() => expect(savedIds()).toEqual(['guests', 'ios']))
+    expect(await screen.findByText('ios dropped at position 2 of 2.')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'ios' })).toBeTruthy()
+    expect(screen.getByText('Priority 2 of 2')).toBeTruthy()
   })
 })

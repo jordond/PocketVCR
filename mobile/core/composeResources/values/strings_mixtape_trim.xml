@@ -15,7 +15,6 @@
     <string name="trim_tab_start_description">Start. %1$s in the video. Adjustable. Swipe up or down to move one second.</string>
     <string name="trim_tab_end_description">End. %1$s in the video. Adjustable. Swipe up or down to move one second.</string>
     <string name="trim_place_description">The picture is at %1$s</string>
-    <string name="trim_picture_description">The video, as it was shot</string>
 
     <string name="trim_readouts_description">Times in the video</string>
     <string name="trim_readout_place">In the video</string>
@@ -69,10 +68,4 @@
     <string name="trim_failed_stopped">This video's copy was stopped, so it can't be trimmed yet.</string>
     <string name="trim_failed_no_space">There is not enough space on this device to make a copy to trim.</string>
 
-    <string name="gallery_trim_screens">The screen, in each state the design draws</string>
-    <string name="gallery_trim_question">The question on back</string>
-    <string name="gallery_trim_show_question">Show the question</string>
-    <string name="gallery_trim_bar">The bar: at rest, a tab held, the close-up, a tab parked, a tab at an end</string>
-    <string name="gallery_trim_keys">The keys: live, held, dead</string>
-    <string name="gallery_trim_readouts">The display</string>
 </resources>

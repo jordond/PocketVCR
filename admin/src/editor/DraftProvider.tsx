@@ -2,41 +2,41 @@ import type { AdminPublished, AdminStoredConfig } from '@pocketvcr/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useReducer, useState } from 'react'
 import { ApiError, ApiErrorCode, publishConfig, rollbackConfig } from '../lib/api'
-import { type Change, draftProblems, type Problem, problemsFromMessage, publishBody, reviewChanges } from '../lib/draft'
+import { type Change, draftProblems, type Problem, publishBody, refusedProblems, reviewChanges } from '../lib/draft'
 import { readSavedDraft, writeSavedDraft } from '../lib/draft-session'
 import type { JsonObject } from '../lib/json'
 import { idProblems, promosOf } from '../lib/promo-draft'
 import { StoredConfigQuery } from '../lib/queries'
 import { type Base, type Conflict, draftReducer, InitialDraftState, isDirty, savedOf } from './draft-state'
 
-/**
- * The one draft of the stored document, above the routes, so every screen edits the same draft and a
- * promo and a placement change publish together (docs/admin.md, "The draft"). It is seeded from
- * `GET /api/config` with the version it was read at, kept in `sessionStorage` while it has changes,
- * checked as it is edited with the publish check the api runs, and published with that version as
- * `baseVersion`.
- */
 export type DraftEditor = {
-  /** The newest stored version as last read, with when, who and what is served. */
   stored: AdminStoredConfig | undefined
-  /** Reading the stored document: pending until the first answer, or its error. */
+  /**
+   * Reading the stored document: pending until the first answer, or its error.
+   */
   loading: boolean
   loadError: Error | null
   reload: () => void
   base: Base | null
-  /** Changes whenever the whole draft is replaced (`DraftState.generation`). */
+  /**
+   * Changes whenever the whole draft is replaced (`DraftState.generation`).
+   */
   generation: number
   draft: JsonObject
   changes: Change[]
   dirty: boolean
-  /** What the publish check says of the draft, and of the last refused publish until the next edit. */
+  /**
+   * What the publish check says of the draft, and of the last refused publish until the next edit.
+   */
   problems: Problem[]
   edit: (edit: (draft: JsonObject) => JsonObject) => void
   replace: (draft: JsonObject) => void
   discard: () => void
   publish: (note: string) => Promise<WriteResult>
   publishing: boolean
-  /** The message of the last failed publish, until the next one. */
+  /**
+   * The message of the last failed publish, until the next one.
+   */
   publishError: string | null
   rollback: (version: number, note: string) => Promise<WriteResult>
   rollingBack: boolean
@@ -47,28 +47,31 @@ export type DraftEditor = {
    */
   jsonEdit: JsonEdit | null
   setJsonEdit: (edit: JsonEdit | null) => void
-  /** Keeps the draft's changes over the newer version, with the items deleted underneath named in [keep] (`keptKey`). */
+  /**
+   * Keeps the draft's changes over the newer version, with the items deleted underneath named in
+   * `keep` (`keptKey`).
+   */
   keepMine: (keep?: string[]) => void
   takeTheirs: () => void
 }
 
-/** Unapplied text of the JSON tab, and the draft it was begun from. */
 export type JsonEdit = { text: string; from: JsonObject }
 
-/** What a publish or a rollback came to: the version written, or why not. */
 export type WriteResult =
   | { ok: true; published: AdminPublished }
   | {
       ok: false
       message: string
-      /** Another version landed first; the stored config is being read again. */ conflict: boolean
+      /**
+       * Another version landed first. The stored config is being read again.
+       */
+      conflict: boolean
     }
 
 const NotLoaded: WriteResult = { ok: false, message: 'The stored config has not been read yet.', conflict: false }
 
 const DraftContext = createContext<DraftEditor | null>(null)
 
-/** The draft, for a component under [DraftProvider]. */
 export function useDraft(): DraftEditor {
   const editor = useContext(DraftContext)
   if (editor === null) throw new Error('useDraft is used outside a DraftProvider')
@@ -87,6 +90,13 @@ const failed = (error: unknown): WriteResult => ({
   conflict: error instanceof ApiError && error.code === ApiErrorCode.Conflict,
 })
 
+/**
+ * The one draft of the stored document, above the routes, so every screen edits the same draft and a
+ * promo and a placement change publish together (docs/admin.md, "The draft"). It is seeded from
+ * `GET /api/config` with the version it was read at, kept in `sessionStorage` while it has changes,
+ * checked as it is edited with the publish check the api runs, and published with that version as
+ * `baseVersion`.
+ */
 export function DraftProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
   const stored = useQuery(StoredConfigQuery)
@@ -122,7 +132,7 @@ export function DraftProvider({ children }: { children: ReactNode }) {
     },
     onError: (error) => {
       if (error instanceof ApiError && error.code === ApiErrorCode.BadRequest) {
-        dispatch({ type: 'refused', problems: problemsFromMessage(error.message) })
+        dispatch({ type: 'refused', problems: refusedProblems(error) })
       }
       if (error instanceof ApiError && error.code === ApiErrorCode.Conflict) void refresh()
     },

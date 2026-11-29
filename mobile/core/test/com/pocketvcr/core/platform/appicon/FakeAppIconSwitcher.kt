@@ -1,9 +1,8 @@
 package com.pocketvcr.core.platform.appicon
 
-import com.pocketvcr.core.domain.appicon.AppIcon
+import com.pocketvcr.core.model.appicon.AppIcon
 
-/** Holds the icon the system would, and records every switch it was asked for. */
-class FakeAppIconSwitcher(
+internal class FakeAppIconSwitcher(
   var showing: AppIcon = AppIcon.Default,
   override val isSupported: Boolean = true,
   override val mayDropHomeShortcut: Boolean = false,

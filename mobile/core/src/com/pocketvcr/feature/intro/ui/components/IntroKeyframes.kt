@@ -3,7 +3,7 @@ package com.pocketvcr.feature.intro.ui.components
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.util.lerp
-import com.pocketvcr.ui.theme.Motion
+import com.pocketvcr.designsystem.theme.Motion
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.floor
@@ -12,14 +12,11 @@ import kotlin.math.sin
 private const val FullTurn = 2f * PI.toFloat()
 private val InOut = CubicBezierEasing(0.4f, 0f, 0.6f, 1f)
 
-/** Rises from 0 to 1 and falls back to 0 over one cycle. */
-internal fun swing(phase: Float): Float = (1f - cos(phase * FullTurn)) / 2f
+internal fun loopSwing(phase: Float): Float = (1f - cos(phase * FullTurn)) / 2f
 
-/** Goes from 0 to 1, back through 0 to -1 and home over one cycle. */
-internal fun sway(phase: Float): Float = sin(phase * FullTurn)
+internal fun loopSway(phase: Float): Float = sin(phase * FullTurn)
 
-/** The phase of something that runs [share] of a cycle behind [phase]. */
-internal fun staggered(
+internal fun staggeredPhase(
   phase: Float,
   share: Float,
 ): Float = (phase - share).mod(1f)
@@ -31,11 +28,11 @@ private fun span(
 ): Float = ((phase - from) / (to - from)).coerceIn(0f, 1f)
 
 /**
- * Where something in flight is. [reach] is how much of its far offset it has, [lift] how much of
- * its arc it has risen, and [turn] how much of its tilt it has.
+ * Places something in flight: [reach] is the share of its far offset it has, [lift] the share of its arc
+ * it has risen, and [turn] the share of its tilt it has.
  */
 @Immutable
-internal data class Flight(
+internal data class IntroFlight(
   val reach: Float,
   val lift: Float,
   val turn: Float,
@@ -46,7 +43,6 @@ internal data class Flight(
 private const val ThumbnailShown = 0.08f
 private const val ThumbnailOverTape = 0.5f
 
-/** Where in its [thumbnailFlight] a video reaches the tape. */
 internal const val ThumbnailAtTape = 0.74f
 private const val ThumbnailGone = 0.8f
 private const val ThumbnailReachOverTape = 0.4f
@@ -54,15 +50,11 @@ private const val ThumbnailScaleOverTape = 0.85f
 private const val ThumbnailScaleAtTape = 0.25f
 private const val ThumbnailScaleGone = 0.1f
 
-/**
- * A video on its way into the tape: it arcs in over the cassette, shrinks into it and is gone for
- * the rest of the cycle.
- */
-internal fun thumbnailFlight(phase: Float): Flight =
+internal fun thumbnailFlight(phase: Float): IntroFlight =
   when {
     phase <= ThumbnailOverTape -> {
       val along = InOut.transform(span(phase, 0f, ThumbnailOverTape))
-      Flight(
+      IntroFlight(
         reach = lerp(1f, ThumbnailReachOverTape, along),
         lift = along,
         turn = 1f - along,
@@ -72,7 +64,7 @@ internal fun thumbnailFlight(phase: Float): Flight =
     }
     phase <= ThumbnailAtTape -> {
       val along = InOut.transform(span(phase, ThumbnailOverTape, ThumbnailAtTape))
-      Flight(
+      IntroFlight(
         reach = lerp(ThumbnailReachOverTape, 0f, along),
         lift = 1f - along,
         turn = 0f,
@@ -82,7 +74,7 @@ internal fun thumbnailFlight(phase: Float): Flight =
     }
     else -> {
       val along = span(phase, ThumbnailAtTape, ThumbnailGone)
-      Flight(
+      IntroFlight(
         reach = 0f,
         lift = 0f,
         turn = 0f,
@@ -96,10 +88,9 @@ private const val CopyShown = 0.12f
 private const val CopyFading = 0.85f
 private const val CopyStartScale = 0.2f
 
-/** A copy on its way out of the television: it grows as it leaves and fades at the end of its travel. */
-internal fun copyFlight(phase: Float): Flight {
+internal fun copyFlight(phase: Float): IntroFlight {
   val along = Motion.EaseOut.transform(phase.coerceIn(0f, 1f))
-  return Flight(
+  return IntroFlight(
     reach = along,
     lift = 0f,
     turn = along,
@@ -109,46 +100,41 @@ internal fun copyFlight(phase: Float): Flight {
 }
 
 @Immutable
-internal data class Squash(
+internal data class CassetteSquash(
   val x: Float,
   val y: Float,
 ) {
   companion object {
-    val None = Squash(1f, 1f)
+    val None = CassetteSquash(1f, 1f)
   }
 }
 
 private const val GulpStart = 0.7f
 private const val GulpWide = 0.78f
 private const val GulpTall = 0.86f
-private val Wide = Squash(1.06f, 0.95f)
-private val Tall = Squash(0.98f, 1.03f)
+private val Wide = CassetteSquash(1.06f, 0.95f)
+private val Tall = CassetteSquash(0.98f, 1.03f)
 
 private fun between(
-  from: Squash,
-  to: Squash,
+  from: CassetteSquash,
+  to: CassetteSquash,
   along: Float,
-): Squash = Squash(lerp(from.x, to.x, along), lerp(from.y, to.y, along))
+): CassetteSquash = CassetteSquash(lerp(from.x, to.x, along), lerp(from.y, to.y, along))
 
-/** The cassette swallowing a video: at rest for most of the cycle, then wide, then tall, then back. */
-internal fun gulp(phase: Float): Squash =
+internal fun cassetteGulp(phase: Float): CassetteSquash =
   when {
-    phase <= GulpStart -> Squash.None
-    phase <= GulpWide -> between(Squash.None, Wide, span(phase, GulpStart, GulpWide))
+    phase <= GulpStart -> CassetteSquash.None
+    phase <= GulpWide -> between(CassetteSquash.None, Wide, span(phase, GulpStart, GulpWide))
     phase <= GulpTall -> between(Wide, Tall, span(phase, GulpWide, GulpTall))
-    else -> between(Tall, Squash.None, span(phase, GulpTall, 1f))
+    else -> between(Tall, CassetteSquash.None, span(phase, GulpTall, 1f))
   }
 
 /**
- * The tape on the first card recording the videos that fly into it, on a loop of [Videos] beats,
- * one for each video. As each video reaches the tape the reels wind a share of the tape from the
- * left reel onto the right one, and the name is written while the first one winds on. After the
- * last one the tape rewinds and its label is wiped, ready for the first again.
+ * One beat per video: each winds a share of the tape on as it lands, and after the last the tape rewinds.
  */
 internal object TapeWind {
   const val Videos = 4
 
-  /** How much of a still tape has passed onto the right reel. */
   const val RestPlayed = 0.5f
 
   private const val WindEnd = 0.55f
@@ -156,13 +142,11 @@ internal object TapeWind {
   private const val RewindEnd = 0.85f
   private const val NameStarted = 0.05f
 
-  /** Puts the squash of [gulp] where a video reaches the tape. */
+  // Puts the squash of [cassetteGulp] where a video reaches the tape.
   private const val GulpLead = 0.69f
 
-  /** Beats since the first video reached the tape at the loop's [phase], from 0 up to [Videos]. */
   fun sinceLanding(phase: Float): Float = (phase - ThumbnailAtTape).mod(1f) * Videos
 
-  /** How much of the tape has passed onto the right reel at the loop's [phase]. */
   fun played(phase: Float): Float {
     val beats = sinceLanding(phase)
     val video = floor(beats)
@@ -171,23 +155,22 @@ internal object TapeWind {
     return lerp(wound, 0f, rewound)
   }
 
-  /** How much of the name is on the label: written as the first video winds on, and wiped once the tape has rewound. */
+  /**
+   * Written as the first video winds on, and wiped once the tape has rewound.
+   */
   fun nameWritten(phase: Float): Float {
     val beats = sinceLanding(phase)
     return if (beats >= Videos - 1 + RewindEnd) 0f else span(beats, NameStarted, WindEnd)
   }
 
-  /** The phase of the tape's [gulp], which starts each time a video reaches it. */
   fun gulpPhase(phase: Float): Float = (sinceLanding(phase) + GulpLead).mod(1f)
 }
 
-/** The deck's loop on the second card, a second to a step: empty, loaded, and then playing. */
-internal object DeckLoop {
+internal object DeckCardLoop {
   const val Steps = 8
   const val LoadedStep = 1
   const val PlayingStep = 2
 
-  /** The middle of the first playing step, which is what a still deck shows. */
   const val RestPhase = (PlayingStep + 0.5f) / Steps
 
   private const val LidOpen = 0.2f
@@ -197,15 +180,16 @@ internal object DeckLoop {
 
   fun step(phase: Float): Int = (phase * Steps).toInt().coerceIn(0, Steps - 1)
 
-  /** Whether the cassette lies in the well: while it is loaded, and as a cycle starts, until the lid has opened. */
+  /**
+   * While it is loaded, and as a cycle starts until the lid has opened.
+   */
   fun seated(phase: Float): Boolean {
     val beat = phase * Steps
     return beat >= LoadedStep || beat < LidOpen
   }
 
   /**
-   * How far the cassette is in the well, from 0 above it to 1 seated: once the lid has opened it
-   * comes out, hangs and drops back in.
+   * From 0 above the well to 1 seated: once the lid has opened it comes out, hangs and drops back in.
    */
   fun insertion(phase: Float): Float {
     val beat = phase * Steps
@@ -217,7 +201,9 @@ internal object DeckLoop {
     }
   }
 
-  /** How far the lid is shut, from 0 to 1: it opens as a cycle starts and shuts over the loaded cassette. */
+  /**
+   * From 0 to 1: it opens as a cycle starts and shuts over the loaded cassette.
+   */
   fun lid(phase: Float): Float {
     val beat = phase * Steps
     return if (beat <

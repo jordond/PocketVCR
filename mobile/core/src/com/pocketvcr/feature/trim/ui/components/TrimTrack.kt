@@ -19,20 +19,19 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
+import com.pocketvcr.designsystem.theme.Ground
+import com.pocketvcr.designsystem.theme.Theme
+import com.pocketvcr.designsystem.theme.colors
 import com.pocketvcr.feature.trim.ui.CloseUpFrame
-import com.pocketvcr.feature.trim.ui.Trim
 import com.pocketvcr.feature.trim.ui.TrimDraft
-import com.pocketvcr.ui.theme.Ground
-import com.pocketvcr.ui.theme.Theme
-import com.pocketvcr.ui.theme.colors
+import com.pocketvcr.feature.trim.ui.TrimMeasures
 import kotlin.time.Duration
 
 private const val DimAlpha = 0.72f
 
 /**
- * The track: the unlit stripes, the part lit between its two rules, and in the close-up the small
- * pictures. [scale] and [zoom] are read while drawing, so that the stretch between the whole video
- * and the close-up does not recompose anything.
+ * [scale] and [zoom] are read while drawing, so the stretch between the whole video and the close-up recomposes
+ * nothing.
  */
 @Composable
 internal fun TrimTrack(
@@ -73,7 +72,6 @@ internal fun TrimTrack(
   }
 }
 
-/** The pictures along the close-up, the video outside the part dimmed, and the part boxed. */
 @Composable
 private fun CloseUp(
   draft: TrimDraft,
@@ -88,11 +86,11 @@ private fun CloseUp(
   val box = Theme.colors.highlight
   val boxWidth = Theme.borders.regular
   val empty = Ground.Screen.colors.ground
-  val cell = Trim.CloseUp / Trim.CloseUpFrames
-  val byCell = frames.associateBy { ((it.at - windowStart) / cell).toInt().coerceIn(0, Trim.CloseUpFrames - 1) }
+  val cell = TrimMeasures.CloseUp / TrimMeasures.CloseUpFrames
+  val byCell = frames.associateBy { ((it.at - windowStart) / cell).toInt().coerceIn(0, TrimMeasures.CloseUpFrames - 1) }
   Box(modifier) {
     Row(Modifier.fillMaxSize()) {
-      repeat(Trim.CloseUpFrames) { index ->
+      repeat(TrimMeasures.CloseUpFrames) { index ->
         Box(Modifier.weight(1f).fillMaxHeight().background(empty)) {
           byCell[index]?.let { frame ->
             Image(
@@ -122,7 +120,6 @@ private fun CloseUp(
   }
 }
 
-/** Stripes [lit] wide and [dark] apart, as the on-screen display's gauge is drawn, over [from] to [to] of the width. */
 private fun DrawScope.drawStripes(
   color: Color,
   from: Float,

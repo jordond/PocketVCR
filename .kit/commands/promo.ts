@@ -12,11 +12,13 @@
 // has (brand/promo/promo.js). With no recording, a phone shows its still.
 //
 // The music is laid under the film from its first beat. The scenes are cut to its bars in
-// brand/promo/promo.css; this only mixes it in.
+// brand/promo/promo.css. This only mixes it in.
 import { defineCommand, ExitCode, KitError, type KitContext } from '@jordond/kit'
 import { copyFile, mkdir, mkdtemp, rm } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
+import { requireRoot } from './_lib/root'
+import { FFMPEG, requireTools } from './_lib/run'
 
 const DURATION = 30
 const DEFAULT_FPS = 30
@@ -31,7 +33,9 @@ type CutName = keyof typeof CUTS
 const CUT_NAMES = Object.keys(CUTS) as CutName[]
 
 type Windows = Record<string, { from: number; to: number }>
-/** The part of each Android recording the film plays, in seconds of the recording. */
+/**
+ * The part of each Android recording the film plays, in seconds of the recording.
+ */
 const ANDROID_CLIPS: Windows = {
   // "Shelve it" on yellow, the reel, the name written, the tape into its sleeve, the sleeve on the shelf.
   'a-taping': { from: 3.0, to: 7.0 },
@@ -48,7 +52,9 @@ const ANDROID_CLIPS: Windows = {
   // Sleeves, then spines, then the grid.
   'g-shelf-views': { from: 0.3, to: 3.7 },
 }
-/** The same of each iOS recording. The two are recorded apart, so a moment is at another time in each. */
+/**
+ * The same of each iOS recording. The two are recorded apart, so a moment is at another time in each.
+ */
 const IOS_CLIPS: Windows = {
   // The clip picked, the taping, the sleeve onto the shelf, "New".
   'a-taping': { from: 1.8, to: 5.6 },
@@ -74,13 +80,20 @@ const IOS_CLIPS: Windows = {
  * (the widest a phone in the cut shows them, or the frame for the App Store's), and the windows.
  */
 const FOOTAGE = {
-  android: { recordings: 'mobile/maestro/recordings/android', clips: `${OUT_DIR}/clips`, width: 720, windows: ANDROID_CLIPS },
+  android: {
+    recordings: 'mobile/maestro/recordings/android',
+    clips: `${OUT_DIR}/clips`,
+    width: 720,
+    windows: ANDROID_CLIPS,
+  },
   ios: { recordings: 'mobile/maestro/recordings/ios', clips: `${OUT_DIR}/clips/ios`, width: 886, windows: IOS_CLIPS },
 } as const
 type Platform = keyof typeof FOOTAGE
 const PLATFORM: Record<CutName, Platform> = { landscape: 'android', portrait: 'android', appstore: 'ios' }
 
-/** The music (brand/promo/music/README.md), and how long before the end its fade starts. */
+/**
+ * The music (brand/promo/music/README.md), and how long before the end its fade starts.
+ */
 const MUSIC = 'brand/promo/music/oldskool.mp3'
 const FADE = 1.2
 
@@ -116,7 +129,9 @@ async function findChrome(): Promise<string> {
   )
 }
 
-/** Serves the files under `root` on a free local port, to this machine only. */
+/**
+ * Serves the files under `root` on a free local port, to this machine only.
+ */
 function serve(root: string): { url: string; stop: () => void } {
   const server = Bun.serve({
     hostname: '127.0.0.1',
@@ -134,7 +149,11 @@ function serve(root: string): { url: string; stop: () => void } {
       const end = range[2] === '' ? body.size - 1 : Math.min(Number(range[2]), body.size - 1)
       return new Response(body.slice(start, end + 1), {
         status: 206,
-        headers: { 'content-type': type, 'accept-ranges': 'bytes', 'content-range': `bytes ${start}-${end}/${body.size}` },
+        headers: {
+          'content-type': type,
+          'accept-ranges': 'bytes',
+          'content-range': `bytes ${start}-${end}/${body.size}`,
+        },
       })
     },
   })
@@ -143,10 +162,15 @@ function serve(root: string): { url: string; stop: () => void } {
 
 type Reply = { id?: number; result?: Record<string, unknown>; error?: { message: string }; method?: string }
 
-/** One headless Chrome and a DevTools connection to it. */
+/**
+ * One headless Chrome and a DevTools connection to it.
+ */
 class Browser {
   private next = 1
-  private readonly waiting = new Map<number, { resolve: (value: Record<string, unknown>) => void; reject: (error: Error) => void }>()
+  private readonly waiting = new Map<
+    number,
+    { resolve: (value: Record<string, unknown>) => void; reject: (error: Error) => void }
+  >()
   private readonly events = new Map<string, () => void>()
 
   private constructor(
@@ -190,7 +214,7 @@ class Browser {
     let address: string | undefined
     while (address === undefined) {
       const { value, done } = await reader.read()
-      if (done) throw new Error(`Chrome exited before it listened: ${heard.trim()}`)
+      if (done) throw new KitError(`Chrome exited before it listened: ${heard.trim()}`, undefined, ExitCode.failed)
       heard += decoder.decode(value, { stream: true })
       address = /DevTools listening on (ws:\/\/\S+)/.exec(heard)?.[1]
     }
@@ -211,7 +235,9 @@ class Browser {
     })
   }
 
-  /** Resolves the next time Chrome sends `method`. Ask before the call that causes it. */
+  /**
+   * Resolves the next time Chrome sends `method`. Ask before the call that causes it.
+   */
   once(method: string): Promise<void> {
     return new Promise((resolve) => this.events.set(method, resolve))
   }
@@ -254,13 +280,13 @@ async function cutClips(root: string, platform: Platform): Promise<{ cut: string
     )
     const stderr = await new Response(proc.stderr).text()
     const code = await proc.exited
-    if (code !== 0) throw new Error(`ffmpeg exited with ${code} on ${name}: ${stderr.trim()}`)
+    if (code !== 0)
+      throw new KitError(`ffmpeg exited with ${code} on ${name}: ${stderr.trim()}`, undefined, ExitCode.failed)
     cut.push(name)
   }
   return { cut, missing }
 }
 
-/** Renders one cut to `out` at `fps`, calling `progress` with the frames done. */
 async function render(
   browser: Browser,
   origin: string,
@@ -276,7 +302,12 @@ async function render(
   const session = String(sessionId)
   const page = (method: string, params: Record<string, unknown> = {}) => browser.send(method, params, session)
 
-  await page('Emulation.setDeviceMetricsOverride', { width: cut.width, height: cut.height, deviceScaleFactor: 1, mobile: false })
+  await page('Emulation.setDeviceMetricsOverride', {
+    width: cut.width,
+    height: cut.height,
+    deviceScaleFactor: 1,
+    mobile: false,
+  })
   await page('Page.enable')
   const loaded = browser.once('Page.loadEventFired')
   await page('Page.navigate', { url: `${origin}/${cut.file}?t=0` })
@@ -308,14 +339,14 @@ async function render(
   for (let frame = 0; frame < total; frame++) {
     await page('Runtime.evaluate', { expression: `window.seek(${frame / fps}).then(() => true)`, awaitPromise: true })
     const shot = await page('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true })
-    ffmpeg.stdin.write(Buffer.from(String(shot.data), 'base64'))
+    void ffmpeg.stdin.write(Buffer.from(String(shot.data), 'base64'))
     await ffmpeg.stdin.flush()
     progress(frame + 1, total)
   }
   await ffmpeg.stdin.end()
   const stderr = await new Response(ffmpeg.stderr).text()
   const code = await ffmpeg.exited
-  if (code !== 0) throw new Error(`ffmpeg exited with ${code}: ${stderr.trim()}`)
+  if (code !== 0) throw new KitError(`ffmpeg exited with ${code}: ${stderr.trim()}`, undefined, ExitCode.failed)
   await browser.send('Target.closeTarget', { targetId })
 }
 
@@ -330,8 +361,7 @@ export default defineCommand({
     'kit promo --dry-run       # render them, write nothing',
   ].join('\n'),
   async run(ctx: KitContext<typeof args>) {
-    if (ctx.root === undefined) throw new KitError('No kit.config.ts found', 'Run `kit promo` inside the repo', ExitCode.config)
-    const root = ctx.root
+    const root = requireRoot(ctx, 'kit promo')
     const asked = ctx.positionals
     const unknown = asked.filter((name) => !(CUT_NAMES as readonly string[]).includes(name))
     if (unknown.length > 0) {
@@ -339,9 +369,7 @@ export default defineCommand({
     }
     const cuts = asked.length > 0 ? (asked as CutName[]) : CUT_NAMES
     const fps = typeof ctx.args.fps === 'number' && ctx.args.fps > 0 ? Math.round(ctx.args.fps) : DEFAULT_FPS
-    if (Bun.which('ffmpeg') === null) {
-      throw new KitError('kit promo needs ffmpeg on PATH', 'brew install ffmpeg', ExitCode.precondition)
-    }
+    requireTools('kit promo', [FFMPEG])
     const chrome = await findChrome()
     const quiet = ctx.flags.json || !process.stderr.isTTY
 
@@ -351,7 +379,9 @@ export default defineCommand({
       const { cut, missing } = await cutClips(root, platform)
       clips[platform] = cut
       if (missing.length > 0 && !ctx.flags.json) {
-        ctx.log.warn(`no ${platform} recording for ${missing.join(', ')}: the film shows their stills (kit promo record)`)
+        ctx.log.warn(
+          `no ${platform} recording for ${missing.join(', ')}: the film shows their stills (kit promo record)`,
+        )
       }
     }
     const music = (await Bun.file(path.join(root, MUSIC)).exists()) ? path.join(root, MUSIC) : undefined
@@ -383,7 +413,9 @@ export default defineCommand({
     }
 
     if (ctx.flags.json) {
-      process.stdout.write(`${JSON.stringify({ fps, seconds: DURATION, written: !ctx.flags.dryRun, clips, files: written })}\n`)
+      process.stdout.write(
+        `${JSON.stringify({ fps, seconds: DURATION, written: !ctx.flags.dryRun, clips, files: written })}\n`,
+      )
       return
     }
     const verb = ctx.flags.dryRun ? 'would write' : 'wrote'

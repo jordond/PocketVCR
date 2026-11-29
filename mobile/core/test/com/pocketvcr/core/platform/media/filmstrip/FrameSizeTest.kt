@@ -1,8 +1,8 @@
 package com.pocketvcr.core.platform.media.filmstrip
 
 import androidx.compose.ui.unit.IntSize
-import com.pocketvcr.core.domain.look.PictureRatio
-import com.pocketvcr.core.domain.look.TallTube
+import com.pocketvcr.core.model.look.PictureRatio
+import com.pocketvcr.core.model.look.TallTube
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

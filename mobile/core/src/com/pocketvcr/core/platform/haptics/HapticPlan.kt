@@ -2,21 +2,25 @@ package com.pocketvcr.core.platform.haptics
 
 internal enum class PredefinedEffect { Tick, Click, HeavyClick, DoubleClick }
 
-internal enum class Primitive { Click, Thud }
+internal enum class HapticPrimitive { Click, Thud }
 
 internal data class PrimitiveStep(
-  val primitive: Primitive,
+  val primitive: HapticPrimitive,
   val scale: Float,
   val delayMillis: Int = 0,
 )
 
-/** What an Android vibrator is asked to do, chosen from what the device offers. */
+/**
+ * Chosen from what the Android vibrator offers.
+ */
 internal sealed interface HapticPlan {
   data class Predefined(
     val effect: PredefinedEffect,
   ) : HapticPlan
 
-  /** A null [amplitude] is the device's default one. */
+  /**
+   * A null [amplitude] is the device's default.
+   */
   data class OneShot(
     val millis: Long,
     val amplitude: Int?,
@@ -46,12 +50,14 @@ private const val DoubleTickPulseMillis = 15L
 private const val DoubleTickGapMillis = 60L
 private val DoubleTickTimings = listOf(0L, DoubleTickPulseMillis, DoubleTickGapMillis, DoubleTickPulseMillis)
 
-/** [supports] is asked only from API 31 up, where the question exists. */
+/**
+ * [supports] is asked only from API 31 up, where the question exists.
+ */
 internal fun hapticPlan(
   pattern: HapticPattern,
   sdkInt: Int,
   hasAmplitudeControl: Boolean,
-  supports: (Primitive) -> Boolean,
+  supports: (HapticPrimitive) -> Boolean,
 ): HapticPlan {
   val predefined = sdkInt >= PredefinedEffectsApi
   val primitives = sdkInt >= PrimitivesApi
@@ -65,11 +71,11 @@ internal fun hapticPlan(
     }
     HapticPattern.Clunk -> {
       when {
-        primitives && supports(Primitive.Click) && supports(Primitive.Thud) -> {
+        primitives && supports(HapticPrimitive.Click) && supports(HapticPrimitive.Thud) -> {
           HapticPlan.Composition(
             listOf(
-              PrimitiveStep(Primitive.Click, scale = 1f),
-              PrimitiveStep(Primitive.Thud, ClunkThudScale, ClunkThudDelayMillis),
+              PrimitiveStep(HapticPrimitive.Click, scale = 1f),
+              PrimitiveStep(HapticPrimitive.Thud, ClunkThudScale, ClunkThudDelayMillis),
             ),
           )
         }
@@ -83,8 +89,8 @@ internal fun hapticPlan(
     }
     HapticPattern.Thud -> {
       when {
-        primitives && supports(Primitive.Thud) -> {
-          HapticPlan.Composition(listOf(PrimitiveStep(Primitive.Thud, SeatingThudScale)))
+        primitives && supports(HapticPrimitive.Thud) -> {
+          HapticPlan.Composition(listOf(PrimitiveStep(HapticPrimitive.Thud, SeatingThudScale)))
         }
         predefined -> {
           HapticPlan.Predefined(PredefinedEffect.Click)

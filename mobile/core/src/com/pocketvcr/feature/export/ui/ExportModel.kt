@@ -2,90 +2,87 @@ package com.pocketvcr.feature.export.ui
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.pocketvcr.core.data.analytics.Analytics
+import com.pocketvcr.core.data.membership.MembershipRepository
+import com.pocketvcr.core.data.settings.SettingsRepository
+import com.pocketvcr.core.data.tape.TapeRepository
 import com.pocketvcr.core.di.AppScope
-import com.pocketvcr.core.domain.config.Placement
 import com.pocketvcr.core.domain.config.ReadDisplay
-import com.pocketvcr.core.domain.config.Shown
-import com.pocketvcr.core.domain.config.StoreTarget
-import com.pocketvcr.core.domain.config.item
-import com.pocketvcr.core.domain.config.shown
-import com.pocketvcr.core.domain.export.ExportPreview
-import com.pocketvcr.core.domain.export.ExportQuality
-import com.pocketvcr.core.domain.export.ExportRequest
 import com.pocketvcr.core.domain.export.ExportSession
-import com.pocketvcr.core.domain.export.ExportState
-import com.pocketvcr.core.domain.export.OnScreenText
 import com.pocketvcr.core.domain.export.PlanExport
 import com.pocketvcr.core.domain.export.PreviewExport
-import com.pocketvcr.core.domain.look.PictureShape
-import com.pocketvcr.core.domain.look.VhsLook
-import com.pocketvcr.core.domain.media.MediaError
-import com.pocketvcr.core.domain.membership.Gate
-import com.pocketvcr.core.domain.membership.MembershipRepository
-import com.pocketvcr.core.domain.membership.Standing
-import com.pocketvcr.core.domain.membership.StorePrices
-import com.pocketvcr.core.domain.membership.allows
-import com.pocketvcr.core.domain.membership.watermarked
+import com.pocketvcr.core.domain.membership.GateRequests
 import com.pocketvcr.core.domain.review.ReviewPrompter
-import com.pocketvcr.core.domain.settings.SettingsRepository
-import com.pocketvcr.core.domain.tape.PartId
-import com.pocketvcr.core.domain.tape.Tape
-import com.pocketvcr.core.domain.tape.TapeId
-import com.pocketvcr.core.domain.tape.TapePart
-import com.pocketvcr.core.domain.tape.TapeRepository
-import com.pocketvcr.core.domain.tape.VideoRef
-import com.pocketvcr.core.domain.tape.runtime
-import com.pocketvcr.core.platform.files.Destination
-import com.pocketvcr.core.platform.files.SaveResult
+import com.pocketvcr.core.model.analytics.AnalyticsEvent
+import com.pocketvcr.core.model.analytics.StoreDoor
+import com.pocketvcr.core.model.config.Placement
+import com.pocketvcr.core.model.config.PlacementShown
+import com.pocketvcr.core.model.config.PromoId
+import com.pocketvcr.core.model.config.StoreTarget
+import com.pocketvcr.core.model.config.item
+import com.pocketvcr.core.model.config.shown
+import com.pocketvcr.core.model.export.ExportQuality
+import com.pocketvcr.core.model.export.ExportRequest
+import com.pocketvcr.core.model.export.ExportState
+import com.pocketvcr.core.model.export.OnScreenText
+import com.pocketvcr.core.model.look.PictureShape
+import com.pocketvcr.core.model.look.VhsLook
+import com.pocketvcr.core.model.membership.Gate
+import com.pocketvcr.core.model.membership.Standing
+import com.pocketvcr.core.model.membership.allows
+import com.pocketvcr.core.model.membership.watermarked
+import com.pocketvcr.core.model.store.StorePrices
+import com.pocketvcr.core.model.tape.PartId
+import com.pocketvcr.core.model.tape.Tape
+import com.pocketvcr.core.model.tape.TapeId
+import com.pocketvcr.core.model.tape.TapePart
+import com.pocketvcr.core.model.tape.runtime
+import com.pocketvcr.core.model.tape.video.VideoRef
+import com.pocketvcr.core.platform.export.SaveDestination
+import com.pocketvcr.core.platform.export.SaveOutcome
 import dev.stateholder.extensions.viewmodel.UiStateViewModel
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
-import dev.zacsweers.metro.Inject
-import dev.zacsweers.metro.binding
-import dev.zacsweers.metrox.viewmodel.ViewModelKey
-import kotlinx.coroutines.Job
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlin.time.Duration
 
-/** A save is reading the finished file, which must stay until it reports, and the screen may be left meanwhile. */
+// A save is reading the finished file, which must stay until it reports, and the screen may be left meanwhile.
 private enum class SaveStage { None, Saving, LeftWhileSaving }
 
-/** Where a saved copy is one the user kept. Nothing says what a share or a browser's download became. */
-private val KeptDestinations = setOf(Destination.Gallery, Destination.File)
+// Where a saved copy is one the user kept. Nothing says what a share or a browser's download became.
+private val KeptDestinations = setOf(SaveDestination.Gallery, SaveDestination.File)
 
-/**
- * Exports one tape (screens.md section 9). The export itself belongs to [ExportSession], and
- * what is offered before it starts to [PlanExport] and [PreviewExport]: this holds the choices.
- */
-@Inject
-@ContributesIntoMap(AppScope::class, binding<ViewModel>())
-@ViewModelKey
+@AssistedInject
 internal class ExportModel(
+  @Assisted tape: TapeId,
   private val repository: TapeRepository,
   private val settings: SettingsRepository,
   private val session: ExportSession,
   private val membership: MembershipRepository,
   private val plan: PlanExport,
-  private val previews: PreviewExport,
+  previews: PreviewExport,
   private val readDisplay: ReadDisplay,
   private val reviews: ReviewPrompter,
+  private val analytics: Analytics,
+  private val gates: GateRequests,
 ) : UiStateViewModel<ExportModel.State, ExportModel.Event>(
     State(standing = membership.standing.value, storeOpen = membership.storeOpen),
   ) {
-  private var opened: TapeId? = null
-  private var estimating: Job? = null
-  private var previewing: Job? = null
   private var saving = SaveStage.None
+  private var promoCounted: PromoId? = null
+  private val optionsPreview = ExportOptionsPreview(plan, previews, viewModelScope, state, ::updateState)
 
-  /** The parts the offered qualities, the estimate and the previews were made for. */
   private var laidOut: List<TapePart>? = null
 
-  /** Whether a part is ready is not what a copy is made of, and a copy made for the export itself must not redo the estimate. */
+  // Whether a part is ready is not what a copy is made of, and a copy made for the export itself must not redo the estimate.
   private fun asLaid(part: TapePart) = part.copy(ready = true)
 
   init {
@@ -97,11 +94,12 @@ internal class ExportModel(
       // The offer goes when the customer joins, and follows a new document and the store's prices. The
       // clock is read again when a copy is done, as the screen may have been open since before a promo began.
       val done = session.state.map { it is ExportState.Finished }.distinctUntilChanged()
-      readDisplay(done).collect { reading ->
+      readDisplay(done.map {}).collect { reading ->
         val offer = reading?.store?.shown(Placement.CopyReady, reading.facts)
         updateState { it.copy(offer = offer, prices = reading?.facts?.prices) }
       }
     }
+    open(tape)
   }
 
   /**
@@ -119,13 +117,11 @@ internal class ExportModel(
         ?: before.quality
     updateState { it.copy(standing = standing, quality = quality, wanted = null) }
     if (before.tape == null) return
-    if (quality != before.quality) estimate()
-    if (standing.watermarked != before.standing.watermarked) renderPreviews()
+    if (quality != before.quality) optionsPreview.estimate()
+    if (standing.watermarked != before.standing.watermarked) optionsPreview.renderPreviews()
   }
 
-  fun open(id: TapeId) {
-    if (opened == id) return
-    opened = id
+  private fun open(id: TapeId) {
     viewModelScope.launch {
       val tapes = repository.tape(id)
       val tape = tapes.first()
@@ -142,11 +138,6 @@ internal class ExportModel(
     }
   }
 
-  /**
-   * Takes the tape as it is now ([stored]), settled for a copy. When the videos that would be in a
-   * copy are not the ones the choices were made for, the qualities, the estimate and the previews
-   * are made again.
-   */
   private suspend fun settle(
     stored: Tape,
     asked: ExportQuality?,
@@ -162,38 +153,16 @@ internal class ExportModel(
       val kept = (asked ?: it.quality.takeIf { !first })?.takeIf { quality -> quality in offered }
       it.copy(offered = offered, quality = kept ?: offered.lastOrNull(it.standing::allows) ?: offered.last())
     }
-    estimate()
-    renderPreviews()
+    optionsPreview.estimate()
+    optionsPreview.renderPreviews()
   }
 
-  /** Every choice is rendered when the screen opens, so the preview follows the choice at once. */
-  private fun renderPreviews() {
-    val tape = state.value.tape ?: return
-    val look = state.value.look ?: return
-    val included = state.value.included
-    previewing?.cancel()
-    updateState { it.copy(previews = emptyMap(), plainPreview = null) }
-    previewing =
-      viewModelScope.launch {
-        val first = state.value.text
-        val texts = (listOf(first) + TextChoice.entries.filter { it != first }).map { it.toOnScreenText(tape) }
-        previews.previews(tape, included, look, texts, state.value.standing.watermarked).collect { preview ->
-          when (preview) {
-            is ExportPreview.Framed -> {
-              updateState { it.copy(previews = it.previews + (preview.text.toChoice() to preview.image)) }
-            }
-            is ExportPreview.Plain -> {
-              updateState { it.copy(plainPreview = preview.image) }
-            }
-          }
-        }
-      }
-  }
-
-  /** The label can be changed until the copy is started, because the file is written under the tape's name. */
+  /**
+   * The file is written under the tape's name, so the label can be changed only until the copy is started.
+   */
   fun rename() {
     val tape = state.value.tape ?: return
-    if (state.value.step is Step.Options) emit(Event.Rename(tape.id))
+    if (state.value.step is ExportStep.Options) emit(Event.Rename(tape.id))
   }
 
   fun askCancel() = updateState { it.copy(confirmCancel = true) }
@@ -202,17 +171,26 @@ internal class ExportModel(
 
   fun confirmCancel() = session.cancel()
 
-  fun save() {
+  /**
+   * The screen does the platform's save: it gets the file in [Event.Save] and must report what came of it to [saved],
+   * which is what lets a file left mid-save be discarded.
+   */
+  fun save(destination: SaveDestination) {
+    val done = state.value.step as? ExportStep.Done ?: return
     saving = SaveStage.Saving
+    emit(Event.Save(done.output, done.name, destination))
   }
 
   fun saved(
-    destination: Destination,
-    result: SaveResult,
+    destination: SaveDestination,
+    result: SaveOutcome,
   ) {
     val left = saving == SaveStage.LeftWhileSaving
     saving = SaveStage.None
-    if (result == SaveResult.Saved && destination in KeptDestinations) reviews.onCopySaved(onScreen = !left)
+    if (result == SaveOutcome.Saved) {
+      analytics.track(if (destination == SaveDestination.Share) AnalyticsEvent.CopyShared else AnalyticsEvent.CopySaved)
+      if (destination in KeptDestinations) reviews.onCopySaved(onScreen = !left)
+    }
     emit(Event.Saved(destination, result))
     if (left) session.discard()
   }
@@ -233,29 +211,43 @@ internal class ExportModel(
     if (quality !in state.value.choosable) return
     if (quality in state.value.locked) {
       updateState { it.copy(wanted = quality) }
-      emit(Event.OpenGate(Gate.Quality))
+      gates.request(Gate.Quality)
       return
     }
     updateState { it.copy(quality = quality, wanted = null) }
-    estimate()
+    optionsPreview.estimate()
   }
 
   fun askAboutWatermark() {
-    if (state.value.askAboutWatermark) emit(Event.OpenGate(Gate.Watermark))
+    if (state.value.askAboutWatermark) gates.request(Gate.Watermark)
+  }
+
+  fun offerInView() {
+    val promo = state.value.promoted ?: return
+    if (promo == promoCounted) return
+    promoCounted = promo
+    analytics.track(AnalyticsEvent.PromoShown(promo.value, Placement.CopyReady.key))
   }
 
   fun openOffer() {
-    if (state.value.step !is Step.Done) return
-    state.value.offer?.let { emit(Event.OpenOffer(it.target)) }
+    if (state.value.step !is ExportStep.Done) return
+    val offer = state.value.offer ?: return
+    if (offer is PlacementShown.Promoted) {
+      analytics.track(
+        AnalyticsEvent.PromoTapped(offer.promo.value, Placement.CopyReady.key),
+      )
+    }
+    analytics.track(AnalyticsEvent.StoreOpened(StoreDoor.DoneOffer))
+    emit(Event.OpenOffer(offer.target))
   }
 
   fun setText(text: TextChoice) {
     updateState { it.copy(text = text) }
-    estimate()
+    optionsPreview.estimate()
   }
 
   fun start() {
-    if ((state.value.step as? Step.Options)?.canStart != true) return
+    if ((state.value.step as? ExportStep.Options)?.canStart != true) return
     viewModelScope.launch { request()?.let(session::start) }
   }
 
@@ -271,7 +263,7 @@ internal class ExportModel(
     }
   }
 
-  /** The videos that are gone are read again now, so one deleted while the screen was open is left out. */
+  // The videos that are gone are read again now, so one deleted while the screen was open is left out.
   private suspend fun request(): ExportRequest? {
     state.value.tape?.let { settle(it, asked = null) }
     val state = state.value
@@ -280,101 +272,11 @@ internal class ExportModel(
     return plan.request(tape, state.included, look, state.quality, state.onScreenText(tape), state.standing.watermarked)
   }
 
-  private fun estimate() {
-    val state = state.value
-    val tape = state.tape ?: return
-    val look = state.look ?: return
-    val included = state.included
-    estimating?.cancel()
-    updateState { it.copy(estimate = null, freeBytes = null, laid = null) }
-    if (included.isEmpty()) return
-    estimating =
-      viewModelScope.launch {
-        plan.estimate(tape, included, look, state.quality, state.onScreenText(tape)).collect { estimate ->
-          updateState { it.copy(laid = estimate.laid, estimate = estimate.bytes, freeBytes = estimate.freeBytes) }
-        }
-      }
-  }
-
   private fun State.onScreenText(tape: Tape): OnScreenText = text.toOnScreenText(tape)
-
-  private fun TextChoice.toOnScreenText(tape: Tape): OnScreenText =
-    when (this) {
-      TextChoice.Off -> OnScreenText.Off
-      TextChoice.PlayAndCounter -> OnScreenText.PlayAndCounter
-      TextChoice.DateStamp -> OnScreenText.DateStamp(tape.undatedStamp())
-    }
-
-  private fun OnScreenText.toChoice(): TextChoice =
-    when (this) {
-      OnScreenText.Off -> TextChoice.Off
-      OnScreenText.PlayAndCounter -> TextChoice.PlayAndCounter
-      is OnScreenText.DateStamp -> TextChoice.DateStamp
-    }
-
-  @Immutable
-  internal sealed interface Step {
-    val holdsAFile: Boolean
-      get() = false
-
-    data class Options(
-      val quality: ExportQuality,
-      val shape: PictureShape,
-      val offered: List<ExportQuality>,
-      /** The offered qualities that are the card's, which are shown and cannot be chosen. Empty where the store is closed. */
-      val locked: Set<ExportQuality>,
-      /**
-       * A guest's copy has the watermark and the store sells the card that takes it off, so the
-       * options say so. Where the store is closed the row is left out, and the copy still has it.
-       */
-      val askAboutWatermark: Boolean,
-      val text: TextChoice,
-      /** The copy's picture with [text] on it, or the video's thumbnail when that cannot be rendered. Null until one arrives. */
-      val preview: ImageBitmap?,
-      val estimateBytes: Long?,
-      /** Null when the estimate or the free space is not known. */
-      val enoughSpace: Boolean?,
-      val anotherTapeExporting: Boolean,
-      /** What a tape of several has in it, null for a tape of one, which looks as it always did. */
-      val contents: Contents? = null,
-      /** Every video is gone, so there is nothing to copy. */
-      val allGone: Boolean = false,
-    ) : Step {
-      val canStart: Boolean
-        get() = !anotherTapeExporting && enoughSpace != false && !allGone
-    }
-
-    data class Progress(
-      val fraction: Float,
-      val remaining: Duration?,
-      val confirmCancel: Boolean,
-      /** The copy is held back by videos being made ready and has not begun. */
-      val waiting: Boolean = false,
-      val choices: Choices,
-    ) : Step
-
-    data class Done(
-      val output: VideoRef,
-      val name: String,
-      val choices: Choices,
-      /** Null when the store shows nothing here, which is always where it is closed. */
-      val offer: CopyOffer? = null,
-    ) : Step {
-      override val holdsAFile: Boolean = true
-    }
-
-    data class Failed(
-      val error: MediaError,
-    ) : Step {
-      override val holdsAFile: Boolean = true
-    }
-  }
 
   @Immutable
   internal data class State(
-    /** Null until it is loaded. */
     val tape: Tape? = null,
-    /** The tape's look, or the default for a tape that has none. */
     val look: VhsLook? = null,
     val offered: List<ExportQuality> = emptyList(),
     val quality: ExportQuality = ExportQuality.P1080,
@@ -386,27 +288,30 @@ internal class ExportModel(
     val export: ExportState = ExportState.Idle,
     val confirmCancel: Boolean = false,
     val standing: Standing = Standing(),
-    /** The videos of [tape] that are gone from this phone. */
     val missing: Set<PartId> = emptySet(),
-    /** [included] as the estimate laid them, each fitted to its video as it is now. Null until it has. */
+    /**
+     * The [included] parts as the estimate laid them, each fitted to its video as it is now. Null until it has.
+     */
     val laid: List<TapePart>? = null,
-    /** The quality a guest tapped and could not have, which is selected if they then get the card. */
+    /**
+     * The quality a guest tapped and could not have, which is selected if they then get the card.
+     */
     val wanted: ExportQuality? = null,
-    /** What the done step offers, null for nothing. */
-    val offer: Shown? = null,
-    /** The prices the store last gave, for the offer's tag. */
+    val offer: PlacementShown? = null,
     val prices: StorePrices? = null,
-    /** Whether anything is sold here. Where nothing is (web, desktop, a build with no store key), no paid option is shown. */
+    /**
+     * Whether anything is sold here. Where nothing is (web, desktop, a build with no store key), no paid option is
+     * shown.
+     */
     val storeOpen: Boolean = true,
   ) {
-    /** The videos a copy would hold: all but those that are gone. One not ready is made ready by the copy itself. */
     val included: List<TapePart>
       get() = tape?.parts?.filter { it.id !in missing }.orEmpty()
 
-    private val contents: Contents?
+    private val contents: ExportContents?
       get() =
         tape?.parts?.takeIf { it.size > 1 }?.let { all ->
-          Contents(included.size, all.size, (laid ?: included).runtime())
+          ExportContents(included.size, all.size, (laid ?: included).runtime())
         }
 
     private val copyOffer: CopyOffer?
@@ -416,8 +321,8 @@ internal class ExportModel(
         }
 
     /**
-     * The qualities shown: every offered one where the store is open, the card's among them locked;
-     * where it is closed, only those this standing allows, since the card cannot be had.
+     * The qualities shown: every offered one where the store is open, the card's among them locked.
+     * Where it is closed, only those this standing allows, since the card cannot be had.
      */
     val choosable: List<ExportQuality>
       get() = if (storeOpen) offered else offered.filter(standing::allows).ifEmpty { offered.take(1) }
@@ -428,22 +333,25 @@ internal class ExportModel(
     val askAboutWatermark: Boolean
       get() = storeOpen && standing.watermarked
 
-    val step: Step
+    val promoted: PromoId?
+      get() = (offer as? PlacementShown.Promoted)?.promo?.takeIf { step is ExportStep.Done }
+
+    val step: ExportStep
       get() {
         val mine = tape?.id
-        val choices = Choices(quality, text, estimate)
+        val choices = ExportChoices(quality, text, estimate)
         return when {
           export is ExportState.Running && export.tape == mine -> {
-            Step.Progress(export.fraction, export.remaining, confirmCancel, export.waiting, choices)
+            ExportStep.Progress(export.fraction, export.remaining, confirmCancel, export.waiting, choices)
           }
           export is ExportState.Finished && export.tape == mine -> {
-            Step.Done(export.output, export.name, choices.copy(bytes = export.bytes ?: estimate), copyOffer)
+            ExportStep.Done(export.output, export.name, choices.copy(bytes = export.bytes ?: estimate), copyOffer)
           }
           export is ExportState.Failed && export.tape == mine -> {
-            Step.Failed(export.error)
+            ExportStep.Failed(export.error)
           }
           else -> {
-            Step.Options(
+            ExportStep.Options(
               quality = quality,
               shape = look?.shape ?: PictureShape.Original,
               offered = choosable,
@@ -469,17 +377,26 @@ internal class ExportModel(
       val tape: TapeId,
     ) : Event
 
-    data class Saved(
-      val destination: Destination,
-      val result: SaveResult,
+    data class Save(
+      val output: VideoRef,
+      val name: String,
+      val destination: SaveDestination,
     ) : Event
 
-    data class OpenGate(
-      val gate: Gate,
+    data class Saved(
+      val destination: SaveDestination,
+      val result: SaveOutcome,
     ) : Event
 
     data class OpenOffer(
       val target: StoreTarget,
     ) : Event
+  }
+
+  @AssistedFactory
+  @ManualViewModelAssistedFactoryKey
+  @ContributesIntoMap(AppScope::class)
+  fun interface Factory : ManualViewModelAssistedFactory {
+    fun create(tape: TapeId): ExportModel
   }
 }

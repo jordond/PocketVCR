@@ -18,7 +18,9 @@ const arms = (left: Record<string, unknown> = {}, right: Record<string, unknown>
   { variant: 'keep', percent: { min: 50, max: 100 }, ...right },
 ]
 
-/** The plan's example: a condition, an override, an experiment with an audience, a promo patch. */
+/**
+ * A full example: a condition, an override, an experiment with an audience, a promo patch.
+ */
 const example = {
   store: { promos: [promo('horror-launch', { conditionIds: ['guests'] })] },
   conditions: [ios, guests],
@@ -44,7 +46,9 @@ function stored(document: unknown) {
   return result
 }
 
-/** The problems of [document], failing the test when it passes. */
+/**
+ * The problems of `document`, failing the test when it passes.
+ */
 function problems(document: unknown) {
   const result = checkForPublish(document)
   if (result.ok) throw new Error(`published ${JSON.stringify(result.config)}`)
@@ -52,7 +56,7 @@ function problems(document: unknown) {
 }
 
 describe('checkForPublish passes the stored sections', () => {
-  test('the plan example, kept as written', () => {
+  test('the full example, kept as written', () => {
     const { config, warnings } = stored(example)
 
     expect(config.conditions).toEqual(example.conditions)
@@ -460,7 +464,10 @@ describe('checkForPublish caps what reaches RevenueCat and the stored install id
           { id: 'mine', label: 'Mine', criteria: { installs: Array.from({ length: 21 }, (_, at) => `i${at}`) } },
         ],
       }),
-    ).toContainEqual({ path: 'conditions.0.criteria.installs', message: expect.stringContaining('at most 20') })
+    ).toContainEqual({
+      path: 'conditions.0.criteria.installs',
+      message: 'installs names at most 20 install ids: it is for test devices typed in by hand',
+    })
   })
 })
 

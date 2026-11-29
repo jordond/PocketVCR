@@ -14,24 +14,35 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import com.pocketvcr.core.domain.membership.Standing
-import com.pocketvcr.core.domain.store.DisplayPrice
-import com.pocketvcr.core.domain.store.Ownership
-import com.pocketvcr.core.domain.store.Pack
-import com.pocketvcr.core.domain.store.PackKind
-import com.pocketvcr.core.domain.store.StoreItem
-import com.pocketvcr.core.domain.store.sold
-import com.pocketvcr.feature.membership.domain.Purchase
-import com.pocketvcr.feature.membership.ui.Offer
+import com.pocketvcr.core.model.membership.Standing
+import com.pocketvcr.core.model.store.Pack
+import com.pocketvcr.core.model.store.PackKind
+import com.pocketvcr.core.model.store.StoreItem
+import com.pocketvcr.core.model.store.sold
+import com.pocketvcr.designsystem.kit.text.ScreenTitle
+import com.pocketvcr.designsystem.kit.text.Sticker
+import com.pocketvcr.designsystem.kit.text.Tag
+import com.pocketvcr.designsystem.kit.text.Text
+import com.pocketvcr.designsystem.preview.LargeTextPreview
+import com.pocketvcr.designsystem.preview.PreviewTheme
+import com.pocketvcr.designsystem.preview.WindowPreviews
+import com.pocketvcr.designsystem.theme.Ground
+import com.pocketvcr.designsystem.theme.Theme
+import com.pocketvcr.feature.membership.domain.PurchaseState
+import com.pocketvcr.feature.membership.ui.BuyingBackHandler
+import com.pocketvcr.feature.membership.ui.ItemOffer
 import com.pocketvcr.feature.membership.ui.SaleAction
 import com.pocketvcr.feature.membership.ui.SaleCopy
 import com.pocketvcr.feature.membership.ui.components.SalePage
 import com.pocketvcr.feature.membership.ui.packCount
-import com.pocketvcr.feature.membership.ui.rememberSaleDispatcher
+import com.pocketvcr.feature.membership.ui.previewMember
+import com.pocketvcr.feature.membership.ui.previewOwner
+import com.pocketvcr.feature.membership.ui.previewPrice
+import com.pocketvcr.feature.membership.ui.previewSomePacks
 import com.pocketvcr.feature.membership.ui.text
+import com.pocketvcr.navigation.AppNavigator
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.hardware_brand
 import com.pocketvcr.resources.own_body_fresh
@@ -49,18 +60,14 @@ import com.pocketvcr.resources.store_card_yours
 import com.pocketvcr.resources.store_member
 import com.pocketvcr.resources.store_own_title
 import com.pocketvcr.resources.store_title
-import com.pocketvcr.ui.components.Barcode
-import com.pocketvcr.ui.components.Receipt
-import com.pocketvcr.ui.components.ReceiptRule
-import com.pocketvcr.ui.kit.ScreenTitle
-import com.pocketvcr.ui.kit.Sticker
-import com.pocketvcr.ui.kit.Tag
-import com.pocketvcr.ui.kit.Text
-import com.pocketvcr.ui.theme.Theme
+import com.pocketvcr.ui.store.ReceiptBarcode
+import com.pocketvcr.ui.store.ReceiptRule
+import com.pocketvcr.ui.store.TillReceipt
 import dev.stateholder.dispatcher.Dispatcher
+import dev.stateholder.dispatcher.rememberDispatcher
+import dev.stateholder.extensions.HandleEvents
 import dev.stateholder.extensions.collectAsState
 import dev.zacsweers.metrox.viewmodel.metroViewModel
-import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -68,28 +75,45 @@ private const val MemberTagTilt = 4f
 private const val StickerTilt = 12f
 
 @Composable
-internal fun OwnStoreScreen(model: OwnStoreModel = metroViewModel()) {
+internal fun OwnStoreScreen(
+  navigator: AppNavigator,
+  model: OwnStoreModel = metroViewModel(),
+) {
   val state by model.collectAsState()
+  HandleEvents(model) { event ->
+    when (event) {
+      OwnStoreModel.Event.Bought -> navigator.toJoined(StoreItem.OwnTheStore)
+    }
+  }
+  BuyingBackHandler(state.offer)
+  val buying = state.offer == ItemOffer.Buying
+  val dispatcher =
+    rememberDispatcher<SaleAction> { action ->
+      when (action) {
+        SaleAction.Back -> if (!buying) navigator.back()
+        SaleAction.RetryPrice -> model.loadPrices()
+        SaleAction.Buy -> model.buy()
+        SaleAction.CheckHold -> model.checkHold()
+        SaleAction.DismissNotice -> model.dismissNotice()
+        SaleAction.BuyAgain -> model.buyAgain()
+      }
+    }
   OwnStoreScreen(
     standing = state.standing,
-    stocked = model.stocked,
+    stocked = state.stocked,
     offer = state.offer,
-    purchase = state.purchase,
-    checkingHold = state.checkingHold,
-    dispatcher = rememberSaleDispatcher(model, state.offer),
+    purchase = state.sale.purchase,
+    checkingHold = state.sale.checkingHold,
+    dispatcher = dispatcher,
   )
 }
 
-/**
- * Own the Store's page: what it holds and what the customer already has of it, as a till receipt
- * with one total.
- */
 @Composable
 internal fun OwnStoreScreen(
   standing: Standing,
   stocked: Set<Pack>,
-  offer: Offer,
-  purchase: Purchase,
+  offer: ItemOffer,
+  purchase: PurchaseState,
   checkingHold: Boolean,
   dispatcher: Dispatcher<SaleAction>,
   modifier: Modifier = Modifier,
@@ -128,7 +152,7 @@ internal fun OwnStoreScreen(
         .widthIn(max = Theme.sizes.receiptMax)
         .fillMaxWidth(),
     ) {
-      Receipt(Modifier.fillMaxWidth().padding(end = Theme.elevation.md)) {
+      TillReceipt(Modifier.fillMaxWidth().padding(end = Theme.elevation.md)) {
         // The head and the total are the shop's print: the title and the button say both.
         Column(
           Modifier.fillMaxWidth().clearAndSetSemantics {},
@@ -151,8 +175,8 @@ internal fun OwnStoreScreen(
           StoreLine(Res.string.own_line_later, included)
         }
         ReceiptRule(Modifier.padding(vertical = Theme.spacing.sm))
-        // There is a total only while there is a price; otherwise the button says how the sale stands.
-        if (offer is Offer.Buy) {
+        // A total only while there is a price. Otherwise the button says how the sale stands.
+        if (offer is ItemOffer.Buy) {
           FlowRow(
             Modifier.fillMaxWidth().clearAndSetSemantics {},
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -161,7 +185,7 @@ internal fun OwnStoreScreen(
             Text(offer.price.formatted, style = Theme.typography.button)
           }
         }
-        Barcode(Modifier.align(Alignment.CenterHorizontally).padding(top = Theme.spacing.sm))
+        ReceiptBarcode(Modifier.align(Alignment.CenterHorizontally).padding(top = Theme.spacing.sm))
       }
       Sticker(
         text = stringResource(Res.string.own_sticker),
@@ -174,7 +198,6 @@ internal fun OwnStoreScreen(
   }
 }
 
-/** One line of the receipt: what is in the store, and what the customer has of it. */
 @Composable
 private fun StoreLine(
   name: StringResource,
@@ -190,44 +213,47 @@ private fun StoreLine(
   }
 }
 
-private class OwnStoreBoard(
+private class PreviewOwnStoreScreen(
   val standing: Standing = Standing(),
-  val offer: Offer = Offer.Buy(DisplayPrice("USD 14.99")),
+  val offer: ItemOffer = ItemOffer.Buy(previewPrice(StoreItem.OwnTheStore)),
 )
 
-/** The two boards, fresh and with some of it owned, and the page once the store is owned. */
-private class OwnStoreBoardProvider : PreviewParameterProvider<OwnStoreBoard> {
+private class OwnStoreScreenProvider : PreviewParameterProvider<PreviewOwnStoreScreen> {
   override val values =
     sequenceOf(
-      OwnStoreBoard(),
-      OwnStoreBoard(
-        Standing(
-          hasCard = true,
-          memberSince = LocalDate(2026, 11, 14),
-          ownership = Ownership(packs = setOf(Pack.Combo)),
-        ),
-      ),
-      OwnStoreBoard(
-        Standing(memberSince = LocalDate(2026, 11, 14), ownership = Ownership(ownsTheStore = true)),
-        Offer.Owned,
-      ),
-      OwnStoreBoard(Standing(holds = setOf(StoreItem.OwnTheStore)), Offer.OnHold),
+      PreviewOwnStoreScreen(),
+      PreviewOwnStoreScreen(previewMember(previewSomePacks())),
+      PreviewOwnStoreScreen(offer = ItemOffer.Loading),
+      PreviewOwnStoreScreen(offer = ItemOffer.Offline),
+      PreviewOwnStoreScreen(previewOwner(), ItemOffer.Owned),
+      PreviewOwnStoreScreen(Standing(holds = setOf(StoreItem.OwnTheStore)), ItemOffer.OnHold),
     )
 }
 
-@Preview
 @Composable
-private fun OwnStoreScreenPreview(
-  @PreviewParameter(OwnStoreBoardProvider::class) board: OwnStoreBoard,
-) {
-  Theme {
+private fun OwnStoreScreenOf(page: PreviewOwnStoreScreen) {
+  PreviewTheme(Ground.Till) {
     OwnStoreScreen(
-      standing = board.standing,
+      standing = page.standing,
       stocked = Pack.entries.toSet(),
-      offer = board.offer,
-      purchase = Purchase.Idle,
+      offer = page.offer,
+      purchase = PurchaseState.Idle,
       checkingHold = false,
       dispatcher = {},
     )
   }
+}
+
+@WindowPreviews
+@Composable
+private fun OwnStoreScreenPreview(
+  @PreviewParameter(OwnStoreScreenProvider::class) page: PreviewOwnStoreScreen,
+) {
+  OwnStoreScreenOf(page)
+}
+
+@LargeTextPreview
+@Composable
+private fun OwnStoreScreenLargeTextPreview() {
+  OwnStoreScreenOf(PreviewOwnStoreScreen(previewMember(previewSomePacks())))
 }

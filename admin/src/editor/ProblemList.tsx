@@ -1,9 +1,7 @@
 import type { Problem } from '../lib/draft'
 
-/** Where a problem is: its path, or the document itself for one with none. */
 const where = (path: string): string => (path === '' ? 'The document' : path)
 
-/** Every problem the publish check finds, each with where it is. */
 export function ProblemList({ problems, id }: { problems: Problem[]; id?: string }) {
   if (problems.length === 0) return null
   return (
@@ -27,10 +25,14 @@ export function ProblemList({ problems, id }: { problems: Problem[]; id?: string
   )
 }
 
-/** The problems at [path] or under it, for a field or a promo to show its own. */
+/**
+ * The problems at `path` or under it, for a field or a promo to show its own.
+ */
 export const problemsAt = (problems: Problem[], path: string): Problem[] =>
   problems.filter((problem) => problem.path === path || problem.path.startsWith(`${path}.`))
 
-/** The first problem exactly at [path], as a field's error text. */
+/**
+ * The first problem exactly at `path`, as a field's error text.
+ */
 export const errorAt = (problems: Problem[], path: string): string | undefined =>
   problems.find((problem) => problem.path === path)?.message

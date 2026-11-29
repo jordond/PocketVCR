@@ -5,7 +5,9 @@ import { Dialog } from './Dialog'
 
 afterEach(cleanup)
 
-/** A page with a main region, and a button that opens a dialog and goes away once it is used. */
+/**
+ * A page with a main region, and a button that opens a dialog and goes away once it is used.
+ */
 function Page() {
   const [open, setOpen] = useState(false)
   const [done, setDone] = useState(false)

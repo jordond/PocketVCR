@@ -1,7 +1,9 @@
 package com.pocketvcr.feature.library.ui.grid
 
+import com.pocketvcr.core.model.tape.sleeve.Sleeve
 import com.pocketvcr.core.platform.media.BlankImageBitmap
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import com.pocketvcr.ui.sleeve.SleevePrint
+import com.pocketvcr.ui.sleeve.color
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -10,11 +12,6 @@ import kotlin.test.assertSame
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
-/**
- * What the taping card's sleeve is printed from is the Model's, which lists the videos, so it does
- * not depend on the first video's cell being on the screen.
- */
-@OptIn(ExperimentalCoroutinesApi::class)
 internal class VideoGridSleeveTest : VideoGridTestBase() {
   private val shot = Instant.parse("2024-08-14T18:30:00Z")
 
@@ -49,8 +46,7 @@ internal class VideoGridSleeveTest : VideoGridTestBase() {
       val tape = tapeOfVideos(0, 3)
       val picture = BlankImageBitmap()
       labels.picture = picture
-      val model = model()
-      model.addTo(tape.id)
+      val model = model(addTo = tape.id)
       runCurrent()
       pick(model, 5, 6)
 
@@ -62,6 +58,47 @@ internal class VideoGridSleeveTest : VideoGridTestBase() {
       assertSame(picture, sleeve.picture)
       assertEquals(listOf(tape.id), labels.made)
       assertEquals(emptyList(), thumbnails.requested)
+    }
+
+  @Test
+  fun begun_beforeThePictureIsRead_keepsTheCardAndPrintsThePictureOnItOnceRead() =
+    test {
+      val picture = BlankImageBitmap()
+      thumbnails.image = picture
+      val model = model()
+      model.startSelecting()
+      pick(model, 1, 2)
+      model.confirm()
+      val print = SleevePrint("Aug 14", "6:30 PM", duration = "", sleeveColor = Sleeve.next(0).color, picture = null)
+
+      model.begun(TapingCard(print))
+      runCurrent()
+
+      val card = model.state.value.card!!
+      assertSame(picture, card.print.picture)
+      assertEquals(print.copy(picture = picture), card.print)
+    }
+
+  @Test
+  fun begun_afterThePictureIsRead_printsThePictureOnTheCardItWasBegunWithout() =
+    test {
+      val picture = BlankImageBitmap()
+      thumbnails.image = picture
+      val model = model()
+      model.startSelecting()
+      pick(model, 1, 2)
+      model.confirm()
+      runCurrent()
+      val print = SleevePrint("Aug 14", "6:30 PM", duration = "", sleeveColor = Sleeve.next(0).color, picture = null)
+
+      model.begun(TapingCard(print))
+
+      assertSame(
+        picture,
+        model.state.value.card
+          ?.print
+          ?.picture,
+      )
     }
 
   @Test
@@ -77,6 +114,7 @@ internal class VideoGridSleeveTest : VideoGridTestBase() {
       runCurrent()
 
       assertNull(model.state.value.sleeve)
+      assertNull(model.state.value.card)
     }
 
   private companion object {

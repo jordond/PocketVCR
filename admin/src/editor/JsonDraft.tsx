@@ -11,7 +11,7 @@ const show = (value: unknown): string => JSON.stringify(value, null, 2)
 /**
  * The whole draft as JSON, editable: the way to anything the forms do not reach. The text is applied
  * to the draft only when it reads as a JSON object, and is then checked as every edit is. Text not yet
- * applied is held above the tabs, so it survives a switch of tab or screen; when the draft changes
+ * applied is held above the tabs, so it survives a switch of tab or screen. When the draft changes
  * underneath it (a form, Discard, a publish), it is kept and a warning says that applying it would
  * replace those changes.
  */
@@ -62,7 +62,7 @@ export function JsonDraft() {
       )}
       <Field
         label="The draft, as JSON"
-        hint="The whole stored document. Apply puts it in the draft, where it is checked as any edit is; nothing is published until you review it."
+        hint="The whole stored document. Apply puts it in the draft, where it is checked as any edit is. Nothing is published until you review it."
         error={error}
       >
         {(ids) => (

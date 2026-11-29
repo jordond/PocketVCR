@@ -1,28 +1,28 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
+import { DeleteEntryDialog } from '../editor/DeleteEntryDialog'
 import { useDraft } from '../editor/DraftProvider'
-import { useLatched } from '../editor/useLatched'
-import { EditorScreen, useEditorView } from '../editor/EditorScreen'
+import { EditorScreen } from '../editor/EditorScreen'
+import { ListProblems } from '../editor/ListProblems'
 import { problemsAt } from '../editor/ProblemList'
-import type { Problem } from '../lib/draft'
-import { ErrorText } from '../ui/Field'
 import { reorderInstructions, SortableRail } from '../editor/SortableRail'
+import { UnreadableEntry } from '../editor/UnreadableEntry'
+import { useLatched } from '../editor/useLatched'
+import { useListEditor } from '../editor/useListEditor'
 import { conditionChoices } from '../lib/condition-draft'
 import { draftWarnings } from '../lib/draft'
 import {
-  asExperiment,
   duplicateExperiment,
+  experimentList,
   experimentsOf,
   newExperiment,
   rawArms,
-  rawExperiments,
   takenKeys,
   warningsFor,
-  withExperiments,
 } from '../lib/experiment-draft'
-import { moveItem, promosOf } from '../lib/promo-draft'
+import { promosOf } from '../lib/promo-draft'
+import { count } from '../lib/format'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
-import { Dialog } from '../ui/Dialog'
 import { ScreenTitle } from '../ui/ScreenTitle'
 import { Tag } from '../ui/Tag'
 import { ExperimentForm } from './experiments/ExperimentForm'
@@ -54,26 +54,16 @@ export function Experiments({ selectKey }: { selectKey?: string | undefined }) {
 }
 
 function ExperimentEditor({ selectKey }: { selectKey: string | undefined }) {
-  const { draft, base, stored, generation, edit, problems } = useDraft()
-  const items = rawExperiments(draft)
-  const experiments = items.map(asExperiment)
+  const { draft, base, stored, generation, problems } = useDraft()
+  const list = useListEditor(experimentList, selectKey)
+  const { items, entries: experiments, ids: keys, index, entry: experiment } = list
   const publishedKeys = base === null ? [] : experimentsOf(base.config).map(({ key }) => key)
-  const [selected, setSelected] = useState(() =>
-    Math.max(
-      0,
-      experiments.findIndex((each) => each !== null && each.key === selectKey),
-    ),
-  )
-  const [deleting, setDeleting] = useState(false)
   const warnings = useMemo(() => draftWarnings(draft), [draft])
-  const index = Math.min(selected, items.length - 1)
   // Whether the selected entry is published, decided when it is selected, not from the key being typed.
   const published = useLatched(`${generation}:${index}:${items.length}:${base?.version ?? 'none'}`, () => {
     const entry = experiments[index]
     return entry !== null && entry !== undefined && publishedKeys.includes(entry.key)
   })
-  const experiment = experiments[index] ?? null
-  const keys = experiments.flatMap((each) => (each === null ? [] : [each.key]))
   const everKeys = stored?.experimentKeys.keys ?? []
   // The key whose results show: one ever published, decided when the entry is selected, so a key typed
   // through a published one on the way to another asks RevenueCat for nothing.
@@ -84,14 +74,7 @@ function ExperimentEditor({ selectKey }: { selectKey: string | undefined }) {
       return entry !== null && entry !== undefined && everKeys.includes(entry.key) ? entry.key : null
     },
   )
-
-  const setList = (next: (items: unknown[]) => unknown[]) =>
-    edit((document) => withExperiments(document, next(rawExperiments(document))))
-
-  const add = () => {
-    setList((list) => [...list, newExperiment(takenKeys(keys, everKeys))])
-    setSelected(items.length)
-  }
+  const add = () => list.add(newExperiment(takenKeys(keys, everKeys)))
 
   if (items.length === 0) {
     return (
@@ -119,13 +102,7 @@ function ExperimentEditor({ selectKey }: { selectKey: string | undefined }) {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
-      {problems
-        .filter((problem) => problem.path === 'experiments')
-        .map((problem) => (
-          <div key={problem.message} className="lg:col-span-2">
-            <ErrorText>{problem.message}</ErrorText>
-          </div>
-        ))}
+      <ListProblems problems={problems} path="experiments" />
       <div className="flex flex-col gap-3">
         <p className="text-sm">
           <strong>Later wins.</strong> For an install in two experiments that change the same thing, the one lower in
@@ -136,11 +113,10 @@ function ExperimentEditor({ selectKey }: { selectKey: string | undefined }) {
           label="Experiments, in the order they apply"
           noun="experiment"
           items={experiments.map((each, at) => {
-            const count = problemsAt(problems, `experiments.${at}`).length
+            const problemCount = problemsAt(problems, `experiments.${at}`).length
             const warned = each === null ? 0 : warningsFor(warnings, at, each.key).length
             return {
-              key:
-                each === null || keys.indexOf(each.key) !== keys.lastIndexOf(each.key) ? `#${at}` : `key:${each.key}`,
+              id: each?.key ?? null,
               name: name(at),
               title: each === null ? 'Not an experiment' : each.key === '' ? 'No key yet' : each.key,
               detail: each === null ? 'An entry the form cannot edit' : `${rawArms(each).length} arms`,
@@ -151,20 +127,15 @@ function ExperimentEditor({ selectKey }: { selectKey: string | undefined }) {
                       {each.enabled === false ? 'Off' : 'Running'}
                     </Tag>
                   )}
-                  {count > 0 && <Tag tone="danger">{count === 1 ? '1 problem' : `${count} problems`}</Tag>}
-                  {warned > 0 && <Tag>{warned === 1 ? '1 warning' : `${warned} warnings`}</Tag>}
+                  {problemCount > 0 && <Tag tone="danger">{count(problemCount, 'problem')}</Tag>}
+                  {warned > 0 && <Tag>{count(warned, 'warning')}</Tag>}
                 </>
               ),
             }
           })}
           selected={index}
-          onSelect={setSelected}
-          onMove={(from, to) => {
-            setList((list) => moveItem(list, from, to))
-            if (from === index) setSelected(to)
-            else if (from < index && to >= index) setSelected(index - 1)
-            else if (from > index && to <= index) setSelected(index + 1)
-          }}
+          onSelect={list.select}
+          onMove={list.move}
         />
         <Button variant="outline" onClick={add}>
           New experiment
@@ -172,9 +143,11 @@ function ExperimentEditor({ selectKey }: { selectKey: string | undefined }) {
       </div>
 
       {experiment === null ? (
-        <UnreadableExperiment
+        <UnreadableEntry
+          rule="An experiment is an object with a key."
+          entry={items[index]}
           problems={problemsAt(problems, `experiments.${index}`)}
-          onDelete={() => setDeleting(true)}
+          onDelete={list.askDelete}
         />
       ) : (
         <div className="flex flex-col gap-6">
@@ -190,18 +163,11 @@ function ExperimentEditor({ selectKey }: { selectKey: string | undefined }) {
                 <Button
                   variant="outline"
                   small
-                  onClick={() => {
-                    setList((list) => [
-                      ...list.slice(0, index + 1),
-                      duplicateExperiment(experiment, takenKeys(keys, everKeys)),
-                      ...list.slice(index + 1),
-                    ])
-                    setSelected(index + 1)
-                  }}
+                  onClick={() => list.duplicate(duplicateExperiment(experiment, takenKeys(keys, everKeys)))}
                 >
                   Duplicate
                 </Button>
-                <Button variant="danger" small onClick={() => setDeleting(true)}>
+                <Button variant="danger" small onClick={list.askDelete}>
                   Delete
                 </Button>
               </div>
@@ -216,7 +182,7 @@ function ExperimentEditor({ selectKey }: { selectKey: string | undefined }) {
                 promoIds={promosOf(draft).map(({ id }) => id)}
                 problems={problems}
                 warnings={warningsFor(warnings, index, experiment.key)}
-                onChange={(next) => setList((list) => list.map((each, at) => (at === index ? next : each)))}
+                onChange={list.replace}
               />
             </div>
           </Card>
@@ -224,56 +190,14 @@ function ExperimentEditor({ selectKey }: { selectKey: string | undefined }) {
         </div>
       )}
 
-      <Dialog
-        open={deleting}
-        onClose={() => setDeleting(false)}
-        title={`Delete ${name(index)}?`}
-        description={
-          experiment !== null && published
-            ? 'No install is put in it once the draft is published; an attribute already set stays on its customers, and its key still counts as one ever published. To pause it and keep it, switch it off instead.'
-            : 'It has not been published, so it goes for good. Discard brings back the whole draft as it was published.'
-        }
-        footer={
-          <>
-            <Button variant="outline" onClick={() => setDeleting(false)}>
-              Keep it
-            </Button>
-            <Button
-              variant="danger"
-              onClick={() => {
-                setList((list) => list.filter((_, at) => at !== index))
-                setSelected(Math.max(0, index - 1))
-                setDeleting(false)
-              }}
-            >
-              Delete
-            </Button>
-          </>
-        }
+      <DeleteEntryDialog
+        open={list.deleting}
+        name={name(index)}
+        published={experiment !== null && published}
+        publishedNote="No install is put in it once the draft is published. An attribute already set stays on its customers, and its key still counts as one ever published. To pause it and keep it, switch it off instead."
+        onClose={list.keep}
+        onDelete={() => list.remove()}
       />
     </div>
-  )
-}
-
-function UnreadableExperiment({ problems, onDelete }: { problems: Problem[]; onDelete: () => void }) {
-  const { showJson } = useEditorView()
-  return (
-    <Card>
-      <div className="flex flex-col items-start gap-4">
-        <h2 className="font-display text-xl leading-6">An entry the form cannot edit</h2>
-        <p>An experiment is an object with a key. This entry is not one, so only the JSON tab can change it.</p>
-        {problems.map((problem) => (
-          <ErrorText key={problem.path + problem.message}>{problem.message}</ErrorText>
-        ))}
-        <div className="flex gap-3">
-          <Button variant="outline" onClick={showJson}>
-            Edit it in the JSON tab
-          </Button>
-          <Button variant="danger" small onClick={onDelete}>
-            Delete
-          </Button>
-        </div>
-      </div>
-    </Card>
   )
 }

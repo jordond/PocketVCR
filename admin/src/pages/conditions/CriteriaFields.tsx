@@ -14,7 +14,9 @@ const strings = (value: unknown): string[] =>
 const textOf = (value: unknown): string => (typeof value === 'string' ? value : '')
 const numberText = (value: unknown): string => (typeof value === 'number' ? String(value) : '')
 
-/** A whole number typed, or undefined for an empty field; what is not a number is kept as typed text. */
+/**
+ * A whole number typed, or undefined for an empty field. What is not a number is kept as typed text.
+ */
 const typedNumber = (text: string): number | string | undefined => {
   if (text.trim() === '') return undefined
   const value = Number(text)
@@ -25,7 +27,7 @@ const Missing = 'An install that does not send it fails this.'
 
 /**
  * A condition's criteria, each optional and each with what it asks in the operator's words. Every
- * criterion is ANDed with the others; one whose fact an install does not send fails, so the condition
+ * criterion is ANDed with the others. One whose fact an install does not send fails, so the condition
  * never widens to everyone for want of a fact. Each problem the publish check finds shows at its field.
  */
 export function CriteriaFields({
@@ -36,10 +38,11 @@ export function CriteriaFields({
   onChange,
 }: {
   criteria: JsonObject
-  /** The criteria's path in the document, `conditions.<index>.criteria`. */
+  /**
+   * The criteria's path in the document, `conditions.<index>.criteria`.
+   */
   path: string
   conditionId: string
-  /** The problem the form placed at a path (`placeProblems`), for the field there to show. */
   errorOf: (path: string) => string | undefined
   onChange: (criteria: JsonObject) => void
 }) {
@@ -241,8 +244,8 @@ export function CriteriaFields({
       </div>
 
       <ListField
-        label="Our own phones"
-        hint={`Install ids, one a line, at most ${InstallsMax}: for our own test devices, typed in by hand. These are the only install ids the server keeps. ${Missing}`}
+        label="Test devices"
+        hint={`Install ids, one a line, at most ${InstallsMax}, typed in by hand. These are the only install ids the server keeps. ${Missing}`}
         error={error('installs')}
         value={strings(criteria.installs)}
         onChange={(value) => set('installs', value)}

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { whole } from '../../lib/format'
 import type { JsonObject } from '../../lib/json'
 import { ReasonWords, type SimulatorInputs, type Spread, spread, SpreadDefault, SpreadMax } from '../../lib/simulator'
 import { Button } from '../../ui/Button'
@@ -52,7 +53,7 @@ export function SpreadPanel({
           </Field>
         </div>
         <div className="w-[160px]">
-          <Field label="How many" error={valid ? undefined : `A whole number from 1 to ${SpreadMax.toLocaleString()}.`}>
+          <Field label="How many" error={valid ? undefined : `A whole number from 1 to ${whole(SpreadMax)}.`}>
             {(ids) => (
               <TextInput
                 ids={ids}
@@ -75,7 +76,7 @@ export function SpreadPanel({
         <div role="status" className="overflow-x-auto">
           <table className="w-full max-w-[560px] border-collapse text-left text-sm">
             <caption className="mb-1 text-left font-bold">
-              {result.spread.total.toLocaleString()} install ids in {result.key}
+              {whole(result.spread.total)} install ids in {result.key}
             </caption>
             <thead>
               <tr>
@@ -92,7 +93,7 @@ export function SpreadPanel({
                   <th scope="row" className="px-3 py-2 font-bold">
                     {variant}
                   </th>
-                  <td className="px-3 py-2">{total.toLocaleString()}</td>
+                  <td className="px-3 py-2">{whole(total)}</td>
                   <td className="px-3 py-2">{percent(total, result.spread.total)}</td>
                 </tr>
               ))}
@@ -101,7 +102,7 @@ export function SpreadPanel({
                   <th scope="row" className="px-3 py-2 font-normal">
                     In no arm: {ReasonWords[reason as keyof typeof ReasonWords]}
                   </th>
-                  <td className="px-3 py-2">{total.toLocaleString()}</td>
+                  <td className="px-3 py-2">{whole(total)}</td>
                   <td className="px-3 py-2">{percent(total, result.spread.total)}</td>
                 </tr>
               ))}

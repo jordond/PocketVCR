@@ -1,10 +1,10 @@
 package com.pocketvcr.core.platform.media.filmstrip
 
 import com.pocketvcr.core.di.AppScope
-import com.pocketvcr.core.domain.media.MediaError
-import com.pocketvcr.core.domain.tape.VideoRef
-import com.pocketvcr.core.platform.media.Thumbnail
+import com.pocketvcr.core.model.media.MediaError
+import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.media.ThumbnailOutcome
+import com.pocketvcr.core.platform.media.VideoThumbnail
 import com.pocketvcr.core.platform.media.VideoThumbnailer
 import dev.jordond.filmstrip.compose.toImageBitmap
 import dev.jordond.filmstrip.media.FrameResult
@@ -45,7 +45,7 @@ internal fun FrameResult.toThumbnailOutcome(): ThumbnailOutcome =
       } else {
         // On Android the bitmap is the frame's own memory, so the frame stays open as
         // long as the thumbnail does.
-        ThumbnailOutcome.Made(Thumbnail(bitmap, image::close))
+        ThumbnailOutcome.Made(VideoThumbnail(bitmap, image::close))
       }
     }
   }

@@ -1,26 +1,28 @@
 package com.pocketvcr.feature.membership.ui.gate
 
-import com.pocketvcr.core.domain.analytics.AnalyticsEvent
-import com.pocketvcr.core.domain.analytics.FakeAnalytics
-import com.pocketvcr.core.domain.analytics.GateKind
-import com.pocketvcr.core.domain.analytics.GateOutcome
-import com.pocketvcr.core.domain.analytics.NoAnalytics
-import com.pocketvcr.core.domain.analytics.PurchaseFrom
-import com.pocketvcr.core.domain.analytics.PurchaseOutcome
-import com.pocketvcr.core.domain.analytics.Screen
-import com.pocketvcr.core.domain.membership.FakeMembershipRepository
-import com.pocketvcr.core.domain.membership.Gate
-import com.pocketvcr.core.domain.membership.Standing
+import com.pocketvcr.core.data.analytics.FakeAnalytics
+import com.pocketvcr.core.data.membership.FakeMembershipRepository
+import com.pocketvcr.core.domain.membership.GateRequests
 import com.pocketvcr.core.domain.review.FakeReviewPrompter
-import com.pocketvcr.core.domain.store.DisplayPrice
-import com.pocketvcr.core.domain.store.PurchaseResult
-import com.pocketvcr.feature.membership.domain.BuyFlow
-import com.pocketvcr.feature.membership.domain.Purchase
+import com.pocketvcr.core.model.analytics.AnalyticsEvent
+import com.pocketvcr.core.model.analytics.GateKind
+import com.pocketvcr.core.model.analytics.GateOutcome
+import com.pocketvcr.core.model.analytics.PurchaseFrom
+import com.pocketvcr.core.model.analytics.PurchaseOutcome
+import com.pocketvcr.core.model.analytics.ScreenKind
+import com.pocketvcr.core.model.membership.Gate
+import com.pocketvcr.core.model.membership.Standing
+import com.pocketvcr.core.model.store.BillingPurchaseOutcome
+import com.pocketvcr.core.model.store.DisplayPrice
+import com.pocketvcr.feature.membership.domain.PurchaseController
 import com.pocketvcr.feature.membership.domain.PurchaseNotice
-import com.pocketvcr.feature.membership.ui.MembershipModelTest
-import com.pocketvcr.feature.membership.ui.Offer
+import com.pocketvcr.feature.membership.domain.PurchaseState
+import com.pocketvcr.feature.membership.ui.ItemOffer
+import com.pocketvcr.feature.membership.ui.SaleController
+import com.pocketvcr.testing.ModelTest
+import com.pocketvcr.testing.collected
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
@@ -31,20 +33,45 @@ import kotlin.test.assertTrue
 
 private val Price = DisplayPrice("$4.99")
 
-@OptIn(ExperimentalCoroutinesApi::class)
-class GateModelTest : MembershipModelTest() {
+class GateModelTest : ModelTest() {
   private var repository = FakeMembershipRepository(prices = FakeMembershipRepository.cardAt(Price))
   private val analytics = FakeAnalytics()
+  private var gates = GateRequests()
 
   private fun TestScope.model() =
-    GateModel(repository, BuyFlow(repository, analytics, FakeReviewPrompter()), analytics).also {
+    GateModel(
+      repository,
+      SaleController(repository, PurchaseController(repository, analytics, FakeReviewPrompter())),
+      analytics,
+      gates,
+    ).also {
       runCurrent()
     }
 
   private fun TestScope.opened(gate: Gate = Gate.Shelf) =
     model().also {
-      it.open(gate)
+      gates.request(gate)
       runCurrent()
+    }
+
+  @Test
+  fun offer_pricesKnownBefore_isThePriceBeforeTheStoreIsAsked() =
+    test {
+      repository = FakeMembershipRepository(knownPrices = FakeMembershipRepository.cardAt(Price))
+      val model =
+        GateModel(
+          repository,
+          SaleController(repository, PurchaseController(repository, analytics, FakeReviewPrompter())),
+          analytics,
+          gates,
+        )
+      val opening = collected(model.state.map { state -> listOfNotNull(state.offer.takeIf { state.gate != null }) })
+      runCurrent()
+
+      gates.request(Gate.Shelf)
+      runCurrent()
+
+      assertEquals(ItemOffer.Buy(Price), opening.first())
     }
 
   @Test
@@ -58,10 +85,11 @@ class GateModelTest : MembershipModelTest() {
   fun open_eachGate_showsThatGateWithThePrice() =
     test {
       Gate.entries.forEach { gate ->
+        gates = GateRequests()
         val state = opened(gate).state.value
 
         assertEquals(gate, state.gate)
-        assertEquals(Offer.Buy(Price), state.offer)
+        assertEquals(ItemOffer.Buy(Price), state.offer)
       }
     }
 
@@ -83,7 +111,7 @@ class GateModelTest : MembershipModelTest() {
       val model = opened()
       model.close()
 
-      model.open(Gate.Icons)
+      gates.request(Gate.Icons)
       runCurrent()
 
       assertEquals(1, repository.priceRequests)
@@ -130,7 +158,7 @@ class GateModelTest : MembershipModelTest() {
     test {
       val payment = CompletableDeferred<Unit>()
       repository.purchaseGate = payment
-      repository.purchaseResult = PurchaseResult.Cancelled
+      repository.purchaseOutcome = BillingPurchaseOutcome.Cancelled
       val model = opened()
       model.buy()
       runCurrent()
@@ -138,7 +166,8 @@ class GateModelTest : MembershipModelTest() {
       payment.complete(Unit)
       runCurrent()
 
-      model.open(Gate.Icons)
+      gates.request(Gate.Icons)
+      runCurrent()
 
       assertEquals(Gate.Icons, model.state.value.gate)
     }
@@ -171,26 +200,26 @@ class GateModelTest : MembershipModelTest() {
   @Test
   fun buy_cancelled_staysOpenWithThePrice() =
     test {
-      repository.purchaseResult = PurchaseResult.Cancelled
+      repository.purchaseOutcome = BillingPurchaseOutcome.Cancelled
       val model = opened()
 
       model.buy()
       runCurrent()
 
       assertEquals(Gate.Shelf, model.state.value.gate)
-      assertEquals(Offer.Buy(Price), model.state.value.offer)
+      assertEquals(ItemOffer.Buy(Price), model.state.value.offer)
     }
 
   @Test
   fun buy_pending_saysSo() =
     test {
-      repository.purchaseResult = PurchaseResult.Pending
+      repository.purchaseOutcome = BillingPurchaseOutcome.Pending
       val model = opened()
 
       model.buy()
       runCurrent()
 
-      assertEquals(Purchase.Notice(PurchaseNotice.OnHold), model.state.value.purchase)
+      assertEquals(PurchaseState.Notice(PurchaseNotice.OnHold), model.state.value.sale.purchase)
     }
 
   @Test
@@ -198,19 +227,23 @@ class GateModelTest : MembershipModelTest() {
     test {
       val model = model()
 
-      model.open(Gate.Quality, Screen.Export)
-      model.open(Gate.Quality, Screen.Export)
+      model.onTop(ScreenKind.Export)
+      gates.request(Gate.Quality)
+      gates.request(Gate.Quality)
+      runCurrent()
       model.notNow()
       model.close()
-      model.open(Gate.Shelf)
+      model.onTop(null)
+      gates.request(Gate.Shelf)
+      runCurrent()
       model.close()
       runCurrent()
 
       assertEquals(
         listOf(
-          AnalyticsEvent.GateShown(GateKind.Quality, Screen.Export),
+          AnalyticsEvent.GateShown(GateKind.Quality, ScreenKind.Export),
           AnalyticsEvent.GateClosed(GateKind.Quality, GateOutcome.NotNow),
-          AnalyticsEvent.GateShown(GateKind.Shelf, Screen.Shelf),
+          AnalyticsEvent.GateShown(GateKind.Shelf, ScreenKind.Shelf),
           AnalyticsEvent.GateClosed(GateKind.Shelf, GateOutcome.Dismissed),
         ),
         analytics.events,
@@ -227,7 +260,7 @@ class GateModelTest : MembershipModelTest() {
 
       assertEquals(
         listOf(
-          AnalyticsEvent.GateShown(GateKind.Watermark, Screen.Shelf),
+          AnalyticsEvent.GateShown(GateKind.Watermark, ScreenKind.Shelf),
           AnalyticsEvent.PurchaseStarted("card", PurchaseFrom.Gate),
           AnalyticsEvent.PurchaseFinished("card", PurchaseOutcome.Bought),
           AnalyticsEvent.GateClosed(GateKind.Watermark, GateOutcome.Bought),

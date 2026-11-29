@@ -1,9 +1,9 @@
 package com.pocketvcr.feature.library.ui.label
 
 import androidx.compose.runtime.Immutable
-import com.pocketvcr.core.domain.tape.LabelSticker
-import com.pocketvcr.core.domain.tape.Sleeve
-import com.pocketvcr.core.domain.tape.SleeveStyle
+import com.pocketvcr.core.model.tape.sleeve.LabelSticker
+import com.pocketvcr.core.model.tape.sleeve.Sleeve
+import com.pocketvcr.core.model.tape.sleeve.SleeveStyle
 
 @Immutable
 internal sealed interface LabelMakerAction {

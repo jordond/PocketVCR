@@ -1,20 +1,19 @@
 package com.pocketvcr.core.platform.media.filmstrip
 
 import androidx.compose.ui.unit.IntSize
-import com.pocketvcr.core.domain.export.ExportQuality
-import com.pocketvcr.core.domain.export.OnScreenText
-import com.pocketvcr.core.domain.export.PartSource
-import com.pocketvcr.core.domain.look.PictureRatio
-import com.pocketvcr.core.domain.look.VhsLook
-import com.pocketvcr.core.domain.media.MediaError
-import com.pocketvcr.core.domain.tape.PartId
-import com.pocketvcr.core.domain.tape.PartToPlay
-import com.pocketvcr.core.domain.tape.VideoInfo
-import com.pocketvcr.core.domain.tape.VideoRef
-import com.pocketvcr.core.domain.tape.wholeVideo
+import com.pocketvcr.core.model.export.ExportFrom
+import com.pocketvcr.core.model.export.ExportQuality
+import com.pocketvcr.core.model.export.OnScreenText
+import com.pocketvcr.core.model.look.PictureRatio
+import com.pocketvcr.core.model.look.VhsLook
+import com.pocketvcr.core.model.media.MediaError
+import com.pocketvcr.core.model.tape.PartId
+import com.pocketvcr.core.model.tape.play.PartToPlay
+import com.pocketvcr.core.model.tape.video.VideoRef
+import com.pocketvcr.core.model.tape.wholeVideo
 import com.pocketvcr.core.platform.media.ExportProgress
 import com.pocketvcr.core.platform.media.FakeVideoProber
-import com.pocketvcr.core.platform.media.ProbeOutcome
+import com.pocketvcr.testing.playable
 import dev.jordond.filmstrip.media.MediaSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
@@ -30,8 +29,7 @@ private val Held = VideoRef.File("held.mp4")
 private val Free = VideoRef.File("free.mp4")
 
 /**
- * What the exporter does when filmstrip is busy with a copy for the deck. The copy is held by a
- * resolver that does not answer, which it does while it holds the exporter's engine.
+ * A resolver that does not answer holds the copy while it holds the exporter's engine.
  */
 class FilmstripTapeExporterQueueTest {
   private val entered = CompletableDeferred<Unit>()
@@ -46,9 +44,9 @@ class FilmstripTapeExporterQueueTest {
       null as MediaSource?
     }
   private val prober =
-    FakeVideoProber(ProbeOutcome.Playable(VideoInfo(4.seconds, IntSize(160, 90), frameRate = 30f)))
+    FakeVideoProber(playable(4.seconds, IntSize(160, 90)))
   private val filmstrip = RenderedMedia.filmstrip
-  private val layouts = ExportLayouts(compositions, resolver, prober, filmstrip, Watermarks({ null }, prober))
+  private val layouts = ExportLayouts(compositions, resolver, prober, filmstrip, WatermarkOverlays({ null }, prober))
   private val exporter = FilmstripTapeExporter(filmstrip, compositions, resolver, layouts)
 
   private val parts = listOf(PartToPlay.original(wholeVideo(PartId("p"), Free, 4.seconds)))
@@ -57,7 +55,7 @@ class FilmstripTapeExporterQueueTest {
     exporter.export(
       parts,
       PictureRatio(16, 9),
-      PartSource.Originals,
+      ExportFrom.Originals,
       VhsLook(),
       ExportQuality.P480,
       OnScreenText.Off,

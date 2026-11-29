@@ -3,10 +3,12 @@ import { createRootRoute, Outlet } from '@tanstack/react-router'
 import { ConflictDialog } from '../editor/ConflictDialog'
 import { DraftBar } from '../editor/DraftBar'
 import { DraftProvider } from '../editor/DraftProvider'
-import { getMe } from '../lib/api'
+import { MeQuery } from '../lib/queries'
 import { type RailEntry, Shell } from '../ui/Shell'
 
-/** The rail: the overview, the editors, the usage counts, and the record of what was published. */
+/**
+ * The rail: the overview, the editors, the usage counts, and the record of what was published.
+ */
 const Screens: RailEntry[] = [
   { label: 'Overview', to: '/' },
   { label: 'Placements', to: '/placements' },
@@ -19,7 +21,7 @@ const Screens: RailEntry[] = [
 ]
 
 function SignedIn() {
-  const me = useQuery({ queryKey: ['me'], queryFn: getMe })
+  const me = useQuery(MeQuery)
   if (me.isPending) return <span className="text-muted">Checking who is signed in…</span>
   if (me.isError) return <span className="text-danger">{me.error.message}</span>
   return (
@@ -29,7 +31,9 @@ function SignedIn() {
   )
 }
 
-/** Every screen, under the one draft that the editors share (docs/admin.md, "The draft"). */
+/**
+ * Every screen, under the one draft that the editors share (docs/admin.md, "The draft").
+ */
 function Root() {
   return (
     <DraftProvider>

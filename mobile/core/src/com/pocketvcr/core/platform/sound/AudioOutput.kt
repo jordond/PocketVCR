@@ -5,10 +5,14 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 
 internal interface AudioOutput {
-  /** Loads [clip] and warms the voice so that its first [OneShotVoice.start] is not slow. */
+  /**
+   * Warms the voice so its first [OneShotVoice.start] is not slow.
+   */
   suspend fun createVoice(clip: PcmClip): OneShotVoice
 
-  /** Plays [chunks] until the flow completes, then returns. Cancelling the caller stops the sound. */
+  /**
+   * Returns when the flow completes. Cancelling the caller stops the sound.
+   */
   suspend fun playStream(
     sampleRate: SampleRate,
     chunks: Flow<ShortArray>,
@@ -16,10 +20,14 @@ internal interface AudioOutput {
 }
 
 internal interface OneShotVoice {
-  /** Plays the clip from its beginning, restarting it if it is already sounding. */
+  /**
+   * Restarts it if it is already sounding.
+   */
   suspend fun start()
 
-  /** Ends the sound, and also a [start] that has not reached the engine yet. */
+  /**
+   * Also ends a [start] that has not reached the engine yet.
+   */
   fun stop()
 
   fun release()
@@ -27,7 +35,9 @@ internal interface OneShotVoice {
 
 internal val SoundLog = Logger.withTag("Sound")
 
-/** Runs [block], and logs a warning that [operation] failed and returns null if it throws. */
+/**
+ * Logs a warning that [operation] failed and gives null if [block] throws.
+ */
 internal inline fun <T> attempt(
   operation: String,
   block: () -> T,

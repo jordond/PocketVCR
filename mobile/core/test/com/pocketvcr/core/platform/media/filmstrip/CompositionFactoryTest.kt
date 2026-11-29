@@ -1,20 +1,20 @@
 package com.pocketvcr.core.platform.media.filmstrip
 
 import androidx.compose.ui.unit.IntSize
-import com.pocketvcr.core.domain.export.OnScreenText
-import com.pocketvcr.core.domain.look.PictureRatio
-import com.pocketvcr.core.domain.look.PictureShape
-import com.pocketvcr.core.domain.look.TallTube
-import com.pocketvcr.core.domain.look.TapeSpeed
-import com.pocketvcr.core.domain.look.VhsLook
-import com.pocketvcr.core.domain.look.WideTube
-import com.pocketvcr.core.domain.tape.FrameGrid
-import com.pocketvcr.core.domain.tape.PartId
-import com.pocketvcr.core.domain.tape.TapeLimits
-import com.pocketvcr.core.domain.tape.TapePart
-import com.pocketvcr.core.domain.tape.VideoRef
-import com.pocketvcr.core.domain.tape.marks
-import com.pocketvcr.core.domain.tape.runtime
+import com.pocketvcr.core.model.export.OnScreenText
+import com.pocketvcr.core.model.look.PictureRatio
+import com.pocketvcr.core.model.look.PictureShape
+import com.pocketvcr.core.model.look.TallTube
+import com.pocketvcr.core.model.look.TapeSpeed
+import com.pocketvcr.core.model.look.VhsLook
+import com.pocketvcr.core.model.look.WideTube
+import com.pocketvcr.core.model.tape.FrameGrid
+import com.pocketvcr.core.model.tape.PartId
+import com.pocketvcr.core.model.tape.TapeLimits
+import com.pocketvcr.core.model.tape.TapePart
+import com.pocketvcr.core.model.tape.marks
+import com.pocketvcr.core.model.tape.runtime
+import com.pocketvcr.core.model.tape.video.VideoRef
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.effects.filters.camcorder.Camcorder
@@ -49,7 +49,7 @@ class CompositionFactoryTest {
     to: Duration? = null,
     recordedAt: Instant? = null,
     size: IntSize? = null,
-  ) = PlayingPart(
+  ) = ResolvedPart(
     TapePart(PartId(name), VideoRef.File("/videos/$name.mp4"), length, from, to, recordedAt, ready = true),
     MediaSource.of("/videos/$name.mp4"),
     size?.let(::PlayedSize),

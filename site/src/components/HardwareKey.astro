@@ -2,7 +2,7 @@
 // One of the deck's keys, drawn as the app's HardwareKey.kt draws the Rental's: a dark cap with
 // soft corners on a lip, which it travels down onto while it is pressed or held, with a light bar
 // over its icon (Icons.kt). It is an <svg> of its own, so a deck can nest it in its drawing or put
-// it in a button. A `latched` key is down; `.down` on the cap is what the page's script moves.
+// it in a button. A `latched` key is down. `.down` on the cap is what the page's script moves.
 
 export type KeyIcon = 'rewind' | 'play' | 'pause' | 'fastForward' | 'eject'
 export type KeyLight = 'off' | 'on' | 'blinking'
@@ -10,7 +10,9 @@ export type KeyLight = 'off' | 'on' | 'blinking'
 interface Props {
   width: number
   icon: KeyIcon
-  /** The bar above the icon, or none for the eject key. */
+  /**
+   * The bar above the icon, or none for the eject key.
+   */
   light?: KeyLight
   latched?: boolean
   x?: number

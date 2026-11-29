@@ -11,14 +11,18 @@ const promo = (fields: Record<string, unknown> = {}) => ({
   ...fields,
 })
 
-/** What a check that passes gives for [served], a document in the served shape: no targeting, no warning. */
+/**
+ * What a check that passes gives for `served`, a document in the served shape: no targeting, no warning.
+ */
 const published = (served: RemoteConfig) => ({
   ok: true,
   config: { ...served, conditions: [], overrides: {} },
   warnings: [],
 })
 
-/** The message for [document], failing the test when it passes. */
+/**
+ * The message for `document`, failing the test when it passes.
+ */
 function refusal(document: unknown): string {
   const result = checkForPublish(document)
   if (result.ok) throw new Error(`published ${JSON.stringify(result.config)}`)

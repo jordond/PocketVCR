@@ -1,40 +1,56 @@
 package com.pocketvcr.core.platform.appicon
 
 import com.pocketvcr.core.di.AppScope
-import com.pocketvcr.core.domain.appicon.AppIcon
+import com.pocketvcr.core.di.IoDispatcher
+import com.pocketvcr.core.di.MainDispatcher
+import com.pocketvcr.core.model.appicon.AppIcon
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.CoroutineDispatcher
 
-/** The system holds the chosen icon and nothing here stores it, so [current] is always the truth. */
-interface AppIconSwitcher {
-  /** False where the home-screen icon cannot change, which is desktop and web. */
+/**
+ * The system holds the chosen icon and nothing here stores it, so [current] is always the truth.
+ */
+internal interface AppIconSwitcher {
+  /**
+   * False on desktop and web.
+   */
   val isSupported: Boolean
 
-  /** Some launchers (Samsung's One UI) drop a pinned home-screen shortcut when the icon changes. */
+  /**
+   * Some launchers (Samsung's One UI) drop a pinned home-screen shortcut when the icon changes.
+   */
   val mayDropHomeShortcut: Boolean
 
   suspend fun current(): AppIcon
 
-  /** Android finishes every task that was opened through a launcher alias the switch disables, this app's included. */
+  /**
+   * Android finishes every task opened through an alias the switch disables, this app's included.
+   */
   suspend fun closesApp(icon: AppIcon): Boolean
 
   /**
-   * Call it only from a tap: iOS shows its own alert every time, and Android may close the app.
-   * False when the icon did not change.
+   * Call only from a tap: iOS shows its own alert every time, and Android may close the app. False when unchanged.
    */
   suspend fun set(icon: AppIcon): Boolean
 }
 
-internal expect fun platformAppIconSwitcher(): AppIconSwitcher
+internal expect fun platformAppIconSwitcher(
+  io: CoroutineDispatcher,
+  main: CoroutineDispatcher,
+): AppIconSwitcher
 
 @BindingContainer
 @ContributesTo(AppScope::class)
-internal object AppIconSwitcherModule {
+internal object AppIconSwitcherBindings {
   @Provides
   @SingleIn(AppScope::class)
-  fun provideAppIconSwitcher(): AppIconSwitcher = platformAppIconSwitcher()
+  fun provideAppIconSwitcher(
+    @IoDispatcher io: CoroutineDispatcher,
+    @MainDispatcher main: CoroutineDispatcher,
+  ): AppIconSwitcher = platformAppIconSwitcher(io, main)
 }
 
 internal object NoAppIconSwitcher : AppIconSwitcher {

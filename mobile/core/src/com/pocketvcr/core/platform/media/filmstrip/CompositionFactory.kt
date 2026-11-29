@@ -1,14 +1,14 @@
 package com.pocketvcr.core.platform.media.filmstrip
 
 import androidx.compose.ui.unit.IntSize
-import com.pocketvcr.core.domain.export.OnScreenText
-import com.pocketvcr.core.domain.look.PictureRatio
-import com.pocketvcr.core.domain.look.VhsLook
-import com.pocketvcr.core.domain.tape.CropCentre
-import com.pocketvcr.core.domain.tape.FrameGrid
-import com.pocketvcr.core.domain.tape.ShapeCut
-import com.pocketvcr.core.domain.tape.TapePart
-import com.pocketvcr.core.domain.tape.shapeCut
+import com.pocketvcr.core.model.export.OnScreenText
+import com.pocketvcr.core.model.look.PictureRatio
+import com.pocketvcr.core.model.look.VhsLook
+import com.pocketvcr.core.model.tape.CropCentre
+import com.pocketvcr.core.model.tape.FrameGrid
+import com.pocketvcr.core.model.tape.TapePart
+import com.pocketvcr.core.model.tape.play.ShapeCut
+import com.pocketvcr.core.model.tape.play.shapeCut
 import com.pocketvcr.core.platform.media.ClipSpan
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.CompositionBuilder
@@ -23,45 +23,40 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
-/** The size in pixels of the file that is played, which is a copy's when a copy is played, never the original's. */
+/**
+ * The played file's size: a copy's when a copy is played, never the original's.
+ */
 @JvmInline
 internal value class PlayedSize(
   val pixels: IntSize,
 )
 
 /**
- * A part to play and the file to play it from, which the caller chose: the video itself, or its
- * copy. [size] is the played file's, when it is known: it sizes the tape's frame and the cut
- * of each clip, and is deliberately not [TapePart.displaySize], which is the original's.
+ * [size] is the played file's, never [TapePart.displaySize], which is the original's.
  */
-internal class PlayingPart(
+internal class ResolvedPart(
   val part: TapePart,
   val source: MediaSource,
   val size: PlayedSize? = null,
 )
 
-/** What every clip of a tape is cut to, and how ([shapeCut]). */
 private class Cutting(
   val ratio: PictureRatio?,
   val how: ShapeCut,
 )
 
-/** The one place a tape and its look become what filmstrip plays and exports. */
 @Inject
 internal class CompositionFactory {
   /**
-   * Every part from its in point to its out point, back to back, under the tape's [look] in the
-   * tape's [frame] (null leaves each video its own shape). From the second part on, its first
-   * second is a clip of its own under the join's look, which adds no time, so the tape lasts the
-   * parts' runtime and each part starts at its mark. [rollJoin] is false for reduced motion.
+   * Lays every part from its in point to its out point under [look] in [frame], or each video in its own
+   * shape when [frame] is null. From the second part on, its first second is a clip under the join's
+   * look that adds no time, so each part starts at its mark. [rollJoin] is false for reduced motion.
    *
-   * [screenCrop] is the screen's ratio while ZOOM is on, which only playback gives: every video is
-   * then cut to it, from the video itself and in place of the look's shape, so the two are never
-   * nested. A copy and a preview of one never give it. A tape that cannot be cut to it
-   * ([shapeCut]) is played as if it were not given.
+   * [screenCrop] is the ZOOM ratio, given only by playback. It replaces the look's shape, cut from the
+   * video itself, so the two never nest. A tape [shapeCut] cannot cut to it plays without it.
    */
   fun create(
-    parts: List<PlayingPart>,
+    parts: List<ResolvedPart>,
     frame: PictureRatio?,
     look: VhsLook,
     text: OnScreenText = OnScreenText.Off,
@@ -84,25 +79,22 @@ internal class CompositionFactory {
   }
 
   /**
-   * The size of the frame [create] gives these parts under [look] with no screen crop, which is a
-   * copy's frame, or null when no part's size is known.
+   * A copy's frame. Null when no part's size is known.
    */
   fun frameSize(
-    parts: List<PlayingPart>,
+    parts: List<ResolvedPart>,
     frame: PictureRatio,
     look: VhsLook,
   ): IntSize? = frameSizeOf(parts, frame, look.shape.crop)
 
   private fun frameSizeOf(
-    parts: List<PlayingPart>,
+    parts: List<ResolvedPart>,
     frame: PictureRatio,
     crop: PictureRatio?,
   ): IntSize? = frameSizeOf(crop ?: frame, parts.mapNotNull { it.size?.pixels }, cropped = crop != null)
 
   /**
-   * One whole video as it plays on a tape of one, with nothing known of its file but where it is.
-   * [part] is the video, whose own date a date stamp shows: the tape's date is fixed when the
-   * tape is made, so it is another video's once that one has been taken off.
+   * A date stamp shows [part]'s own date: the tape's is another video's once that one is taken off.
    */
   fun create(
     source: MediaSource,
@@ -131,7 +123,6 @@ internal class CompositionFactory {
       applyLook(look, frame = null, frameSize = null, text, watermark, look.shape.crop)
     }
 
-  /** One clip of [source] as it is, or [span] of it, with no look: what the trim screen shows. */
   fun clipOf(
     source: MediaSource,
     span: ClipSpan? = null,
@@ -140,7 +131,6 @@ internal class CompositionFactory {
       clip(source) { if (span != null) trim(span.from, span.to) }
     }
 
-  /** The video as it is, for the copy the deck plays. */
   fun plain(source: MediaSource): Composition = compositionOf { clip(source) }
 
   private fun CompositionBuilder.applyLook(
@@ -156,7 +146,7 @@ internal class CompositionFactory {
   }
 
   private fun CompositionBuilder.lay(
-    playing: PlayingPart,
+    playing: ResolvedPart,
     start: Duration,
     joined: Boolean,
     look: VhsLook,
@@ -186,7 +176,6 @@ internal class CompositionFactory {
     }
   }
 
-  /** The video's cut, taken from where the video has it ([TapePart.cropAt]), then its stamp on the picture that is kept. */
   private fun clipEffects(
     look: VhsLook,
     text: OnScreenText,
@@ -203,9 +192,8 @@ internal class CompositionFactory {
       if (text is OnScreenText.DateStamp) listOf(look.dateStamp(origin(text, part, start))) else emptyList()
 
   /**
-   * Where the stamp's clock starts. A clip-scope stamp runs on the composition's time, so the
-   * clock is set back by the whole seconds the part starts into the tape, and the stamp then reads
-   * the real time of each frame. The in point is added only when the date is the video's own.
+   * Sets the stamp's clock back by the whole seconds the part starts into the tape, since a clip-scope
+   * stamp runs on the composition's time. Adds the in point only when the date is the video's own.
    */
   private fun origin(
     text: OnScreenText.DateStamp,

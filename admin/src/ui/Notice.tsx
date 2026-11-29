@@ -1,10 +1,5 @@
 import type { ReactNode } from 'react'
 
-/**
- * A box of news on the page. `warning` is yellow and `error` white with a danger outline, both read
- * out at once (`alert`); `info` is white and read out when it changes (`status`). Each starts with a
- * title in words, so nothing is told by its colour alone.
- */
 export type NoticeTone = 'info' | 'warning' | 'error'
 
 const Look: Record<NoticeTone, string> = {
@@ -13,6 +8,11 @@ const Look: Record<NoticeTone, string> = {
   error: 'border-danger bg-white',
 }
 
+/**
+ * A box of news on the page. `warning` is yellow and `error` white with a danger outline, both read
+ * out at once (`alert`). `info` is white and read out when it changes (`status`). Each starts with a
+ * title in words, so nothing is told by its colour alone.
+ */
 export function Notice({
   tone = 'info',
   title,
@@ -36,7 +36,9 @@ export function Notice({
   )
 }
 
-/** A line that says the page is reading or writing, read out politely. */
+/**
+ * A line that says the page is reading or writing, read out politely.
+ */
 export function Pending({ children }: { children: ReactNode }) {
   return (
     <p role="status" className="text-muted">

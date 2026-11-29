@@ -9,11 +9,17 @@ const UnitsPerMm = 66 / TapeReels.FullRadiusMm
 const Centres = { supply: 80, 'take-up': 294 } as const
 
 export interface CassetteView {
-  /** `played` from 0 to 1, each hub's turns, and the blur of the teeth from 0 to 1. */
+  /**
+   * `played` from 0 to 1, each hub's turns, and the blur of the teeth from 0 to 1.
+   */
   reels(played: number, supplyTurns: number, takeUpTurns: number, blur: number): void
-  /** How much of the name is written, from 0 to 1. */
+  /**
+   * How much of the name is written, from 0 to 1.
+   */
   name(reveal: number): void
-  /** The offset shadow, in the cassette's units. */
+  /**
+   * The offset shadow, in the cassette's units.
+   */
   shadow(units: number): void
 }
 

@@ -11,6 +11,12 @@ kotlin text eol=lf
 *.db binary
 *.jpg binary
 *.ttf binary
+*.webm binary
+*.mp3 binary
+*.wav binary
+*.webp binary
+*.ico binary
+*.woff2 binary
 
 # Written by `wrangler types` (docs/api.md, "Bindings")
 api/worker-configuration.d.ts linguist-generated=true

@@ -6,7 +6,6 @@ import { Check } from '../ui/inputs'
 import { DiffTable } from './DiffTable'
 import { useDraft } from './DraftProvider'
 
-/** What an item deleted underneath is, by the list it was in. */
 const DeletedKind: Record<string, string> = {
   'store.promos': 'a promo',
   conditions: 'a condition',
@@ -17,9 +16,10 @@ const versionName = (version: number | null): string => (version === null ? 'not
 
 /**
  * Someone published since the draft was made: say so, show what changed underneath, mark where it
- * and the draft changed the same thing, name each promo, condition or experiment the draft edited that was deleted underneath
- * with a way to keep it, show both orders when both reordered, and let the operator keep their
- * changes over the newer version or discard them. It stays open until one is chosen.
+ * and the draft changed the same thing, name each promo, condition or experiment the draft edited
+ * that was deleted underneath with a way to keep it, show both orders when both reordered, and let
+ * the operator keep their changes over the newer version or discard them. It stays open until one
+ * is chosen.
  */
 export function ConflictDialog() {
   const { conflict, keepMine, takeTheirs } = useDraft()
@@ -69,7 +69,7 @@ export function ConflictDialog() {
           <legend className="px-1 font-bold">Edited by you, deleted underneath</legend>
           <p className="text-sm">
             The newer version deleted {deleted.length === 1 ? 'something' : 'things'} you changed. Left unticked, it
-            stays deleted; ticked, your edited copy is put back.
+            stays deleted. Ticked, your edited copy is put back.
           </p>
           {deleted.map(({ path, id }) => {
             const key = keptKey(path, id)

@@ -1,76 +1,105 @@
 package com.pocketvcr.feature.settings.ui.internal
 
-import com.pocketvcr.core.domain.analytics.FakeUsageCounts
-import com.pocketvcr.core.domain.app.AppPlatform
-import com.pocketvcr.core.domain.app.AppVersion
-import com.pocketvcr.core.domain.config.FakeConfigContextSource
-import com.pocketvcr.core.domain.config.FakeConfigServer
-import com.pocketvcr.core.domain.config.FakeRemoteConfigOverride
-import com.pocketvcr.core.domain.config.FakeRemoteConfigRepository
-import com.pocketvcr.core.domain.config.FakeStoreDisplayRepository
-import com.pocketvcr.core.domain.membership.FakeMembershipRepository
-import com.pocketvcr.core.domain.membership.FakeStandingOverride
-import com.pocketvcr.core.domain.membership.ItemHolding
-import com.pocketvcr.core.domain.membership.Standing
-import com.pocketvcr.core.domain.membership.StandingPreset
-import com.pocketvcr.core.domain.settings.AppSettings
-import com.pocketvcr.core.domain.settings.DeckStyle
-import com.pocketvcr.core.domain.settings.FakeSettingsRepository
-import com.pocketvcr.core.domain.store.Pack
-import com.pocketvcr.core.domain.store.StoreItem
+import com.pocketvcr.core.data.analytics.FakeUsageCounts
+import com.pocketvcr.core.data.config.FakeApiServer
+import com.pocketvcr.core.data.config.FakeConfigContextSource
+import com.pocketvcr.core.data.config.FakeRemoteConfigOverride
+import com.pocketvcr.core.data.config.FakeRemoteConfigRepository
+import com.pocketvcr.core.data.config.FakeStoreDisplayRepository
+import com.pocketvcr.core.data.membership.FakeMembershipRepository
+import com.pocketvcr.core.data.membership.FakeStandingOverride
+import com.pocketvcr.core.data.settings.CrashReportsRepository
+import com.pocketvcr.core.data.settings.FakeSettingsRepository
+import com.pocketvcr.core.model.analytics.AnalyticsStatus
+import com.pocketvcr.core.model.app.AppPlatform
+import com.pocketvcr.core.model.app.AppVersion
+import com.pocketvcr.core.model.membership.ItemHolding
+import com.pocketvcr.core.model.membership.Standing
+import com.pocketvcr.core.model.membership.StandingPreset
+import com.pocketvcr.core.model.settings.AppSettings
+import com.pocketvcr.core.model.settings.DeckStyle
+import com.pocketvcr.core.model.store.Pack
+import com.pocketvcr.core.model.store.StoreItem
 import com.pocketvcr.core.platform.app.FakeAppInfo
-import com.pocketvcr.core.platform.billing.BillingStore
-import com.pocketvcr.core.platform.billing.FakeBillingStoreChoice
+import com.pocketvcr.core.platform.billing.BillingEnvironment
+import com.pocketvcr.core.platform.billing.FakeBillingEnvironmentChoice
 import com.pocketvcr.core.platform.crash.FakeCrashReports
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.StandardTestDispatcher
+import com.pocketvcr.testing.ModelTest
+import com.pocketvcr.testing.SetClock
+import com.pocketvcr.testing.collected
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlin.time.Clock
-import kotlin.time.Instant
 
 private val Zone = TimeZone.UTC
 private val Today = LocalDate(2026, 11, 15)
 private val Member = Standing(hasCard = true, memberSince = LocalDate(2026, 3, 2))
 private val Betamax = StoreItem.OfPack(Pack.Betamax)
 
-private object FixedClock : Clock {
-  override fun now(): Instant = Today.atStartOfDayIn(Zone)
-}
-
-@OptIn(ExperimentalCoroutinesApi::class)
-class InternalSettingsModelTest {
-  private val dispatcher = StandardTestDispatcher()
+class InternalSettingsModelTest : ModelTest() {
   private val settings = FakeSettingsRepository()
   private var membership = FakeMembershipRepository()
   private val override = FakeStandingOverride()
   private var appInfo = FakeAppInfo(isDebugBuild = true)
-  private var billingStore = FakeBillingStoreChoice()
+  private var billingEnvironment = FakeBillingEnvironmentChoice()
   private var crashReports = FakeCrashReports()
   private val usageCounts = FakeUsageCounts()
 
-  @BeforeTest
-  fun setUp() = Dispatchers.setMain(dispatcher)
+  private fun TestScope.copiedDiagnostics(): String {
+    val model = model()
+    val events = collected(model.events)
+    model.copyDiagnostics()
+    runCurrent()
+    val copy = assertIs<InternalSettingsModel.Event.Copy>(events.single())
+    assertEquals(InternalSettingsModel.Notice.DiagnosticsCopied, copy.notice)
+    return copy.text
+  }
 
-  @AfterTest
-  fun tearDown() = Dispatchers.resetMain()
+  @Test
+  fun copyAnalyticsId_withAnId_copiesIt() =
+    test {
+      usageCounts.status.value = AnalyticsStatus(id = "analytics-id")
+      val model = model()
+      val events = collected(model.events)
 
-  private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
+      model.copyAnalyticsId()
+      runCurrent()
+
+      assertEquals(
+        listOf<InternalSettingsModel.Event>(
+          InternalSettingsModel.Event.Copy("analytics-id", InternalSettingsModel.Notice.AnalyticsIdCopied),
+        ),
+        events,
+      )
+    }
+
+  @Test
+  fun copyAnalyticsId_withNoId_copiesNothing() =
+    test {
+      val model = model()
+      val events = collected(model.events)
+
+      model.copyAnalyticsId()
+      runCurrent()
+
+      assertEquals(emptyList(), events)
+    }
+
+  @Test
+  fun debugBuild_releaseBuild_isFalse() =
+    test {
+      appInfo = FakeAppInfo(isDebugBuild = false)
+
+      assertFalse(model().state.value.debugBuild)
+    }
 
   private fun TestScope.model() =
     InternalSettingsModel(
@@ -78,23 +107,17 @@ class InternalSettingsModelTest {
       membership,
       override,
       appInfo,
-      FixedClock,
+      SetClock(Today.atStartOfDayIn(Zone)),
       { Zone },
       FakeRemoteConfigOverride(),
       FakeStoreDisplayRepository(),
       FakeRemoteConfigRepository(),
-      FakeConfigServer(),
+      FakeApiServer(),
       FakeConfigContextSource(),
-      billingStore,
-      crashReports,
+      billingEnvironment,
+      CrashReportsRepository(crashReports),
       usageCounts,
     ).also { runCurrent() }
-
-  private fun TestScope.eventsOf(model: InternalSettingsModel): List<InternalSettingsModel.Event> {
-    val events = mutableListOf<InternalSettingsModel.Event>()
-    backgroundScope.launch { model.events.collect { events += it } }
-    return events
-  }
 
   @Test
   fun setTestStore_off_choosesThePlatformsStore() =
@@ -104,16 +127,16 @@ class InternalSettingsModelTest {
       model.setTestStore(false)
       runCurrent()
 
-      assertEquals(BillingStore.Platform, billingStore.store.value)
-      assertEquals(BillingStore.Platform, model.state.value.billingStore)
+      assertEquals(BillingEnvironment.Platform, billingEnvironment.environment.value)
+      assertEquals(BillingEnvironment.Platform, model.state.value.billingEnvironment)
     }
 
   @Test
-  fun state_whereTheStoreCannotBeChosen_hasNoBillingStore() =
+  fun state_whereTheEnvironmentCannotBeChosen_hasNoBillingEnvironment() =
     test {
-      billingStore = FakeBillingStoreChoice(available = false)
+      billingEnvironment = FakeBillingEnvironmentChoice(available = false)
 
-      assertNull(model().state.value.billingStore)
+      assertNull(model().state.value.billingEnvironment)
     }
 
   @Test
@@ -188,7 +211,7 @@ class InternalSettingsModelTest {
         it.copy(autoPlay = false, deckStyle = DeckStyle.Combo, introSeen = true, recordedDatesRead = true)
       }
       val model = model()
-      val events = eventsOf(model)
+      val events = collected(model.events)
 
       model.resetSettings()
       runCurrent()
@@ -227,7 +250,7 @@ class InternalSettingsModelTest {
     test {
       crashReports = FakeCrashReports(inDebugBuilds = true)
       val model = model()
-      val events = eventsOf(model)
+      val events = collected(model.events)
 
       model.sendTestEvent()
       runCurrent()
@@ -245,7 +268,7 @@ class InternalSettingsModelTest {
   fun sendTestEvent_notSendingFromThisBuild_saysReportsAreOff() =
     test {
       val model = model()
-      val events = eventsOf(model)
+      val events = collected(model.events)
 
       model.sendTestEvent()
       runCurrent()
@@ -263,7 +286,7 @@ class InternalSettingsModelTest {
     test {
       settings.update { it.copy(autoPlay = false, introSeen = true) }
       val model = model()
-      val events = eventsOf(model)
+      val events = collected(model.events)
 
       model.replayFirstLaunch()
       runCurrent()
@@ -293,14 +316,14 @@ class InternalSettingsModelTest {
         standing: owned=[membership_card] holds=[] memberSince=2026-03-02
         override: owned=[] holds=[format_betamax] memberSince=none
         """.trimIndent(),
-        model().diagnostics(),
+        copiedDiagnostics(),
       )
     }
 
   @Test
   fun diagnostics_withNoVersionAndNoOverride_saysNone() =
     test {
-      val lines = model().diagnostics().lines()
+      val lines = copiedDiagnostics().lines()
 
       assertEquals("version: none", lines.first())
       assertEquals("override: none", lines.last())

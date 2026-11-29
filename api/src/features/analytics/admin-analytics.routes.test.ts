@@ -15,14 +15,18 @@ import { createExecutionContext, waitOnExecutionContext } from 'cloudflare:test'
 import { env } from 'cloudflare:workers'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { adminApp, app } from '../../index'
+import { testEnv } from '../../test/env'
 import { metricKey } from './admin-analytics.routes'
-import { Day, Week, weekIndex, weekStart, windowOf } from './analytics.window'
+import { DayMs, WeekMs } from '../../lib/time'
+import { weekIndex, weekStart, windowOf } from './analytics.window'
 
-/** Noon UTC on a Wednesday, so "today" and "this week" are both part way through. */
+/**
+ * Noon UTC on a Wednesday, so "today" and "this week" are both part way through.
+ */
 const Now = Date.UTC(2026, 10, 25, 12)
-const Today = Math.floor(Now / Day) * Day
+const Today = Math.floor(Now / DayMs) * DayMs
 
-const secret = (env as unknown as { INTERNAL_API_SECRET: string }).INTERNAL_API_SECRET
+const secret = env.INTERNAL_API_SECRET
 
 type Seed = {
   name: EventName
@@ -34,15 +38,22 @@ type Seed = {
   session?: string
   standing?: string
   model?: string
+  version?: string
+  build?: string
+  os?: string
+  language?: string
+  form?: string
 }
 
 let seeded = 0
 
-/** Writes [events] straight into the table, as the events route would have. */
+/**
+ * Writes `events` straight into the table, as the events route would have.
+ */
 async function seed(...events: Seed[]): Promise<void> {
   const insert = env.ANALYTICS.prepare(
     `INSERT INTO event (id, name, install, session, ts, received_at, platform, version, build, os, model, language, form, standing, debug, props)
-     VALUES (?, ?, ?, ?, ?, ?, ?, '1.2.0', '42', '16', ?, 'en', 'phone', ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   )
   await env.ANALYTICS.batch(
     events.map((event) => {
@@ -56,7 +67,12 @@ async function seed(...events: Seed[]): Promise<void> {
         at,
         at,
         event.platform ?? 'android',
+        event.version ?? '1.2.0',
+        event.build ?? '42',
+        event.os ?? '16',
         event.model ?? 'SM-F966B',
+        event.language ?? 'en',
+        event.form ?? 'phone',
         event.standing ?? 'guest',
         event.debug ? 1 : 0,
         JSON.stringify(event.props ?? {}),
@@ -124,16 +140,14 @@ describe('GET /v1/admin/analytics/:metricId', () => {
       const empty = await metric<unknown>(id, '?refresh=true')
       expect(AdminAnalyticsMetric.safeParse(empty).success).toBe(true)
 
-      const everyEvent = JSON.parse(
-        (env as unknown as { TEST_ANALYTICS_FIXTURES: Record<string, string> }).TEST_ANALYTICS_FIXTURES[
-          'events.json'
-        ] ?? '{}',
-      ) as { events: { name: EventName; props: object }[] }
+      const everyEvent = JSON.parse(testEnv.TEST_ANALYTICS_FIXTURES['events.json'] ?? '{}') as {
+        events: { name: EventName; props: object }[]
+      }
       await seed(...everyEvent.events.map((event) => ({ name: event.name, props: event.props })))
 
       const filled = AdminAnalyticsMetric.parse(await metric<unknown>(id, '?refresh=true'))
       expect(filled.metricId).toBe(id)
-      expect('window' in filled && filled.window).toEqual({ start: Today - 29 * Day, end: Today + Day })
+      expect('window' in filled && filled.window).toEqual({ start: Today - 29 * DayMs, end: Today + DayMs })
     },
   )
 
@@ -154,16 +168,16 @@ describe('GET /v1/admin/analytics/:metricId', () => {
 
   test('counts the window and the one before it apart', async () => {
     await seed(
-      { name: 'tape_played', install: 'a', at: Today - 6 * Day },
-      { name: 'tape_played', install: 'b', at: Today - 7 * Day },
-      { name: 'tape_played', install: 'c', at: Today - 13 * Day },
-      { name: 'tape_played', install: 'd', at: Today - 14 * Day },
+      { name: 'tape_played', install: 'a', at: Today - 6 * DayMs },
+      { name: 'tape_played', install: 'b', at: Today - 7 * DayMs },
+      { name: 'tape_played', install: 'c', at: Today - 13 * DayMs },
+      { name: 'tape_played', install: 'd', at: Today - 14 * DayMs },
     )
 
     const body = await metric<AnalyticsTilesBody>('overview.tiles', '?range=7d')
 
     expect(value(body, 'tapes_played')).toMatchObject({ value: 1, previous: 2 })
-    expect(body.window).toEqual({ start: Today - 6 * Day, end: Today + Day })
+    expect(body.window).toEqual({ start: Today - 6 * DayMs, end: Today + DayMs })
   })
 
   test('overview.activeDevices has one bucket a day, with nought where nothing happened', async () => {
@@ -171,7 +185,7 @@ describe('GET /v1/admin/analytics/:metricId', () => {
       { name: 'screen_view', install: 'a', at: Today },
       { name: 'screen_view', install: 'a', at: Today + 1000 },
       { name: 'screen_view', install: 'b', at: Today },
-      { name: 'screen_view', install: 'a', at: Today - 2 * Day },
+      { name: 'screen_view', install: 'a', at: Today - 2 * DayMs },
     )
 
     const body = await metric<AnalyticsTimeseriesBody>('overview.activeDevices', '?range=7d')
@@ -310,18 +324,18 @@ describe('GET /v1/admin/analytics/:metricId', () => {
   })
 
   test('retention.days is the share of a day’s new devices active that many days later', async () => {
-    const day = Today - 10 * Day
+    const day = Today - 10 * DayMs
     await seed(
       firstOpen('a', day),
       firstOpen('b', day),
       firstOpen('c', day),
       firstOpen('d', day),
-      { name: 'screen_view', install: 'a', at: day + Day + 5 },
-      { name: 'screen_view', install: 'b', at: day + Day + 5 },
-      { name: 'screen_view', install: 'a', at: day + 7 * Day },
+      { name: 'screen_view', install: 'a', at: day + DayMs + 5 },
+      { name: 'screen_view', install: 'b', at: day + DayMs + 5 },
+      { name: 'screen_view', install: 'a', at: day + 7 * DayMs },
       // The same day and the day after next are neither day 1 nor day 7.
       { name: 'screen_view', install: 'c', at: day + 1000 },
-      { name: 'screen_view', install: 'c', at: day + 2 * Day },
+      { name: 'screen_view', install: 'c', at: day + 2 * DayMs },
     )
 
     const body = await metric<AnalyticsTilesBody>('retention.days')
@@ -336,11 +350,11 @@ describe('GET /v1/admin/analytics/:metricId', () => {
     const thisWeek = weekIndex(Now)
     const twoBack = weekStart(thisWeek - 2)
     await seed(
-      firstOpen('a', twoBack + Day),
-      firstOpen('b', twoBack + 2 * Day),
-      { name: 'screen_view', install: 'a', at: twoBack + Week + Day },
-      { name: 'screen_view', install: 'a', at: twoBack + 2 * Week + Day },
-      { name: 'screen_view', install: 'b', at: twoBack + 2 * Week + Day },
+      firstOpen('a', twoBack + DayMs),
+      firstOpen('b', twoBack + 2 * DayMs),
+      { name: 'screen_view', install: 'a', at: twoBack + WeekMs + DayMs },
+      { name: 'screen_view', install: 'a', at: twoBack + 2 * WeekMs + DayMs },
+      { name: 'screen_view', install: 'b', at: twoBack + 2 * WeekMs + DayMs },
     )
 
     const body = await metric<AnalyticsCohortBody>('retention.weekly')
@@ -352,6 +366,57 @@ describe('GET /v1/admin/analytics/:metricId', () => {
     expect(cohort?.returned.slice(0, 4)).toEqual([2, 1, 2, null])
     // This week's cohort has only its own week so far.
     expect(body.cohorts.at(-1)?.returned).toEqual([0, null, null, null, null, null, null, null])
+  })
+
+  test('engagement.tiles works out its ratios from the days, the devices and the sessions', async () => {
+    await seed(
+      { name: 'screen_view', install: 'a', session: 's1', at: Today - DayMs },
+      { name: 'screen_view', install: 'a', session: 's2', at: Today },
+      { name: 'screen_view', install: 'b', session: 's3', at: Today },
+    )
+
+    const body = await metric<AnalyticsTilesBody>('engagement.tiles', '?range=7d')
+
+    expect(body.tiles.map((tile) => tile.key)).toEqual([
+      'daily_devices',
+      'weekly_devices',
+      'monthly_devices',
+      'stickiness',
+      'sessions_a_device',
+    ])
+    // Three device-days over seven days, two devices in the week and in the 28 days, three sessions.
+    expect(value(body, 'daily_devices')?.value).toBeCloseTo(3 / 7)
+    expect(value(body, 'weekly_devices')?.value).toBe(2)
+    expect(value(body, 'monthly_devices')?.value).toBe(2)
+    expect(value(body, 'stickiness')?.value).toBeCloseTo(3 / 14)
+    expect(value(body, 'sessions_a_device')?.value).toBe(1.5)
+    expect(body.tiles.map((tile) => tile.previous)).toEqual([0, 0, 0, null, null])
+  })
+
+  test('engagement.deck sets each sitting’s flags against the sittings, and the sittings against the plays', async () => {
+    const sitting = (ended: boolean, fullscreen: boolean): Seed => ({
+      name: 'deck_session',
+      props: { watched: '50-75', ended, fullscreen, remote: false },
+    })
+    await seed(
+      { name: 'tape_played' },
+      { name: 'tape_played' },
+      { name: 'tape_played' },
+      { name: 'tape_played' },
+      sitting(true, false),
+      sitting(true, true),
+      sitting(false, false),
+    )
+
+    const body = await metric<AnalyticsTilesBody>('engagement.deck')
+
+    expect(body.tiles.map((tile) => [tile.key, tile.value])).toEqual([
+      ['tapes_played', 4],
+      ['plays_with_a_sitting', 0.75],
+      ['watched_to_the_end', 2 / 3],
+      ['used_fullscreen', 1 / 3],
+      ['opened_the_remote', 0],
+    ])
   })
 
   test('engagement.lastScreens counts the screen each session ended on', async () => {
@@ -367,6 +432,230 @@ describe('GET /v1/admin/analytics/:metricId', () => {
     expect(body.rows).toEqual([
       { key: 'player', values: { sessions: 2 } },
       { key: 'store', values: { sessions: 1 } },
+    ])
+  })
+})
+
+describe('the metrics pinned to their numbers', () => {
+  test('engagement.daysActive counts the devices by how many days of the last 28 each was active', async () => {
+    await seed(
+      { name: 'screen_view', install: 'a', at: Today },
+      { name: 'tape_played', install: 'a', at: Today + 1000 },
+      { name: 'screen_view', install: 'a', at: Today - DayMs },
+      // The first day of the 28.
+      { name: 'screen_view', install: 'a', at: Today - 27 * DayMs },
+      { name: 'screen_view', install: 'b', at: Today - 3 * DayMs },
+      { name: 'screen_view', install: 'c', at: Today - 3 * DayMs },
+      // In the 30-day window, but the day before the 28.
+      { name: 'screen_view', install: 'd', at: Today - 28 * DayMs },
+      { name: 'screen_view', install: 'e', at: Today, debug: true },
+    )
+
+    const body = await metric<AnalyticsBreakdownBody>('engagement.daysActive')
+
+    expect(body.rows).toEqual([
+      { key: '1', values: { devices: 2 } },
+      { key: '3', values: { devices: 1 } },
+    ])
+  })
+
+  test('funnels.promos counts each promo at each placement, its devices only from its showings', async () => {
+    const promoEvent = (name: EventName, install: string, promoId: string, placement: string): Seed => ({
+      name,
+      install,
+      props: { promo: promoId, placement },
+    })
+    await seed(
+      promoEvent('promo_shown', 'a', 'winter', 'shelf_flyer'),
+      promoEvent('promo_shown', 'a', 'winter', 'shelf_flyer'),
+      promoEvent('promo_shown', 'b', 'winter', 'shelf_flyer'),
+      promoEvent('promo_tapped', 'a', 'winter', 'shelf_flyer'),
+      promoEvent('promo_put_away', 'b', 'winter', 'shelf_flyer'),
+      promoEvent('promo_shown', 'a', 'decks', 'card'),
+      promoEvent('promo_shown', 'a', 'decks', 'card'),
+      promoEvent('promo_tapped', 'c', 'decks', 'card'),
+      promoEvent('promo_shown', 'c', 'winter', 'shelf_button'),
+    )
+
+    const body = await metric<AnalyticsTableBody>('funnels.promos')
+
+    expect(body.rows).toEqual([
+      { promo: 'winter', placement: 'shelf_flyer', devices: 2, shown: 3, tapped: 1, put_away: 1 },
+      { promo: 'decks', placement: 'card', devices: 1, shown: 2, tapped: 1, put_away: 0 },
+      { promo: 'winter', placement: 'shelf_button', devices: 1, shown: 1, tapped: 0, put_away: 0 },
+    ])
+  })
+
+  test('users.tiles counts the active, the new and the members, this window and the one before', async () => {
+    const before = Today - 30 * DayMs
+    await seed(
+      firstOpen('a', Today),
+      { name: 'screen_view', install: 'b', standing: 'member' },
+      { name: 'screen_view', install: 'b', standing: 'member' },
+      { name: 'screen_view', install: 'c', standing: 'owner' },
+      { name: 'screen_view', install: 'd', at: before, standing: 'member' },
+      { name: 'screen_view', install: 'e', at: before },
+    )
+
+    const body = await metric<AnalyticsTilesBody>('users.tiles')
+
+    expect(body.tiles).toEqual([
+      { key: 'active_devices', unit: 'count', value: 3, previous: 2 },
+      { key: 'new_devices', unit: 'count', value: 1, previous: 0 },
+      { key: 'members', unit: 'count', value: 2, previous: 1 },
+    ])
+  })
+
+  test('users.newDevices counts a day’s devices on their first open', async () => {
+    await seed(
+      firstOpen('a', Today),
+      firstOpen('a', Today + 1000),
+      firstOpen('b', Today),
+      firstOpen('c', Today - 2 * DayMs),
+      { name: 'app_opened', install: 'd', props: { start: 'cold', days: '1', arms: {}, tapes: '0' } },
+    )
+
+    const body = await metric<AnalyticsTimeseriesBody>('users.newDevices', '?range=7d')
+
+    expect(body.buckets.at(-1)).toBe('2026-11-25')
+    expect(body.series).toEqual([{ key: 'new_devices', unit: 'count', values: [0, 0, 0, 0, 1, 0, 2] }])
+  })
+
+  test('platform.failures counts a day’s failed plays and failed copies, every one', async () => {
+    await seed(
+      { name: 'playback_failed', install: 'a', props: { error: 'unsupported' } },
+      { name: 'playback_failed', install: 'a', props: { error: 'unsupported' } },
+      { name: 'playback_failed', install: 'b', at: Today - DayMs, props: { error: 'unsupported' } },
+      { name: 'export_finished', install: 'a', props: { outcome: 'failed', error: 'no_space' } },
+      { name: 'export_finished', install: 'a', props: { outcome: 'done' } },
+    )
+
+    const body = await metric<AnalyticsTimeseriesBody>('platform.failures', '?range=7d')
+
+    expect(body.series).toEqual([
+      { key: 'playback_failed', unit: 'count', values: [0, 0, 0, 0, 0, 1, 2] },
+      { key: 'copy_failed', unit: 'count', values: [0, 0, 0, 0, 0, 0, 1] },
+    ])
+  })
+
+  test('features.settings counts each setting at each value it was set to', async () => {
+    await seed(
+      { name: 'setting_changed', install: 'a', props: { key: 'default_speed', value: 'ep' } },
+      { name: 'setting_changed', install: 'a', props: { key: 'default_speed', value: 'ep' } },
+      { name: 'setting_changed', install: 'b', props: { key: 'default_speed', value: 'ep' } },
+      { name: 'setting_changed', install: 'a', props: { key: 'default_speed', value: 'sp' } },
+    )
+
+    const body = await metric<AnalyticsBreakdownBody>('features.settings')
+
+    expect(body.rows).toEqual([
+      { key: 'default_speed = ep', values: { devices: 2, events: 3 } },
+      { key: 'default_speed = sp', values: { devices: 1, events: 1 } },
+    ])
+  })
+
+  test('funnels.export counts the devices at each step of a copy, and exportErrors why one failed', async () => {
+    await seed(
+      { name: 'export_started', install: 'a' },
+      { name: 'export_started', install: 'b' },
+      { name: 'export_started', install: 'c' },
+      { name: 'export_finished', install: 'a', props: { outcome: 'done' } },
+      { name: 'export_finished', install: 'b', props: { outcome: 'done' } },
+      { name: 'export_finished', install: 'c', props: { outcome: 'failed', error: 'no_space' } },
+      { name: 'export_finished', install: 'd', props: { outcome: 'failed', error: 'no_space' } },
+      { name: 'export_finished', install: 'c', props: { outcome: 'failed', error: 'encoder' } },
+      // A failure with no error is left out of the errors.
+      { name: 'export_finished', install: 'c', props: { outcome: 'failed' } },
+      { name: 'copy_saved', install: 'a' },
+    )
+
+    const funnel = await metric<AnalyticsFunnelBody>('funnels.export')
+    const errors = await metric<AnalyticsBreakdownBody>('funnels.exportErrors')
+
+    expect(funnel.steps).toEqual([
+      { key: 'copy_started', count: 3 },
+      { key: 'copy_made', count: 2 },
+      { key: 'copy_saved', count: 1 },
+    ])
+    expect(errors.rows).toEqual([
+      { key: 'no_space', values: { devices: 2, events: 2 } },
+      { key: 'encoder', values: { devices: 1, events: 1 } },
+    ])
+  })
+
+  test('platform.versions and platform.os name a version by its build and a system by its platform', async () => {
+    await seed(
+      { name: 'screen_view', install: 'a' },
+      { name: 'screen_view', install: 'b' },
+      { name: 'screen_view', install: 'c', version: '1.1.0', build: '40', platform: 'ios', os: '26' },
+    )
+
+    const versions = await metric<AnalyticsBreakdownBody>('platform.versions')
+    const os = await metric<AnalyticsBreakdownBody>('platform.os')
+
+    expect(versions.rows).toEqual([
+      { key: '1.2.0 (42)', values: { devices: 2, events: 2 } },
+      { key: '1.1.0 (40)', values: { devices: 1, events: 1 } },
+    ])
+    expect(os.rows).toEqual([
+      { key: 'android 16', values: { devices: 2, events: 2 } },
+      { key: 'ios 26', values: { devices: 1, events: 1 } },
+    ])
+  })
+
+  // The most devices first, then the most events. An event without the property, or of another
+  // name, is left out.
+  test.each([
+    ['engagement.topScreens', 'screen_view', 'screen'],
+    ['engagement.watched', 'deck_session', 'watched'],
+    ['funnels.exportOutcomes', 'export_finished', 'outcome'],
+    ['funnels.doors', 'store_opened', 'door'],
+    ['features.exportQuality', 'export_started', 'quality'],
+    ['features.edits', 'tape_edited', 'action'],
+    ['features.deckStyles', 'deck_style_changed', 'value'],
+    ['features.soundSets', 'sound_set_changed', 'value'],
+    ['features.appIcons', 'app_icon_changed', 'value'],
+  ] as const)('%s breaks %s down by its %s', async (id, name, key) => {
+    await seed(
+      { name, install: 'a', props: { [key]: 'one' } },
+      { name, install: 'b', props: { [key]: 'one' } },
+      { name, install: 'c', props: { [key]: 'two' } },
+      { name, install: 'c', props: { [key]: 'two' } },
+      { name, install: 'c', props: { [key]: 'two' } },
+      { name, install: 'd', props: { [key]: 'three' } },
+      { name, install: 'e', props: {} },
+      { name: 'promo_shown', install: 'f', props: { [key]: 'one' } },
+    )
+
+    const body = await metric<AnalyticsBreakdownBody>(id)
+
+    expect(body.rows).toEqual([
+      { key: 'one', values: { devices: 2, events: 2 } },
+      { key: 'two', values: { devices: 1, events: 3 } },
+      { key: 'three', values: { devices: 1, events: 1 } },
+    ])
+  })
+
+  test.each([
+    ['users.standing', 'standing', ['member', 'guest', 'owner']],
+    ['users.forms', 'form', ['tablet', 'phone', 'foldable']],
+    ['users.languages', 'language', ['fr', 'en', 'de']],
+  ] as const)('%s breaks every event down by its %s', async (id, column, [first, second, third]) => {
+    await seed(
+      { name: 'screen_view', install: 'a', [column]: first },
+      { name: 'tape_played', install: 'b', [column]: first },
+      { name: 'screen_view', install: 'c', [column]: second },
+      { name: 'screen_view', install: 'c', [column]: second },
+      { name: 'screen_view', install: 'c', [column]: second },
+      { name: 'screen_view', install: 'd', [column]: third },
+    )
+
+    const body = await metric<AnalyticsBreakdownBody>(id)
+
+    expect(body.rows).toEqual([
+      { key: first, values: { devices: 2, events: 2 } },
+      { key: second, values: { devices: 1, events: 3 } },
+      { key: third, values: { devices: 1, events: 1 } },
     ])
   })
 })
@@ -405,6 +694,22 @@ describe('the cache', () => {
     expect(body.cached).toBe(false)
     expect(value(body, 'tapes_played')?.value).toBe(1)
   })
+  test.each(['unavailable', 'not_connected'] as const)(
+    'computes again when KV holds an answer of kind %s, which is never served as kept',
+    async (kind) => {
+      await env.CONFIG.put(
+        metricKey('overview.tiles', windowOf('30d', 'all', Now)),
+        JSON.stringify({ kind, metricId: 'overview.tiles', reason: 'RevenueCat answered 503' }),
+      )
+      await seed({ name: 'tape_played' })
+
+      const body = await metric<AnalyticsTilesBody>('overview.tiles')
+
+      expect(body.kind).toBe('tiles')
+      expect(body.cached).toBe(false)
+      expect(value(body, 'tapes_played')?.value).toBe(1)
+    },
+  )
 })
 
 describe('revenue.totals', () => {

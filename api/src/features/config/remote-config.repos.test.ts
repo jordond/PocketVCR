@@ -7,8 +7,9 @@ import {
 } from '@pocketvcr/shared'
 import { env } from 'cloudflare:workers'
 import { describe, expect, test } from 'vitest'
+import { seedVersion } from '../../test/history'
 import { D1RemoteConfigHistoryRepo } from './remote-config.history.repo'
-import { KvRemoteConfigRepo } from './remote-config.kv'
+import { KvRemoteConfigRepo } from './remote-config.kv.repo'
 
 describe('D1RemoteConfigHistoryRepo', () => {
   const repo = () => new D1RemoteConfigHistoryRepo(env.DB)
@@ -19,11 +20,15 @@ describe('D1RemoteConfigHistoryRepo', () => {
     expect(await repo().at(1)).toBeUndefined()
   })
 
-  test('appends rows with rising versions and reads them back as written', async () => {
+  test('reads rows back as written, with rising versions', async () => {
     const history = repo()
 
-    const first = await history.append({ schema: 1 }, { actor: 'cli:me', note: 'one', createdAt: 10 })
-    const second = await history.append({ store: { featured: ['card'] } }, { actor: null, note: null, createdAt: 20 })
+    const first = await seedVersion(env.DB, { schema: 1 }, { actor: 'cli:me', note: 'one', createdAt: 10 })
+    const second = await seedVersion(
+      env.DB,
+      { store: { featured: ['card'] } },
+      { actor: null, note: null, createdAt: 20 },
+    )
 
     expect([first, second]).toEqual([1, 2])
     expect(await history.latest()).toEqual({
@@ -44,7 +49,7 @@ describe('D1RemoteConfigHistoryRepo', () => {
   })
 
   test('refuses to change or delete a row: the table is append-only', async () => {
-    await repo().append({ schema: 1 }, { actor: null, note: null, createdAt: 10 })
+    await seedVersion(env.DB, { schema: 1 }, { actor: null, note: null, createdAt: 10 })
 
     await expect(env.DB.prepare("UPDATE remote_config SET note = 'x'").run()).rejects.toThrow('append-only')
     await expect(env.DB.prepare('DELETE FROM remote_config').run()).rejects.toThrow('append-only')

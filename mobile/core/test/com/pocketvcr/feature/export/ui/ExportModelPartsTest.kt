@@ -1,49 +1,43 @@
 package com.pocketvcr.feature.export.ui
 
 import androidx.compose.ui.unit.IntSize
-import com.pocketvcr.core.domain.config.FakeRemoteConfigRepository
-import com.pocketvcr.core.domain.config.FakeStoreDisplayRepository
-import com.pocketvcr.core.domain.export.ExportQuality
-import com.pocketvcr.core.domain.export.ExportState
+import com.pocketvcr.core.data.analytics.NoAnalytics
+import com.pocketvcr.core.data.config.FakeRemoteConfigRepository
+import com.pocketvcr.core.data.config.FakeStoreDisplayRepository
+import com.pocketvcr.core.data.membership.FakeMembershipRepository
+import com.pocketvcr.core.data.settings.FakeSettingsRepository
+import com.pocketvcr.core.data.tape.FakeTapeRepository
+import com.pocketvcr.core.data.tape.addVideo
+import com.pocketvcr.core.domain.config.DefaultReadDisplay
+import com.pocketvcr.core.domain.export.DefaultPlanExport
+import com.pocketvcr.core.domain.export.DefaultPreviewExport
+import com.pocketvcr.core.domain.export.FakeExportInputs
 import com.pocketvcr.core.domain.export.FakeExportSession
-import com.pocketvcr.core.domain.export.FakeExportSources
-import com.pocketvcr.core.domain.export.OnScreenText
-import com.pocketvcr.core.domain.export.PartSource
-import com.pocketvcr.core.domain.look.PictureRatio
-import com.pocketvcr.core.domain.membership.FakeMembershipRepository
-import com.pocketvcr.core.domain.membership.Standing
+import com.pocketvcr.core.domain.membership.GateRequests
 import com.pocketvcr.core.domain.review.FakeReviewPrompter
-import com.pocketvcr.core.domain.settings.FakeSettingsRepository
-import com.pocketvcr.core.domain.tape.FakeTapeRepository
-import com.pocketvcr.core.domain.tape.NewPart
-import com.pocketvcr.core.domain.tape.Tape
-import com.pocketvcr.core.domain.tape.VideoInfo
-import com.pocketvcr.core.domain.tape.VideoRef
-import com.pocketvcr.core.domain.tape.addVideo
-import com.pocketvcr.core.platform.files.FakeVideoAccess
-import com.pocketvcr.core.platform.files.FakeVideoDownloads
-import com.pocketvcr.core.platform.files.FreeSpace
+import com.pocketvcr.core.domain.tape.play.DefaultSettleFrame
+import com.pocketvcr.core.domain.tape.play.DefaultTapeAvailability
+import com.pocketvcr.core.model.export.ExportFrom
+import com.pocketvcr.core.model.export.ExportQuality
+import com.pocketvcr.core.model.export.ExportState
+import com.pocketvcr.core.model.export.OnScreenText
+import com.pocketvcr.core.model.look.PictureRatio
+import com.pocketvcr.core.model.membership.Standing
+import com.pocketvcr.core.model.tape.NewPart
+import com.pocketvcr.core.model.tape.Tape
+import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.media.FakeExportPreviewer
 import com.pocketvcr.core.platform.media.FakeTapeExporter
 import com.pocketvcr.core.platform.media.FakeVideoProber
 import com.pocketvcr.core.platform.media.FakeVideoThumbnailer
-import com.pocketvcr.core.platform.media.ProbeOutcome
-import com.pocketvcr.feature.config.domain.DefaultReadDisplay
-import com.pocketvcr.feature.export.domain.DefaultPlanExport
-import com.pocketvcr.feature.export.domain.DefaultPreviewExport
-import com.pocketvcr.feature.export.ui.ExportModel.Step
-import com.pocketvcr.feature.library.domain.DefaultSettleFrame
-import com.pocketvcr.feature.library.domain.DefaultTapeAvailability
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.StandardTestDispatcher
+import com.pocketvcr.core.platform.storage.FreeSpace
+import com.pocketvcr.core.platform.video.FakeVideoAccess
+import com.pocketvcr.core.platform.video.FakeVideoDownloads
+import com.pocketvcr.feature.export.ui.ExportStep
+import com.pocketvcr.testing.ModelTest
+import com.pocketvcr.testing.playable
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -60,29 +54,18 @@ private val First = VideoRef.File("first.mp4")
 private val Second = VideoRef.File("second.mp4")
 private val Third = VideoRef.File("third.mp4")
 
-/** Copying a tape of several videos, or a trimmed one: what it holds, what it is made from, and what is refused. */
-@OptIn(ExperimentalCoroutinesApi::class)
-class ExportModelPartsTest {
-  private val dispatcher = StandardTestDispatcher()
+class ExportModelPartsTest : ModelTest() {
+  private val gates = GateRequests()
   private val repository = FakeTapeRepository()
   private val exporter = FakeTapeExporter().also { it.frameHeight = 1080 }
   private val access = FakeVideoAccess()
-  private val sources = FakeExportSources()
+  private val inputs = FakeExportInputs()
   private val prober = FakeVideoProber()
   private val settleFrame = DefaultSettleFrame(repository, prober, FakeVideoDownloads())
   private val session = FakeExportSession()
   private val previewer = FakeExportPreviewer()
   private val settings = FakeSettingsRepository()
 
-  @BeforeTest
-  fun setUp() = Dispatchers.setMain(dispatcher)
-
-  @AfterTest
-  fun tearDown() = Dispatchers.resetMain()
-
-  private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
-
-  /** A tape of [videos], each three minutes and ready. */
   private suspend fun shelve(
     vararg videos: VideoRef,
     recordedAt: Instant? = null,
@@ -99,26 +82,28 @@ class ExportModelPartsTest {
   private fun TestScope.open(tape: Tape): ExportModel {
     val membership = FakeMembershipRepository(Standing(hasCard = true))
     return ExportModel(
+      tape.id,
       repository,
       settings,
       session,
       membership,
-      DefaultPlanExport(settleFrame, DefaultTapeAvailability(access), settings, sources, exporter, FreeSpace { null }),
-      DefaultPreviewExport(sources, previewer, FakeVideoThumbnailer()),
+      DefaultPlanExport(settleFrame, DefaultTapeAvailability(access), settings, inputs, exporter, FreeSpace { null }),
+      DefaultPreviewExport(inputs, previewer, FakeVideoThumbnailer()),
       DefaultReadDisplay(FakeRemoteConfigRepository(), FakeStoreDisplayRepository(), membership, Clock.System),
       FakeReviewPrompter(),
+      NoAnalytics,
+      gates,
     ).also {
-      it.open(tape.id)
       runCurrent()
     }
   }
 
-  private fun ExportModel.options(): Step.Options = assertIs<Step.Options>(state.value.step)
+  private fun ExportModel.options(): ExportStep.Options = assertIs<ExportStep.Options>(state.value.step)
 
   @Test
   fun open_aTapeWhoseFrameIsProvisional_previewsAndCopiesItInTheShapeOfItsFirstVideo() =
     test {
-      prober.outcomes[First] = ProbeOutcome.Playable(VideoInfo(3.minutes, IntSize(1080, 1920), frameRate = 30f))
+      prober.outcomes[First] = playable(3.minutes, IntSize(1080, 1920))
       val tape = repository.add(NewPart(First, 3.minutes, recordedAt = null))
       assertTrue(tape.frameProvisional)
 
@@ -159,7 +144,7 @@ class ExportModelPartsTest {
       model.start()
       runCurrent()
 
-      assertEquals(PartSource.Copies, session.started.single().source)
+      assertEquals(ExportFrom.Copies, session.started.single().from)
     }
 
   @Test
@@ -170,7 +155,7 @@ class ExportModelPartsTest {
       model.start()
       runCurrent()
 
-      assertEquals(PartSource.Originals, session.started.single().source)
+      assertEquals(ExportFrom.Originals, session.started.single().from)
     }
 
   @Test
@@ -183,7 +168,7 @@ class ExportModelPartsTest {
       model.start()
       runCurrent()
 
-      assertEquals(PartSource.Copies, session.started.single().source)
+      assertEquals(ExportFrom.Copies, session.started.single().from)
     }
 
   @Test
@@ -207,7 +192,7 @@ class ExportModelPartsTest {
 
       val contents = open(tape).options().contents
 
-      assertEquals(Contents(videos = 3, of = 3, length = 1.minutes + 2.minutes + 3.minutes), contents)
+      assertEquals(ExportContents(videos = 3, of = 3, length = 1.minutes + 2.minutes + 3.minutes), contents)
       assertEquals(0, contents!!.gone)
     }
 
@@ -219,7 +204,7 @@ class ExportModelPartsTest {
 
       val options = open(tape).options()
 
-      assertEquals(Contents(videos = 2, of = 3, length = 6.minutes), options.contents)
+      assertEquals(ExportContents(videos = 2, of = 3, length = 6.minutes), options.contents)
       assertEquals(1, options.contents!!.gone)
       assertTrue(options.canStart)
     }
@@ -391,9 +376,9 @@ class ExportModelPartsTest {
       model.start()
       runCurrent()
 
-      assertEquals(PartSource.Copies, exporter.estimates.last().source)
-      assertEquals(PartSource.Copies, previewer.requests.first().source)
-      assertEquals(PartSource.Copies, session.started.single().source)
+      assertEquals(ExportFrom.Copies, exporter.estimates.last().from)
+      assertEquals(ExportFrom.Copies, previewer.requests.first().from)
+      assertEquals(ExportFrom.Copies, session.started.single().from)
     }
 
   @Test
@@ -401,7 +386,7 @@ class ExportModelPartsTest {
     test {
       val tape = shelve(First, Second)
       val model = open(tape)
-      session.current.value = ExportState.Failed(tape.id, com.pocketvcr.core.domain.media.MediaError.NoSpace)
+      session.current.value = ExportState.Failed(tape.id, com.pocketvcr.core.model.media.MediaError.NoSpace)
       runCurrent()
       access.gone = setOf(First, Second)
 
@@ -431,7 +416,7 @@ class ExportModelPartsTest {
     test {
       open(shelve(First, Second))
 
-      assertEquals(PartSource.Copies, sources.found.last().source)
+      assertEquals(ExportFrom.Copies, inputs.found.last().from)
     }
 
   @Test
@@ -475,12 +460,12 @@ class ExportModelPartsTest {
       session.current.value = ExportState.Running(tape.id, fraction = 0f, remaining = null, waiting = true)
       runCurrent()
 
-      assertTrue(assertIs<Step.Progress>(model.state.value.step).waiting)
+      assertTrue(assertIs<ExportStep.Progress>(model.state.value.step).waiting)
 
       session.current.value = ExportState.Running(tape.id, fraction = 0.1f, remaining = null)
       runCurrent()
 
-      assertFalse(assertIs<Step.Progress>(model.state.value.step).waiting)
+      assertFalse(assertIs<ExportStep.Progress>(model.state.value.step).waiting)
     }
 
   @Test
@@ -489,7 +474,7 @@ class ExportModelPartsTest {
       val tape = shelve(First, Second, Third)
       repository.setTrim(tape.id, tape.parts[0].id, from = null, to = 1.minutes)
       val whole = open(tape).options().contents!!.length
-      sources.measured[tape.parts[0].id] = 30.seconds
+      inputs.measured[tape.parts[0].id] = 30.seconds
 
       val fitted = open(tape).options().contents!!.length
 

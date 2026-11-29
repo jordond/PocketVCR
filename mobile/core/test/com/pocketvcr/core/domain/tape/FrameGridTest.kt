@@ -1,6 +1,12 @@
 package com.pocketvcr.core.domain.tape
 
-import com.pocketvcr.core.platform.files.FakeVideoIdentity
+import com.pocketvcr.core.model.tape.FrameGrid
+import com.pocketvcr.core.model.tape.PartId
+import com.pocketvcr.core.model.tape.tape
+import com.pocketvcr.core.model.tape.video.VideoRef
+import com.pocketvcr.core.model.tape.wholeVideo
+import com.pocketvcr.core.platform.video.FakeVideoIdentity
+import com.pocketvcr.core.platform.video.matchKey
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull

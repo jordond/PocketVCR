@@ -6,23 +6,26 @@ import type {
   AnalyticsTilesBody,
   AnalyticsTimeseriesBody,
 } from '@pocketvcr/shared'
-import { change, show, words } from './words'
+import { NoValue } from '../../lib/format'
+import { describeChange, formatValue, keyLabel } from './words'
 
 const Empty = () => <p className="text-muted">Nothing was counted in this window.</p>
 
 const cell = 'border-b border-ink/20 px-2 py-1 text-sm'
 const head = 'border-b-3 border-ink px-2 py-1 text-left text-sm font-bold'
 
-/** Numbers, each over what it was in the window before. */
+/**
+ * Numbers, each over what it was in the window before.
+ */
 export function Tiles({ body }: { body: AnalyticsTilesBody }) {
   return (
     <dl className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-4">
       {body.tiles.map((tile) => {
-        const compared = change(tile.value, tile.previous, tile.unit)
+        const compared = describeChange(tile.value, tile.previous, tile.unit)
         return (
           <div key={tile.key} className="flex flex-col gap-1">
-            <dt className="text-sm text-muted">{words(tile.key)}</dt>
-            <dd className="font-display text-2xl leading-7">{show(tile.value, tile.unit)}</dd>
+            <dt className="text-sm text-muted">{keyLabel(tile.key)}</dt>
+            <dd className="font-display text-2xl leading-7">{formatValue(tile.value, tile.unit)}</dd>
             {compared !== null && <dd className="text-sm text-muted">{compared} on the window before</dd>}
           </div>
         )
@@ -31,7 +34,9 @@ export function Tiles({ body }: { body: AnalyticsTilesBody }) {
   )
 }
 
-/** The series' colours, in order, each with a pattern of its own in the legend's words. */
+/**
+ * The series' colours, in order, each with a pattern of its own in the legend's words.
+ */
 const SeriesColours = ['fill-teal', 'fill-magenta', 'fill-ink']
 const LegendColours = ['bg-teal', 'bg-magenta', 'bg-ink']
 
@@ -53,13 +58,13 @@ export function Timeseries({ body }: { body: AnalyticsTimeseriesBody }) {
         {body.series.map((series, index) => (
           <li key={series.key} className="flex items-center gap-2">
             <span aria-hidden="true" className={`inline-block h-3 w-3 border border-ink ${LegendColours[index % 3]}`} />
-            {words(series.key)}: most {show(Math.max(...series.values), series.unit)} a day
+            {keyLabel(series.key)}: most {formatValue(Math.max(...series.values), series.unit)} a day
           </li>
         ))}
       </ul>
       <svg
         role="img"
-        aria-label={`${body.series.map((series) => words(series.key)).join(' and ')}, a bar a day from ${body.buckets[0]} to ${body.buckets.at(-1)}`}
+        aria-label={`${body.series.map((series) => keyLabel(series.key)).join(' and ')}, a bar a day from ${body.buckets[0]} to ${body.buckets.at(-1)}`}
         viewBox={`0 0 100 ${ChartHeight}`}
         preserveAspectRatio="none"
         className="h-40 w-full border-b-3 border-ink"
@@ -76,7 +81,7 @@ export function Timeseries({ body }: { body: AnalyticsTimeseriesBody }) {
                 width={bar}
                 height={height}
               >
-                <title>{`${body.buckets[day]}: ${show(value, series.unit)} ${words(series.key).toLowerCase()}`}</title>
+                <title>{`${body.buckets[day]}: ${formatValue(value, series.unit)} ${keyLabel(series.key).toLowerCase()}`}</title>
               </rect>
             )
           }),
@@ -96,7 +101,7 @@ export function Timeseries({ body }: { body: AnalyticsTimeseriesBody }) {
               </th>
               {body.series.map((series) => (
                 <th key={series.key} scope="col" className={`${head} text-right`}>
-                  {words(series.key)}
+                  {keyLabel(series.key)}
                 </th>
               ))}
             </tr>
@@ -109,7 +114,7 @@ export function Timeseries({ body }: { body: AnalyticsTimeseriesBody }) {
                 </th>
                 {body.series.map((series) => (
                   <td key={series.key} className={`${cell} text-right`}>
-                    {show(series.values[day] ?? 0, series.unit)}
+                    {formatValue(series.values[day] ?? 0, series.unit)}
                   </td>
                 ))}
               </tr>
@@ -121,7 +126,9 @@ export function Timeseries({ body }: { body: AnalyticsTimeseriesBody }) {
   )
 }
 
-/** Rows by a key, each with a bar of its first series against the largest. */
+/**
+ * Rows by a key, each with a bar of its first series against the largest.
+ */
 export function Breakdown({ body }: { body: AnalyticsBreakdownBody }) {
   const first = body.series[0]
   if (first === undefined || body.rows.length === 0) return <Empty />
@@ -135,7 +142,7 @@ export function Breakdown({ body }: { body: AnalyticsBreakdownBody }) {
           </th>
           {body.series.map((series) => (
             <th key={series.key} scope="col" className={`${head} text-right`}>
-              {words(series.key)}
+              {keyLabel(series.key)}
             </th>
           ))}
           <th scope="col" className={`${head} w-2/5`}>
@@ -151,7 +158,7 @@ export function Breakdown({ body }: { body: AnalyticsBreakdownBody }) {
             </th>
             {body.series.map((series) => (
               <td key={series.key} className={`${cell} text-right`}>
-                {show(row.values[series.key] ?? 0, series.unit)}
+                {formatValue(row.values[series.key] ?? 0, series.unit)}
               </td>
             ))}
             <td className={cell} aria-hidden="true">
@@ -164,9 +171,11 @@ export function Breakdown({ body }: { body: AnalyticsBreakdownBody }) {
   )
 }
 
-const share = (part: number, whole: number): string => (whole > 0 ? show(part / whole, 'percent') : '–')
+const share = (part: number, whole: number): string => (whole > 0 ? formatValue(part / whole, 'percent') : NoValue)
 
-/** Steps in order: how many devices reached each, of the first step and of the one before. */
+/**
+ * Steps in order: how many devices reached each, of the first step and of the one before.
+ */
 export function Funnel({ body }: { body: AnalyticsFunnelBody }) {
   const first = body.steps[0]?.count ?? 0
   if (first === 0) return <Empty />
@@ -188,12 +197,12 @@ export function Funnel({ body }: { body: AnalyticsFunnelBody }) {
         {body.steps.map((step, index) => (
           <tr key={step.key}>
             <th scope="row" className={`${cell} text-left font-medium`}>
-              {words(step.key)}
+              {keyLabel(step.key)}
             </th>
-            <td className={`${cell} text-right`}>{show(step.count, 'count')}</td>
+            <td className={`${cell} text-right`}>{formatValue(step.count, 'count')}</td>
             <td className={`${cell} text-right`}>{share(step.count, first)}</td>
             <td className={`${cell} text-right`}>
-              {index === 0 ? '–' : share(step.count, body.steps[index - 1]?.count ?? 0)}
+              {index === 0 ? NoValue : share(step.count, body.steps[index - 1]?.count ?? 0)}
             </td>
             <td className={cell} aria-hidden="true">
               <div className="h-3 bg-magenta" style={{ width: `${Math.min(1, step.count / first) * 100}%` }} />
@@ -205,11 +214,15 @@ export function Funnel({ body }: { body: AnalyticsFunnelBody }) {
   )
 }
 
-/** The cell's ground, deeper the more of the cohort came back. The share is written in it too. */
+/**
+ * The cell's ground, deeper the more of the cohort came back. The share is written in it too.
+ */
 const heat = (fraction: number): string =>
   fraction >= 0.5 ? 'bg-teal text-white' : fraction >= 0.25 ? 'bg-teal-light' : fraction > 0 ? 'bg-yellow' : ''
 
-/** A row a week of first open, a column a week after it, each the share of the cohort that was active. */
+/**
+ * A row a week of first open, a column a week after it, each the share of the cohort that was active.
+ */
 export function Cohort({ body }: { body: AnalyticsCohortBody }) {
   if (body.cohorts.every((cohort) => cohort.size === 0)) return <Empty />
   const weeks = Math.max(0, ...body.cohorts.map((cohort) => cohort.returned.length))
@@ -237,7 +250,7 @@ export function Cohort({ body }: { body: AnalyticsCohortBody }) {
               <th scope="row" className={`${cell} text-left font-medium whitespace-nowrap`}>
                 {cohort.start}
               </th>
-              <td className={`${cell} text-right`}>{show(cohort.size, 'count')}</td>
+              <td className={`${cell} text-right`}>{formatValue(cohort.size, 'count')}</td>
               {cohort.returned.map((returned, week) => (
                 <td
                   key={week}
@@ -263,7 +276,7 @@ export function Table({ body }: { body: AnalyticsTableBody }) {
           <tr>
             {body.columns.map((column) => (
               <th key={column.key} scope="col" className={`${head} ${column.unit === 'text' ? '' : 'text-right'}`}>
-                {words(column.key)}
+                {keyLabel(column.key)}
               </th>
             ))}
           </tr>
@@ -275,7 +288,7 @@ export function Table({ body }: { body: AnalyticsTableBody }) {
                 const value = row[column.key] ?? null
                 return (
                   <td key={column.key} className={`${cell} ${column.unit === 'text' ? 'break-all' : 'text-right'}`}>
-                    {typeof value === 'number' ? show(value, column.unit) : (value ?? '–')}
+                    {typeof value === 'number' ? formatValue(value, column.unit) : (value ?? NoValue)}
                   </td>
                 )
               })}

@@ -1,20 +1,18 @@
 package com.pocketvcr.feature.library.ui.grid
 
 import androidx.lifecycle.viewModelScope
-import com.pocketvcr.core.domain.media.MediaError
-import com.pocketvcr.core.domain.membership.Gate
-import com.pocketvcr.core.domain.membership.Standing
-import com.pocketvcr.core.domain.tape.AddTapeOutcome
-import com.pocketvcr.core.domain.tape.FakeAddTape
-import com.pocketvcr.core.domain.tape.PrepareProgress
-import com.pocketvcr.core.domain.tape.TapeId
-import com.pocketvcr.core.domain.tape.TapeLimits
-import com.pocketvcr.core.domain.tape.TapeReuse
-import com.pocketvcr.core.domain.tape.VideoRef
-import com.pocketvcr.core.domain.tape.addVideo
+import com.pocketvcr.core.data.tape.addVideo
+import com.pocketvcr.core.domain.tape.add.FakeAddTape
+import com.pocketvcr.core.model.media.MediaError
+import com.pocketvcr.core.model.membership.Gate
+import com.pocketvcr.core.model.tape.TapeId
+import com.pocketvcr.core.model.tape.TapeLimits
+import com.pocketvcr.core.model.tape.add.AddTapeOutcome
+import com.pocketvcr.core.model.tape.prepare.PrepareProgress
+import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.feature.library.ui.grid.VideoGridModel.Event
-import com.pocketvcr.ui.components.taping.TapingCount
-import com.pocketvcr.ui.components.taping.TapingStep
+import com.pocketvcr.ui.taping.TapingCount
+import com.pocketvcr.ui.taping.TapingStep
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.TestScope
@@ -35,7 +33,7 @@ internal class VideoGridConfirmTest : VideoGridTestBase() {
       model.startSelecting()
       pick(model, 2)
 
-      assertTrue(model.confirm())
+      model.confirm()
       runCurrent()
 
       assertEquals(listOf(fake.videos[2].video), addTape.added)
@@ -50,7 +48,7 @@ internal class VideoGridConfirmTest : VideoGridTestBase() {
       val model = model()
       val events = eventsOf(model)
 
-      assertTrue(!model.open(id(3)))
+      model.open(id(3))
       runCurrent()
 
       assertEquals(listOf<Event>(Event.Play(shelf.id)), events)
@@ -65,7 +63,7 @@ internal class VideoGridConfirmTest : VideoGridTestBase() {
       model.startSelecting()
       pick(model, 3)
 
-      assertTrue(model.confirm())
+      model.confirm()
       runCurrent()
 
       assertEquals(2, repository.current.size)
@@ -81,7 +79,7 @@ internal class VideoGridConfirmTest : VideoGridTestBase() {
       model.startSelecting()
       pick(model, 4, 1, 7)
 
-      assertTrue(model.confirm())
+      model.confirm()
       runCurrent()
 
       assertEquals(2, repository.current.size)
@@ -106,7 +104,7 @@ internal class VideoGridConfirmTest : VideoGridTestBase() {
       val held = CompletableDeferred<Unit>()
       prepare.hold = held
 
-      assertTrue(model.confirm())
+      model.confirm()
       runCurrent()
 
       // Until the add is stored nothing is ready: the card starts at the first video with an empty bar.
@@ -134,8 +132,7 @@ internal class VideoGridConfirmTest : VideoGridTestBase() {
   fun confirm_addingToATapeBeforeTheAddIsStored_countsOnlyWhatTheTapeHeld() =
     test {
       val tape = tapeOfVideos(0, 1)
-      val model = model()
-      model.addTo(tape.id)
+      val model = model(addTo = tape.id)
       runCurrent()
       pick(model, 4, 5, 6)
       prepare.hold = CompletableDeferred()
@@ -177,13 +174,12 @@ internal class VideoGridConfirmTest : VideoGridTestBase() {
   fun confirm_addingToATape_addsAfterThoseThereAndLeavesTheGridWithoutPlayingIt() =
     test {
       val tape = tapeOfVideos(0, 3)
-      val model = model()
+      val model = model(addTo = tape.id)
       val events = eventsOf(model)
-      model.addTo(tape.id)
       runCurrent()
       pick(model, 5, 4)
 
-      assertTrue(model.confirm())
+      model.confirm()
       runCurrent()
 
       assertEquals(listOf<TapeId?>(tape.id), prepare.added)
@@ -266,7 +262,7 @@ internal class VideoGridConfirmTest : VideoGridTestBase() {
       runCurrent()
       val tape = repository.current.single()
       val parts = prepare.current.value.map { it.part }
-      prepare.progress(parts[0], PrepareProgress.Failed(com.pocketvcr.core.domain.media.MediaError.Unreadable))
+      prepare.progress(parts[0], PrepareProgress.Failed(com.pocketvcr.core.model.media.MediaError.Unreadable))
       runCurrent()
       assertEquals(
         1,
@@ -328,9 +324,8 @@ internal class VideoGridConfirmTest : VideoGridTestBase() {
   fun confirm_theTapeFilledMeanwhile_namesWhatWasLeftAtOnceAndShelvesAfterTheDialog() =
     test {
       val tape = tapeOfVideos(0, 3)
-      val model = model()
+      val model = model(addTo = tape.id)
       val events = eventsOf(model)
-      model.addTo(tape.id)
       runCurrent()
       pick(model, 5, 6)
       // The tape fills from somewhere else after the picks were checked.
@@ -357,8 +352,7 @@ internal class VideoGridConfirmTest : VideoGridTestBase() {
   fun taping_aSecondVideoOntoATapeOfOne_countsOnlyTheNewVideo() =
     test {
       val tape = tapeOfVideos(0)
-      val model = model()
-      model.addTo(tape.id)
+      val model = model(addTo = tape.id)
       runCurrent()
       pick(model, 5)
 
@@ -383,9 +377,8 @@ internal class VideoGridConfirmTest : VideoGridTestBase() {
   fun taping_theTapesOwnVideoFailsToPrepare_theWholeAddIsGivenUp() =
     test {
       val tape = tapeOfVideos(0)
-      val model = model()
+      val model = model(addTo = tape.id)
       val events = eventsOf(model)
-      model.addTo(tape.id)
       runCurrent()
       pick(model, 5)
       model.confirm()
@@ -449,8 +442,7 @@ internal class VideoGridConfirmTest : VideoGridTestBase() {
 
   private suspend fun TestScope.nearlyFullTapeAndTwoPicked(): VideoGridModel {
     val tape = tapeOfVideos(0, 3)
-    val model = model()
-    model.addTo(tape.id)
+    val model = model(addTo = tape.id)
     runCurrent()
     pick(model, 5, 6)
     // The tape fills from somewhere else after the picks were checked, so one of them is left off.
@@ -526,9 +518,8 @@ internal class VideoGridConfirmTest : VideoGridTestBase() {
   fun keepBrowsing_whenAddingToATape_closesTheGridWithoutPlayingIt() =
     test {
       val tape = tapeOfVideos(0, 3)
-      val model = model()
+      val model = model(addTo = tape.id)
       val events = eventsOf(model)
-      model.addTo(tape.id)
       runCurrent()
       pick(model, 5)
       model.confirm()
@@ -544,8 +535,7 @@ internal class VideoGridConfirmTest : VideoGridTestBase() {
   fun keepBrowsing_whileAddingToATapeIsBeingCommitted_theCommitIsNotCut() =
     test {
       val tape = tapeOfVideos(0, 3)
-      val model = model()
-      model.addTo(tape.id)
+      val model = model(addTo = tape.id)
       runCurrent()
       pick(model, 5)
       prepare.hold = CompletableDeferred()
@@ -591,9 +581,8 @@ internal class VideoGridConfirmTest : VideoGridTestBase() {
   fun keepBrowsing_thenASecondAdd_theFirstRunsLeftOffDoesNotClearTheSecondsCard() =
     test {
       val tape = tapeOfVideos(0, 3)
-      val model = model()
+      val model = model(addTo = tape.id)
       val events = eventsOf(model)
-      model.addTo(tape.id)
       runCurrent()
       pick(model, 5, 6)
       addParts(tape, List(TapeLimits.MostVideos - 3) { VideoRef.Uri("content://other/$it") })
@@ -613,7 +602,7 @@ internal class VideoGridConfirmTest : VideoGridTestBase() {
 
       assertTrue(model.state.value.taping != null)
       assertEquals(
-        Proceed.Nothing,
+        OverLimitProceed.Nothing,
         model.state.value.overLimit
           ?.proceed,
       )

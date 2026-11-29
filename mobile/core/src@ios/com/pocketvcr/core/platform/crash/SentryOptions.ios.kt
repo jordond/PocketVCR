@@ -6,9 +6,8 @@ import cocoapods.Sentry.SentryBreadcrumb
 import cocoapods.Sentry.SentryEvent
 import cocoapods.Sentry.SentryException
 import cocoapods.Sentry.SentryMessage
-import com.pocketvcr.core.domain.crash.CrashConfig
-import com.pocketvcr.core.domain.crash.Scrub
-import com.pocketvcr.core.domain.crash.mediaFingerprint
+import com.pocketvcr.core.model.crash.CrashConfig
+import com.pocketvcr.core.model.crash.ReportScrub
 import io.sentry.kotlin.multiplatform.Sentry
 import kotlinx.cinterop.ExperimentalForeignApi
 
@@ -16,7 +15,7 @@ internal actual fun startSentry(config: CrashConfig) =
   Sentry.initWithPlatformOptions { options ->
     options.setDsn(config.dsn)
     options.setReleaseName(config.release)
-    options.setEnvironment(config.environment.wireName)
+    options.setEnvironment(config.environment.wire)
     options.setSendDefaultPii(false)
     options.setAttachScreenshot(false)
     options.setAttachViewHierarchy(false)
@@ -29,14 +28,14 @@ internal actual fun startSentry(config: CrashConfig) =
   }
 
 private fun scrub(event: SentryEvent) {
-  event.message()?.formatted()?.let { event.setMessage(SentryMessage(Scrub.text(it))) }
+  event.message()?.formatted()?.let { event.setMessage(SentryMessage(ReportScrub.text(it))) }
   event.exceptions()?.filterIsInstance<SentryException>()?.forEach { exception ->
-    exception.value()?.let { exception.setValue(Scrub.text(it)) }
+    exception.value()?.let { exception.setValue(ReportScrub.text(it)) }
   }
   val tags = event.tags()?.entries?.associate { (key, value) -> key.toString() to value.toString() }
   tags?.let(::mediaFingerprint)?.let { event.setFingerprint(it) }
 }
 
 private fun scrub(breadcrumb: SentryBreadcrumb) {
-  breadcrumb.message()?.let { breadcrumb.setMessage(Scrub.text(it)) }
+  breadcrumb.message()?.let { breadcrumb.setMessage(ReportScrub.text(it)) }
 }

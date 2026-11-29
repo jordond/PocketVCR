@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vite-plus/test'
-import { RequestHeader } from './headers'
+import { factsFromHeaders, RequestHeader } from './headers'
 import { DefaultRemoteConfig } from './remote-config'
-import { DefaultStoredRemoteConfig, factsFromHeaders, readStoredRemoteConfig } from './stored-config'
+import { DefaultStoredRemoteConfig, readStoredRemoteConfig } from './stored-config'
 
 describe('readStoredRemoteConfig', () => {
   test('reads anything that is not an object as the default', () => {

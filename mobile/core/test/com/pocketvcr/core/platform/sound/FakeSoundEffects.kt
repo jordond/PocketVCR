@@ -1,8 +1,8 @@
 package com.pocketvcr.core.platform.sound
 
-import com.pocketvcr.core.domain.settings.SoundSet
+import com.pocketvcr.core.model.settings.SoundSet
 
-sealed interface SoundCall {
+internal sealed interface SoundCall {
   data object Prepared : SoundCall
 
   data class Played(
@@ -26,16 +26,16 @@ sealed interface SoundCall {
 
   data class Auditioned(
     val set: SoundSet,
-    val sample: SoundSample,
+    val sample: SoundDemo,
   ) : SoundCall
 
   data class Heard(
     val set: SoundSet,
-    val samples: List<SoundSample>,
+    val demos: List<SoundDemo>,
   ) : SoundCall
 }
 
-class FakeSoundEffects(
+internal class FakeSoundEffects(
   override var available: Boolean = true,
 ) : SoundEffects {
   val calls = mutableListOf<SoundCall>()
@@ -69,15 +69,15 @@ class FakeSoundEffects(
 
   override fun audition(
     set: SoundSet,
-    sample: SoundSample,
+    sample: SoundDemo,
   ) {
     calls += SoundCall.Auditioned(set, sample)
   }
 
   override suspend fun hear(
     set: SoundSet,
-    samples: List<SoundSample>,
+    demos: List<SoundDemo>,
   ) {
-    calls += SoundCall.Heard(set, samples)
+    calls += SoundCall.Heard(set, demos)
   }
 }

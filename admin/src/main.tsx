@@ -14,7 +14,7 @@ declare module '@tanstack/react-router' {
   }
 }
 
-// A refused or failed read is shown at once with its own message; the operator retries by hand.
+// A refused or failed read is shown at once with its own message. The operator retries by hand.
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } } })
 
 const root = document.getElementById('root')

@@ -1,15 +1,13 @@
 package com.pocketvcr.core.platform.display
 
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalContext
+import com.pocketvcr.core.platform.app.activity
 
 @Composable
-actual fun LockOrientationEffect(orientation: ScreenOrientation?) {
+internal actual fun LockOrientationEffect(orientation: ScreenOrientation?) {
   val activity = LocalContext.current.activity ?: return
   DisposableEffect(activity, orientation) {
     activity.requestedOrientation =
@@ -26,11 +24,3 @@ actual fun LockOrientationEffect(orientation: ScreenOrientation?) {
     }
   }
 }
-
-internal val Context.activity: Activity?
-  get() =
-    when (this) {
-      is Activity -> this
-      is ContextWrapper -> baseContext.activity
-      else -> null
-    }

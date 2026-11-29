@@ -1,7 +1,7 @@
-import { checkForPublish } from '@pocketvcr/shared'
+import { type AdminProblem, checkForPublish } from '@pocketvcr/shared'
 import { isObject, type JsonObject, sameJson, unionKeys } from './json'
 
-/**
+/*
  * The editor's one draft of the stored document (docs/admin.md, "The draft"). These are the pure
  * parts: what changed against the document the draft was read from, what a publish sends, how a
  * draft is carried over a version published since, and what the publish check says about it.
@@ -14,7 +14,7 @@ import { isObject, type JsonObject, sameJson, unionKeys } from './json'
 export type Change = { path: string; before: unknown; after: unknown; note?: string }
 
 /**
- * The field that names an item of the list at [path]: an experiment by its `key`, an arm by its
+ * The field that names an item of the list at `path`: an experiment by its `key`, an arm by its
  * `variant`, anything else (a promo, a condition) by its `id`.
  */
 export function idFieldAt(path: string): string {
@@ -24,7 +24,7 @@ export function idFieldAt(path: string): string {
 }
 
 /**
- * A list whose items are objects named by [field] each, all different: promos and conditions by id,
+ * A list whose items are objects named by `field` each, all different: promos and conditions by id,
  * experiments by key, matched by that name in a diff and a rebase.
  */
 function idsOf(value: unknown, field = 'id'): string[] | null {
@@ -61,7 +61,9 @@ const placementsOf = (item: unknown): string[] =>
     ? item.placements.filter((each): each is string => typeof each === 'string')
     : []
 
-/** Where the item [id] of [list] stands, and the later items sharing a placement with it, which it is shown before. */
+/**
+ * Where the item `id` of `list` stands, and the later items sharing a placement with it, which it is shown before.
+ */
 function standing(list: unknown[], ids: string[], id: string): string {
   const index = ids.indexOf(id)
   const its = placementsOf(list[index])
@@ -73,7 +75,7 @@ function standing(list: unknown[], ids: string[], id: string): string {
 }
 
 /**
- * The changes from [before] to [after]. Objects are compared key by key. A list of objects with ids
+ * The changes from `before` to `after`. Objects are compared key by key. A list of objects with ids
  * is compared item by item: an added item is one line with its position, a removed one is one line,
  * and when the ids stand in any order other than the kept ones in their old order followed by the
  * added ones, one more line gives the whole order before and after. Any other value that differs is
@@ -111,24 +113,26 @@ export function diffDocuments(before: unknown, after: unknown, path = ''): Chang
   return [{ path, before, after }]
 }
 
-/** [document] as the publish check would store it, defaults filled in, or as it is when it would not pass. */
+/**
+ * `document` as the publish check would store it, defaults filled in, or as it is when it would not pass.
+ */
 export function storedForm(document: JsonObject): JsonObject {
   const checked = checkForPublish(document)
   return checked.ok ? checked.config : document
 }
 
 /**
- * What the review shows: the change from [base] to what publishing [draft] stores, both in the form
+ * What the review shows: the change from `base` to what publishing `draft` stores, both in the form
  * the publish check writes, so a field the draft cleared reads as the default it is stored as.
  */
 export const reviewChanges = (base: JsonObject, draft: JsonObject): Change[] =>
   diffDocuments(storedForm(base), storedForm(draft))
 
 /**
- * The `config` of the `PUT` that turns [base] into [draft] (docs/api.md, "Publishing"). It mirrors
+ * The `config` of the `PUT` that turns `base` into `draft` (docs/api.md, "Publishing"). It mirrors
  * `mergeConfig`, which merges every plain object key by key at every depth and replaces anything
- * else: where both sides are objects the body names only the keys that differ, at any depth; a list
- * or a scalar that changed goes whole; and a key the draft removed goes as `null`, never left out,
+ * else: where both sides are objects the body names only the keys that differ, at any depth. A list
+ * or a scalar that changed goes whole, and a key the draft removed goes as `null`, never left out,
  * since a key left out keeps its stored value. The publish check reads a `null` as the default.
  */
 export function publishBody(base: JsonObject, draft: JsonObject): JsonObject {
@@ -147,8 +151,8 @@ export function publishBody(base: JsonObject, draft: JsonObject): JsonObject {
 /**
  * A draft carried over a newer version. `clashes` are the places both changed. `deletedUnderneath`
  * are the items (promos, conditions, experiments) the draft edited and the newer version deleted,
- * left out unless kept; each is kept by its `${path}[${id}]` ([keptKey]). `orders` are
- * the lists both reordered differently, with each side's order; the draft's is kept.
+ * left out unless kept. Each is kept by its `${path}[${id}]` (`keptKey`). `orders` are
+ * the lists both reordered differently, with each side's order. The draft's is kept.
  */
 export type Rebased = {
   document: JsonObject
@@ -159,18 +163,20 @@ export type Rebased = {
 
 type Merge = Omit<Rebased, 'document'> & { keep: readonly string[] }
 
-/** How [rebase]'s `keep` names an item deleted underneath: its list's path and its id, as a diff does. */
+/**
+ * How `rebase`'s `keep` names an item deleted underneath: its list's path and its id, as a diff does.
+ */
 export const keptKey = (path: string, id: string): string => `${path}[${id}]`
 
 /**
- * [mine], a draft of [base], carried over [theirs], a version published since. Each change of the
- * draft is applied where it still applies: a value only one side changed takes that side's; objects
+ * `mine`, a draft of `base`, carried over `theirs`, a version published since. Each change of the
+ * draft is applied where it still applies: a value only one side changed takes that side's. Objects
  * are merged key by key and promos id by id, keeping the order the draft gave them when it reordered
  * them and the newer version's when not, with a promo only one side added kept in its place.
  * Conditions are matched by id, experiments by key and their arms by variant, as promos are by id,
  * and overrides, an object, path by path. Where both changed the same value differently, or both
  * reordered, the draft's is kept and the place is named in `clashes`. An item the draft edited and
- * the newer version deleted stays deleted unless its [keptKey] is in [keep], and is named in
+ * the newer version deleted stays deleted unless its `keptKey` is in `keep`, and is named in
  * `deletedUnderneath` either way.
  */
 export function rebase(base: JsonObject, mine: JsonObject, theirs: JsonObject, keep: readonly string[] = []): Rebased {
@@ -180,7 +186,6 @@ export function rebase(base: JsonObject, mine: JsonObject, theirs: JsonObject, k
   return { document: isObject(merged) ? merged : {}, clashes, deletedUnderneath, orders }
 }
 
-/** Whether [ids] moved any of [base]'s ids against each other. */
 const reordered = (ids: string[], base: string[]): boolean =>
   !sameJson(
     ids.filter((id) => base.includes(id)),
@@ -265,11 +270,15 @@ const EmptiedMaps: readonly RegExp[] = [
   /^experiments\[[^\]]*\]\.arms\[[^\]]*\]\.(overrides|promos)$/,
 ]
 
-/** The lower bound of an arm's range, or 0 when it has none that reads. */
+/**
+ * The lower bound of an arm's range, or 0 when it has none that reads.
+ */
 const lowerBound = (arm: unknown): number =>
   isObject(arm) && isObject(arm.percent) && typeof arm.percent.min === 'number' ? arm.percent.min : 0
 
-/** Puts [id] into [order] after the nearest id before it in [source] that [order] has, or first. */
+/**
+ * Puts `id` into `order` after the nearest id before it in `source` that `order` has, or first.
+ */
 function insertAfterPredecessor(order: string[], source: string[], id: string) {
   const before = source
     .slice(0, source.indexOf(id))
@@ -278,7 +287,10 @@ function insertAfterPredecessor(order: string[], source: string[], id: string) {
   order.splice(before === undefined ? 0 : order.indexOf(before) + 1, 0, id)
 }
 
-/** [first]'s order, with each id only [second] added (it is not in [base]) placed after the one before it in [second]. */
+/**
+ * `first`'s order, with each id only `second` added (it is not in `base`) placed after the one
+ * before it in `second`.
+ */
 function mergeOrder(first: string[], second: string[], base: string[]): string[] {
   const order = [...first]
   for (const id of second) {
@@ -287,14 +299,16 @@ function mergeOrder(first: string[], second: string[], base: string[]): string[]
   return order
 }
 
-/** A problem the publish check found, at its path as a form names its fields (`store.promos.0.target`). */
+/**
+ * A problem the publish check found, at its path as a form names its fields (`store.promos.0.target`).
+ */
 export type Problem = { path: string; message: string }
 
 const joinPath = (path: (string | number)[]): string => path.join('.')
 
 /**
- * What the publish check, the server's own (`checkForPublish`), says of [draft]: nothing when it would
- * pass. [experimentKeys] are the keys of every version published, as `GET /api/config` gives them, so
+ * What the publish check, the server's own (`checkForPublish`), says of `draft`: nothing when it would
+ * pass. `experimentKeys` are the keys of every version published, as `GET /api/config` gives them, so
  * the cap on keys ever published is checked here as the api checks it.
  */
 export function draftProblems(draft: JsonObject, experimentKeys: readonly string[] = []): Problem[] {
@@ -303,7 +317,7 @@ export function draftProblems(draft: JsonObject, experimentKeys: readonly string
 }
 
 /**
- * What the publish check warns of in [draft], which does not stop a publish: two experiments that may
+ * What the publish check warns of in `draft`, which does not stop a publish: two experiments that may
  * share installs and change the same thing. Nothing while the draft does not pass.
  */
 export function draftWarnings(draft: JsonObject): Problem[] {
@@ -313,7 +327,9 @@ export function draftWarnings(draft: JsonObject): Problem[] {
 
 const DotPathPart = /\.?([A-Za-z_$][\w$]*)|\[(\d+)\]|\["((?:[^"\\]|\\.)*)"\]/y
 
-/** A dot path as zod prints one (`store.promos[1].target`, `store.placements["a b"]`) as its keys. */
+/**
+ * A dot path as zod prints one (`store.promos[1].target`, `store.placements["a b"]`) as its keys.
+ */
 function readDotPath(text: string): (string | number)[] | null {
   const path: (string | number)[] = []
   DotPathPart.lastIndex = 0
@@ -328,8 +344,21 @@ function readDotPath(text: string): (string | number)[] | null {
 }
 
 /**
+ * The problems of a `400` from a publish: the api's `problems`, one by one, when it sent them. An api
+ * that sends none has them only in `message`, which `problemsFromMessage` reads back out.
+ *
+ * The api's problems keep the check's own order, as `draftProblems` lists them, not the message's,
+ * which zod sorts by the length of the path.
+ */
+export function refusedProblems(refused: { message: string; problems: readonly AdminProblem[] }): Problem[] {
+  if (refused.problems.length === 0) return problemsFromMessage(refused.message)
+  return refused.problems.map(({ path, message }) => ({ path: joinPath(path), message }))
+}
+
+/**
  * The problems of a `400` from a publish, read back out of its message, which is the publish check's
- * (`✖ <message>` and, under it, `→ at <path>`). A problem with no path is at the document.
+ * (`✖ <message>` and, under it, `→ at <path>`). A problem with no path is at the document. Only for
+ * an answer that has no `problems`.
  */
 export function problemsFromMessage(message: string): Problem[] {
   const problems: Problem[] = []

@@ -1,7 +1,7 @@
 name: distribute
 
 # Build and upload one platform to one store track with `kit release`. Version names come from
-# libs.versions.toml at the dispatched ref (`kit version bump` first); build numbers from the stores.
+# libs.versions.toml at the dispatched ref (`kit version bump` first). Build numbers from the stores.
 # prod runs in the `production` environment: give it required reviewers.
 on:
   workflow_dispatch:
@@ -20,7 +20,7 @@ on:
 
 jobs:
   distribute:
-    # Keep the SHA on the same version as @jordond/kit in .kit/bun.lock; `kit doctor --ci` checks it.
+    # Keep the SHA on the same version as @jordond/kit in .kit/bun.lock. `kit doctor --ci` checks it.
     uses: jordond/kit/.github/workflows/mobile-distribute.yml@d882e840d131bb1a2a3266ae1908dbcc4f8544bf # v0.15.0
     permissions:
       contents: write

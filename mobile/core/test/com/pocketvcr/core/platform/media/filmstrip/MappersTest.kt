@@ -1,13 +1,13 @@
 package com.pocketvcr.core.platform.media.filmstrip
 
 import androidx.compose.ui.unit.IntSize
-import com.pocketvcr.core.domain.export.OnScreenText
-import com.pocketvcr.core.domain.look.PictureRatio
-import com.pocketvcr.core.domain.look.PictureShape
-import com.pocketvcr.core.domain.look.TapeFormat
-import com.pocketvcr.core.domain.look.TapeSpeed
-import com.pocketvcr.core.domain.look.VhsLook
-import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.model.export.OnScreenText
+import com.pocketvcr.core.model.look.PictureRatio
+import com.pocketvcr.core.model.look.PictureShape
+import com.pocketvcr.core.model.look.TapeFormat
+import com.pocketvcr.core.model.look.TapeSpeed
+import com.pocketvcr.core.model.look.VhsLook
+import com.pocketvcr.core.model.tape.video.VideoRef
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effects.color.Saturation
 import dev.jordond.filmstrip.effects.filters.camcorder.Camcorder
@@ -119,10 +119,10 @@ class MappersTest {
   }
 
   @Test
-  fun clipShape_eachShape_cropsToItsRatio() {
+  fun clipCut_eachShape_cropsToItsRatio() {
     val crops =
       PictureShape.entries.associateWith { shape ->
-        (VhsLook(shape = shape).clipShape().firstOrNull() as? Crop)?.aspect?.value
+        (clipCut(shape.crop).firstOrNull() as? Crop)?.aspect?.value
       }
 
     assertEquals(
@@ -298,9 +298,9 @@ class MappersTest {
   }
 
   @Test
-  fun clipShape_withNoSize_anchorsTheCropWhereTheVideoHasIt() {
-    val centred = VhsLook(shape = PictureShape.Widescreen).clipShape().single() as Crop
-    val slid = VhsLook(shape = PictureShape.Widescreen).clipShape(at = 0.2f).single() as Crop
+  fun clipCut_withNoSize_anchorsTheCropWhereTheVideoHasIt() {
+    val centred = clipCut(PictureShape.Widescreen.crop).single() as Crop
+    val slid = clipCut(PictureShape.Widescreen.crop, at = 0.2f).single() as Crop
 
     assertEquals(Anchor.Center, centred.anchor)
     assertEquals(Anchor(0.2f, 0.2f), slid.anchor)

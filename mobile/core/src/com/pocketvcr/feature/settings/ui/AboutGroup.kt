@@ -8,10 +8,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import com.pocketvcr.core.domain.store.AppUserId
-import com.pocketvcr.core.platform.app.StoreListing
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.pocketvcr.core.model.store.AppUserId
+import com.pocketvcr.core.platform.app.AppListing
+import com.pocketvcr.designsystem.icons.Icons
+import com.pocketvcr.designsystem.kit.foundation.Separator
+import com.pocketvcr.designsystem.kit.text.Tag
+import com.pocketvcr.designsystem.kit.text.Text
+import com.pocketvcr.designsystem.preview.LargeTextPreview
+import com.pocketvcr.designsystem.preview.PreviewSizes
+import com.pocketvcr.designsystem.preview.PreviewTheme
+import com.pocketvcr.designsystem.theme.Ground
+import com.pocketvcr.designsystem.theme.SleeveColor
+import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.feature.settings.ui.components.ActionRow
-import com.pocketvcr.feature.settings.ui.components.Group
+import com.pocketvcr.feature.settings.ui.components.SettingsGroup
 import com.pocketvcr.feature.settings.ui.components.SwitchRow
 import com.pocketvcr.feature.settings.ui.components.ValueRow
 import com.pocketvcr.resources.Res
@@ -30,12 +43,6 @@ import com.pocketvcr.resources.settings_usage_counts
 import com.pocketvcr.resources.settings_usage_counts_note
 import com.pocketvcr.resources.settings_version
 import com.pocketvcr.resources.settings_version_development
-import com.pocketvcr.ui.icons.Icons
-import com.pocketvcr.ui.kit.Separator
-import com.pocketvcr.ui.kit.Tag
-import com.pocketvcr.ui.kit.Text
-import com.pocketvcr.ui.theme.SleeveColor
-import com.pocketvcr.ui.theme.Theme
 import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberRelay
 import org.jetbrains.compose.resources.stringResource
@@ -44,14 +51,15 @@ import org.jetbrains.compose.resources.stringResource
 internal fun AboutGroup(
   version: String?,
   internalAvailable: Boolean,
-  storeListing: StoreListing?,
+  appListing: AppListing?,
   supportId: AppUserId?,
   crashReports: Boolean?,
   usageCounts: Boolean?,
   licencesShown: Boolean,
   dispatcher: Dispatcher<SettingsAction>,
+  modifier: Modifier = Modifier,
 ) {
-  Group(Res.string.settings_group_about, SleeveColor.Yellow, Icons.Info) {
+  SettingsGroup(Res.string.settings_group_about, SleeveColor.Yellow, Icons.Info, modifier) {
     if (version != null || internalAvailable) {
       ValueRow(
         label = Res.string.settings_version,
@@ -65,7 +73,7 @@ internal fun AboutGroup(
       Separator()
     }
     ActionRow(Res.string.settings_show_intro, onClick = dispatcher.rememberRelay(SettingsAction.ShowIntro))
-    if (storeListing != null) {
+    if (appListing != null) {
       Separator()
       ActionRow(Res.string.settings_rate, onClick = dispatcher.rememberRelay(SettingsAction.RateApp))
     }
@@ -112,7 +120,7 @@ internal fun AboutGroup(
 
 private const val VersionTilt = -3f
 
-/** The ID is too long to sit beside its label, so it goes under it, and the whole row copies it. */
+// The ID is too long to sit beside its label, so it goes under it, and the whole row copies it.
 @Composable
 private fun SupportIdRow(
   id: AppUserId,
@@ -129,4 +137,53 @@ private fun SupportIdRow(
     Text(Res.string.settings_support_id, style = Theme.typography.bodyLarge)
     Text(id.value, style = Theme.typography.readoutSmall)
   }
+}
+
+private class PreviewAboutGroup(
+  val version: String? = "1.0.0",
+  val internalAvailable: Boolean = false,
+  val appListing: AppListing? = AppListing.Pending,
+  val supportId: AppUserId? = AppUserId("\$RCAnonymousID:7f3c2a91d05e4b6c8a1f9e2d3b4c5a6f"),
+  val switches: Boolean? = true,
+  val licencesShown: Boolean = false,
+)
+
+private class AboutGroupProvider : PreviewParameterProvider<PreviewAboutGroup> {
+  override val values =
+    sequenceOf(
+      PreviewAboutGroup(),
+      PreviewAboutGroup(switches = false, licencesShown = true),
+      PreviewAboutGroup(version = null, internalAvailable = true),
+      PreviewAboutGroup(version = null, appListing = null, supportId = null, switches = null),
+    )
+}
+
+@Composable
+private fun AboutGroupOf(about: PreviewAboutGroup) {
+  PreviewTheme(Ground.Counter, fillWindow = false) {
+    AboutGroup(
+      version = about.version,
+      internalAvailable = about.internalAvailable,
+      appListing = about.appListing,
+      supportId = about.supportId,
+      crashReports = about.switches,
+      usageCounts = about.switches,
+      licencesShown = about.licencesShown,
+      dispatcher = {},
+    )
+  }
+}
+
+@Preview(widthDp = PreviewSizes.PhoneWidth)
+@Composable
+private fun AboutGroupPreview(
+  @PreviewParameter(AboutGroupProvider::class) about: PreviewAboutGroup,
+) {
+  AboutGroupOf(about)
+}
+
+@LargeTextPreview
+@Composable
+private fun AboutGroupLargeTextPreview() {
+  AboutGroupOf(PreviewAboutGroup())
 }

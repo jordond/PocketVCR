@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import { named, nullAsAbsent, PublishPromo, publishTarget as target } from './publish-promo'
+import { isObject, nullAsAbsent } from './lenient'
+import { PublishPromo } from './publish-promo'
 import {
   checkTargeting,
   experimentKeysProblem,
@@ -9,42 +10,42 @@ import {
   PublishOverrides,
 } from './publish-targeting'
 import { PlacementStyles, Placements } from './remote-config'
+import { issuePath, named, publishTarget as target, uniqueBy } from './strict'
 
-/**
+/*
  * The check a whole document passes before it is published (docs/api.md, "Publishing"). The served
- * reader is lenient so that an older app reads a newer document; this is strict so that an operator
+ * reader is lenient so that an older app reads a newer document. This is strict so that an operator
  * learns of a mistake before any app does. Run on the merged document, never on the partial alone.
  *
  * - An unknown key is an error, at every level: a misspelt field would otherwise be dropped silently.
  * - A placement key, a promo's placement, tag and audience must be ones this release names
- *   ([Placements], [PromoTags], [Audiences]); a placement's style one its placement knows
- *   ([PlacementStyles]).
- * - Every promo target and featured target must pass [parseTarget] against the catalog.
+ *   (`Placements`, `PromoTags`, `Audiences`). A placement's style one its placement knows
+ *   (`PlacementStyles`).
+ * - Every promo target and featured target must pass `parseTarget` against the catalog.
  * - A promo names at least one placement.
- * - Promo ids are unique, and a promo's `from` is before its `to`, both instants that exist ([isInstant]).
+ * - Promo ids are unique, and a promo's `from` is before its `to`, both instants that exist (`isInstant`).
  * - `conditions`, `overrides` and `experiments`, the stored-only sections, pass the checks of
  *   `publish-targeting.ts`, and every id, path and promo they name exists.
- * - `schema` is [PublishSchema]: this release writes no other.
+ * - `schema` is `PublishSchema`: this release writes no other.
  * - A null where the served reader has a default reads as that default, a null placement as no
  *   entry, and a null override as no override, so a merged `null` puts a field back to its default.
  *
  * What passes is written in the stored shape with every default filled in, which is what is stored.
  */
 
-/** The `schema` this release publishes. */
 export const PublishSchema = 1
-
-export { PlacementStyles }
 
 const PublishPlacement = z.strictObject({
   enabled: nullAsAbsent(z.boolean().default(true)),
   style: nullAsAbsent(z.string().optional()),
 })
 
-/** zod's record drops a `__proto__` key without a word; this names it as the unknown placement it is. */
+/**
+ * zod's record drops a `__proto__` key without a word. This names it as the unknown placement it is.
+ */
 const refusingProto = <T extends z.ZodType>(schema: T) =>
   z.preprocess((value, ctx) => {
-    if (typeof value === 'object' && value !== null && Object.hasOwn(value, '__proto__')) {
+    if (isObject(value) && Object.hasOwn(value, '__proto__')) {
       ctx.issues.push({
         code: 'custom',
         input: value,
@@ -97,29 +98,13 @@ const PublishStore = z.strictObject({
         ),
     ),
   ),
-  promos: nullAsAbsent(
-    z
-      .array(PublishPromo)
-      .default([])
-      .check((ctx) => {
-        const seen = new Set<string>()
-        ctx.value.forEach((promo, index) => {
-          if (seen.has(promo.id)) {
-            ctx.issues.push({
-              code: 'custom',
-              input: promo.id,
-              path: [index, 'id'],
-              message: `${promo.id} is the id of an earlier promo: ids are unique`,
-            })
-          }
-          seen.add(promo.id)
-        })
-      }),
-  ),
+  promos: nullAsAbsent(z.array(PublishPromo).default([]).check(uniqueBy('id', 'promo'))),
   featured: nullAsAbsent(z.array(target).default([])),
 })
 
-/** The strict reading of a whole document for publishing. Its output is the stored shape, defaults filled. */
+/**
+ * The strict reading of a whole document for publishing. Its output is the stored shape, defaults filled.
+ */
 export const PublishRemoteConfig = z
   .strictObject({
     schema: nullAsAbsent(
@@ -134,7 +119,6 @@ export const PublishRemoteConfig = z
     checkTargeting(ctx.value, (path, message) => ctx.issues.push({ code: 'custom', input: ctx.value, path, message }))
   })
 
-/** What passes the check is stored as this: the stored shape, every default filled in. */
 export type PublishedRemoteConfig = z.output<typeof PublishRemoteConfig>
 
 /**
@@ -152,7 +136,7 @@ export type PublishWarning = PublishProblem
 /**
  * What the check needs of the history beside the document: the experiment keys of every version
  * published before, from D1 (`D1RemoteConfigHistoryRepo.experimentKeys`). Empty when not given, as on
- * a check that cannot read the history; the api and `kit config` always give it.
+ * a check that cannot read the history. The api and `kit config` always give it.
  */
 export type PublishHistory = { experimentKeysEverPublished?: Iterable<string> }
 
@@ -161,17 +145,14 @@ export type PublishResult =
   | { ok: false; message: string; problems: PublishProblem[] }
 
 /**
- * [document], the merged one, checked for publishing: the document to store, or a message that names
+ * `document`, the merged one, checked for publishing: the document to store, or a message that names
  * every problem with its path, one a line, and the same problems one by one for a form to show at
  * their fields.
  */
 export function checkForPublish(document: unknown, history: PublishHistory = {}): PublishResult {
   const result = PublishRemoteConfig.safeParse(document)
   if (!result.success) {
-    const problems = result.error.issues.map((issue) => ({
-      path: issue.path.map((key) => (typeof key === 'symbol' ? String(key) : key)),
-      message: issue.message,
-    }))
+    const problems = result.error.issues.map((issue) => ({ path: issuePath(issue), message: issue.message }))
     return { ok: false, message: z.prettifyError(result.error), problems }
   }
   const keys = experimentKeysProblem(

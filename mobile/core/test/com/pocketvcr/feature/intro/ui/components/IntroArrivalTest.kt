@@ -1,7 +1,7 @@
 package com.pocketvcr.feature.intro.ui.components
 
-import com.pocketvcr.ui.ktx.FrozenMotionClock
-import com.pocketvcr.ui.ktx.MotionClock
+import com.pocketvcr.designsystem.motion.FrozenMotionClock
+import com.pocketvcr.designsystem.motion.MotionClock
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

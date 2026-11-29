@@ -3,9 +3,10 @@ import { CoarseTimeEvents, EventLimits, EventsHeader, EventsStored } from '@pock
 import { env } from 'cloudflare:workers'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { app } from '../../index'
+import { testEnv } from '../../test/env'
 import { EventsRepo } from './events.repo'
 
-const fixtures = (env as unknown as { TEST_ANALYTICS_FIXTURES: Record<string, string> }).TEST_ANALYTICS_FIXTURES
+const fixtures = testEnv.TEST_ANALYTICS_FIXTURES
 
 type Event = { id: string; name: string; session: string; ts: number; standing: string; props: object }
 type Batch = { install: string; events: Event[] } & Record<string, unknown>
@@ -14,7 +15,9 @@ const fixture = (name: string): Batch => JSON.parse(fixtures[name] ?? 'null') as
 const everyEvent = fixture('events.json')
 const Hour = 60 * 60 * 1000
 
-/** The fixture's first event's time, a little past the hour, as the Worker's clock. */
+/**
+ * The fixture's first event's time, a little past the hour, as the Worker's clock.
+ */
 const Now = everyEvent.events[0]?.ts ?? 0
 
 const send = (body: unknown, bindings: Cloudflare.Env = env, method = 'POST'): Promise<Response> =>
@@ -29,6 +32,27 @@ const send = (body: unknown, bindings: Cloudflare.Env = env, method = 'POST'): P
       bindings,
     ),
   )
+
+// `chunks` as a streamed body, which has no Content-Length. `onPull` hears each chunk read.
+const sendChunked = (chunks: string[], onPull: () => void = () => {}): Promise<Response> => {
+  const bytes = new TextEncoder()
+  let next = 0
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      const chunk = chunks[next++]
+      if (chunk === undefined) return controller.close()
+      onPull()
+      controller.enqueue(bytes.encode(chunk))
+    },
+  })
+  return Promise.resolve(
+    app.request(
+      '/v1/events',
+      { method: 'POST', headers: { 'cf-connecting-ip': '192.0.2.1', 'content-type': 'application/json' }, body },
+      env,
+    ),
+  )
+}
 
 type Row = { id: string; name: string; install: string; ts: number; received_at: number; debug: number; props: string }
 const rows = async (): Promise<Row[]> =>
@@ -117,6 +141,32 @@ describe('POST /v1/events', () => {
 
     expect(response.status).toBe(413)
     expect(response.headers.get(EventsHeader)).toBe(EventsStored)
+    expect(await response.json()).toEqual({ error: { code: 'PAYLOAD_TOO_LARGE', message: 'The batch is too large' } })
+  })
+
+  test('stores a batch sent chunked, with no Content-Length', async () => {
+    atFixtureTime()
+    const text = JSON.stringify(everyEvent)
+    const half = Math.floor(text.length / 2)
+
+    const response = await sendChunked([text.slice(0, half), text.slice(half)])
+
+    expect(response.status).toBe(204)
+    expect(await rows()).toHaveLength(everyEvent.events.length)
+  })
+
+  test('refuses a chunked body at the first chunk past the cap, without reading the rest', async () => {
+    const chunk = ' '.repeat(16 * 1024)
+    const chunks = Array.from({ length: 64 }, () => chunk)
+    let pulled = 0
+
+    const response = await sendChunked(chunks, () => pulled++)
+
+    expect(response.status).toBe(413)
+    expect(response.headers.get(EventsHeader)).toBe(EventsStored)
+    expect(await response.json()).toEqual({ error: { code: 'PAYLOAD_TOO_LARGE', message: 'The batch is too large' } })
+    expect(pulled * chunk.length).toBeLessThanOrEqual(EventLimits.batchBytes + 2 * chunk.length)
+    expect(pulled).toBeLessThan(chunks.length)
   })
 
   test('stores a purchase with both times at the start of the hour', async () => {
@@ -142,26 +192,44 @@ describe('POST /v1/events', () => {
     expect((await rows())[0]?.debug).toBe(1)
   })
 
-  test('stores no more than a day’s allowance for one analytics ID', async () => {
-    atFixtureTime()
+  // Stores `count` rows of the fixture’s analytics ID with device time `ts`, received at `receivedAt`.
+  const hold = async (count: number, ts: number, receivedAt: number, prefix = 'held') => {
     const insert = env.ANALYTICS.prepare(
       `INSERT INTO event (id, name, install, session, ts, received_at, platform, version, build, os, model, language, form, standing, props)
        VALUES (?, 'copy_saved', ?, 's', ?, ?, 'ios', '1.0', '1', '18', 'iPhone17,2', 'en', 'phone', 'guest', '{}')`,
     )
-    const held = EventLimits.perInstallPerDay - 1
-    for (let start = 0; start < held; start += 50) {
+    for (let start = 0; start < count; start += 50) {
       await env.ANALYTICS.batch(
-        Array.from({ length: Math.min(50, held - start) }, (_, i) =>
-          insert.bind(`held-${start + i}`, everyEvent.install, Now, Now),
+        Array.from({ length: Math.min(50, count - start) }, (_, i) =>
+          insert.bind(`${prefix}-${start + i}`, everyEvent.install, ts, receivedAt),
         ),
       )
     }
+  }
+  const stored = async () => (await env.ANALYTICS.prepare('SELECT COUNT(*) AS n FROM event').first<{ n: number }>())?.n
+
+  test('stores no more than a day’s allowance for one analytics ID', async () => {
+    atFixtureTime()
+    await hold(EventLimits.perInstallPerDay - 1, Now, Now)
 
     const response = await send({ ...everyEvent, events: everyEvent.events.slice(0, 3) })
 
     expect(response.status).toBe(204)
-    const count = await env.ANALYTICS.prepare('SELECT COUNT(*) AS n FROM event').first<{ n: number }>()
-    expect(count?.n).toBe(EventLimits.perInstallPerDay)
+    expect(await stored()).toBe(EventLimits.perInstallPerDay)
+  })
+
+  test('counts toward the allowance a row received a day ago with the oldest device time it can carry', async () => {
+    atFixtureTime()
+    const since = Now - 24 * Hour
+    // The oldest an event may be on receipt, and an hour more for a purchase moved to its hour.
+    await hold(EventLimits.perInstallPerDay - 1, since - EventLimits.maxAgeMs - Hour, since)
+    // Received just before the day began: not counted, whatever its device time.
+    await hold(5, since - 1, since - 1, 'older')
+
+    const response = await send({ ...everyEvent, events: everyEvent.events.slice(0, 3) })
+
+    expect(response.status).toBe(204)
+    expect(await stored()).toBe(EventLimits.perInstallPerDay + 5)
   })
 
   test('answers 410 with the header while the route is retired, and stores nothing', async () => {
@@ -171,6 +239,9 @@ describe('POST /v1/events', () => {
 
     expect(response.status).toBe(410)
     expect(response.headers.get(EventsHeader)).toBe(EventsStored)
+    expect(await response.json()).toEqual({
+      error: { code: 'GONE', message: 'Usage counts are no longer collected' },
+    })
     expect(await rows()).toEqual([])
   })
 

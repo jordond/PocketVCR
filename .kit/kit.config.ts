@@ -1,6 +1,11 @@
 import { defineConfig } from '@jordond/kit'
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { cloudflareAccount } from './commands/_lib/cloudflare-account'
 
-// kit config: values only. Paths are relative to the repo root. https://github.com/jordond/kit
+const dotenv = join(import.meta.dirname, '..', '.env')
+
+// kit config: values, and the Cloudflare account resolved from .env and the environment. Paths are relative to the repo root. https://github.com/jordond/kit
 export default defineConfig({
   name: 'pocketvcr',
   toolchain: { root: '.' },
@@ -14,7 +19,7 @@ export default defineConfig({
       kind: 'astro',
       dir: 'site',
       paths: ['brand/app-icons', 'brand/og.html'],
-      // The kind's default lint is `astro check` alone; the script runs it and then `vp lint`.
+      // The kind's default lint is `astro check` alone. The script runs it and then `vp lint`.
       lint: 'bun run lint',
       format: 'bun run format',
       test: 'bun run test',
@@ -55,20 +60,30 @@ export default defineConfig({
       typecheck: 'bun run typecheck',
       test: 'bun run test',
     },
+    // The repo's own kit commands (.kit/commands). kit runs them with Bun.
+    kit: {
+      kind: 'custom',
+      dir: '.kit',
+      lint: 'bun run lint',
+      format: 'bun run format',
+      typecheck: 'bun run typecheck',
+      test: 'bun run test',
+    },
   },
-  // The internal secret the dashboard's Worker stamps on its calls to the api's /v1/admin/* (docs/admin.md).
-  // `kit env sync` writes each Worker's .dev.vars from .env, and `kit env push` sets it on both Workers.
-  // admin/.dev.vars also opens the dashboard's dev bypass: ENVIRONMENT "dev" and a blank audience, two
-  // lines that exist only in that git-ignored file. No schema: kit renders only the keys named here.
-  // REVENUECAT_API_KEY, a v2 secret key with charts_metrics:charts:read only, is the api's alone: the
-  // experiment results read RevenueCat's charts with it (docs/api.md, "Results"). Absent from .env, sync
-  // writes it commented out, and the results answer `not_connected`.
+  // What each key is for is in .env.example. admin/.dev.vars also opens the dashboard's dev bypass:
+  // ENVIRONMENT "dev" and a blank audience, two lines that exist only in that git-ignored file. No
+  // schema: kit renders only the keys named here.
   env: {
     outputs: {
       'api/.dev.vars': { pick: ['INTERNAL_API_SECRET', 'REVENUECAT_API_KEY'] },
       'admin/.dev.vars': { vars: { ENVIRONMENT: 'dev', CF_ACCESS_AUD: '' }, pick: ['INTERNAL_API_SECRET'] },
     },
-    workerSecrets: { api: ['INTERNAL_API_SECRET', 'REVENUECAT_API_KEY'], admin: ['INTERNAL_API_SECRET'] },
+    // CF_ACCESS_TEAM_DOMAIN is no secret, but a Worker secret outlives every deploy and is never in
+    // the repo. A Worker without it refuses every request (docs/admin.md, "Setup steps").
+    workerSecrets: {
+      api: ['INTERNAL_API_SECRET', 'REVENUECAT_API_KEY'],
+      admin: ['INTERNAL_API_SECRET', 'CF_ACCESS_TEAM_DOMAIN'],
+    },
     githubSecrets: [
       'CLOUDFLARE_API_TOKEN',
       'CLOUDFLARE_ACCOUNT_ID',
@@ -86,8 +101,14 @@ export default defineConfig({
     ],
   },
   cloudflare: {
-    // Read from api/wrangler.jsonc, so the id is written once.
-    accountId: 'from-wrangler',
+    // CLOUDFLARE_ACCOUNT_ID from .env or the environment. No wrangler config names the account. A
+    // command that reaches the account stops before it runs when there is no id, or when the shell
+    // and .env name different ones (commands/_lib/cloudflare-account.ts).
+    accountId: cloudflareAccount(
+      process.argv.slice(2),
+      process.env,
+      existsSync(dotenv) ? readFileSync(dotenv, 'utf8') : undefined,
+    ),
     d1: {
       main: { name: 'pocketvcr-db', target: 'api', default: true },
       // The usage counts, a database of their own (docs/api.md, "Usage counts").
@@ -104,14 +125,14 @@ export default defineConfig({
       teamId: '7YZ4RG7YHP',
       xcconfig: 'mobile/ios/Configuration/Config.xcconfig',
       metadata: 'mobile/fastlane/metadata',
-      // Uploads the archive's dSYMs after each release; SENTRY_AUTH_TOKEN is required.
+      // Uploads the archive's dSYMs after each release. SENTRY_AUTH_TOKEN is required.
       sentry: { org: 'pocketvcr', project: 'pocketvcr' },
     },
     android: {
       packageName: 'com.pocketvcr',
       module: 'mobile/android',
       metadata: 'mobile/fastlane/metadata/android',
-      // Uploads the R8 mapping after each release; SENTRY_AUTH_TOKEN is required.
+      // Uploads the R8 mapping after each release. SENTRY_AUTH_TOKEN is required.
       sentry: { org: 'pocketvcr', project: 'pocketvcr' },
     },
   },
@@ -190,11 +211,41 @@ export default defineConfig({
     // API takes none, so they are uploaded by hand in Play Console.
     foldable: {
       slides: [
-        { name: 'shelf', file: 'brand/store/fold/01-shelf.html', shot: 'fold-01-shelf', aspect: '1:1', background: '#ffd400' },
-        { name: 'shelf-wide', file: 'brand/store/fold/02-shelf-wide.html', shot: 'fold-03-shelf-wide', aspect: '4:3', background: '#d6006f' },
-        { name: 'player', file: 'brand/store/fold/03-player.html', shot: 'fold-04-player-wide', aspect: '4:3', background: '#ff5fa8' },
-        { name: 'search', file: 'brand/store/fold/04-search.html', shot: 'fold-02-search', aspect: '1:1', background: '#2ec4c9' },
-        { name: 'outer', file: 'brand/store/fold/05-outer.html', shot: 'outer-01-shelf', aspect: '10:16', background: '#ff7a1a' },
+        {
+          name: 'shelf',
+          file: 'brand/store/fold/01-shelf.html',
+          shot: 'fold-01-shelf',
+          aspect: '1:1',
+          background: '#ffd400',
+        },
+        {
+          name: 'shelf-wide',
+          file: 'brand/store/fold/02-shelf-wide.html',
+          shot: 'fold-03-shelf-wide',
+          aspect: '4:3',
+          background: '#d6006f',
+        },
+        {
+          name: 'player',
+          file: 'brand/store/fold/03-player.html',
+          shot: 'fold-04-player-wide',
+          aspect: '4:3',
+          background: '#ff5fa8',
+        },
+        {
+          name: 'search',
+          file: 'brand/store/fold/04-search.html',
+          shot: 'fold-02-search',
+          aspect: '1:1',
+          background: '#2ec4c9',
+        },
+        {
+          name: 'outer',
+          file: 'brand/store/fold/05-outer.html',
+          shot: 'outer-01-shelf',
+          aspect: '10:16',
+          background: '#ff7a1a',
+        },
       ],
     },
     // `kit shots <target>` runs both, with one build: the second writes 07-shelf-full from the full-shelf fixture.
@@ -211,8 +262,22 @@ export default defineConfig({
       { name: 'feature', file: 'brand/feature.html', width: 2048, height: 1000, scale: 2, background: '#ffd400' },
       // The App Store's product page header and search results artwork, at Apple's sizes. `kit creative`
       // renders them (brand/creative/creative.css).
-      { name: 'header', file: 'brand/creative/header.html', width: 3840, height: 1646, scale: 2, background: '#0c0c22' },
-      { name: 'search', file: 'brand/creative/search.html', width: 3840, height: 2560, scale: 2, background: '#ffd400' },
+      {
+        name: 'header',
+        file: 'brand/creative/header.html',
+        width: 3840,
+        height: 1646,
+        scale: 2,
+        background: '#0c0c22',
+      },
+      {
+        name: 'search',
+        file: 'brand/creative/search.html',
+        width: 3840,
+        height: 2560,
+        scale: 2,
+        background: '#ffd400',
+      },
     ],
   },
 })

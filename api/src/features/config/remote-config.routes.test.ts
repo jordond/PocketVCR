@@ -3,14 +3,15 @@ import { DefaultRemoteConfig, RemoteConfigKey, RequestHeader } from '@pocketvcr/
 import { env, exports } from 'cloudflare:workers'
 import { describe, expect, test } from 'vitest'
 import { Revalidate } from '../../http-cache'
-import { ConfigVersionHeader, serviceOf } from './remote-config.routes'
+import { ConfigVersionHeader } from './remote-config.routes'
+import { RemoteConfigService } from './remote-config.service'
 
 const get = (headers: Record<string, string> = {}): Promise<Response> =>
   exports.default.fetch(
     new Request('https://api.pocketvcr.com/v1/config', { headers: { 'cf-connecting-ip': '192.0.2.10', ...headers } }),
   )
 
-const publish = (partial: unknown) => serviceOf(env).publish(partial, { actor: 'test' })
+const publish = (partial: unknown) => RemoteConfigService.from(env).publish(partial, { actor: 'test' })
 
 const flyerOff = { store: { placements: { shelf_flyer: { enabled: false } } } }
 
@@ -113,7 +114,7 @@ describe('GET /v1/config', () => {
     const etagBefore = (await get()).headers.get('ETag')
     await publish({ store: { featured: ['store'] } })
 
-    await serviceOf(env).rollback(before.version, { actor: 'test' })
+    await RemoteConfigService.from(env).rollback(before.version, { actor: 'test' })
     const response = await get()
 
     expect(response.headers.get('ETag')).toBe(etagBefore)

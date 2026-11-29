@@ -9,7 +9,9 @@ function Value({ value }: { value: unknown }) {
   return <code className="text-sm break-all">{typeof value === 'string' ? value : JSON.stringify(value)}</code>
 }
 
-/** Whether one path is the other or holds it: `store.promos[a]` holds `store.promos[a].tag`. */
+/**
+ * Whether one path is the other or holds it: `store.promos[a]` holds `store.promos[a].tag`.
+ */
 const overlaps = (a: string, b: string): boolean => {
   const within = (outer: string, inner: string) =>
     inner === outer || inner.startsWith(`${outer}.`) || inner.startsWith(`${outer}[`)
@@ -17,8 +19,8 @@ const overlaps = (a: string, b: string): boolean => {
 }
 
 /**
- * A diff as a table: each change's path, the value before and the value after. [marked] are paths to
- * flag, with the words of [markLabel], as where a newer version and the draft changed the same thing; a
+ * A diff as a table: each change's path, the value before and the value after. `marked` are paths to
+ * flag, with the words of `markLabel`, as where a newer version and the draft changed the same thing. A
  * row is flagged when its path is one of them, holds one or is held by one.
  */
 export function DiffTable({
@@ -56,7 +58,10 @@ export function DiffTable({
               <th scope="row" className="px-3 py-2 text-sm font-bold break-all">
                 <code>{change.path}</code>
                 {marked.some((path) => overlaps(path, change.path)) && (
-                  <span className="mt-1 block text-danger">✖ {markLabel}</span>
+                  <span className="mt-1 block text-danger">
+                    <span aria-hidden="true">✖ </span>
+                    {markLabel}
+                  </span>
                 )}
               </th>
               <td className="px-3 py-2 text-muted">

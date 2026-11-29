@@ -1,15 +1,17 @@
-// RevenueCat chart answers for the tests, with `fetch` mocked: nothing here was fetched by an agent.
+// RevenueCat chart answers for the tests, with `fetch` mocked: no test calls RevenueCat.
 //
 // What is known: the envelope and the unsplit `values` ({ cohort, measure, value, incomplete }, cohort
-// in epoch seconds) are brewd's live answers (`~/dev/brewd/apps/api/src/test/revenuecat-charts-responses.ts`),
-// the options shape and the 400 `parameter_error` are RevenueCat's API v2 reference.
+// in epoch seconds) are copied from live answers, and the options shape and the 400 `parameter_error`
+// are RevenueCat's API v2 reference.
 //
-// What is ASSUMED, until the owner's first real call: a split answer's `segments` is a list of
+// What is ASSUMED, until checked against a real answer: a split answer's `segments` is a list of
 // descriptors (`display_name`, `is_other`, `is_total`, as the reference's sample shows) and each value
 // names its segment by `segment`, an index into that list. The reader also takes `segment` as a name,
 // and refuses any other shape as `upstream`.
 
-/** 2026-11-19 and 2026-11-20, 00:00 UTC, in epoch seconds. */
+/**
+ * 2026-11-19 and 2026-11-20, 00:00 UTC, in epoch seconds.
+ */
 export const Nov19 = 1_795_046_400
 export const Nov20 = 1_795_132_800
 
@@ -51,7 +53,9 @@ const descriptor = (display_name: string, flags: { is_other?: boolean; is_total?
 
 type Point = { cohort: number; measure: number; value: number | null; incomplete: boolean; segment?: number }
 
-/** One value a day for each of [daily]'s segments, measure [measureIndex]. */
+/**
+ * One value a day for each of `daily`'s segments, measure `measureIndex`.
+ */
 const split = (daily: number[][], measureIndex = 0, incompleteFrom?: number): Point[] =>
   [Nov19, Nov20].flatMap((cohort, day) =>
     daily.map((values, segment) => ({
@@ -63,7 +67,9 @@ const split = (daily: number[][], measureIndex = 0, incompleteFrom?: number): Po
     })),
   )
 
-/** `non-subscription_purchases` with no segment: 3 and 4 purchases. */
+/**
+ * `non-subscription_purchases` with no segment: 3 and 4 purchases.
+ */
 export const PurchasesUnsplit = {
   ...envelope,
   category: 'revenue',
@@ -107,7 +113,9 @@ export const PurchasesSplit = {
   yaxis: '#',
 }
 
-/** `revenue` split the same way, two measures: revenue (the one read) and transactions. */
+/**
+ * `revenue` split the same way, two measures: revenue (the one read) and transactions.
+ */
 export const RevenueSplit = {
   ...envelope,
   category: 'revenue',
@@ -130,7 +138,9 @@ export const RevenueSplit = {
   yaxis: '$',
 }
 
-/** `customers_new` split the same way. */
+/**
+ * `customers_new` split the same way.
+ */
 export const CustomersSplit = {
   ...envelope,
   category: 'customers',
@@ -144,7 +154,9 @@ export const CustomersSplit = {
   yaxis: '#',
 }
 
-/** `GET .../charts/non-subscription_purchases/options`, offering the segments [ids]. */
+/**
+ * `GET .../charts/non-subscription_purchases/options`, offering the segments `ids`.
+ */
 export const optionsWith = (...ids: string[]) => ({
   object: 'chart_options',
   resolutions: [
@@ -156,7 +168,9 @@ export const optionsWith = (...ids: string[]) => ({
   user_selectors: {},
 })
 
-/** The 400 RevenueCat gives for a segment the chart does not offer. */
+/**
+ * The 400 RevenueCat gives for a segment the chart does not offer.
+ */
 export const UnsupportedSegment = {
   object: 'error',
   type: 'parameter_error',

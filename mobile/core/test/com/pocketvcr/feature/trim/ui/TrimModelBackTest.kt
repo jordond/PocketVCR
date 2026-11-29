@@ -1,7 +1,7 @@
 package com.pocketvcr.feature.trim.ui
 
 import com.pocketvcr.feature.trim.ui.TrimModel.Event
-import com.pocketvcr.ui.navigation.TrimOrigin
+import com.pocketvcr.navigation.TrimOrigin
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
@@ -30,7 +30,7 @@ internal class TrimModelBackTest : TrimModelTestBase() {
     test {
       val model = open(shelve(), at = 114.seconds)
       val events = eventsOf(model)
-      model.stamp(Tab.Start)
+      model.stamp(TrimTab.Start)
 
       model.back()
       runCurrent()
@@ -44,9 +44,9 @@ internal class TrimModelBackTest : TrimModelTestBase() {
     test {
       val model = open(shelve(), at = 114.seconds)
       val events = eventsOf(model)
-      model.stamp(Tab.Start)
+      model.stamp(TrimTab.Start)
       model.moveTo(0.seconds)
-      model.stamp(Tab.Start)
+      model.stamp(TrimTab.Start)
 
       model.back()
       runCurrent()
@@ -75,7 +75,7 @@ internal class TrimModelBackTest : TrimModelTestBase() {
   fun carryOn_afterTheQuestion_closesItAndKeepsTheDraft() =
     test {
       val model = open(shelve(), at = 114.seconds)
-      model.stamp(Tab.Start)
+      model.stamp(TrimTab.Start)
       model.back()
 
       model.carryOn()
@@ -90,7 +90,7 @@ internal class TrimModelBackTest : TrimModelTestBase() {
       val made = shelve()
       val model = open(made, at = 114.seconds)
       val events = eventsOf(model)
-      model.stamp(Tab.Start)
+      model.stamp(TrimTab.Start)
       model.back()
 
       model.leave()
@@ -106,7 +106,7 @@ internal class TrimModelBackTest : TrimModelTestBase() {
       val made = shelve()
       val model = open(made, at = 114.seconds)
       val events = eventsOf(model)
-      model.stamp(Tab.Start)
+      model.stamp(TrimTab.Start)
       model.back()
 
       model.keep()
@@ -135,7 +135,7 @@ internal class TrimModelBackTest : TrimModelTestBase() {
   fun back_fromThePlayerWithAChange_asksLikeFromTheShelf() =
     test {
       val model = open(shelve(), at = 114.seconds, origin = TrimOrigin.Player)
-      model.stamp(Tab.Start)
+      model.stamp(TrimTab.Start)
 
       model.back()
 

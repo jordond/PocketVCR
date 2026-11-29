@@ -11,12 +11,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.tooling.preview.Preview
+import com.pocketvcr.app.App
 import com.pocketvcr.core.platform.launch.launchSwitches
 
 class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
-    // Every screen has a fixed ground, so the bar icons must not follow the system's dark theme.
-    // They are dark for the paper screens, and a dark screen asks for pale ones itself.
+    // Every screen has a fixed ground, so the bar icons must not follow the system's dark theme. They are dark
+    // for the paper screens, and a dark screen asks for pale ones itself.
     val darkIcons = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
     enableEdgeToEdge(statusBarStyle = darkIcons, navigationBarStyle = darkIcons)
     super.onCreate(savedInstanceState)
@@ -29,6 +30,6 @@ class MainActivity : ComponentActivity() {
 
 @Preview
 @Composable
-fun AppAndroidPreview() {
+private fun AppAndroidPreview() {
   App()
 }

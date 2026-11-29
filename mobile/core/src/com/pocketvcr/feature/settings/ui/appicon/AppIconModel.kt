@@ -4,18 +4,19 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
+import com.pocketvcr.core.data.analytics.Analytics
+import com.pocketvcr.core.data.membership.MembershipRepository
 import com.pocketvcr.core.di.AppScope
-import com.pocketvcr.core.domain.analytics.Analytics
-import com.pocketvcr.core.domain.analytics.AnalyticsEvent
-import com.pocketvcr.core.domain.analytics.token
-import com.pocketvcr.core.domain.appicon.AppIcon
 import com.pocketvcr.core.domain.export.ExportSession
-import com.pocketvcr.core.domain.export.ExportState
-import com.pocketvcr.core.domain.membership.Gate
-import com.pocketvcr.core.domain.membership.MembershipRepository
-import com.pocketvcr.core.domain.membership.Standing
-import com.pocketvcr.core.domain.membership.allows
+import com.pocketvcr.core.domain.membership.GateRequests
 import com.pocketvcr.core.ktx.nullOnFailure
+import com.pocketvcr.core.model.analytics.AnalyticsEvent
+import com.pocketvcr.core.model.analytics.token
+import com.pocketvcr.core.model.appicon.AppIcon
+import com.pocketvcr.core.model.export.ExportState
+import com.pocketvcr.core.model.membership.Gate
+import com.pocketvcr.core.model.membership.Standing
+import com.pocketvcr.core.model.membership.allows
 import com.pocketvcr.core.platform.appicon.AppIconSwitcher
 import dev.stateholder.extensions.viewmodel.UiStateViewModel
 import dev.zacsweers.metro.ContributesIntoMap
@@ -27,9 +28,7 @@ import kotlinx.coroutines.launch
 private val Log = Logger.withTag("AppIcon")
 
 /**
- * Picks the home-screen icon (screens.md section 10a). The system holds the icon, so
- * [State.current] is only ever read back from [switcher], when the screen opens and after each
- * switch. A tap only selects, and nothing switches until [apply].
+ * The system holds the icon, so [State.current] is only read back from [switcher]. Nothing switches until [apply].
  */
 @Inject
 @ContributesIntoMap(AppScope::class, binding<ViewModel>())
@@ -39,6 +38,7 @@ internal class AppIconModel(
   exports: ExportSession,
   membership: MembershipRepository,
   private val analytics: Analytics,
+  private val gates: GateRequests,
 ) : UiStateViewModel<AppIconModel.State, AppIconModel.Event>(
     State(mayDropHomeShortcut = switcher.mayDropHomeShortcut, standing = membership.standing.value),
   ) {
@@ -51,12 +51,14 @@ internal class AppIconModel(
   fun select(icon: AppIcon) =
     updateState { if (it.busy) it else it.copy(selected = icon.takeIf { picked -> picked != it.current }) }
 
-  /** A failed read of [AppIconSwitcher.closesApp] warns anyway: a close that was not announced reads as a crash. */
+  /**
+   * A failed read of [AppIconSwitcher.closesApp] warns anyway: a close that was not announced reads as a crash.
+   */
   fun apply() {
     val icon = state.value.takeIf { it.applyEnabled && !it.busy }?.selected ?: return
     analytics.track(AnalyticsEvent.AppIconChanged(token(icon.name), owned = icon !in state.value.locked))
     if (icon in state.value.locked) {
-      emit(Event.OpenGate(Gate.Icons))
+      gates.request(Gate.Icons)
       return
     }
     updateState { it.copy(busy = true) }
@@ -96,13 +98,13 @@ internal class AppIconModel(
 
   @Immutable
   internal data class State(
-    /** Null until the system has answered, so no tile says "In use" before it is known. */
+    /**
+     * Null until the system has answered, so no tile says "In use" before it is known.
+     */
     val current: AppIcon? = null,
-    /** Picked and not yet applied. [current] stays what the system shows. */
     val selected: AppIcon? = null,
     val busy: Boolean = false,
     val exportRunning: Boolean = false,
-    /** The icon whose switch waits for the user to accept that the app closes. */
     val warning: AppIcon? = null,
     val mayDropHomeShortcut: Boolean = false,
     val standing: Standing = Standing(),
@@ -110,21 +112,20 @@ internal class AppIconModel(
     val checked: AppIcon? = selected ?: current
     val applyShown: Boolean = selected != null
 
-    /** The icons that are the card's. A guest can pick one to look at it, and not use it. */
+    /**
+     * A guest can pick one of the card's icons to look at it, and not use it.
+     */
     val locked: Set<AppIcon> = AppIcon.entries.filterNotTo(mutableSetOf(), standing::allows)
 
-    /** The picked icon is the card's, so the button leads to the card and switches nothing. */
     val selectedLocked: Boolean = selected in locked
 
-    /** Closing the app would lose a running export, as clearing the shelf would. */
+    /**
+     * Closing the app would lose a running export, as clearing the shelf would.
+     */
     val applyEnabled: Boolean = applyShown && (selectedLocked || !exportRunning)
   }
 
   internal sealed interface Event {
     data object Failed : Event
-
-    data class OpenGate(
-      val gate: Gate,
-    ) : Event
   }
 }

@@ -10,7 +10,9 @@ import { ErrorText, Field, FieldSet } from '../../ui/Field'
 import { Check, Select } from '../../ui/inputs'
 import { TagWords } from '../promos/PromoForm'
 
-/** A leaf as a list names it: its placement's title and the field. */
+/**
+ * A leaf as a list names it: its placement's title and the field.
+ */
 export const leafName = (leaf: Leaf): string =>
   `${PlacementMetadata[leaf.placement].title}: ${leaf.field === 'enabled' ? 'shown' : 'style'}`
 
@@ -26,7 +28,6 @@ const FieldNames: Record<string, string> = {
 
 const AudienceNames: Record<string, string> = { anyone: 'Anyone', guest: 'Guests', member: 'Members' }
 
-/** What a new patch of [field] starts at. */
 const startOf = (field: string): unknown => {
   switch (field) {
     case 'tag':
@@ -44,7 +45,6 @@ const startOf = (field: string): unknown => {
   }
 }
 
-/** A leaf's value as a select shows it, and back. */
 const leafValue = (leaf: Leaf, value: unknown): string =>
   leaf.field === 'enabled'
     ? value === true
@@ -56,7 +56,9 @@ const leafValue = (leaf: Leaf, value: unknown): string =>
       ? value
       : ''
 
-/** One value of [leaf]: the switch on or off, or one of the placement's styles. */
+/**
+ * One value of `leaf`: the switch on or off, or one of the placement's styles.
+ */
 export function LeafValue({
   leaf,
   value,
@@ -115,11 +117,11 @@ export function ArmChanges({
   onChange,
 }: {
   arm: JsonObject
-  /** The arm's path in the document, `experiments.<i>.arms.<j>`. */
+  /**
+   * The arm's path in the document, `experiments.<i>.arms.<j>`.
+   */
   path: string
-  /** The ids of the draft's promos, which a patch can name. */
   promoIds: string[]
-  /** The problem the form placed at a path (`placeProblems`), for the field there to show. */
   errorOf: (path: string) => string | undefined
   onChange: (arm: JsonObject) => void
 }) {
@@ -326,7 +328,9 @@ export function ArmChanges({
 const strings = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((each): each is string => typeof each === 'string') : []
 
-/** One field of a promo patch, edited as the promo form edits it, with a way to stop changing it. */
+/**
+ * One field of a promo patch, edited as the promo form edits it, with a way to stop changing it.
+ */
 function PatchField({
   field,
   value,

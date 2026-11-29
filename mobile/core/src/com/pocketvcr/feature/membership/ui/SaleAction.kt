@@ -10,7 +10,6 @@ internal sealed interface SaleAction {
 
   data object Buy : SaleAction
 
-  /** Asks the store whether an order on hold went through. */
   data object CheckHold : SaleAction
 
   data object DismissNotice : SaleAction

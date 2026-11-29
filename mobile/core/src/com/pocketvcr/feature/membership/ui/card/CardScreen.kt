@@ -4,42 +4,44 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
-import com.pocketvcr.core.domain.membership.Standing
-import com.pocketvcr.core.domain.store.DisplayPrice
-import com.pocketvcr.core.domain.store.StoreItem
-import com.pocketvcr.feature.membership.domain.Purchase
+import com.pocketvcr.core.domain.store.PricesState
+import com.pocketvcr.core.model.membership.Standing
+import com.pocketvcr.core.model.store.StoreItem
+import com.pocketvcr.designsystem.icons.Icons
+import com.pocketvcr.designsystem.kit.button.Icon
+import com.pocketvcr.designsystem.kit.text.ScreenTitle
+import com.pocketvcr.designsystem.kit.text.Sticker
+import com.pocketvcr.designsystem.kit.text.StickerSize
+import com.pocketvcr.designsystem.kit.text.Tag
+import com.pocketvcr.designsystem.kit.text.Text
+import com.pocketvcr.designsystem.preview.LargeTextPreview
+import com.pocketvcr.designsystem.preview.PreviewTheme
+import com.pocketvcr.designsystem.preview.WindowPreviews
+import com.pocketvcr.designsystem.theme.Ground
+import com.pocketvcr.designsystem.theme.SleeveColor
+import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.feature.membership.domain.PurchaseNotice
-import com.pocketvcr.feature.membership.ui.Offer
-import com.pocketvcr.feature.membership.ui.Prices
+import com.pocketvcr.feature.membership.domain.PurchaseState
+import com.pocketvcr.feature.membership.ui.BuyingBackHandler
+import com.pocketvcr.feature.membership.ui.ItemOffer
 import com.pocketvcr.feature.membership.ui.SaleAction
 import com.pocketvcr.feature.membership.ui.SaleCopy
-import com.pocketvcr.feature.membership.ui.components.BuyButton
-import com.pocketvcr.feature.membership.ui.components.PurchaseNoticeDialog
 import com.pocketvcr.feature.membership.ui.components.SalePage
 import com.pocketvcr.feature.membership.ui.offerOf
-import com.pocketvcr.feature.membership.ui.rememberSaleDispatcher
+import com.pocketvcr.feature.membership.ui.previewMember
+import com.pocketvcr.feature.membership.ui.previewPrice
+import com.pocketvcr.navigation.AppNavigator
 import com.pocketvcr.resources.Res
-import com.pocketvcr.resources.action_back
-import com.pocketvcr.resources.card_check_hold
 import com.pocketvcr.resources.card_launch_price
 import com.pocketvcr.resources.card_perk_icons
 import com.pocketvcr.resources.card_perk_quality
@@ -51,35 +53,15 @@ import com.pocketvcr.resources.card_title
 import com.pocketvcr.resources.store_card_on_hold
 import com.pocketvcr.resources.store_member
 import com.pocketvcr.resources.store_tagline
-import com.pocketvcr.resources.store_try_again
-import com.pocketvcr.ui.components.BandedCard
-import com.pocketvcr.ui.components.MembershipCard
-import com.pocketvcr.ui.components.StandingTag
-import com.pocketvcr.ui.components.memberSinceText
-import com.pocketvcr.ui.icons.Icons
-import com.pocketvcr.ui.kit.Button
-import com.pocketvcr.ui.kit.ButtonSize
-import com.pocketvcr.ui.kit.ButtonVariant
-import com.pocketvcr.ui.kit.Ground
-import com.pocketvcr.ui.kit.Icon
-import com.pocketvcr.ui.kit.IconButton
-import com.pocketvcr.ui.kit.ScreenTitle
-import com.pocketvcr.ui.kit.Sticker
-import com.pocketvcr.ui.kit.StickerSize
-import com.pocketvcr.ui.kit.Tag
-import com.pocketvcr.ui.kit.Text
-import com.pocketvcr.ui.locals.LocalAppNavigator
-import com.pocketvcr.ui.theme.Ground
-import com.pocketvcr.ui.theme.SleeveColor
-import com.pocketvcr.ui.theme.Theme
+import com.pocketvcr.ui.copy.memberSinceText
+import com.pocketvcr.ui.membership.MembershipCard
+import com.pocketvcr.ui.print.BandedCard
+import com.pocketvcr.ui.store.StandingTag
 import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberDispatcher
-import dev.stateholder.dispatcher.rememberRelay
 import dev.stateholder.extensions.HandleEvents
 import dev.stateholder.extensions.collectAsState
 import dev.zacsweers.metrox.viewmodel.metroViewModel
-import kotlinx.datetime.LocalDate
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val MemberTagTilt = 4f
@@ -96,22 +78,44 @@ private val Perks =
   )
 
 @Composable
-internal fun CardScreen(model: CardModel = metroViewModel()) {
+internal fun CardScreen(
+  navigator: AppNavigator,
+  model: CardModel = metroViewModel(),
+) {
   val state by model.collectAsState()
+  HandleEvents(model) { event ->
+    when (event) {
+      CardModel.Event.Bought -> navigator.toJoined(StoreItem.Card)
+    }
+  }
+  BuyingBackHandler(state.offer)
+  val buying = state.offer == ItemOffer.Buying
+  val dispatcher =
+    rememberDispatcher<SaleAction> { action ->
+      when (action) {
+        SaleAction.Back -> if (!buying) navigator.back()
+        SaleAction.RetryPrice -> model.loadPrices()
+        SaleAction.Buy -> model.buy()
+        SaleAction.CheckHold -> model.checkHold()
+        SaleAction.DismissNotice -> model.dismissNotice()
+        SaleAction.BuyAgain -> model.buyAgain()
+      }
+    }
+
   CardScreen(
     standing = state.standing,
     offer = state.offer,
-    purchase = state.purchase,
-    checkingHold = state.checkingHold,
-    dispatcher = rememberSaleDispatcher(model, state.offer),
+    purchase = state.sale.purchase,
+    checkingHold = state.sale.checkingHold,
+    dispatcher = dispatcher,
   )
 }
 
 @Composable
 internal fun CardScreen(
   standing: Standing,
-  offer: Offer,
-  purchase: Purchase,
+  offer: ItemOffer,
+  purchase: PurchaseState,
   checkingHold: Boolean,
   dispatcher: Dispatcher<SaleAction>,
   modifier: Modifier = Modifier,
@@ -164,11 +168,10 @@ internal fun CardScreen(
   }
 }
 
-/** The card, tilted, with the sticker or the tag that says how it stands. */
 @Composable
 private fun CardHero(
   standing: Standing,
-  offer: Offer,
+  offer: ItemOffer,
   modifier: Modifier = Modifier,
 ) {
   Box(modifier.width(Theme.sizes.cardHero).rotate(CardTilt)) {
@@ -177,7 +180,7 @@ private fun CardHero(
       shadow = Theme.colors.primary,
     )
     when (offer) {
-      is Offer.Buy, Offer.Buying -> {
+      is ItemOffer.Buy, ItemOffer.Buying -> {
         Sticker(
           text = stringResource(Res.string.card_launch_price),
           color = Theme.colors.surface,
@@ -186,7 +189,7 @@ private fun CardHero(
           size = StickerSize.Small,
         )
       }
-      Offer.OnHold -> {
+      ItemOffer.OnHold -> {
         StandingTag(
           text = stringResource(Res.string.store_card_on_hold),
           modifier =
@@ -196,43 +199,53 @@ private fun CardHero(
               .rotate(OnHoldTagTilt),
         )
       }
-      Offer.Owned, Offer.Loading, Offer.Offline, Offer.NotOnSale -> {}
+      ItemOffer.Owned, ItemOffer.Loading, ItemOffer.Offline, ItemOffer.NotOnSale -> {}
     }
   }
 }
 
-private class CardBoard(
+private class PreviewCardScreen(
   val standing: Standing = Standing(),
-  val prices: Prices = Prices.Loaded(DisplayPrice("USD 4.99")),
-  val purchase: Purchase = Purchase.Idle,
+  val prices: PricesState = PricesState.Loaded(previewPrice()),
+  val purchase: PurchaseState = PurchaseState.Idle,
 )
 
-/** One value per board of the card's page, and one per notice of a purchase. */
-private class CardBoardProvider : PreviewParameterProvider<CardBoard> {
+private class CardScreenProvider : PreviewParameterProvider<PreviewCardScreen> {
   override val values =
     sequenceOf(
-      CardBoard(),
-      CardBoard(prices = Prices.Loading),
-      CardBoard(prices = Prices.Unavailable),
-      CardBoard(prices = Prices.Loaded(card = null)),
-      CardBoard(purchase = Purchase.InProgress),
-      CardBoard(standing = Standing(holds = setOf(StoreItem.Card))),
-      CardBoard(standing = Standing(hasCard = true, memberSince = LocalDate(2026, 11, 14))),
-    ) + PurchaseNotice.entries.map { CardBoard(purchase = Purchase.Notice(it)) }
+      PreviewCardScreen(),
+      PreviewCardScreen(prices = PricesState.Loading),
+      PreviewCardScreen(prices = PricesState.Unavailable),
+      PreviewCardScreen(prices = PricesState.Loaded(card = null)),
+      PreviewCardScreen(purchase = PurchaseState.InProgress),
+      PreviewCardScreen(standing = Standing(holds = setOf(StoreItem.Card))),
+      PreviewCardScreen(standing = previewMember()),
+    ) + PurchaseNotice.entries.map { PreviewCardScreen(purchase = PurchaseState.Notice(it)) }
 }
 
-@Preview
 @Composable
-private fun CardScreenPreview(
-  @PreviewParameter(CardBoardProvider::class) board: CardBoard,
-) {
-  Theme {
+private fun CardScreenOf(card: PreviewCardScreen) {
+  PreviewTheme(Ground.Till) {
     CardScreen(
-      standing = board.standing,
-      offer = offerOf(StoreItem.Card, board.standing, board.prices, board.purchase),
-      purchase = board.purchase,
+      standing = card.standing,
+      offer = offerOf(StoreItem.Card, card.standing, card.prices, card.purchase),
+      purchase = card.purchase,
       checkingHold = false,
       dispatcher = {},
     )
   }
+}
+
+@WindowPreviews
+@Composable
+private fun CardScreenPreview(
+  @PreviewParameter(CardScreenProvider::class) card: PreviewCardScreen,
+) {
+  CardScreenOf(card)
+}
+
+@LargeTextPreview
+@Composable
+private fun CardScreenLargeTextPreview() {
+  CardScreenOf(PreviewCardScreen())
 }

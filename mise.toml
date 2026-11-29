@@ -1,6 +1,8 @@
 # Tool versions for this repo (https://mise.jdx.dev). `mise install` sets them up;
 # `kit doctor` warns when the active versions drift from these. The Kotlin toolchain
-# provisions its own JDK and Android SDK, so neither is pinned here.
+# provisions its own JDK and Android SDK, so neither is pinned here. lefthook runs the git
+# hooks in lefthook.yml: `lefthook install` once per clone.
 [tools]
 bun = "1.3.14"
 ktlint = "1.8.0"
+lefthook = "2.2.4"

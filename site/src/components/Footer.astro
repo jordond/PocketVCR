@@ -8,6 +8,7 @@ import { legal, site } from '../site'
     <nav aria-label="Footer">
       {legal.pages.map((page) => <a href={page.href}>{page.label}</a>)}
       <a href={site.helpUrl}>Help</a>
+      <a href={site.sourceUrl}>Source code</a>
     </nav>
   </div>
 </footer>

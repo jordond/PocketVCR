@@ -3,7 +3,7 @@
 The usage counts the app sends to `POST /v1/events` (docs/api.md, "Usage counts").
 
 - `events.json`: one batch holding every event the app can send, each with every property it can
-  carry. The app's `AnalyticsContractTest` writes each event and must get exactly these; the shared
+  carry. The app's `AnalyticsContractTest` writes each event and must get exactly these, and the shared
   package and the Worker must store every one. `events.json` reads at the time of its first event.
 - `dropped.json`: a batch of awkward events, with `dropped.expected.json`: the time it is read at,
   the ids that are stored and how many are dropped. The rest of the batch is kept.

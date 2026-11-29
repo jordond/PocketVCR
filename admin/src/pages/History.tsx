@@ -1,26 +1,27 @@
-import type { AdminConfigVersion } from '@pocketvcr/shared'
-import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import type { AdminConfigVersion, AdminConfigVersionDocument } from '@pocketvcr/shared'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { type ReactNode, useState } from 'react'
 import { useDraft } from '../editor/DraftProvider'
 import { DiffTable } from '../editor/DiffTable'
 import { ReviewDialog } from '../editor/ReviewDialog'
 import { ApiError, ApiErrorCode } from '../lib/api'
-import { showInstant } from '../lib/datetime'
 import { diffDocuments } from '../lib/draft'
-import { historyQuery, PageSize, versionQuery } from '../lib/queries'
+import type { JsonObject } from '../lib/json'
+import { showInstant, versionName } from '../lib/format'
+import { HistoryPagesQuery, versionQuery } from '../lib/queries'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
-import { Notice, Pending } from '../ui/Notice'
+import { Notice } from '../ui/Notice'
+import { NextPage, QueryState } from '../ui/QueryState'
 import { ScreenTitle } from '../ui/ScreenTitle'
 import { Tag } from '../ui/Tag'
 
 /**
  * `/history`: every version, newest first, a page at a time. Selecting one shows what it changed
- * against the one before; "Roll back to this" publishes it again through the same review as a
+ * against the one before. "Roll back to this" publishes it again through the same review as a
  * publish, made against the newest version.
  */
 export function History() {
-  const [pages, setPages] = useState(1)
   const [selected, setSelected] = useState<number | null>(null)
   const [done, setDone] = useState<string | null>(null)
   return (
@@ -29,14 +30,7 @@ export function History() {
       {done !== null && <Notice title="Rolled back">{done}</Notice>}
       <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
         <nav aria-label="Versions" className="flex flex-col gap-3">
-          <HistoryPage
-            before={undefined}
-            page={1}
-            pages={pages}
-            selected={selected}
-            onSelect={setSelected}
-            onMore={() => setPages(pages + 1)}
-          />
+          <VersionList selected={selected} onSelect={setSelected} />
         </nav>
         {selected === null ? (
           <p className="text-muted">Pick a version to see what it changed.</p>
@@ -49,78 +43,44 @@ export function History() {
 }
 
 /**
- * Page [page] of the history, and after it the next, up to [pages]. Each page starts below the oldest
- * row of the page before it as that page reads now, so a publish that moves the first page along
- * leaves no gap between pages.
+ * The versions, newest first, as many pages as were asked for, then the way to the next page.
  */
-function HistoryPage({
-  before,
-  page: depth,
-  pages,
-  selected,
-  onSelect,
-  onMore,
-}: {
-  before: number | undefined
-  page: number
-  pages: number
-  selected: number | null
-  onSelect: (version: number) => void
-  onMore: () => void
-}) {
-  const page = useQuery(historyQuery(before))
-  if (page.isPending) return <Pending>Reading the history…</Pending>
-  if (page.isError) {
-    return (
-      <Notice
-        tone="error"
-        title="The history could not be read"
-        action={<Button onClick={() => void page.refetch()}>Try again</Button>}
-      >
-        <p>{page.error.message}</p>
-      </Notice>
-    )
-  }
-  const versions = page.data.versions
-  if (versions.length === 0 && before === undefined) {
-    return (
-      <Card title="Nothing published yet">
-        <p className="text-muted">Each publish and rollback is a version here, with who made it and why.</p>
-      </Card>
-    )
-  }
-  const oldest = versions.at(-1)?.version
+function VersionList({ selected, onSelect }: { selected: number | null; onSelect: (version: number) => void }) {
+  const history = useInfiniteQuery(HistoryPagesQuery)
   return (
-    <>
-      <ol className="flex flex-col gap-2">
-        {versions.map((version) => (
-          <li key={version.version}>
-            <VersionRow
-              version={version}
-              selected={selected === version.version}
-              onSelect={() => onSelect(version.version)}
+    <QueryState queries={[history]} pending="Reading the history…" failure="The history could not be read">
+      {() => {
+        const versions = history.data?.pages.flatMap((page) => page.versions) ?? []
+        if (versions.length === 0) {
+          return (
+            <Card title="Nothing published yet">
+              <p className="text-muted">Each publish and rollback is a version here, with who made it and why.</p>
+            </Card>
+          )
+        }
+        return (
+          <>
+            <ol className="flex flex-col gap-2">
+              {versions.map((version) => (
+                <li key={version.version}>
+                  <VersionRow
+                    version={version}
+                    selected={selected === version.version}
+                    onSelect={() => onSelect(version.version)}
+                  />
+                </li>
+              ))}
+            </ol>
+            <NextPage
+              query={history}
+              pending="Reading the history…"
+              failure="The history could not be read"
+              more="Older versions"
             />
-          </li>
-        ))}
-      </ol>
-      {versions.length === PageSize &&
-        oldest !== undefined &&
-        oldest > 1 &&
-        (depth < pages ? (
-          <HistoryPage
-            before={oldest}
-            page={depth + 1}
-            pages={pages}
-            selected={selected}
-            onSelect={onSelect}
-            onMore={onMore}
-          />
-        ) : (
-          <Button variant="outline" onClick={onMore}>
-            Older versions
-          </Button>
-        ))}
-    </>
+          </>
+        )
+      }}
+    </QueryState>
   )
 }
 
@@ -153,47 +113,76 @@ function VersionRow({
 }
 
 function VersionDetail({ version, onRolledBack }: { version: number; onRolledBack: (message: string) => void }) {
-  const editor = useDraft()
   const current = useQuery(versionQuery(version))
   const previous = useQuery({ ...versionQuery(version - 1), enabled: version > 1 })
-  const [reviewing, setReviewing] = useState(false)
+  // The version before one may be gone from the history. Then the diff is against nothing.
+  const previousGone = previous.error instanceof ApiError && previous.error.code === ApiErrorCode.NotFound
+  // Kept here, not in the card: a read again after a refused rollback that fails replaces the card,
+  // and the reason it was refused stays on screen beside the failure.
   const [refused, setRefused] = useState<string | null>(null)
+  const refusal = refused !== null && (
+    <Notice tone="error" title="Not rolled back">
+      <p>{refused}</p>
+    </Notice>
+  )
+  return (
+    <QueryState
+      queries={version > 1 && !previousGone ? [current, previous] : [current]}
+      pending={`Reading v${version}…`}
+      failure={`v${version} could not be read`}
+      frame={(content) => (
+        <div className="flex flex-col gap-4">
+          {refusal}
+          {content}
+        </div>
+      )}
+    >
+      {() =>
+        current.data !== undefined && (
+          <VersionCard
+            version={version}
+            current={current.data}
+            before={previous.data?.config ?? {}}
+            refusal={refusal}
+            onRefused={setRefused}
+            onRolledBack={onRolledBack}
+          />
+        )
+      }
+    </QueryState>
+  )
+}
 
-  if (current.isPending || (version > 1 && previous.isPending)) return <Pending>Reading v{version}…</Pending>
-  const failed =
-    current.error ??
-    (previous.error instanceof ApiError && previous.error.code === ApiErrorCode.NotFound ? null : previous.error)
-  if (failed != null) {
-    return (
-      <Notice
-        tone="error"
-        title={`v${version} could not be read`}
-        action={<Button onClick={() => void current.refetch()}>Try again</Button>}
-      >
-        <p>{failed.message}</p>
-      </Notice>
-    )
-  }
-  if (current.data === undefined) return null
-  const before = previous.data?.config ?? {}
+function VersionCard({
+  version,
+  current,
+  before,
+  refusal,
+  onRefused,
+  onRolledBack,
+}: {
+  version: number
+  current: AdminConfigVersionDocument
+  before: JsonObject
+  refusal: ReactNode
+  onRefused: (reason: string) => void
+  onRolledBack: (message: string) => void
+}) {
+  const editor = useDraft()
+  const [reviewing, setReviewing] = useState(false)
   const newest = editor.base
   const isNewest = newest?.version === version
-  const rollbackChanges = newest === null ? [] : diffDocuments(newest.config, current.data.config)
+  const rollbackChanges = newest === null ? [] : diffDocuments(newest.config, current.config)
 
   return (
     <Card title={`v${version}`}>
       <div className="flex flex-col gap-4">
         <p className="text-sm">
-          {current.data.actor ?? 'Not recorded'}, {showInstant(current.data.publishedAt)}.{' '}
-          {current.data.note ?? 'No note.'}
+          {current.actor ?? 'Not recorded'}, {showInstant(current.publishedAt)}. {current.note ?? 'No note.'}
         </p>
-        <h3 className="font-bold">What it changed against {version > 1 ? `v${version - 1}` : 'nothing published'}</h3>
-        <DiffTable changes={diffDocuments(before, current.data.config)} caption={`What v${version} changed`} />
-        {refused !== null && (
-          <Notice tone="error" title="Not rolled back">
-            <p>{refused}</p>
-          </Notice>
-        )}
+        <h3 className="font-bold">What it changed against {versionName(version > 1 ? version - 1 : null)}</h3>
+        <DiffTable changes={diffDocuments(before, current.config)} caption={`What v${version} changed`} />
+        {refusal}
         {isNewest ? (
           <p className="text-muted">This is the newest version.</p>
         ) : (
@@ -218,7 +207,7 @@ function VersionDetail({ version, onRolledBack }: { version: number; onRolledBac
           const result = await editor.rollback(version, note)
           setReviewing(false)
           if (result.ok) onRolledBack(`v${version} is published again as v${result.published.version}.`)
-          else setRefused(result.conflict ? `${result.message} The history has been read again.` : result.message)
+          else onRefused(result.conflict ? `${result.message} The history has been read again.` : result.message)
         }}
       >
         {editor.dirty && (

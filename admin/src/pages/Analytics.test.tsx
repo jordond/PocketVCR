@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { Analytics } from './Analytics'
-import { change, show, words } from './analytics/words'
+import { describeChange, formatValue, keyLabel } from './analytics/words'
 
 afterEach(() => {
   cleanup()
@@ -13,7 +13,9 @@ afterEach(() => {
 
 const stamp = { generatedAt: Date.UTC(2026, 10, 25, 12), cached: false, window: { start: 0, end: 1 } }
 
-/** What the api answers for [id]: a body of its kind, small enough to read in a test. */
+/**
+ * What the api answers for `id`: a body of its kind, small enough to read in a test.
+ */
 function answerFor(id: AnalyticsMetricId): AdminAnalyticsMetric {
   const kind = AnalyticsMetrics[id].kind
   if (id === 'revenue.totals') return { kind: 'not_connected', metricId: id }
@@ -185,25 +187,63 @@ describe('the analytics', () => {
     await vi.waitFor(() => expect(screen.getAllByText('This could not be counted').length).toBe(2))
     expect(screen.getAllByRole('button', { name: 'Try again' }).length).toBe(2)
   })
+
+  test('“Count again” is held while it counts, and says so when a count fails, keeping the cards', async () => {
+    let answer: (response: Response) => void = () => undefined
+    stubApi()
+    show_({ page: 'retention' })
+    await screen.findAllByText(/^Counted/)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>((resolve) => (answer = resolve))),
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Count again' }))
+    const counting = await screen.findByRole('button', { name: 'Counting again…' })
+    expect((counting as HTMLButtonElement).disabled).toBe(true)
+    answer(Response.json({ error: { code: 'INTERNAL', message: 'Internal error' } }, { status: 500 }))
+
+    expect(await screen.findByText('Internal error')).toBeTruthy()
+    expect((screen.getByRole('button', { name: 'Count again' }) as HTMLButtonElement).disabled).toBe(false)
+    expect(screen.queryByText('This could not be counted')).toBeNull()
+    expect(screen.queryByText('Counting…')).toBeNull()
+  })
+
+  test('says a failed “Count again” at once, and forgets it once another window is picked', async () => {
+    stubApi()
+    const onChange = show_({ page: 'retention' })
+    await screen.findAllByText(/^Counted/)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ error: { code: 'INTERNAL', message: 'Internal error' } }, { status: 500 })),
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Count again' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('Internal error')
+    fireEvent.click(screen.getByRole('button', { name: '7 days' }))
+
+    expect(onChange).toHaveBeenCalledWith({ range: '7d' })
+    await vi.waitFor(() => expect(screen.queryByText('Internal error')).toBeNull())
+  })
 })
 
 describe('the words', () => {
   test('a key is read as words', () => {
-    expect(words('copy_made')).toBe('Copy made')
+    expect(keyLabel('copy_made')).toBe('Copy made')
   })
 
   test('a value is shown in its unit, and a share of nothing as a dash', () => {
-    expect(show(0.256, 'percent')).toBe('25.6%')
-    expect(show(12.5, 'usd')).toBe('$12.50')
-    expect(show(2.345, 'ratio')).toBe('2.3')
-    expect(show(null, 'percent')).toBe('–')
+    expect(formatValue(0.256, 'percent')).toBe('25.6%')
+    expect(formatValue(12.5, 'usd')).toBe('$12.50')
+    expect(formatValue(2.345, 'ratio')).toBe('2.3')
+    expect(formatValue(null, 'percent')).toBe('—')
   })
 
   test('a change is said against the window before', () => {
-    expect(change(120, 100, 'count')).toBe('Up 20%')
-    expect(change(80, 100, 'count')).toBe('Down 20%')
-    expect(change(5, 0, 'count')).toBe('Up from none')
-    expect(change(0.3, 0.25, 'percent')).toBe('Up 5 points')
-    expect(change(1, null, 'count')).toBeNull()
+    expect(describeChange(120, 100, 'count')).toBe('Up 20%')
+    expect(describeChange(80, 100, 'count')).toBe('Down 20%')
+    expect(describeChange(5, 0, 'count')).toBe('Up from none')
+    expect(describeChange(0.3, 0.25, 'percent')).toBe('Up 5 points')
+    expect(describeChange(1, null, 'count')).toBeNull()
   })
 })

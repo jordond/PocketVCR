@@ -1,6 +1,5 @@
 package com.pocketvcr.feature.settings.ui.licences.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,10 +11,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
-import com.pocketvcr.core.domain.licences.Licence
-import com.pocketvcr.core.domain.licences.LicenceId
-import com.pocketvcr.ui.kit.Text
-import com.pocketvcr.ui.theme.Theme
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.pocketvcr.core.model.licences.Licence
+import com.pocketvcr.designsystem.kit.text.Text
+import com.pocketvcr.designsystem.preview.LargeTextPreview
+import com.pocketvcr.designsystem.preview.PreviewSizes
+import com.pocketvcr.designsystem.preview.PreviewTheme
+import com.pocketvcr.designsystem.theme.Theme
+import com.pocketvcr.feature.settings.ui.licences.previewLicences
 
 @Composable
 internal fun LicenceRow(
@@ -37,14 +41,20 @@ internal fun LicenceRow(
   }
 }
 
-@Preview
+private class LicenceRowProvider : PreviewParameterProvider<Licence> {
+  override val values = previewLicences().asSequence()
+}
+
+@Preview(widthDp = PreviewSizes.PhoneWidth)
 @Composable
-private fun LicenceRowPreview() {
-  Theme {
-    LicenceRow(
-      licence = Licence(LicenceId("compose"), "Compose Multiplatform", "Apache License 2.0"),
-      onClick = {},
-      modifier = Modifier.background(Theme.colors.ground),
-    )
-  }
+private fun LicenceRowPreview(
+  @PreviewParameter(LicenceRowProvider::class) licence: Licence,
+) {
+  PreviewTheme(fillWindow = false) { LicenceRow(licence = licence, onClick = {}) }
+}
+
+@LargeTextPreview
+@Composable
+private fun LicenceRowLargeTextPreview() {
+  PreviewTheme(fillWindow = false) { LicenceRow(licence = previewLicences().last(), onClick = {}) }
 }

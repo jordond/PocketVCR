@@ -2,51 +2,54 @@ package com.pocketvcr.feature.library.ui.contents
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import co.touchlab.kermit.Logger
+import com.pocketvcr.core.data.analytics.Analytics
+import com.pocketvcr.core.data.membership.MembershipRepository
+import com.pocketvcr.core.data.tape.TapeRepository
 import com.pocketvcr.core.di.AppScope
-import com.pocketvcr.core.domain.analytics.Analytics
-import com.pocketvcr.core.domain.analytics.AnalyticsEvent
-import com.pocketvcr.core.domain.analytics.TapeEdit
-import com.pocketvcr.core.domain.membership.Gate
-import com.pocketvcr.core.domain.membership.GuestLimits
-import com.pocketvcr.core.domain.membership.MembershipRepository
-import com.pocketvcr.core.domain.membership.Standing
-import com.pocketvcr.core.domain.membership.canAdd
-import com.pocketvcr.core.domain.tape.FitParts
-import com.pocketvcr.core.domain.tape.PartId
-import com.pocketvcr.core.domain.tape.PartRemovals
-import com.pocketvcr.core.domain.tape.PartRestore
-import com.pocketvcr.core.domain.tape.PrepareParts
-import com.pocketvcr.core.domain.tape.PrepareProgress
-import com.pocketvcr.core.domain.tape.PreparingPart
-import com.pocketvcr.core.domain.tape.RemovedPart
-import com.pocketvcr.core.domain.tape.Tape
-import com.pocketvcr.core.domain.tape.TapeAvailability
-import com.pocketvcr.core.domain.tape.TapeId
-import com.pocketvcr.core.domain.tape.TapeLabels
-import com.pocketvcr.core.domain.tape.TapeLimits
-import com.pocketvcr.core.domain.tape.TapeRepository
-import com.pocketvcr.core.domain.tape.labelOutdated
-import com.pocketvcr.core.domain.tape.playable
-import com.pocketvcr.core.domain.tape.runtime
-import com.pocketvcr.core.domain.tape.unmadeOn
-import com.pocketvcr.core.platform.media.PartPictures
-import com.pocketvcr.feature.library.domain.PartPictureCache
-import com.pocketvcr.feature.library.ui.TapeSummary
-import com.pocketvcr.feature.library.ui.failedByTape
-import com.pocketvcr.feature.library.ui.readyParts
-import com.pocketvcr.feature.library.ui.summary
-import com.pocketvcr.ui.components.contents.ContentsEntry
-import com.pocketvcr.ui.components.contents.RowKind
-import com.pocketvcr.ui.components.contents.contentsRows
-import com.pocketvcr.ui.components.contents.reconciled
-import com.pocketvcr.ui.kit.snackbar.SnackbarDuration
+import com.pocketvcr.core.domain.membership.GateRequests
+import com.pocketvcr.core.domain.tape.add.PartRemovals
+import com.pocketvcr.core.domain.tape.play.FitParts
+import com.pocketvcr.core.domain.tape.play.TapeAvailability
+import com.pocketvcr.core.domain.tape.prepare.PrepareParts
+import com.pocketvcr.core.domain.tape.sleeve.TapeLabels
+import com.pocketvcr.core.ktx.launchReporting
+import com.pocketvcr.core.model.analytics.AnalyticsEvent
+import com.pocketvcr.core.model.analytics.TapeEdit
+import com.pocketvcr.core.model.membership.Gate
+import com.pocketvcr.core.model.membership.GuestLimits
+import com.pocketvcr.core.model.membership.Standing
+import com.pocketvcr.core.model.membership.canAdd
+import com.pocketvcr.core.model.tape.PartId
+import com.pocketvcr.core.model.tape.PartRestoreOutcome
+import com.pocketvcr.core.model.tape.RemovedPart
+import com.pocketvcr.core.model.tape.Tape
+import com.pocketvcr.core.model.tape.TapeId
+import com.pocketvcr.core.model.tape.TapeLimits
+import com.pocketvcr.core.model.tape.labelOutdated
+import com.pocketvcr.core.model.tape.playable
+import com.pocketvcr.core.model.tape.prepare.PrepareProgress
+import com.pocketvcr.core.model.tape.prepare.PreparingPart
+import com.pocketvcr.core.model.tape.prepare.unmadeOn
+import com.pocketvcr.core.model.tape.runtime
+import com.pocketvcr.core.platform.media.pictures.PartPictures
+import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarDuration
+import com.pocketvcr.feature.library.ui.common.TapeSummary
+import com.pocketvcr.feature.library.ui.common.failedByTape
+import com.pocketvcr.feature.library.ui.common.readyParts
+import com.pocketvcr.feature.library.ui.common.summary
+import com.pocketvcr.ui.contents.ContentsEntry
+import com.pocketvcr.ui.contents.RowKind
+import com.pocketvcr.ui.contents.contentsRows
+import com.pocketvcr.ui.contents.reconciled
 import dev.stateholder.extensions.viewmodel.UiStateViewModel
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
-import dev.zacsweers.metro.Inject
-import dev.zacsweers.metro.binding
-import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
@@ -54,19 +57,20 @@ import kotlinx.coroutines.launch
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/** How long the offer to make the label again stays, from the last change that renewed it: as long as a long message. */
+private val Log = Logger.withTag("TapeContentsModel")
+
+/**
+ * Lasts as long as a long message, counted from the last change that renewed the offer.
+ */
 internal val LabelOfferTime = SnackbarDuration.Long.millis.milliseconds
 
 /**
- * What is on a tape, seen from the shelf: its videos can be reordered, taken off, added to
- * and trimmed, and a failure to add one is seen here and dismissed. A change of order and a
- * video taken off can each be undone, which the screen offers for as long as [State.offers] has
- * them.
+ * A change of order and a video taken off take effect at once. The screen offers Undo for each for
+ * as long as [State.offers] has it.
  */
-@Inject
-@ContributesIntoMap(AppScope::class, binding<ViewModel>())
-@ViewModelKey
+@AssistedInject
 internal class TapeContentsModel(
+  @Assisted id: TapeId,
   private val repository: TapeRepository,
   private val availability: TapeAvailability,
   private val fit: FitParts,
@@ -76,20 +80,19 @@ internal class TapeContentsModel(
   private val labels: TapeLabels,
   private val removals: PartRemovals,
   private val analytics: Analytics,
+  private val gates: GateRequests,
 ) : UiStateViewModel<TapeContentsModel.State, TapeContentsModel.Event>(State(standing = membership.standing.value)) {
-  private var opened = false
   private var settling: Job? = null
   private val partPictures = PartPictureCache(pictures, viewModelScope)
 
-  /** The videos whose probe has been made, so a change to the tape does not probe them again. */
   private var probedBefore = emptySet<PartId>()
 
-  /** How long each offer has left. They run here and not on the screen, which a rotation makes anew. */
+  // The offers' clocks run here and not on the screen, which a rotation makes anew.
   private var movesClock: Job? = null
   private var takenOffClock: Job? = null
   private var labelClock: Job? = null
 
-  /** The first video, and its start, as this screen last saw it, so that a change to either is offered once. */
+  // The first video and its start as last seen, so a change to either is offered once.
   private var seenFirst: Pair<PartId, Duration?>? = null
 
   init {
@@ -103,12 +106,6 @@ internal class TapeContentsModel(
       prepare.parts.collect { parts -> updateState { it.copy(preparing = parts).withRows() } }
     }
     partPictures.pictures.mergeState { state, pictures -> state.copy(pictures = pictures) }
-  }
-
-  /** Starts on the tape [id]. Only the first call has an effect. */
-  fun open(id: TapeId) {
-    if (opened) return
-    opened = true
     viewModelScope.launch {
       repository.tape(id).collect { tape ->
         if (tape == null) {
@@ -122,23 +119,21 @@ internal class TapeContentsModel(
     }
   }
 
-  /** The videos may have gone, or been allowed again, or changed, since this was last looked at. */
   fun refresh() {
     probedBefore = emptySet()
     state.value.tape?.let(::settle)
   }
 
-  /** Which videos are gone, and how long each of the others is now, since a stored trim is fitted to that. */
   private fun settle(tape: Tape) {
     settling?.cancel()
     settling =
-      viewModelScope.launch {
+      viewModelScope.launchReporting(Log, "Could not read which videos of the tape are gone") {
         val loss = availability.lost(tape)
         val goneIds = loss.gone
         updateState { it.copy(gone = goneIds, outside = loss.outside).withRows() }
         offerLabel(tape, firstGone = tape.parts.first().id in goneIds)
         val toProbe = tape.parts.filter { it.ready && it.id !in goneIds && it.id !in probedBefore }
-        if (toProbe.isEmpty()) return@launch
+        if (toProbe.isEmpty()) return@launchReporting
         val found = fit(tape.copy(parts = toProbe), goneIds)
         probedBefore += toProbe.map { it.id }
         val here = tape.parts.mapTo(mutableSetOf()) { it.id }
@@ -146,10 +141,6 @@ internal class TapeContentsModel(
       }
   }
 
-  /**
-   * Puts [part] at place [to] in the order, which is what a drag by [to] places does and what Up
-   * and Down do for one. It takes effect at once and the screen offers to undo it.
-   */
   fun move(
     part: PartId,
     to: Int,
@@ -159,9 +150,9 @@ internal class TapeContentsModel(
     val from = order.indexOf(part)
     if (from < 0 || to !in order.indices || from == to) return
     val next = order.toMutableList().apply { add(to, removeAt(from)) }
-    viewModelScope.launch {
+    viewModelScope.launchReporting(Log, "Could not move a video on the tape", onFailure = ::sayFailed) {
       val previous = repository.moveParts(tape.id, next)
-      if (previous == next) return@launch
+      if (previous == next) return@launchReporting
       analytics.track(AnalyticsEvent.TapeEdited(TapeEdit.VideosReordered))
       updateState { it.copy(offers = it.offers.copy(moved = it.offers.moved ?: previous)) }
       movesClock = movesClock.restarted(TapeLimits.UndoWindow, ::closeMoves)
@@ -170,57 +161,78 @@ internal class TapeContentsModel(
 
   /**
    * Puts the tape back in the order it had before the moves on offer, less the videos taken off
-   * since and with the ones added since at the end.
+   * since and with the ones added since at the end. An order that cannot be written leaves the
+   * offer up again, for a whole window.
    */
   fun undoMove() {
     val previous = state.value.offers.moved ?: return
     closeMoves()
     val tape = state.value.tape ?: return
     val order = previous.reconciled(tape.parts.map { it.id })
-    viewModelScope.launch { repository.moveParts(tape.id, order) }
+    val failed = {
+      updateState { it.copy(offers = it.offers.copy(moved = it.offers.moved ?: previous, again = it.offers.again + 1)) }
+      movesClock = movesClock.restarted(TapeLimits.UndoWindow, ::closeMoves)
+      sayFailed()
+    }
+    viewModelScope.launchReporting(Log, "Could not put the tape back in its order", onFailure = failed) {
+      repository.moveParts(tape.id, order)
+    }
   }
 
-  /** The offer to undo the moves ended, so the next move starts a new one. */
   private fun closeMoves() {
     movesClock?.cancel()
     updateState { it.copy(offers = it.offers.copy(moved = null)) }
   }
 
   /**
-   * The last video of a tape cannot be taken off: the tape is removed from the shelf. A
-   * video whose copy could not be made takes its failure with it, so no row is left to say it.
+   * Removes the tape from the shelf when [part] is its last video. A video whose copy could not be
+   * made takes its failure with it, so no row is left to say it.
    */
   fun takeOff(part: PartId) {
     val tape = state.value.tape ?: return
     if (tape.parts.size < 2) return
-    val failed = state.value.preparing.any { it.part == part && it.progress is PrepareProgress.Failed }
-    viewModelScope.launch {
-      val removed = removals.takeOff(tape.id, part, failed) ?: return@launch
+    val copyFailed = state.value.preparing.any { it.part == part && it.progress is PrepareProgress.Failed }
+    viewModelScope.launchReporting(Log, "Could not take a video off the tape", onFailure = ::sayFailed) {
+      val removed = removals.takeOff(tape.id, part, copyFailed) ?: return@launchReporting
       analytics.track(AnalyticsEvent.TapeEdited(TapeEdit.VideosRemoved))
       updateState { it.copy(offers = it.offers.copy(takenOff = it.offers.takenOff + removed)) }
       takenOffClock = takenOffClock.restarted(TapeLimits.UndoWindow, ::discard)
     }
   }
 
-  /** Puts the videos taken off back, and says why when one cannot be. */
+  /**
+   * Says why when a video cannot go back. A write that fails part-way offers the ones that did not
+   * go back again, for a whole window.
+   */
   fun putBack() {
     val open = endTakenOff()
     if (open.isEmpty()) return
     val standing = state.value.standing
-    viewModelScope.launch {
+    val failed = {
+      val left = removals.onOffer(open)
+      if (left.isNotEmpty()) {
+        updateState {
+          it.copy(offers = it.offers.copy(takenOff = left + it.offers.takenOff, again = it.offers.again + 1))
+        }
+        takenOffClock = takenOffClock.restarted(TapeLimits.UndoWindow, ::discard)
+      }
+      sayFailed()
+    }
+    viewModelScope.launchReporting(Log, "Could not put the videos back on the tape", onFailure = failed) {
       removals.putBack(open, standing).forEach { (restore, count) ->
         restore.notPutBack?.let { emit(Event.NotPutBack(it, count)) }
       }
     }
   }
 
-  /** The offer to put the videos back ran its time, so they cannot come back. */
+  // The offer ran its time: from here the videos cannot come back.
   private fun discard() {
     val open = endTakenOff()
-    viewModelScope.launch { removals.discard(open) }
+    viewModelScope.launchReporting(Log, "Could not discard the videos taken off") { removals.discard(open) }
   }
 
-  /** Ends the offer for the videos taken off, and gives the ones that were on it. */
+  private fun sayFailed() = emit(Event.Failed)
+
   private fun endTakenOff(): List<RemovedPart> {
     takenOffClock?.cancel()
     val open = state.value.offers.takenOff
@@ -229,8 +241,8 @@ internal class TapeContentsModel(
   }
 
   /**
-   * The screen is left for good, which is the end of every offer that is still open. A screen that
-   * is only made anew, as by a rotation, keeps them: they are in the state.
+   * Ends every open offer, which makes those removals final. A screen only made anew, as by a
+   * rotation, keeps them: they are in the state.
    */
   override fun onCleared() {
     removals.closeAll()
@@ -247,17 +259,14 @@ internal class TapeContentsModel(
     }
   }
 
-  /** The user has seen that [part] could not be added. */
   fun dismiss(part: PartId) {
     prepare.dismiss(part)
   }
 
-  /** "Try again" on a video that is on the tape and whose copy could not be made, or was stopped. */
   fun retry(part: PartId) {
     prepare.retry(part)
   }
 
-  /** "Add videos". A guest whose shelf has no room is told how to keep more instead. */
   fun addVideos() {
     val current = state.value
     val tape = current.tape ?: return
@@ -269,10 +278,9 @@ internal class TapeContentsModel(
   }
 
   /**
-   * Offers to make the label's picture again when it is outdated and the first video, or its
-   * start, is not the one this screen last saw. That is one offer, which a further change renews
-   * and does not add to, and one when the list opens on a label that is already outdated. It goes
-   * when the label is right again. A first video that is gone has no picture to take.
+   * Offers to make the label's picture again when it is outdated and the first video or its start
+   * is not the one last seen, and once when the list opens on an outdated label. A further change
+   * renews the one offer. It goes when the label is right again. A gone first video has no picture.
    */
   private fun offerLabel(
     tape: Tape,
@@ -285,7 +293,7 @@ internal class TapeContentsModel(
     if (!tape.labelOutdated || firstGone) {
       closeLabel()
     } else if (changed) {
-      val offer = if (tape.labelSource?.part == first.id) LabelOffer.OldStart else LabelOffer.OldFirst
+      val offer = if (tape.labelOrigin?.part == first.id) LabelOffer.OldStart else LabelOffer.OldFirst
       updateState { it.copy(offers = it.offers.copy(label = offer)) }
       labelClock = labelClock.restarted(LabelOfferTime, ::closeLabel)
     }
@@ -296,16 +304,16 @@ internal class TapeContentsModel(
     updateState { it.copy(offers = it.offers.copy(label = null)) }
   }
 
-  /** "Update label": makes the picture again from the first video, which is what the offer was for. */
   fun updateLabel() {
     closeLabel()
     val tape = state.value.tape ?: return
-    viewModelScope.launch { if (labels.update(tape.id) == null) emit(Event.LabelNotUpdated) }
+    viewModelScope.launchReporting(Log, "Could not update the label", onFailure = { emit(Event.LabelNotUpdated) }) {
+      if (labels.update(tape.id) == null) emit(Event.LabelNotUpdated)
+    }
   }
 
   internal enum class Phase { Loading, Loaded }
 
-  /** What the line above "Add videos" says, and what the button does about it. */
   @Immutable
   internal sealed interface Note {
     data class TapeFull(
@@ -323,7 +331,6 @@ internal class TapeContentsModel(
     ) : Note
   }
 
-  /** What the band over the rows says beside the count. */
   @Immutable
   internal sealed interface BandEnd {
     data class Length(
@@ -338,6 +345,8 @@ internal class TapeContentsModel(
     data object AllMissing : BandEnd
   }
 
+  fun openGate(gate: Gate) = gates.request(gate)
+
   @Immutable
   internal data class State(
     val phase: Phase = Phase.Loading,
@@ -349,15 +358,13 @@ internal class TapeContentsModel(
     val rows: List<ContentsEntry> = emptyList(),
     val pictures: Map<PartId, ImageBitmap> = emptyMap(),
     val standing: Standing = Standing(),
-    /** Every video on every tape, which is what a guest's shelf counts. */
+    // Every video on every tape: what a guest's shelf counts.
     val videosOnShelf: Int = 0,
-    /** What the screen's messages offer, for as long as each is here. */
     val offers: ContentsOffers = ContentsOffers(),
   ) {
     val videos: Int
       get() = tape?.parts?.size ?: 0
 
-    /** What the tape's sleeve says about its videos. */
     val summary: TapeSummary?
       get() =
         tape?.summary(
@@ -366,7 +373,6 @@ internal class TapeContentsModel(
           failed = preparing.failedByTape()[tape.id].orEmpty(),
         )
 
-    /** Every video of the tape is gone, so it cannot play. */
     val allGone: Boolean
       get() = tape != null && tape.parts.all { it.id in gone }
 
@@ -385,7 +391,9 @@ internal class TapeContentsModel(
         }
       }
 
-    /** The line that says why videos cannot be added, in the order that matters. A shelf over its limit keeps its videos. */
+    /**
+     * Gives the reason videos cannot be added, in the order that matters. A shelf over its limit keeps its videos.
+     */
     val note: Note?
       get() =
         when {
@@ -400,16 +408,16 @@ internal class TapeContentsModel(
   }
 
   internal sealed interface Event {
-    /** The video that was taken off could not be put back, for [reason]. */
     data class NotPutBack(
       val reason: Reason,
-      /** How many of the videos could not be put back for it. */
       val count: Int = 1,
     ) : Event {
       enum class Reason { AlreadyBack, TapeFull, ShelfFull }
     }
 
     data object LabelNotUpdated : Event
+
+    data object Failed : Event
 
     data class OpenGate(
       val gate: Gate,
@@ -419,17 +427,23 @@ internal class TapeContentsModel(
       val tape: TapeId,
     ) : Event
 
-    /** The tape is not on the shelf any more. */
     data object Left : Event
+  }
+
+  @AssistedFactory
+  @ManualViewModelAssistedFactoryKey
+  @ContributesIntoMap(AppScope::class)
+  fun interface Factory : ManualViewModelAssistedFactory {
+    fun create(id: TapeId): TapeContentsModel
   }
 }
 
-/** Why a video taken off is said not to have come back. Null for one that came back, or whose tape is gone. */
-private val PartRestore.notPutBack: TapeContentsModel.Event.NotPutBack.Reason?
+// Null for a video that came back, or whose tape is gone.
+private val PartRestoreOutcome.notPutBack: TapeContentsModel.Event.NotPutBack.Reason?
   get() =
     when (this) {
-      PartRestore.Restored, PartRestore.TapeGone -> null
-      PartRestore.AlreadyOnTape -> TapeContentsModel.Event.NotPutBack.Reason.AlreadyBack
-      PartRestore.TapeFull -> TapeContentsModel.Event.NotPutBack.Reason.TapeFull
-      PartRestore.ShelfFull -> TapeContentsModel.Event.NotPutBack.Reason.ShelfFull
+      PartRestoreOutcome.Restored, PartRestoreOutcome.TapeGone -> null
+      PartRestoreOutcome.AlreadyOnTape -> TapeContentsModel.Event.NotPutBack.Reason.AlreadyBack
+      PartRestoreOutcome.TapeFull -> TapeContentsModel.Event.NotPutBack.Reason.TapeFull
+      PartRestoreOutcome.ShelfFull -> TapeContentsModel.Event.NotPutBack.Reason.ShelfFull
     }

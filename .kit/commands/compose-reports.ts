@@ -4,21 +4,28 @@
 // The toolchain has no setting for them, so the command adds the Compose plugin's reportsDestination
 // and metricsDestination to the module's module.yaml for the build, under settings@<platform>, and
 // puts the file back however the build ends. It builds into build/compose-reports, so the normal
-// build's cache is untouched; the first run is a cold build, later ones are incremental.
+// build's cache is untouched. The first run is a cold build, later ones are incremental.
 import { defineCommand, ExitCode, KitError, onCleanup, run } from '@jordond/kit'
 import { readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { requireRoot } from './_lib/root'
 
 const PLUGIN = 'plugin:androidx.compose.compiler.plugins.kotlin'
 const BUILD_DIR = 'build/compose-reports'
 
-/** The module's directory, from project.yaml's module list, by its last path segment. */
+/**
+ * The module's directory, from project.yaml's module list, by its last path segment.
+ */
 async function moduleDir(root: string, name: string): Promise<string> {
   const project = await readFile(path.join(root, 'project.yaml'), 'utf8')
   const dirs = [...project.matchAll(/^\s*-\s*(\S+)\s*$/gm)].map((m) => m[1] ?? '')
   const dir = dirs.find((d) => path.basename(d) === name)
   if (dir === undefined) {
-    throw new KitError(`No module named ${name} in project.yaml`, `Modules: ${dirs.map((d) => path.basename(d)).join(', ')}`, ExitCode.usage)
+    throw new KitError(
+      `No module named ${name} in project.yaml`,
+      `Modules: ${dirs.map((d) => path.basename(d)).join(', ')}`,
+      ExitCode.usage,
+    )
   }
   return path.join(root, dir)
 }
@@ -56,8 +63,7 @@ export default defineCommand({
   },
   examples: 'kit compose-reports\nkit compose-reports -m core -p android',
   async run(ctx) {
-    const root = ctx.root
-    if (root === undefined) throw new KitError('No kit.config.ts found', 'Run it inside the repo', ExitCode.config)
+    const root = requireRoot(ctx, 'kit compose-reports')
     const name = (ctx.args.module as string | undefined) ?? 'core'
     const platform = (ctx.args.platform as string | undefined) ?? 'jvm'
     const dir = await moduleDir(root, name)
@@ -75,7 +81,16 @@ export default defineCommand({
     const out = path.join(root, BUILD_DIR, 'out', name)
     const args = [`${PLUGIN}:reportsDestination=${out}`, `${PLUGIN}:metricsDestination=${out}`]
     const patched = `${original.trimEnd()}\n\n${section}\n  kotlin:\n    freeCompilerArgs:\n${args.map((a) => `      - -P\n      - ${a}\n`).join('')}`
-    const cmd = [path.join(root, 'kotlin'), 'build', '--build-dir', path.join(root, BUILD_DIR), '-m', name, '-p', platform]
+    const cmd = [
+      path.join(root, 'kotlin'),
+      'build',
+      '--build-dir',
+      path.join(root, BUILD_DIR),
+      '-m',
+      name,
+      '-p',
+      platform,
+    ]
     if (ctx.flags.dryRun) {
       ctx.log.info(`would add to ${path.relative(root, yamlPath)}:\n${patched.slice(original.trimEnd().length)}`)
       ctx.log.info(`would run: ${cmd.join(' ')}`)
@@ -107,7 +122,9 @@ export default defineCommand({
       return
     }
     ctx.log.success(`reports in ${path.relative(root, out)}`)
-    ctx.log.info(`${unskippable.length} composables that restart but do not skip, ${unstableParams.length} unstable parameters`)
+    ctx.log.info(
+      `${unskippable.length} composables that restart but do not skip, ${unstableParams.length} unstable parameters`,
+    )
     for (const fn of unskippable) ctx.log.dim(`  not skippable: ${fn}`)
     for (const p of unstableParams) ctx.log.dim(`  unstable: ${p}`)
   },

@@ -1,10 +1,5 @@
 import type { ButtonHTMLAttributes } from 'react'
 
-/**
- * A button of the design system: a pill with an ink outline and a hard ink shadow, which it loses
- * when pressed, its label in Bungee. `primary` is magenta, the one main action of a place; `outline`
- * is white, for the others; `danger` is for what removes or throws away. `small` is the compact size.
- */
 export type ButtonVariant = 'primary' | 'outline' | 'danger'
 
 const Fill: Record<ButtonVariant, string> = {
@@ -13,6 +8,11 @@ const Fill: Record<ButtonVariant, string> = {
   danger: 'bg-danger text-white',
 }
 
+/**
+ * A button of the design system: a pill with an ink outline and a hard ink shadow, which it loses
+ * when pressed, its label in Bungee. `primary` is magenta, the one main action of a place. `outline`
+ * is white, for the others. `danger` is for what removes or throws away. `small` is the compact size.
+ */
 export function Button({
   className = '',
   type = 'button',

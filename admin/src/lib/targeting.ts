@@ -2,29 +2,34 @@ import { overrideLeaf, type Placement } from '@pocketvcr/shared'
 import { isObject, type JsonObject } from './json'
 import { promosOf } from './promo-draft'
 
-/**
+/*
  * What of the stored document's targeting (docs/api.md, "Targeting") can change what a placement
  * shows, for the overview, which reads the base document, with each condition and experiment named
  * so the overview can link to where it is edited.
  */
 
-/** What a line names: a condition by its id, an experiment by its key, a promo by its id. */
+/**
+ * What a line names: a condition by its id, an experiment by its key, a promo by its id.
+ */
 export type TargetingName =
   | { kind: 'condition'; id: string }
   | { kind: 'experiment'; key: string }
   | { kind: 'promo'; id: string }
 
-/** One thing that can change a placement: words, then the names they are about. */
+/**
+ * One thing that can change a placement: words, then the names they are about.
+ */
 export type TargetingLine = { text: string; names: TargetingName[] }
 
-/** [line] as one line of text, as the overview read it before it linked the names. */
+/**
+ * `line` as one line of text, as the overview read it before it linked the names.
+ */
 export const lineText = (line: TargetingLine): string =>
   `${line.text} ${line.names.map((name) => (name.kind === 'experiment' ? name.key : name.id)).join(', ')}`
 
 const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
 const strings = (value: unknown): string[] => listOf(value).filter((each): each is string => typeof each === 'string')
 
-/** The promo ids of [document] that show on [placement]. */
 const promosOn = (document: JsonObject, placement: Placement): Set<string> =>
   new Set(
     promosOf(document)
@@ -33,7 +38,7 @@ const promosOn = (document: JsonObject, placement: Placement): Set<string> =>
   )
 
 /**
- * One line for each part of [document]'s targeting that can change what [placement] shows: a
+ * One line for each part of `document`'s targeting that can change what `placement` shows: a
  * condition override of one of its fields, an experiment whose arms set one of its fields or patch a
  * promo on it, and a promo on it shown only where its conditions match. Empty when nothing can.
  */
@@ -71,7 +76,6 @@ export function placementTargeting(document: JsonObject, placement: Placement): 
   return lines
 }
 
-/** Whether [document] holds any conditions, overrides or experiments. */
 export function hasTargeting(document: JsonObject): boolean {
   return (
     listOf(document.conditions).length > 0 ||

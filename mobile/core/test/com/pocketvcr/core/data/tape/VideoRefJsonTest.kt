@@ -1,0 +1,25 @@
+package com.pocketvcr.core.data.tape
+
+import com.pocketvcr.core.model.tape.video.VideoRef
+import kotlinx.serialization.json.Json
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class VideoRefJsonTest {
+  @Test
+  fun decode_uriStoredBeforeTheStampExisted_hasNoStamp() {
+    val old = """{"type":"com.pocketvcr.core.domain.tape.VideoRef.Uri","uri":"content://media/video/7"}"""
+
+    assertEquals(
+      VideoRef.Uri("content://media/video/7"),
+      Json.decodeFromString(VideoRef.serializer(), old),
+    )
+  }
+
+  @Test
+  fun toJson_uriWithStamp_roundTrips() {
+    val stamped = VideoRef.Uri("content://media/external/video/media/7", stamp = "5:9")
+
+    assertEquals(stamped, Json.decodeFromString(VideoRef.serializer(), stamped.toJson()))
+  }
+}

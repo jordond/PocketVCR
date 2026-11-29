@@ -1,14 +1,14 @@
 package com.pocketvcr.feature.library.ui.contents
 
-import com.pocketvcr.core.domain.tape.LabelSource
-import com.pocketvcr.core.domain.tape.NewPart
-import com.pocketvcr.core.domain.tape.PartId
-import com.pocketvcr.core.domain.tape.TapeLimits
-import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.model.tape.LabelOrigin
+import com.pocketvcr.core.model.tape.NewPart
+import com.pocketvcr.core.model.tape.PartId
+import com.pocketvcr.core.model.tape.TapeLimits
+import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.media.BlankImageBitmap
 import com.pocketvcr.feature.library.ui.contents.TapeContentsModel.Event
-import com.pocketvcr.ui.components.contents.moved
-import com.pocketvcr.ui.components.contents.reconciled
+import com.pocketvcr.ui.contents.moved
+import com.pocketvcr.ui.contents.reconciled
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -96,7 +96,7 @@ internal class TapeContentsMoveTest : TapeContentsModelTestBase() {
 
       model.move(ids[0], 2)
       runCurrent()
-      val moved = events.filterIsInstance<Shown.Moved>().single()
+      val moved = events.filterIsInstance<ShownOffer.Moved>().single()
       model.undoMove()
       runCurrent()
 
@@ -120,7 +120,7 @@ internal class TapeContentsMoveTest : TapeContentsModelTestBase() {
       model.move(ids[2], 0)
       runCurrent()
 
-      assertEquals(1, events.count { it is Shown.Label })
+      assertEquals(1, events.count { it is ShownOffer.Label })
       advanceTimeBy(LabelOfferTime - 1.seconds)
       runCurrent()
       assertEquals(LabelOffer.OldFirst, model.state.value.offers.label)
@@ -170,6 +170,18 @@ internal class TapeContentsMoveTest : TapeContentsModelTestBase() {
     }
 
   @Test
+  fun labelOffer_afterALaterVideosStartIsCut_offersNothing() =
+    test {
+      val made = shelve(3)
+      val model = open(made)
+
+      repository.setTrim(made.id, made.parts[1].id, 10.seconds, null)
+      runCurrent()
+
+      assertNull(model.state.value.offers.label)
+    }
+
+  @Test
   fun labelOffer_afterAnUndoOfTheMove_isNotOfferedAgain() =
     test {
       val made = shelve(3)
@@ -178,12 +190,12 @@ internal class TapeContentsMoveTest : TapeContentsModelTestBase() {
       val events = eventsOf(model)
       model.move(ids[2], 0)
       runCurrent()
-      val moved = events.filterIsInstance<Shown.Moved>().single()
+      val moved = events.filterIsInstance<ShownOffer.Moved>().single()
 
       model.undoMove()
       runCurrent()
 
-      assertEquals(1, events.count { it is Shown.Label })
+      assertEquals(1, events.count { it is ShownOffer.Label })
     }
 
   @Test
@@ -201,19 +213,19 @@ internal class TapeContentsMoveTest : TapeContentsModelTestBase() {
       runCurrent()
       val reopened = eventsOf(open(repository.tape(made.id).first()!!))
 
-      assertEquals(1, events.count { it is Shown.Label })
-      assertTrue(reopened.none { it is Shown.Label })
+      assertEquals(1, events.count { it is ShownOffer.Label })
+      assertTrue(reopened.none { it is ShownOffer.Label })
     }
 
   @Test
   fun labelOffer_openedOnALabelThatIsAlreadyOutdated_isOffered() =
     test {
       val made = shelve(3, labelled = false)
-      repository.setLabelSource(made.id, LabelSource(PartId("another"), Duration.ZERO))
+      repository.setLabelOrigin(made.id, LabelOrigin(PartId("another"), Duration.ZERO))
 
       val events = eventsOf(open(made))
 
-      assertEquals(1, events.count { it is Shown.Label })
+      assertEquals(1, events.count { it is ShownOffer.Label })
     }
 
   @Test
@@ -223,19 +235,19 @@ internal class TapeContentsMoveTest : TapeContentsModelTestBase() {
 
       val events = eventsOf(open(made))
 
-      assertTrue(events.none { it is Shown.Label })
+      assertTrue(events.none { it is ShownOffer.Label })
     }
 
   @Test
   fun labelOffer_firstVideoIsGone_isNotOffered() =
     test {
       val made = shelve(3, labelled = false)
-      repository.setLabelSource(made.id, LabelSource(PartId("another"), Duration.ZERO))
+      repository.setLabelOrigin(made.id, LabelOrigin(PartId("another"), Duration.ZERO))
       access.gone = setOf(made.parts[0].video)
 
       val events = eventsOf(open(made))
 
-      assertTrue(events.none { it is Shown.Label })
+      assertTrue(events.none { it is ShownOffer.Label })
     }
 
   @Test
@@ -248,7 +260,7 @@ internal class TapeContentsMoveTest : TapeContentsModelTestBase() {
       repository.setTrim(made.id, made.parts[0].id, null, 10.seconds)
       runCurrent()
 
-      assertTrue(events.none { it is Shown.Label })
+      assertTrue(events.none { it is ShownOffer.Label })
     }
 
   @Test
@@ -289,7 +301,7 @@ internal class TapeContentsMoveTest : TapeContentsModelTestBase() {
       model.move(made.parts[2].id, 1)
       runCurrent()
 
-      assertTrue(events.none { it is Shown.Label })
+      assertTrue(events.none { it is ShownOffer.Label })
     }
 
   @Test
@@ -302,7 +314,7 @@ internal class TapeContentsMoveTest : TapeContentsModelTestBase() {
       model.takeOff(made.parts[0].id)
       runCurrent()
 
-      assertEquals(1, events.count { it is Shown.Label })
+      assertEquals(1, events.count { it is ShownOffer.Label })
     }
 
   @Test
@@ -315,7 +327,7 @@ internal class TapeContentsMoveTest : TapeContentsModelTestBase() {
       repository.setTrim(made.id, made.parts[0].id, 10.seconds, null)
       runCurrent()
 
-      assertEquals(1, events.count { it is Shown.Label })
+      assertEquals(1, events.count { it is ShownOffer.Label })
     }
 
   @Test
@@ -345,7 +357,7 @@ internal class TapeContentsMoveTest : TapeContentsModelTestBase() {
       runCurrent()
       model.move(ids[4], 1)
       runCurrent()
-      val offered = events.filterIsInstance<Shown.Moved>()
+      val offered = events.filterIsInstance<ShownOffer.Moved>()
       model.undoMove()
       runCurrent()
 
@@ -371,7 +383,7 @@ internal class TapeContentsMoveTest : TapeContentsModelTestBase() {
 
       assertEquals(
         listOf(ids, listOf(ids[0], ids[1], ids[3], ids[2])),
-        events.filterIsInstance<Shown.Moved>().map { it.previous },
+        events.filterIsInstance<ShownOffer.Moved>().map { it.previous },
       )
     }
 
@@ -384,7 +396,7 @@ internal class TapeContentsMoveTest : TapeContentsModelTestBase() {
       val events = eventsOf(model)
       model.move(ids[3], 0)
       runCurrent()
-      val moved = events.filterIsInstance<Shown.Moved>().single()
+      val moved = events.filterIsInstance<ShownOffer.Moved>().single()
       model.takeOff(ids[1])
       runCurrent()
 
@@ -403,7 +415,7 @@ internal class TapeContentsMoveTest : TapeContentsModelTestBase() {
       val events = eventsOf(model)
       model.move(ids[3], 0)
       runCurrent()
-      val moved = events.filterIsInstance<Shown.Moved>().single()
+      val moved = events.filterIsInstance<ShownOffer.Moved>().single()
       model.takeOff(ids[1])
       runCurrent()
       model.putBack()
@@ -424,7 +436,7 @@ internal class TapeContentsMoveTest : TapeContentsModelTestBase() {
       val events = eventsOf(model)
       model.move(ids[2], 0)
       runCurrent()
-      val moved = events.filterIsInstance<Shown.Moved>().single()
+      val moved = events.filterIsInstance<ShownOffer.Moved>().single()
       val added = repository.addParts(made.id, listOf(NewPart(VideoRef.File("new.mp4"), 1.minutes, recordedAt = null)))
       runCurrent()
 

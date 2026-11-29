@@ -1,7 +1,8 @@
 package com.pocketvcr.feature.intro.navigation
 
-import com.pocketvcr.core.domain.settings.AppSettings
-import com.pocketvcr.core.domain.settings.FakeSettingsRepository
+import com.pocketvcr.core.data.settings.FakeSettingsRepository
+import com.pocketvcr.core.model.settings.AppSettings
+import com.pocketvcr.navigation.IntroRoute
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

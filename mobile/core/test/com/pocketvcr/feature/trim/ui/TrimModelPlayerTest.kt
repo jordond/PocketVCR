@@ -1,10 +1,10 @@
 package com.pocketvcr.feature.trim.ui
 
-import com.pocketvcr.core.domain.analytics.NoAnalytics
+import com.pocketvcr.core.data.analytics.NoAnalytics
 import com.pocketvcr.core.platform.media.FakeTapePlayer
 import com.pocketvcr.core.platform.media.TapePlayerEvent
 import com.pocketvcr.core.platform.media.TapePlayerFactory
-import com.pocketvcr.ui.navigation.TrimOrigin
+import com.pocketvcr.navigation.TrimOrigin
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,7 +35,7 @@ internal class TrimModelPlayerTest : TrimModelTestBase() {
 
       assertEquals(4.minutes - Frame, model.state.value.place)
       assertEquals(4.minutes - Frame, player.seeks.last())
-      assertEquals(Status.VideoEnd, model.state.value.status)
+      assertEquals(TrimStatus.VideoEnd, model.state.value.status)
     }
 
   @Test
@@ -145,7 +145,7 @@ internal class TrimModelPlayerTest : TrimModelTestBase() {
       runCurrent()
 
       assertEquals(4.minutes - Frame, model.state.value.place)
-      assertEquals(Status.VideoEnd, model.state.value.status)
+      assertEquals(TrimStatus.VideoEnd, model.state.value.status)
     }
 
   @Test
@@ -174,7 +174,7 @@ internal class TrimModelPlayerTest : TrimModelTestBase() {
       player.moveTo(31.seconds + Frame * 2)
       runCurrent()
 
-      model.stamp(Tab.Start)
+      model.stamp(TrimTab.Start)
 
       assertEquals(31.seconds + Frame * 2, model.draft().from)
     }
@@ -227,7 +227,7 @@ internal class TrimModelPlayerTest : TrimModelTestBase() {
       player.emit(TapePlayerEvent.SeekCompleted(50.seconds))
       runCurrent()
       assertEquals(50.seconds, model.state.value.place)
-      model.stamp(Tab.Start)
+      model.stamp(TrimTab.Start)
       assertEquals(50.seconds, model.draft().from)
     }
 
@@ -240,7 +240,7 @@ internal class TrimModelPlayerTest : TrimModelTestBase() {
       runCurrent()
 
       assertTrue(model.state.value.playing)
-      assertEquals(Status.Whole, model.state.value.status)
+      assertEquals(TrimStatus.Whole, model.state.value.status)
     }
 
   @Test
@@ -254,7 +254,7 @@ internal class TrimModelPlayerTest : TrimModelTestBase() {
       runCurrent()
 
       assertFalse(model.state.value.playing)
-      assertEquals(Status.Paused, model.state.value.status)
+      assertEquals(TrimStatus.Paused, model.state.value.status)
     }
 
   @Test
@@ -262,13 +262,13 @@ internal class TrimModelPlayerTest : TrimModelTestBase() {
     test {
       val model = open(shelve(), at = 10.seconds)
 
-      model.outer(Way.On)
-      model.outer(Way.On)
-      model.outer(Way.Back)
+      model.outer(TrimWay.On)
+      model.outer(TrimWay.On)
+      model.outer(TrimWay.Back)
 
       assertEquals(listOf(1, 1, -1), player.steps)
       assertEquals(10.seconds + Frame, model.state.value.place)
-      assertEquals(Status.Paused, model.state.value.status)
+      assertEquals(TrimStatus.Paused, model.state.value.status)
     }
 
   @Test
@@ -276,12 +276,12 @@ internal class TrimModelPlayerTest : TrimModelTestBase() {
     test {
       val model = open(shelve(), at = 9.minutes)
 
-      model.outer(Way.On)
+      model.outer(TrimWay.On)
 
       assertEquals(4.minutes - Frame, model.state.value.place)
       assertTrue(player.steps.isEmpty())
 
-      model.outer(Way.Back)
+      model.outer(TrimWay.Back)
 
       assertEquals(4.minutes - Frame * 2, model.state.value.place)
       assertEquals(listOf(-1), player.steps)
@@ -295,12 +295,12 @@ internal class TrimModelPlayerTest : TrimModelTestBase() {
       model.moveTo(4.minutes)
 
       assertEquals(4.minutes - Frame, model.state.value.place)
-      assertEquals(Status.VideoEnd, model.state.value.status)
+      assertEquals(TrimStatus.VideoEnd, model.state.value.status)
 
-      model.stamp(Tab.End)
+      model.stamp(TrimTab.End)
       assertEquals(4.minutes, model.draft().to)
 
-      model.outer(Way.Back)
+      model.outer(TrimWay.Back)
       assertEquals(4.minutes - Frame * 2, model.state.value.place)
     }
 
@@ -326,7 +326,7 @@ internal class TrimModelPlayerTest : TrimModelTestBase() {
   fun preview_aSeekInFlightWhenItIsPressed_doesNotStopThePlaceFollowingThePreview() =
     test {
       val model = open(shelve())
-      model.moveTab(Tab.Start, 20.seconds)
+      model.moveTab(TrimTab.Start, 20.seconds)
       model.endScrub()
       runCurrent()
       player.deferSeeks = true
@@ -346,7 +346,7 @@ internal class TrimModelPlayerTest : TrimModelTestBase() {
     test {
       val model = open(shelve())
 
-      model.outer(Way.Back)
+      model.outer(TrimWay.Back)
 
       assertEquals(0.seconds, model.state.value.place)
     }
@@ -358,10 +358,10 @@ internal class TrimModelPlayerTest : TrimModelTestBase() {
       model.playPause()
       runCurrent()
 
-      model.outer(Way.On)
+      model.outer(TrimWay.On)
       runCurrent()
-      model.outer(Way.Back)
-      model.outer(Way.Back)
+      model.outer(TrimWay.Back)
+      model.outer(TrimWay.Back)
       runCurrent()
 
       assertEquals(25.seconds, model.state.value.place)
@@ -376,10 +376,10 @@ internal class TrimModelPlayerTest : TrimModelTestBase() {
       model.playPause()
       runCurrent()
 
-      model.search(Way.Back, held = true)
-      assertEquals(-Trim.SearchRate, player.state.value.shuttleRate)
+      model.search(TrimWay.Back, held = true)
+      assertEquals(-TrimMeasures.SearchRate, player.state.value.shuttleRate)
 
-      model.search(Way.Back, held = false)
+      model.search(TrimWay.Back, held = false)
       assertNull(player.state.value.shuttleRate)
     }
 
@@ -388,11 +388,22 @@ internal class TrimModelPlayerTest : TrimModelTestBase() {
     test {
       val made = shelve()
       val noShuttle = FakeTapePlayer(supportsShuttle = false, duration = FourMinutes)
-      val model = TrimModel(repository, opening(), TapePlayerFactory { noShuttle }, NoAnalytics)
-      model.open(made.id, made.parts[0].id, null, TrimOrigin.Shelf)
+      val model =
+        TrimModel(
+          made.id,
+          made.parts[0].id,
+          null,
+          TrimOrigin.Shelf,
+          repository,
+          opening(),
+          TapePlayerFactory {
+            noShuttle
+          },
+          NoAnalytics,
+        )
       runCurrent()
 
-      model.search(Way.On, held = true)
+      model.search(TrimWay.On, held = true)
 
       assertNull(noShuttle.state.value.shuttleRate)
     }
@@ -402,7 +413,7 @@ internal class TrimModelPlayerTest : TrimModelTestBase() {
     test {
       val model = open(shelve())
 
-      model.search(Way.On, held = false)
+      model.search(TrimWay.On, held = false)
 
       assertNull(player.state.value.shuttleRate)
     }

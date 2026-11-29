@@ -1,0 +1,72 @@
+package com.pocketvcr.feature.export.ui
+
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.ImageBitmap
+import com.pocketvcr.core.model.export.ExportQuality
+import com.pocketvcr.core.model.look.PictureShape
+import com.pocketvcr.core.model.media.MediaError
+import com.pocketvcr.core.model.tape.video.VideoRef
+import kotlin.time.Duration
+
+@Immutable
+internal sealed interface ExportStep {
+  val holdsAFile: Boolean
+    get() = false
+
+  data class Options(
+    val quality: ExportQuality,
+    val shape: PictureShape,
+    val offered: List<ExportQuality>,
+    val locked: Set<ExportQuality>,
+    /**
+     * A guest's copy has the watermark and the store sells the card that takes it off, so the
+     * options say so. Where the store is closed the row is left out, and the copy still has it.
+     */
+    val askAboutWatermark: Boolean,
+    val text: TextChoice,
+    /**
+     * The video's thumbnail when the copy's picture cannot be rendered. Null until one arrives.
+     */
+    val preview: ImageBitmap?,
+    val estimateBytes: Long?,
+    /**
+     * Null when the estimate or the free space is not known.
+     */
+    val enoughSpace: Boolean?,
+    val anotherTapeExporting: Boolean,
+    /**
+     * Null for a tape of one, which looks as it always did.
+     */
+    val contents: ExportContents? = null,
+    val allGone: Boolean = false,
+  ) : ExportStep {
+    val canStart: Boolean
+      get() = !anotherTapeExporting && enoughSpace != false && !allGone
+  }
+
+  data class Progress(
+    val fraction: Float,
+    val remaining: Duration?,
+    val confirmCancel: Boolean,
+    val waiting: Boolean = false,
+    val choices: ExportChoices,
+  ) : ExportStep
+
+  data class Done(
+    val output: VideoRef,
+    val name: String,
+    val choices: ExportChoices,
+    /**
+     * Null when the store shows nothing here, which is always where it is closed.
+     */
+    val offer: CopyOffer? = null,
+  ) : ExportStep {
+    override val holdsAFile: Boolean = true
+  }
+
+  data class Failed(
+    val error: MediaError,
+  ) : ExportStep {
+    override val holdsAFile: Boolean = true
+  }
+}

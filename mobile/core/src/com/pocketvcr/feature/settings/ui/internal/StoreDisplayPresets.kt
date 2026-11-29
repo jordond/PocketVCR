@@ -1,18 +1,17 @@
 package com.pocketvcr.feature.settings.ui.internal
 
-import com.pocketvcr.core.domain.config.Audience
-import com.pocketvcr.core.domain.config.Placement
-import com.pocketvcr.core.domain.config.PlacementConfig
-import com.pocketvcr.core.domain.config.Promo
-import com.pocketvcr.core.domain.config.PromoId
-import com.pocketvcr.core.domain.config.PromoTag
-import com.pocketvcr.core.domain.config.RemoteConfig
-import com.pocketvcr.core.domain.config.StoreDisplay
-import com.pocketvcr.core.domain.config.StoreTarget
-import com.pocketvcr.core.domain.membership.Standing
-import com.pocketvcr.core.domain.store.Pack
+import com.pocketvcr.core.model.config.Audience
+import com.pocketvcr.core.model.config.Placement
+import com.pocketvcr.core.model.config.PlacementConfig
+import com.pocketvcr.core.model.config.Promo
+import com.pocketvcr.core.model.config.PromoId
+import com.pocketvcr.core.model.config.PromoTag
+import com.pocketvcr.core.model.config.RemoteConfig
+import com.pocketvcr.core.model.config.StoreDisplay
+import com.pocketvcr.core.model.config.StoreTarget
+import com.pocketvcr.core.model.membership.Standing
+import com.pocketvcr.core.model.store.Pack
 
-/** The display documents a development build can preview without a backend (screens.md section 10j). */
 internal enum class StoreDisplayPreset { Default, PackFlyer, CopyOfferOwnTheStore, EverythingOff }
 
 internal object StoreDisplayPresets {
@@ -20,9 +19,8 @@ internal object StoreDisplayPresets {
   val CopyOfferPromo = PromoId("preview-copy-offer")
 
   /**
-   * The document [preset] puts in place of the repository's, or null for the repository's own.
-   * The flyer is for a pack this build sells, one [standing] does not own where there is one, so
-   * that it shows.
+   * Gives the document [preset] puts in place of the repository's, or null for the repository's own. The
+   * flyer is for a pack this build sells, one [standing] does not own where there is one, so that it shows.
    */
   fun config(
     preset: StoreDisplayPreset,

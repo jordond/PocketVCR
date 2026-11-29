@@ -15,7 +15,9 @@ const Saved = z.object({
   draft: z.record(z.string(), z.unknown()),
 })
 
-/** The saved draft, or null when there is none or what is there does not read. */
+/**
+ * The saved draft, or null when there is none or what is there does not read.
+ */
 export function readSavedDraft(storage: Storage | undefined = globalThis.sessionStorage): SavedDraft | null {
   try {
     const text = storage?.getItem(Key)
@@ -27,7 +29,9 @@ export function readSavedDraft(storage: Storage | undefined = globalThis.session
   }
 }
 
-/** Keeps [saved], or forgets the saved draft when [saved] is null. A storage that refuses is let be. */
+/**
+ * Keeps `saved`, or forgets the saved draft when `saved` is null. A storage that refuses is let be.
+ */
 export function writeSavedDraft(saved: SavedDraft | null, storage: Storage | undefined = globalThis.sessionStorage) {
   try {
     if (saved === null) storage?.removeItem(Key)

@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -12,8 +13,9 @@ concurrency:
 permissions:
   contents: read
 
-# The app's lint and tests are in app.yml, which runs only when the app's files change.
-# Keep the setup action on the same version as @jordond/kit in .kit/bun.lock; `kit doctor --ci` checks it.
+# The app's lint and tests are in app.yml, which runs only when the app's files change, and its iOS
+# compile is in ios.yml.
+# Keep the setup action on the same version as @jordond/kit in .kit/bun.lock. `kit doctor --ci` checks it.
 jobs:
   site:
     runs-on: ubuntu-latest
@@ -42,7 +44,7 @@ jobs:
       - run: kit check api shared
       # The tests run the Worker in workerd, with its bindings served locally. Nothing reaches Cloudflare.
       # The shared package's fail when contract/remote-config/default.json or schema.json differs
-      # from what `kit config fixtures` writes; the app's side of the contract runs in `test`.
+      # from what `kit config fixtures` writes. The app's side of the contract runs in `test`.
       - run: kit test api shared
       # wrangler's dry-run bundle, built locally with no secrets, so a bundle that fails shows here
       # and not at a deploy.
@@ -60,7 +62,22 @@ jobs:
       - run: bun install --cwd packages/shared --frozen-lockfile
       - run: bun install --cwd admin --frozen-lockfile
       - run: kit check admin
-      # The Worker's tests run in workerd against a fake api; the SPA's in Node with a DOM.
+      # The Worker's tests run in workerd against a fake api. The SPA's in Node with a DOM.
       - run: kit test admin
       # The SPA and the Worker built, then wrangler's dry-run bundle, with no secrets.
       - run: kit build admin
+
+  # The repo's own kit commands (.kit/commands): typechecked against packages/shared's types,
+  # linted, and their tests run. None of them runs here, so nothing reaches a store or an account.
+  kit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: jordond/kit/.github/actions/setup@d882e840d131bb1a2a3266ae1908dbcc4f8544bf # v0.15.0
+        with:
+          mise: true
+      - run: bun install --cwd .kit --frozen-lockfile
+      - run: bun install --cwd packages/shared --frozen-lockfile
+      - run: kit check kit
+      - run: kit test kit

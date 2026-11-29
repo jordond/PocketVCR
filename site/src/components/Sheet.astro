@@ -3,13 +3,19 @@ import BaseLayout from '../layouts/BaseLayout.astro'
 import { site } from '../site'
 
 interface Props {
-  /** The page's own path, marked as current in `links`. */
+  /**
+   * The page's own path, marked as current in `links`.
+   */
   href: string
   title: string
   description: string
-  /** The date the page last changed, as `YYYY-MM-DD`. Left out, the page shows no date. */
+  /**
+   * The date the page last changed, as `YYYY-MM-DD`. Left out, the page shows no date.
+   */
   updated?: string
-  /** The pages this one links to at its foot, itself included. */
+  /**
+   * The pages this one links to at its foot, itself included.
+   */
   links: { href: string; title: string }[]
   linksLabel: string
 }

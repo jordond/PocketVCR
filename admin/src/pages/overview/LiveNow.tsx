@@ -43,9 +43,9 @@ const Viewers: { viewer: Viewer; label: string }[] = [
 ]
 
 /**
- * What is live in [config], the published document, now: each placement's switch and what it shows
+ * What is live in `config`, the published document, now: each placement's switch and what it shows
  * a guest and a member (the first promo that passes, dates applied, as the preview reads the app's
- * checks), read from the base document, with what of its targeting can change that; then the promos
+ * checks), read from the base document, with what of its targeting can change that, and then the promos
  * running and those scheduled, and the conditions, overrides and experiments the document holds.
  */
 export function LiveNow({ config, servedAs }: { config: JsonObject; servedAs: string }) {
@@ -183,7 +183,6 @@ function TargetingText({ lines }: { lines: TargetingLine[] }) {
   )
 }
 
-/** A condition, an experiment or a promo the overview names, as a link to where it is edited. */
 function NameLink({ name }: { name: TargetingName }) {
   switch (name.kind) {
     case 'condition':

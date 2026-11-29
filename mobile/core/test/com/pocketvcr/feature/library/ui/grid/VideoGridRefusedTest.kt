@@ -1,20 +1,20 @@
 package com.pocketvcr.feature.library.ui.grid
 
-import com.pocketvcr.core.domain.library.LibraryAccess
-import com.pocketvcr.core.domain.membership.Gate
-import com.pocketvcr.core.domain.membership.Standing
-import com.pocketvcr.core.domain.tape.AddTapeOutcome
-import com.pocketvcr.core.domain.tape.FakeAddTape
-import com.pocketvcr.core.domain.tape.ShelfNotice
-import com.pocketvcr.core.domain.tape.Tape
-import com.pocketvcr.core.domain.tape.TapeLimits
-import com.pocketvcr.core.domain.tape.TapeRepository
-import com.pocketvcr.core.domain.tape.VideoRef
-import com.pocketvcr.core.domain.tape.addVideo
+import com.pocketvcr.core.data.tape.TapeRepository
+import com.pocketvcr.core.data.tape.addVideo
+import com.pocketvcr.core.domain.tape.add.FakeAddTape
+import com.pocketvcr.core.model.library.LibraryAccess
+import com.pocketvcr.core.model.membership.Gate
+import com.pocketvcr.core.model.membership.Standing
+import com.pocketvcr.core.model.tape.Tape
+import com.pocketvcr.core.model.tape.TapeId
+import com.pocketvcr.core.model.tape.TapeLimits
+import com.pocketvcr.core.model.tape.add.AddTapeOutcome
+import com.pocketvcr.core.model.tape.shelf.ShelfNotice
+import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.feature.library.ui.grid.VideoGridModel.Event
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
@@ -26,14 +26,15 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 
-/** The grid as the shelf's picker opens it: the library cannot be listed, and the videos are here before it is drawn. */
-@OptIn(ExperimentalCoroutinesApi::class)
+/**
+ * Opens the grid where the library cannot be listed, with the videos here before it is drawn.
+ */
 internal class VideoGridRefusedTest : VideoGridTestBase() {
   private val brought = List(3) { VideoRef.Uri("content://picked/$it") }
 
-  private fun TestScope.refusedModel(): VideoGridModel {
+  private fun TestScope.refusedModel(addTo: TapeId? = null): VideoGridModel {
     fake.access = LibraryAccess.PickerOnly
-    return model().also { assertEquals(VideoGridContent.Refused, it.state.value.content) }
+    return model(addTo = addTo).also { assertEquals(VideoGridContent.Refused, it.state.value.content) }
   }
 
   @Test
@@ -195,14 +196,13 @@ internal class VideoGridRefusedTest : VideoGridTestBase() {
   fun dismissOverLimit_noneFittedBrowsedFromTheShelf_leavesTheGrid() =
     test {
       val tape = tapeOfVideos(*IntArray(TapeLimits.MostVideos) { it })
-      val model = refusedModel()
+      val model = refusedModel(addTo = tape.id)
       val events = eventsOf(model)
-      model.addTo(tape.id)
       runCurrent()
       model.browsed(brought, fromShelf = true)
       runCurrent()
       assertEquals(
-        Proceed.Nothing,
+        OverLimitProceed.Nothing,
         model.state.value.overLimit
           ?.proceed,
       )
@@ -238,7 +238,7 @@ internal class VideoGridRefusedTest : VideoGridTestBase() {
       prepare.finish(ready = emptyList(), failed = prepare.partsOf())
       runCurrent()
       assertEquals(
-        Proceed.Lost,
+        OverLimitProceed.Lost,
         model.state.value.overLimit
           ?.proceed,
       )
@@ -275,9 +275,8 @@ internal class VideoGridRefusedTest : VideoGridTestBase() {
   fun dismissOverLimit_ofAReleasedRunWhileAnotherTapingIsUp_doesNotLeaveTheGrid() =
     test {
       val tape = tapeOfVideos(0, 3)
-      val model = refusedModel()
+      val model = refusedModel(addTo = tape.id)
       val events = eventsOf(model)
-      model.addTo(tape.id)
       runCurrent()
       val first = CompletableDeferred<Unit>()
       prepare.hold = first
@@ -294,7 +293,7 @@ internal class VideoGridRefusedTest : VideoGridTestBase() {
       runCurrent()
       assertTrue(model.state.value.taping != null)
       assertEquals(
-        Proceed.Nothing,
+        OverLimitProceed.Nothing,
         model.state.value.overLimit
           ?.proceed,
       )

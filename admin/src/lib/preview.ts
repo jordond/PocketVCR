@@ -3,13 +3,13 @@ import { showInstant } from './datetime'
 import { isObject, type JsonObject } from './json'
 import { asPromo, rawPromos } from './promo-draft'
 
-/**
- * What a placement shows a guest or a member, the app's `StoreDisplay.shown` (`core/domain/config/
- * Shown.kt`) for the facts a preview can know: the store is open, the customer owns nothing but, for a
+/*
+ * What a placement shows a guest or a member, the app's `StoreDisplay.shown` (`core/model/config/
+ * PlacementShown.kt`) for the facts a preview can know: the store is open, the customer owns nothing but, for a
  * member, the card, nothing was put away, and the store stocks and prices everything it sells. Under
- * those facts it follows the app's order of checks: the placement is off; else the first promo on it
+ * those facts it follows the app's order of checks: the placement is off, else the first promo on it
  * whose target parses, whose audience is the customer's, whose dates hold `now`, and whose target the
- * customer does not own; else the placement's own content.
+ * customer does not own, else the placement's own content.
  */
 
 export type Viewer = 'guest' | 'member'
@@ -21,7 +21,9 @@ export type Shown =
   | { kind: 'built-in'; target: StoreTarget }
   | { kind: 'nothing'; reason: string }
 
-/** Whether [placement] is on in [document]: on unless its entry says otherwise, as in the app. */
+/**
+ * Whether `placement` is on in `document`: on unless its entry says otherwise, as in the app.
+ */
 export function placementEnabled(document: JsonObject, placement: Placement): boolean {
   const store = document.store
   const placements = isObject(store) && isObject(store.placements) ? store.placements : {}
@@ -29,7 +31,9 @@ export function placementEnabled(document: JsonObject, placement: Placement): bo
   return !(isObject(entry) && entry.enabled === false)
 }
 
-/** Why [promo] would not be shown on a placement it is on to the customer of [facts], or null when it would. */
+/**
+ * Why `promo` would not be shown on a placement it is on to the customer of `facts`, or null when it would.
+ */
 export function refusal(promo: JsonObject, facts: Facts): string | null {
   const target = typeof promo.target === 'string' ? parseTarget(promo.target) : null
   if (target === null) return 'its target is not in this release’s catalog'
@@ -47,7 +51,9 @@ export function refusal(promo: JsonObject, facts: Facts): string | null {
   return null
 }
 
-/** The placement's own content when no promo is on it: the store on the button, the card for a guest after a copy. */
+/**
+ * The placement's own content when no promo is on it: the store on the button, the card for a guest after a copy.
+ */
 function builtIn(placement: Placement, viewer: Viewer): StoreTarget | null {
   switch (placement) {
     case 'shelf_button':
@@ -67,7 +73,6 @@ const NothingOwn: Record<Placement, string> = {
   store_top: 'no promo on it passes, and the store keeps its own banner',
 }
 
-/** What [placement] shows under [facts] for [document]. */
 export function shown(document: JsonObject, placement: Placement, facts: Facts): Shown {
   if (!placementEnabled(document, placement)) return { kind: 'nothing', reason: 'the placement is switched off' }
   for (const [index, item] of rawPromos(document).entries()) {
@@ -85,8 +90,8 @@ export function shown(document: JsonObject, placement: Placement, facts: Facts):
 }
 
 /**
- * Whether the promo at [index] of [document]'s promos list (its raw index), is what [placement] shows under
- * [facts], and if not, why: the placement is off, the promo is not on it, the app refuses it, or an
+ * Whether the promo at `index` of `document`'s promos list (its raw index), is what `placement` shows under
+ * `facts`, and if not, why: the placement is off, the promo is not on it, the app refuses it, or an
  * earlier promo is shown first.
  */
 export function promoOnPlacement(

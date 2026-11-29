@@ -10,28 +10,24 @@ import com.pocketvcr.core.platform.media.filmstrip.FilmstripTapePlayer
 import dev.jordond.filmstrip.compose.VideoContentScale
 import dev.jordond.filmstrip.compose.VideoSurface
 
-enum class PictureScale {
-  /** The whole picture, with bars where its shape differs from the space. */
+internal enum class PictureScale {
+  // Bars where the picture's shape differs from the space.
   Fit,
 
-  /** The space filled, with the picture's edges cut off. */
+  // The picture's edges are cut off.
   Crop,
 }
 
 /**
- * The live picture of [player]. This is the only composable that touches filmstrip's surface, so
- * that nothing above this package imports filmstrip.
+ * Shows [player]'s live picture, the only composable that touches filmstrip's surface. On Android and iOS
+ * the picture is a platform surface under the Compose content, an upright rectangle that cannot be
+ * clipped, faded or transformed, so draw over it instead. A fake player shows nothing.
  *
- * On Android and iOS the picture is a platform surface under the Compose content: it is always an
- * upright rectangle, and it cannot be clipped, faded or transformed. Draw over it instead. A player
- * that is not filmstrip's, such as a fake, shows nothing.
- *
- * A fitted picture is laid out at its own [aspect], its width over its height, so the surface is
- * never larger than the picture: what a surface shows around a picture differs by platform, and on
- * iOS it is white.
+ * A fitted picture is laid out at its own [aspect], width over height, so the surface is never larger
+ * than the picture: what a surface shows around it differs by platform, and on iOS it is white.
  */
 @Composable
-fun TapePicture(
+internal fun TapePicture(
   player: TapePlayer,
   aspect: Float,
   modifier: Modifier = Modifier,

@@ -1,15 +1,16 @@
-/**
+/*
  * A promo's `from` and `to` between the form and the document. The form shows a local date and time
- * in the operator's zone (`<input type="datetime-local">`, `2026-12-01T00:00`); the document holds the
+ * in the operator's zone (`<input type="datetime-local">`, `2026-12-01T00:00`). The document holds the
  * instant in UTC with whole seconds (`2026-12-01T05:00:00Z`), the form the app writes back.
  */
 
-/** The operator's time zone, as the browser names it (`America/Toronto`). */
+/**
+ * The operator's time zone, as the browser names it (`America/Toronto`).
+ */
 export const localZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone
 
 const LocalPattern = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/
 
-/** The parts of [at] on the clocks of [zone]. */
 function wallClock(at: number, zone: string): number[] {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: zone,
@@ -25,7 +26,9 @@ function wallClock(at: number, zone: string): number[] {
   return [part('year'), part('month'), part('day'), part('hour'), part('minute'), part('second')]
 }
 
-/** How far [zone]'s clocks are ahead of UTC at [at], in milliseconds. */
+/**
+ * How far `zone`'s clocks are ahead of UTC at `at`, in milliseconds.
+ */
 function offsetAt(at: number, zone: string): number {
   const [year = 0, month = 1, day = 1, hour = 0, minute = 0, second = 0] = wallClock(at, zone)
   return wallAsUtc(year, month, day, hour, minute, second) - Math.floor(at / 1000) * 1000
@@ -34,7 +37,7 @@ function offsetAt(at: number, zone: string): number {
 const pad = (value: number, width = 2): string => String(value).padStart(width, '0')
 
 /**
- * [instant] as the form shows it in [zone]: `2026-12-01T00:00`, with the seconds only when they are
+ * `instant` as the form shows it in `zone`: `2026-12-01T00:00`, with the seconds only when they are
  * not zero. Empty for an instant that does not read.
  */
 export function toLocalInput(instant: string | undefined, zone: string = localZone()): string {
@@ -46,7 +49,9 @@ export function toLocalInput(instant: string | undefined, zone: string = localZo
   return second === 0 ? base : `${base}:${pad(second)}`
 }
 
-/** The years a promo's dates are written in. A year outside them is a date still being typed. */
+/**
+ * The years a promo's dates are written in. A year outside them is a date still being typed.
+ */
 export const YearRange = { from: 2000, to: 2100 } as const
 
 /**
@@ -61,11 +66,11 @@ function wallAsUtc(year: number, month: number, day: number, hour: number, minut
 }
 
 /**
- * [local], a date and time on [zone]'s clocks, as the instant the document holds: UTC, whole seconds,
+ * `local`, a date and time on `zone`'s clocks, as the instant the document holds: UTC, whole seconds,
  * `Z`. Undefined for an empty or unreadable value, a date that does not exist, or a year outside
- * [YearRange], which is what a date typed field by field passes through. A time the clocks skip when
+ * `YearRange`, which is what a date typed field by field passes through. A time the clocks skip when
  * they go forward is read with the offset from before the change, so it lands as far past the change
- * as it was written past the skipped hour; a time they show twice when they go back is the first.
+ * as it was written past the skipped hour. A time they show twice when they go back is the first.
  */
 export function fromLocalInput(local: string, zone: string = localZone()): string | undefined {
   const fields = LocalPattern.exec(local)
@@ -92,8 +97,14 @@ export function fromLocalInput(local: string, zone: string = localZone()): strin
   return `${new Date(at).toISOString().slice(0, 19)}Z`
 }
 
-/** [instant] for a person to read, in [zone], with the zone named: `1 Dec 2026, 00:00 EST`. */
-export function showInstant(instant: string | number, zone: string = localZone()): string {
+/**
+ * `instant` for a person to read, in `zone`, with the zone named: `1 Dec 2026, 00:00 GMT-5`, or with
+ * `seconds`, `1 Dec 2026, 00:00:07 GMT-5`, for a time that is told apart from one a moment before.
+ */
+export function showInstant(
+  instant: string | number,
+  { zone = localZone(), seconds = false }: { zone?: string; seconds?: boolean } = {},
+): string {
   const at = typeof instant === 'number' ? instant : Date.parse(instant)
   if (Number.isNaN(at)) return String(instant)
   return new Intl.DateTimeFormat('en-GB', {
@@ -103,6 +114,7 @@ export function showInstant(instant: string | number, zone: string = localZone()
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
+    ...(seconds ? { second: '2-digit' } : {}),
     timeZoneName: 'short',
   }).format(at)
 }

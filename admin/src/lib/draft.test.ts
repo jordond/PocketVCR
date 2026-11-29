@@ -6,6 +6,7 @@ import {
   draftWarnings,
   problemsFromMessage,
   publishBody,
+  refusedProblems,
   rebase,
   reviewChanges,
   storedForm,
@@ -22,7 +23,9 @@ const promo = (id: string, fields: Record<string, unknown> = {}) => ({
   ...fields,
 })
 
-/** A document as the publish check writes it: every section there. */
+/**
+ * A document as the publish check writes it: every section there.
+ */
 const doc = (store: Record<string, unknown>, targeting: Record<string, unknown> = {}) => ({
   schema: 1,
   store: { placements: {}, promos: [], featured: [], ...store },
@@ -332,7 +335,7 @@ describe('carrying targeting over a newer version', () => {
 
     const rebased = rebase(targetedBase, armMine, armTheirs)
 
-    // Theirs put keep first; the arms come back in ascending order, which the check holds them to.
+    // Theirs put keep first. The arms come back in ascending order, which the check holds them to.
     expect(rebased).toEqual({
       document: withTargeting({
         experiments: [{ ...flyerTest, arms: [arm('put_away', 0, 40), arm('keep', 50, 100)] }, secondTest],
@@ -504,11 +507,43 @@ describe('the problems of a draft', () => {
   test('keep a message with no path as a problem of the document', () => {
     expect(problemsFromMessage('Note is too long')).toEqual([{ path: '', message: 'Note is too long' }])
   })
+
+  test('of a 400 are the api’s own problems when it sent them, not its message', () => {
+    const document = doc({ promos: [promo('a'), promo('a', { target: 'kind:discs' })], placements: { 'odd key': {} } })
+    const checked = checkForPublish(document)
+    if (checked.ok) throw new Error('published')
+
+    expect(refusedProblems(checked)).toEqual(draftProblems(document))
+    expect(
+      refusedProblems({
+        message: '✖ read from the message',
+        problems: [{ path: ['store', 'promos', 0], message: 'sent' }],
+      }),
+    ).toEqual([{ path: 'store.promos.0', message: 'sent' }])
+  })
+
+  test('of a 400 keep the order the api sent them in, which is the check’s, not the message’s', () => {
+    const sent = [
+      { path: ['store', 'promos', 0, 'target'], message: 'deep first' },
+      { path: [], message: 'the document after' },
+    ]
+
+    expect(refusedProblems({ message: '✖ the document after\n✖ deep first', problems: sent })).toEqual([
+      { path: 'store.promos.0.target', message: 'deep first' },
+      { path: '', message: 'the document after' },
+    ])
+  })
+
+  test('of a 400 with no problems are read out of its message', () => {
+    expect(refusedProblems({ message: '✖ cannot today\n  → at store.promos[1].tag', problems: [] })).toEqual([
+      { path: 'store.promos.1.tag', message: 'cannot today' },
+    ])
+  })
 })
 
 /**
  * The cases of the merge mirror for the stored-only sections: `conditions` and `experiments` are lists,
- * sent whole; `overrides` is an object, merged key by key, so a removed override goes as `null`, which
+ * sent whole. `overrides` is an object, merged key by key, so a removed override goes as `null`, which
  * the publish check reads as no override.
  */
 function targetingCases(): [string, Record<string, unknown>, Record<string, unknown>][] {

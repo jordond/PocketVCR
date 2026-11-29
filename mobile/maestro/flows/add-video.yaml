@@ -33,8 +33,7 @@ tags:
     text: "14 sec, .*"
     index: 0
 
-# The new tape lands on the shelf with its "New" sticker and stays there: the player does not open
-#.
+# The new tape lands on the shelf with its "New" sticker and stays there: the player does not open.
 - runFlow:
     file: ../subflows/settle.yaml
     env:

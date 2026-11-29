@@ -3,12 +3,14 @@ import { type Problem, type Rebased, rebase } from '../lib/draft'
 import type { SavedDraft } from '../lib/draft-session'
 import { isObject, type JsonObject, sameJson, withoutUndefined } from '../lib/json'
 
-/**
+/*
  * The state of the one draft, as a reducer so each step is a plain function of the last: the version
  * it was made from, the draft, and a conflict while one is open.
  */
 
-/** The version a draft was made from: its document and number, null while nothing is published. */
+/**
+ * The version a draft was made from: its document and number, null while nothing is published.
+ */
 export type Base = { config: JsonObject; version: number | null }
 
 /**
@@ -21,7 +23,9 @@ export type DraftState = {
   base: Base | null
   draft: JsonObject
   conflict: Conflict | null
-  /** The problems of the last refused publish, read from the api's `400`, until the next edit. */
+  /**
+   * The problems of the last refused publish, read from the api's `400`, until the next edit.
+   */
   refused: Problem[]
   /**
    * Counts the times the whole draft was replaced (read, discarded, replaced from the JSON tab,
@@ -39,7 +43,10 @@ export type DraftAction =
   | { type: 'published'; base: Base }
   | { type: 'rolled-back'; base: Base }
   | { type: 'refused'; problems: Problem[] }
-  /** Keeps the draft's changes over the newer version, with the items deleted underneath whose `keptKey` is in [keep]. */
+  /**
+   * Keeps the draft's changes over the newer version, with the items deleted underneath whose
+   * `keptKey` is in `keep`.
+   */
   | { type: 'keep-mine'; keep?: string[] }
   | { type: 'take-theirs' }
 
@@ -49,7 +56,9 @@ const baseOf = (stored: AdminStoredConfig): Base => ({ config: stored.config, ve
 
 export const isDirty = (state: DraftState): boolean => state.base !== null && !sameJson(state.base.config, state.draft)
 
-/** [state] meeting [theirs], a version that is not its base: taken when the draft is clean, a conflict when not. */
+/**
+ * `state` meeting `theirs`, a version that is not its base: taken when the draft is clean, a conflict when not.
+ */
 function meet(state: DraftState, from: Base, mine: JsonObject, theirs: Base): DraftState {
   if (sameJson(from.config, mine) || sameJson(theirs.config, mine)) {
     return { ...state, base: theirs, draft: theirs.config, conflict: null }
@@ -121,7 +130,9 @@ function step(state: DraftState, action: DraftAction): DraftState {
   }
 }
 
-/** What to keep for a reload: the draft and its base while it has changes, else nothing. */
+/**
+ * What to keep for a reload: the draft and its base while it has changes, else nothing.
+ */
 export function savedOf(state: DraftState): SavedDraft | null {
   const conflict = state.conflict
   if (conflict !== null) return { baseVersion: conflict.from.version, base: conflict.from.config, draft: conflict.mine }

@@ -15,31 +15,28 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * How long the app's screen may be stopped before the app counts as behind. Turning the display,
- * or a change of theme or text size, stops the screen for a moment and starts it again, and that
- * is not leaving.
- */
-val BackgroundGrace = 700.milliseconds
+// Turning the display or a change of theme or text size stops the screen for a moment, and that is not leaving.
+internal val BackgroundGrace = 700.milliseconds
 
 /**
- * Whether the app is in front. Work the system stopped while the app was behind is taken up again
- * when it is in front, since nothing else would start it before the next launch.
+ * Work the system stopped while the app was behind is taken up again in front, since nothing else would start it.
  */
-interface AppForeground {
-  /** False until the app's root is first shown, and once the app has been behind for [BackgroundGrace]. */
+internal interface AppForeground {
+  /**
+   * False until the root is first shown, and once the app has been behind for [BackgroundGrace].
+   */
   val inFront: StateFlow<Boolean>
 
   /**
-   * How many times the app has come to the front: its first showing, and each return after it was
-   * behind. A count and not an event, so a leaving and a return that fall while a collector is busy
-   * still show as a change.
+   * A count and not an event, so a leaving and a return while a collector is busy still show as a change.
    */
   val arrivals: StateFlow<Int>
 }
 
-/** The lifecycle is the screen's to see, so the app's root says here when it is shown and when it is hidden. */
-interface AppShown {
+/**
+ * The lifecycle is the screen's to see, so the app's root reports here.
+ */
+internal interface AppShown {
   fun shown()
 
   fun hidden()

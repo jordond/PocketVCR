@@ -1,29 +1,27 @@
 package com.pocketvcr.feature.library.ui.grid
 
-import androidx.compose.ui.unit.IntSize
-import com.pocketvcr.core.domain.background.BackgroundCover
-import com.pocketvcr.core.domain.background.StoppedBy
-import com.pocketvcr.core.domain.media.MediaError
-import com.pocketvcr.core.domain.tape.CopyRule
-import com.pocketvcr.core.domain.tape.PartId
-import com.pocketvcr.core.domain.tape.PrepareParts
-import com.pocketvcr.core.domain.tape.PrepareProgress
-import com.pocketvcr.core.domain.tape.PrepareVideo
-import com.pocketvcr.core.domain.tape.RemovedPart
-import com.pocketvcr.core.domain.tape.ShelfNotice
-import com.pocketvcr.core.domain.tape.Tape
-import com.pocketvcr.core.domain.tape.TapeId
-import com.pocketvcr.core.domain.tape.TapePart
-import com.pocketvcr.core.domain.tape.TapeRepository
-import com.pocketvcr.core.domain.tape.VideoInfo
-import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.data.tape.TapeRepository
+import com.pocketvcr.core.domain.tape.prepare.PrepareParts
+import com.pocketvcr.core.domain.tape.prepare.PrepareVideo
+import com.pocketvcr.core.domain.tape.prepare.queueOf
+import com.pocketvcr.core.model.background.StoppedBy
+import com.pocketvcr.core.model.media.MediaError
+import com.pocketvcr.core.model.tape.PartId
+import com.pocketvcr.core.model.tape.RemovedPart
+import com.pocketvcr.core.model.tape.Tape
+import com.pocketvcr.core.model.tape.TapeId
+import com.pocketvcr.core.model.tape.TapePart
+import com.pocketvcr.core.model.tape.prepare.CopyRule
+import com.pocketvcr.core.model.tape.prepare.PrepareProgress
+import com.pocketvcr.core.model.tape.shelf.ShelfNotice
+import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.app.FakeAppForeground
-import com.pocketvcr.core.platform.background.FakeExportBackground
-import com.pocketvcr.core.platform.media.FakeTapeCopies
-import com.pocketvcr.feature.library.domain.queueOf
+import com.pocketvcr.core.platform.background.BackgroundCover
+import com.pocketvcr.core.platform.background.FakeBackgroundCovers
+import com.pocketvcr.core.platform.media.copies.FakeTapeCopies
 import com.pocketvcr.feature.library.ui.grid.VideoGridModel.Event
+import com.pocketvcr.testing.videoInfo
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -35,10 +33,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * Fails the videos in [unreadable], holds the ones in [long] as a long video's copy is held, waits
- * for [gate] before each when one is set, and makes the rest ready.
- */
 private class SomeUnreadable(
   private val repository: TapeRepository,
 ) : PrepareVideo {
@@ -66,19 +60,15 @@ private class SomeUnreadable(
 }
 
 /**
- * How a taping of several ends when videos cannot be made ready (screens.md section 4): none made
- * ready is an ending of its own, which is neither a stop nor a tape. The Models run on the
- * real queue, where a tape that goes takes its entries with it.
+ * Runs the Models on the real queue, where a tape that goes takes its entries with it.
  */
-@OptIn(ExperimentalCoroutinesApi::class)
 internal class TapingEndingsTest : VideoGridTestBase() {
-  private val info = VideoInfo(1.minutes, IntSize(1920, 1080), frameRate = 30f)
-  private val background = FakeExportBackground()
+  private val info = videoInfo(1.minutes)
+  private val background = FakeBackgroundCovers()
   private val foreground = FakeAppForeground()
   private val copies = FakeTapeCopies()
   private val making = SomeUnreadable(repository)
 
-  /** Holds the taking off of the part of [heldOff] until it is completed, when one is set. */
   private var heldOff: Pair<VideoRef, CompletableDeferred<Unit>>? = null
 
   private val queueRepository =
@@ -86,12 +76,13 @@ internal class TapingEndingsTest : VideoGridTestBase() {
       override suspend fun removePart(
         tape: TapeId,
         part: PartId,
+        held: (List<VideoRef>) -> Unit,
       ): RemovedPart? {
         heldOff?.let { (video, gate) ->
           val parts = repository.current.single { it.id == tape }.parts
           if (parts.any { it.id == part && it.video == video }) gate.await()
         }
-        return repository.removePart(tape, part)
+        return repository.removePart(tape, part, held)
       }
     }
 
@@ -127,7 +118,6 @@ internal class TapingEndingsTest : VideoGridTestBase() {
     tape: TapeId,
     vararg indices: Int,
   ) {
-    grid.addTo(tape)
     runCurrent()
     pick(grid, *indices)
     grid.confirm()
@@ -153,7 +143,7 @@ internal class TapingEndingsTest : VideoGridTestBase() {
       val state = grid.state.value
       assertNull(state.taping)
       assertNull(state.sleeve)
-      assertNull(grid.card)
+      assertNull(state.card)
       assertTrue(state.selecting)
       assertEquals(listOf(id(1), id(2)), state.picked)
       assertTrue(notices.posted.isEmpty())
@@ -214,7 +204,7 @@ internal class TapingEndingsTest : VideoGridTestBase() {
     test {
       val tape = readyTape(0, 3)
       making.unreadable += listOf(video(5), video(6))
-      val grid = model(queue = queue())
+      val grid = model(queue = queue(), addTo = tape.id)
       val events = eventsOf(grid)
 
       addTo(grid, tape.id, 5, 6)
@@ -231,7 +221,7 @@ internal class TapingEndingsTest : VideoGridTestBase() {
     test {
       val tape = readyTape(0, 3)
       making.unreadable += video(5)
-      val grid = model(queue = queue())
+      val grid = model(queue = queue(), addTo = tape.id)
       val events = eventsOf(grid)
 
       addTo(grid, tape.id, 5, 6)
@@ -289,7 +279,7 @@ internal class TapingEndingsTest : VideoGridTestBase() {
       val tape = readyTape(0, 3)
       making.unreadable += video(5)
       making.long += video(6)
-      val grid = model(queue = queue())
+      val grid = model(queue = queue(), addTo = tape.id)
       val events = eventsOf(grid)
       addTo(grid, tape.id, 5, 6)
       foreground.leave()

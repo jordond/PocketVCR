@@ -1,6 +1,8 @@
 package com.pocketvcr.core.domain.deck
 
-class FakeDeckFeedback : DeckFeedback {
+import com.pocketvcr.core.model.deck.DeckEvent
+
+internal class FakeDeckFeedback : DeckFeedback {
   val events = mutableListOf<DeckEvent>()
   var presses = 0
     private set

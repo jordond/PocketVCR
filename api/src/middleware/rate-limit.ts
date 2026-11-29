@@ -1,11 +1,16 @@
 import { createMiddleware } from 'hono/factory'
 import type { AppEnv } from '../env'
 import { ErrorCode, errorBody } from '../errors'
+import { logFailure } from '../lib/log'
 
-/** The window of `LIMIT_IP` and `LIMIT_EVENTS` in wrangler.jsonc, sent back as Retry-After. Keep them equal. */
-export const LIMIT_IP_PERIOD_SECONDS = 60
+/**
+ * The window of `LIMIT_IP` and `LIMIT_EVENTS` in wrangler.jsonc, sent back as Retry-After. Keep them equal.
+ */
+const RateLimitPeriodSeconds = 60
 
-/** The rate limit bindings: `LIMIT_IP` for every route but `/v1/events`, which has `LIMIT_EVENTS`. */
+/**
+ * The rate limit bindings: `LIMIT_IP` for every route but `/v1/events`, which has `LIMIT_EVENTS`.
+ */
 type LimitBinding = 'LIMIT_IP' | 'LIMIT_EVENTS'
 
 /**
@@ -42,7 +47,7 @@ function ipv6Prefix64(ip: string): string {
 }
 
 /**
- * Charges one request to the caller's bucket in the [binding] and answers 429 when that
+ * Charges one request to the caller's bucket in the `binding` and answers 429 when that
  * empties it. Cloudflare sets `cf-connecting-ip` on every request that reaches the Worker.
  *
  * The binding reports only whether the request is allowed, not when the bucket refills, so
@@ -59,20 +64,17 @@ const limitWith = (binding: LimitBinding) =>
     try {
       success = (await c.env[binding].limit({ key })).success
     } catch (err) {
-      // An object, not a formatted string, so Workers Logs indexes the fields.
-      console.error({
-        message: 'rate limit unavailable, request let through',
-        path: c.req.path,
-        error: err instanceof Error ? err.message : String(err),
-      })
+      logFailure('error', 'rate limit unavailable, request let through', err, { path: c.req.path })
       return next()
     }
     if (success) return next()
-    c.header('Retry-After', String(LIMIT_IP_PERIOD_SECONDS))
+    c.header('Retry-After', String(RateLimitPeriodSeconds))
     return c.json(errorBody(ErrorCode.RateLimited, 'Too many requests'), 429)
   })
 
 export const limitByIp = limitWith('LIMIT_IP')
 
-/** The same, charged to `LIMIT_EVENTS`: the usage counts have an allowance of their own. */
+/**
+ * The same, charged to `LIMIT_EVENTS`: the usage counts have an allowance of their own.
+ */
 export const limitEvents = limitWith('LIMIT_EVENTS')

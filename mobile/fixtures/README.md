@@ -86,7 +86,7 @@ kit qa ios --suite qa-mixtape
 ## Rebuilding it
 
 ```sh
-bun mobile/fixtures/build.ts
+kit fixture-db   # runs bun mobile/fixtures/build.ts
 ```
 
 `build.ts` makes both fixtures' `tapes.db` from the newest schema in `mobile/core/schemas`, takes each video's length

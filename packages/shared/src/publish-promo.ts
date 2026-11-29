@@ -1,34 +1,15 @@
 import { z } from 'zod'
-import { notAnObjectKey } from './merge-config'
-import { Audiences, InstantPattern, isInstant, Placements, PromoTags } from './remote-config'
-import { parseTarget } from './store-target'
+import { publishInstant } from './instant'
+import { isObject, nullAsAbsent } from './lenient'
+import { Audiences, Placements, PromoTags } from './remote-config'
+import type { PromoPatchField } from './resolve-config'
+import { notAnObjectKey, oneOf, publishTarget } from './strict'
 
-/**
+/*
  * The strict reading of one promo for publishing (docs/api.md, "Publishing"), and of the patch an
  * experiment's arm makes to one. `publish-config.ts` checks the promos of a document with it, and
  * `publish-targeting.ts` checks every promo an arm patches, as patched.
  */
-
-export const named = (values: readonly string[]): string => values.join(', ')
-
-/** A null reads as absent, so the field's default applies. */
-export const nullAsAbsent = <T extends z.ZodType>(schema: T) =>
-  z.preprocess((value) => (value === null ? undefined : value), schema)
-
-export const oneOf = <const T extends readonly [string, ...string[]]>(values: T, what: string) =>
-  z.enum(values, { error: (issue) => `${String(issue.input)} is not ${what} this release names (${named(values)})` })
-
-export const publishInstant = z
-  .string()
-  .regex(InstantPattern, 'an ISO-8601 instant, such as 2026-12-01T00:00:00Z')
-  .refine(isInstant, {
-    error: (issue) =>
-      `${String(issue.input)} is not an instant that exists (a month, day, hour or second out of range, or a fraction of more than 9 digits)`,
-  })
-
-export const publishTarget = z.string().refine((text) => parseTarget(text) !== null, {
-  error: (issue) => `${String(issue.input)} is not a store target this release knows`,
-})
 
 // Required, with no default (a default would let an empty list through before `.min` runs): a promo
 // that names no placement shows nowhere, and one that leaves the field out is a no-op.
@@ -38,23 +19,41 @@ const placements = z
   })
   .min(1, 'a promo names at least one placement')
 
-/** The fields of a promo an arm may also change, as the publish check reads them. */
-const patchable = {
+/**
+ * The fields of a promo an arm may also change (`PromoPatchFields`), each as a patch reads it: no
+ * default, no null. The key order is the order a patch is stored in.
+ */
+const patchFields = {
   placements,
-  tag: nullAsAbsent(oneOf(PromoTags, 'a tag').default('none')),
-  audience: nullAsAbsent(oneOf(Audiences, 'an audience').default('anyone')),
-  from: nullAsAbsent(publishInstant.optional()),
-  to: nullAsAbsent(publishInstant.optional()),
-  dismissible: nullAsAbsent(z.boolean().default(true)),
-  keepAfterTap: nullAsAbsent(z.boolean().default(false)),
-}
+  tag: oneOf(PromoTags, 'a tag'),
+  audience: oneOf(Audiences, 'an audience'),
+  from: publishInstant,
+  to: publishInstant,
+  dismissible: z.boolean(),
+  keepAfterTap: z.boolean(),
+} satisfies Record<PromoPatchField, z.ZodType>
+
+/**
+ * The same fields as the promo check reads them, defaults filled. The key order is the stored one.
+ */
+const patchable = {
+  placements: patchFields.placements,
+  tag: nullAsAbsent(patchFields.tag.default('none')),
+  audience: nullAsAbsent(patchFields.audience.default('anyone')),
+  from: nullAsAbsent(patchFields.from.optional()),
+  to: nullAsAbsent(patchFields.to.optional()),
+  dismissible: nullAsAbsent(patchFields.dismissible.default(true)),
+  keepAfterTap: nullAsAbsent(patchFields.keepAfterTap.default(false)),
+} satisfies Record<PromoPatchField, z.ZodType>
 
 export const PublishPromo = z
   .strictObject({
     id: z.string().min(1, 'a promo needs an id').check(notAnObjectKey('a promo id')),
     target: publishTarget,
     ...patchable,
-    /** Shown when any of these conditions matches; none, or an empty list, is everyone. Stored only. */
+    /**
+     * Shown when any of these conditions matches. None, or an empty list, is everyone. Stored only.
+     */
     conditionIds: nullAsAbsent(z.array(z.string()).optional()).transform((ids) =>
       ids === undefined || ids.length === 0 ? undefined : ids,
     ),
@@ -68,34 +67,23 @@ export const PublishPromo = z
 export type PublishPromo = z.output<typeof PublishPromo>
 
 /**
- * What an arm changes on one promo: any of the [patchable] fields, none of them defaulted, so a field
+ * What an arm changes on one promo: any of the `patchable` fields, none of them defaulted, so a field
  * the arm leaves out keeps the promo's. Not `id`, not `target`, not `conditionIds`: a different target
  * or audience of conditions is a different promo.
  */
-export const PublishPromoPatch = z.preprocess(
-  (value, ctx) => {
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) return value
-    const rest: Record<string, unknown> = { ...value }
-    for (const key of ['id', 'target', 'conditionIds']) {
-      if (!Object.hasOwn(rest, key)) continue
-      ctx.issues.push({
-        code: 'custom',
-        input: value,
-        path: [key],
-        message: `an arm cannot change a promo's ${key}: a different ${key === 'id' ? 'id' : key === 'target' ? 'target' : 'audience'} is a different promo, made beside it with conditionIds`,
-      })
-      delete rest[key]
-    }
-    return rest
-  },
-  z.strictObject({
-    placements: placements.optional(),
-    tag: oneOf(PromoTags, 'a tag').optional(),
-    audience: oneOf(Audiences, 'an audience').optional(),
-    from: publishInstant.optional(),
-    to: publishInstant.optional(),
-    dismissible: z.boolean().optional(),
-    keepAfterTap: z.boolean().optional(),
-  }),
-)
+export const PublishPromoPatch = z.preprocess((value, ctx) => {
+  if (!isObject(value)) return value
+  const rest: Record<string, unknown> = { ...value }
+  for (const key of ['id', 'target', 'conditionIds']) {
+    if (!Object.hasOwn(rest, key)) continue
+    ctx.issues.push({
+      code: 'custom',
+      input: value,
+      path: [key],
+      message: `an arm cannot change a promo's ${key}: a different ${key === 'id' ? 'id' : key === 'target' ? 'target' : 'audience'} is a different promo, made beside it with conditionIds`,
+    })
+    delete rest[key]
+  }
+  return rest
+}, z.strictObject(patchFields).partial())
 export type PublishPromoPatch = z.output<typeof PublishPromoPatch>

@@ -1,7 +1,6 @@
 package com.pocketvcr.core.platform.sound
 
-import com.pocketvcr.core.domain.settings.SoundSet
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import com.pocketvcr.core.model.settings.SoundSet
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -13,7 +12,6 @@ import kotlin.test.assertTrue
 
 private const val LoopWait = 1_000L
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class DefaultSoundEffectsTest {
   private val output = FakeAudioOutput()
   private var samples = FakeSoundSamples()
@@ -322,7 +320,7 @@ class DefaultSoundEffectsTest {
     runTest {
       val effects = effects()
 
-      effects.audition(SoundSet.Combo, SoundSample.Wind)
+      effects.audition(SoundSet.Combo, SoundDemo.Wind)
       runCurrent()
 
       val voice = output.voices.single()
@@ -336,9 +334,9 @@ class DefaultSoundEffectsTest {
     runTest {
       val effects = effects()
 
-      effects.audition(SoundSet.Combo, SoundSample.TapeIn)
+      effects.audition(SoundSet.Combo, SoundDemo.TapeIn)
       runCurrent()
-      effects.audition(SoundSet.Combo, SoundSample.Eject)
+      effects.audition(SoundSet.Combo, SoundDemo.Eject)
       runCurrent()
 
       assertEquals(listOf(1, 0), output.voices.map { it.stops })

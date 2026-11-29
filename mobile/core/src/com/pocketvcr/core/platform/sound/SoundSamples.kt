@@ -1,18 +1,22 @@
 package com.pocketvcr.core.platform.sound
 
-import com.pocketvcr.core.domain.settings.SoundSet
+import com.pocketvcr.core.model.settings.SoundSet
 import com.pocketvcr.resources.Res
 
 internal enum class LoopSegment { Start, Body, End }
 
 internal interface SoundSamples {
-  /** Null when the sample is missing or unreadable. A sample [set] does not have is the Rental's. */
+  /**
+   * Null when missing or unreadable. A sample [set] does not have is the Rental's.
+   */
   suspend fun clip(
     sound: DeckSound,
     set: SoundSet,
   ): PcmClip?
 
-  /** Null when the sample is missing or unreadable. A sample [set] does not have is the Rental's. */
+  /**
+   * Null when missing or unreadable. A sample [set] does not have is the Rental's.
+   */
   suspend fun clip(
     loop: DeckLoop,
     segment: LoopSegment,
@@ -20,7 +24,9 @@ internal interface SoundSamples {
   ): PcmClip?
 }
 
-/** Where a set's samples are, under the sounds directory. The Rental's are in that directory itself. */
+/**
+ * Under the sounds directory, where the Rental's are themselves.
+ */
 internal val SoundSet.directory: String?
   get() =
     when (this) {
@@ -33,8 +39,8 @@ internal val SoundSet.directory: String?
 
 private const val SoundsDirectory = "files/sounds"
 
-/** The master level of every deck sound, about -9 dB. The recordings are cut loud (tools/sounds/cut_sounds.py), so this sets them under the video without re-cutting. */
-internal const val DeckSoundGain = 0.35f
+// About -9 dB. The recordings are cut loud (tools/sounds/cut_sounds.py), so this sets them under the video.
+private const val DeckSoundGain = 0.35f
 
 internal val DeckSound.fileName: String
   get() =
@@ -67,10 +73,6 @@ private val LoopSegment.fileSuffix: String
     }
 
 internal fun DeckLoop.fileName(segment: LoopSegment): String = "${fileStem}_${segment.fileSuffix}"
-
-internal val SoundFileNames: List<String> =
-  DeckSound.entries.map { it.fileName } +
-    DeckLoop.entries.flatMap { loop -> LoopSegment.entries.map { loop.fileName(it) } }
 
 internal object ResourceSoundSamples : SoundSamples {
   override suspend fun clip(

@@ -1,6 +1,5 @@
 package com.pocketvcr.core.platform.sound
 
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.currentTime
@@ -8,7 +7,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class LoopPacerTest {
   private val oneSecond = ShortArray(1_000)
 

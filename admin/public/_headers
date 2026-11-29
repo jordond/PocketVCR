@@ -1,8 +1,16 @@
 # Security headers for the SPA's files, which Cloudflare serves without running the Worker. The same
-# policy as the Worker's answers (worker/index.ts): everything from this origin, nothing framed.
+# set as the Worker's answers (`secureHeaders` in worker/index.ts), which worker/headers.test.ts holds
+# them to: everything from this origin, nothing framed, HTTPS only.
 /*
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
-  X-Content-Type-Options: nosniff
+  Strict-Transport-Security: max-age=15552000; includeSubDomains
   X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+  Origin-Agent-Cluster: ?1
+  X-DNS-Prefetch-Control: off
+  X-Download-Options: noopen
+  X-Permitted-Cross-Domain-Policies: none
+  X-XSS-Protection: 0

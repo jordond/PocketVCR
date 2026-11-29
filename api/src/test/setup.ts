@@ -1,18 +1,16 @@
 // Before every test: empty every local binding, then apply api/migrations and
-// api/migrations-analytics to the local D1 databases, so each test starts from databases with the tables and no rows, and an empty KV. vite.config.ts reads the
-// migrations in Node and passes them in as TEST_MIGRATIONS.
+// api/migrations-analytics to the local D1 databases, so each test starts from databases with the
+// tables and no rows, and an empty KV. vite.config.ts reads the migrations in Node and passes them in
+// as TEST_MIGRATIONS and TEST_ANALYTICS_MIGRATIONS.
 //
 // Round every test: no request may reach RevenueCat (src/test/outbound-guard.ts). One that tried
 // fails its test once it ends.
-import { applyD1Migrations, type D1Migration, reset } from 'cloudflare:test'
-import { env } from 'cloudflare:workers'
+import { applyD1Migrations, reset } from 'cloudflare:test'
 import { afterEach, beforeEach } from 'vitest'
+import { testEnv as env } from './env'
 import { installOutboundGuard, takeBlockedCalls } from './outbound-guard'
 
-const { TEST_MIGRATIONS, TEST_ANALYTICS_MIGRATIONS } = env as unknown as {
-  TEST_MIGRATIONS: D1Migration[]
-  TEST_ANALYTICS_MIGRATIONS: D1Migration[]
-}
+const { TEST_MIGRATIONS, TEST_ANALYTICS_MIGRATIONS } = env
 
 installOutboundGuard()
 

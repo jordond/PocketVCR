@@ -10,8 +10,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
-import com.pocketvcr.core.domain.config.ServerAddress
-import com.pocketvcr.core.domain.config.SyncOutcome
+import com.pocketvcr.core.model.app.ServerAddress
+import com.pocketvcr.core.model.config.SyncOutcome
+import com.pocketvcr.designsystem.kit.button.Button
+import com.pocketvcr.designsystem.kit.button.ButtonSize
+import com.pocketvcr.designsystem.kit.button.ButtonVariant
+import com.pocketvcr.designsystem.kit.foundation.Separator
+import com.pocketvcr.designsystem.kit.input.TextField
+import com.pocketvcr.designsystem.kit.text.Text
+import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.feature.settings.ui.components.ActionRow
 import com.pocketvcr.feature.settings.ui.components.StackedRow
 import com.pocketvcr.resources.Res
@@ -34,22 +41,11 @@ import com.pocketvcr.resources.internal_sync_changed
 import com.pocketvcr.resources.internal_sync_failed
 import com.pocketvcr.resources.internal_sync_no_server
 import com.pocketvcr.resources.internal_sync_not_modified
-import com.pocketvcr.ui.kit.Button
-import com.pocketvcr.ui.kit.ButtonSize
-import com.pocketvcr.ui.kit.ButtonVariant
-import com.pocketvcr.ui.kit.Separator
-import com.pocketvcr.ui.kit.Text
-import com.pocketvcr.ui.kit.TextField
-import com.pocketvcr.ui.theme.Theme
 import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberRelay
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/**
- * The store display group's rows about the server: its last answer, a fetch, which server is asked,
- * and the install id it is asked with.
- */
 @Composable
 internal fun ColumnScope.ServerRows(
   server: ServerState,

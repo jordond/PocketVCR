@@ -4,20 +4,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import com.pocketvcr.designsystem.kit.button.ButtonVariant
+import com.pocketvcr.designsystem.theme.Ground
+import com.pocketvcr.designsystem.theme.Theme
+import com.pocketvcr.designsystem.theme.colors
 import com.pocketvcr.feature.intro.ui.IntroCard
-import com.pocketvcr.ui.kit.ButtonVariant
-import com.pocketvcr.ui.theme.Ground
-import com.pocketvcr.ui.theme.Theme
-import com.pocketvcr.ui.theme.colors
 
 private const val TagTilt = 3f
 
 /**
- * A star beside the sunburst. [x], [y] and [radius] are in radii of the disc, from its centre, and
- * [behind] is the share of the twinkle's cycle it runs behind the first star.
+ * Places a star beside the sunburst: [x], [y] and [radius] are in disc radii from its centre, and [behind]
+ * is the share of the twinkle's cycle it runs behind the first star.
  */
 @Immutable
-internal data class Twinkle(
+internal data class SunburstStar(
   val x: Float,
   val y: Float,
   val radius: Float,
@@ -25,7 +25,6 @@ internal data class Twinkle(
   val behind: Float = 0f,
 )
 
-/** The colours of one card, which the ground's own colours do not all name. */
 @Immutable
 internal data class IntroLook(
   val text: Color,
@@ -37,11 +36,13 @@ internal data class IntroLook(
   val disc: Color,
   val rays: Color,
   val raysClockwise: Boolean,
-  val twinkles: List<Twinkle>,
+  val stars: List<SunburstStar>,
   val button: ButtonVariant,
 )
 
-/** Read inside the card's ground, whose colours it is made from. */
+/**
+ * Read inside the card's ground, whose colours it is made from.
+ */
 @Composable
 internal fun IntroCard.look(): IntroLook {
   val colors = Theme.colors
@@ -59,11 +60,11 @@ internal fun IntroCard.look(): IntroLook {
           disc = colors.secondary,
           rays = lightTeal,
           raysClockwise = true,
-          twinkles =
+          stars =
             listOf(
-              Twinkle(x = -0.78f, y = -0.8f, radius = 0.085f, fill = colors.surface),
-              Twinkle(x = -0.69f, y = 0.7f, radius = 0.065f, fill = colors.primary, behind = 0.32f),
-              Twinkle(x = 0.71f, y = 0.68f, radius = 0.075f, fill = colors.surface, behind = 0.64f),
+              SunburstStar(x = -0.78f, y = -0.8f, radius = 0.085f, fill = colors.surface),
+              SunburstStar(x = -0.69f, y = 0.7f, radius = 0.065f, fill = colors.primary, behind = 0.32f),
+              SunburstStar(x = 0.71f, y = 0.68f, radius = 0.075f, fill = colors.surface, behind = 0.64f),
             ),
           button = ButtonVariant.Primary,
         )
@@ -79,10 +80,10 @@ internal fun IntroCard.look(): IntroLook {
           disc = colors.highlight,
           rays = Ground.Paper.colors.ground,
           raysClockwise = false,
-          twinkles =
+          stars =
             listOf(
-              Twinkle(x = -0.81f, y = 0.82f, radius = 0.075f, fill = colors.surface, behind = 0.23f),
-              Twinkle(x = -0.5f, y = -1.05f, radius = 0.06f, fill = colors.highlight, behind = 0.55f),
+              SunburstStar(x = -0.81f, y = 0.82f, radius = 0.075f, fill = colors.surface, behind = 0.23f),
+              SunburstStar(x = -0.5f, y = -1.05f, radius = 0.06f, fill = colors.highlight, behind = 0.55f),
             ),
           button = ButtonVariant.Highlight,
         )
@@ -98,11 +99,11 @@ internal fun IntroCard.look(): IntroLook {
           disc = colors.secondary,
           rays = colors.surface,
           raysClockwise = true,
-          twinkles =
+          stars =
             listOf(
-              Twinkle(x = -0.8f, y = -0.95f, radius = 0.08f, fill = colors.highlight),
-              Twinkle(x = 0.77f, y = -0.88f, radius = 0.065f, fill = colors.primaryText, behind = 0.36f),
-              Twinkle(x = -0.75f, y = 0.88f, radius = 0.07f, fill = colors.content, behind = 0.68f),
+              SunburstStar(x = -0.8f, y = -0.95f, radius = 0.08f, fill = colors.highlight),
+              SunburstStar(x = 0.77f, y = -0.88f, radius = 0.065f, fill = colors.primaryText, behind = 0.36f),
+              SunburstStar(x = -0.75f, y = 0.88f, radius = 0.07f, fill = colors.content, behind = 0.68f),
             ),
           button = ButtonVariant.Primary,
         )

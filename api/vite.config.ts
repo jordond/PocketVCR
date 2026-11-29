@@ -8,7 +8,9 @@ import { experimental_readRawConfig } from 'wrangler'
 // Vite+ lints, formats and tests the api, in the site's house style. Wrangler builds, runs and deploys
 // the Worker itself and does not read this file.
 
-/** Each file of a contract/ directory by name, as text, for the contract tests (workerd has no file system). */
+/**
+ * Each file of a contract/ directory by name, as text, for the contract tests (workerd has no file system).
+ */
 const contractFixtures = (folder: string): Record<string, string> => {
   const directory = fileURLToPath(new URL(`../contract/${folder}/`, import.meta.url).href)
   return Object.fromEntries(

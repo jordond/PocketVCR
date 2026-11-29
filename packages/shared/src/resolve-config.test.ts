@@ -21,7 +21,9 @@ const everyone = { id: 'everyone', label: 'Everyone', criteria: {} }
 const resolve = (document: Record<string, unknown>, facts: Record<string, unknown> = {}, now = Now) =>
   resolveRemoteConfig(readStoredRemoteConfig(document), facts, now)
 
-/** An install id whose bucket for [seed] is in [min, max). Found by counting, so the test holds no randomness. */
+/**
+ * An install id whose bucket for `seed` is in [min, max). Found by counting, so the test holds no randomness.
+ */
 function installIn(seed: string, min: number, max: number): string {
   for (let at = 0; ; at++) {
     const bucket = bucketOf(seed, `install-${at}`)

@@ -1,11 +1,10 @@
 package com.pocketvcr.core.platform.crash
 
-import com.pocketvcr.core.domain.crash.CrashConfig
-import com.pocketvcr.core.domain.crash.CrashReporter
-import com.pocketvcr.core.domain.crash.MediaFailure
-import com.pocketvcr.core.domain.store.AppUserId
+import com.pocketvcr.core.model.crash.CrashConfig
+import com.pocketvcr.core.model.crash.MediaFailure
+import com.pocketvcr.core.model.store.AppUserId
 
-class FakeCrashReporter : CrashReporter {
+internal class FakeCrashReporter : CrashReporter {
   val failures = mutableListOf<MediaFailure>()
 
   override fun start(config: CrashConfig) = Unit

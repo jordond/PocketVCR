@@ -1,5 +1,5 @@
 // The page's one script, which Astro bundles: it starts the hero's deck and the three intro
-// stages. Without it, each shows its rest frame; with reduced motion the deck's keys still work
+// stages. Without it, each shows its rest frame. With reduced motion the deck's keys still work
 // and the stages stay at rest.
 
 import { startDeck } from './deck'

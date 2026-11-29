@@ -1,7 +1,7 @@
 package com.pocketvcr.feature.library.ui.grid
 
 import androidx.compose.runtime.Immutable
-import com.pocketvcr.core.domain.library.DeviceVideo
+import com.pocketvcr.core.model.library.DeviceVideo
 import kotlinx.datetime.Month
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -12,7 +12,9 @@ internal data class MonthOf(
   val month: Month,
 )
 
-/** The videos under one month heading. The first section has no heading when the newest videos carry no date. */
+/**
+ * Has no heading for the first section when the newest videos carry no date.
+ */
 @Immutable
 internal data class GridSection(
   val key: String,
@@ -21,10 +23,8 @@ internal data class GridSection(
 )
 
 /**
- * A video without a date stays in the section before it, so it never starts a month.
- *
- * [known] is the sections of an earlier list. When [videos] starts with the same videos, as it does
- * after another page is read, only the videos after them are sorted into months.
+ * Keeps a video without a date in the section before it, so it never starts a month. When [videos]
+ * starts with the videos of [known], as after another page is read, only the rest are sorted.
  */
 internal fun gridSections(
   videos: List<DeviceVideo>,
@@ -51,7 +51,6 @@ internal fun gridSections(
   return sections
 }
 
-/** Whether these sections hold the first videos of [videos], in order. */
 private fun List<GridSection>.startOf(videos: List<DeviceVideo>): Boolean {
   var index = 0
   return all { section ->

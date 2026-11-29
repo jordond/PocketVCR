@@ -7,27 +7,26 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontListFontFamily
 import androidx.compose.ui.text.platform.SystemFont
 import androidx.compose.ui.window.ComposeViewport
-import com.pocketvcr.App
+import com.pocketvcr.app.AppRoot
 import com.pocketvcr.core.platform.launch.LaunchSwitches
-import com.pocketvcr.feature.counter.navigation.CounterRoute
-import com.pocketvcr.ui.theme.Theme
+import com.pocketvcr.designsystem.theme.Theme
+import com.pocketvcr.navigation.CounterRoute
 import com.pocketvcr.ui.web.LocalAppReady
 import com.pocketvcr.ui.web.WebCounterFrame
 
-/** The browser entry (`mobile/web`): the counter, in its frame, with no intro. */
+/**
+ * Shows the counter in its frame, with no intro, as the browser entry (`mobile/web`).
+ */
 @OptIn(ExperimentalComposeUiApi::class)
 fun webMain() {
   ComposeViewport {
     CompositionLocalProvider(LocalAppReady provides ::pvAppReady) {
-      App(
+      AppRoot(
         switches = LaunchSwitches(),
         startRoute = CounterRoute,
         featuresChooseStart = false,
-        frame = {
-          top,
-          content,
-          ->
-          WebCounterFrame(top, faceReady = Theme.typography.display.loaded(), content = content)
+        frame = { content ->
+          WebCounterFrame(faceReady = Theme.typography.display.loaded(), content = content)
         },
       )
     }

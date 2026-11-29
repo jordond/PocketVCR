@@ -1,10 +1,11 @@
 package com.pocketvcr.core.domain.export
 
+import com.pocketvcr.core.model.export.ExportRequest
+import com.pocketvcr.core.model.export.ExportState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-/** Holds whatever state a test puts in [current], and records what it was asked to do. */
-class FakeExportSession : ExportSession {
+internal class FakeExportSession : ExportSession {
   val current = MutableStateFlow<ExportState>(ExportState.Idle)
   override val state: StateFlow<ExportState> = current
 

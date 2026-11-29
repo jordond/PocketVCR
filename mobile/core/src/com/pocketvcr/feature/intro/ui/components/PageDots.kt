@@ -5,7 +5,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -15,11 +14,12 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import com.pocketvcr.ui.theme.Theme
+import com.pocketvcr.designsystem.preview.PreviewTheme
+import com.pocketvcr.designsystem.theme.Ground
+import com.pocketvcr.designsystem.theme.Theme
 
 private const val SelectedWidths = 2.5f
 
-/** One mark for each card: a ring for the others and a filled pill for the card that is showing. */
 @Composable
 internal fun PageDots(
   count: Int,
@@ -44,21 +44,26 @@ internal fun PageDots(
   }
 }
 
-private class SelectedDotProvider : PreviewParameterProvider<Int> {
-  override val values = sequenceOf(0, 1, 2)
+private class PreviewPageDots(
+  val ground: Ground,
+  val selected: Int,
+)
+
+private class PageDotsProvider : PreviewParameterProvider<PreviewPageDots> {
+  override val values =
+    sequenceOf(0, 1, 2).map { PreviewPageDots(Ground.Takeover, it) } + sequenceOf(PreviewPageDots(Ground.Night, 2))
 }
 
 @Preview
 @Composable
 private fun PageDotsPreview(
-  @PreviewParameter(SelectedDotProvider::class) selected: Int,
+  @PreviewParameter(PageDotsProvider::class) dots: PreviewPageDots,
 ) {
-  Theme {
+  PreviewTheme(dots.ground, fillWindow = false) {
     PageDots(
       count = 3,
-      selected = selected,
+      selected = dots.selected,
       color = Theme.colors.content,
-      modifier = Modifier.background(Theme.colors.ground).padding(Theme.spacing.md),
     )
   }
 }

@@ -1,6 +1,6 @@
 package com.pocketvcr.feature.settings.ui.appicon
 
-import com.pocketvcr.core.domain.appicon.AppIcon
+import com.pocketvcr.core.model.appicon.AppIcon
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.app_icon_blank_tape
 import com.pocketvcr.resources.app_icon_blue_screen

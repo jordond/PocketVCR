@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 
 @Composable
-actual fun HideSystemBarsEffect(hidden: Boolean) {
+internal actual fun HideSystemBarsEffect(hidden: Boolean) {
   DisposableEffect(hidden) {
     IosDisplay.hideSystemBars(hidden)
     onDispose { IosDisplay.hideSystemBars(false) }
@@ -12,4 +12,4 @@ actual fun HideSystemBarsEffect(hidden: Boolean) {
 }
 
 @Composable
-actual fun PaleSystemBarIconsEffect() = Unit
+internal actual fun PaleSystemBarIconsEffect() = Unit

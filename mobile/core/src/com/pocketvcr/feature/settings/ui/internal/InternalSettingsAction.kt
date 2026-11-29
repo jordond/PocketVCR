@@ -1,9 +1,9 @@
 package com.pocketvcr.feature.settings.ui.internal
 
 import androidx.compose.runtime.Immutable
-import com.pocketvcr.core.domain.membership.ItemHolding
-import com.pocketvcr.core.domain.membership.StandingPreset
-import com.pocketvcr.core.domain.store.StoreItem
+import com.pocketvcr.core.model.membership.ItemHolding
+import com.pocketvcr.core.model.membership.StandingPreset
+import com.pocketvcr.core.model.store.StoreItem
 
 @Immutable
 internal sealed interface InternalSettingsAction {
@@ -13,7 +13,9 @@ internal sealed interface InternalSettingsAction {
     val on: Boolean,
   ) : InternalSettingsAction
 
-  /** On for RevenueCat's Test Store, off for Google Play or the App Store, from the next launch. */
+  /**
+   * On for RevenueCat's Test Store, off for Google Play or the App Store, from the next launch.
+   */
   data class SetTestStore(
     val on: Boolean,
   ) : InternalSettingsAction
@@ -35,14 +37,14 @@ internal sealed interface InternalSettingsAction {
 
   data object FetchNow : InternalSettingsAction
 
-  /** The address as typed, or null for production. */
+  /**
+   * Null for production.
+   */
   data class ChooseServer(
     val typed: String?,
   ) : InternalSettingsAction
 
   data object CopyInstallId : InternalSettingsAction
-
-  data object OpenGallery : InternalSettingsAction
 
   data object ResetSettings : InternalSettingsAction
 
@@ -64,6 +66,8 @@ internal sealed interface InternalSettingsAction {
 
   data object CopyAnalyticsId : InternalSettingsAction
 
-  /** Throws on the main thread, so a crash report can be checked end to end. */
+  /**
+   * Throws on the main thread, so a crash report can be checked end to end.
+   */
   data object CrashNow : InternalSettingsAction
 }

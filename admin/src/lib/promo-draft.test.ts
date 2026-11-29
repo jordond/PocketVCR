@@ -1,15 +1,7 @@
 import { checkForPublish } from '@pocketvcr/shared'
 import { describe, expect, test } from 'vitest'
-import {
-  duplicatePromo,
-  idProblem,
-  idProblems,
-  moveItem,
-  newPromo,
-  promosOf,
-  promoStatus,
-  withPromos,
-} from './promo-draft'
+import { duplicatePromo, idProblem, idProblems, newPromo, promosOf, promoStatus, withPromos } from './promo-draft'
+import { moveItem } from './draft-list'
 
 const at = (text: string) => Date.parse(text)
 

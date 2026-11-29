@@ -10,13 +10,14 @@ import {
   type AnalyticsRange,
   AnalyticsRanges,
 } from '@pocketvcr/shared'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getAnalyticsMetric } from '../lib/api'
 import { showInstant } from '../lib/datetime'
 import { analyticsQuery } from '../lib/queries'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
-import { Notice, Pending } from '../ui/Notice'
+import { Notice } from '../ui/Notice'
+import { QueryState } from '../ui/QueryState'
 import { ScreenTitle } from '../ui/ScreenTitle'
 import { Tabs } from '../ui/Tabs'
 import { Breakdown, Cohort, Funnel, Table, Tiles, Timeseries } from './analytics/MetricBody'
@@ -24,11 +25,15 @@ import { MetricWords, PageWords, PlatformWords, RangeWords } from './analytics/w
 
 type Search = { page: AnalyticsPage; range: AnalyticsRange; platform: AnalyticsPlatform }
 
-/** The metrics of each page, in the order the registry lists them. */
+/**
+ * The metrics of each page, in the order the registry lists them.
+ */
 const metricsOf = (page: AnalyticsPage): AnalyticsMetricId[] =>
   AnalyticsMetricIds.filter((id) => AnalyticsMetrics[id].page === page)
 
-/** The kinds that are wide: they take the whole row, and the rest sit two to a row. */
+/**
+ * The kinds that are wide: they take the whole row, and the rest sit two to a row.
+ */
 const Wide = new Set(['tiles', 'timeseries', 'cohort', 'table'])
 
 /**
@@ -43,13 +48,22 @@ export function Analytics({
   onChange,
 }: Search & { onChange: (change: Partial<Search>) => void }) {
   const client = useQueryClient()
-  const refresh = () =>
-    void Promise.all(
-      metricsOf(page).map(async (id) => {
-        const fresh = await getAnalyticsMetric(id, range, platform, true)
-        client.setQueryData(analyticsQuery(id, range, platform).queryKey, fresh)
-      }),
-    ).catch(() => client.invalidateQueries({ queryKey: ['analytics'] }))
+  // Each metric counted again replaces its card's answer as it comes. One that fails leaves its card
+  // as it was and says so beside the button.
+  const recount = useMutation({
+    mutationFn: () =>
+      Promise.all(
+        metricsOf(page).map(async (id) => {
+          const fresh = await getAnalyticsMetric(id, range, platform, true)
+          client.setQueryData(analyticsQuery(id, range, platform).queryKey, fresh)
+        }),
+      ),
+  })
+  // A failed count again was for the metrics shown then: it goes once another page or window is up.
+  const change = (next: Partial<Search>) => {
+    recount.reset()
+    onChange(next)
+  }
   return (
     <div className="flex max-w-[1100px] flex-col gap-6">
       <ScreenTitle>Analytics</ScreenTitle>
@@ -58,29 +72,36 @@ export function Analytics({
         never the Support ID. Days are UTC, and today is part of a day.
       </p>
       <div className="flex flex-wrap items-end gap-6">
-        <Choice
+        <OptionPicker
           label="Over"
           value={range}
           options={AnalyticsRanges}
           words={RangeWords}
-          onChange={(next) => onChange({ range: next })}
+          onChange={(next) => change({ range: next })}
         />
-        <Choice
+        <OptionPicker
           label="Platform"
           value={platform}
           options={AnalyticsPlatforms}
           words={PlatformWords}
-          onChange={(next) => onChange({ platform: next })}
+          onChange={(next) => change({ platform: next })}
         />
-        <Button variant="outline" onClick={refresh}>
-          Count again
-        </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="outline" disabled={recount.isPending} onClick={() => recount.mutate()}>
+            {recount.isPending ? 'Counting again…' : 'Count again'}
+          </Button>
+          {recount.isError && (
+            <p role="alert" className="text-sm text-danger">
+              {recount.error.message}
+            </p>
+          )}
+        </div>
       </div>
       <Tabs
         label="Pages"
         tabs={AnalyticsPages.map((each) => ({ value: each, label: PageWords[each] }))}
         value={page}
-        onChange={(next) => onChange({ page: next })}
+        onChange={(next) => change({ page: next })}
       >
         <div className="grid gap-6 md:grid-cols-2">
           {metricsOf(page).map((id) => (
@@ -98,7 +119,7 @@ export function Analytics({
   )
 }
 
-function Choice<T extends string>({
+function OptionPicker<T extends string>({
   label,
   value,
   options,
@@ -146,19 +167,9 @@ function MetricCard({
     <Card title={title} className={Wide.has(AnalyticsMetrics[id].kind) ? 'md:col-span-2' : ''}>
       <div className="flex flex-col gap-3">
         {note !== undefined && <p className="text-sm text-muted">{note}</p>}
-        {metric.isPending ? (
-          <Pending>Counting…</Pending>
-        ) : metric.isError ? (
-          <Notice
-            tone="error"
-            title="This could not be counted"
-            action={<Button onClick={() => void metric.refetch()}>Try again</Button>}
-          >
-            <p>{metric.error.message}</p>
-          </Notice>
-        ) : (
-          <Body body={metric.data} />
-        )}
+        <QueryState queries={[metric]} pending="Counting…" failure="This could not be counted">
+          {() => metric.data !== undefined && <Body body={metric.data} />}
+        </QueryState>
       </div>
     </Card>
   )

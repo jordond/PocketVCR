@@ -1,31 +1,27 @@
 package com.pocketvcr.core.platform.app
 
-import com.pocketvcr.core.domain.app.AppBuild
-import com.pocketvcr.core.domain.app.AppPlatform
-import com.pocketvcr.core.domain.app.AppVersion
+import com.pocketvcr.core.model.app.AppBuild
+import com.pocketvcr.core.model.app.AppPlatform
+import com.pocketvcr.core.model.app.AppVersion
 import platform.Foundation.NSBundle
 
 internal actual fun platformAppInfo(): AppInfo = IosAppInfo
 
-private const val VersionKey = "CFBundleShortVersionString"
-
-private const val BuildKey = "CFBundleVersion"
-
-/** The app's Apple ID in App Store Connect. Null until the app has a listing, and "Rate the app" does nothing until then. */
+// The app's Apple ID in App Store Connect. "Rate the app" does nothing while it is null.
 private val AppStoreId: String? = null
 
 internal object IosAppInfo : AppInfo {
   override val platform: AppPlatform = AppPlatform.Ios
   override val isDebugBuild: Boolean get() = debugBuild
-  override val storeListing: StoreListing =
+  override val appListing: AppListing =
     AppStoreId?.let { id ->
-      StoreListing.Listed(
-        app = Link("itms-apps://apps.apple.com/app/id$id?action=write-review"),
-        web = Link("https://apps.apple.com/app/id$id?action=write-review"),
+      AppListing.Listed(
+        app = ExternalLink("itms-apps://apps.apple.com/app/id$id?action=write-review"),
+        web = ExternalLink("https://apps.apple.com/app/id$id?action=write-review"),
       )
-    } ?: StoreListing.Pending
+    } ?: AppListing.Pending
   override val version: AppVersion? =
-    (NSBundle.mainBundle.objectForInfoDictionaryKey(VersionKey) as? String)?.let(::AppVersion)
+    (NSBundle.mainBundle.objectForInfoDictionaryKey(BundleKeys.Version) as? String)?.let(::AppVersion)
   override val build: AppBuild? =
-    AppBuild.parse(NSBundle.mainBundle.objectForInfoDictionaryKey(BuildKey) as? String)
+    AppBuild.parse(NSBundle.mainBundle.objectForInfoDictionaryKey(BundleKeys.Build) as? String)
 }

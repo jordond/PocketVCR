@@ -1,14 +1,12 @@
 package com.pocketvcr.core.platform.billing
 
-import com.pocketvcr.core.domain.config.ExperimentAttributes
-import com.pocketvcr.core.domain.config.ExperimentKey
-import com.pocketvcr.core.domain.config.ExperimentVariant
+import com.pocketvcr.core.model.config.ExperimentKey
+import com.pocketvcr.core.model.config.ExperimentVariant
 import com.revenuecat.purchases.kmp.Purchases
 
 /**
- * The arms reported as RevenueCat subscriber attributes, `exp_<key>` = variant, on the customer
- * [RevenueCatBilling] configured. Ready only once the SDK is configured, which [billing] does when it
- * is made with a key; a build with no key sells nothing and sets nothing.
+ * Sets `exp_<key>` = variant on the customer [RevenueCatBilling] configured. Ready only once [billing] has
+ * configured the SDK with a key, so a build with no key sets nothing.
  */
 internal class RevenueCatExperimentAttributes(
   private val billing: Billing,

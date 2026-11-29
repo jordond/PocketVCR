@@ -1,6 +1,7 @@
 // The audit log against the local D1, emptied and migrated before every test (src/test/setup.ts).
 import { env } from 'cloudflare:workers'
 import { describe, expect, test } from 'vitest'
+import { seedVersion } from '../../test/history'
 import { D1RemoteConfigHistoryRepo } from '../config/remote-config.history.repo'
 import { AdminAuditRepo } from './admin-audit.repo'
 
@@ -11,7 +12,7 @@ describe('a version and its audit row', () => {
   test('land together, the audit row naming the version the batch wrote', async () => {
     const history = new D1RemoteConfigHistoryRepo(env.DB)
     // A row written without an audit row first, so the versions and the audit ids differ.
-    await history.append({ schema: 1 }, author())
+    await seedVersion(env.DB, { schema: 1 }, author())
 
     const version = await history.appendIfNewest({ schema: 1 }, author('second'), publish(1))
 
@@ -30,8 +31,8 @@ describe('a version and its audit row', () => {
 
   test('neither lands when the base is no longer the newest version', async () => {
     const history = new D1RemoteConfigHistoryRepo(env.DB)
-    await history.append({ schema: 1 }, author())
-    await history.append({ schema: 1 }, author())
+    await seedVersion(env.DB, { schema: 1 }, author())
+    await seedVersion(env.DB, { schema: 1 }, author())
 
     expect(await history.appendIfNewest({ schema: 1 }, author('stale'), publish(1))).toBeNull()
     expect(await history.appendIfNewest({ schema: 1 }, author('none'), publish(0))).toBeNull()

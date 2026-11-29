@@ -1,7 +1,7 @@
 import { type PackKind, PackKinds, parseTarget, type StoreTarget, soldPacks } from '@pocketvcr/shared'
 import { AppStrings, packStrings } from './app-strings'
 
-/**
+/*
  * A promo's target as the operator picks it: from the catalog (`catalog`, `parseTarget` in
  * `@pocketvcr/shared`), named as the app's store names it (`StoreTarget.storeName` and `storeLine` in
  * the app). A pack that comes with the app is never offered: no target can name it.
@@ -28,7 +28,9 @@ const BundleTitle: Record<PackKind, string> = {
   sounds: AppStrings.bundle_title_sounds,
 }
 
-/** The name the app's store gives [target]. */
+/**
+ * The name the app's store gives `target`.
+ */
 export function targetName(target: StoreTarget): string {
   switch (target.type) {
     case 'store':
@@ -46,7 +48,9 @@ export function targetName(target: StoreTarget): string {
   }
 }
 
-/** The line under the name in the app's store row. Own the Store speaks to a [member] as one. */
+/**
+ * The line under the name in the app's store row. Own the Store speaks to a `member` as one.
+ */
 export function targetLine(target: StoreTarget, member: boolean): string {
   switch (target.type) {
     case 'store':
@@ -63,7 +67,9 @@ export function targetLine(target: StoreTarget, member: boolean): string {
   }
 }
 
-/** [text] named for the operator: the app's name, with what kind of thing it is where that helps. */
+/**
+ * `text` named for the operator: the app's name, with what kind of thing it is where that helps.
+ */
 export function describeTarget(text: string): string {
   const target = parseTarget(text)
   if (target === null) return `${text} (not in this release's catalog)`
@@ -85,7 +91,9 @@ const option = (value: string): TargetOption => {
   return { value, label: target === null ? value : targetName(target) }
 }
 
-/** Every target a promo can name, in groups: the places, the things sold whole, then the packs by kind. */
+/**
+ * Every target a promo can name, in groups: the places, the things sold whole, then the packs by kind.
+ */
 export const TargetGroups: TargetGroup[] = [
   {
     label: 'Places',

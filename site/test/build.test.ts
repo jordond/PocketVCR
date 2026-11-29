@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import path from 'node:path'
 import { describe, expect, test } from 'vite-plus/test'
-import { legal, site } from '../src/site'
+import { legal, liveStores, site, stores } from '../src/site'
 
 const dist = path.join(import.meta.dirname, '../dist')
 const read = (file: string): string => readFileSync(path.join(dist, file), 'utf8')
@@ -30,7 +30,7 @@ describe('index.html', () => {
     expect(graph.map((node) => node['@type'])).toEqual(['WebSite', 'SoftwareApplication'])
   })
 
-  // Decision 1 of the landing plan: the deck and the stages need one script, bundled by Astro so
+  // The deck and the stages need one script, bundled by Astro so
   // that `script-src 'self'` holds. Nothing inline, nothing from elsewhere.
   test('ships only its own bundled script', () => {
     const scripts = (html.match(/<script[^>]*>/g) ?? []).filter((tag) => !tag.includes('application/ld+json'))
@@ -53,7 +53,7 @@ describe('index.html', () => {
     expect(html).not.toMatch(/<video[^>]* autoplay/)
   })
 
-  // D286: the tape opens on the rewind logo, drawn on a canvas over the footage and hidden from a
+  // The tape opens on the rewind logo, drawn on a canvas over the footage and hidden from a
   // screen reader, which hears the tube's label.
   test('has the ident canvas after the footage, in the tube', () => {
     expect(html).toMatch(/<\/video>\s*<canvas[^>]*data-ident[^>]*>/)
@@ -97,6 +97,36 @@ describe('index.html', () => {
     ]) {
       expect(html.replace(/\s+/g, ' ')).toContain(words)
     }
+  })
+
+  // The web app sends phones to #get. A store without a listing is not a link that goes nowhere: it
+  // says it is coming soon and is announced as unavailable, and a listing turns it into a link.
+  test('offers each store at #get, as a link only once it has a listing', () => {
+    const get = /<div[^>]*id="get"[^>]*>([\s\S]*?)<\/div>/.exec(html)?.[1] ?? ''
+    expect(get).not.toMatch(/href="#"/)
+    for (const store of stores) {
+      if (store.url === null) {
+        const soon = new RegExp(
+          `<span[^>]*aria-disabled="true"[^>]*>\\s*${store.name}\\s*<small[^>]*>Coming soon</small>`,
+        )
+        expect(get).toMatch(soon)
+        expect(get).not.toMatch(/<span[^>]*tabindex/)
+      } else {
+        expect(get).toContain(`href="${store.url}"`)
+      }
+    }
+  })
+
+  test('keeps main out of the banner', () => {
+    const header = /<header[\s>][\s\S]*?<\/header>/.exec(html)?.[0] ?? ''
+    expect(header).not.toBe('')
+    expect(header).not.toContain('<main')
+    expect(html.match(/<main[\s>]/g)).toHaveLength(1)
+  })
+
+  test('links to the source code from the footer', () => {
+    const footer = /<footer[\s>][\s\S]*?<\/footer>/.exec(html)?.[0] ?? ''
+    expect(footer).toMatch(new RegExp(`<a[^>]*href="${site.sourceUrl}"[^>]*>Source code</a>`))
   })
 
   test('names icons that exist', () => {
@@ -187,6 +217,15 @@ test('the home page links to every legal page and the help page', () => {
 
 test('llms.txt opens with the name', () => {
   expect(read('llms.txt').startsWith(`# ${site.name}\n`)).toBe(true)
+})
+
+test('llms.txt links only the stores with a listing', () => {
+  const text = read('llms.txt')
+  for (const store of stores) {
+    if (store.url === null) expect(text).not.toContain(`[${store.name}]`)
+  }
+  for (const { name, url } of liveStores()) expect(text).toContain(`[${name}](${url})`)
+  expect(text).not.toMatch(/\]\((#|null)\)/)
 })
 
 test('the 404 page is not indexed', () => {

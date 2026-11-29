@@ -1,4 +1,4 @@
-import { checkForPublish, mergeConfig } from '@pocketvcr/shared'
+import { type AdminProblem, checkForPublish, mergeConfig } from '@pocketvcr/shared'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router'
 import { render } from '@testing-library/react'
@@ -7,8 +7,26 @@ import { vi } from 'vitest'
 import { ConflictDialog } from '../editor/ConflictDialog'
 import { DraftBar } from '../editor/DraftBar'
 import { DraftProvider } from '../editor/DraftProvider'
+import { readSavedDraft, writeSavedDraft } from '../lib/draft-session'
+import type { JsonObject } from '../lib/json'
 
-/** A version the fake api holds. */
+/**
+ * The draft the screen under test has kept for a reload, as it would come back: what an edit wrote.
+ */
+export const savedDraft = (): JsonObject | undefined => readSavedDraft()?.draft
+
+/**
+ * Keeps `draft` as the unpublished draft made from version 1 of `api`, as a reload of the tab finds
+ * it, so a screen opens on a draft the forms alone could not have made. `draft` is laid over the
+ * published document.
+ */
+export function seedSavedDraft(api: FakeApi, draft: JsonObject): JsonObject {
+  const base = api.rows[0]?.config ?? {}
+  const merged = { ...base, ...draft }
+  writeSavedDraft({ baseVersion: 1, base, draft: merged })
+  return merged
+}
+
 type Row = { version: number; config: Record<string, unknown>; actor: string; note: string | null; publishedAt: number }
 
 /**
@@ -18,11 +36,13 @@ type Row = { version: number; config: Record<string, unknown>; actor: string; no
  */
 export class FakeApi {
   rows: Row[] = []
-  /** Every call, as `METHOD /path` and its JSON body. */
+  /**
+   * Every call, as `METHOD /path` and its JSON body.
+   */
   calls: { call: string; body: unknown }[] = []
   /**
    * What `GET /api/experiments/:key/results` answers for a key ever published: by default what the api
-   * answers with no RevenueCat key, `not_connected`; [refresh] is whether `?refresh=1` was asked.
+   * answers with no RevenueCat key, `not_connected`. `refresh` is whether `?refresh=1` was asked.
    */
   results: (key: string, refresh: boolean) => Response = () =>
     Response.json({
@@ -39,7 +59,9 @@ export class FakeApi {
     for (const document of documents) this.append(document, 'ops@pocketvcr.com', null)
   }
 
-  /** Publishes [document] as another operator would, behind the dashboard's back. */
+  /**
+   * Publishes `document` as another operator would, behind the dashboard's back.
+   */
   append(document: Record<string, unknown>, actor = 'someone@pocketvcr.com', note: string | null = 'elsewhere') {
     const checked = checkForPublish(document)
     if (!checked.ok) throw new Error(checked.message)
@@ -48,7 +70,9 @@ export class FakeApi {
     return version
   }
 
-  /** The distinct experiment keys of every version, as `ExperimentKeysQuery` reads them. */
+  /**
+   * The distinct experiment keys of every version, as `GET /api/config` gives them in `experimentKeys`.
+   */
   experimentKeys(): string[] {
     const keys = this.rows.flatMap((row) =>
       Array.isArray(row.config.experiments)
@@ -114,7 +138,7 @@ export class FakeApi {
       const stale = this.stale(body?.baseVersion)
       if (stale !== null) return stale
       const checked = checkForPublish(mergeConfig(newest?.config ?? {}, body?.config))
-      if (!checked.ok) return error(400, 'BAD_REQUEST', checked.message)
+      if (!checked.ok) return error(400, 'BAD_REQUEST', checked.message, checked.problems)
       return this.written(checked.config, typeof body?.note === 'string' ? body.note : null)
     }
     if (method === 'POST' && path === '/api/config/rollback') {
@@ -144,11 +168,12 @@ export class FakeApi {
   }
 }
 
-const error = (status: number, code: string, message: string) => Response.json({ error: { code, message } }, { status })
+const error = (status: number, code: string, message: string, problems?: AdminProblem[]) =>
+  Response.json({ error: problems === undefined ? { code, message } : { code, message, problems } }, { status })
 
 /**
- * [screen] in a router of its own, at every path, so a link it draws has a router to go through; a
- * link followed changes the router's location and leaves [screen] in place.
+ * `screen` in a router of its own, at every path, so a link it draws has a router to go through. A
+ * link followed changes the router's location and leaves `screen` in place.
  */
 export function inRouter(screen: ReactNode) {
   const root = createRootRoute({ component: () => screen })
@@ -156,7 +181,9 @@ export function inRouter(screen: ReactNode) {
   return <RouterProvider router={router} />
 }
 
-/** [screen] under the one draft, its bar and its conflict dialog, over [api] in place of `fetch`. */
+/**
+ * `screen` under the one draft, its bar and its conflict dialog, over `api` in place of `fetch`.
+ */
 export function renderEditor(api: FakeApi, screen: ReactNode) {
   vi.stubGlobal('fetch', api.fetch)
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -175,7 +202,9 @@ export function renderEditor(api: FakeApi, screen: ReactNode) {
   )
 }
 
-/** A promo as the publish check writes it. */
+/**
+ * A promo as the publish check writes it.
+ */
 export const promo = (id: string, fields: Record<string, unknown> = {}) => ({
   id,
   target: 'pack:HorrorSleeves',

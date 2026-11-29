@@ -1,22 +1,22 @@
 package com.pocketvcr.core.platform.media.filmstrip
 
 import androidx.compose.ui.unit.IntSize
-import com.pocketvcr.core.domain.export.OnScreenText
-import com.pocketvcr.core.domain.look.PictureRatio
-import com.pocketvcr.core.domain.look.PictureShape
-import com.pocketvcr.core.domain.look.TallTube
-import com.pocketvcr.core.domain.look.VhsLook
-import com.pocketvcr.core.domain.look.WideTube
-import com.pocketvcr.core.domain.media.MediaError
-import com.pocketvcr.core.domain.tape.PartId
-import com.pocketvcr.core.domain.tape.PartToPlay
-import com.pocketvcr.core.domain.tape.PlayedFile
-import com.pocketvcr.core.domain.tape.TapePart
-import com.pocketvcr.core.domain.tape.VideoInfo
-import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.model.export.OnScreenText
+import com.pocketvcr.core.model.look.PictureRatio
+import com.pocketvcr.core.model.look.PictureShape
+import com.pocketvcr.core.model.look.TallTube
+import com.pocketvcr.core.model.look.VhsLook
+import com.pocketvcr.core.model.look.WideTube
+import com.pocketvcr.core.model.media.MediaError
+import com.pocketvcr.core.model.tape.PartId
+import com.pocketvcr.core.model.tape.TapePart
+import com.pocketvcr.core.model.tape.play.PartToPlay
+import com.pocketvcr.core.model.tape.play.PlayedFile
+import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.media.ProbeOutcome
 import com.pocketvcr.core.platform.media.VideoProber
 import com.pocketvcr.core.platform.motion.FakeReducedMotion
+import com.pocketvcr.testing.playable
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.effects.filters.vhs.Tracking
 import dev.jordond.filmstrip.effects.filters.vhs.Vhs
@@ -59,7 +59,7 @@ class TapeLayoutTest {
           probed += (video as VideoRef.File).path
           probeBehaviour(video.path)
           val size = sizes[video.path] ?: return ProbeOutcome.Unplayable(MediaError.Unreadable)
-          return ProbeOutcome.Playable(VideoInfo(6.seconds, size, 30f))
+          return playable(6.seconds, size)
         }
       },
       {
@@ -233,8 +233,7 @@ class TapeLayoutTest {
           .filterIsInstance<CropRect>()
           .single()
           .rect
-      // A 9:16 cut of the 1920x1080 copy is 594x1056 and begins at 662, not at the 1622 the
-      // 3840 pixel original would give.
+      // A 9:16 cut of the 1920x1080 copy is 594x1056 at 662, not the 1622 the 3840 pixel original would give.
       assertEquals(662f / 1920, rect.left)
       assertEquals(12f / 1080, rect.top)
       assertEquals(emptyList(), probed)

@@ -1,11 +1,9 @@
 package com.pocketvcr.feature.intro.ui.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -18,13 +16,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
-import com.pocketvcr.ui.theme.Colors
-import com.pocketvcr.ui.theme.Ground
-import com.pocketvcr.ui.theme.Theme
-import com.pocketvcr.ui.theme.colors
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.pocketvcr.designsystem.preview.PreviewSizes
+import com.pocketvcr.designsystem.preview.PreviewTheme
+import com.pocketvcr.designsystem.theme.Colors
+import com.pocketvcr.designsystem.theme.Ground
+import com.pocketvcr.designsystem.theme.Theme
+import com.pocketvcr.designsystem.theme.colors
 
-/** Which of the theme's colours a part of a [VideoPicture] is painted in. */
 private enum class PictureColor {
   Primary,
   Secondary,
@@ -49,12 +49,12 @@ private enum class PictureColor {
     }
 }
 
-/** One shape of a [VideoPicture], placed in shares of the picture's width (x) and height (y). */
+// Placed in shares of the picture's width (x) and height (y).
 @Immutable
 private sealed interface Mark {
   val color: PictureColor
 
-  /** A disc whose radius is a share of the picture's height. */
+  // Radius in shares of the picture's height.
   data class Disc(
     override val color: PictureColor,
     val x: Float,
@@ -90,10 +90,6 @@ private fun band(
   bottom: Float = 1f,
 ): Mark = Mark.Block(color, left = 0f, top = top, right = 1f, bottom = bottom)
 
-/**
- * The home videos that fly into the tape on the first card, each a different little scene drawn
- * from the theme's colours, so no two look alike.
- */
 internal enum class VideoPicture(
   private val sky: PictureColor,
   private val marks: List<Mark>,
@@ -193,7 +189,6 @@ private fun DrawScope.across(
   bottom: Float,
 ): Size = Size(size.width * (right - left), size.height * (bottom - top))
 
-/** A home video as a small framed picture, as wide as [modifier] makes it. */
 @Composable
 internal fun VideoPictureFrame(
   picture: VideoPicture,
@@ -210,14 +205,16 @@ internal fun VideoPictureFrame(
   )
 }
 
-@Preview
+private class VideoPictureProvider : PreviewParameterProvider<VideoPicture> {
+  override val values = VideoPicture.entries.asSequence()
+}
+
+@Preview(widthDp = PreviewSizes.PhoneSmallWidth)
 @Composable
-private fun VideoPicturesPreview() {
-  Theme(Ground.Takeover) {
-    Box(Modifier.background(Theme.colors.ground).padding(Theme.spacing.md)) {
-      Column {
-        VideoPicture.entries.forEach { VideoPictureFrame(it, Modifier.width(160.dp).padding(Theme.spacing.xs)) }
-      }
-    }
+private fun VideoPictureFramePreview(
+  @PreviewParameter(VideoPictureProvider::class) picture: VideoPicture,
+) {
+  PreviewTheme(Ground.Takeover, fillWindow = false) {
+    VideoPictureFrame(picture, Modifier.fillMaxWidth())
   }
 }

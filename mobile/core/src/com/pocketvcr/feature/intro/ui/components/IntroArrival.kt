@@ -11,12 +11,11 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.Snapshot
-import com.pocketvcr.ui.ktx.MotionClock
-import com.pocketvcr.ui.ktx.loopPhaseAt
-import com.pocketvcr.ui.locals.LocalMotionClock
-import com.pocketvcr.ui.locals.LocalMotionFrozen
-import com.pocketvcr.ui.locals.LocalReducedMotion
-import com.pocketvcr.ui.locals.rememberSkipMotion
+import com.pocketvcr.designsystem.motion.LocalMotionClock
+import com.pocketvcr.designsystem.motion.LocalReducedMotion
+import com.pocketvcr.designsystem.motion.MotionClock
+import com.pocketvcr.designsystem.motion.loopPhaseAt
+import com.pocketvcr.designsystem.motion.skipMotion
 import kotlinx.coroutines.delay
 
 internal fun arrivalPending(
@@ -25,8 +24,8 @@ internal fun arrivalPending(
 ): Boolean = active && value < 1f
 
 /**
- * A value that goes from 0 to 1 once while [active] is true, resuming if it was cancelled part-way, and is 1 from the start when
- * motion is reduced or frozen. Read it in a draw or layer lambda.
+ * Runs from 0 to 1 once while [active] is true, resuming where a cancel left it, and is 1 from the start
+ * when motion is reduced or frozen. Read it in a draw or layer lambda.
  */
 @Composable
 internal fun rememberArrival(
@@ -34,7 +33,7 @@ internal fun rememberArrival(
   spec: AnimationSpec<Float>,
   delayMillis: Int = 0,
 ): Animatable<Float, *> {
-  val skip = rememberSkipMotion()
+  val skip = skipMotion()
   val arrival = remember { Animatable(if (skip) 1f else 0f) }
   LaunchedEffect(active, skip) {
     when {
@@ -51,14 +50,13 @@ internal fun rememberArrival(
 }
 
 /**
- * Whether the card these loops are on is the one the pager has settled on. A card that is not holds
- * its loops at their start, so a card swiped into view begins from the start rather than part-way.
+ * A card that is not settled holds its loops at their start, so a card swiped into view begins from the start.
  */
 internal val LocalIntroPlaying: ProvidableCompositionLocal<Boolean> = compositionLocalOf { true }
 
 /**
- * The phase of a loop that began at [startedMillis] on this clock: [rest] while the clock is frozen
- * or holds its loops, the start while its card is not [playing], and otherwise the time since it began.
+ * Gives the phase of a loop that began at [startedMillis]: [rest] while the clock is frozen or holds its
+ * loops, the start while its card is not [playing], and otherwise the time since it began.
  */
 internal fun MotionClock.introLoopPhase(
   startedMillis: Long,
@@ -73,10 +71,9 @@ internal fun MotionClock.introLoopPhase(
   }
 
 /**
- * The phase of one of the intro's endless loops, from 0 to 1, on the shared clock. It starts again
- * from 0 each time its card becomes the settled one ([LocalIntroPlaying]) and holds at 0 while the
- * card is not. It holds [rest] with reduced motion and while the clock is frozen, so a still card is
- * drawn the same way every time. Read it in a draw or layer lambda.
+ * Gives the phase of an endless intro loop, from 0 to 1, restarting each time its card settles
+ * ([LocalIntroPlaying]) and holding at 0 while it is not. It holds [rest] with reduced motion and while
+ * the clock is frozen, so a still card draws the same every time. Read it in a draw or layer lambda.
  */
 @Composable
 internal fun rememberIntroLoop(

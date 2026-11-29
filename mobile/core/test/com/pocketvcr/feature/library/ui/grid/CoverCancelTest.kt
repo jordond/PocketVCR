@@ -1,44 +1,49 @@
 package com.pocketvcr.feature.library.ui.grid
 
-import androidx.compose.ui.unit.IntSize
-import com.pocketvcr.core.domain.analytics.FakeUsageCounts
-import com.pocketvcr.core.domain.analytics.NoAnalytics
-import com.pocketvcr.core.domain.background.BackgroundCover
-import com.pocketvcr.core.domain.background.StoppedBy
-import com.pocketvcr.core.domain.config.FakeRemoteConfigRepository
-import com.pocketvcr.core.domain.config.FakeStoreDisplayRepository
+import com.pocketvcr.core.data.analytics.FakeUsageCounts
+import com.pocketvcr.core.data.analytics.NoAnalytics
+import com.pocketvcr.core.data.config.FakeRemoteConfigRepository
+import com.pocketvcr.core.data.config.FakeStoreDisplayRepository
+import com.pocketvcr.core.data.settings.FakeSettingsRepository
+import com.pocketvcr.core.data.tape.TapeRepository
+import com.pocketvcr.core.data.tape.VideosOnOffer
+import com.pocketvcr.core.domain.config.DefaultReadDisplay
 import com.pocketvcr.core.domain.export.FakeExportSession
-import com.pocketvcr.core.domain.settings.FakeSettingsRepository
-import com.pocketvcr.core.domain.tape.CopyRule
-import com.pocketvcr.core.domain.tape.FakeFitParts
-import com.pocketvcr.core.domain.tape.FakeShelveVideo
-import com.pocketvcr.core.domain.tape.PrepareParts
-import com.pocketvcr.core.domain.tape.PrepareProgress
-import com.pocketvcr.core.domain.tape.PrepareVideo
-import com.pocketvcr.core.domain.tape.Tape
-import com.pocketvcr.core.domain.tape.TapeId
-import com.pocketvcr.core.domain.tape.TapePart
-import com.pocketvcr.core.domain.tape.TapeRepository
-import com.pocketvcr.core.domain.tape.VideoInfo
+import com.pocketvcr.core.domain.library.DefaultLibraryWatch
+import com.pocketvcr.core.domain.membership.GateRequests
+import com.pocketvcr.core.domain.tape.add.DefaultAddTape
+import com.pocketvcr.core.domain.tape.add.DefaultPartRemovals
+import com.pocketvcr.core.domain.tape.add.FakeShelveVideo
+import com.pocketvcr.core.domain.tape.add.NewPartReader
+import com.pocketvcr.core.domain.tape.play.DefaultTapeAvailability
+import com.pocketvcr.core.domain.tape.play.FakeFitParts
+import com.pocketvcr.core.domain.tape.prepare.PrepareParts
+import com.pocketvcr.core.domain.tape.prepare.PrepareVideo
+import com.pocketvcr.core.domain.tape.prepare.queueOf
+import com.pocketvcr.core.domain.tape.shelf.DefaultTapeRemovals
+import com.pocketvcr.core.model.background.StoppedBy
+import com.pocketvcr.core.model.tape.Tape
+import com.pocketvcr.core.model.tape.TapeId
+import com.pocketvcr.core.model.tape.TapePart
+import com.pocketvcr.core.model.tape.prepare.CopyRule
+import com.pocketvcr.core.model.tape.prepare.PrepareProgress
 import com.pocketvcr.core.platform.app.FakeAppForeground
-import com.pocketvcr.core.platform.background.FakeExportBackground
-import com.pocketvcr.core.platform.files.FakeVideoAccess
-import com.pocketvcr.core.platform.media.FakePartPictures
-import com.pocketvcr.core.platform.media.FakeRecordedDateReader
-import com.pocketvcr.core.platform.media.FakeTapeCopies
-import com.pocketvcr.feature.config.domain.DefaultReadDisplay
-import com.pocketvcr.feature.library.domain.DefaultAddTape
-import com.pocketvcr.feature.library.domain.DefaultLibraryWatch
-import com.pocketvcr.feature.library.domain.DefaultPartRemovals
-import com.pocketvcr.feature.library.domain.DefaultTapeAvailability
-import com.pocketvcr.feature.library.domain.DefaultTapeRemovals
-import com.pocketvcr.feature.library.domain.NewPartReader
-import com.pocketvcr.feature.library.domain.queueOf
-import com.pocketvcr.feature.library.ui.ShelfModel
+import com.pocketvcr.core.platform.background.BackgroundCover
+import com.pocketvcr.core.platform.background.FakeBackgroundCovers
+import com.pocketvcr.core.platform.background.FakeBackgroundCovers.Event.Begin
+import com.pocketvcr.core.platform.media.copies.FakeTapeCopies
+import com.pocketvcr.core.platform.media.metadata.FakeRecordedDateReader
+import com.pocketvcr.core.platform.media.pictures.FakePartPictures
+import com.pocketvcr.core.platform.video.FakeVideoAccess
 import com.pocketvcr.feature.library.ui.contents.TapeContentsModel
 import com.pocketvcr.feature.library.ui.grid.VideoGridModel.Event
-import com.pocketvcr.ui.components.contents.RowKind
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import com.pocketvcr.feature.library.ui.shelf.LabelPictureCache
+import com.pocketvcr.feature.library.ui.shelf.ShelfAdds
+import com.pocketvcr.feature.library.ui.shelf.ShelfLosses
+import com.pocketvcr.feature.library.ui.shelf.ShelfModel
+import com.pocketvcr.feature.library.ui.shelf.ShelfStorePresence
+import com.pocketvcr.testing.videoInfo
+import com.pocketvcr.ui.contents.RowKind
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -52,7 +57,6 @@ import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 
-/** Holds every copy while [holds], as a long video's copy is held, and makes it ready when not. */
 private class LongCopies(
   private val repository: TapeRepository,
 ) : PrepareVideo {
@@ -73,14 +77,11 @@ private class LongCopies(
 }
 
 /**
- * Which Cancel undoes an add: the taping card's own, while the card is up. The cover's
- * Cancel keeps the videos and the tape, whether the card was let go or is still up, and the grid,
- * the shelf and the list say so. The Models run on the real queue.
+ * Runs the Models on the real queue.
  */
-@OptIn(ExperimentalCoroutinesApi::class)
 internal class CoverCancelTest : VideoGridTestBase() {
-  private val info = VideoInfo(1.minutes, IntSize(1920, 1080), frameRate = 30f)
-  private val background = FakeExportBackground()
+  private val info = videoInfo(1.minutes)
+  private val background = FakeBackgroundCovers()
   private val foreground = FakeAppForeground()
   private val copies = FakeTapeCopies()
   private val long = LongCopies(repository)
@@ -91,7 +92,7 @@ internal class CoverCancelTest : VideoGridTestBase() {
       runCurrent()
     }
 
-  /** A tape whose videos are ready and have their copies, so an add makes only what it brings. */
+  // Ready with copies, so an add makes only what it brings.
   private suspend fun readyTape(vararg indices: Int): Tape {
     val tape = tapeOfVideos(*indices)
     tape.parts.forEach {
@@ -103,32 +104,43 @@ internal class CoverCancelTest : VideoGridTestBase() {
 
   private fun current(id: TapeId): Tape = repository.current.single { it.id == id }
 
-  private fun TestScope.shelf(queue: PrepareParts): ShelfModel =
-    ShelfModel(
-      repository,
+  private fun TestScope.shelf(queue: PrepareParts): ShelfModel {
+    val shelveVideo =
       FakeShelveVideo(
         DefaultAddTape(repository, NewPartReader(prober, FakeRecordedDateReader(), downloads), identity, membership),
-      ),
-      labels,
-      DefaultTapeAvailability(FakeVideoAccess()),
+      )
+    val watch = DefaultLibraryWatch(fake)
+    val readDisplay =
+      DefaultReadDisplay(FakeRemoteConfigRepository(), FakeStoreDisplayRepository(), membership, Clock.System)
+    return ShelfModel(
+      repository,
       FakeSettingsRepository(),
       FakeExportSession(),
-      DefaultLibraryWatch(fake),
       membership,
       queue,
       notices,
-      DefaultTapeRemovals(repository, backgroundScope),
-      DefaultReadDisplay(FakeRemoteConfigRepository(), FakeStoreDisplayRepository(), membership, Clock.System),
-      FakeStoreDisplayRepository(),
+      DefaultTapeRemovals(repository, backgroundScope, VideosOnOffer()),
       FakeUsageCounts(available = false),
       NoAnalytics,
+      ShelfAdds(shelveVideo, watch, NoAnalytics),
+      { scope -> LabelPictureCache(scope, labels) },
+      {
+        scope,
+        sayFailed,
+        ->
+        ShelfStorePresence(scope, sayFailed, readDisplay, FakeStoreDisplayRepository(), NoAnalytics)
+      },
+      { scope, tapes -> ShelfLosses(scope, tapes, DefaultTapeAvailability(FakeVideoAccess()), watch) },
+      GateRequests(),
     ).also { runCurrent() }
+  }
 
   private fun TestScope.list(
     queue: PrepareParts,
     tape: TapeId,
   ): TapeContentsModel =
     TapeContentsModel(
+      tape,
       repository,
       DefaultTapeAvailability(FakeVideoAccess()),
       FakeFitParts(),
@@ -136,12 +148,10 @@ internal class CoverCancelTest : VideoGridTestBase() {
       FakePartPictures(),
       membership,
       labels,
-      DefaultPartRemovals(repository, queue, backgroundScope),
+      DefaultPartRemovals(repository, queue, backgroundScope, VideosOnOffer()),
       NoAnalytics,
-    ).also {
-      it.open(tape)
-      runCurrent()
-    }
+      GateRequests(),
+    ).also { runCurrent() }
 
   private fun TestScope.cancelOnTheCover() {
     foreground.leave()
@@ -153,7 +163,6 @@ internal class CoverCancelTest : VideoGridTestBase() {
     grid: VideoGridModel,
     tape: TapeId,
   ) {
-    grid.addTo(tape)
     runCurrent()
     pick(grid, 5, 6)
     grid.confirm()
@@ -173,7 +182,7 @@ internal class CoverCancelTest : VideoGridTestBase() {
     test {
       val tape = readyTape(0, 3, 4)
       val queue = queue()
-      val grid = model(queue = queue)
+      val grid = model(queue = queue, addTo = tape.id)
       addTwoTo(grid, tape.id)
       grid.keepBrowsing()
       runCurrent()
@@ -182,7 +191,10 @@ internal class CoverCancelTest : VideoGridTestBase() {
 
       val kept = current(tape.id)
       assertEquals(5, kept.parts.size)
-      val summary = shelf(queue).state.value.summaryOf(kept)
+      val summary =
+        shelf(queue)
+          .state.value.summaries
+          .getValue(kept.id)
       assertEquals(5 to 3, summary.videos to summary.ready)
       val rows = list(queue, tape.id).state.value.rows
       assertEquals(List(3) { RowKind.Plays } + List(2) { RowKind.Stopped }, rows.map { it.kind })
@@ -205,7 +217,9 @@ internal class CoverCancelTest : VideoGridTestBase() {
         shelf.state.value.tapes
           .single()
       assertEquals(tape, kept.id)
-      val summary = shelf.state.value.summaryOf(kept)
+      val summary =
+        shelf.state.value.summaries
+          .getValue(kept.id)
       assertEquals(3 to 0, summary.videos to summary.ready)
       assertEquals(
         List(3) { RowKind.Stopped },
@@ -220,7 +234,7 @@ internal class CoverCancelTest : VideoGridTestBase() {
     test {
       val tape = readyTape(0, 3, 4)
       val queue = queue()
-      val grid = model(queue = queue)
+      val grid = model(queue = queue, addTo = tape.id)
       addTwoTo(grid, tape.id)
       grid.keepBrowsing()
       runCurrent()
@@ -285,10 +299,11 @@ internal class CoverCancelTest : VideoGridTestBase() {
       assertEquals(
         0,
         shelf.state.value
-          .summaryOf(current(tape))
+          .summaries
+          .getValue(current(tape).id)
           .ready,
       )
-      assertEquals(1, background.events.count { it.startsWith("begin") })
+      assertEquals(1, background.events.count { it is Begin })
     }
 
   @Test
@@ -296,7 +311,7 @@ internal class CoverCancelTest : VideoGridTestBase() {
     test {
       val tape = readyTape(0, 3, 4)
       val queue = queue()
-      val grid = model(queue = queue)
+      val grid = model(queue = queue, addTo = tape.id)
       val events = eventsOf(grid)
       addTwoTo(grid, tape.id)
 
@@ -313,7 +328,7 @@ internal class CoverCancelTest : VideoGridTestBase() {
     test {
       val tape = readyTape(0, 3, 4)
       val queue = queue()
-      val grid = model(queue = queue)
+      val grid = model(queue = queue, addTo = tape.id)
       val events = eventsOf(grid)
       addTwoTo(grid, tape.id)
 

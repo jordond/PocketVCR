@@ -3,8 +3,7 @@ package com.pocketvcr.core.platform.launch
 import platform.Foundation.NSProcessInfo
 
 /**
- * Maestro appends a boolean argument as the bare key, without the dash that would put it in
- * `NSUserDefaults`, so a switch is on when its key is among the process arguments at all.
+ * Maestro appends a boolean as the bare key, without the dash that puts it in `NSUserDefaults`.
  */
 fun processLaunchSwitches(): LaunchSwitches {
   val arguments =

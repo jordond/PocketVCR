@@ -25,7 +25,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -51,6 +50,24 @@ import androidx.compose.ui.unit.Dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.pocketvcr.designsystem.kit.button.Button
+import com.pocketvcr.designsystem.kit.button.ButtonSize
+import com.pocketvcr.designsystem.kit.button.ButtonVariant
+import com.pocketvcr.designsystem.kit.foundation.GroundSurface
+import com.pocketvcr.designsystem.kit.input.Switch
+import com.pocketvcr.designsystem.kit.text.ScreenTitle
+import com.pocketvcr.designsystem.kit.text.Tag
+import com.pocketvcr.designsystem.kit.text.Text
+import com.pocketvcr.designsystem.motion.LocalMotionFrozen
+import com.pocketvcr.designsystem.motion.skipMotion
+import com.pocketvcr.designsystem.preview.LargeTextPreview
+import com.pocketvcr.designsystem.preview.PreviewSizes
+import com.pocketvcr.designsystem.preview.PreviewTheme
+import com.pocketvcr.designsystem.preview.WindowPreviews
+import com.pocketvcr.designsystem.theme.Ground
+import com.pocketvcr.designsystem.theme.Motion
+import com.pocketvcr.designsystem.theme.Theme
+import com.pocketvcr.designsystem.window.LocalWindowClass
 import com.pocketvcr.feature.intro.ui.components.IntroCardBody
 import com.pocketvcr.feature.intro.ui.components.IntroLook
 import com.pocketvcr.feature.intro.ui.components.IntroStage
@@ -59,73 +76,62 @@ import com.pocketvcr.feature.intro.ui.components.LocalIntroPlaying
 import com.pocketvcr.feature.intro.ui.components.PageDots
 import com.pocketvcr.feature.intro.ui.components.look
 import com.pocketvcr.feature.intro.ui.components.rememberArrival
+import com.pocketvcr.navigation.AppNavigator
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.intro_skip
 import com.pocketvcr.resources.intro_step
 import com.pocketvcr.resources.intro_step_description
 import com.pocketvcr.resources.intro_usage_counts
 import com.pocketvcr.resources.settings_usage_counts
-import com.pocketvcr.ui.components.brand.RewindSplash
-import com.pocketvcr.ui.kit.Button
-import com.pocketvcr.ui.kit.ButtonSize
-import com.pocketvcr.ui.kit.ButtonVariant
-import com.pocketvcr.ui.kit.Ground
-import com.pocketvcr.ui.kit.ScreenTitle
-import com.pocketvcr.ui.kit.Switch
-import com.pocketvcr.ui.kit.Tag
-import com.pocketvcr.ui.kit.Text
-import com.pocketvcr.ui.locals.LocalAppNavigator
-import com.pocketvcr.ui.locals.LocalMotionFrozen
-import com.pocketvcr.ui.locals.LocalWindowClass
-import com.pocketvcr.ui.locals.rememberSkipMotion
-import com.pocketvcr.ui.theme.Ground
-import com.pocketvcr.ui.theme.Motion
-import com.pocketvcr.ui.theme.Theme
+import com.pocketvcr.ui.brand.RewindSplash
 import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberDispatcher
 import dev.stateholder.dispatcher.rememberRelay
+import dev.stateholder.extensions.HandleEvents
+import dev.stateholder.extensions.collectAsState
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
-/** How long after the line above it each line of a card's words starts to rise. */
 private const val RiseStagger = 100
 
-/**
- * The intro. With [splash] it opens with the rewind logo in front of card 1, unless motion is
- * reduced or frozen, and card 1 arrives as the logo hands off to it.
- */
 @Composable
 internal fun IntroScreen(
   splash: Boolean,
+  navigator: AppNavigator,
   model: IntroModel = metroViewModel(),
 ) {
-  val navigator = LocalAppNavigator.current
   val pagerState = rememberPagerState { IntroCard.entries.size }
   val scope = rememberCoroutineScope()
-  val skipMotion = rememberUpdatedState(rememberSkipMotion())
-  var splashShowing by rememberSaveable { mutableStateOf(splash && !skipMotion.value) }
-  val showSplash = splashShowing && !skipMotion.value
+  val still = rememberUpdatedState(skipMotion())
+  var splashShowing by rememberSaveable { mutableStateOf(splash && !still.value) }
+  val showSplash = splashShowing && !still.value
   var skips by remember { mutableIntStateOf(0) }
 
-  val actions =
-    remember(model, navigator, pagerState) {
-      IntroActions(
-        model = model,
-        navigator = navigator,
-        currentPage = { pagerState.currentPage },
-        scrollTo = { page ->
-          scope.launch {
-            if (skipMotion.value) pagerState.scrollToPage(page) else pagerState.animateScrollToPage(page)
-          }
-        },
-      )
-    }
-  val dispatcher = rememberDispatcher<IntroAction> { actions.handle(it) }
+  val state by model.collectAsState()
 
-  // The last card carries the notice of the usage counts. It counts as shown once that card
-  // has settled in front, and a skip from an earlier card leaves it for the shelf to say.
-  val usageCounts = if (model.noticeShown) model.usageCountsOn.collectAsState().value else null
+  HandleEvents(model) { event ->
+    when (event) {
+      IntroModel.Event.Leave -> navigator.leaveIntro()
+    }
+  }
+
+  fun scrollTo(page: Int) {
+    scope.launch { if (still.value) pagerState.scrollToPage(page) else pagerState.animateScrollToPage(page) }
+  }
+  val dispatcher =
+    rememberDispatcher<IntroAction> { action ->
+      when (action) {
+        IntroAction.Next -> scrollTo(IntroPaging.next(pagerState.currentPage))
+        IntroAction.Back -> scrollTo(IntroPaging.previous(pagerState.currentPage))
+        IntroAction.Skip -> model.skip(pagerState.currentPage)
+        IntroAction.Finish -> model.finish(pagerState.currentPage)
+        is IntroAction.SetUsageCounts -> model.setUsageCounts(action.on)
+      }
+    }
+
+  // The usage counts notice counts as shown once the last card has settled in front. A skip from an
+  // earlier card leaves it for the shelf to say.
   val onLastCard = !showSplash && pagerState.settledPage == IntroCard.entries.lastIndex
   LaunchedEffect(onLastCard) { if (onLastCard) model.noticeSeen() }
 
@@ -142,25 +148,28 @@ internal fun IntroScreen(
   )
 
   Box(Modifier.fillMaxSize()) {
-    IntroScreen(pagerState = pagerState, dispatcher = dispatcher, live = !showSplash, usageCounts = usageCounts)
+    IntroScreen(pagerState = pagerState, dispatcher = dispatcher, live = !showSplash, usageCounts = state.usageCounts)
     if (showSplash) {
       RewindSplash(skips = skips, onSkip = { skips++ }, onHandedOff = { splashShowing = false })
     }
   }
 }
 
-/** While the splash is up the cards are not [live]: card 1 holds its words and loops until it hands off. */
+/**
+ * Shows the cards. With [live] false, as under the splash, they are hidden from accessibility and the
+ * keyboard, and card 1 holds its words and loops until the splash hands off. [usageCounts] is the switch
+ * on the last card, or null where nothing is counted, which leaves the notice out.
+ */
 @Composable
 internal fun IntroScreen(
   pagerState: PagerState,
   dispatcher: Dispatcher<IntroAction>,
   modifier: Modifier = Modifier,
   live: Boolean = true,
-  /** The Usage counts switch on the last card, or null where nothing is counted. */
   usageCounts: Boolean? = null,
 ) {
-  // Under the splash the cards are hidden from accessibility and from the keyboard (as the deck is
-  // under the remote, D147), so nothing beneath it can be read, focused or pressed.
+  // Under the splash the cards are hidden from accessibility and the keyboard, as the deck is under the
+  // remote, so nothing beneath it can be read, focused or pressed.
   HorizontalPager(
     state = pagerState,
     modifier =
@@ -204,16 +213,15 @@ private fun IntroPage(
         text = card.button,
         onClick = dispatcher.rememberRelay(if (card.canSkip) IntroAction.Next else IntroAction.Finish),
         // No button spans a large window.
-        modifier = if (window.large) Modifier.width(Theme.sizes.buttonMaxWidth) else Modifier,
+        modifier = (if (window.large) Modifier.width(Theme.sizes.buttonMaxWidth) else Modifier).fillMaxWidth(),
         variant = look.button,
         size = ButtonSize.Large,
-        fullWidth = true,
       )
     }
 
     BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(vertical = Theme.spacing.md)) {
-      // The halves are for a window with two panes and for a phone on its side. A large window
-      // with one pane keeps the card upright whatever its shape.
+      // Halves for a two-pane window and a phone on its side. A large one-pane window keeps the card
+      // upright whatever its shape.
       if (window.twoPane || (!window.large && maxWidth > maxHeight)) {
         Row(
           modifier = side.fillMaxSize(),
@@ -259,7 +267,6 @@ private fun IntroPage(
   }
 }
 
-/** The notice that comes before anything is counted, with its switch. One line, on the last card. */
 @Composable
 private fun UsageCountsNotice(
   on: Boolean,
@@ -309,7 +316,6 @@ private fun SkipRow(
   }
 }
 
-/** The step, the title and the sentence, which rise into place one after another when the card arrives. */
 @Composable
 private fun IntroWords(
   card: IntroCard,
@@ -359,10 +365,7 @@ private fun IntroWords(
   }
 }
 
-/**
- * [style] made smaller where [text] is too wide for [maxWidth] on one line, and no smaller than
- * [smallest], below which the text wraps.
- */
+// Shrinks [style] to fit [text] on one line of [maxWidth], down to [smallest], below which it wraps.
 @Composable
 private fun rememberFittedStyle(
   text: String,
@@ -396,57 +399,69 @@ private fun Modifier.rise(
   }
 
 @Composable
-private fun IntroGroundBox(
+internal fun IntroGroundBox(
   ground: IntroGround,
   modifier: Modifier,
   content: @Composable BoxScope.() -> Unit,
 ) {
   when (ground) {
     IntroGround.Yellow -> {
-      Ground(Ground.Takeover, modifier, content)
+      GroundSurface(Ground.Takeover, modifier, content)
     }
     IntroGround.Ink -> {
-      Ground(Ground.Night, modifier, content)
+      GroundSurface(Ground.Night, modifier, content)
     }
     IntroGround.Magenta -> {
-      Ground(Ground.Takeover, modifier) {
+      GroundSurface(Ground.Takeover, modifier) {
         Box(Modifier.fillMaxSize().background(Theme.colors.primary), content = content)
       }
     }
   }
 }
 
-private class IntroCardProvider : PreviewParameterProvider<IntroCard> {
-  override val values = IntroCard.entries.asSequence()
+private class PreviewIntro(
+  val card: IntroCard,
+  val usageCounts: Boolean? = null,
+)
+
+private class IntroProvider : PreviewParameterProvider<PreviewIntro> {
+  override val values =
+    IntroCard.entries.asSequence().map { PreviewIntro(it) } +
+      sequenceOf(PreviewIntro(IntroCard.entries.last(), usageCounts = true))
 }
 
-/** Motion is frozen so each card is drawn as it rests, and not at the start of its arrival. */
-@Preview(widthDp = 390, heightDp = 844)
+// Freezes motion so each card is drawn at rest, not at the start of its arrival.
+@Composable
+private fun IntroScreenAtRest(intro: PreviewIntro) {
+  PreviewTheme {
+    CompositionLocalProvider(LocalMotionFrozen provides true) {
+      IntroScreen(
+        pagerState = rememberPagerState(initialPage = intro.card.ordinal) { IntroCard.entries.size },
+        dispatcher = {},
+        usageCounts = intro.usageCounts,
+      )
+    }
+  }
+}
+
+@WindowPreviews
 @Composable
 private fun IntroScreenPreview(
-  @PreviewParameter(IntroCardProvider::class) card: IntroCard,
+  @PreviewParameter(IntroProvider::class) intro: PreviewIntro,
 ) {
-  Theme {
-    CompositionLocalProvider(LocalMotionFrozen provides true) {
-      IntroScreen(
-        pagerState = rememberPagerState(initialPage = card.ordinal) { IntroCard.entries.size },
-        dispatcher = {},
-      )
-    }
-  }
+  IntroScreenAtRest(intro)
 }
 
-@Preview(widthDp = 720, heightDp = 360)
+@Preview(widthDp = PreviewSizes.LandscapeWidth, heightDp = PreviewSizes.LandscapeHeight)
 @Composable
 private fun IntroScreenLandscapePreview(
-  @PreviewParameter(IntroCardProvider::class) card: IntroCard,
+  @PreviewParameter(IntroProvider::class) intro: PreviewIntro,
 ) {
-  Theme {
-    CompositionLocalProvider(LocalMotionFrozen provides true) {
-      IntroScreen(
-        pagerState = rememberPagerState(initialPage = card.ordinal) { IntroCard.entries.size },
-        dispatcher = {},
-      )
-    }
-  }
+  IntroScreenAtRest(intro)
+}
+
+@LargeTextPreview
+@Composable
+private fun IntroScreenLargeTextPreview() {
+  IntroScreenAtRest(PreviewIntro(IntroCard.entries.last(), usageCounts = true))
 }

@@ -1,35 +1,41 @@
 package com.pocketvcr.core.platform.billing
 
-import com.pocketvcr.core.domain.store.BillingFailure
-import com.pocketvcr.core.domain.store.PurchaseResult
+import com.pocketvcr.core.model.store.BillingFailure
+import com.pocketvcr.core.model.store.BillingPurchaseOutcome
 import com.revenuecat.purchases.kmp.models.PurchasesErrorCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class RevenueCatErrorsTest {
   @Test
-  fun purchaseResult_userCancelled_isCancelled() {
-    assertEquals(PurchaseResult.Cancelled, purchaseResult(PurchasesErrorCode.UnknownError, userCancelled = true))
-  }
-
-  @Test
-  fun purchaseResult_paymentPending_isPending() {
-    assertEquals(PurchaseResult.Pending, purchaseResult(PurchasesErrorCode.PaymentPendingError, userCancelled = false))
-  }
-
-  @Test
-  fun purchaseResult_alreadyPurchased_isPurchased() {
+  fun billingPurchaseOutcome_userCancelled_isCancelled() {
     assertEquals(
-      PurchaseResult.Purchased,
-      purchaseResult(PurchasesErrorCode.ProductAlreadyPurchasedError, userCancelled = false),
+      BillingPurchaseOutcome.Cancelled,
+      billingPurchaseOutcome(PurchasesErrorCode.UnknownError, userCancelled = true),
     )
   }
 
   @Test
-  fun purchaseResult_offline_failsWithNetwork() {
+  fun billingPurchaseOutcome_paymentPending_isPending() {
     assertEquals(
-      PurchaseResult.Failed(BillingFailure.Network),
-      purchaseResult(PurchasesErrorCode.OfflineConnectionError, userCancelled = false),
+      BillingPurchaseOutcome.Pending,
+      billingPurchaseOutcome(PurchasesErrorCode.PaymentPendingError, userCancelled = false),
+    )
+  }
+
+  @Test
+  fun billingPurchaseOutcome_alreadyPurchased_isPurchased() {
+    assertEquals(
+      BillingPurchaseOutcome.Purchased,
+      billingPurchaseOutcome(PurchasesErrorCode.ProductAlreadyPurchasedError, userCancelled = false),
+    )
+  }
+
+  @Test
+  fun billingPurchaseOutcome_offline_failsWithNetwork() {
+    assertEquals(
+      BillingPurchaseOutcome.Failed(BillingFailure.Network),
+      billingPurchaseOutcome(PurchasesErrorCode.OfflineConnectionError, userCancelled = false),
     )
   }
 

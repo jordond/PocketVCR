@@ -1,6 +1,6 @@
 package com.pocketvcr.core.platform.haptics
 
-class FakeHaptics(
+internal class FakeHaptics(
   override val available: Boolean = true,
 ) : Haptics {
   val played = mutableListOf<HapticPattern>()

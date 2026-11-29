@@ -1,9 +1,9 @@
 import { type AnalyticsPlatform, type AnalyticsRange, AnalyticsRangeDays } from '@pocketvcr/shared'
+import { DayMs, WeekMs } from '../../lib/time'
 
-export const Day = 24 * 60 * 60 * 1000
-export const Week = 7 * Day
-
-/** Epoch milliseconds, `end` exclusive. */
+/**
+ * Epoch milliseconds, `end` exclusive.
+ */
 export type Span = { start: number; end: number }
 
 /**
@@ -20,21 +20,20 @@ export type MetricWindow = {
 
 export function windowOf(range: AnalyticsRange, platform: AnalyticsPlatform, now: number): MetricWindow {
   const days = AnalyticsRangeDays[range]
-  const end = (Math.floor(now / Day) + 1) * Day
-  const start = end - days * Day
-  return { now, current: { start, end }, previous: { start: start - days * Day, end: start }, days, platform }
+  const end = (Math.floor(now / DayMs) + 1) * DayMs
+  const start = end - days * DayMs
+  return { now, current: { start, end }, previous: { start: start - days * DayMs, end: start }, days, platform }
 }
 
-/** A UTC day as `YYYY-MM-DD`. */
-export const dayLabel = (ms: number): string => new Date(ms).toISOString().slice(0, 10)
-
-/** Each day of [span], as its start in epoch milliseconds. */
+/**
+ * Each day of `span`, as its start in epoch milliseconds.
+ */
 export const daysOf = (span: Span): number[] =>
-  Array.from({ length: Math.round((span.end - span.start) / Day) }, (_, index) => span.start + index * Day)
+  Array.from({ length: Math.round((span.end - span.start) / DayMs) }, (_, index) => span.start + index * DayMs)
 
-/** Weeks run Monday to Sunday, UTC: 1970-01-01 was a Thursday, so the count is moved by three days. */
-const WeekShift = 3 * Day
-export const weekIndex = (ms: number): number => Math.floor((ms + WeekShift) / Week)
-export const weekStart = (index: number): number => index * Week - WeekShift
-/** The SQL of [weekIndex] for the column `ts`, qualified by [table]. */
-export const weekSql = (table = ''): string => `((${table}ts + ${WeekShift}) / ${Week})`
+/**
+ * Weeks run Monday to Sunday, UTC: 1970-01-01 was a Thursday, so the count is moved by three days.
+ */
+export const WeekShift = 3 * DayMs
+export const weekIndex = (ms: number): number => Math.floor((ms + WeekShift) / WeekMs)
+export const weekStart = (index: number): number => index * WeekMs - WeekShift

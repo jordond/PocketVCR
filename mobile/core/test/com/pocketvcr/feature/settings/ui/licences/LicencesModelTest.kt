@@ -1,18 +1,11 @@
 package com.pocketvcr.feature.settings.ui.licences
 
-import com.pocketvcr.core.domain.licences.FakeLicenceRepository
-import com.pocketvcr.core.domain.licences.Licence
-import com.pocketvcr.core.domain.licences.LicenceId
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.StandardTestDispatcher
+import com.pocketvcr.core.data.licences.FakeLicenceRepository
+import com.pocketvcr.core.model.licences.Licence
+import com.pocketvcr.core.model.licences.LicenceId
+import com.pocketvcr.testing.ModelTest
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -20,18 +13,7 @@ import kotlin.test.assertNull
 private val Apple = Licence(LicenceId("apple"), "Apple", "MIT License")
 private val Pear = Licence(LicenceId("pear"), "Pear", "MIT License")
 
-@OptIn(ExperimentalCoroutinesApi::class)
-class LicencesModelTest {
-  private val dispatcher = StandardTestDispatcher()
-
-  @BeforeTest
-  fun setUp() = Dispatchers.setMain(dispatcher)
-
-  @AfterTest
-  fun tearDown() = Dispatchers.resetMain()
-
-  private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
-
+class LicencesModelTest : ModelTest() {
   private fun TestScope.model(texts: Map<LicenceId, String> = emptyMap()): LicencesModel {
     val model = LicencesModel(FakeLicenceRepository(listOf(Apple, Pear), texts))
     runCurrent()

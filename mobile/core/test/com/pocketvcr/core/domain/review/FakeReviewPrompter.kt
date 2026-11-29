@@ -3,9 +3,10 @@ package com.pocketvcr.core.domain.review
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
-/** Keeps what it was told. */
-class FakeReviewPrompter : ReviewPrompter {
-  /** Each save's `onScreen`, in order. */
+internal class FakeReviewPrompter : ReviewPrompter {
+  /**
+   * Each save's `onScreen`, in order.
+   */
   val saves = mutableListOf<Boolean>()
   var closes = 0
   var purchases = 0

@@ -1,10 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, test, vi } from 'vitest'
+import { showInstant } from '../lib/datetime'
 import { inRouter } from '../test/fake-api'
 import { Overview } from './Overview'
 
-/** The page with a fresh query cache, over a fetch that answers [response]. */
+/**
+ * The page with a fresh query cache, over a fetch that answers `response`.
+ */
 function renderWith(response: () => Promise<Response>) {
   vi.stubGlobal('fetch', vi.fn(response))
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -116,9 +119,12 @@ describe('the overview', () => {
     expect(screen.getByText('card first')).toBeTruthy()
     expect(screen.getByText(/^0 of 40 experiment keys used/)).toBeTruthy()
     expect(screen.getByLabelText('The stored document, as JSON').textContent).toContain('"featured"')
-    expect(screen.getByText((_, element) => element?.tagName === 'TIME').getAttribute('datetime')).toBe(
-      '2026-11-21T12:00:00.000Z',
-    )
+    const time = screen.getByText((_, element) => element?.tagName === 'TIME')
+    expect(time.getAttribute('datetime')).toBe('2026-11-21T12:00:00.000Z')
+    // With its seconds, so two publishes a moment apart read apart, in whatever zone the test runs.
+    const at = Date.UTC(2026, 10, 21, 12)
+    expect(time.textContent).toBe(showInstant(at, { seconds: true }))
+    expect(time.textContent).not.toBe(showInstant(at))
   })
 
   test('warns, in words, when the app is served an older version than the newest', async () => {

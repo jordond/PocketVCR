@@ -2,12 +2,12 @@
 import Cassette, { type Sleeve } from './Cassette.astro'
 import HardwareKey, { type KeyIcon, type KeyLight } from './HardwareKey.astro'
 
-// The app's deck, the Rental's (mobile/core/src/com/pocketvcr/ui/components/Deck.kt): a well under a
+// The app's deck, the Rental's (mobile/core/src/com/pocketvcr/ui/hardware/deck/VcrDeck.kt): a well under a
 // smoked lid with the cassette lying in it, the display (DeckDisplay.kt) and the four keys
 // (HardwareKey.kt). `wide` is the layout of a deck 520 or more across, with the display and the
-// keys beside the well; `plain` has them in a row under it. Sizes are the app's dp, drawn at
+// keys beside the well. `plain` has them in a row under it. Sizes are the app's dp, drawn at
 // `width` and scaled with the drawing. With `buttons` the keys are real buttons over the drawing,
-// for the page's script; without, they are drawn and do nothing.
+// for the page's script. Without, they are drawn and do nothing.
 
 export type DeckKey = 'rewind' | 'play' | 'fastForward' | 'eject'
 export type TapeRun = 'still' | 'play' | 'forward' | 'reverse'
@@ -17,13 +17,19 @@ interface Props {
   width: number
   layout: 'wide' | 'plain'
   tape?: { label: string; sleeve: Sleeve; played: number } | undefined
-  /** How far the lid is shut, from 0 to 1. */
+  /**
+   * How far the lid is shut, from 0 to 1.
+   */
   lid?: number
   status: string
   readout: string
-  /** A deck with nothing to count shows the clock nobody set, which flashes. */
+  /**
+   * A deck with nothing to count shows the clock nobody set, which flashes.
+   */
   unset?: boolean
-  /** The key whose mode runs, which stays down with its light on. */
+  /**
+   * The key whose mode runs, which stays down with its light on.
+   */
   active?: DeckKey | undefined
   playing?: boolean
   run?: TapeRun

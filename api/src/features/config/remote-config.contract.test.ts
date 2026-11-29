@@ -4,9 +4,10 @@
 import { checkForPublish } from '@pocketvcr/shared'
 import { env, exports } from 'cloudflare:workers'
 import { describe, expect, test } from 'vitest'
-import { serviceOf } from './remote-config.routes'
+import { testEnv } from '../../test/env'
+import { RemoteConfigService } from './remote-config.service'
 
-const { TEST_FIXTURES } = env as unknown as { TEST_FIXTURES: Record<string, string> }
+const { TEST_FIXTURES } = testEnv
 
 const read = (name: string): unknown => JSON.parse(TEST_FIXTURES[name] ?? 'null')
 
@@ -34,14 +35,14 @@ describe('a contract fixture published and then served', () => {
   })
 
   test.each(publishable)('%s comes back as its expected document', async (name) => {
-    await serviceOf(env).publish(read(name), { actor: 'test' })
+    await RemoteConfigService.from(env).publish(read(name), { actor: 'test' })
 
     expect(await served()).toEqual(expectedDocument(name))
   })
 
   test('full.json without its experiments comes back as its expected document without them', async () => {
     const { experiments: _, ...full } = read('full.json') as Record<string, unknown>
-    await serviceOf(env).publish(full, { actor: 'test' })
+    await RemoteConfigService.from(env).publish(full, { actor: 'test' })
 
     expect(await served()).toEqual({ ...expectedDocument('full.json'), experiments: [] })
   })

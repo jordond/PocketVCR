@@ -24,12 +24,19 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import com.pocketvcr.core.domain.tape.LeftOffFacts
-import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.model.tape.add.LeftOffFacts
+import com.pocketvcr.core.model.tape.video.VideoRef
+import com.pocketvcr.designsystem.kit.button.Button
+import com.pocketvcr.designsystem.kit.overlay.Dialog
+import com.pocketvcr.designsystem.kit.text.Text
+import com.pocketvcr.designsystem.preview.LargeTextPreview
+import com.pocketvcr.designsystem.preview.PreviewSizes
+import com.pocketvcr.designsystem.preview.PreviewTheme
+import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.feature.library.ui.grid.OverLimit
+import com.pocketvcr.feature.library.ui.grid.OverLimitProceed
 import com.pocketvcr.feature.library.ui.grid.PickBound
-import com.pocketvcr.feature.library.ui.grid.PreviewLeftOffs
-import com.pocketvcr.feature.library.ui.grid.Proceed
+import com.pocketvcr.feature.library.ui.previewLeftOffs
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.grid_over_body_many
 import com.pocketvcr.resources.grid_over_body_none
@@ -39,28 +46,25 @@ import com.pocketvcr.resources.grid_over_item_unknown
 import com.pocketvcr.resources.grid_over_ok
 import com.pocketvcr.resources.grid_over_title_shelf
 import com.pocketvcr.resources.grid_over_title_tape
-import com.pocketvcr.ui.components.date
-import com.pocketvcr.ui.components.tapeLength
-import com.pocketvcr.ui.components.toTapeDate
-import com.pocketvcr.ui.kit.Button
-import com.pocketvcr.ui.kit.Dialog
-import com.pocketvcr.ui.kit.Text
-import com.pocketvcr.ui.theme.Theme
+import com.pocketvcr.ui.copy.date
+import com.pocketvcr.ui.copy.tapeLength
+import com.pocketvcr.ui.copy.toTapeDate
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** What a row of [OverLimitDialog] reads of its video when the row is shown. They are the Model's, so the screen holds no reader. */
+/**
+ * Comes from the Model, so the screen holds no reader.
+ */
 @Immutable
 internal class LeftOffRows(
   val facts: suspend (VideoRef) -> LeftOffFacts,
-  /** The first frame of a video, the given height in pixels, or null when it cannot be read. */
+  // The first frame at a height in pixels, or null when it cannot be read.
   val picture: suspend (VideoRef, Int) -> ImageBitmap?,
 )
 
 /**
- * Names the videos the system picker brought that did not fit, which the picker cannot be stopped
- * from doing. The ones that fit are going on.
+ * Names what did not fit, since the system picker cannot be held to the room left.
  */
 @Composable
 internal fun OverLimitDialog(
@@ -164,24 +168,31 @@ private fun LeftOffRow(
   }
 }
 
-private class OverProvider : PreviewParameterProvider<OverLimit> {
+private class OverLimitDialogProvider : PreviewParameterProvider<OverLimit> {
   private val left = List(3) { VideoRef.Uri("content://left/$it") }
 
   override val values =
     sequenceOf(
-      OverLimit(PickBound.Tape, 12, 12, left.take(2), Proceed.Nothing),
-      OverLimit(PickBound.Shelf, 6, 2, left, Proceed.Nothing),
-      OverLimit(PickBound.Tape, 12, 0, left.take(1), Proceed.Nothing),
-      OverLimit(PickBound.Tape, 12, 12, List(40) { VideoRef.Uri("content://left/$it") }, Proceed.Nothing),
+      OverLimit(PickBound.Tape, 12, 12, left.take(2), OverLimitProceed.Nothing),
+      OverLimit(PickBound.Shelf, 6, 2, left, OverLimitProceed.Nothing),
+      OverLimit(PickBound.Tape, 12, 0, left.take(1), OverLimitProceed.Nothing),
+      OverLimit(PickBound.Tape, 12, 12, List(40) { VideoRef.Uri("content://left/$it") }, OverLimitProceed.Nothing),
     )
 }
 
-@Preview
+@Preview(widthDp = PreviewSizes.PhoneWidth, heightDp = PreviewSizes.PhoneHeight)
 @Composable
 private fun OverLimitDialogPreview(
-  @PreviewParameter(OverProvider::class) over: OverLimit,
+  @PreviewParameter(OverLimitDialogProvider::class) over: OverLimit,
 ) {
-  Theme {
-    OverLimitDialog(over = over, zone = TimeZone.UTC, reader = PreviewLeftOffs, onDismiss = {})
+  PreviewTheme { OverLimitDialog(over = over, zone = TimeZone.UTC, reader = previewLeftOffs(), onDismiss = {}) }
+}
+
+@LargeTextPreview
+@Composable
+private fun OverLimitDialogLargeTextPreview() {
+  val over = OverLimit(PickBound.Shelf, 6, 2, List(3) { VideoRef.Uri("content://left/$it") }, OverLimitProceed.Nothing)
+  PreviewTheme {
+    OverLimitDialog(over = over, zone = TimeZone.UTC, reader = previewLeftOffs(), onDismiss = {})
   }
 }

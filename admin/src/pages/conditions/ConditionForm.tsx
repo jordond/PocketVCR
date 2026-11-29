@@ -13,8 +13,8 @@ const textOf = (value: unknown): string => (typeof value === 'string' ? value : 
 
 /**
  * One condition's fields: its id, label and description, a summary of its criteria in words, and the
- * criteria. The id is typed freely only while the condition is unpublished and nothing names it;
- * otherwise "Give it a new id" asks first and rewrites every reference in the draft (docs/admin.md,
+ * criteria. The id is typed freely only while the condition is unpublished and nothing names it.
+ * Otherwise "Give it a new id" asks first and rewrites every reference in the draft (docs/admin.md,
  * "A condition's form").
  */
 export function ConditionForm({
@@ -29,20 +29,20 @@ export function ConditionForm({
 }: {
   condition: DraftCondition
   index: number
-  /** Whether a condition with this id is in the published document. */
   published: boolean
-  /** Whether anything in the draft names it. */
   used: boolean
   otherIds: string[]
   problems: Problem[]
   onChange: (condition: DraftCondition) => void
-  /** Gives it the id [to] and rewrites the references to it. */
+  /**
+   * Gives it the id `to` and rewrites the references to it.
+   */
   onRename: (to: string) => void
 }) {
   const path = `conditions.${index}`
   const criteria = criteriaOf(condition)
   const summary = describeCriteria(criteria)
-  // Each problem at the field that shows it; what no field shows is listed with its path below.
+  // Each problem at the field that shows it. What no field shows is listed with its path below.
   const placed = placeProblems(problems, path, conditionSlots(index, condition))
   const criteriaOwn = placed.at(`${path}.criteria`)
   const others = placed.rest

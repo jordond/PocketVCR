@@ -1,24 +1,24 @@
 package com.pocketvcr.feature.membership.ui.card
 
-import com.pocketvcr.core.domain.analytics.NoAnalytics
+import com.pocketvcr.core.data.analytics.NoAnalytics
+import com.pocketvcr.core.data.membership.FakeMembershipRepository
 import com.pocketvcr.core.domain.config.FakeSeeStore
-import com.pocketvcr.core.domain.membership.FakeMembershipRepository
-import com.pocketvcr.core.domain.membership.RestoreOutcome
-import com.pocketvcr.core.domain.membership.Standing
-import com.pocketvcr.core.domain.membership.StorePrices
 import com.pocketvcr.core.domain.review.FakeReviewPrompter
-import com.pocketvcr.core.domain.store.BillingFailure
-import com.pocketvcr.core.domain.store.DisplayPrice
-import com.pocketvcr.core.domain.store.PurchaseResult
-import com.pocketvcr.core.domain.store.StoreItem
-import com.pocketvcr.feature.membership.domain.BuyFlow
-import com.pocketvcr.feature.membership.domain.Purchase
+import com.pocketvcr.core.model.membership.RestoreOutcome
+import com.pocketvcr.core.model.membership.Standing
+import com.pocketvcr.core.model.store.BillingFailure
+import com.pocketvcr.core.model.store.BillingPurchaseOutcome
+import com.pocketvcr.core.model.store.DisplayPrice
+import com.pocketvcr.core.model.store.StoreItem
+import com.pocketvcr.core.model.store.StorePrices
+import com.pocketvcr.feature.membership.domain.PurchaseController
 import com.pocketvcr.feature.membership.domain.PurchaseNotice
-import com.pocketvcr.feature.membership.ui.MembershipModelTest
-import com.pocketvcr.feature.membership.ui.Offer
-import com.pocketvcr.feature.membership.ui.SaleModel
+import com.pocketvcr.feature.membership.domain.PurchaseState
+import com.pocketvcr.feature.membership.ui.ItemOffer
+import com.pocketvcr.feature.membership.ui.SaleController
+import com.pocketvcr.testing.ModelTest
+import com.pocketvcr.testing.collected
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
@@ -28,13 +28,17 @@ import kotlin.test.assertTrue
 
 private val Price = DisplayPrice("$4.99")
 
-@OptIn(ExperimentalCoroutinesApi::class)
-class CardModelTest : MembershipModelTest() {
+class CardModelTest : ModelTest() {
   private val repository = FakeMembershipRepository(prices = FakeMembershipRepository.cardAt(Price))
 
   private val seeStore = FakeSeeStore()
 
-  private fun model() = CardModel(repository, BuyFlow(repository, NoAnalytics, FakeReviewPrompter()), seeStore)
+  private fun model() =
+    CardModel(
+      repository,
+      SaleController(repository, PurchaseController(repository, NoAnalytics, FakeReviewPrompter())),
+      seeStore,
+    )
 
   private fun TestScope.loaded() = model().also { runCurrent() }
 
@@ -49,13 +53,27 @@ class CardModelTest : MembershipModelTest() {
   @Test
   fun offer_beforeTheStoreAnswers_isLoading() =
     test {
-      assertEquals(Offer.Loading, model().state.value.offer)
+      assertEquals(ItemOffer.Loading, model().state.value.offer)
+    }
+
+  @Test
+  fun offer_pricesKnownBefore_isThePriceFromTheFirstFrame() =
+    test {
+      val repository = FakeMembershipRepository(knownPrices = FakeMembershipRepository.cardAt(Price))
+      val model =
+        CardModel(
+          repository,
+          SaleController(repository, PurchaseController(repository, NoAnalytics, FakeReviewPrompter())),
+          seeStore,
+        )
+
+      assertEquals(ItemOffer.Buy(Price), model.state.value.offer)
     }
 
   @Test
   fun offer_theCardOnSale_isItsPrice() =
     test {
-      assertEquals(Offer.Buy(Price), loaded().state.value.offer)
+      assertEquals(ItemOffer.Buy(Price), loaded().state.value.offer)
     }
 
   @Test
@@ -63,7 +81,7 @@ class CardModelTest : MembershipModelTest() {
     test {
       repository.prices = null
 
-      assertEquals(Offer.Offline, loaded().state.value.offer)
+      assertEquals(ItemOffer.Offline, loaded().state.value.offer)
     }
 
   @Test
@@ -71,7 +89,7 @@ class CardModelTest : MembershipModelTest() {
     test {
       repository.prices = StorePrices()
 
-      assertEquals(Offer.NotOnSale, loaded().state.value.offer)
+      assertEquals(ItemOffer.NotOnSale, loaded().state.value.offer)
     }
 
   @Test
@@ -79,7 +97,7 @@ class CardModelTest : MembershipModelTest() {
     test {
       repository.standing.value = Standing(hasCard = true)
 
-      assertEquals(Offer.Owned, loaded().state.value.offer)
+      assertEquals(ItemOffer.Owned, loaded().state.value.offer)
     }
 
   @Test
@@ -87,7 +105,7 @@ class CardModelTest : MembershipModelTest() {
     test {
       repository.standing.value = Standing(holds = setOf(StoreItem.Card))
 
-      assertEquals(Offer.OnHold, loaded().state.value.offer)
+      assertEquals(ItemOffer.OnHold, loaded().state.value.offer)
     }
 
   @Test
@@ -100,7 +118,7 @@ class CardModelTest : MembershipModelTest() {
       model.loadPrices()
       runCurrent()
 
-      assertEquals(Offer.Buy(Price), model.state.value.offer)
+      assertEquals(ItemOffer.Buy(Price), model.state.value.offer)
     }
 
   @Test
@@ -112,7 +130,7 @@ class CardModelTest : MembershipModelTest() {
       model.buy()
       runCurrent()
 
-      assertEquals(Offer.Buying, model.state.value.offer)
+      assertEquals(ItemOffer.Buying, model.state.value.offer)
     }
 
   @Test
@@ -138,57 +156,57 @@ class CardModelTest : MembershipModelTest() {
       model.buy()
       runCurrent()
 
-      assertEquals(listOf<SaleModel.Event>(SaleModel.Event.Bought(StoreItem.Card)), events)
-      assertEquals(Offer.Owned, model.state.value.offer)
+      assertEquals(listOf<CardModel.Event>(CardModel.Event.Bought), events)
+      assertEquals(ItemOffer.Owned, model.state.value.offer)
     }
 
   @Test
   fun buy_cancelled_goesBackToThePrice() =
     test {
-      repository.purchaseResult = PurchaseResult.Cancelled
+      repository.purchaseOutcome = BillingPurchaseOutcome.Cancelled
       val model = loaded()
       val events = collected(model.events)
 
       model.buy()
       runCurrent()
 
-      assertEquals(Offer.Buy(Price), model.state.value.offer)
-      assertEquals(Purchase.Idle, model.state.value.purchase)
+      assertEquals(ItemOffer.Buy(Price), model.state.value.offer)
+      assertEquals(PurchaseState.Idle, model.state.value.sale.purchase)
       assertTrue(events.isEmpty())
     }
 
   @Test
   fun buy_pending_saysSoAndStaysOnHoldAfterTheNoticeIsClosed() =
     test {
-      repository.purchaseResult = PurchaseResult.Pending
+      repository.purchaseOutcome = BillingPurchaseOutcome.Pending
       val model = loaded()
 
       model.buy()
       runCurrent()
-      assertEquals(Purchase.Notice(PurchaseNotice.OnHold), model.state.value.purchase)
+      assertEquals(PurchaseState.Notice(PurchaseNotice.OnHold), model.state.value.sale.purchase)
 
       model.dismissNotice()
       runCurrent()
 
-      assertEquals(Purchase.Idle, model.state.value.purchase)
-      assertEquals(Offer.OnHold, model.state.value.offer)
+      assertEquals(PurchaseState.Idle, model.state.value.sale.purchase)
+      assertEquals(ItemOffer.OnHold, model.state.value.offer)
     }
 
   @Test
   fun buyAgain_afterAFailure_buysASecondTime() =
     test {
-      repository.purchaseResult = PurchaseResult.Failed(BillingFailure.Network)
+      repository.purchaseOutcome = BillingPurchaseOutcome.Failed(BillingFailure.Network)
       val model = loaded()
       model.buy()
       runCurrent()
-      assertEquals(Purchase.Notice(PurchaseNotice.Network), model.state.value.purchase)
-      repository.purchaseResult = PurchaseResult.Purchased
+      assertEquals(PurchaseState.Notice(PurchaseNotice.Network), model.state.value.sale.purchase)
+      repository.purchaseOutcome = BillingPurchaseOutcome.Purchased
 
       model.buyAgain()
       runCurrent()
 
       assertEquals(2, repository.bought.size)
-      assertEquals(Offer.Owned, model.state.value.offer)
+      assertEquals(ItemOffer.Owned, model.state.value.offer)
     }
 
   @Test
@@ -215,8 +233,8 @@ class CardModelTest : MembershipModelTest() {
       runCurrent()
 
       assertEquals(1, repository.restores)
-      assertEquals(Offer.Buy(Price), model.state.value.offer)
-      assertFalse(model.state.value.checkingHold)
+      assertEquals(ItemOffer.Buy(Price), model.state.value.offer)
+      assertFalse(model.state.value.sale.checkingHold)
     }
 
   @Test
@@ -229,7 +247,7 @@ class CardModelTest : MembershipModelTest() {
       model.checkHold()
       runCurrent()
 
-      assertEquals(Offer.Owned, model.state.value.offer)
+      assertEquals(ItemOffer.Owned, model.state.value.offer)
     }
 
   @Test

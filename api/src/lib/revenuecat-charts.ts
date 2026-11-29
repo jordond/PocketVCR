@@ -1,21 +1,25 @@
 import { z } from 'zod'
+import { parseJsonOr } from './json'
+import { utcDay } from './time'
 
-/**
+/*
  * A reader of RevenueCat's Charts API (`GET https://api.revenuecat.com/v2/projects/{project}/charts/{chart}`
- * and its `/options`), ported from brewd's, with `segment` and `filters`. Bearer auth with a v2 secret
- * key that holds `charts_metrics:charts:read`; a 10 s timeout; one retry of a 429 whose `Retry-After`
+ * and its `/options`), with `segment` and `filters`. Bearer auth with a v2 secret
+ * key that holds `charts_metrics:charts:read`. A 10 s timeout. One retry of a 429 whose `Retry-After`
  * is at most 5 s, since the charts allow 25 calls a minute and a longer wait cannot buy one. Every
- * failure is a [RcChartsError] with a reason the caller can show. Only totals per day are read:
+ * failure is a `RcChartsError` with a reason the caller can show. Only totals per day are read:
  * nothing about a customer is asked for or kept.
  *
  * Read defensively: the shape of a segmented answer is not in RevenueCat's docs beyond "segment
- * information", so [readChart] takes a value's segment as an index into `segments` or as its name,
+ * information", so `readChart` takes a value's segment as an index into `segments` or as its name,
  * and anything else is an `upstream` error rather than a guess (docs/api.md, "Results").
  */
 
-export const RcApiBase = 'https://api.revenuecat.com/v2'
+const RcApiBase = 'https://api.revenuecat.com/v2'
 
-/** The charts the results read: what is sold is one-time purchases only. */
+/**
+ * The charts the results read: what is sold is one-time purchases only.
+ */
 export const RcChart = {
   Purchases: 'non-subscription_purchases',
   Revenue: 'revenue',
@@ -28,17 +32,13 @@ export type RcChart = (typeof RcChart)[keyof typeof RcChart]
  * asked for (`segment_refused`), any other 400 (`bad_request`), an answer in a shape the reader does
  * not read (`unreadable`), or no answer or a 5xx (`upstream`).
  */
-export type RcChartsReason =
-  | 'unauthorized'
-  | 'rate_limited'
-  | 'segment_refused'
-  | 'bad_request'
-  | 'unreadable'
-  | 'upstream'
+type RcChartsReason = 'unauthorized' | 'rate_limited' | 'segment_refused' | 'bad_request' | 'unreadable' | 'upstream'
 
 export class RcChartsError extends Error {
   constructor(
-    /** The HTTP status, or 0 when nothing answered. */
+    /**
+     * The HTTP status, or 0 when nothing answered.
+     */
     readonly status: number,
     readonly reason: RcChartsReason,
     readonly retryAfterSeconds: number | null,
@@ -51,17 +51,34 @@ export class RcChartsError extends Error {
 
 export type RcCredentials = { apiKey: string; projectId: string }
 
-/** Whole days, UTC, `YYYY-MM-DD`, both included, as RevenueCat's `start_date` and `end_date` are. */
+const isSet = (value: string | undefined): value is string => value !== undefined && value.trim() !== ''
+
+/**
+ * The RevenueCat key and project of `env`, or null when either is unset or blank, which every
+ * RevenueCat-backed answer reports as `not_connected`.
+ */
+export const revenueCatCredentials = (env: Cloudflare.Env): RcCredentials | null =>
+  isSet(env.REVENUECAT_API_KEY) && isSet(env.REVENUECAT_PROJECT_ID)
+    ? { apiKey: env.REVENUECAT_API_KEY.trim(), projectId: env.REVENUECAT_PROJECT_ID.trim() }
+    : null
+
+/**
+ * Whole days, UTC, `YYYY-MM-DD`, both included, as RevenueCat's `start_date` and `end_date` are.
+ */
 export type RcDays = { from: string; to: string }
 
-export type RcChartFilter = { name: string; values: string[] }
+type RcChartFilter = { name: string; values: string[] }
 
-export type RcChartQuery = { segment?: string; filters?: RcChartFilter[] }
+type RcChartQuery = { segment?: string; filters?: RcChartFilter[] }
 
-/** One segment a chart can be split by, as `/options` lists it. */
+/**
+ * One segment a chart can be split by, as `/options` lists it.
+ */
 export type RcSegmentOption = { id: string; displayName: string }
 
-/** One segment's total, with its display name and its id when RevenueCat gave one apart from the name. */
+/**
+ * One segment's total, with its display name and its id when RevenueCat gave one apart from the name.
+ */
 export type RcSegmentTotal = { id: string | null; name: string; value: number }
 
 /**
@@ -76,14 +93,16 @@ export type RcChartTotals = {
   incompleteFrom: string | null
 }
 
-export type Sleep = (ms: number) => Promise<void>
+type Sleep = (ms: number) => Promise<void>
 
 const delay: Sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 const TimeoutMs = 10_000
 const MaxAttempts = 2
 const MaxRetryAfterSeconds = 5
-/** RevenueCat names resolutions by index, and `0` is a day (the options endpoint's own example). */
+/**
+ * RevenueCat names resolutions by index, and `0` is a day (the options endpoint's own example).
+ */
 const DailyResolution = '0'
 const Currency = 'USD'
 const NeverAnswered = 0
@@ -125,22 +144,16 @@ type ChartData = z.infer<typeof ChartData>
 
 const Refusal = z.object({ message: z.string() })
 
-const dayOf = (epochSeconds: number): string => new Date(epochSeconds * 1000).toISOString().slice(0, 10)
+const utcDayOfSeconds = (epochSeconds: number): string => utcDay(epochSeconds * 1000)
 
-/** `Retry-After` as whole seconds, rounded up; null when absent or not a number of seconds. */
+/**
+ * `Retry-After` as whole seconds, rounded up, or null when absent or not a number of seconds.
+ */
 const retryAfterSeconds = (response: Response): number | null => {
   const header = response.headers.get('retry-after')
   if (header === null || header.trim() === '') return null
   const seconds = Math.ceil(Number(header))
   return Number.isFinite(seconds) && seconds >= 0 ? seconds : null
-}
-
-const jsonOrNull = (text: string): unknown => {
-  try {
-    return JSON.parse(text) as unknown
-  } catch {
-    return null
-  }
 }
 
 const reasonFor = (status: number): RcChartsReason => {
@@ -169,7 +182,6 @@ export class RcChartsReader {
     private readonly sleep: Sleep = delay,
   ) {}
 
-  /** The segments [chart] can be split by. */
   async segments(chart: RcChart): Promise<RcSegmentOption[]> {
     const { body } = await this.get(`${this.base(chart)}/options`, chart)
     const parsed = ChartOptions.safeParse(body)
@@ -182,8 +194,8 @@ export class RcChartsReader {
   }
 
   /**
-   * [chart] over [days], daily, in US dollars, split by [query]'s segment and narrowed by its filters,
-   * one measure (the one named [measure], else the first) summed over the days.
+   * `chart` over `days`, daily, in US dollars, split by `query`'s segment and narrowed by its filters,
+   * one measure (the one named `measure`, else the first) summed over the days.
    */
   async totals(chart: RcChart, days: RcDays, query: RcChartQuery = {}, measure?: string): Promise<RcChartTotals> {
     const params = new URLSearchParams({
@@ -224,7 +236,7 @@ export class RcChartsReader {
         headers: { Authorization: `Bearer ${this.credentials.apiKey}`, Accept: 'application/json' },
         signal: AbortSignal.timeout(TimeoutMs),
       })
-      return { response, body: jsonOrNull(await response.text()) }
+      return { response, body: parseJsonOr(await response.text(), null) }
     } catch (error) {
       const name = error instanceof Error ? error.name : 'unknown'
       throw new RcChartsError(NeverAnswered, 'upstream', null, `RC chart request failed: ${name}`)
@@ -233,7 +245,7 @@ export class RcChartsReader {
 }
 
 /**
- * Whether a 400's [message] is about the [segment] asked for: it names the segment's id, or speaks of
+ * Whether a 400's `message` is about the `segment` asked for: it names the segment's id, or speaks of
  * segments, as RevenueCat's refusal of one does ("lists the supported segments").
  */
 const namesSegment = (message: string, segment: string | undefined): boolean =>
@@ -281,13 +293,15 @@ function sum(chart: RcChart, data: ChartData, measure: string | undefined, segme
     }
     totals.total += value
   }
-  totals.incompleteFrom = firstIncomplete === null ? null : dayOf(firstIncomplete)
+  totals.incompleteFrom = firstIncomplete === null ? null : utcDayOfSeconds(firstIncomplete)
   return totals
 }
 
 type Descriptor = z.infer<typeof SegmentDescriptor>
 
-/** A value's segment: an index into [segments], or its name. Anything else is not read. */
+/**
+ * A value's segment: an index into `segments`, or its name. Anything else is not read.
+ */
 function segmentOf(
   chart: RcChart,
   segment: number | string | null | undefined,

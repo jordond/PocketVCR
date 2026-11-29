@@ -1,6 +1,7 @@
+import { ErrorCode } from '@pocketvcr/shared'
 import { createMiddleware } from 'hono/factory'
 import type { AdminWorkerEnv } from '../env'
-import { ErrorCode, refuse } from '../errors'
+import { refuse } from '../errors'
 
 const Safe = new Set(['GET', 'HEAD', 'OPTIONS'])
 

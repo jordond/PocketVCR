@@ -1,10 +1,14 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { z } from 'zod'
 import { Promos } from '../pages/Promos'
 
-/** `/promos`; `?id=` picks the promo shown first. */
+/**
+ * `?id=`: the promo shown first. Anything but a string is dropped.
+ */
+const Search = z.object({ id: z.string().optional().catch(undefined) })
+
 export const Route = createFileRoute('/promos')({
-  validateSearch: (search: Record<string, unknown>): { id?: string } =>
-    typeof search.id === 'string' ? { id: search.id } : {},
+  validateSearch: (search) => Search.parse(search),
   component: function PromosRoute() {
     return <Promos selectId={Route.useSearch().id} />
   },

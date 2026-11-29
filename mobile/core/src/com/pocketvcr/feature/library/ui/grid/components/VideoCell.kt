@@ -27,8 +27,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -41,10 +39,20 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import androidx.compose.ui.unit.dp
-import com.pocketvcr.core.domain.library.DeviceVideo
-import com.pocketvcr.core.domain.library.DeviceVideoId
-import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.model.library.DeviceVideo
+import com.pocketvcr.core.model.library.DeviceVideoId
+import com.pocketvcr.core.model.tape.video.VideoRef
+import com.pocketvcr.designsystem.icons.Icons
+import com.pocketvcr.designsystem.kit.button.Icon
+import com.pocketvcr.designsystem.kit.foundation.OutlineOverlay
+import com.pocketvcr.designsystem.kit.text.Tag
+import com.pocketvcr.designsystem.motion.LocalReducedMotion
+import com.pocketvcr.designsystem.preview.LargeTextPreview
+import com.pocketvcr.designsystem.preview.PreviewTheme
+import com.pocketvcr.designsystem.theme.Motion
+import com.pocketvcr.designsystem.theme.SleeveColor
+import com.pocketvcr.designsystem.theme.Theme
+import com.pocketvcr.designsystem.theme.offsetShadow
 import com.pocketvcr.feature.library.ui.grid.CellOrigin
 import com.pocketvcr.feature.library.ui.grid.CellPlace
 import com.pocketvcr.feature.library.ui.grid.LocalCellRegistry
@@ -56,55 +64,36 @@ import com.pocketvcr.resources.grid_in_cloud
 import com.pocketvcr.resources.grid_on_shelf
 import com.pocketvcr.resources.grid_on_this_tape
 import com.pocketvcr.resources.grid_picked_description
-import com.pocketvcr.ui.components.OrderMark
-import com.pocketvcr.ui.components.OrderMarkKind
-import com.pocketvcr.ui.components.SleevePrint
-import com.pocketvcr.ui.components.date
-import com.pocketvcr.ui.components.moment
-import com.pocketvcr.ui.components.tapeLength
-import com.pocketvcr.ui.components.toTapeDate
-import com.pocketvcr.ui.icons.Icons
-import com.pocketvcr.ui.kit.Icon
-import com.pocketvcr.ui.kit.OutlineOverlay
-import com.pocketvcr.ui.kit.Tag
-import com.pocketvcr.ui.locals.LocalReducedMotion
-import com.pocketvcr.ui.theme.Motion
-import com.pocketvcr.ui.theme.SleeveColor
-import com.pocketvcr.ui.theme.Theme
-import com.pocketvcr.ui.theme.offsetShadow
+import com.pocketvcr.ui.copy.date
+import com.pocketvcr.ui.copy.moment
+import com.pocketvcr.ui.copy.tapeLength
+import com.pocketvcr.ui.copy.toTapeDate
+import com.pocketvcr.ui.sleeve.MissingPicture
+import com.pocketvcr.ui.sleeve.OrderMark
+import com.pocketvcr.ui.sleeve.OrderMarkKind
+import com.pocketvcr.ui.sleeve.SleevePrint
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
-/** How a cell stands while videos are picked. */
 @Immutable
 internal sealed interface CellSelection {
-  /** Nothing is being picked, and a tap plays or tapes the video. */
   data object Off : CellSelection
 
-  /** An empty ring: a tap picks the video. */
   data object Pickable : CellSelection
 
-  /** The video's place among the [of] picked. */
   data class Picked(
     val position: Int,
     val of: Int,
   ) : CellSelection
 
-  /** The limit is reached, so the video cannot be picked. */
   data object Drained : CellSelection
 
-  /** The video is on the tape being added to, and cannot be picked again. */
   data object OnTape : CellSelection
 }
 
-/**
- * What the sleeve of a tape made from [video] says: its date, its length and its [picture]. A cell
- * says it of its own video, and the taping card of the first video picked, whose cell may be off
- * the screen.
- */
 @Composable
 internal fun videoPrint(
   video: DeviceVideo,
@@ -118,10 +107,8 @@ internal fun videoPrint(
 }
 
 /**
- * A square thumbnail. It asks for its picture when it is first composed, so only the cells on screen load one.
- *
- * A tap reports where the cell is and what the video's sleeve will say, in [sleeveColor], so the
- * taping can lift the picture out of it. While the picture is [away] the cell is empty.
+ * Asks for its picture when first composed, so only the cells on screen load one. A tap reports where
+ * the cell is and what the video's sleeve will say, so the taping can lift the picture out of it.
  */
 @Composable
 internal fun VideoCell(
@@ -205,7 +192,7 @@ internal fun VideoCell(
         ).clickable(role = Role.Button) { onClick(place.origin()) }
         .semantics(mergeDescendants = true) { contentDescription = description },
   ) {
-    // Placed here and not on the outer box, so the taping lifts the picture's own rectangle.
+    // Here and not on the outer box, so the taping lifts the picture's own rectangle.
     Box(
       Modifier
         .fillMaxSize()
@@ -260,7 +247,7 @@ private fun BoxScope.CellPicture(
       contentDescription = null,
       modifier = Modifier.fillMaxSize(),
       contentScale = ContentScale.Crop,
-      colorFilter = if (dimmed) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) else null,
+      colorFilter = if (dimmed) MissingPicture else null,
     )
   }
   if (cloud) {
@@ -315,27 +302,38 @@ private class VideoCellProvider : PreviewParameterProvider<PreviewCell> {
 private fun VideoCellPreview(
   @PreviewParameter(VideoCellProvider::class) cell: PreviewCell,
 ) {
-  Theme {
-    Box(Modifier.background(Theme.colors.ground).padding(Theme.spacing.md)) {
-      VideoCell(
-        video =
-          DeviceVideo(
-            id = DeviceVideoId("video"),
-            video = VideoRef.Uri("content://video/1"),
-            duration = 3.minutes,
-            recordedAt = Instant.parse("1994-07-16T15:30:00Z"),
-          ),
-        onShelf = cell.onShelf,
-        away = cell.away,
-        sleeveColor = SleeveColor.Magenta,
-        zone = TimeZone.UTC,
-        thumbnailPx = 0,
-        thumbnail = { _, _ -> null },
-        inCloud = { cell.inCloud },
-        onClick = {},
-        modifier = Modifier.width(120.dp),
-        selection = cell.selection,
-      )
-    }
+  PreviewTheme(fillWindow = false) { PreviewVideoCell(cell) }
+}
+
+@LargeTextPreview
+@Composable
+private fun VideoCellLargeTextPreview() {
+  PreviewTheme(fillWindow = false) {
+    PreviewVideoCell(
+      PreviewCell(onShelf = true, inCloud = true, selection = CellSelection.Picked(position = 2, of = 3)),
+    )
   }
+}
+
+@Composable
+private fun PreviewVideoCell(cell: PreviewCell) {
+  VideoCell(
+    video =
+      DeviceVideo(
+        id = DeviceVideoId("video"),
+        video = VideoRef.Uri("content://video/1"),
+        duration = 3.minutes,
+        recordedAt = Instant.parse("1994-07-16T15:30:00Z"),
+      ),
+    onShelf = cell.onShelf,
+    away = cell.away,
+    sleeveColor = SleeveColor.Magenta,
+    zone = TimeZone.UTC,
+    thumbnailPx = 0,
+    thumbnail = { _, _ -> null },
+    inCloud = { cell.inCloud },
+    onClick = {},
+    modifier = Modifier.width(Theme.sizes.gridCellMin),
+    selection = cell.selection,
+  )
 }

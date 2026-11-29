@@ -1,14 +1,14 @@
 package com.pocketvcr.feature.export.ui
 
 import androidx.compose.runtime.Immutable
-import com.pocketvcr.core.domain.config.StoreTarget
-import com.pocketvcr.core.domain.export.ExportQuality
-import com.pocketvcr.core.domain.store.DisplayPrice
-import com.pocketvcr.core.domain.tape.Tape
+import com.pocketvcr.core.model.config.StoreTarget
+import com.pocketvcr.core.model.export.ExportQuality
+import com.pocketvcr.core.model.export.OnScreenText
+import com.pocketvcr.core.model.store.DisplayPrice
+import com.pocketvcr.core.model.tape.Tape
 import kotlin.time.Duration
 import kotlin.time.Instant
 
-/** The on-screen text choices of an export. */
 internal enum class TextChoice { Off, PlayAndCounter, DateStamp }
 
 /**
@@ -16,11 +16,27 @@ internal enum class TextChoice { Off, PlayAndCounter, DateStamp }
  * tape's own date, which is that of the first video it was made with, and that video may be
  * off the tape by now.
  */
-internal fun Tape.undatedStamp(): Instant = addedAt
+private fun Tape.undatedStamp(): Instant = addedAt
 
-/** The videos a copy of a tape of several holds: [videos] of [of] that are not gone, and [length] with each cut to its part. */
+internal fun TextChoice.toOnScreenText(tape: Tape): OnScreenText =
+  when (this) {
+    TextChoice.Off -> OnScreenText.Off
+    TextChoice.PlayAndCounter -> OnScreenText.PlayAndCounter
+    TextChoice.DateStamp -> OnScreenText.DateStamp(tape.undatedStamp())
+  }
+
+internal fun OnScreenText.toChoice(): TextChoice =
+  when (this) {
+    OnScreenText.Off -> TextChoice.Off
+    OnScreenText.PlayAndCounter -> TextChoice.PlayAndCounter
+    is OnScreenText.DateStamp -> TextChoice.DateStamp
+  }
+
+/**
+ * [videos] of [of] are not gone, and [length] has each cut to its part.
+ */
 @Immutable
-internal data class Contents(
+internal data class ExportContents(
   val videos: Int,
   val of: Int,
   val length: Duration,
@@ -29,21 +45,22 @@ internal data class Contents(
     get() = of - videos
 }
 
-/** What the copy was asked for, which the progress and done steps list. */
 @Immutable
-internal data class Choices(
+internal data class ExportChoices(
   val quality: ExportQuality,
   val text: TextChoice,
-  /** The estimate while the copy is made, and the size it came out at once it is. */
+  /**
+   * The estimate while the copy is made, then the size it came out at.
+   */
   val bytes: Long?,
 )
 
-/** What the done step offers under the save buttons (screens.md section 9). */
 @Immutable
 internal data class CopyOffer(
   val target: StoreTarget,
-  /** Null until the store has given one, and then the row has no price. */
   val price: DisplayPrice?,
-  /** Own the Store says something else to a member. */
+  /**
+   * Own the Store says something else to a member.
+   */
   val member: Boolean,
 )

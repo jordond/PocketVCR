@@ -6,6 +6,7 @@ import {
   AdminErrorBody,
   AdminExperimentResults,
   AdminMe,
+  type AdminProblem,
   AdminPublished,
   type AdminPublishBody,
   type AdminRollbackBody,
@@ -13,35 +14,48 @@ import {
   type AnalyticsMetricId,
   type AnalyticsPlatform,
   type AnalyticsRange,
+  ErrorCode,
 } from '@pocketvcr/shared'
 import type { z } from 'zod'
 
 /**
  * The dashboard's calls, to its own Worker's `/api/*`, which proxies them to the api's
  * `/v1/admin/*` (docs/admin.md). Every answer is read against its shape from `@pocketvcr/shared`,
- * so a caller gets a typed value or an [ApiError] whose message can be shown as it is.
+ * so a caller gets a typed value or an `ApiError` whose message can be shown as it is.
  */
 const Base = '/api'
 
-/** A call that failed. [code] is the api's error code, or one of this client's own. */
+/**
+ * A call that failed. `code` is the api's error code, or one of this client's own. `problems` are the
+ * publish check's, one by one, when the api sent them with a refused publish, or empty otherwise.
+ */
 export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
     message: string,
+    readonly problems: readonly AdminProblem[] = [],
   ) {
     super(message)
     this.name = 'ApiError'
   }
 }
 
-/** The codes this client gives when the api gave none. */
+/**
+ * The codes this client gives when the api gave none.
+ */
 export const ClientErrorCode = {
-  /** The request did not get an answer, which is also what an Access sign-in redirect looks like. */
+  /**
+   * The request did not get an answer, which is also what an Access sign-in redirect looks like.
+   */
   Network: 'NETWORK',
-  /** An error status with a body not in the api's shape. */
+  /**
+   * An error status with a body not in the api's shape.
+   */
   Http: 'HTTP_ERROR',
-  /** A success whose body is not in the shape expected. */
+  /**
+   * A success whose body is not in the shape expected.
+   */
   Unexpected: 'UNEXPECTED_RESPONSE',
 } as const
 
@@ -61,7 +75,10 @@ async function request<T>(path: string, schema: z.ZodType<T>, init: RequestInit 
   const body: unknown = await response.json().catch(() => undefined)
   if (!response.ok) {
     const error = AdminErrorBody.safeParse(body)
-    if (error.success) throw new ApiError(response.status, error.data.error.code, error.data.error.message)
+    if (error.success) {
+      const { code, message, problems } = error.data.error
+      throw new ApiError(response.status, code, message, problems)
+    }
     throw new ApiError(response.status, ClientErrorCode.Http, `The request failed with status ${response.status}.`)
   }
   const parsed = schema.safeParse(body)
@@ -75,40 +92,48 @@ async function request<T>(path: string, schema: z.ZodType<T>, init: RequestInit 
   return parsed.data
 }
 
-/** Who is signed in, answered by the dashboard's Worker from the Access session. */
+/**
+ * Who is signed in, answered by the dashboard's Worker from the Access session.
+ */
 export const getMe = () => request('/me', AdminMe)
 
-/** The stored store display config: D1's newest version, with when, who and why. */
+/**
+ * The stored store display config: D1's newest version, with when, who and why.
+ */
 export const getStoredConfig = () => request('/config', AdminStoredConfig)
 
-/** One page of the history, newest first: [limit] versions, older than [before] when given. */
+/**
+ * One page of the history, newest first: `limit` versions, older than `before` when given.
+ */
 export const getHistory = (limit: number, before?: number) =>
   request(`/config/history?${page(limit, before)}`, AdminConfigHistory)
 
-/** One version with its document, for a diff. */
 export const getVersion = (version: number) => request(`/config/versions/${version}`, AdminConfigVersionDocument)
 
-/** One page of the audit log, newest first: [limit] rows, older than the id [before] when given. */
+/**
+ * One page of the audit log, newest first: `limit` rows, older than the id `before` when given.
+ */
 export const getAudit = (limit: number, before?: number) => request(`/audit?${page(limit, before)}`, AdminAuditList)
 
-/** Publishes a change: a partial document merged over the newest version, made against `baseVersion`. */
+/**
+ * Publishes a change: a partial document merged over the newest version, made against `baseVersion`.
+ */
 export const publishConfig = (body: AdminPublishBody) =>
   request('/config', AdminPublished, { method: 'PUT', body: JSON.stringify(body) })
 
-/** Publishes a version again, made against `baseVersion`. */
 export const rollbackConfig = (body: AdminRollbackBody) =>
   request('/config/rollback', AdminPublished, { method: 'POST', body: JSON.stringify(body) })
 
 /**
  * One experiment's purchases per arm, read from RevenueCat by the api and cached there. With
- * [refresh], the api reads RevenueCat again, at most once a minute for each experiment.
+ * `refresh`, the api reads RevenueCat again, at most once a minute for each experiment.
  */
 export const getExperimentResults = (key: string, refresh = false) =>
   request(`/experiments/${encodeURIComponent(key)}/results${refresh ? '?refresh=1' : ''}`, AdminExperimentResults)
 
 /**
  * One metric of the Analytics pages, computed by the api from the usage counts and cached there for
- * a quarter of an hour. With [refresh], the api computes it again.
+ * a quarter of an hour. With `refresh`, the api computes it again.
  */
 export const getAnalyticsMetric = (
   metricId: AnalyticsMetricId,
@@ -127,5 +152,8 @@ function page(limit: number, before: number | undefined): string {
   return query.toString()
 }
 
-/** The codes of the api's own errors that the editor answers in its own way. */
-export const ApiErrorCode = { Conflict: 'CONFLICT', BadRequest: 'BAD_REQUEST', NotFound: 'NOT_FOUND' } as const
+/**
+ * The codes of the api's own errors, which the editor answers in its own way for some. They are the
+ * shared `ErrorCode`, so a code the api renames fails to compile here.
+ */
+export const ApiErrorCode = ErrorCode

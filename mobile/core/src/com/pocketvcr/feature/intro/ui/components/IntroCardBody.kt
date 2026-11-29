@@ -1,6 +1,5 @@
 package com.pocketvcr.feature.intro.ui.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -18,17 +17,20 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import com.pocketvcr.ui.kit.Text
-import com.pocketvcr.ui.theme.Theme
+import com.pocketvcr.designsystem.kit.text.Text
+import com.pocketvcr.designsystem.preview.LargeTextPreview
+import com.pocketvcr.designsystem.preview.PreviewSizes
+import com.pocketvcr.designsystem.preview.PreviewTheme
+import com.pocketvcr.designsystem.theme.Ground
+import com.pocketvcr.designsystem.theme.Theme
+import com.pocketvcr.feature.intro.ui.IntroCard
+import org.jetbrains.compose.resources.stringResource
 
-/** The band is left out when it would leave the illustration less than this many times its minimum height. */
+// Drops the band when it would leave the illustration less than this many times its minimum height.
 private const val RoomForBand = 1.5f
 
 /**
- * The illustration, the band and the words of one upright card, edge to edge. The illustration
- * takes the room the rest leaves. When that is too little the band goes first, then the
- * illustration shrinks to a minimum, and below that the whole body scrolls.
+ * When room is short the band goes first, then the illustration shrinks to its minimum, then the body scrolls.
  */
 @Composable
 internal fun IntroCardBody(
@@ -91,18 +93,36 @@ private fun IllustrationAboveWords(
   }
 }
 
-@Preview(widthDp = 480)
 @Composable
-private fun IntroCardBodyPreview() {
-  Theme {
+private fun PickVideoBody() {
+  PreviewTheme(Ground.Takeover) {
+    val card = IntroCard.PickVideo
+    val look = card.look()
     IntroCardBody(
-      illustration = { HomeVideoScene(Modifier.fillMaxSize(), framed = false) },
-      band = { IntroTicker("Be kind // Rewind //", band = Theme.colors.outline, color = Theme.colors.highlight) },
+      illustration = { PickVideoIllustration(Modifier.fillMaxSize()) },
+      band = { IntroTicker(stringResource(card.ticker), band = look.tickerBand, color = look.tickerText) },
       words = {
-        Text("Pick a video", style = Theme.typography.display)
-        Text("Any video on your phone becomes a tape.", style = Theme.typography.bodyLarge)
+        Text(card.title, style = Theme.typography.display)
+        Text(card.sentence, style = Theme.typography.bodyLarge)
       },
-      modifier = Modifier.background(Theme.colors.ground).height(360.dp),
     )
   }
+}
+
+@Preview(widthDp = PreviewSizes.PhoneWidth, heightDp = PreviewSizes.PhoneHeight)
+@Composable
+private fun IntroCardBodyPreview() {
+  PickVideoBody()
+}
+
+@Preview(widthDp = PreviewSizes.PhoneWidth, heightDp = PreviewSizes.LandscapeHeight)
+@Composable
+private fun IntroCardBodyShortPreview() {
+  PickVideoBody()
+}
+
+@LargeTextPreview
+@Composable
+private fun IntroCardBodyLargeTextPreview() {
+  PickVideoBody()
 }

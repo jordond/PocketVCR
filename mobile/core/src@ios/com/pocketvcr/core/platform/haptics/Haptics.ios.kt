@@ -1,14 +1,16 @@
 package com.pocketvcr.core.platform.haptics
 
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import platform.UIKit.UIImpactFeedbackGenerator
 import platform.UIKit.UIImpactFeedbackStyle
 
-internal actual fun platformHaptics(): Haptics = IosHaptics
+internal actual fun platformHaptics(
+  scope: CoroutineScope,
+  main: CoroutineDispatcher,
+): Haptics = IosHaptics(scope, main)
 
 private const val TickIntensity = 0.5
 private const val ThudIntensity = 0.9
@@ -16,9 +18,10 @@ private const val DoubleTickFirstIntensity = 0.7
 private const val DoubleTickSecondIntensity = 0.5
 private const val DoubleTickGapMillis = 80L
 
-internal object IosHaptics : Haptics {
-  private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-
+internal class IosHaptics(
+  private val scope: CoroutineScope,
+  private val main: CoroutineDispatcher,
+) : Haptics {
   private val rigid by lazy { UIImpactFeedbackGenerator(UIImpactFeedbackStyle.UIImpactFeedbackStyleRigid) }
   private val heavy by lazy { UIImpactFeedbackGenerator(UIImpactFeedbackStyle.UIImpactFeedbackStyleHeavy) }
   private val soft by lazy { UIImpactFeedbackGenerator(UIImpactFeedbackStyle.UIImpactFeedbackStyleSoft) }
@@ -26,7 +29,8 @@ internal object IosHaptics : Haptics {
   override val available: Boolean = true
 
   override fun play(pattern: HapticPattern) {
-    scope.launch {
+    // UIKit's feedback generators are used on the main thread only.
+    scope.launch(main) {
       when (pattern) {
         HapticPattern.Tick -> {
           impact(rigid, TickIntensity)

@@ -4,29 +4,29 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
+import com.pocketvcr.core.data.analytics.UsageCounts
+import com.pocketvcr.core.data.config.ApiServer
+import com.pocketvcr.core.data.config.ConfigContextSource
+import com.pocketvcr.core.data.config.RemoteConfigOverride
+import com.pocketvcr.core.data.config.RemoteConfigRepository
+import com.pocketvcr.core.data.config.StoreDisplayRepository
+import com.pocketvcr.core.data.membership.MembershipRepository
+import com.pocketvcr.core.data.membership.StandingOverride
+import com.pocketvcr.core.data.settings.CrashReportsRepository
+import com.pocketvcr.core.data.settings.SettingsRepository
 import com.pocketvcr.core.di.AppScope
-import com.pocketvcr.core.domain.analytics.AnalyticsStatus
-import com.pocketvcr.core.domain.analytics.UsageCounts
-import com.pocketvcr.core.domain.config.ConfigContextSource
-import com.pocketvcr.core.domain.config.ConfigServer
-import com.pocketvcr.core.domain.config.RemoteConfigOverride
-import com.pocketvcr.core.domain.config.RemoteConfigRepository
-import com.pocketvcr.core.domain.config.ServerAddress
-import com.pocketvcr.core.domain.config.StoreDisplayRepository
-import com.pocketvcr.core.domain.crash.CrashReports
-import com.pocketvcr.core.domain.membership.ItemHolding
-import com.pocketvcr.core.domain.membership.MembershipRepository
-import com.pocketvcr.core.domain.membership.Standing
-import com.pocketvcr.core.domain.membership.StandingOverride
-import com.pocketvcr.core.domain.membership.StandingPreset
-import com.pocketvcr.core.domain.membership.with
-import com.pocketvcr.core.domain.settings.AppSettings
-import com.pocketvcr.core.domain.settings.SettingsRepository
-import com.pocketvcr.core.domain.store.StoreItem
 import com.pocketvcr.core.ktx.nullOnFailure
+import com.pocketvcr.core.model.analytics.AnalyticsStatus
+import com.pocketvcr.core.model.app.ServerAddress
+import com.pocketvcr.core.model.membership.ItemHolding
+import com.pocketvcr.core.model.membership.Standing
+import com.pocketvcr.core.model.membership.StandingPreset
+import com.pocketvcr.core.model.membership.with
+import com.pocketvcr.core.model.settings.AppSettings
+import com.pocketvcr.core.model.store.StoreItem
 import com.pocketvcr.core.platform.app.AppInfo
-import com.pocketvcr.core.platform.billing.BillingStore
-import com.pocketvcr.core.platform.billing.BillingStoreChoice
+import com.pocketvcr.core.platform.billing.BillingEnvironment
+import com.pocketvcr.core.platform.billing.BillingEnvironmentChoice
 import dev.stateholder.extensions.viewmodel.UiStateViewModel
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -41,8 +41,7 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 
 /**
- * A development build's switches (screens.md section 10j, D184). What is owned is forced through
- * [StandingOverride], which refuses every write in a release build.
+ * What is owned is forced through [StandingOverride], which refuses every write in a release build.
  */
 @Inject
 @ContributesIntoMap(AppScope::class, binding<ViewModel>())
@@ -57,19 +56,23 @@ internal class InternalSettingsModel(
   private val displayOverride: RemoteConfigOverride,
   private val storeDisplay: StoreDisplayRepository,
   private val remoteConfig: RemoteConfigRepository,
-  private val server: ConfigServer,
+  private val server: ApiServer,
   private val contexts: ConfigContextSource,
-  private val billingStore: BillingStoreChoice,
-  private val crashReports: CrashReports,
+  private val billingEnvironment: BillingEnvironmentChoice,
+  private val crashReports: CrashReportsRepository,
   private val usageCounts: UsageCounts,
 ) : UiStateViewModel<InternalSettingsModel.State, InternalSettingsModel.Event>(
-    State(standing = membership.standing.value, overriding = override.standing.value != null),
+    State(
+      standing = membership.standing.value,
+      overriding = override.standing.value != null,
+      debugBuild = appInfo.isDebugBuild,
+    ),
   ) {
   init {
     membership.standing.mergeState { state, standing -> state.copy(standing = standing) }
     override.standing.mergeState { state, forced -> state.copy(overriding = forced != null) }
-    if (billingStore.available) {
-      billingStore.store.mergeState { state, store -> state.copy(billingStore = store) }
+    if (billingEnvironment.available) {
+      billingEnvironment.environment.mergeState { state, environment -> state.copy(billingEnvironment = environment) }
     }
     if (crashReports.available && appInfo.isDebugBuild) {
       crashReports.inDebugBuilds.mergeState { state, on -> state.copy(crashReportsInDebugBuilds = on) }
@@ -100,12 +103,20 @@ internal class InternalSettingsModel(
     }
   }
 
-  /** Turned on, the override starts as what the store says, so nothing changes until an item does. */
+  /**
+   * Turned on, the override starts as what the store says, so nothing changes until an item does.
+   */
   fun setOverriding(on: Boolean) = override.set(membership.standing.value.takeIf { on })
 
-  /** Kept for the next launch: RevenueCat is configured once a run. */
+  /**
+   * Kept for the next launch: RevenueCat is configured once a run.
+   */
   fun setTestStore(on: Boolean) {
-    viewModelScope.launch { billingStore.choose(if (on) BillingStore.Test else BillingStore.Platform) }
+    viewModelScope.launch {
+      billingEnvironment.choose(
+        if (on) BillingEnvironment.Test else BillingEnvironment.Platform,
+      )
+    }
   }
 
   fun usePreset(preset: StandingPreset) = override.set(preset.standing(today()))
@@ -128,12 +139,13 @@ internal class InternalSettingsModel(
     }
   }
 
-  /** Asks the server now, however recent its last answer. */
   fun fetchNow() {
     viewModelScope.launch { remoteConfig.refresh() }
   }
 
-  /** [typed] as the server to ask, or production for null. Text that is not an address is refused, and said so. */
+  /**
+   * Null is production. Text that is not an address is refused, and said so.
+   */
   fun chooseServer(typed: String?) {
     if (!server.available) return
     val address = typed?.let(ServerAddress::parse)
@@ -150,9 +162,9 @@ internal class InternalSettingsModel(
     StoreDisplayPresets.config(preset, membership.stocked, membership.standing.value)
 
   /**
-   * The values that are not Settings' own stay: whether the intro was seen and the dates were read, and
-   * the usage counts' switch, its notice and this screen's switch for them, so a reset erases nothing
-   * on the server and shows no notice again.
+   * Keeps the values that are not Settings' own: whether the intro was seen and the dates were read, and
+   * the usage counts' switch, its notice and this screen's switch for them, so a reset erases nothing on
+   * the server and shows no notice again.
    */
   fun resetSettings() {
     viewModelScope.launch {
@@ -177,14 +189,10 @@ internal class InternalSettingsModel(
     emit(Event.Done(if (sending) Notice.TestEventSent else Notice.CrashReportsOff))
   }
 
-  /** In a release build the usage counts need no second switch, so the screen shows none. */
-  val debugBuild: Boolean get() = appInfo.isDebugBuild
-
   fun setUsageCountsInDebugBuilds(on: Boolean) {
     viewModelScope.launch { usageCounts.setInDebugBuilds(on) }
   }
 
-  /** Writes what is waiting and sends the queue now, whatever the backoff says. */
   fun sendUsageCountsNow() = usageCounts.sendNow()
 
   fun replayFirstLaunch() {
@@ -194,8 +202,23 @@ internal class InternalSettingsModel(
     }
   }
 
-  /** For a bug report, so it is plain text and not translated. */
-  fun diagnostics(): String =
+  fun copyInstallId() {
+    val read = state.value.server?.installId as? InstallIdRead.Read ?: return
+    emit(Event.Copy(read.id.value, Notice.InstallIdCopied))
+  }
+
+  fun copyAnalyticsId() {
+    val id =
+      state.value.usageCounts
+        ?.status
+        ?.id ?: return
+    emit(Event.Copy(id, Notice.AnalyticsIdCopied))
+  }
+
+  fun copyDiagnostics() = emit(Event.Copy(diagnostics(), Notice.DiagnosticsCopied))
+
+  // For a bug report, so it is plain text and not translated.
+  private fun diagnostics(): String =
     listOf(
       "version" to (appInfo.version?.value ?: NoValue),
       "platform" to appInfo.platform.name,
@@ -214,22 +237,34 @@ internal class InternalSettingsModel(
 
   @Immutable
   internal data class State(
-    /** What the app goes by: the override when there is one, and what the store says otherwise. */
     val standing: Standing,
     val overriding: Boolean,
-    /** The store the next launch sells from, null where it cannot be chosen (a release build, desktop, web). */
-    val billingStore: BillingStore? = null,
-    /** The display document previewed, null where there is no way to preview one (a release build). */
+    /**
+     * The store the next launch sells from, null where it cannot be chosen (a release build, desktop, web).
+     */
+    val billingEnvironment: BillingEnvironment? = null,
+    /**
+     * Null where there is no way to preview one (a release build).
+     */
     val storeDisplay: StoreDisplayPreset? = null,
-    /** The server's answers and the address asked, null where it cannot be changed (a release build). */
+    /**
+     * Null where it cannot be changed (a release build).
+     */
     val server: ServerState? = null,
-    /** Whether this debug build sends reports, null where it cannot (desktop, web and a release build). */
+    /**
+     * Null where it cannot send (desktop, web and a release build).
+     */
     val crashReportsInDebugBuilds: Boolean? = null,
-    /** The usage counts' pipeline, null where nothing is counted (desktop and web). */
+    /**
+     * Null where nothing is counted (desktop and web).
+     */
     val usageCounts: UsageCountsState? = null,
+    /**
+     * In a release build the usage counts need no second switch, so the screen shows none.
+     */
+    val debugBuild: Boolean,
   )
 
-  /** Whether this debug build counts, and what the pipeline has done since launch. */
   @Immutable
   internal data class UsageCountsState(
     val inDebugBuilds: Boolean,
@@ -243,10 +278,21 @@ internal class InternalSettingsModel(
     ServerNotAnAddress,
     TestEventSent,
     CrashReportsOff,
+    InstallIdCopied,
+    AnalyticsIdCopied,
+    DiagnosticsCopied,
   }
 
   internal sealed interface Event {
     data class Done(
+      val notice: Notice,
+    ) : Event
+
+    /**
+     * [notice] says so once [text] is on the clipboard.
+     */
+    data class Copy(
+      val text: String,
       val notice: Notice,
     ) : Event
   }

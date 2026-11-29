@@ -1,6 +1,6 @@
 package com.pocketvcr.core.platform.sound
 
-import com.pocketvcr.core.domain.settings.SoundSet
+import com.pocketvcr.core.model.settings.SoundSet
 
 internal val FakeSampleRate = SampleRate(1_000)
 internal val FakeLoopStart = ShortArray(100) { 1 }
@@ -15,7 +15,9 @@ internal class FakeSoundSamples(
 
   fun clipOf(sound: DeckSound): PcmClip = clips.getValue(sound)
 
-  /** The sets that were asked for, one entry per sample read. */
+  /**
+   * One entry per sample read.
+   */
   val read = mutableListOf<SoundSet>()
 
   override suspend fun clip(

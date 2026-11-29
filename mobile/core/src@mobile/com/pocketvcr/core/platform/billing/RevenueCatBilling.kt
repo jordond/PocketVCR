@@ -1,15 +1,12 @@
 package com.pocketvcr.core.platform.billing
 
 import co.touchlab.kermit.Logger
-import com.pocketvcr.core.domain.store.AppUserId
-import com.pocketvcr.core.domain.store.BillingFailure
-import com.pocketvcr.core.domain.store.DisplayPrice
-import com.pocketvcr.core.domain.store.EntitlementId
-import com.pocketvcr.core.domain.store.Entitlements
-import com.pocketvcr.core.domain.store.Product
-import com.pocketvcr.core.domain.store.ProductId
-import com.pocketvcr.core.domain.store.PurchaseResult
-import com.pocketvcr.core.domain.store.RestoreResult
+import com.pocketvcr.core.model.store.AppUserId
+import com.pocketvcr.core.model.store.BillingFailure
+import com.pocketvcr.core.model.store.BillingPurchaseOutcome
+import com.pocketvcr.core.model.store.DisplayPrice
+import com.pocketvcr.core.model.store.EntitlementId
+import com.pocketvcr.core.model.store.ProductId
 import com.revenuecat.purchases.kmp.Purchases
 import com.revenuecat.purchases.kmp.PurchasesDelegate
 import com.revenuecat.purchases.kmp.configure
@@ -18,15 +15,16 @@ import com.revenuecat.purchases.kmp.models.PurchasesError
 import com.revenuecat.purchases.kmp.models.PurchasesErrorCode
 import com.revenuecat.purchases.kmp.models.StoreProduct
 import com.revenuecat.purchases.kmp.models.StoreTransaction
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
-import kotlin.coroutines.suspendCoroutine
 import kotlin.jvm.JvmInline
 import kotlin.time.Instant
 
@@ -38,20 +36,19 @@ internal value class RevenueCatApiKey(
 )
 
 /**
- * The key of the RevenueCat project's Test Store, which sells products that exist only in the
- * dashboard. The SDK ends the app on purpose when a release build is configured with it, so it is
- * read in debug builds only, where it is the default (Internal settings can switch to the real store).
+ * Sells products that exist only in the RevenueCat dashboard. The SDK ends a release build configured
+ * with it on purpose, so only debug builds read it, as their default.
  */
 private val TestStoreApiKey: RevenueCatApiKey? = RevenueCatApiKey("REDACTED")
 
 /**
- * A release build sells from [storeApiKey]. A development build sells from the store [choice]
- * keeps, read before RevenueCat is configured, which is once for the run.
+ * A development build reads [choice] once, before RevenueCat is configured.
  */
 internal fun revenueCatBilling(
   storeApiKey: RevenueCatApiKey?,
-  choice: BillingStoreChoice,
+  choice: BillingEnvironmentChoice,
   scope: CoroutineScope,
+  main: CoroutineDispatcher,
   isDebugBuild: Boolean,
 ): Billing =
   when {
@@ -63,31 +60,38 @@ internal fun revenueCatBilling(
     }
     else -> {
       DeferredBilling(scope) {
-        val key = revenueCatApiKey(storeApiKey, TestStoreApiKey, isDebugBuild, choice.store.first())
+        val key = revenueCatApiKey(storeApiKey, TestStoreApiKey, isDebugBuild, choice.environment.first())
         // Configured on the main thread, as the SDK registers for the app's lifecycle there.
-        withContext(Dispatchers.Main) { key?.let(::RevenueCatBilling) ?: NoBilling }
+        withContext(main) { key?.let(::RevenueCatBilling) ?: NoBilling }
       }
     }
   }
 
-/** The key to configure with: [storeApiKey] in a release build, and the [chosen] store's in a development build, the other's when it has none. */
+/**
+ * A development build falls back to the other store's key when the chosen one has none.
+ */
 internal fun revenueCatApiKey(
   storeApiKey: RevenueCatApiKey?,
   testStoreApiKey: RevenueCatApiKey?,
   isDebugBuild: Boolean,
-  chosen: BillingStore = BillingStore.Test,
+  chosen: BillingEnvironment = BillingEnvironment.Test,
 ): RevenueCatApiKey? =
   when {
     !isDebugBuild -> storeApiKey
-    chosen == BillingStore.Test -> testStoreApiKey ?: storeApiKey
+    chosen == BillingEnvironment.Test -> testStoreApiKey ?: storeApiKey
     else -> storeApiKey ?: testStoreApiKey
   }
 
+/**
+ * A cancelled call stops waiting, but the store goes on and a late purchase or restore still reaches [entitlements].
+ */
 internal class RevenueCatBilling(
   apiKey: RevenueCatApiKey,
 ) : Billing {
   private val active = MutableStateFlow<Entitlements?>(null)
-  private val storeProducts = mutableMapOf<ProductId, StoreProduct>()
+
+  // Written from the SDK's callbacks and read from the caller's coroutine.
+  private val storeProducts = MutableStateFlow(emptyMap<ProductId, StoreProduct>())
 
   private val purchases: Purchases =
     Purchases.configure(apiKey = apiKey.value).also { purchases ->
@@ -115,45 +119,45 @@ internal class RevenueCatBilling(
 
   override val entitlements: StateFlow<Entitlements?> = active.asStateFlow()
 
-  override suspend fun products(ids: List<ProductId>): List<Product>? =
-    storeProducts(ids)?.map { Product(ProductId(it.id), DisplayPrice(it.price.formatted)) }
+  override suspend fun products(ids: List<ProductId>): List<PricedProduct>? =
+    storeProducts(ids)?.map { PricedProduct(ProductId(it.id), DisplayPrice(it.price.formatted)) }
 
-  override suspend fun purchase(id: ProductId): PurchaseResult {
+  override suspend fun purchase(id: ProductId): BillingPurchaseOutcome {
     val product =
-      storeProducts[id]
-        ?: (storeProducts(listOf(id)) ?: return PurchaseResult.Failed(BillingFailure.Network)).firstOrNull()
-        ?: return PurchaseResult.Failed(BillingFailure.Unavailable)
-    return suspendCoroutine { continuation ->
+      storeProducts.value[id]
+        ?: (storeProducts(listOf(id)) ?: return BillingPurchaseOutcome.Failed(BillingFailure.Network)).firstOrNull()
+        ?: return BillingPurchaseOutcome.Failed(BillingFailure.Unavailable)
+    return suspendCancellableCoroutine { continuation ->
       purchases.purchase(
         storeProduct = product,
         onError = { error, userCancelled ->
           Log.w { "Purchase of ${id.value} did not complete: $error" }
-          continuation.resume(purchaseResult(error.code, userCancelled))
+          continuation.resume(billingPurchaseOutcome(error.code, userCancelled))
         },
         onSuccess = { _, customerInfo ->
           accept(customerInfo)
-          continuation.resume(PurchaseResult.Purchased)
+          continuation.resume(BillingPurchaseOutcome.Purchased)
         },
       )
     }
   }
 
-  override suspend fun restore(): RestoreResult =
-    suspendCoroutine { continuation ->
+  override suspend fun restore(): BillingRestoreOutcome =
+    suspendCancellableCoroutine { continuation ->
       purchases.restorePurchases(
         onError = { error ->
           Log.w { "Restore failed: $error" }
-          continuation.resume(RestoreResult.Failed(billingFailure(error.code)))
+          continuation.resume(BillingRestoreOutcome.Failed(billingFailure(error.code)))
         },
         onSuccess = { customerInfo ->
           accept(customerInfo)
-          continuation.resume(RestoreResult.Restored(customerInfo.activeEntitlements()))
+          continuation.resume(BillingRestoreOutcome.Restored(customerInfo.activeEntitlements()))
         },
       )
     }
 
   private suspend fun storeProducts(ids: List<ProductId>): List<StoreProduct>? =
-    suspendCoroutine { continuation ->
+    suspendCancellableCoroutine { continuation ->
       purchases.getProducts(
         productIds = ids.map(ProductId::value),
         onError = { error ->
@@ -161,7 +165,7 @@ internal class RevenueCatBilling(
           continuation.resume(null)
         },
         onSuccess = { found ->
-          found.forEach { storeProducts[ProductId(it.id)] = it }
+          storeProducts.update { known -> known + found.associateBy { ProductId(it.id) } }
           continuation.resume(found)
         },
       )
@@ -179,15 +183,15 @@ private fun CustomerInfo.activeEntitlements(): Entitlements =
     },
   )
 
-internal fun purchaseResult(
+internal fun billingPurchaseOutcome(
   code: PurchasesErrorCode,
   userCancelled: Boolean,
-): PurchaseResult =
+): BillingPurchaseOutcome =
   when {
-    userCancelled || code == PurchasesErrorCode.PurchaseCancelledError -> PurchaseResult.Cancelled
-    code == PurchasesErrorCode.PaymentPendingError -> PurchaseResult.Pending
-    code == PurchasesErrorCode.ProductAlreadyPurchasedError -> PurchaseResult.Purchased
-    else -> PurchaseResult.Failed(billingFailure(code))
+    userCancelled || code == PurchasesErrorCode.PurchaseCancelledError -> BillingPurchaseOutcome.Cancelled
+    code == PurchasesErrorCode.PaymentPendingError -> BillingPurchaseOutcome.Pending
+    code == PurchasesErrorCode.ProductAlreadyPurchasedError -> BillingPurchaseOutcome.Purchased
+    else -> BillingPurchaseOutcome.Failed(billingFailure(code))
   }
 
 internal fun billingFailure(code: PurchasesErrorCode): BillingFailure =

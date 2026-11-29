@@ -1,51 +1,46 @@
 package com.pocketvcr.feature.membership.ui.store
 
-import com.pocketvcr.core.domain.analytics.NoAnalytics
-import com.pocketvcr.core.domain.config.FakeRemoteConfigRepository
-import com.pocketvcr.core.domain.config.FakeStoreDisplayRepository
-import com.pocketvcr.core.domain.config.Placement
-import com.pocketvcr.core.domain.config.Promo
-import com.pocketvcr.core.domain.config.PromoId
-import com.pocketvcr.core.domain.config.RemoteConfig
-import com.pocketvcr.core.domain.config.StoreDisplay
-import com.pocketvcr.core.domain.config.StoreDisplayState
-import com.pocketvcr.core.domain.config.StoreTarget
-import com.pocketvcr.core.domain.membership.FakeMembershipRepository
-import com.pocketvcr.core.domain.membership.RestoreFlow
-import com.pocketvcr.core.domain.membership.RestoreNotice
-import com.pocketvcr.core.domain.membership.RestoreOutcome
-import com.pocketvcr.core.domain.membership.Standing
-import com.pocketvcr.core.domain.membership.StorePrices
-import com.pocketvcr.core.domain.settings.AppSettings
-import com.pocketvcr.core.domain.settings.DeckStyle
-import com.pocketvcr.core.domain.settings.FakeSettingsRepository
-import com.pocketvcr.core.domain.store.BillingFailure
-import com.pocketvcr.core.domain.store.DisplayPrice
-import com.pocketvcr.core.domain.store.Ownership
-import com.pocketvcr.core.domain.store.Pack
-import com.pocketvcr.core.domain.store.StoreItem
-import com.pocketvcr.feature.config.domain.DefaultReadDisplay
-import com.pocketvcr.feature.config.domain.DefaultSeeStore
-import com.pocketvcr.feature.membership.ui.MembershipModelTest
-import com.pocketvcr.feature.membership.ui.Prices
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import com.pocketvcr.core.data.analytics.NoAnalytics
+import com.pocketvcr.core.data.config.FakeRemoteConfigRepository
+import com.pocketvcr.core.data.config.FakeStoreDisplayRepository
+import com.pocketvcr.core.data.membership.FakeMembershipRepository
+import com.pocketvcr.core.data.settings.FakeSettingsRepository
+import com.pocketvcr.core.domain.config.DefaultReadDisplay
+import com.pocketvcr.core.domain.config.DefaultSeeStore
+import com.pocketvcr.core.domain.membership.RestoreController
+import com.pocketvcr.core.domain.store.PricesState
+import com.pocketvcr.core.model.config.Placement
+import com.pocketvcr.core.model.config.Promo
+import com.pocketvcr.core.model.config.PromoId
+import com.pocketvcr.core.model.config.RemoteConfig
+import com.pocketvcr.core.model.config.StoreDisplay
+import com.pocketvcr.core.model.config.StoreDisplayState
+import com.pocketvcr.core.model.config.StoreTarget
+import com.pocketvcr.core.model.membership.RestoreNotice
+import com.pocketvcr.core.model.membership.RestoreOutcome
+import com.pocketvcr.core.model.membership.Standing
+import com.pocketvcr.core.model.settings.AppSettings
+import com.pocketvcr.core.model.settings.DeckStyle
+import com.pocketvcr.core.model.store.BillingFailure
+import com.pocketvcr.core.model.store.DisplayPrice
+import com.pocketvcr.core.model.store.Ownership
+import com.pocketvcr.core.model.store.Pack
+import com.pocketvcr.core.model.store.StoreItem
+import com.pocketvcr.core.model.store.StorePrices
+import com.pocketvcr.testing.ModelTest
+import com.pocketvcr.testing.SetClock
+import com.pocketvcr.testing.collected
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlin.time.Clock
 import kotlin.time.Instant
 
 private val Price = DisplayPrice("$4.99")
 
-private object FixedClock : Clock {
-  override fun now(): Instant = Instant.parse("2026-12-05T12:00:00Z")
-}
-
-@OptIn(ExperimentalCoroutinesApi::class)
-class StoreModelTest : MembershipModelTest() {
+class StoreModelTest : ModelTest() {
   private val repository = FakeMembershipRepository(prices = FakeMembershipRepository.cardAt(Price))
   private val settings = FakeSettingsRepository()
 
@@ -55,9 +50,12 @@ class StoreModelTest : MembershipModelTest() {
   private fun model() =
     StoreModel(
       repository,
-      RestoreFlow(repository, NoAnalytics),
+      RestoreController(repository, NoAnalytics),
       settings,
-      DefaultSeeStore(DefaultReadDisplay(remoteConfig, storeDisplay, repository, FixedClock), storeDisplay),
+      DefaultSeeStore(
+        DefaultReadDisplay(remoteConfig, storeDisplay, repository, SetClock(Instant.parse("2026-12-05T12:00:00Z"))),
+        storeDisplay,
+      ),
     )
 
   private fun buttonPromo(id: String) =
@@ -107,13 +105,13 @@ class StoreModelTest : MembershipModelTest() {
   @Test
   fun state_beforeTheStoreAnswers_isLoading() =
     test {
-      assertEquals(Prices.Loading, model().state.value.prices)
+      assertEquals(PricesState.Loading, model().state.value.prices)
     }
 
   @Test
   fun state_theCardOnSale_hasItsPrice() =
     test {
-      assertEquals(Prices.Loaded(Price), loaded().state.value.prices)
+      assertEquals(PricesState.Loaded(Price), loaded().state.value.prices)
     }
 
   @Test
@@ -121,7 +119,7 @@ class StoreModelTest : MembershipModelTest() {
     test {
       repository.prices = null
 
-      assertEquals(Prices.Unavailable, loaded().state.value.prices)
+      assertEquals(PricesState.Unavailable, loaded().state.value.prices)
     }
 
   @Test
@@ -129,7 +127,7 @@ class StoreModelTest : MembershipModelTest() {
     test {
       repository.prices = StorePrices()
 
-      assertEquals(Prices.Loaded(card = null), loaded().state.value.prices)
+      assertEquals(PricesState.Loaded(card = null), loaded().state.value.prices)
     }
 
   @Test
@@ -142,7 +140,7 @@ class StoreModelTest : MembershipModelTest() {
       model.loadPrices()
       runCurrent()
 
-      assertEquals(Prices.Loaded(Price), model.state.value.prices)
+      assertEquals(PricesState.Loaded(Price), model.state.value.prices)
       assertEquals(2, repository.priceRequests)
     }
 

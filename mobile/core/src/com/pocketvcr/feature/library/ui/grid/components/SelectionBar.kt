@@ -1,6 +1,5 @@
 package com.pocketvcr.feature.library.ui.grid.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,8 +19,18 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import com.pocketvcr.core.domain.membership.GuestLimits
-import com.pocketvcr.core.domain.tape.TapeLimits
+import com.pocketvcr.core.model.membership.GuestLimits
+import com.pocketvcr.core.model.tape.TapeLimits
+import com.pocketvcr.designsystem.kit.button.Button
+import com.pocketvcr.designsystem.kit.button.ButtonVariant
+import com.pocketvcr.designsystem.kit.foundation.Surface
+import com.pocketvcr.designsystem.kit.layout.FootStrip
+import com.pocketvcr.designsystem.kit.layout.safePadding
+import com.pocketvcr.designsystem.kit.text.Text
+import com.pocketvcr.designsystem.preview.LargeTextPreview
+import com.pocketvcr.designsystem.preview.PreviewSizes
+import com.pocketvcr.designsystem.preview.PreviewTheme
+import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.feature.library.ui.grid.PickAction
 import com.pocketvcr.feature.library.ui.grid.PickBound
 import com.pocketvcr.feature.library.ui.grid.PickLimits
@@ -39,21 +48,15 @@ import com.pocketvcr.resources.grid_note_shelf_full
 import com.pocketvcr.resources.grid_note_tape_full
 import com.pocketvcr.resources.grid_unit_shelf
 import com.pocketvcr.resources.grid_unit_tape
-import com.pocketvcr.ui.components.MemberChip
-import com.pocketvcr.ui.kit.Button
-import com.pocketvcr.ui.kit.ButtonVariant
-import com.pocketvcr.ui.kit.FootStrip
-import com.pocketvcr.ui.kit.Surface
-import com.pocketvcr.ui.kit.Text
-import com.pocketvcr.ui.kit.safePadding
-import com.pocketvcr.ui.theme.Theme
+import com.pocketvcr.ui.membership.MemberChip
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** Where the bar sits: along the foot of a phone, as a card in a wide window, or as one row on a phone on its side. */
+/**
+ * Puts the bar as a Strip on a phone, Float in a wide window, Row on a phone on its side.
+ */
 internal enum class BarLayout { Strip, Float, Row }
 
-/** What the bar says: the count against the limit, how many are left, one line, and the button. */
 @Immutable
 internal data class SelectionBarState(
   val count: Int,
@@ -75,9 +78,7 @@ internal data class SelectionBarState(
 }
 
 /**
- * The bar fixed at the foot of the grid while videos are picked. The limit is always shown
- * with its unit, and a guest's shelf, when it is the nearer limit, carries the member chip. The
- * line under the count is announced when it appears.
+ * Announces the line under the count when it appears.
  */
 @Composable
 internal fun SelectionBar(
@@ -199,9 +200,9 @@ private fun Action(
     }
   Button(
     onClick = onClick,
+    modifier = Modifier.fillMaxWidth(),
     enabled = action.enabled,
     variant = ButtonVariant.Primary,
-    fullWidth = true,
   ) {
     Text(text, maxLines = 2)
   }
@@ -230,14 +231,24 @@ private class SelectionBarProvider : PreviewParameterProvider<PreviewBar> {
     )
 }
 
-@Preview(widthDp = 390)
+@Preview(widthDp = PreviewSizes.PhoneWidth)
 @Composable
 private fun SelectionBarPreview(
   @PreviewParameter(SelectionBarProvider::class) bar: PreviewBar,
 ) {
-  Theme {
-    Box(Modifier.background(Theme.colors.ground)) {
-      SelectionBar(SelectionBarState.of(bar.limits, bar.note, bar.cloud, bar.action), bar.layout, onAction = {})
-    }
+  PreviewTheme(fillWindow = false) {
+    SelectionBar(SelectionBarState.of(bar.limits, bar.note, bar.cloud, bar.action), bar.layout, onAction = {})
+  }
+}
+
+@LargeTextPreview
+@Composable
+private fun SelectionBarLargeTextPreview() {
+  PreviewTheme(fillWindow = false) {
+    SelectionBar(
+      SelectionBarState.of(PickLimits(0, 2, 4), PickNote.ShelfFull, 0, PickAction.Put(2)),
+      BarLayout.Strip,
+      onAction = {},
+    )
   }
 }

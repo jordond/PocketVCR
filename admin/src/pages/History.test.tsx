@@ -69,6 +69,55 @@ describe('the history', () => {
     expect(api.rows).toHaveLength(3)
   })
 
+  test('reads the version before again on Try again, when that read is the one that failed', async () => {
+    const api = new FakeApi({ store: { promos: [promo('a')] } }, { store: { promos: [promo('a', { tag: 'new' })] } })
+    const answer = api.fetch.getMockImplementation()
+    let down = true
+    api.fetch.mockImplementation(async (input, init) => {
+      const path = new URL(input instanceof Request ? input.url : String(input), 'http://localhost').pathname
+      if (down && path === '/api/config/versions/1') {
+        return Response.json({ error: { code: 'INTERNAL', message: 'The store did not answer.' } }, { status: 500 })
+      }
+      return (answer as NonNullable<typeof answer>)(input, init)
+    })
+    renderEditor(api, <History />)
+
+    fireEvent.click(await versionButton(2))
+    const failed = await screen.findByRole('alert')
+    expect(failed.textContent).toContain('v2 could not be read')
+    down = false
+    fireEvent.click(within(failed).getByRole('button', { name: 'Try again' }))
+
+    expect(await screen.findByRole('rowheader', { name: 'store.promos[a].tag' })).toBeTruthy()
+  })
+
+  test('keeps the reason a rollback was refused when reading the version again then fails', async () => {
+    const api = new FakeApi({ store: { promos: [promo('a')] } }, { store: { promos: [] } })
+    const answer = api.fetch.getMockImplementation()
+    let down = false
+    api.fetch.mockImplementation(async (input, init) => {
+      const path = new URL(input instanceof Request ? input.url : String(input), 'http://localhost').pathname
+      if (down && path.startsWith('/api/config/versions/')) {
+        return Response.json({ error: { code: 'INTERNAL', message: 'The store did not answer.' } }, { status: 500 })
+      }
+      return (answer as NonNullable<typeof answer>)(input, init)
+    })
+    renderEditor(api, <History />)
+    fireEvent.click(await versionButton(1))
+    await screen.findByRole('button', { name: 'Roll back to this' })
+    api.append({ store: { featured: ['card'] } })
+    down = true
+
+    fireEvent.click(screen.getByRole('button', { name: 'Roll back to this' }))
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: 'Roll back to v1' })).getByRole('button', { name: 'Roll back' }),
+    )
+
+    await screen.findByText('v1 could not be read')
+    const alerts = screen.getAllByRole('alert').map((alert) => alert.textContent)
+    expect(alerts.some((text) => text?.includes('Not rolled back') && text.includes('v3 is the newest now'))).toBe(true)
+  })
+
   test('says when nothing is published', async () => {
     renderEditor(new FakeApi(), <History />)
 

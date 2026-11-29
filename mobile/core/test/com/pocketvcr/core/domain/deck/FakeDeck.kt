@@ -1,14 +1,19 @@
 package com.pocketvcr.core.domain.deck
 
-import com.pocketvcr.core.domain.look.PictureRatio
-import com.pocketvcr.core.domain.look.VhsLook
-import com.pocketvcr.core.domain.media.MediaError
-import com.pocketvcr.core.domain.tape.PartId
-import com.pocketvcr.core.domain.tape.PartToPlay
-import com.pocketvcr.core.domain.tape.PlayedFile
-import com.pocketvcr.core.domain.tape.TapePart
-import com.pocketvcr.core.domain.tape.VideoRef
-import com.pocketvcr.core.domain.tape.marks
+import com.pocketvcr.core.model.deck.DeckButton
+import com.pocketvcr.core.model.deck.DeckEvent
+import com.pocketvcr.core.model.deck.DeckPhase
+import com.pocketvcr.core.model.deck.DeckState
+import com.pocketvcr.core.model.deck.Transport
+import com.pocketvcr.core.model.look.PictureRatio
+import com.pocketvcr.core.model.look.VhsLook
+import com.pocketvcr.core.model.media.MediaError
+import com.pocketvcr.core.model.tape.PartId
+import com.pocketvcr.core.model.tape.TapePart
+import com.pocketvcr.core.model.tape.marks
+import com.pocketvcr.core.model.tape.play.PartToPlay
+import com.pocketvcr.core.model.tape.play.PlayedFile
+import com.pocketvcr.core.model.tape.video.VideoRef
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,10 +22,9 @@ import kotlinx.coroutines.flow.update
 import kotlin.time.Duration
 
 /**
- * A deck with no mechanism. It records what was asked of it in [calls] and changes mode only
- * when a test says so, with [become] and [emit].
+ * Changes mode only when a test says so, with [become] and [emit].
  */
-class FakeDeck : Deck {
+internal class FakeDeck : Deck {
   sealed interface Call {
     data class Pressed(
       val button: DeckButton,
@@ -49,12 +53,10 @@ class FakeDeck : Deck {
   val insertedParts = mutableListOf<TapePart>()
   val insertedFiles = mutableListOf<PlayedFile>()
 
-  /** How many times the deck was loaded, and the video each tape was put in at. */
   var inserts = 0
     private set
   val startedAt = mutableListOf<Int>()
 
-  /** Whether the last insert asked the deck to hold play. */
   var heldPlay = false
     private set
   var frame: PictureRatio? = null
@@ -64,7 +66,6 @@ class FakeDeck : Deck {
     private set
   val crops = mutableMapOf<PartId, Float>()
 
-  /** Every ratio the screen was asked to crop to, in order, null for none. The last is what the screen shows. */
   val screenCrops = mutableListOf<PictureRatio?>()
   val screenCrop: PictureRatio?
     get() = screenCrops.lastOrNull()

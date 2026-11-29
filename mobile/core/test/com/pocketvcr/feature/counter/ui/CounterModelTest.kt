@@ -1,23 +1,16 @@
 package com.pocketvcr.feature.counter.ui
 
-import com.pocketvcr.core.domain.tape.AddTapeOutcome
-import com.pocketvcr.core.domain.tape.ShelveVideo
-import com.pocketvcr.core.domain.tape.TapeReuse
-import com.pocketvcr.core.domain.tape.VideoRef
-import com.pocketvcr.core.domain.tape.tape
-import com.pocketvcr.core.platform.media.FakeTapeLabels
+import com.pocketvcr.core.domain.tape.add.ShelveVideo
+import com.pocketvcr.core.domain.tape.sleeve.FakeTapeLabels
+import com.pocketvcr.core.model.tape.add.AddTapeOutcome
+import com.pocketvcr.core.model.tape.add.TapeReuse
+import com.pocketvcr.core.model.tape.tape
+import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.feature.counter.ui.CounterModel.Event
+import com.pocketvcr.testing.ModelTest
+import com.pocketvcr.testing.collected
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -25,8 +18,7 @@ import kotlin.test.assertTrue
 
 private val Video = VideoRef.Uri("blob:video")
 
-class CounterModelTest {
-  private val dispatcher = StandardTestDispatcher()
+class CounterModelTest : ModelTest() {
   private var outcome: CompletableDeferred<AddTapeOutcome> = CompletableDeferred()
   private val shelved = mutableListOf<VideoRef>()
   private val shelve =
@@ -40,26 +32,12 @@ class CounterModelTest {
       }
     }
 
-  @BeforeTest
-  fun setUp() = Dispatchers.setMain(dispatcher)
-
-  @AfterTest
-  fun tearDown() = Dispatchers.resetMain()
-
-  private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
-
-  private fun TestScope.eventsOf(model: CounterModel): List<Event> {
-    val events = mutableListOf<Event>()
-    backgroundScope.launch { model.events.collect { events += it } }
-    return events
-  }
-
   @Test
   fun picked_aNewVideo_makesATapeAndHandsItOverWithItsPicture() =
     test {
       val made = tape(Video)
       val model = CounterModel(shelve, FakeTapeLabels())
-      val events = eventsOf(model)
+      val events = collected(model.events)
 
       model.picked(listOf(Video))
       runCurrent()
@@ -77,7 +55,7 @@ class CounterModelTest {
     test {
       val existing = tape(Video)
       val model = CounterModel(shelve, FakeTapeLabels())
-      val events = eventsOf(model)
+      val events = collected(model.events)
       outcome.complete(AddTapeOutcome.Existing(existing))
 
       model.picked(listOf(Video))
@@ -90,7 +68,7 @@ class CounterModelTest {
   fun picked_anUnreadableVideo_saysSo() =
     test {
       val model = CounterModel(shelve, FakeTapeLabels())
-      val events = eventsOf(model)
+      val events = collected(model.events)
       outcome.complete(AddTapeOutcome.Unreadable)
 
       model.picked(listOf(Video))

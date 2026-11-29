@@ -1,40 +1,25 @@
 package com.pocketvcr.feature.library.ui.grid
 
-import com.pocketvcr.core.domain.library.DeviceVideo
-import com.pocketvcr.core.domain.library.DeviceVideoId
-import com.pocketvcr.core.domain.library.LibraryAccess
-import com.pocketvcr.core.domain.library.PagePhase
-import com.pocketvcr.core.domain.membership.Gate
-import com.pocketvcr.core.domain.tape.AddTapeOutcome
-import com.pocketvcr.core.domain.tape.TapeId
-import com.pocketvcr.core.domain.tape.VideoKey
-import com.pocketvcr.core.domain.tape.VideoRef
-import com.pocketvcr.core.platform.files.VideoDownloads
-import kotlinx.coroutines.CancellationException
+import com.pocketvcr.core.model.library.DeviceVideo
+import com.pocketvcr.core.model.library.DeviceVideoId
+import com.pocketvcr.core.model.library.LibraryAccess
+import com.pocketvcr.core.model.library.PagePhase
+import com.pocketvcr.core.model.membership.Gate
+import com.pocketvcr.core.model.tape.TapeId
+import com.pocketvcr.core.model.tape.add.AddTapeOutcome
+import com.pocketvcr.core.model.tape.video.VideoKey
+import com.pocketvcr.core.model.tape.video.VideoRef
 
-/** Whether [video] is only in iCloud. A failure to find out counts as on the device. */
-internal suspend fun VideoDownloads.isPending(video: VideoRef): Boolean =
-  try {
-    pending(video) != null
-  } catch (cancelled: CancellationException) {
-    throw cancelled
-  } catch (_: Exception) {
-    false
-  }
-
-/** The videos whose key is among [held], which are the ones on the tape the grid adds to. */
 internal fun List<DeviceVideo>.among(
   held: Set<VideoKey>,
   key: (VideoRef) -> VideoKey,
 ): Set<DeviceVideoId> = filter { key(it.video) in held }.mapTo(mutableSetOf()) { it.id }
 
-/** The videos that are tapes of their own already, and the tape each is. */
 internal fun List<DeviceVideo>.tapesAmong(
   tapes: Map<VideoKey, TapeId>,
   key: (VideoRef) -> VideoKey,
 ): Map<DeviceVideoId, TapeId> = mapNotNull { video -> tapes[key(video.video)]?.let { video.id to it } }.toMap()
 
-/** What the grid does about a tape made from one video. */
 internal val AddTapeOutcome.event: VideoGridModel.Event
   get() =
     when (this) {
@@ -45,8 +30,8 @@ internal val AddTapeOutcome.event: VideoGridModel.Event
     }
 
 /**
- * While the picks are being taped they are on their way to the shelf, which counts them as soon as
- * the add is stored, so they are not counted on top of it a second time.
+ * Leaves out picks being taped: the shelf counts them as soon as the add is stored, so they are not
+ * counted twice.
  */
 internal val VideoGridModel.State.limits: PickLimits
   get() =

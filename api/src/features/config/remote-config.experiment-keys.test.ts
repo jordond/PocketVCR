@@ -4,6 +4,7 @@
 import { AdminHeader, ExperimentKeysEverMax } from '@pocketvcr/shared'
 import { env, exports } from 'cloudflare:workers'
 import { describe, expect, test } from 'vitest'
+import { seedVersion } from '../../test/history'
 import { D1RemoteConfigHistoryRepo } from './remote-config.history.repo'
 
 const call = (method: string, path: string, body?: unknown) =>
@@ -22,11 +23,13 @@ const call = (method: string, path: string, body?: unknown) =>
 
 const experiment = (key: string) => ({ key, arms: [{ variant: 'a', percent: { min: 0, max: 100 } }] })
 
-/** Rows written straight to D1, as a history of earlier publishes, each with up to 20 experiments. */
+/**
+ * Rows written straight to D1, as a history of earlier publishes, each with up to 20 experiments.
+ */
 async function seed(keys: string[]) {
-  const history = new D1RemoteConfigHistoryRepo(env.DB)
   for (let at = 0; at < keys.length; at += 20) {
-    await history.append(
+    await seedVersion(
+      env.DB,
       { schema: 1, experiments: keys.slice(at, at + 20).map(experiment) },
       { actor: 'cli:me', note: null, createdAt: at + 1 },
     )

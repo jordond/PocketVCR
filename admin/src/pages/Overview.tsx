@@ -1,10 +1,11 @@
 import type { AdminStoredConfig } from '@pocketvcr/shared'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { showInstant } from '../lib/format'
 import { StoredConfigQuery, versionQuery } from '../lib/queries'
 import { SimulatorAnchor } from '../lib/simulator'
-import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
+import { QueryState } from '../ui/QueryState'
 import { ScreenTitle } from '../ui/ScreenTitle'
 import { Tag } from '../ui/Tag'
 import { LiveNow } from './overview/LiveNow'
@@ -19,27 +20,20 @@ export function Overview() {
   return (
     <div className="flex max-w-[960px] flex-col gap-8">
       <ScreenTitle>Store display</ScreenTitle>
-      {stored.isPending ? (
-        <p role="status" className="text-muted">
-          Reading the stored config…
-        </p>
-      ) : stored.isError ? (
-        <Card title="The config could not be read">
-          <div role="alert" className="flex flex-col items-start gap-4">
-            <p className="text-danger">{stored.error.message}</p>
-            <Button onClick={() => void stored.refetch()}>Try again</Button>
-          </div>
-        </Card>
-      ) : stored.data.version === null ? (
-        <Card title="Nothing published yet">
-          <p className="text-muted">
-            The api serves the app's default until a version is published. Set the placements or make a promo, then
-            review and publish from the bar at the foot of the page.
-          </p>
-        </Card>
-      ) : (
-        <Published stored={stored.data} />
-      )}
+      <QueryState queries={[stored]} pending="Reading the stored config…" failure="The config could not be read">
+        {() =>
+          stored.data === undefined ? null : stored.data.version === null ? (
+            <Card title="Nothing published yet">
+              <p className="text-muted">
+                The api serves the app's default until a version is published. Set the placements or make a promo, then
+                review and publish from the bar at the foot of the page.
+              </p>
+            </Card>
+          ) : (
+            <Published stored={stored.data} />
+          )
+        }
+      </QueryState>
     </div>
   )
 }
@@ -93,7 +87,7 @@ function Published({ stored }: { stored: AdminStoredConfig }) {
 
 /**
  * Whether the app is served the newest version. KV, which serves, can be a version behind D1 when
- * its write failed after the row was appended; then this says so in words, not only in colour.
+ * its write failed after the row was appended. Then this says so in words, not only in colour.
  */
 function Served({ stored }: { stored: AdminStoredConfig }) {
   const { served, version } = stored
@@ -127,28 +121,17 @@ function ServedLiveNow({ stored }: { stored: AdminStoredConfig }) {
   const older = useQuery({ ...versionQuery(servedVersion ?? 0), enabled: behind })
   if (servedVersion === null) return <LiveNow config={{}} servedAs="the app's default" />
   if (!behind) return <LiveNow config={stored.config} servedAs={`v${servedVersion}`} />
-  if (older.isPending)
-    return (
-      <p role="status" className="text-muted">
-        Reading v{servedVersion}, the version the app is served…
-      </p>
-    )
-  if (older.isError) {
-    return (
-      <Card title="Live now">
-        <div role="alert" className="flex flex-col items-start gap-4">
-          <p className="text-danger">
-            v{servedVersion} could not be read: {older.error.message}
-          </p>
-          <Button onClick={() => void older.refetch()}>Try again</Button>
-        </div>
-      </Card>
-    )
-  }
-  return <LiveNow config={older.data.config} servedAs={`v${servedVersion}`} />
+  return (
+    <QueryState
+      queries={[older]}
+      pending={`Reading v${servedVersion}, the version the app is served…`}
+      failure={`v${servedVersion}, the version the app is served, could not be read`}
+    >
+      {() => older.data !== undefined && <LiveNow config={older.data.config} servedAs={`v${servedVersion}`} />}
+    </QueryState>
+  )
 }
 
 function PublishedAt({ at }: { at: number }) {
-  const date = new Date(at)
-  return <time dateTime={date.toISOString()}>{date.toLocaleString()}</time>
+  return <time dateTime={new Date(at).toISOString()}>{showInstant(at, { seconds: true })}</time>
 }

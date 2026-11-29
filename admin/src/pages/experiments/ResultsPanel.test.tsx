@@ -37,7 +37,9 @@ const answer = (fields: Partial<AdminExperimentResults> = {}) => ({
   ...fields,
 })
 
-/** The panel alone over a fetch that answers [respond] for each call, recording the URLs asked. */
+/**
+ * The panel alone over a fetch that answers `respond` for each call, recording the URLs asked.
+ */
 function renderPanel(respond: (url: string) => Response | Promise<Response>) {
   const asked: string[] = []
   vi.stubGlobal(
@@ -126,7 +128,7 @@ describe('the results panel', () => {
   })
 
   test.each([
-    ['not_connected', 'RevenueCat is not connected', "The owner's steps"],
+    ['not_connected', 'RevenueCat is not connected', 'Setup steps'],
     ['no_segment', 'RevenueCat has no split by this experiment yet', 'step 3'],
     ['unmatched', 'RevenueCat split the purchases under no arm', 'variants'],
     ['unauthorized', "RevenueCat refused the api's key", 'charts_metrics:charts:read'],
@@ -196,6 +198,22 @@ describe('the results panel', () => {
 
     expect(await screen.findByText('The results could not be read')).toBeTruthy()
     expect(screen.getByText('Internal error')).toBeTruthy()
+  })
+
+  test('reads the results again on Try again after the api could not be asked', async () => {
+    let down = true
+    const asked = renderPanel(() =>
+      down
+        ? Response.json({ error: { code: 'INTERNAL', message: 'Internal error' } }, { status: 500 })
+        : Response.json(answer()),
+    )
+
+    await screen.findByText('The results could not be read')
+    down = false
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(await screen.findByRole('table', { name: 'Purchases per arm' })).toBeTruthy()
+    expect(asked).toEqual(['/api/experiments/flyer/results', '/api/experiments/flyer/results'])
   })
 
   test('refreshes on Refresh, and says when a refresh came too soon after the last', async () => {

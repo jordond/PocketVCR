@@ -1,34 +1,17 @@
 package com.pocketvcr.core.domain.export
 
-import androidx.compose.runtime.Immutable
-import androidx.compose.ui.graphics.ImageBitmap
-import com.pocketvcr.core.domain.look.VhsLook
-import com.pocketvcr.core.domain.tape.Tape
-import com.pocketvcr.core.domain.tape.TapePart
+import com.pocketvcr.core.model.export.ExportPreview
+import com.pocketvcr.core.model.export.OnScreenText
+import com.pocketvcr.core.model.look.VhsLook
+import com.pocketvcr.core.model.tape.Tape
+import com.pocketvcr.core.model.tape.TapePart
 import kotlinx.coroutines.flow.Flow
 
-/** A picture of what a copy will look like. */
-@Immutable
-sealed interface ExportPreview {
-  /** The copy's picture with [text] on it. */
-  class Framed(
-    val text: OnScreenText,
-    val image: ImageBitmap,
-  ) : ExportPreview
-
-  /** The video's thumbnail, which stands in for a frame that cannot be rendered. It has no look and no text. */
-  class Plain(
-    val image: ImageBitmap,
-  ) : ExportPreview
-}
-
-/** Renders the pictures the export screen shows of a copy before it is made. */
-interface PreviewExport {
+internal interface PreviewExport {
   /**
-   * A picture of a copy of [included] for each of [texts], in that order, and the video's own
-   * thumbnail once for a frame that cannot be rendered. The pictures are drawn from for as long as
-   * the flow is collected, which never completes of itself: they are let go of when it is
-   * cancelled, and not before.
+   * Renders a picture of a copy of [included] for each of [texts], in that order, and the video's own thumbnail once
+   * for a frame that cannot be rendered. The flow never completes of itself. The pictures are drawn from while it is
+   * collected and let go of when it is cancelled, not before.
    */
   fun previews(
     tape: Tape,

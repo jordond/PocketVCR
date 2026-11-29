@@ -18,7 +18,9 @@ internal class LoopSequencer(
     stopRequested = true
   }
 
-  /** The next clip to play, or null once the end clip has been handed out. */
+  /**
+   * Null once the end clip has been handed out.
+   */
   fun next(): ShortArray? =
     when (phase) {
       Phase.Start -> {

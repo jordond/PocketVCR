@@ -55,8 +55,8 @@ describe('cfAccess', () => {
     expect((await withToken('not.a.token')).status).toBe(403)
   })
 
-  test('refuses every token while the committed placeholder audience is in place', async () => {
-    const response = await withToken(token(), { CF_ACCESS_AUD: 'replace-with-the-access-application-aud' })
+  test("refuses a valid token on a Worker configured with another application's audience", async () => {
+    const response = await withToken(token(), { CF_ACCESS_AUD: 'another-application-aud' })
 
     expect(response.status).toBe(403)
   })
@@ -65,6 +65,33 @@ describe('cfAccess', () => {
     expect((await withToken(token(), { CF_ACCESS_AUD: '' })).status).toBe(403)
     expect((await withToken(token(), { CF_ACCESS_AUD: '   ' })).status).toBe(403)
     expect((await withToken(token(), { CF_ACCESS_TEAM_DOMAIN: '' })).status).toBe(403)
+    expect((await withToken(token(), { CF_ACCESS_TEAM_DOMAIN: '   ' })).status).toBe(403)
+  })
+
+  test('refuses a valid token on a Worker configured with a team whose keys it cannot find', async () => {
+    const response = await withToken(token(), { CF_ACCESS_TEAM_DOMAIN: 'another-team.cloudflareaccess.com' })
+
+    expect(response.status).toBe(403)
+    expect(await code(response)).toBe('FORBIDDEN')
+  })
+
+  test('refuses every request on a Worker whose team secret or audience was never set', async () => {
+    const absent = (...keys: string[]) =>
+      Object.fromEntries(keys.map((key) => [key, undefined])) as unknown as Partial<Cloudflare.Env>
+    const unset = [
+      absent('CF_ACCESS_TEAM_DOMAIN'),
+      absent('CF_ACCESS_AUD'),
+      absent('CF_ACCESS_TEAM_DOMAIN', 'CF_ACCESS_AUD'),
+    ]
+    for (const over of unset) {
+      const verified = await withToken(token(), over)
+      expect(verified.status).toBe(403)
+      expect(await verified.json()).toEqual({
+        error: { code: 'FORBIDDEN', message: 'Cloudflare Access is not configured' },
+      })
+      expect((await me({}, over)).status).toBe(401)
+      expect((await me({}, { ...over, ENVIRONMENT: 'dev' })).status).toBe(401)
+    }
   })
 })
 
@@ -75,9 +102,7 @@ describe('the dev bypass', () => {
 
   test('stays shut when ENVIRONMENT says dev but an audience is configured', async () => {
     expect((await me({}, { ENVIRONMENT: 'dev' })).status).toBe(401)
-    expect(
-      (await me({}, { ENVIRONMENT: 'dev', CF_ACCESS_AUD: 'replace-with-the-access-application-aud' })).status,
-    ).toBe(401)
+    expect((await me({}, { ENVIRONMENT: 'dev', CF_ACCESS_AUD: 'another-application-aud' })).status).toBe(401)
   })
 
   test('stays shut when the audience is blank but ENVIRONMENT is production', async () => {

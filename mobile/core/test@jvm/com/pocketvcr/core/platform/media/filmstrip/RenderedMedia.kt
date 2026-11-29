@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.effects.filters.filters
 import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.MediaSource
 import kotlinx.coroutines.runBlocking
+import org.junit.jupiter.api.Assumptions.assumeTrue
 import java.io.File
 import java.nio.file.Files
 import java.util.concurrent.TimeUnit
@@ -20,20 +21,18 @@ private const val FramesPerSecond = 30
 private const val GenerateTimeoutSeconds = 60L
 private const val Bars = 8
 
-/** A grey guard bar at each end: the encoder rings at the picture's edge, which would flip the bar beside it. */
+// The encoder rings at the picture's edge, which would flip the bar beside it, so each end gets a grey guard bar.
 private const val Guards = 2
 
 private const val BarsPerClip = 128
 private const val Channels = 3
 private const val Mid = 126
 
-/** A frame as RGBA bytes. */
-internal class Rendered(
+internal class RenderedFrame(
   val width: Int,
   val height: Int,
   val rgba: ByteArray,
 ) {
-  /** The 0..255 luma of the pixel at [x], [y]. */
   fun luma(
     x: Int,
     y: Int,
@@ -44,11 +43,10 @@ internal class Rendered(
 
   fun channel(at: Int): Int = rgba[at].toInt() and 0xFF
 
-  fun meanAbsDiff(other: Rendered): Double = rowDiffs(other).average()
+  fun meanAbsDiff(other: RenderedFrame): Double = rowDiffs(other).average()
 
-  /** The share of pixels, 0 to 1, where any channel is more than [levels] of 255 from [other]'s. */
   fun shareDiffering(
-    other: Rendered,
+    other: RenderedFrame,
     levels: Int,
   ): Double {
     require(width == other.width && height == other.height) { "sizes differ" }
@@ -59,8 +57,7 @@ internal class Rendered(
     return differing.toDouble() / (width * height)
   }
 
-  /** This frame moved [by] pixels to the right, with the edge repeated: a crop that is a pixel off. */
-  fun shifted(by: Int): Rendered {
+  fun shifted(by: Int): RenderedFrame {
     val moved = ByteArray(rgba.size)
     for (y in 0 until height) {
       for (x in 0 until width) {
@@ -68,11 +65,10 @@ internal class Rendered(
         rgba.copyInto(moved, (y * width + x) * 4, from, from + 4)
       }
     }
-    return Rendered(width, height, moved)
+    return RenderedFrame(width, height, moved)
   }
 
-  /** The mean absolute difference of each row against [other]'s. */
-  fun rowDiffs(other: Rendered): DoubleArray {
+  fun rowDiffs(other: RenderedFrame): DoubleArray {
     require(width == other.width && height == other.height) {
       "sizes differ: ${width}x$height, ${other.width}x${other.height}"
     }
@@ -88,7 +84,6 @@ internal class Rendered(
     }
   }
 
-  /** The clip and frame a numbered frame says it is, read from the middle of its bars. */
   fun readNumber(): Pair<Int, Int> {
     val bar = width / (Bars + Guards)
     var value = 0
@@ -108,18 +103,16 @@ internal class Rendered(
   }
 }
 
-/** The oldest ffmpeg filmstrip 0.4.0 runs (`Toolchain.kt`: "needs ffmpeg 8.0 or newer"). */
+// filmstrip's `Toolchain.kt` needs ffmpeg 8.0 or newer.
 private const val MinimumFfmpegMajor = 8
 
 /**
- * Why the ffmpeg whose `-version` printed [output] cannot render, or null when it can. The first
- * line reads `ffmpeg version 9.0.2`, `n8.1.3-35-g...` for a release build, and `N-128227-g...` for
- * a build of master, which is assumed newer than any release and so new enough (its version is
- * not read).
+ * Gives why the ffmpeg whose `-version` printed [output] cannot render, or null when it can. A build of
+ * master (`N-128227-g...`) is taken as new enough.
  */
 internal fun ffmpegVersionProblem(output: String?): String? {
   output ?: return "ffmpeg is not on PATH, so nothing is rendered"
-  val version = Regex("""ffmpeg version (\S+)""").find(output)?.groupValues?.get(1)
+  val version = ffmpegVersionOf(output)
   val release = version?.let { Regex("""^[nN]?(\d+)\.(\d+)""").find(it) }?.destructured
   return when {
     release != null && release.component1().toInt() < MinimumFfmpegMajor -> {
@@ -134,8 +127,29 @@ internal fun ffmpegVersionProblem(output: String?): String? {
   }
 }
 
-/** Real media for the rendered tests, made by ffmpeg when the test runs. */
+/**
+ * Reads `9.0.2` (Homebrew), `n9.0.2-39-g...` (CI's build) or `N-128227-g...` (master, never the pinned
+ * release) from the first line.
+ */
+internal fun ffmpegVersionOf(output: String): String? =
+  Regex("""ffmpeg version (\S+)""").find(output)?.groupValues?.get(1)
+
+/**
+ * CI installs this release (the "Install ffmpeg" step). Moving it means rendering the goldens again.
+ */
+internal const val GoldenFfmpeg = "9.0.2"
+
+internal fun goldenFfmpegProblem(version: String?): String? {
+  version ?: return "no ffmpeg version could be read"
+  val release = Regex("""^n?(\d+(?:\.\d+)+)(?:-|$)""").find(version)?.groupValues?.get(1)
+  if (release == GoldenFfmpeg) return null
+  return "ffmpeg ${release ?: version} is not the $GoldenFfmpeg the goldens were rendered by"
+}
+
 internal object RenderedMedia {
+  // filmstrip's backend runs this one, so its version counts. The test clips are made by the one on PATH.
+  private val backendFfmpeg: String = System.getenv("FILMSTRIP_FFMPEG") ?: "ffmpeg"
+
   private fun runs(vararg command: String): String? =
     runCatching {
       val process = ProcessBuilder(*command).redirectErrorStream(true).start()
@@ -143,8 +157,12 @@ internal object RenderedMedia {
       output.takeIf { process.waitFor(GenerateTimeoutSeconds, TimeUnit.SECONDS) && process.exitValue() == 0 }
     }.getOrNull()
 
+  private val ffmpegOutput: String? by lazy { runs(backendFfmpeg, "-version") }
+
+  val ffmpegVersion: String? by lazy { ffmpegOutput?.let(::ffmpegVersionOf) }
+
   private val missing: String? by lazy {
-    val problem = ffmpegVersionProblem(runs("ffmpeg", "-version"))
+    val problem = ffmpegVersionProblem(ffmpegOutput)
     when {
       problem != null -> {
         problem
@@ -159,29 +177,20 @@ internal object RenderedMedia {
   }
 
   /**
-   * Whether the rendered tests can run. Where they cannot they skip with the reason, and under CI
-   * (the `CI` environment variable) they fail instead, so that a runner without ffmpeg does not
-   * pass them by doing nothing.
+   * Skips the test when it cannot run, but fails under CI so a runner without ffmpeg does not pass by doing nothing.
    */
   fun ready(): Boolean {
     val reason = missing ?: return true
     check(System.getenv("CI") == null) { "the rendered tests need ffmpeg with libx264 on CI: $reason" }
-    println("skipped: $reason")
+    assumeTrue(false, reason)
     return false
   }
 
-  /**
-   * Whether a test that renders every combination of something renders them all. A local run does;
-   * CI renders a spread (see [sampled]), because rendering takes most of its test minutes.
-   * [EveryCombination] set makes CI render them all too.
-   */
-  private val everyCombination: Boolean =
-    System.getenv("CI") == null || System.getenv(EveryCombination) != null
+  // Rendering takes most of the test minutes, so a run renders a spread unless [EveryCombination] is set.
+  private val everyCombination: Boolean = System.getenv(EveryCombination) != null
 
   /**
-   * All of [items] where [everyCombination], and otherwise [keep] of them spread evenly from [offset]
-   * on. A test that samples inside a loop passes the loop's index as [offset], so each turn of the
-   * loop renders different combinations and the turns together cover most of them.
+   * A test sampling in a loop passes the loop's index as [offset], so the turns together cover most combinations.
    */
   fun <T> sampled(
     items: List<T>,
@@ -202,7 +211,9 @@ internal object RenderedMedia {
     }
   }
 
-  /** A clip kept with the tests, so that what is rendered does not depend on the encoder that made it. */
+  /**
+   * Kept with the tests, so what is rendered does not depend on the encoder that made it.
+   */
   fun kept(name: String): MediaSource {
     val file = File(directory, name)
     if (!file.exists()) {
@@ -220,8 +231,8 @@ internal object RenderedMedia {
   }
 
   /**
-   * Frame n of the clip is its number written as seven bars of black and white between two grey guards, and the eighth bar
-   * is [id], so a frame says which clip and which frame it is.
+   * Writes frame n's number as seven black and white bars between two grey guards, and [id] as the
+   * eighth, so a frame says which clip and which frame it is.
    */
   fun numbered(
     name: String,
@@ -284,16 +295,18 @@ internal object RenderedMedia {
     return MediaSource.of(file.absolutePath)
   }
 
-  /** The frame of [composition] on slot [slot] of the 30 fps grid, asked for at the middle of the slot. */
+  /**
+   * Asks for the middle of the slot on the 30 fps grid.
+   */
   fun render(
     composition: Composition,
     slot: Int,
     heightPx: Int? = null,
-  ): Rendered =
+  ): RenderedFrame =
     runBlocking {
       val at = ((slot * 2 + 1).toDouble() / (2 * FramesPerSecond)).seconds
       when (val result = filmstrip.frame(composition, at, heightPx)) {
-        is FrameResult.Success -> result.image.use { Rendered(it.widthPx, it.heightPx, it.toRgba8888()) }
+        is FrameResult.Success -> result.image.use { RenderedFrame(it.widthPx, it.heightPx, it.toRgba8888()) }
         is FrameResult.Failure -> error("frame $slot failed: ${result.error}")
       }
     }

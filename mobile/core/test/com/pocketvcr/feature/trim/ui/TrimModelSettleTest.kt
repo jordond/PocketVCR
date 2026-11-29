@@ -8,9 +8,8 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/** A picture that stops of itself: the place is the frame on screen, and the player is put on that frame. */
 internal class TrimModelSettleTest : TrimModelTestBase() {
-  /** Well into the second half of a frame, where the nearest frame is the next one. */
+  // Well into the second half of a frame, where the nearest frame is the next one.
   private val lateInTheFrame = 25.milliseconds
 
   @Test
@@ -55,7 +54,7 @@ internal class TrimModelSettleTest : TrimModelTestBase() {
       model.playPause()
       runCurrent()
 
-      model.stamp(Tab.Start)
+      model.stamp(TrimTab.Start)
 
       assertEquals(31.seconds + Frame * 2, model.draft().from)
     }
@@ -69,7 +68,7 @@ internal class TrimModelSettleTest : TrimModelTestBase() {
       player.moveTo(31.seconds + Frame * 2 + lateInTheFrame)
       runCurrent()
 
-      model.stamp(Tab.Start)
+      model.stamp(TrimTab.Start)
 
       assertEquals(31.seconds + Frame * 2, model.draft().from)
     }
@@ -85,7 +84,7 @@ internal class TrimModelSettleTest : TrimModelTestBase() {
       model.playPause()
       runCurrent()
 
-      model.outer(Way.On)
+      model.outer(TrimWay.On)
       runCurrent()
 
       assertEquals(31.seconds + Frame * 3, model.state.value.place)
@@ -105,7 +104,7 @@ internal class TrimModelSettleTest : TrimModelTestBase() {
 
       assertEquals(4.minutes - Frame, player.seeks.last())
       assertEquals(4.minutes - Frame, model.state.value.place)
-      assertEquals(Status.VideoEnd, model.state.value.status)
+      assertEquals(TrimStatus.VideoEnd, model.state.value.status)
     }
 
   @Test
@@ -118,7 +117,7 @@ internal class TrimModelSettleTest : TrimModelTestBase() {
       player.emit(TapePlayerEvent.Ended(4.minutes))
       runCurrent()
 
-      model.outer(Way.Back)
+      model.outer(TrimWay.Back)
       runCurrent()
 
       assertEquals(4.minutes - Frame * 2, model.state.value.place)

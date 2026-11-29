@@ -1,41 +1,50 @@
 package com.pocketvcr.core.platform.haptics
 
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.di.MainDispatcher
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 
-enum class HapticPattern {
-  /** A light button click. */
+internal enum class HapticPattern {
   Tick,
 
-  /** The heavy stop of the mechanism. */
   Clunk,
 
-  /** A cassette seating softly. */
   Thud,
 
-  /** The end of the tape. */
   DoubleTick,
 }
 
-interface Haptics {
-  /** False where the device cannot vibrate, which is desktop and web. */
+internal interface Haptics {
+  /**
+   * False on desktop and web.
+   */
   val available: Boolean
 
-  /** Plays [pattern] from any thread. It does nothing when [available] is false. */
+  /**
+   * Callable from any thread.
+   */
   fun play(pattern: HapticPattern)
 }
 
-internal expect fun platformHaptics(): Haptics
+internal expect fun platformHaptics(
+  scope: CoroutineScope,
+  main: CoroutineDispatcher,
+): Haptics
 
 @BindingContainer
 @ContributesTo(AppScope::class)
-internal object HapticsModule {
+internal object HapticsBindings {
   @Provides
   @SingleIn(AppScope::class)
-  fun provideHaptics(): Haptics = platformHaptics()
+  fun provideHaptics(
+    scope: CoroutineScope,
+    @MainDispatcher main: CoroutineDispatcher,
+  ): Haptics = platformHaptics(scope, main)
 }
 
 internal object NoHaptics : Haptics {

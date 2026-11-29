@@ -5,17 +5,25 @@
 import { noiseRects, PictureLines, type NoiseBars } from './noise'
 import { drawRewindLogo, drawStarfield } from './rewind-logo'
 
-/** The logo plays this long before the cut, and the cut this long over the footage. */
+/**
+ * The logo plays this long before the cut, and the cut this long over the footage.
+ */
 export const IdentEnd = 2600
 export const CutMillis = 220
 
-/** The burst of noise the ident opens on, fading out. */
+/**
+ * The burst of noise the ident opens on, fading out.
+ */
 const OpenMillis = 120
 const OpenBar: NoiseBars = { count: 1, thickness: 0.4, jitterLines: 6, drift: 0, offset: 0 }
-/** The cut's bar sweeps up the picture as the flash fades, from the foot to the top and always inside it. */
+/**
+ * The cut's bar sweeps up the picture as the flash fades, from the foot to the top and always inside it.
+ */
 const CutThickness = 0.35
 const CutJitterLines = 6
-/** The most the jitter moves the bar, so it is kept that far in from each edge and never wraps. */
+/**
+ * The most the jitter moves the bar, so it is kept that far in from each edge and never wraps.
+ */
 const CutJitter = CutJitterLines / PictureLines
 const CutFrom = 1 - CutThickness / 2 - CutJitter
 const CutTravel = 1 - CutThickness - 2 * CutJitter
@@ -26,9 +34,13 @@ const MaxDpr = 2
 export type IdentState = 'ident' | 'cut' | 'done'
 
 export interface Ident {
-  /** Resolves once the display face has loaded. Until then the deck holds the ident at 0 ms. */
+  /**
+   * Resolves once the display face has loaded. Until then the deck holds the ident at 0 ms.
+   */
   ready: Promise<void>
-  /** Draws the ident `ms` into it; `now` only drifts the stars. */
+  /**
+   * Draws the ident `ms` into it. `now` only drifts the stars.
+   */
   draw(ms: number, now: number): IdentState
   clear(): void
 }

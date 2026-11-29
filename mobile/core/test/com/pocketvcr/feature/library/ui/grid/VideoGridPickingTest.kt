@@ -1,22 +1,15 @@
 package com.pocketvcr.feature.library.ui.grid
 
-import com.pocketvcr.core.domain.media.MediaError
-import com.pocketvcr.core.domain.membership.Gate
-import com.pocketvcr.core.domain.membership.Standing
-import com.pocketvcr.core.domain.tape.AddTapeOutcome
-import com.pocketvcr.core.domain.tape.FakeAddTape
-import com.pocketvcr.core.domain.tape.PrepareProgress
-import com.pocketvcr.core.domain.tape.TapeId
-import com.pocketvcr.core.domain.tape.TapeLimits
-import com.pocketvcr.core.domain.tape.TapeReuse
-import com.pocketvcr.core.domain.tape.VideoRef
-import com.pocketvcr.core.domain.tape.addVideo
+import com.pocketvcr.core.data.tape.addVideo
+import com.pocketvcr.core.model.membership.Gate
+import com.pocketvcr.core.model.membership.Standing
+import com.pocketvcr.core.model.tape.TapeId
+import com.pocketvcr.core.model.tape.TapeLimits
+import com.pocketvcr.core.model.tape.add.TapeReuse
 import com.pocketvcr.feature.library.ui.grid.VideoGridModel.Event
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 
@@ -162,9 +155,8 @@ internal class VideoGridPickingTest : VideoGridTestBase() {
   fun addTo_startsSelectingAndTheCountStartsFromWhatTheTapeHolds() =
     test {
       val tape = tapeOfVideos(0, 3, 6, 7)
-      val model = model()
+      val model = model(addTo = tape.id)
 
-      model.addTo(tape.id)
       runCurrent()
 
       assertTrue(model.state.value.selecting)
@@ -184,8 +176,7 @@ internal class VideoGridPickingTest : VideoGridTestBase() {
   fun addTo_videosOnThatTapeCannotBePicked() =
     test {
       val tape = tapeOfVideos(0, 3)
-      val model = model()
-      model.addTo(tape.id)
+      val model = model(addTo = tape.id)
       runCurrent()
 
       pick(model, 0, 3, 5)
@@ -195,15 +186,27 @@ internal class VideoGridPickingTest : VideoGridTestBase() {
     }
 
   @Test
+  fun stopSelecting_whileAddingToATape_goesBackAndKeepsThePicks() =
+    test {
+      val tape = tapeOfVideos(0)
+      val model = model(addTo = tape.id)
+      val events = eventsOf(model)
+      runCurrent()
+      pick(model, 2)
+
+      model.stopSelecting()
+      runCurrent()
+
+      assertEquals(listOf<Event>(Event.Back), events)
+      assertTrue(model.state.value.selecting)
+      assertEquals(listOf(id(2)), model.state.value.picked)
+    }
+
+  @Test
   fun addTo_aTapeThatIsGone_leavesTheGrid() =
     test {
-      val model = model()
+      val model = model(addTo = TapeId("gone"))
       val events = eventsOf(model)
-
-      model.addTo(
-        com.pocketvcr.core.domain.tape
-          .TapeId("gone"),
-      )
       runCurrent()
 
       assertEquals(listOf<Event>(Event.Leave), events)

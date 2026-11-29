@@ -1,71 +1,69 @@
 package com.pocketvcr.feature.membership.ui.components
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import com.pocketvcr.core.domain.store.DisplayPrice
-import com.pocketvcr.feature.membership.ui.Offer
+import com.pocketvcr.designsystem.kit.button.Button
+import com.pocketvcr.designsystem.kit.button.ButtonSize
+import com.pocketvcr.designsystem.kit.text.FittedText
+import com.pocketvcr.designsystem.preview.LargeTextPreview
+import com.pocketvcr.designsystem.preview.PreviewSizes
+import com.pocketvcr.designsystem.preview.PreviewTheme
+import com.pocketvcr.feature.membership.ui.ItemOffer
 import com.pocketvcr.feature.membership.ui.SaleCopy
+import com.pocketvcr.feature.membership.ui.previewPrice
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.card_off_not_on_sale
 import com.pocketvcr.resources.card_off_offline
 import com.pocketvcr.resources.card_off_pending
-import com.pocketvcr.ui.kit.Button
-import com.pocketvcr.ui.kit.ButtonSize
-import com.pocketvcr.ui.kit.FittedText
-import com.pocketvcr.ui.kit.Ground
-import com.pocketvcr.ui.theme.Ground
-import com.pocketvcr.ui.theme.Theme
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** What a button that cannot buy says, or null for one that can or is working. */
-private val Offer.offLabel: StringResource?
+// Null for a button that can buy or is working.
+private val ItemOffer.offLabel: StringResource?
   get() =
     when (this) {
-      Offer.Offline -> Res.string.card_off_offline
-      Offer.NotOnSale -> Res.string.card_off_not_on_sale
-      Offer.OnHold -> Res.string.card_off_pending
-      Offer.Owned, Offer.Buying, Offer.Loading, is Offer.Buy -> null
+      ItemOffer.Offline -> Res.string.card_off_offline
+      ItemOffer.NotOnSale -> Res.string.card_off_not_on_sale
+      ItemOffer.OnHold -> Res.string.card_off_pending
+      ItemOffer.Owned, ItemOffer.Buying, ItemOffer.Loading, is ItemOffer.Buy -> null
     }
 
 /**
- * An item's buy button, on every page that sells one and in the members-only sheet alike. Once the
- * item is owned there is no button.
+ * Once the item is owned there is no button.
  */
 @Composable
 internal fun BuyButton(
-  offer: Offer,
+  offer: ItemOffer,
   copy: SaleCopy,
   onBuy: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  if (offer == Offer.Owned) return
-  val working = offer == Offer.Buying || offer == Offer.Loading
+  if (offer == ItemOffer.Owned) return
+  val working = offer == ItemOffer.Buying || offer == ItemOffer.Loading
   val workingLabel =
-    stringResource(if (offer == Offer.Buying) copy.buying else copy.loading)
+    stringResource(if (offer == ItemOffer.Buying) copy.buying else copy.loading)
   Button(
     onClick = onBuy,
-    modifier = modifier.then(if (working) Modifier.semantics { contentDescription = workingLabel } else Modifier),
+    modifier =
+      modifier
+        .then(if (working) Modifier.semantics { contentDescription = workingLabel } else Modifier)
+        .fillMaxWidth(),
     size = ButtonSize.Large,
-    enabled = offer is Offer.Buy || working,
+    enabled = offer is ItemOffer.Buy || working,
     loading = working,
-    fullWidth = true,
   ) {
     val off = offer.offLabel
     // The label carries the price, so on a narrow phone it shrinks to stay whole on its one line.
     FittedText(
       text =
         when {
-          offer is Offer.Buy -> stringResource(copy.buy, offer.price.formatted)
+          offer is ItemOffer.Buy -> stringResource(copy.buy, offer.price.formatted)
           off != null -> stringResource(off)
           else -> workingLabel
         },
@@ -74,27 +72,43 @@ internal fun BuyButton(
   }
 }
 
-internal class OfferProvider : PreviewParameterProvider<Offer> {
+private class BuyButtonProvider : PreviewParameterProvider<ItemOffer> {
   override val values =
     sequenceOf(
-      Offer.Buy(DisplayPrice("USD 4.99")),
-      Offer.Loading,
-      Offer.Offline,
-      Offer.NotOnSale,
-      Offer.Buying,
-      Offer.OnHold,
-      Offer.Owned,
+      ItemOffer.Buy(previewPrice()),
+      ItemOffer.Loading,
+      ItemOffer.Offline,
+      ItemOffer.NotOnSale,
+      ItemOffer.Buying,
+      ItemOffer.OnHold,
+      ItemOffer.Owned,
     )
 }
 
-@Preview
+@Preview(widthDp = PreviewSizes.PhoneWidth)
 @Composable
 private fun BuyButtonPreview(
-  @PreviewParameter(OfferProvider::class) offer: Offer,
+  @PreviewParameter(BuyButtonProvider::class) offer: ItemOffer,
 ) {
-  Theme {
-    Ground(Ground.Paper) {
-      BuyButton(offer = offer, copy = SaleCopy.Card, onBuy = {})
-    }
+  PreviewTheme(fillWindow = false) {
+    BuyButton(offer = offer, copy = SaleCopy.Card, onBuy = {})
+  }
+}
+
+@Preview(widthDp = PreviewSizes.PhoneSmallWidth)
+@Composable
+private fun BuyButtonSmallPreview() {
+  PreviewTheme(fillWindow = false) {
+    BuyButton(offer = ItemOffer.Buy(previewPrice()), copy = SaleCopy.SleevesBundle, onBuy = {
+    })
+  }
+}
+
+@LargeTextPreview
+@Composable
+private fun BuyButtonLargeTextPreview() {
+  PreviewTheme(fillWindow = false) {
+    BuyButton(offer = ItemOffer.Buy(previewPrice()), copy = SaleCopy.Card, onBuy = {
+    })
   }
 }

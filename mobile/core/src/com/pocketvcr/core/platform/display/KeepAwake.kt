@@ -2,6 +2,8 @@ package com.pocketvcr.core.platform.display
 
 import androidx.compose.runtime.Composable
 
-/** Keeps the display on for as long as it is in the composition. It does nothing on desktop and web. */
+/**
+ * Does nothing on desktop and web.
+ */
 @Composable
-expect fun KeepAwakeEffect()
+internal expect fun KeepAwakeEffect()

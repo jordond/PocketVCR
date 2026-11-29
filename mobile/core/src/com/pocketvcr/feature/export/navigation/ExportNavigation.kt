@@ -4,8 +4,9 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.feature.export.ui.ExportScreen
-import com.pocketvcr.ui.navigation.AppNavigator
-import com.pocketvcr.ui.navigation.FeatureNavigation
+import com.pocketvcr.navigation.AppNavigator
+import com.pocketvcr.navigation.ExportRoute
+import com.pocketvcr.navigation.FeatureNavigation
 import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
 import kotlinx.serialization.modules.SerializersModule
@@ -24,7 +25,7 @@ internal class ExportNavigation : FeatureNavigation {
 
   override fun EntryProviderScope<NavKey>.registerEntries(navigator: AppNavigator) {
     entry<ExportRoute> { route ->
-      ExportScreen(tape = route.tape)
+      ExportScreen(tape = route.tape, navigator = navigator)
     }
   }
 }

@@ -64,7 +64,6 @@
     <string name="internal_usage_counts_last_error">Last error</string>
     <string name="internal_usage_counts_send_now">Send now</string>
     <string name="internal_usage_counts_id_copied">Analytics ID copied.</string>
-    <string name="internal_kit_gallery">Kit gallery</string>
     <string name="internal_reset_settings">Reset settings</string>
     <string name="internal_reset_settings_note">Every setting goes back to its default.</string>
     <string name="internal_replay_first_launch">Replay the first launch</string>

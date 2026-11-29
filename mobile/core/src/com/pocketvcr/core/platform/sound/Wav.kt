@@ -1,24 +1,29 @@
 package com.pocketvcr.core.platform.sound
 
+import com.pocketvcr.core.platform.sound.Pcm16.ByteBits
+import com.pocketvcr.core.platform.sound.Pcm16.ByteMask
+import com.pocketvcr.core.platform.sound.Pcm16.BytesPerSample
 import kotlin.jvm.JvmInline
 import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 @JvmInline
-value class SampleRate(
+internal value class SampleRate(
   val hertz: Int,
 ) {
   fun durationOf(sampleCount: Int): Duration = sampleCount.toDouble().div(hertz).seconds
 }
 
-class PcmClip(
+internal class PcmClip(
   val samples: ShortArray,
   val sampleRate: SampleRate,
 )
 
-/** A copy with every sample multiplied by [gain], clipped to 16 bits. */
-fun PcmClip.scaled(gain: Float): PcmClip =
+/**
+ * Clipped to 16 bits.
+ */
+internal fun PcmClip.scaled(gain: Float): PcmClip =
   PcmClip(
     ShortArray(samples.size) {
       (samples[it] * gain).roundToInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
@@ -26,7 +31,7 @@ fun PcmClip.scaled(gain: Float): PcmClip =
     sampleRate,
   )
 
-enum class WavRejection {
+internal enum class WavRejection {
   NotWav,
   MissingFormat,
   MissingData,
@@ -36,7 +41,7 @@ enum class WavRejection {
   NoSampleRate,
 }
 
-class WavException(
+internal class WavException(
   val reason: WavRejection,
 ) : Exception("Unsupported WAV: $reason")
 
@@ -54,13 +59,12 @@ private const val BitsOffset = 14
 private const val PcmFormatCode = 1
 private const val MonoChannelCount = 1
 private const val SixteenBits = 16
-private const val BytesPerSample = 2
-private const val ByteMask = 0xFF
-private const val ByteBits = 8
 private const val UnsignedIntMask = 0xFFFFFFFFL
 
-/** Reads 16-bit PCM mono and throws [WavException] for anything else. */
-fun parseWav(bytes: ByteArray): PcmClip {
+/**
+ * Throws [WavException] for anything but 16-bit PCM mono.
+ */
+internal fun parseWav(bytes: ByteArray): PcmClip {
   if (bytes.size < RiffHeaderLength || bytes.tag(0) != RiffTag || bytes.tag(ChunkHeaderLength) != WaveTag) {
     throw WavException(WavRejection.NotWav)
   }

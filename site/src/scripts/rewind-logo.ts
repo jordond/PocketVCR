@@ -6,26 +6,40 @@
 
 import { inOutCubic, outQuint, span } from './curves'
 
-/** The height of a capital, in sizes of the big word. */
+/**
+ * The height of a capital, in sizes of the big word.
+ */
 export const CapHeight = 0.74
-/** How far below the big word each echo rests, one step per layer, in sizes of the big word. */
+/**
+ * How far below the big word each echo rests, one step per layer, in sizes of the big word.
+ */
 export const RestStep = 0.085
-/** `RestStep` in capital heights, the unit `echoOffset` works in. */
+/**
+ * `RestStep` in capital heights, the unit `echoOffset` works in.
+ */
 export const EchoStep = RestStep / CapHeight
-/** The top line's size, and how far its baseline sits above the top of the big word, in sizes of the big word. */
+/**
+ * The top line's size, and how far its baseline sits above the top of the big word, in sizes of the big word.
+ */
 export const TopSize = 0.3
 export const TopRaise = 0.135
-/** The rewind glyph's height in sizes of the top line, its width per triangle in its heights, and its centre's lift. */
+/**
+ * The rewind glyph's height in sizes of the top line, its width per triangle in its heights, and its centre's lift.
+ */
 export const GlyphHeight = 0.62
 export const GlyphWidth = 0.55
 export const GlyphLift = 0.36
-/** How far behind each moving layer the motion blur reaches, and the most copies it draws. */
+/**
+ * How far behind each moving layer the motion blur reaches, and the most copies it draws.
+ */
 export const SmearMillis = 40
 export const SmearCopies = 6
 export const SmearSpacing = 1.5
 export const SmearAlpha = 0.35
 export const Echoes = 5
-/** The app's hand-off begins. The television cuts to the footage later, at `IdentEnd` in ident.ts. */
+/**
+ * The app's hand-off begins. The television cuts to the footage later, at `IdentEnd` in ident.ts.
+ */
 export const SplashMillis = 2200
 export const Bands = Echoes + 1
 export const BandLag = 55
@@ -54,7 +68,9 @@ export const topAlpha = (t: number): number => span(t, 0, TopFadeMillis)
 export const glyphOn = (t: number): boolean =>
   t >= GlyphSteady || (t >= GlyphStart && Math.floor(t / GlyphFlicker) % 2 === 1)
 
-/** How far below its place the front of the big word is, in capital heights. */
+/**
+ * How far below its place the front of the big word is, in capital heights.
+ */
 export const frontOffset = (t: number): number => FrontFrom * (1 - outQuint(span(t, FrontRiseStart, FrontRiseEnd)))
 
 export const frontAlpha = (t: number): number => span(t, FrontRiseStart, FrontFadeEnd)
@@ -66,7 +82,9 @@ const echoStart = (index: number): number => EchoStart + index * EchoLag
 export const echoAlpha = (index: number, t: number): number =>
   span(t, echoStart(index), echoStart(index) + EchoFadeMillis)
 
-/** How far below the big word echo `index` is, in capital heights. */
+/**
+ * How far below the big word echo `index` is, in capital heights.
+ */
 export function echoOffset(index: number, t: number, step = EchoStep): number {
   const from = EchoFrom + EchoFromStep * index
   const to = step * (index + 1)
@@ -80,13 +98,17 @@ export function bandProgress(index: number, t: number): number {
   return inOutCubic(span(t, start, start + BandMillis))
 }
 
-/** The app's Palette: the ground, the stars, the echoes front to back, and the logo's own two. */
+/**
+ * The app's Palette: the ground, the stars, the echoes front to back, and the logo's own two.
+ */
 const Ink = { deep: '#0C0C22', paper: '#F6EFDC', yellow: '#FFD400', goldShade: '#C9A400', yellowLight: '#FFE45C' }
 const EchoColours = ['#FF7A1A', '#FF5FA8', '#D6006F', '#007F86', '#2EC4C9']
 const TopFrom = '#2EC4C9'
 const TopTo = '#FF5FA8'
 
-/** The big word's share of the tube's width, and the most of its height it may take. */
+/**
+ * The big word's share of the tube's width, and the most of its height it may take.
+ */
 const WidthShare = 0.78
 const HeightCap = 0.3
 const ProbeSize = 100
@@ -102,7 +124,9 @@ const Stars = Array.from({ length: 90 }, () => ({
   a: Math.random() * 0.6 + 0.3,
 }))
 
-/** The ink ground behind the logo: a soft glow, paper stars drifting down and short noise streaks. */
+/**
+ * The ink ground behind the logo: a soft glow, paper stars drifting down and short noise streaks.
+ */
 export function drawStarfield(ctx: CanvasRenderingContext2D, w: number, h: number, now: number): void {
   ctx.fillStyle = Ink.deep
   ctx.fillRect(0, 0, w, h)

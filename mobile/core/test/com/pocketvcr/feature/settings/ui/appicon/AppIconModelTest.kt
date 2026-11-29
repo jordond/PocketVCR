@@ -1,56 +1,36 @@
 package com.pocketvcr.feature.settings.ui.appicon
 
-import com.pocketvcr.core.domain.analytics.NoAnalytics
-import com.pocketvcr.core.domain.appicon.AppIcon
-import com.pocketvcr.core.domain.export.ExportState
+import com.pocketvcr.core.data.analytics.NoAnalytics
+import com.pocketvcr.core.data.membership.FakeMembershipRepository
 import com.pocketvcr.core.domain.export.FakeExportSession
-import com.pocketvcr.core.domain.membership.FakeMembershipRepository
-import com.pocketvcr.core.domain.membership.Gate
-import com.pocketvcr.core.domain.membership.Standing
-import com.pocketvcr.core.domain.tape.TapeId
+import com.pocketvcr.core.domain.membership.GateRequests
+import com.pocketvcr.core.model.appicon.AppIcon
+import com.pocketvcr.core.model.export.ExportState
+import com.pocketvcr.core.model.membership.Gate
+import com.pocketvcr.core.model.membership.Standing
+import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.platform.appicon.FakeAppIconSwitcher
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.StandardTestDispatcher
+import com.pocketvcr.testing.ModelTest
+import com.pocketvcr.testing.collected
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-@OptIn(ExperimentalCoroutinesApi::class)
-class AppIconModelTest {
-  private val dispatcher = StandardTestDispatcher()
+class AppIconModelTest : ModelTest() {
   private var switcher = FakeAppIconSwitcher()
   private val exports = FakeExportSession()
   private val membership = FakeMembershipRepository(Standing(hasCard = true))
-
-  @BeforeTest
-  fun setUp() = Dispatchers.setMain(dispatcher)
-
-  @AfterTest
-  fun tearDown() = Dispatchers.resetMain()
-
-  private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
+  private val gates = GateRequests()
 
   private fun TestScope.model(): AppIconModel =
-    AppIconModel(switcher, exports, membership, NoAnalytics).also {
+    AppIconModel(switcher, exports, membership, NoAnalytics, gates).also {
       runCurrent()
     }
-
-  private fun TestScope.eventsOf(model: AppIconModel): List<AppIconModel.Event> {
-    val events = mutableListOf<AppIconModel.Event>()
-    backgroundScope.launch { model.events.collect { events += it } }
-    return events
-  }
 
   private fun running() = ExportState.Running(TapeId("tape-0"), fraction = 0.3f, remaining = null)
 
@@ -195,7 +175,7 @@ class AppIconModelTest {
     test {
       switcher = FakeAppIconSwitcher(fails = true)
       val model = model()
-      val events = eventsOf(model)
+      val events = collected(model.events)
       model.select(AppIcon.BlankTape)
 
       model.apply()
@@ -251,13 +231,15 @@ class AppIconModelTest {
     test {
       membership.standing.value = Standing()
       val model = model()
-      val events = eventsOf(model)
+      val events = collected(model.events)
+      val requested = collected(gates.requests.map(::listOf))
       model.select(AppIcon.Stripes)
 
       model.apply()
       runCurrent()
 
-      assertEquals(listOf<AppIconModel.Event>(AppIconModel.Event.OpenGate(Gate.Icons)), events)
+      assertEquals(listOf(Gate.Icons), requested)
+      assertTrue(events.isEmpty())
       assertTrue(switcher.switches.isEmpty())
       assertFalse(model.state.value.busy)
     }
@@ -268,13 +250,15 @@ class AppIconModelTest {
       membership.standing.value = Standing()
       exports.current.value = running()
       val model = model()
-      val events = eventsOf(model)
+      val events = collected(model.events)
+      val requested = collected(gates.requests.map(::listOf))
       model.select(AppIcon.Stripes)
 
       model.apply()
       runCurrent()
 
-      assertEquals(listOf<AppIconModel.Event>(AppIconModel.Event.OpenGate(Gate.Icons)), events)
+      assertEquals(listOf(Gate.Icons), requested)
+      assertTrue(events.isEmpty())
     }
 
   @Test

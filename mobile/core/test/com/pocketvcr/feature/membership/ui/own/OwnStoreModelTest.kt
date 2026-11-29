@@ -1,19 +1,19 @@
 package com.pocketvcr.feature.membership.ui.own
 
-import com.pocketvcr.core.domain.analytics.NoAnalytics
+import com.pocketvcr.core.data.analytics.NoAnalytics
+import com.pocketvcr.core.data.membership.FakeMembershipRepository
 import com.pocketvcr.core.domain.config.FakeSeeStore
-import com.pocketvcr.core.domain.membership.FakeMembershipRepository
-import com.pocketvcr.core.domain.membership.Standing
 import com.pocketvcr.core.domain.review.FakeReviewPrompter
-import com.pocketvcr.core.domain.store.DisplayPrice
-import com.pocketvcr.core.domain.store.Ownership
-import com.pocketvcr.core.domain.store.Pack
-import com.pocketvcr.core.domain.store.StoreItem
-import com.pocketvcr.feature.membership.domain.BuyFlow
-import com.pocketvcr.feature.membership.ui.MembershipModelTest
-import com.pocketvcr.feature.membership.ui.Offer
-import com.pocketvcr.feature.membership.ui.SaleModel
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import com.pocketvcr.core.model.membership.Standing
+import com.pocketvcr.core.model.store.DisplayPrice
+import com.pocketvcr.core.model.store.Ownership
+import com.pocketvcr.core.model.store.Pack
+import com.pocketvcr.core.model.store.StoreItem
+import com.pocketvcr.feature.membership.domain.PurchaseController
+import com.pocketvcr.feature.membership.ui.ItemOffer
+import com.pocketvcr.feature.membership.ui.SaleController
+import com.pocketvcr.testing.ModelTest
+import com.pocketvcr.testing.collected
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
@@ -22,15 +22,18 @@ import kotlin.test.assertTrue
 
 private val Price = DisplayPrice("$14.99")
 
-@OptIn(ExperimentalCoroutinesApi::class)
-class OwnStoreModelTest : MembershipModelTest() {
+class OwnStoreModelTest : ModelTest() {
   private val repository =
     FakeMembershipRepository(prices = FakeMembershipRepository.pricesOf(StoreItem.OwnTheStore to Price))
 
   private val seeStore = FakeSeeStore()
 
   private fun TestScope.loaded() =
-    OwnStoreModel(repository, BuyFlow(repository, NoAnalytics, FakeReviewPrompter()), seeStore).also {
+    OwnStoreModel(
+      repository,
+      SaleController(repository, PurchaseController(repository, NoAnalytics, FakeReviewPrompter())),
+      seeStore,
+    ).also {
       runCurrent()
     }
 
@@ -45,7 +48,7 @@ class OwnStoreModelTest : MembershipModelTest() {
   @Test
   fun offer_toAGuest_isItsPrice() =
     test {
-      assertEquals(Offer.Buy(Price), loaded().state.value.offer)
+      assertEquals(ItemOffer.Buy(Price), loaded().state.value.offer)
     }
 
   @Test
@@ -53,7 +56,7 @@ class OwnStoreModelTest : MembershipModelTest() {
     test {
       repository.standing.value = Standing(hasCard = true, ownership = Ownership(packs = setOf(Pack.Combo)))
 
-      assertEquals(Offer.Buy(Price), loaded().state.value.offer)
+      assertEquals(ItemOffer.Buy(Price), loaded().state.value.offer)
     }
 
   @Test
@@ -61,7 +64,7 @@ class OwnStoreModelTest : MembershipModelTest() {
     test {
       repository.standing.value = Standing(ownership = Ownership(ownsTheStore = true))
 
-      assertEquals(Offer.Owned, loaded().state.value.offer)
+      assertEquals(ItemOffer.Owned, loaded().state.value.offer)
     }
 
   @Test
@@ -73,7 +76,7 @@ class OwnStoreModelTest : MembershipModelTest() {
       model.buy()
       runCurrent()
 
-      assertEquals(listOf<SaleModel.Event>(SaleModel.Event.Bought(StoreItem.OwnTheStore)), events)
+      assertEquals(listOf<OwnStoreModel.Event>(OwnStoreModel.Event.Bought), events)
       assertTrue(repository.standing.value.isMember)
       assertTrue(Pack.entries.all(repository.standing.value::owns))
     }
@@ -81,6 +84,6 @@ class OwnStoreModelTest : MembershipModelTest() {
   @Test
   fun stocked_isWhatTheStoreLists() =
     test {
-      assertEquals(repository.stocked, loaded().stocked)
+      assertEquals(repository.stocked, loaded().state.value.stocked)
     }
 }

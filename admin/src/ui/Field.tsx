@@ -1,7 +1,16 @@
 import { type ReactNode, useId } from 'react'
 
-/** The ids that tie a control to its label, its hint and its error. */
 export type FieldIds = { id: string; describedBy: string | undefined; invalid: boolean }
+
+const isInvalid = (error: string | null | undefined): error is string => error != null && error !== ''
+
+/**
+ * The ids that describe the control of the field `id`: its hint's when `hasHint`, its error's when
+ * `invalid`, or none.
+ */
+function describedBy(id: string, hasHint: boolean, invalid: boolean): string | undefined {
+  return [hasHint ? `${id}-hint` : null, invalid ? `${id}-error` : null].filter(Boolean).join(' ') || undefined
+}
 
 /**
  * A labelled field: the label in Rubik 700, a hint under it, the control, and the error under the
@@ -19,28 +28,26 @@ export function Field({
   children: (ids: FieldIds) => ReactNode
 }) {
   const id = useId()
-  const hintId = `${id}-hint`
-  const errorId = `${id}-error`
-  const invalid = error != null && error !== ''
-  const describedBy =
-    [hint === undefined ? null : hintId, invalid ? errorId : null].filter(Boolean).join(' ') || undefined
+  const invalid = isInvalid(error)
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-sm leading-[18px] font-bold">
         {label}
       </label>
       {hint !== undefined && (
-        <p id={hintId} className="text-sm text-muted">
+        <p id={`${id}-hint`} className="text-sm text-muted">
           {hint}
         </p>
       )}
-      {children({ id, describedBy, invalid })}
-      {invalid && <ErrorText id={errorId}>{error}</ErrorText>}
+      {children({ id, describedBy: describedBy(id, hint !== undefined, invalid), invalid })}
+      {invalid && <ErrorText id={`${id}-error`}>{error}</ErrorText>}
     </div>
   )
 }
 
-/** A field's error: a mark and the words, never the colour alone. */
+/**
+ * A field's error: a mark and the words, never the colour alone.
+ */
 export function ErrorText({ id, children }: { id?: string; children: ReactNode }) {
   return (
     <p id={id} className="text-sm font-bold text-danger">
@@ -65,11 +72,13 @@ export function FieldSet({
   children: ReactNode
 }) {
   const id = useId()
-  const invalid = error != null && error !== ''
-  const describedBy =
-    [hint === undefined ? null : `${id}-hint`, invalid ? `${id}-error` : null].filter(Boolean).join(' ') || undefined
+  const invalid = isInvalid(error)
   return (
-    <fieldset aria-describedby={describedBy} aria-invalid={invalid || undefined} className="flex flex-col gap-2">
+    <fieldset
+      aria-describedby={describedBy(id, hint !== undefined, invalid)}
+      aria-invalid={invalid || undefined}
+      className="flex flex-col gap-2"
+    >
       <legend className="mb-1.5 text-sm leading-[18px] font-bold">{legend}</legend>
       {hint !== undefined && (
         <p id={`${id}-hint`} className="-mt-1 text-sm text-muted">

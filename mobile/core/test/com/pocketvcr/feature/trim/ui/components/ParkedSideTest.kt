@@ -1,6 +1,6 @@
 package com.pocketvcr.feature.trim.ui.components
 
-import com.pocketvcr.feature.trim.ui.Tab
+import com.pocketvcr.feature.trim.ui.TrimTab
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -17,13 +17,13 @@ class ParkedSideTest {
 
   @Test
   fun isInner_bothParkedBefore_isTheOutTab() {
-    assertTrue(ParkedSide.Before.isInner(Tab.End))
-    assertFalse(ParkedSide.Before.isInner(Tab.Start))
+    assertTrue(ParkedSide.Before.isInner(TrimTab.End))
+    assertFalse(ParkedSide.Before.isInner(TrimTab.Start))
   }
 
   @Test
   fun isInner_bothParkedAfter_isTheInTab() {
-    assertTrue(ParkedSide.After.isInner(Tab.Start))
-    assertFalse(ParkedSide.After.isInner(Tab.End))
+    assertTrue(ParkedSide.After.isInner(TrimTab.Start))
+    assertFalse(ParkedSide.After.isInner(TrimTab.End))
   }
 }

@@ -8,7 +8,6 @@ import { JsonDraft } from './JsonDraft'
 
 type View = 'form' | 'json'
 
-/** The way from a form to the JSON tab, for what the form cannot edit. */
 const EditorViewContext = createContext<{ showJson: () => void }>({ showJson: () => {} })
 
 export const useEditorView = () => useContext(EditorViewContext)

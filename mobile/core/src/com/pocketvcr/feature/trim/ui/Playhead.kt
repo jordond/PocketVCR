@@ -1,6 +1,6 @@
 package com.pocketvcr.feature.trim.ui
 
-import com.pocketvcr.core.domain.tape.FrameGrid
+import com.pocketvcr.core.model.tape.FrameGrid
 import com.pocketvcr.core.platform.media.TapePlayer
 import kotlin.math.absoluteValue
 import kotlin.time.Duration
@@ -14,9 +14,8 @@ import kotlin.time.Duration
 internal class Playhead(
   private val player: TapePlayer,
   private val state: () -> TrimModel.State,
-  /** Where the clip that is loaded starts in the video, null for the whole clip. */
+  // Null for the whole clip.
   private val clipStart: () -> Duration?,
-  /** Takes a place for the picture, which the screen then shows. */
   private val show: (Duration) -> Unit,
 ) {
   private var pending = 0
@@ -29,10 +28,12 @@ internal class Playhead(
   var searching = false
     private set
 
-  /** The scrub the player was told of, which is the one to end: a rehearsal's picture is not the player's to scrub. */
+  // A rehearsal's picture is not the player's to scrub.
   private var playerScrubbing = false
 
-  /** Whether a position the player reports is where the picture is, and not where an older seek left it. */
+  /**
+   * False while an older seek may still report where it left the picture.
+   */
   val reliable: Boolean
     get() = pending == 0 && !scrubbing
 
@@ -43,7 +44,9 @@ internal class Playhead(
     player.seekTo(shown)
   }
 
-  /** A position of the player as a time in the video, which a rehearsal's clip counts from its own start. */
+  /**
+   * A rehearsal's clip counts from its own start.
+   */
   fun inVideo(position: Duration): Duration =
     ((clipStart() ?: Duration.ZERO) + position).coerceIn(Duration.ZERO, state().lastFrame)
 
@@ -80,14 +83,18 @@ internal class Playhead(
    */
   fun placeNow(): Duration = if (state().playing) frameAt(player.currentPosition()) else state().place
 
-  /** A seek is on its way that the player was not given by [seek]: the whole clip was loaded and put at [at]. */
+  /**
+   * A seek is on its way that the player was not given by [seek]: the whole clip was loaded and put at [at].
+   */
   fun expect(at: Duration) {
     pending = 1
     requested = at
     relaxed = false
   }
 
-  /** Counts a completion. The position it lands on is the picture's when it is the newest and exact, else null. */
+  /**
+   * Counts a completion. The position it lands on is the picture's when it is the newest and exact, else null.
+   */
   fun completed(position: Duration): Duration? {
     pending = (pending - 1).coerceAtLeast(0)
     if (!reliable) return null
@@ -98,7 +105,6 @@ internal class Playhead(
     return position
   }
 
-  /** Playing moves the picture of itself, so no seek is still to be waited for. */
   fun forget() {
     pending = 0
     relaxed = false

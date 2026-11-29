@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'vitest'
 import { type Facts, promoOnPlacement, shown } from './preview'
 
-// The cases of the app's ShownTest (mobile/core/test/.../config/ShownTest.kt) that hold under the
-// preview's facts: the store open, nothing owned but a member's card, nothing put away, all stocked.
+// The cases of the app's PlacementShownTest (mobile/core/test/.../config/PlacementShownTest.kt) that
+// hold under the preview's facts: the store open, nothing owned but a member's card, nothing put away,
+// all stocked.
 
 const now = Date.parse('2026-12-05T00:00:00Z')
 const guest: Facts = { viewer: 'guest', now }

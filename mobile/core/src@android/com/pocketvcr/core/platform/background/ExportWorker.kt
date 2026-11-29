@@ -11,8 +11,8 @@ import androidx.core.app.NotificationCompat
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
-import com.pocketvcr.core.domain.background.BackgroundJob
-import com.pocketvcr.core.domain.background.StoppedBy
+import com.pocketvcr.core.model.background.BackgroundJob
+import com.pocketvcr.core.model.background.StoppedBy
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.export_background_cancel
 import com.pocketvcr.resources.export_background_channel
@@ -31,30 +31,29 @@ private const val ChannelId = "export"
 private const val NotificationId = 8401
 
 /**
- * Keeps the process in the foreground while an export runs, and shows its progress. The export runs
- * in the app's session; this only lives as long as it does. The user's Cancel is [ExportCancelReceiver]'s, so
- * a stop that comes here is the system's, and it stops the work without undoing what the user did.
+ * Keeps the process in the foreground and shows progress while an export runs in the app's session. The
+ * user's Cancel is [ExportCancelReceiver]'s, so a stop here is the system's and does not undo what the user did.
  */
-class ExportWorker(
+internal class ExportWorker(
   context: Context,
   params: WorkerParameters,
 ) : CoroutineWorker(context, params) {
   override suspend fun getForegroundInfo(): ForegroundInfo =
     info(
-      AndroidExportBackground.notice.value
+      AndroidPlatformCover.notice.value
         ?: ExportNotice(name = "", job = BackgroundJob.Export, fraction = 0f, cancel = {}),
     )
 
   override suspend fun doWork(): Result {
-    val first = AndroidExportBackground.notice.value ?: return Result.success()
+    val first = AndroidPlatformCover.notice.value ?: return Result.success()
     try {
-      AndroidExportBackground.notice
+      AndroidPlatformCover.notice
         .takeWhile { it != null }
         .filterNotNull()
         .distinctUntilChangedBy { listOf(it.percent, it.job, it.name, it.step) }
         .collect { setForeground(info(it)) }
     } catch (stopped: CancellationException) {
-      val running = AndroidExportBackground.notice.value
+      val running = AndroidPlatformCover.notice.value
       if (shouldCancelExport(first.token, running?.token)) running?.cancel?.invoke(StoppedBy.System)
       throw stopped
     }

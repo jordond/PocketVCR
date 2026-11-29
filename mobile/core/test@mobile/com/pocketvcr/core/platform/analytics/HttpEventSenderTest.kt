@@ -1,7 +1,6 @@
 package com.pocketvcr.core.platform.analytics
 
-import com.pocketvcr.core.domain.config.FakeConfigServer
-import com.pocketvcr.core.domain.config.ServerAddress
+import com.pocketvcr.core.model.app.ServerAddress
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandler
 import io.ktor.client.engine.mock.respond
@@ -30,7 +29,7 @@ class HttpEventSenderTest {
   private val requests = mutableListOf<HttpRequestData>()
 
   private fun sender(handler: MockRequestHandler) =
-    HttpEventSender(FakeConfigServer(), engine = {
+    HttpEventSender({ ServerAddress.Production }, engine = {
       MockEngine { request ->
         requests += request
         handler(request)
@@ -41,7 +40,7 @@ class HttpEventSenderTest {
     status: HttpStatusCode,
     headers: Headers = Ours,
     body: String = "",
-  ): SendAnswer = sender { respond(body, status, headers) }.send("{}")
+  ): SendOutcome = sender { respond(body, status, headers) }.send("{}")
 
   @Test
   fun send_postsTheBodyAsJson_withAPlainUserAgentAndNothingElse() =
@@ -60,20 +59,20 @@ class HttpEventSenderTest {
   @Test
   fun a204WithTheHeader_isStored() =
     runTest {
-      assertEquals(SendAnswer.Stored, answer(HttpStatusCode.NoContent))
+      assertEquals(SendOutcome.Stored, answer(HttpStatusCode.NoContent))
     }
 
   @Test
   fun a400OrA413WithTheHeader_isRefused() =
     runTest {
-      assertEquals(SendAnswer.Refused, answer(HttpStatusCode.BadRequest))
-      assertEquals(SendAnswer.Refused, answer(HttpStatusCode.PayloadTooLarge))
+      assertEquals(SendOutcome.Refused, answer(HttpStatusCode.BadRequest))
+      assertEquals(SendOutcome.Refused, answer(HttpStatusCode.PayloadTooLarge))
     }
 
   @Test
   fun a410WithTheHeader_isRetired() =
     runTest {
-      assertEquals(SendAnswer.Retired, answer(HttpStatusCode.Gone))
+      assertEquals(SendOutcome.Retired, answer(HttpStatusCode.Gone))
     }
 
   @Test
@@ -85,14 +84,14 @@ class HttpEventSenderTest {
           append(HttpHeaders.RetryAfter, "45")
         }
 
-      assertEquals(SendAnswer.Wait(45), answer(HttpStatusCode.TooManyRequests, headers))
-      assertEquals(SendAnswer.Wait(60), answer(HttpStatusCode.TooManyRequests))
+      assertEquals(SendOutcome.Wait(45), answer(HttpStatusCode.TooManyRequests, headers))
+      assertEquals(SendOutcome.Wait(60), answer(HttpStatusCode.TooManyRequests))
     }
 
   @Test
   fun a5xxWithTheHeader_isAFailure() =
     runTest {
-      assertIs<SendAnswer.Failed>(answer(HttpStatusCode.InternalServerError))
+      assertIs<SendOutcome.Failed>(answer(HttpStatusCode.InternalServerError))
     }
 
   @Test
@@ -113,20 +112,20 @@ class HttpEventSenderTest {
         )
 
       statuses.forEach { status ->
-        assertIs<SendAnswer.Failed>(answer(status, Headers.Empty, body = "<html>Sign in</html>"), "$status")
+        assertIs<SendOutcome.Failed>(answer(status, Headers.Empty, body = "<html>Sign in</html>"), "$status")
       }
     }
 
   @Test
   fun theHeaderWithAnotherValue_isNotTheApis() =
     runTest {
-      assertIs<SendAnswer.Failed>(answer(HttpStatusCode.NoContent, headersOf(EventsHeader, "yes")))
+      assertIs<SendOutcome.Failed>(answer(HttpStatusCode.NoContent, headersOf(EventsHeader, "yes")))
     }
 
   @Test
   fun noNetwork_isAFailure() =
     runTest {
-      assertIs<SendAnswer.Failed>(sender { throw IOException("no route to host") }.send("{}"))
+      assertIs<SendOutcome.Failed>(sender { throw IOException("no route to host") }.send("{}"))
     }
 
   @Test

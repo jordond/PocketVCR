@@ -1,9 +1,8 @@
 package com.pocketvcr.core.platform.crash
 
-import com.pocketvcr.core.domain.crash.CrashReports
 import kotlinx.coroutines.flow.MutableStateFlow
 
-class FakeCrashReports(
+internal class FakeCrashReports(
   override val available: Boolean = true,
   on: Boolean = true,
   inDebugBuilds: Boolean = false,

@@ -5,7 +5,7 @@ private const val WrappedLineLength = 60
 
 /**
  * Splits a licence text on blank lines. A block that reads as hard-wrapped prose is joined into one
- * paragraph; any other block (a heading, an address, a rule, an indented list) keeps its line breaks.
+ * paragraph. Any other block (a heading, an address, a rule, an indented list) keeps its line breaks.
  */
 internal fun licenceParagraphs(text: String): List<String> =
   text

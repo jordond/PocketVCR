@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// Builds tapes.db, settings.json and the two membership files of the `shelf` and `mixtape` fixtures. Run from anywhere: bun mobile/fixtures/build.ts
+// Builds tapes.db, settings.json and the two membership files of the `shelf`, `mixtape` and `full-shelf` fixtures. `kit fixture-db` runs it.
 //
 // The database is made from the newest Room schema in mobile/core/schemas, so it is the file Room would
 // have made itself. The rows are fixed: running this twice gives the same shelf.
@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { join, resolve } from 'node:path'
 
 const root = resolve(import.meta.dir, '..')
-const schemas = join(root, 'core', 'schemas', 'com.pocketvcr.feature.library.data.db.TapeDatabase')
+const schemas = join(root, 'core', 'schemas', 'com.pocketvcr.core.data.tape.db.TapeDatabase')
 
 /** `VideoRef.Kept` as `TapeMappers.kt` stores it in a part's `video` column: the class name is the discriminator. */
 const KeptType = 'com.pocketvcr.core.domain.tape.VideoRef.Kept'

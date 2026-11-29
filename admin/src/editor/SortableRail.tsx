@@ -17,20 +17,30 @@ import {
 import { CSS } from '@dnd-kit/utilities'
 import type { ReactNode } from 'react'
 
-/** One row of a [SortableRail]: its key for the drag, its name read out, and what it shows. */
 export type RailItem = {
-  /** Unique in the rail. */
-  key: string
-  /** How a move names it: an id or a key. */
+  /**
+   * The entry's id (or key), or null for an entry the form cannot read.
+   */
+  id: string | null
+  /**
+   * How a move names it: an id or a key.
+   */
   name: string
   title: ReactNode
   detail?: ReactNode
   tags?: ReactNode
 }
 
+/**
+ * Each row's key for the drag, unique in the rail: its id, or its place while it has no readable id
+ * or shares its id with another entry (one being typed, or two the JSON tab left so).
+ */
+export function railKeys(ids: readonly (string | null)[]): string[] {
+  return ids.map((id, at) => (id === null || ids.indexOf(id) !== ids.lastIndexOf(id) ? `#${at}` : `id:${id}`))
+}
+
 const position = (index: number, total: number) => `position ${index + 1} of ${total}`
 
-/** How to move a row from the keyboard, for the rail's [noun] (`condition`, `experiment`). */
 export const reorderInstructions = (noun: string): string =>
   `To move ${/^[aeiou]/.test(noun) ? 'an' : 'a'} ${noun}, focus its handle and press Space. Move it with the up and down arrows, then press Space to drop it there, or Escape to leave it where it was.`
 
@@ -48,7 +58,9 @@ export function SortableRail({
   onSelect,
   onMove,
 }: {
-  /** The list's accessible name, which says what its order means. */
+  /**
+   * The list's accessible name, which says what its order means.
+   */
   label: string
   noun: string
   items: RailItem[]
@@ -56,7 +68,7 @@ export function SortableRail({
   onSelect: (index: number) => void
   onMove: (from: number, to: number) => void
 }) {
-  const keys = items.map((item) => item.key)
+  const keys = railKeys(items.map((item) => item.id))
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -95,7 +107,8 @@ export function SortableRail({
         <ol aria-label={label} className="flex flex-col gap-2">
           {items.map((item, index) => (
             <Row
-              key={item.key}
+              key={keys[index]}
+              sortKey={keys[index] ?? `#${index}`}
               item={item}
               index={index}
               total={total}
@@ -110,12 +123,14 @@ export function SortableRail({
 }
 
 function Row({
+  sortKey,
   item,
   index,
   total,
   selected,
   onSelect,
 }: {
+  sortKey: string
   item: RailItem
   index: number
   total: number
@@ -123,7 +138,7 @@ function Row({
   onSelect: () => void
 }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
-    id: item.key,
+    id: sortKey,
   })
   return (
     <li

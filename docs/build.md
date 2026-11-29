@@ -2,13 +2,12 @@
 
 The project uses the JetBrains Kotlin Toolchain 0.14.1, which is Amper under a new name. It is
 alpha software: every minor release so far has had breaking changes, and its defaults move with
-each release. There are no Gradle files and there is no way to apply a Gradle plugin. Two other kinds of plugin do run: a Maven plugin, on a JVM-only module (`jvm/app` or `jvm/lib`; the toolchain calls this a prototype), and a plugin of the toolchain's own, a `jvm/amper-plugin` module with a `plugin.yaml` whose tasks become commands (`./kotlin do <name>`) and checks (`./kotlin check <name>`). The licence list is made by one of the second kind (D125, `tools/licences/README.md`). The full
-reference, with sources, is [research/kotlin-toolchain.md](research/kotlin-toolchain.md).
+each release. There are no Gradle files and there is no way to apply a Gradle plugin. Two other kinds of plugin do run: a Maven plugin, on a JVM-only module (`jvm/app` or `jvm/lib`, which the toolchain calls a prototype), and a plugin of the toolchain's own, a `jvm/amper-plugin` module with a `plugin.yaml` whose tasks become commands (`./kotlin do <name>`) and checks (`./kotlin check <name>`). The licence list is made by one of the second kind (`tools/licences/README.md`).
 
 Most of this document was written before the toolchain had been run. Verified since, on
 2026-11-11: the pinned versions under "Settings to change first", "Repositories", and "A third-party
 compiler plugin (Metro)". Treat every
-other recipe as documented and unverified until phase 0 of the [roadmap](roadmap.md) has run it.
+other recipe as documented and unverified until it has been run.
 
 ## Files
 
@@ -228,10 +227,10 @@ dependencies:
   - $libs.metrox.viewmodel.compose
 ```
 
-Verified on 2026-11-11 with toolchain 0.13.0 (spike 0.4): Metro 1.4.5 with Kotlin 2.4.21 generates
+Verified on 2026-11-11 with toolchain 0.13.0: Metro 1.4.5 with Kotlin 2.4.21 generates
 the graph for Android, iOS, JVM and Wasm. The plugin id and the runtime dependency have to be
 supplied by hand, because no Gradle plugin adds them. The plugin's version is written in
-`mobile/core/module.yaml` and must be kept equal to `metro` in `libs.versions.toml`; a catalog
+`mobile/core/module.yaml` and must be kept equal to `metro` in `libs.versions.toml`. A catalog
 reference in `compilerPlugins` was not tried. No plugin options are needed. IDE support is
 described as best-effort and was not looked at.
 
@@ -246,9 +245,9 @@ dependencies:
 
 Verified on 2026-11-11 with toolchain 0.13.0: DataStore 1.3.0 resolves and compiles for Android,
 iOS, JVM and Wasm. `datastore-core-okio` publishes no Android variant and the toolchain takes its
-JVM one on Android, as it does for stateholder. Okio is declared because the app names its types;
+JVM one on Android, as it does for stateholder. Okio is declared because the app names its types, and
 `okio` in `libs.versions.toml` is the version DataStore 1.3.0 asks for. Which artifact holds what
-is in [architecture.md](architecture.md), "Persistence".
+is in [specs/persistence.md](specs/persistence.md).
 
 ### Room
 
@@ -267,9 +266,9 @@ settings:
         room.schemaLocation: ./schemas
 ```
 
-Verified on 2026-11-11 with toolchain 0.13.0 (spike 0.9): Room 3.0.3 (`androidx.room3`) and
+Verified on 2026-11-11 with toolchain 0.13.0: Room 3.0.3 (`androidx.room3`) and
 `sqlite-bundled` 2.7.1 build for Android, iOS, JVM and Wasm. The database class and its
-`expect object` constructor are in `src/`; KSP writes the `actual` for each target. The schema is
+`expect object` constructor are in `src/`, and KSP writes the `actual` for each target. The schema is
 written to `mobile/core/schemas` and is committed. Run on the JVM, the iOS simulator and the Android
 emulator, not on a real phone.
 
@@ -294,7 +293,7 @@ repositories:
 filmstrip is the release `0.6.0` from Maven Central, which has the shuttle, audio effects, the public
 `toImageBitmap`, `keyFrameInterval` on `ExportSpec`, the tape settle and the exact crop. Before that release the app built against a local build of filmstrip from Maven
 local, which CI could not resolve. What was learned about repositories with toolchain 0.13.0
-(spike 0.1, 2026-11-11), for the next time a library has to be used before it is released:
+(2026-11-11), for the next time a library has to be used before it is released:
 
 - **A release resolves from Maven Central with no extra repository.**
 - **A local build resolves from Maven local under a release-style version** such as
@@ -343,7 +342,9 @@ platforms, and a module can only depend on modules that support its platforms.
 - The entry point is a `@main` struct in a Swift file in `mobile/ios/src/`.
 - Usage description strings go in `mobile/ios/src/Info.plist` by hand. This app will need
   `NSPhotoLibraryUsageDescription` for the device grid and `NSPhotoLibraryAddUsageDescription` for
-  saving to the gallery.
+  saving to the gallery. It also carries `NSMicrophoneUsageDescription`, though the app never
+  records: Kodio's recording code is linked in with its playback, and App Store Connect refuses a
+  binary that names the microphone APIs without the string (ITMS-90683).
 - Swift can call Kotlin. Kotlin cannot see Swift declarations. Platform frameworks such as Photos
   and AVFoundation are available to Kotlin directly, so PhotoKit can be used from `src@ios`.
 - Swift Package Manager dependencies are supported as of 0.13. CocoaPods is not supported.
@@ -403,14 +404,14 @@ cancelling the run.
 
 The runner bills by the minute, and on 2026-11-26 the `test` job took 32 of them. The app's lint
 and tests are therefore in `app.yml`, apart from `ci.yml`, and run only when the app's files
-change. A pull request is linted and tested for the JVM and Android; a push to main is linted and
+change. A pull request is linted and tested for the JVM and Android. A push to main is linted and
 built for the JVM, Android and wasmJs, with no tests, since what was merged was tested in its pull
 request. A break only wasmJs has therefore shows on main, after the merge.
 A pull request does not build the JVM and Android code a second time after the tests, which
 compile it. The five rendered tests that try every combination of shape, size and order (about 7
-of the 11 minutes of JVM tests) render a spread of the combinations under `CI`, each loop turn a
-different one, through `RenderedMedia.sampled`; a local run renders them all, as does CI with
-`POCKETVCR_EVERY_COMBINATION` set.
+of the 11 minutes of JVM tests) render a spread of the combinations, each loop turn a
+different one, through `RenderedMedia.sampled`, locally as on CI. A run with
+`POCKETVCR_EVERY_COMBINATION` set renders them all.
 
 ```yaml
 jobs:
@@ -437,15 +438,16 @@ filters or separate jobs if it fails.
 ## Lint and format
 
 `kit lint` runs [ktlint](https://pinterest.github.io/ktlint/) over every `.kt` and `.kts` file outside
-`build/`; `kit format` (or `kit lint --fix`) rewrites them. The style is `.editorconfig`: 2-space
+`build/`, and `kit format` (or `kit lint --fix`) rewrites them. The style is `.editorconfig`: 2-space
 indent, 120 columns, trailing commas, with ktlint's function-naming rule relaxed for `@Composable`
 functions and its property-naming and filename rules off.
 
 ktlint is pinned in `mise.toml`. Install it with `mise install`, or `brew install ktlint` for the
 same version. `lefthook.yml` runs `kit lint --staged --fix` before each commit, on the staged Kotlin
-files only: install lefthook (`brew install lefthook`) and run `lefthook install` once per clone.
+files only: `mise install` provides lefthook (pinned in `mise.toml`). Run `lefthook install` once per clone.
 `kit doctor` reports a missing ktlint, mise or hook. The `ci` workflow runs `kit lint app`, then the JVM
-and Android tests and a JVM, Android and Wasm build, on Linux. iOS is only compiled by `distribute`.
+and Android tests and a JVM, Android and Wasm build, on Linux. The `ios` workflow compiles the app for
+the simulator on macOS, unsigned, on a push to main, by hand, or on a pull request labelled `ios`.
 The site is a second kit target with its own checks and its own CI job: see [The site](#the-site).
 The api and its shared package are two more, with one CI job between them: see [The api](#the-api).
 `kit lint` checks the syntax of the Maestro flows only where Maestro is installed, and CI does not
@@ -454,8 +456,9 @@ install it, so the flows are syntax-checked locally only.
 ## Releases with kit
 
 [kit](https://github.com/jordond/kit) (`@jordond/kit`, a dev dependency) owns versions and store
-releases. Run `bun install --cwd .kit`, then `kit init` (copies `.env.example` to `.env` and
-downloads the toolchain), then `kit doctor`. `kit` is `.kit/node_modules/.bin/kit`; install it
+releases. Run `bun install --cwd .kit` (enough for `kit check kit`, while `kit test kit` and `kit config`
+also need `bun install --cwd packages/shared`), then `kit init` (copies `.env.example` to `.env` and
+downloads the toolchain), then `kit doctor`. `kit` is `.kit/node_modules/.bin/kit`. Install it
 globally (`bun add -g @jordond/kit`) to type just `kit`, which runs this repo's pinned copy.
 
 | Task | Command |
@@ -489,8 +492,8 @@ is a draft, releases need `--draft`.
 ## QA and store screenshots with kit
 
 kit also runs the app on a simulator or an emulator with [Maestro](https://maestro.dev) 2.9.0, takes
-the store screenshots and pushes the store listing. This was added on 2026-11-12 with kit 0.7.0
-(D117 to D119). What was seen on the devices is in [device-pass.md](device-pass.md). The rules for
+the store screenshots and pushes the store listing. This was added on 2026-11-12 with kit 0.7.0.
+The rules for
 writing a flow are in `mobile/maestro/README.md`, and the fixture is described in `mobile/fixtures/README.md`.
 
 | Task | Command |
@@ -520,9 +523,8 @@ simulator is running. When nothing is running, kit creates and boots the device 
 | `qa-mixtape` | `mixtape` (tag `mixtape`) | `mixtape` | `kit qa <target> --suite qa-mixtape` only |
 
 `kit qa` and `kit shots` build and install the debug app, load the fixture, then run the flows.
-The flows launch the app with the automation switch (see [architecture.md](architecture.md),
-"Testing"), so nothing on screen moves except a playing tape. `qa-picker` adds a clip to
-the device's gallery and picks it in the app's video grid, so it changes the device and is not
+The flows launch the app with the automation switch (see [specs/testing.md](specs/testing.md)), so
+nothing on screen moves except a playing tape. `qa-picker` adds a clip to the device's gallery and picks it in the app's video grid, so it changes the device and is not
 part of `kit qa`.
 It reads `mobile/maestro/media/steps.mp4`, which has to be a real copy of the fixture's clip and not a
 symbolic link.
@@ -532,7 +534,7 @@ symbolic link.
 | Fixture | Holds | Loaded by |
 |---|---|---|
 | `shelf` | A Room database with six tapes of one video each, the settings and membership files, six clips of about 6 MB in total and six label pictures | `qa`, `shots`, `screens`, `qa-store` |
-| `full-shelf` | A Room database with 32 tapes in the Shelf view, playing the six clips of `shelf`, which `prepare.ts` copies in at load time; no label pictures | `shots-shelf` |
+| `full-shelf` | A Room database with 32 tapes in the Shelf view, playing the six clips of `shelf`, which `prepare.ts` copies in at load time, and no label pictures | `shots-shelf` |
 | `mixtape` | A Room database with one tape of three videos, the third trimmed, the same settings and membership files, three clips and no label picture | `qa-mixtape` |
 
 The `fixtures` block of the config says where each file goes in the app's private storage on each
@@ -552,7 +554,7 @@ them in headless Chrome and writes 18 files:
 | `mobile/fastlane/metadata/android/en-US/images/phoneScreenshots/` | Six at 1440 x 2560 |
 
 Only the exported screenshots are committed. The raw ones in `mobile/maestro/screenshots/` are ignored
-by git, so run `kit shots <target>` for each of the three targets before `kit shots export`; after a
+by git, so run `kit shots <target>` for each of the three targets before `kit shots export`. After a
 change to the words or the styles, `kit shots export` alone renders them again. The fonts are the app's
 own, read from `mobile/core/composeResources/font/`. `brand/store/store.css` says how one page serves the
 three sizes.
@@ -564,8 +566,8 @@ copyright files) and `mobile/fastlane/metadata/android/en-US/` the Google Play t
 with no problems. Nothing has been pushed to either store.
 
 **All of the store copy is a placeholder.** The app name, subtitle, headlines on the screenshots,
-description, keywords and the brand mark are drafts that the owner has not reviewed. There is no
-support URL or privacy URL file yet. Do not push the listing until the owner has replaced or
+description, keywords and the brand mark are drafts that the maintainer has not reviewed. There is no
+support URL or privacy URL file yet. Do not push the listing until the maintainer has replaced or
 approved them.
 
 There is no QA job in CI. The flows are run by hand.
@@ -575,10 +577,10 @@ needs bun, and `mobile/fixtures/build.ts` needs `ffprobe`.
 
 ## The site
 
-`site/` is the site for pocketvcr.com: a static landing page and three legal pages
-, built with
+`site/` is the site for pocketvcr.com: a static landing page and three legal pages,
+built with
 [Astro](https://astro.build) and served by Cloudflare Workers Static Assets. It is the kit target
-`site`. `mobile/web` is the app compiled to Wasm; it is not part of the Astro build, and
+`site`. `mobile/web` is the app compiled to Wasm. It is not part of the Astro build, and
 `kit web assemble --site` copies it into `site/dist/app`.
 
 `site/` is a bun package of its own, with its own `bun.lock`, as `.kit/` is. Run
@@ -597,7 +599,7 @@ needs bun, and `mobile/fixtures/build.ts` needs `ffprobe`.
 
 - Two tools share the files by type. Astro builds the site and `astro check` type checks the
   `.astro` files. Vite+ (`vp`) lints, formats and tests the `.ts`, `.mjs`, `.css` and `.json`
-  files, with the settings in `site/vite.config.ts`; oxlint and oxfmt cannot parse `.astro`.
+  files, with the settings in `site/vite.config.ts`, since oxlint and oxfmt cannot parse `.astro`.
   Astro builds with its own copy of Vite and does not read that file.
 - `site/src/site.ts` holds the name, the URL, the title, the description, the store links, the
   two email addresses and the list of legal pages with the date they were last updated. The pages,
@@ -648,20 +650,24 @@ request from a fork gets no preview, because it has no secrets.
 
 `site/wrangler.jsonc` names the Worker `pocketvcr-site` and the custom domains `pocketvcr.com` and
 `www.pocketvcr.com`. Before the first deploy, pocketvcr.com must be a zone on the Cloudflare
-account, and `wrangler login` (or `CLOUDFLARE_API_TOKEN`) must be done; put the `account_id` in
-`wrangler.jsonc` once it is known. Add a redirect rule from `www` to the apex in the dashboard.
+account, and `wrangler login` (or `CLOUDFLARE_API_TOKEN`) must be done, with
+`CLOUDFLARE_ACCOUNT_ID` in `.env`: no `wrangler.jsonc` names the account. Add a redirect rule from
+`www` to the apex in the dashboard.
 There is no staging environment. kit's `--preview`, `kit open` and `kit logs` are for `worker`
 targets and do not apply.
 
-After a deploy, check: the headers with `curl -I https://pocketvcr.com`; that `/robots.txt`,
-`/sitemap-index.xml`, `/llms.txt`, `/favicon.ico` and `/og.png` return 200; that an unknown path
-returns the 404 page with status 404; and the link preview in iMessage and Slack.
+After a deploy, check:
+
+- the headers, with `curl -I https://pocketvcr.com`
+- that `/robots.txt`, `/sitemap-index.xml`, `/llms.txt`, `/favicon.ico` and `/og.png` return 200
+- that an unknown path returns the 404 page with status 404
+- the link preview in iMessage and Slack
 
 ## The api
 
 `api/` is a Cloudflare Worker for `api.pocketvcr.com`, the kit target `api`, and
 `packages/shared/` is the code it shares, the kit target `shared`. Both are bun packages of their
-own like `site/`; there is no root `package.json` and so no bun workspace (see [Files](#files)).
+own like `site/`. There is no root `package.json` and so no bun workspace (see [Files](#files)).
 Run `bun install --cwd packages/shared` and then `bun install --cwd api` once. `kit dev api` serves
 it locally, `kit check api shared` and `kit test api shared` lint and test both, and the `api` job
 in `ci.yml` runs those two and `kit build api`. Nothing deploys it yet. [api.md](api.md) has its routes, its bindings,
@@ -670,5 +676,4 @@ its tests and the steps before the first deploy.
 ## If the toolchain blocks the project
 
 There is no Gradle interop in this version. The fallback is to migrate to Gradle. The source
-layout maps directly (`src` to `commonMain`, `src@android` to `androidMain`, and so on), and
-brewd and whalesay are working Gradle references for the same stack.
+layout maps directly (`src` to `commonMain`, `src@android` to `androidMain`, and so on).

@@ -1,53 +1,50 @@
 package com.pocketvcr.feature.export.ui
 
-import com.pocketvcr.core.SetClock
-import com.pocketvcr.core.domain.config.FakeRemoteConfigRepository
-import com.pocketvcr.core.domain.config.FakeStoreDisplayRepository
-import com.pocketvcr.core.domain.config.Placement
-import com.pocketvcr.core.domain.config.Promo
-import com.pocketvcr.core.domain.config.PromoId
-import com.pocketvcr.core.domain.config.RemoteConfig
-import com.pocketvcr.core.domain.config.StoreDisplay
-import com.pocketvcr.core.domain.config.StoreDisplayState
-import com.pocketvcr.core.domain.config.StoreTarget
-import com.pocketvcr.core.domain.export.ExportState
+import com.pocketvcr.core.data.analytics.FakeAnalytics
+import com.pocketvcr.core.data.config.FakeRemoteConfigRepository
+import com.pocketvcr.core.data.config.FakeStoreDisplayRepository
+import com.pocketvcr.core.data.membership.FakeMembershipRepository
+import com.pocketvcr.core.data.settings.FakeSettingsRepository
+import com.pocketvcr.core.data.tape.FakeTapeRepository
+import com.pocketvcr.core.data.tape.addVideo
+import com.pocketvcr.core.domain.config.DefaultReadDisplay
+import com.pocketvcr.core.domain.export.DefaultPlanExport
+import com.pocketvcr.core.domain.export.DefaultPreviewExport
+import com.pocketvcr.core.domain.export.FakeExportInputs
 import com.pocketvcr.core.domain.export.FakeExportSession
-import com.pocketvcr.core.domain.export.FakeExportSources
-import com.pocketvcr.core.domain.membership.FakeMembershipRepository
-import com.pocketvcr.core.domain.membership.Standing
-import com.pocketvcr.core.domain.membership.StorePrices
+import com.pocketvcr.core.domain.membership.GateRequests
 import com.pocketvcr.core.domain.review.FakeReviewPrompter
-import com.pocketvcr.core.domain.settings.FakeSettingsRepository
-import com.pocketvcr.core.domain.store.DisplayPrice
-import com.pocketvcr.core.domain.store.StoreItem
-import com.pocketvcr.core.domain.tape.FakeTapeRepository
-import com.pocketvcr.core.domain.tape.VideoRef
-import com.pocketvcr.core.domain.tape.addVideo
-import com.pocketvcr.core.platform.files.FakeVideoAccess
-import com.pocketvcr.core.platform.files.FakeVideoDownloads
-import com.pocketvcr.core.platform.files.FreeSpace
+import com.pocketvcr.core.domain.tape.play.DefaultSettleFrame
+import com.pocketvcr.core.domain.tape.play.DefaultTapeAvailability
+import com.pocketvcr.core.model.analytics.AnalyticsEvent
+import com.pocketvcr.core.model.analytics.StoreDoor
+import com.pocketvcr.core.model.config.Placement
+import com.pocketvcr.core.model.config.Promo
+import com.pocketvcr.core.model.config.PromoId
+import com.pocketvcr.core.model.config.RemoteConfig
+import com.pocketvcr.core.model.config.StoreDisplay
+import com.pocketvcr.core.model.config.StoreDisplayState
+import com.pocketvcr.core.model.config.StoreTarget
+import com.pocketvcr.core.model.export.ExportState
+import com.pocketvcr.core.model.membership.Standing
+import com.pocketvcr.core.model.store.DisplayPrice
+import com.pocketvcr.core.model.store.StoreItem
+import com.pocketvcr.core.model.store.StorePrices
+import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.media.FakeExportPreviewer
 import com.pocketvcr.core.platform.media.FakeTapeExporter
 import com.pocketvcr.core.platform.media.FakeVideoProber
 import com.pocketvcr.core.platform.media.FakeVideoThumbnailer
-import com.pocketvcr.feature.config.domain.DefaultReadDisplay
-import com.pocketvcr.feature.export.domain.DefaultPlanExport
-import com.pocketvcr.feature.export.domain.DefaultPreviewExport
+import com.pocketvcr.core.platform.storage.FreeSpace
+import com.pocketvcr.core.platform.video.FakeVideoAccess
+import com.pocketvcr.core.platform.video.FakeVideoDownloads
 import com.pocketvcr.feature.export.ui.ExportModel.Event
-import com.pocketvcr.feature.export.ui.ExportModel.Step
-import com.pocketvcr.feature.library.domain.DefaultSettleFrame
-import com.pocketvcr.feature.library.domain.DefaultTapeAvailability
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import com.pocketvcr.feature.export.ui.ExportStep
+import com.pocketvcr.testing.ModelTest
+import com.pocketvcr.testing.SetClock
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -77,33 +74,25 @@ private val OwnAfterCopy =
       ),
   )
 
-/** The offer on the done step (screens.md section 9). */
-@OptIn(ExperimentalCoroutinesApi::class)
-class ExportModelOfferTest {
-  private val dispatcher = StandardTestDispatcher()
+class ExportModelOfferTest : ModelTest() {
+  private val gates = GateRequests()
   private val repository = FakeTapeRepository()
   private val exporter = FakeTapeExporter().also { it.frameHeight = 1080 }
-  private val sources = FakeExportSources()
+  private val inputs = FakeExportInputs()
   private val session = FakeExportSession()
   private var config = FakeRemoteConfigRepository()
   private var display = FakeStoreDisplayRepository()
   private var membership = FakeMembershipRepository()
   private val clock = SetClock(Now)
+  private val analytics = FakeAnalytics()
 
-  @BeforeTest
-  fun setUp() = Dispatchers.setMain(dispatcher)
-
-  @AfterTest
-  fun tearDown() = Dispatchers.resetMain()
-
-  private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
-
-  /** A model whose copy is done, after [meanwhile] has happened while it was being made. */
   private suspend fun TestScope.done(meanwhile: () -> Unit = {}): ExportModel {
     val settings = FakeSettingsRepository()
     val settleFrame = DefaultSettleFrame(repository, FakeVideoProber(), FakeVideoDownloads())
+    val tape = repository.addVideo(VideoRef.File("holiday.mp4"), 3.minutes)
     val model =
       ExportModel(
+        tape.id,
         repository,
         settings,
         session,
@@ -114,18 +103,18 @@ class ExportModelOfferTest {
             FakeVideoAccess(),
           ),
           settings,
-          sources,
+          inputs,
           exporter,
           FreeSpace {
             null
           },
         ),
-        DefaultPreviewExport(sources, FakeExportPreviewer(), FakeVideoThumbnailer()),
+        DefaultPreviewExport(inputs, FakeExportPreviewer(), FakeVideoThumbnailer()),
         DefaultReadDisplay(config, display, membership, clock),
         FakeReviewPrompter(),
+        analytics,
+        gates,
       )
-    val tape = repository.addVideo(VideoRef.File("holiday.mp4"), 3.minutes)
-    model.open(tape.id)
     runCurrent()
     meanwhile()
     session.current.value = ExportState.Finished(tape.id, VideoRef.File("out.mp4"), "holiday")
@@ -134,7 +123,7 @@ class ExportModelOfferTest {
   }
 
   private val ExportModel.offer: CopyOffer?
-    get() = assertIs<Step.Done>(state.value.step).offer
+    get() = assertIs<ExportStep.Done>(state.value.step).offer
 
   @Test
   fun guest_isOfferedTheCardAtItsPrice() =
@@ -233,6 +222,66 @@ class ExportModelOfferTest {
       runCurrent()
 
       assertEquals(listOf<Event>(Event.OpenOffer(StoreTarget.Card)), events)
+    }
+
+  @Test
+  fun openOffer_countsTheStoreOpenedFromTheOffer() =
+    test {
+      val model = done()
+
+      model.openOffer()
+
+      assertEquals(listOf(AnalyticsEvent.StoreOpened(StoreDoor.DoneOffer)), analytics.all<AnalyticsEvent.StoreOpened>())
+      assertEquals(emptyList(), analytics.all<AnalyticsEvent.PromoTapped>())
+    }
+
+  @Test
+  fun openOffer_aPromo_countsItTapped() =
+    test {
+      membership = FakeMembershipRepository(Member)
+      config.config.value = OwnAfterCopy
+      val model = done()
+
+      model.openOffer()
+
+      assertEquals(
+        listOf(AnalyticsEvent.PromoTapped("own-after-copy", Placement.CopyReady.key)),
+        analytics.all<AnalyticsEvent.PromoTapped>(),
+      )
+    }
+
+  @Test
+  fun done_withAPromo_countsItShownOnce() =
+    test {
+      membership = FakeMembershipRepository(Member)
+      config.config.value = OwnAfterCopy
+      val model = done()
+
+      model.offerInView()
+      model.offerInView()
+
+      assertEquals(
+        listOf(AnalyticsEvent.PromoShown("own-after-copy", Placement.CopyReady.key)),
+        analytics.all<AnalyticsEvent.PromoShown>(),
+      )
+    }
+
+  @Test
+  fun done_withAPromoNotYetInView_countsNothingShown() =
+    test {
+      membership = FakeMembershipRepository(Member)
+      config.config.value = OwnAfterCopy
+      done()
+
+      assertEquals(emptyList(), analytics.all<AnalyticsEvent.PromoShown>())
+    }
+
+  @Test
+  fun done_withNoPromo_countsNothingShown() =
+    test {
+      done().offerInView()
+
+      assertEquals(emptyList(), analytics.all<AnalyticsEvent.PromoShown>())
     }
 
   @Test

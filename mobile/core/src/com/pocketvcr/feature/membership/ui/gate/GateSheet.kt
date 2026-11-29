@@ -12,12 +12,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import com.pocketvcr.core.domain.membership.Gate
-import com.pocketvcr.core.domain.store.DisplayPrice
-import com.pocketvcr.feature.membership.ui.Offer
+import com.pocketvcr.core.model.membership.Gate
+import com.pocketvcr.designsystem.kit.button.Button
+import com.pocketvcr.designsystem.kit.button.ButtonSize
+import com.pocketvcr.designsystem.kit.button.ButtonVariant
+import com.pocketvcr.designsystem.kit.foundation.GroundSurface
+import com.pocketvcr.designsystem.kit.foundation.Surface
+import com.pocketvcr.designsystem.kit.overlay.Sheet
+import com.pocketvcr.designsystem.kit.text.Tag
+import com.pocketvcr.designsystem.kit.text.Text
+import com.pocketvcr.designsystem.motion.rememberLast
+import com.pocketvcr.designsystem.preview.LargeTextPreview
+import com.pocketvcr.designsystem.preview.PreviewSizes
+import com.pocketvcr.designsystem.preview.PreviewTheme
+import com.pocketvcr.designsystem.theme.Ground
+import com.pocketvcr.designsystem.theme.Theme
+import com.pocketvcr.feature.membership.ui.ItemOffer
 import com.pocketvcr.feature.membership.ui.SaleCopy
 import com.pocketvcr.feature.membership.ui.body
 import com.pocketvcr.feature.membership.ui.components.BuyButton
+import com.pocketvcr.feature.membership.ui.previewPrice
 import com.pocketvcr.feature.membership.ui.title
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.gate_card_line
@@ -28,38 +42,25 @@ import com.pocketvcr.resources.gate_ok
 import com.pocketvcr.resources.gate_tag
 import com.pocketvcr.resources.gate_tag_closed
 import com.pocketvcr.resources.store_card_name
-import com.pocketvcr.ui.components.MembershipCard
-import com.pocketvcr.ui.kit.Button
-import com.pocketvcr.ui.kit.ButtonSize
-import com.pocketvcr.ui.kit.ButtonVariant
-import com.pocketvcr.ui.kit.Ground
-import com.pocketvcr.ui.kit.Sheet
-import com.pocketvcr.ui.kit.Surface
-import com.pocketvcr.ui.kit.Tag
-import com.pocketvcr.ui.kit.Text
-import com.pocketvcr.ui.ktx.rememberLast
-import com.pocketvcr.ui.theme.Ground
-import com.pocketvcr.ui.theme.Theme
+import com.pocketvcr.ui.membership.MembershipCard
 import org.jetbrains.compose.resources.stringResource
 
 private const val TagTilt = -3f
 
-/** The card's width in the sheet, as a share of the hero's. */
 private const val SheetCardShare = 0.4f
 
 /**
- * The members-only sheet: what the gate is, the card, and the way to buy it without
- * leaving the screen. Where nothing is sold it says so and only closes.
+ * Says so where nothing is sold, and only closes. [onNotNow] closes the sheet as [onClose] does, and is counted apart
+ * from a swipe away.
  */
 @Composable
 internal fun GateSheet(
   gate: Gate?,
   storeOpen: Boolean,
-  offer: Offer,
+  offer: ItemOffer,
   onBuy: () -> Unit,
   onClose: () -> Unit,
   modifier: Modifier = Modifier,
-  /** The "Not now" button, which closes the sheet as [onClose] does and is counted apart from a swipe away. */
   onNotNow: () -> Unit = onClose,
 ) {
   // The sheet slides away after the gate is cleared, and it keeps its words while it does.
@@ -91,14 +92,13 @@ internal fun GateSheet(
           modifier = Modifier.align(Alignment.CenterHorizontally),
           variant = ButtonVariant.Outline,
           size = ButtonSize.Small,
-          enabled = offer != Offer.Buying,
+          enabled = offer != ItemOffer.Buying,
         )
       } else {
         Button(
           text = Res.string.gate_ok,
           onClick = onClose,
-          modifier = Modifier.padding(top = Theme.spacing.xs, end = Theme.elevation.sm),
-          fullWidth = true,
+          modifier = Modifier.padding(top = Theme.spacing.xs, end = Theme.elevation.sm).fillMaxWidth(),
         )
       }
     }
@@ -107,7 +107,7 @@ internal fun GateSheet(
 
 @Composable
 private fun CardOnOffer(modifier: Modifier = Modifier) {
-  Ground(Ground.Paper, modifier = modifier) {
+  GroundSurface(Ground.Paper, modifier = modifier) {
     Surface(
       modifier = Modifier.fillMaxWidth(),
       color = Theme.colors.ground,
@@ -128,29 +128,41 @@ private fun CardOnOffer(modifier: Modifier = Modifier) {
   }
 }
 
-private class GateBoard(
+private class PreviewGateSheet(
   val gate: Gate,
   val storeOpen: Boolean = true,
-  val offer: Offer = Offer.Buy(DisplayPrice("USD 4.99")),
+  val offer: ItemOffer = ItemOffer.Buy(previewPrice()),
 )
 
-/** One value per gate, and the sheet where nothing is sold. The sheet slides up, so a still preview shows it once run. */
-private class GateBoardProvider : PreviewParameterProvider<GateBoard> {
+// The sheet slides up, so a still preview shows it once run.
+private class GateSheetProvider : PreviewParameterProvider<PreviewGateSheet> {
   override val values =
-    Gate.entries.asSequence().map { GateBoard(it) } +
+    Gate.entries.asSequence().map { PreviewGateSheet(it) } +
       sequenceOf(
-        GateBoard(Gate.Quality, storeOpen = false),
-        GateBoard(Gate.Shelf, offer = Offer.Buying),
-        GateBoard(Gate.Shelf, offer = Offer.OnHold),
+        PreviewGateSheet(Gate.Quality, storeOpen = false),
+        PreviewGateSheet(Gate.Shelf, offer = ItemOffer.Loading),
+        PreviewGateSheet(Gate.Shelf, offer = ItemOffer.Buying),
+        PreviewGateSheet(Gate.Shelf, offer = ItemOffer.OnHold),
       )
 }
 
-@Preview
+@Composable
+private fun GateSheetOf(sheet: PreviewGateSheet) {
+  PreviewTheme {
+    GateSheet(gate = sheet.gate, storeOpen = sheet.storeOpen, offer = sheet.offer, onBuy = {}, onClose = {})
+  }
+}
+
+@Preview(widthDp = PreviewSizes.PhoneWidth, heightDp = PreviewSizes.PhoneHeight)
 @Composable
 private fun GateSheetPreview(
-  @PreviewParameter(GateBoardProvider::class) board: GateBoard,
+  @PreviewParameter(GateSheetProvider::class) sheet: PreviewGateSheet,
 ) {
-  Theme {
-    GateSheet(gate = board.gate, storeOpen = board.storeOpen, offer = board.offer, onBuy = {}, onClose = {})
-  }
+  GateSheetOf(sheet)
+}
+
+@LargeTextPreview
+@Composable
+private fun GateSheetLargeTextPreview() {
+  GateSheetOf(PreviewGateSheet(Gate.Shelf))
 }

@@ -3,14 +3,16 @@ import { Hono } from 'hono'
 import { createMiddleware } from 'hono/factory'
 import type { AppEnv } from '../../env'
 import { AppError, ErrorCode } from '../../errors'
-import { parseOr400 } from '../../validate'
+import { parseJson, parseOr400 } from '../../validate'
 import { EventsRepo } from './events.repo'
 
-/** The path of the usage counts, the only one `LIMIT_EVENTS` is charged for. */
+/**
+ * The path of the usage counts, the only one `LIMIT_EVENTS` is charged for.
+ */
 export const EventsPath = '/v1/events'
 
 /**
- * Sets [EventsHeader] on every answer the path gives: a stored batch, a refusal, a rate limit, an
+ * Sets `EventsHeader` on every answer the path gives: a stored batch, a refusal, a rate limit, an
  * error. The app counts nothing without it as an answer from this Worker, since a captive portal or
  * a proxy answers 200, 403 and 404 in its name, and none of those may delete what the app has queued.
  * It goes first, before the rate limit, so a 429 carries it too.
@@ -20,21 +22,34 @@ export const stampEvents = createMiddleware<AppEnv>(async (c, next) => {
   c.res.headers.set(EventsHeader, EventsStored)
 })
 
-/** The body as text, or a 413 when it is longer than a batch may be. */
+/**
+ * The body as text, or a 413 when it is longer than a batch may be. A declared `Content-Length`
+ * over the cap is refused before anything is read. A body with none (chunked) is read a chunk at a
+ * time and refused at the first byte past the cap, so no more than the cap is ever held.
+ */
 async function boundedBody(request: Request): Promise<string> {
-  const tooLong = new AppError(ErrorCode.BadRequest, 'The batch is too large', 413)
-  if (Number(request.headers.get('content-length') ?? 0) > EventLimits.batchBytes) throw tooLong
-  const text = await request.text()
-  if (new TextEncoder().encode(text).byteLength > EventLimits.batchBytes) throw tooLong
-  return text
-}
-
-function json(text: string): unknown {
-  try {
-    return JSON.parse(text) as unknown
-  } catch {
-    throw new AppError(ErrorCode.BadRequest, 'The body is not JSON', 400)
+  const tooLong = () => new AppError(ErrorCode.PayloadTooLarge, 'The batch is too large', 413)
+  if (Number(request.headers.get('content-length') ?? 0) > EventLimits.batchBytes) throw tooLong()
+  if (request.body === null) return ''
+  const reader = request.body.getReader()
+  const chunks: Uint8Array[] = []
+  let length = 0
+  for (let read = await reader.read(); !read.done; read = await reader.read()) {
+    length += read.value.byteLength
+    if (length > EventLimits.batchBytes) {
+      // A cancel that fails must not turn the 413 into a 500.
+      void reader.cancel().catch(() => {})
+      throw tooLong()
+    }
+    chunks.push(read.value)
   }
+  const body = new Uint8Array(length)
+  let at = 0
+  for (const chunk of chunks) {
+    body.set(chunk, at)
+    at += chunk.byteLength
+  }
+  return new TextDecoder().decode(body)
 }
 
 /**
@@ -53,16 +68,16 @@ function json(text: string): unknown {
 export const eventsRoutes = new Hono<AppEnv>()
   .post('/', async (c) => {
     if (c.env.EVENTS_RETIRED === 'true') {
-      throw new AppError(ErrorCode.NotFound, 'Usage counts are no longer collected', 410)
+      throw new AppError(ErrorCode.Gone, 'Usage counts are no longer collected', 410)
     }
     const now = Date.now()
-    const read = readEventBatch(json(await boundedBody(c.req.raw)), now)
+    const read = readEventBatch(parseJson(await boundedBody(c.req.raw)), now)
     if (read === null) throw new AppError(ErrorCode.BadRequest, 'The body is not a batch of events', 400)
     await new EventsRepo(c.env.ANALYTICS).store(read.batch, read.events, now)
     return c.body(null, 204)
   })
   .delete('/', async (c) => {
-    const { install } = parseOr400(EventErasure, json(await boundedBody(c.req.raw)))
+    const { install } = parseOr400(EventErasure, parseJson(await boundedBody(c.req.raw)))
     await new EventsRepo(c.env.ANALYTICS).erase(install)
     return c.body(null, 204)
   })

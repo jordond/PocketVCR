@@ -10,8 +10,7 @@ import kotlin.time.TimeSource
 private val DefaultLead = 150.milliseconds
 
 /**
- * The iOS output schedules every chunk it is given at once, so an open-ended stream has to hold itself back
- * or it would run away. Keeps about [lead] of audio queued ahead of real time.
+ * The iOS output schedules every chunk at once, so an open-ended stream keeps only about [lead] queued ahead.
  */
 internal class LoopPacer(
   private val timeSource: TimeSource.WithComparableMarks,

@@ -1,14 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vite-plus/test'
-import {
-  AnalyticsFixturesDirectory,
-  EventBatch,
-  EventLimits,
-  EventNames,
-  EventProps,
-  readEvent,
-  readEventBatch,
-} from './analytics-events'
+import { AnalyticsFixturesDirectory } from './contract'
+import { EventBatch, EventLimits, EventNames, EventProps, readEvent, readEventBatch } from './analytics-events'
 
 // The usage counts' contract with the app (docs/api.md, "Usage counts"). The app's
 // AnalyticsContractTest writes every event and compares it with events.json.

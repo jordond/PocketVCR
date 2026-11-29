@@ -1,14 +1,17 @@
 package com.pocketvcr.feature.export.ui.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import com.pocketvcr.core.domain.media.MediaError
+import com.pocketvcr.core.model.media.MediaError
+import com.pocketvcr.designsystem.kit.button.Button
+import com.pocketvcr.designsystem.kit.button.ButtonVariant
+import com.pocketvcr.designsystem.kit.overlay.Dialog
+import com.pocketvcr.designsystem.preview.LargeTextPreview
+import com.pocketvcr.designsystem.preview.PreviewSizes
+import com.pocketvcr.designsystem.preview.PreviewTheme
+import com.pocketvcr.designsystem.theme.Ground
 import com.pocketvcr.feature.export.ui.ExportAction
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.export_cancel_body
@@ -24,16 +27,10 @@ import com.pocketvcr.resources.export_failed_title
 import com.pocketvcr.resources.export_failed_unknown
 import com.pocketvcr.resources.export_failed_unreadable
 import com.pocketvcr.resources.export_failed_unsupported
-import com.pocketvcr.ui.kit.Button
-import com.pocketvcr.ui.kit.ButtonVariant
-import com.pocketvcr.ui.kit.Dialog
-import com.pocketvcr.ui.theme.Ground
-import com.pocketvcr.ui.theme.Theme
 import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberRelay
 import org.jetbrains.compose.resources.stringResource
 
-/** The cancel question of the progress step, and the failure of the last step. */
 @Composable
 internal fun ExportDialogs(
   confirmCancel: Boolean,
@@ -89,15 +86,21 @@ private class ExportFailureProvider : PreviewParameterProvider<MediaError?> {
   override val values = sequenceOf(null, MediaError.NoSpace, MediaError.Interrupted)
 }
 
-/** With no failure it shows the cancel question. */
-@Preview
+// With no failure it shows the cancel question.
+@Preview(widthDp = PreviewSizes.PhoneWidth, heightDp = PreviewSizes.PhoneHeight)
 @Composable
 private fun ExportDialogsPreview(
   @PreviewParameter(ExportFailureProvider::class) failure: MediaError?,
 ) {
-  Theme(ground = Ground.Night) {
-    Box(Modifier.fillMaxSize().background(Theme.colors.ground)) {
-      ExportDialogs(confirmCancel = failure == null, failure = failure, dispatcher = {})
-    }
+  PreviewTheme(ground = Ground.Night) {
+    ExportDialogs(confirmCancel = failure == null, failure = failure, dispatcher = {})
+  }
+}
+
+@LargeTextPreview
+@Composable
+private fun ExportDialogsLargeTextPreview() {
+  PreviewTheme(ground = Ground.Night) {
+    ExportDialogs(confirmCancel = true, failure = null, dispatcher = {})
   }
 }

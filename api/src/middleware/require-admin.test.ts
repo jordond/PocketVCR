@@ -8,7 +8,9 @@ import { actorOf, requireAdmin, secretMatches } from './require-admin'
 
 const Secret = env.INTERNAL_API_SECRET
 
-/** A bare app with one gated route that answers the actor, over [bindings]. */
+/**
+ * A bare app with one gated route that answers the actor, over `bindings`.
+ */
 const gated = (headers: Record<string, string>, bindings: Partial<Cloudflare.Env> = {}): Promise<Response> => {
   const app = new Hono<AdminEnv>().use('*', requireAdmin).get('/who', (c) => c.json({ actor: c.var.actor }))
   return Promise.resolve(app.request('/who', { headers }, { ...env, ...bindings }))

@@ -12,7 +12,7 @@ import { LeafValue } from '../experiments/ArmChanges'
 /**
  * The condition overrides of one leaf: for each condition that names it, the value while that
  * condition matches, in the conditions' order, which is the order they are tried in (the first that
- * matches wins). Add one for a condition that has none yet; remove one.
+ * matches wins). Add one for a condition that has none yet. Remove one.
  */
 export function LeafOverrides({ leaf, title }: { leaf: Leaf; title: string }) {
   const { draft, edit, problems } = useDraft()
@@ -33,7 +33,7 @@ export function LeafOverrides({ leaf, title }: { leaf: Leaf; title: string }) {
         <p className="text-sm text-muted">None: every install gets the value above.</p>
       ) : (
         <>
-          <p className="text-sm text-muted">Tried in the conditions' order; the first that matches wins.</p>
+          <p className="text-sm text-muted">Tried in the conditions' order, and the first that matches wins.</p>
           <ol className="flex flex-col gap-2">
             {overrides.map(({ conditionId, value }) => {
               const known = conditions.some(({ id }) => id === conditionId)

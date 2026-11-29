@@ -1,6 +1,6 @@
 package com.pocketvcr.feature.trim.ui.components
 
-import com.pocketvcr.core.domain.tape.FrameGrid
+import com.pocketvcr.core.model.tape.FrameGrid
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

@@ -1,11 +1,9 @@
 package com.pocketvcr.core.platform.billing
 
-import com.pocketvcr.core.domain.store.AppUserId
-import com.pocketvcr.core.domain.store.Entitlements
-import com.pocketvcr.core.domain.store.ProductId
-import com.pocketvcr.core.domain.store.PurchaseResult
+import com.pocketvcr.core.model.store.AppUserId
+import com.pocketvcr.core.model.store.BillingPurchaseOutcome
+import com.pocketvcr.core.model.store.ProductId
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -14,7 +12,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class DeferredBillingTest {
   private val made = FakeBilling(appUserId = AppUserId("customer"))
 
@@ -32,7 +29,7 @@ class DeferredBillingTest {
 
       gate.complete(Unit)
 
-      assertEquals(PurchaseResult.Purchased, purchase.await())
+      assertEquals(BillingPurchaseOutcome.Purchased, purchase.await())
       assertEquals(listOf(ProductId("membership_card")), made.purchased)
     }
 

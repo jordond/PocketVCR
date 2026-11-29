@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
@@ -28,11 +27,20 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import com.pocketvcr.core.domain.tape.PartId
-import com.pocketvcr.core.domain.tape.TapeId
+import com.pocketvcr.core.model.tape.PartId
+import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.platform.display.PaleSystemBarIconsEffect
 import com.pocketvcr.core.platform.media.PictureScale
 import com.pocketvcr.core.platform.media.TapePicture
+import com.pocketvcr.designsystem.kit.foundation.GroundSurface
+import com.pocketvcr.designsystem.kit.layout.safePadding
+import com.pocketvcr.designsystem.kit.layout.scrollFade
+import com.pocketvcr.designsystem.kit.layout.scrollUnderBars
+import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarHostState
+import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarMessage
+import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarProvider
+import com.pocketvcr.designsystem.theme.Ground
+import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.feature.trim.ui.components.KeepQuestion
 import com.pocketvcr.feature.trim.ui.components.TrimBanner
 import com.pocketvcr.feature.trim.ui.components.TrimBar
@@ -43,20 +51,17 @@ import com.pocketvcr.feature.trim.ui.components.TrimKeys
 import com.pocketvcr.feature.trim.ui.components.TrimReadouts
 import com.pocketvcr.feature.trim.ui.components.TrimScaleLine
 import com.pocketvcr.feature.trim.ui.components.TrimStatusLine
-import com.pocketvcr.ui.components.Television
-import com.pocketvcr.ui.kit.Ground
-import com.pocketvcr.ui.kit.safePadding
-import com.pocketvcr.ui.kit.scrollFade
-import com.pocketvcr.ui.kit.scrollUnderBars
-import com.pocketvcr.ui.locals.LocalAppNavigator
-import com.pocketvcr.ui.navigation.TrimOrigin
-import com.pocketvcr.ui.theme.Ground
-import com.pocketvcr.ui.theme.Theme
+import com.pocketvcr.navigation.AppNavigator
+import com.pocketvcr.navigation.TrimOrigin
+import com.pocketvcr.resources.Res
+import com.pocketvcr.resources.change_failed
+import com.pocketvcr.ui.hardware.television.Television
 import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberDispatcher
 import dev.stateholder.extensions.HandleEvents
 import dev.stateholder.extensions.collectAsState
-import dev.zacsweers.metrox.viewmodel.metroViewModel
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
+import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration
 
 @Composable
@@ -65,16 +70,20 @@ internal fun TrimScreen(
   part: PartId,
   at: Duration?,
   origin: TrimOrigin,
-  model: TrimModel = metroViewModel(),
+  navigator: AppNavigator,
+  model: TrimModel = assistedMetroViewModel<TrimModel, TrimModel.Factory> { create(tape, part, at, origin) },
 ) {
-  val navigator = LocalAppNavigator.current
   val state by model.collectAsState()
+  val snackbars = remember { SnackbarHostState() }
+  val notKept = stringResource(Res.string.change_failed)
 
-  LaunchedEffect(model, tape, part) { model.open(tape, part, at, origin) }
   HandleEvents(model) { event ->
     when (event) {
       TrimModel.Event.Leave -> {
         if (origin == TrimOrigin.Player) navigator.returnToPlayer(tape, part) else navigator.leaveTrim()
+      }
+      TrimModel.Event.NotKept -> {
+        snackbars.show(SnackbarMessage(text = notKept))
       }
     }
   }
@@ -93,8 +102,8 @@ internal fun TrimScreen(
         TrimAction.Discard -> model.leave()
         TrimAction.CarryOn -> model.carryOn()
         TrimAction.WholeVideo -> model.wholeVideo()
-        TrimAction.StampStart -> model.stamp(Tab.Start)
-        TrimAction.StampEnd -> model.stamp(Tab.End)
+        TrimAction.StampStart -> model.stamp(TrimTab.Start)
+        TrimAction.StampEnd -> model.stamp(TrimTab.End)
         TrimAction.Preview -> model.preview()
         TrimAction.PlayPause -> model.playPause()
         is TrimAction.Outer -> model.outer(action.way)
@@ -109,14 +118,15 @@ internal fun TrimScreen(
       }
     }
 
-  TrimScreen(
-    state = state,
-    picture = { modifier -> TapePicture(model.player, state.pictureAspect, modifier, PictureScale.Fit) },
-    dispatcher = dispatcher,
-  )
+  SnackbarProvider(modifier = Modifier.fillMaxSize(), state = snackbars) {
+    TrimScreen(
+      state = state,
+      picture = { modifier -> TapePicture(model.player, state.pictureAspect, modifier, PictureScale.Fit) },
+      dispatcher = dispatcher,
+    )
+  }
 }
 
-/** The trim screen: the clean picture, the gauge, the display, the keys, and the two buttons. */
 @Composable
 internal fun TrimScreen(
   state: TrimModel.State,
@@ -124,7 +134,7 @@ internal fun TrimScreen(
   dispatcher: Dispatcher<TrimAction>,
   modifier: Modifier = Modifier,
 ) {
-  val largeText = LocalDensity.current.fontScale >= Trim.LargeTextScale
+  val largeText = LocalDensity.current.fontScale >= TrimMeasures.LargeTextScale
   val currentState by rememberUpdatedState(state)
   val currentPicture by rememberUpdatedState(picture)
   // One node that moves between the layouts, so turning the phone does not rebuild the platform surface under it.
@@ -135,7 +145,7 @@ internal fun TrimScreen(
       }
     }
 
-  Ground(Ground.Night, modifier.fillMaxSize()) {
+  GroundSurface(Ground.Night, modifier.fillMaxSize()) {
     BoxWithConstraints(Modifier.fillMaxSize().safePadding(WindowInsetsSides.Horizontal)) {
       val landscape = maxWidth > maxHeight
       when {
@@ -274,11 +284,7 @@ private fun PinnedButtons(
   }
 }
 
-/**
- * Everything under the picture, top to bottom: what is wrong or waited for, what the bar shows, the
- * bar, the display, the status line, the keys and the join line. The two buttons sit outside it. A phone on its
- * side has no room for the two lines, so [notes] drops them.
- */
+// A phone on its side has no room for the two notes, so [notes] drops them.
 @Composable
 private fun TrimControls(
   state: TrimModel.State,
@@ -303,7 +309,7 @@ private fun TrimControls(
     TrimReadouts(
       place = state.place,
       start = state.draft.from,
-      end = state.draft.at(Tab.End),
+      end = state.draft.at(TrimTab.End),
       length = state.draft.part,
       tapeTime = state.tapeTime,
       largeText = largeText,
@@ -316,6 +322,6 @@ private fun TrimControls(
       oneRow = oneRow,
       dispatcher = dispatcher,
     )
-    if (notes && state.joined && state.phase !is Phase.TooShort) TrimJoinLine()
+    if (notes && state.joined && state.phase !is TrimPhase.TooShort) TrimJoinLine()
   }
 }

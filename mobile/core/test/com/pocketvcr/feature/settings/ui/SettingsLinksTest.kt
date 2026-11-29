@@ -1,6 +1,6 @@
 package com.pocketvcr.feature.settings.ui
 
-import com.pocketvcr.core.platform.app.Link
+import com.pocketvcr.core.platform.app.ExternalLink
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -23,7 +23,7 @@ class SettingsLinksTest {
   @Test
   fun mailLink_subjectAndBody_areFilledIn() {
     assertEquals(
-      Link(
+      ExternalLink(
         "mailto:privacy@pocketvcr.com?subject=Delete%20my%20PocketVCR%20data" +
           "&body=Support%20ID%3A%20%24RCAnonymousID%3Aabc",
       ),

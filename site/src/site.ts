@@ -1,4 +1,6 @@
-/** What the page, its metadata, llms.txt and the tests all read. Going live with a store is a change here. */
+/**
+ * What the page, its metadata, llms.txt and the tests all read. Going live with a store is a change here.
+ */
 export const site = {
   name: 'PocketVCR',
   url: 'https://pocketvcr.com',
@@ -9,8 +11,12 @@ export const site = {
   themeColor: '#ffd400',
   ogImage: '/og.png',
   ogImageAlt: "A pink VHS cassette beside the words: Shot today. Taped in '89.",
-  appStoreUrl: '#',
-  playStoreUrl: '#',
+  /**
+   * The App Store listing, or null until the app is there: its button says it is coming soon.
+   */
+  appStoreUrl: null as string | null,
+  playStoreUrl: null as string | null,
+  sourceUrl: 'https://github.com/jordond/PocketVCR',
   privacyUrl: '/privacy',
   termsUrl: '/terms',
   deletionUrl: '/data-deletion',
@@ -19,9 +25,26 @@ export const site = {
   privacyEmail: 'privacy@pocketvcr.com',
 }
 
-/** The legal pages, in the order the footer and each page's own links list them. */
+export type Store = { name: string; kind: 'apple' | 'google'; url: string | null }
+
+/**
+ * The stores, in the order the page shows them. A store with no `url` is not live yet.
+ */
+export const stores: readonly Store[] = [
+  { name: 'App Store', kind: 'apple', url: site.appStoreUrl },
+  { name: 'Google Play', kind: 'google', url: site.playStoreUrl },
+]
+
+export const liveStores = (): (Store & { url: string })[] =>
+  stores.filter((store): store is Store & { url: string } => store.url !== null)
+
+/**
+ * The legal pages, in the order the footer and each page's own links list them.
+ */
 export const legal = {
-  /** The date the three pages were last changed. They change together, so they share it. */
+  /**
+   * The date the three pages were last changed. They change together, so they share it.
+   */
   updated: '2026-11-27',
   pages: [
     { href: site.privacyUrl, label: 'Privacy', title: 'Privacy policy' },

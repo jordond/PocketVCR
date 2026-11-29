@@ -48,11 +48,18 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import com.pocketvcr.designsystem.kit.text.Tag
+import com.pocketvcr.designsystem.kit.text.Text
+import com.pocketvcr.designsystem.motion.LocalReducedMotion
+import com.pocketvcr.designsystem.theme.Ground
+import com.pocketvcr.designsystem.theme.Motion
+import com.pocketvcr.designsystem.theme.Theme
+import com.pocketvcr.designsystem.theme.colors
 import com.pocketvcr.feature.trim.ui.CloseUpFrame
-import com.pocketvcr.feature.trim.ui.Tab
 import com.pocketvcr.feature.trim.ui.TrimAction
 import com.pocketvcr.feature.trim.ui.TrimDraft
-import com.pocketvcr.feature.trim.ui.Way
+import com.pocketvcr.feature.trim.ui.TrimTab
+import com.pocketvcr.feature.trim.ui.TrimWay
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.trim_place_description
 import com.pocketvcr.resources.trim_tab_end_description
@@ -60,14 +67,7 @@ import com.pocketvcr.resources.trim_tab_in
 import com.pocketvcr.resources.trim_tab_out
 import com.pocketvcr.resources.trim_tab_start_description
 import com.pocketvcr.ui.TestTags
-import com.pocketvcr.ui.components.clock
-import com.pocketvcr.ui.kit.Tag
-import com.pocketvcr.ui.kit.Text
-import com.pocketvcr.ui.locals.LocalReducedMotion
-import com.pocketvcr.ui.theme.Ground
-import com.pocketvcr.ui.theme.Motion
-import com.pocketvcr.ui.theme.Theme
-import com.pocketvcr.ui.theme.colors
+import com.pocketvcr.ui.copy.clock
 import dev.stateholder.dispatcher.Dispatcher
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
@@ -75,12 +75,8 @@ import kotlin.time.Duration
 import kotlin.time.DurationUnit
 
 /**
- * The gauge: the part lit between two rules, an `IN` tab and an `OUT` tab that hang outside
- * it, and the place the picture is at. A tap or a drag on it moves the picture, and a tab can be
- * dragged. Zoomed it shows 30 seconds from [windowStart], with small [frames] along it, and a tab
- * outside those is parked at the edge with an arrow and can be dragged in. With reduced motion it
- * changes at once. A tab is an adjustable control for a screen reader and the picture's place is
- * described but not announced as it moves. The stretch is read while drawing (convention 8).
+ * A tab is an adjustable control for a screen reader, and the picture's place is described but not announced as it
+ * moves. With reduced motion the zoom changes at once. The stretch is read while drawing.
  */
 @Composable
 internal fun TrimBar(
@@ -91,7 +87,7 @@ internal fun TrimBar(
   frames: List<CloseUpFrame>,
   enabled: Boolean,
   dispatcher: Dispatcher<TrimAction>,
-  heldTab: Tab? = null,
+  heldTab: TrimTab? = null,
   modifier: Modifier = Modifier,
 ) {
   val reducedMotion = LocalReducedMotion.current
@@ -160,9 +156,9 @@ internal fun TrimBar(
     )
 
     if (enabled) {
-      val sides = Tab.entries.associateWith { parkedSide(settled.fraction(draft.at(it))) }
-      val crowded = sides[Tab.Start] != null && sides[Tab.Start] == sides[Tab.End]
-      Tab.entries.forEach { tab ->
+      val sides = TrimTab.entries.associateWith { parkedSide(settled.fraction(draft.at(it))) }
+      val crowded = sides[TrimTab.Start] != null && sides[TrimTab.Start] == sides[TrimTab.End]
+      TrimTab.entries.forEach { tab ->
         val time = draft.at(tab)
         TabHandle(
           tab = tab,
@@ -183,7 +179,6 @@ internal fun TrimBar(
   }
 }
 
-/** The place the picture is at: a line with a round head. */
 @Composable
 private fun Marker(
   description: String,
@@ -211,16 +206,12 @@ private fun Marker(
 }
 
 /**
- * A tab: rounded on its left and lettered `IN` for the start, rounded on its right and lettered
- * `OUT` for the end, so they are told apart by shape and letter and not by colour. It hangs outside
- * the part, and is parked at the edge of the bar with an arrow when the part's end is off it. Held,
- * it fills with the highlight and carries its time. A drag is added up in time, by [TabDrag], from the
- * tab's own time and clamped to the window shown, and only then snapped, so a slow drag on a long bar
- * still moves it.
+ * Tabs are told apart by shape and letter, not by colour. A drag is added up in time by [TabDrag] from the tab's own
+ * time, clamped to the window shown and only then snapped, so a slow drag on a long bar still moves it.
  */
 @Composable
 private fun TabHandle(
-  tab: Tab,
+  tab: TrimTab,
   time: Duration,
   parked: ParkedSide?,
   crowded: Boolean,
@@ -242,8 +233,8 @@ private fun TabHandle(
   val round = size.height / 2
   val shape =
     when (tab) {
-      Tab.Start -> RoundedCornerShape(topStart = round, bottomStart = round)
-      Tab.End -> RoundedCornerShape(topEnd = round, bottomEnd = round)
+      TrimTab.Start -> RoundedCornerShape(topStart = round, bottomStart = round)
+      TrimTab.End -> RoundedCornerShape(topEnd = round, bottomEnd = round)
     }
   val face = if (held) Theme.colors.highlight else Theme.colors.content
   val ink = if (held) Theme.colors.onHighlight else Theme.colors.ground
@@ -253,7 +244,7 @@ private fun TabHandle(
   val shown = time.clock()
   val description =
     stringResource(
-      if (tab == Tab.Start) Res.string.trim_tab_start_description else Res.string.trim_tab_end_description,
+      if (tab == TrimTab.Start) Res.string.trim_tab_start_description else Res.string.trim_tab_end_description,
       shown,
     )
   val range = 0f..length.toDouble(DurationUnit.SECONDS).toFloat()
@@ -266,12 +257,12 @@ private fun TabHandle(
   Box(
     Modifier
       .offset {
-        val x = if (tab == Tab.Start) edge() - widthPx - apartPx else edge() + apartPx
+        val x = if (tab == TrimTab.Start) edge() - widthPx - apartPx else edge() + apartPx
         IntOffset(x.roundToInt(), topPx.roundToInt())
       }.size(width, size.height)
-      .testTag(if (tab == Tab.Start) TestTags.TrimTabStart else TestTags.TrimTabEnd)
+      .testTag(if (tab == TrimTab.Start) TestTags.TrimTabStart else TestTags.TrimTabEnd)
       .drawBehind {
-        val x = if (tab == Tab.Start) this.size.width - stemWidth.toPx() else 0f
+        val x = if (tab == TrimTab.Start) this.size.width - stemWidth.toPx() else 0f
         drawRect(stem, Offset(x, -stemHeight.toPx()), Size(stemWidth.toPx(), stemHeight.toPx()))
       }.background(face, shape)
       .then(if (focused) Modifier.border(Theme.borders.regular, Theme.colors.focusRing, shape) else Modifier)
@@ -281,7 +272,7 @@ private fun TabHandle(
         contentDescription = description
         progressBarRangeInfo = ProgressBarRangeInfo(current, range)
         setProgress { target ->
-          dispatcher(TrimAction.NudgeTab(tab, if (target > current) Way.On else Way.Back))
+          dispatcher(TrimAction.NudgeTab(tab, if (target > current) TrimWay.On else TrimWay.Back))
           true
         }
       }.pointerInput(tab, trackPx) {
@@ -314,7 +305,7 @@ private fun TabHandle(
       // The arrow points the way the part's end is, whichever tab it is on.
       if (parked == ParkedSide.Before) ParkedArrow(pointsLeft = true, ink)
       Text(
-        text = stringResource(if (tab == Tab.Start) Res.string.trim_tab_in else Res.string.trim_tab_out),
+        text = stringResource(if (tab == TrimTab.Start) Res.string.trim_tab_in else Res.string.trim_tab_out),
         color = ink,
         style = Theme.typography.tag,
         maxLines = 1,
@@ -330,20 +321,17 @@ private fun TabHandle(
   }
 }
 
-/** The step a key press asks of a focused tab: up or on is a second on, down or back a second back. Null for any other key. */
-private fun nudgedBy(event: KeyEvent): Way? {
+private fun nudgedBy(event: KeyEvent): TrimWay? {
   if (event.type != KeyEventType.KeyDown) return null
   return when (event.key) {
-    Key.DirectionUp, Key.DirectionRight -> Way.On
-    Key.DirectionDown, Key.DirectionLeft -> Way.Back
+    Key.DirectionUp, Key.DirectionRight -> TrimWay.On
+    Key.DirectionDown, Key.DirectionLeft -> TrimWay.Back
     else -> null
   }
 }
 
-/** Which side of the close-up a tab whose time is off it is parked on. */
 internal enum class ParkedSide { Before, After }
 
-/** The side a tab at [fraction] of the close-up is parked on, or null when it is on it. */
 internal fun parkedSide(fraction: Float): ParkedSide? =
   when {
     fraction < 0f -> ParkedSide.Before
@@ -351,14 +339,9 @@ internal fun parkedSide(fraction: Float): ParkedSide? =
     else -> null
   }
 
-/**
- * Whether [tab], parked on this side, hangs over the bar rather than off its end: `OUT` parked
- * before the close-up, or `IN` parked after it. It is the one to stand off when both are parked there.
- */
-internal fun ParkedSide?.isInner(tab: Tab): Boolean =
-  (this == ParkedSide.Before && tab == Tab.End) || (this == ParkedSide.After && tab == Tab.Start)
+internal fun ParkedSide?.isInner(tab: TrimTab): Boolean =
+  (this == ParkedSide.Before && tab == TrimTab.End) || (this == ParkedSide.After && tab == TrimTab.Start)
 
-/** The arrow of a parked tab, which says where the part's end is. */
 @Composable
 private fun ParkedArrow(
   pointsLeft: Boolean,

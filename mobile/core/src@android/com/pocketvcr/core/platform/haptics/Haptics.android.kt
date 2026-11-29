@@ -3,15 +3,23 @@ package com.pocketvcr.core.platform.haptics
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
-import io.github.vinceglb.filekit.FileKit
-import io.github.vinceglb.filekit.context
+import co.touchlab.kermit.Logger
+import co.touchlab.kermit.Severity
+import com.pocketvcr.core.ktx.nullOnFailure
+import com.pocketvcr.core.platform.app.AppContext
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 
-internal actual fun platformHaptics(): Haptics = AndroidHaptics
+internal actual fun platformHaptics(
+  scope: CoroutineScope,
+  main: CoroutineDispatcher,
+): Haptics = AndroidHaptics
 
 private const val NoRepeat = -1
+private val Log = Logger.withTag("Haptics")
 
 internal object AndroidHaptics : Haptics {
-  private val vibrator: Vibrator? by lazy { FileKit.context.getSystemService(Vibrator::class.java) }
+  private val vibrator: Vibrator? by lazy { AppContext.context.getSystemService(Vibrator::class.java) }
 
   override val available: Boolean get() = vibrator?.hasVibrator() == true
 
@@ -22,7 +30,7 @@ internal object AndroidHaptics : Haptics {
         @Suppress("NewApi")
         vibrator.areAllPrimitivesSupported(it.constant)
       }
-    runCatching { vibrator.vibrate(effect(plan)) }
+    nullOnFailure(Log, "Could not vibrate", Severity.Debug) { vibrator.vibrate(effect(plan)) }
   }
 
   @Suppress("NewApi")
@@ -46,12 +54,12 @@ internal object AndroidHaptics : Haptics {
       }
     }
 
-  private val Primitive.constant: Int
+  private val HapticPrimitive.constant: Int
     @Suppress("NewApi")
     get() =
       when (this) {
-        Primitive.Click -> VibrationEffect.Composition.PRIMITIVE_CLICK
-        Primitive.Thud -> VibrationEffect.Composition.PRIMITIVE_THUD
+        HapticPrimitive.Click -> VibrationEffect.Composition.PRIMITIVE_CLICK
+        HapticPrimitive.Thud -> VibrationEffect.Composition.PRIMITIVE_THUD
       }
 
   private val PredefinedEffect.constant: Int

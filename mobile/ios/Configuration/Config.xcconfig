@@ -12,3 +12,9 @@ CURRENT_PROJECT_VERSION = 1
 // Lets an export ask for the GPU in the background on iOS 26. The App ID needs the
 // Background GPU Access capability, or signing for a device fails.
 CODE_SIGN_ENTITLEMENTS = Configuration/app.entitlements
+
+// Xcode hands every build setting to the toolchain's build phase as an environment variable, and
+// the JVM reads this one after its command line. The toolchain (0.14.1) starts the Kotlin/Native
+// compiler with -Xmx3G and has no setting for it, and the release framework's link needs more: it
+// fails with "Java heap space". Drop this once the toolchain lets the heap be set.
+_JAVA_OPTIONS = -Xmx12g

@@ -1,11 +1,11 @@
 package com.pocketvcr.core.platform.crash
 
-import com.pocketvcr.core.domain.crash.CrashConfig
-import com.pocketvcr.core.domain.crash.CrashEnvironment
-import com.pocketvcr.core.domain.crash.FailureTrigger
-import com.pocketvcr.core.domain.crash.MediaFailure
-import com.pocketvcr.core.domain.media.MediaError
-import com.pocketvcr.core.domain.store.AppUserId
+import com.pocketvcr.core.model.crash.CrashConfig
+import com.pocketvcr.core.model.crash.CrashEnvironment
+import com.pocketvcr.core.model.crash.FailureTrigger
+import com.pocketvcr.core.model.crash.MediaFailure
+import com.pocketvcr.core.model.media.MediaError
+import com.pocketvcr.core.model.store.AppUserId
 import kotlin.test.Test
 
 class NoCrashReporterTest {

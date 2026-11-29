@@ -1,11 +1,9 @@
 package com.pocketvcr.core.platform.crash
 
 import co.touchlab.kermit.Logger
-import com.pocketvcr.core.domain.crash.CrashConfig
-import com.pocketvcr.core.domain.crash.CrashReporter
-import com.pocketvcr.core.domain.crash.MediaFailure
-import com.pocketvcr.core.domain.crash.toEvent
-import com.pocketvcr.core.domain.store.AppUserId
+import com.pocketvcr.core.model.crash.CrashConfig
+import com.pocketvcr.core.model.crash.MediaFailure
+import com.pocketvcr.core.model.store.AppUserId
 import io.sentry.kotlin.multiplatform.Sentry
 import io.sentry.kotlin.multiplatform.SentryLevel
 import io.sentry.kotlin.multiplatform.protocol.User
@@ -15,15 +13,12 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 internal actual fun platformCrashReporter(): CrashReporter = SentryCrashReporter
 
-/** The context a failure's detail from filmstrip is shown under. */
 private const val MediaContext = "media"
 
-/** The most recent lines kept with a report. */
 internal const val MaxBreadcrumbs = 100
 
 /**
- * Starts Sentry with options set on each platform's own SDK. The common options can't change an
- * exception's message on its way out (sentry-kmp copies only some fields back), and [Scrub] has to.
+ * Set per platform SDK: sentry-kmp copies only some fields back, so common options cannot let [ReportScrub] edit a message.
  */
 internal expect fun startSentry(config: CrashConfig)
 

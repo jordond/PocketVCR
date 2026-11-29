@@ -1,15 +1,15 @@
 package com.pocketvcr.feature.library.ui.contents
 
-import com.pocketvcr.core.domain.media.MediaError
-import com.pocketvcr.core.domain.membership.FakeMembershipRepository
-import com.pocketvcr.core.domain.membership.GuestLimits
-import com.pocketvcr.core.domain.membership.Standing
-import com.pocketvcr.core.domain.tape.NewPart
-import com.pocketvcr.core.domain.tape.PrepareBatch
-import com.pocketvcr.core.domain.tape.PrepareProgress
-import com.pocketvcr.core.domain.tape.PreparingPart
-import com.pocketvcr.core.domain.tape.TapeLimits
-import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.data.membership.FakeMembershipRepository
+import com.pocketvcr.core.model.media.MediaError
+import com.pocketvcr.core.model.membership.GuestLimits
+import com.pocketvcr.core.model.membership.Standing
+import com.pocketvcr.core.model.tape.NewPart
+import com.pocketvcr.core.model.tape.TapeLimits
+import com.pocketvcr.core.model.tape.prepare.PrepareBatch
+import com.pocketvcr.core.model.tape.prepare.PrepareProgress
+import com.pocketvcr.core.model.tape.prepare.PreparingPart
+import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.feature.library.ui.contents.TapeContentsModel.Event
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -20,7 +20,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 internal class TapeContentsOffersTest : TapeContentsModelTestBase() {
-  private fun List<Any>.takenOff() = filterIsInstance<Shown.TakenOff>()
+  private fun List<Any>.takenOff() = filterIsInstance<ShownOffer.TakenOff>()
 
   @Test
   fun takeOff_theOnlyVideo_isNotTakenOff() =

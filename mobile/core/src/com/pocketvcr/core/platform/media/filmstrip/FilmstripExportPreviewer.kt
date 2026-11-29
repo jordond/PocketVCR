@@ -1,12 +1,11 @@
 package com.pocketvcr.core.platform.media.filmstrip
 
 import com.pocketvcr.core.di.AppScope
-import com.pocketvcr.core.domain.export.OnScreenText
-import com.pocketvcr.core.domain.export.PartSource
-import com.pocketvcr.core.domain.look.PictureRatio
-import com.pocketvcr.core.domain.look.VhsLook
-import com.pocketvcr.core.domain.media.MediaError
-import com.pocketvcr.core.domain.tape.PartToPlay
+import com.pocketvcr.core.model.export.ExportFrom
+import com.pocketvcr.core.model.export.OnScreenText
+import com.pocketvcr.core.model.look.PictureRatio
+import com.pocketvcr.core.model.look.VhsLook
+import com.pocketvcr.core.model.tape.play.PartToPlay
 import com.pocketvcr.core.platform.media.ExportPreviewer
 import com.pocketvcr.core.platform.media.ThumbnailOutcome
 import dev.jordond.filmstrip.still.FrameRenderer
@@ -23,7 +22,7 @@ internal class FilmstripExportPreviewer(
   override suspend fun frame(
     parts: List<PartToPlay>,
     frame: PictureRatio,
-    from: PartSource,
+    from: ExportFrom,
     look: VhsLook,
     text: OnScreenText,
     watermark: Boolean,
@@ -31,7 +30,7 @@ internal class FilmstripExportPreviewer(
     heightPx: Int,
   ): ThumbnailOutcome =
     when (val laid = layouts.compose(parts, frame, from, look, text, watermark)) {
-      is Laid.Composed -> frames.frame(laid.composition, at, heightPx).toThumbnailOutcome()
-      is Laid.Failed -> ThumbnailOutcome.Failed(laid.error)
+      is LayoutOutcome.Composed -> frames.frame(laid.composition, at, heightPx).toThumbnailOutcome()
+      is LayoutOutcome.Failed -> ThumbnailOutcome.Failed(laid.error)
     }
 }

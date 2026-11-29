@@ -5,6 +5,9 @@ import { defineCommand, ExitCode, KitError } from '@jordond/kit'
 import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
+import { PNG_STABLE } from './_lib/render-page'
+import { requireRoot } from './_lib/root'
+import { MAGICK, must, requireTools, type Tool } from './_lib/run'
 
 type Band = [colour: string, start: number, end: number]
 type Ground = string | Band[]
@@ -34,52 +37,54 @@ const RES = 'mobile/android/res'
 const SITE = 'site/public'
 
 const CANVAS = 1024
-/** The cassette is 710 px wide on the iOS canvas, set left of centre by half its shadow. */
+/**
+ * The cassette is 710 px wide on the iOS canvas, set left of centre by half its shadow.
+ */
 const ART = 'translate(143 303) scale(1.9)'
 const MONO = 'translate(157 316) scale(1.9)'
-/** 0.9 of the 72 dp a launcher mask shows, on the 108 dp canvas, which keeps the art in the safe zone. */
+/**
+ * 0.9 of the 72 dp a launcher mask shows, on the 108 dp canvas, which keeps the art in the safe zone.
+ */
 const ANDROID = 'translate(512 512) scale(0.6) translate(-512 -512)'
 const FULL = 'translate(0 0)'
 const ANDROID_VIEWPORT = 108
 const DENSITIES = { mdpi: 108, hdpi: 162, xhdpi: 216, xxhdpi: 324, xxxhdpi: 432 } as const
 const DEFAULT_ID = 'rental'
-/** The mark is the default icon's cassette alone, in a square that holds its shadow. */
+/**
+ * The mark is the default icon's cassette alone, in a square that holds its shadow.
+ */
 const MARK_VIEWBOX = '-7.75 -91.75 400 400'
-/** The small cut has no shadow, so its square is the cassette's width plus the outline. */
+/**
+ * The small cut has no shadow, so its square is the cassette's width plus the outline.
+ */
 const SMALL_VIEWBOX = '-11 -95 396 396'
 const ICO_SIZES = [16, 32, 48] as const
 
-const TOOLS = ['rsvg-convert', 'magick', 'cwebp'] as const
-// Without these every run stamps a new date into the PNG, and a run that changes nothing dirties git.
-const PNG_STABLE = ['-strip', '-define', 'png:exclude-chunks=date,time'] as const
-
-function requireTools(): void {
-  const missing = TOOLS.filter((tool) => Bun.which(tool) === null)
-  if (missing.length > 0) {
-    throw new KitError(
-      `kit icons needs ${missing.join(', ')} on PATH`,
-      'brew install librsvg imagemagick webp',
-      ExitCode.precondition,
-    )
-  }
-}
+const TOOLS: Tool[] = [
+  { name: 'rsvg-convert', brew: 'librsvg', apt: 'librsvg2-bin' },
+  MAGICK,
+  { name: 'cwebp', brew: 'webp', apt: 'webp' },
+]
 
 async function run(cmd: readonly string[]): Promise<void> {
-  const proc = Bun.spawn([...cmd], { stdin: 'ignore', stdout: 'ignore', stderr: 'pipe' })
-  const stderr = await new Response(proc.stderr).text()
-  const code = await proc.exited
-  if (code !== 0) throw new Error(`${cmd[0]} exited with ${code}: ${stderr.trim()}`)
+  await must(cmd)
 }
 
-/** The `<defs>` and the `<g id="cassette">` of a master, which are all an icon takes from it. */
+/**
+ * The `<defs>` and the `<g id="cassette">` of a master, which are all an icon takes from it.
+ */
 function parts(master: string): { defs: string; art: string } {
   const defs = /<defs>[\s\S]*<\/defs>/.exec(master)?.[0]
   const art = /<g id="cassette">[\s\S]*<\/g>(?=\s*<\/svg>)/.exec(master)?.[0]
-  if (defs === undefined || art === undefined) throw new Error('a master needs <defs> and <g id="cassette">')
+  if (defs === undefined || art === undefined) {
+    throw new KitError('a master needs <defs> and <g id="cassette">', MASTERS, ExitCode.config)
+  }
   return { defs, art }
 }
 
-/** A recipe colour `shell` fills `class="shell"` and strokes `class="shell-line"`. */
+/**
+ * A recipe colour `shell` fills `class="shell"` and strokes `class="shell-line"`.
+ */
 function style(colours: Record<string, string>): string {
   const rules = Object.entries(colours).map(([key, colour]) => `.${key}{fill:${colour}}.${key}-line{stroke:${colour}}`)
   return `<style>${rules.join('')}</style>`
@@ -88,7 +93,10 @@ function style(colours: Record<string, string>): string {
 function groundSvg(ground: Ground): string {
   if (typeof ground === 'string') return `<rect width="${CANVAS}" height="${CANVAS}" fill="${ground}"/>`
   const stops = ground
-    .map(([colour, start, end]) => `<stop offset="${start}" stop-color="${colour}"/><stop offset="${end}" stop-color="${colour}"/>`)
+    .map(
+      ([colour, start, end]) =>
+        `<stop offset="${start}" stop-color="${colour}"/><stop offset="${end}" stop-color="${colour}"/>`,
+    )
     .join('')
   return (
     `<defs><linearGradient id="bands" x1="0" y1="0" x2="1" y2="1">${stops}</linearGradient></defs>` +
@@ -154,7 +162,9 @@ function backgroundColorXml(recipe: Recipe, colour: string): string {
 `
 }
 
-/** Each band is a strip across the diagonal. The parts outside the viewport are clipped away. */
+/**
+ * Each band is a strip across the diagonal. The parts outside the viewport are clipped away.
+ */
 function backgroundBandsXml(bands: Band[]): string {
   const across = 2 * ANDROID_VIEWPORT
   const paths = bands
@@ -175,9 +185,11 @@ ${paths}
 `
 }
 
-/** Renders every file and copies it into `root`; with `dryRun` it renders and copies nothing. */
+/**
+ * Renders every file and copies it into `root`. With `dryRun` it renders and copies nothing.
+ */
 async function generate(root: string, dryRun: boolean): Promise<{ files: string[]; icons: number }> {
-  requireTools()
+  requireTools('kit icons', TOOLS)
   const master = (name: string): Promise<string> => readFile(path.join(root, MASTERS, name), 'utf8')
   const recipes = JSON.parse(await master('recipes.json')) as Recipes
   const masters: Masters = {
@@ -244,7 +256,8 @@ async function generate(root: string, dryRun: boolean): Promise<{ files: string[
     }
 
     const standard = recipes.icons.find((recipe) => recipe.id === DEFAULT_ID)
-    if (standard === undefined) throw new Error(`no ${DEFAULT_ID} recipe`)
+    if (standard === undefined)
+      throw new KitError(`no ${DEFAULT_ID} recipe`, `${MASTERS}/recipes.json`, ExitCode.config)
     const mark = svg(style(colours(standard.light)) + masters.colour.defs + masters.colour.art, MARK_VIEWBOX)
     await put('brand/mark.svg', mark)
     // IntelliJ shows .idea/icon.svg as the project's icon in its title bar and project list.
@@ -287,8 +300,7 @@ export default defineCommand({
   group: 'Develop',
   examples: 'kit icons\nkit icons --dry-run   # render everything, write nothing',
   async run(ctx) {
-    if (ctx.root === undefined) throw new KitError('No kit.config.ts found', 'Run `kit icons` inside the repo', ExitCode.config)
-    const { files, icons } = await generate(ctx.root, ctx.flags.dryRun)
+    const { files, icons } = await generate(requireRoot(ctx, 'kit icons'), ctx.flags.dryRun)
     if (ctx.flags.json) {
       process.stdout.write(`${JSON.stringify({ icons, files, written: !ctx.flags.dryRun })}\n`)
       return

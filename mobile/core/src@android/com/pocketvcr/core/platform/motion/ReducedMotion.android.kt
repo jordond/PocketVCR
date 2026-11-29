@@ -5,16 +5,14 @@ import android.database.ContentObserver
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
-import io.github.vinceglb.filekit.FileKit
-import io.github.vinceglb.filekit.context
+import com.pocketvcr.core.platform.app.AppContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 internal actual fun platformReducedMotion(): ReducedMotion = AndroidReducedMotion()
 
 /**
- * Battery Saver switches animators off, which the first read sees. The observer watches only the
- * duration scale, so a later Battery Saver toggle is missed.
+ * Battery Saver switches animators off, which the first read sees, but the observer watches only the duration scale.
  */
 internal class AndroidReducedMotion : ReducedMotion {
   private val state = MutableStateFlow(read())
@@ -28,7 +26,7 @@ internal class AndroidReducedMotion : ReducedMotion {
           state.value = read()
         }
       }
-    FileKit.context.contentResolver.registerContentObserver(
+    AppContext.context.contentResolver.registerContentObserver(
       Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE),
       false,
       observer,

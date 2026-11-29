@@ -1,27 +1,68 @@
 import type { AnalyticsMetricId, AnalyticsPlatform, AnalyticsRange } from '@pocketvcr/shared'
-import { getAnalyticsMetric, getAudit, getExperimentResults, getHistory, getStoredConfig, getVersion } from './api'
+import { infiniteQueryOptions } from '@tanstack/react-query'
+import {
+  getAnalyticsMetric,
+  getAudit,
+  getExperimentResults,
+  getHistory,
+  getMe,
+  getStoredConfig,
+  getVersion,
+} from './api'
 
-/** The queries of the dashboard, keyed so a publish can refresh all that it changed (`['config']`). */
+/**
+ * The stored document. Every query a publish changes is keyed under `['config']`, so a publish
+ * refreshes them all by that prefix. The rest are keyed apart.
+ */
 export const StoredConfigQuery = { queryKey: ['config', 'stored'], queryFn: getStoredConfig } as const
 
-/** How many versions or audit rows a page lists. */
+/**
+ * Who is signed in, as Cloudflare Access says. Not under `['config']`: a publish changes no one.
+ */
+export const MeQuery = { queryKey: ['me'], queryFn: getMe } as const
+
 export const PageSize = 20
 
-export const historyQuery = (before?: number) =>
-  ({ queryKey: ['config', 'history', before ?? null], queryFn: () => getHistory(PageSize, before) }) as const
+/**
+ * Where the page after one whose rows have the ids (or versions) `ids`, newest first, starts: below
+ * its oldest row, or nowhere when it was not full or reached the first. A refetch reads the pages
+ * again in order and pages each from the one before it as it reads now, so a publish that moves the
+ * first page along leaves no gap between pages.
+ */
+export function olderThan(ids: readonly number[]): number | undefined {
+  const oldest = ids.at(-1)
+  return ids.length === PageSize && oldest !== undefined && oldest > 1 ? oldest : undefined
+}
 
-/** A version's document never changes once written, so it is read once. */
+export const HistoryPagesQuery = infiniteQueryOptions({
+  queryKey: ['config', 'history'],
+  queryFn: ({ pageParam }) => getHistory(PageSize, pageParam),
+  initialPageParam: undefined as number | undefined,
+  getNextPageParam: (page) => olderThan(page.versions.map(({ version }) => version)),
+})
+
+export const AuditPagesQuery = infiniteQueryOptions({
+  queryKey: ['config', 'audit'],
+  queryFn: ({ pageParam }) => getAudit(PageSize, pageParam),
+  initialPageParam: undefined as number | undefined,
+  getNextPageParam: (page) => olderThan(page.entries.map(({ id }) => id)),
+})
+
+/**
+ * A version's document never changes once written, so it is read once.
+ */
 export const versionQuery = (version: number) =>
   ({ queryKey: ['config', 'version', version], queryFn: () => getVersion(version), staleTime: Infinity }) as const
 
-/** An experiment's results per arm. Not under `['config']`: a publish changes nothing RevenueCat counted. */
+/**
+ * An experiment's results per arm. Not under `['config']`: a publish changes nothing RevenueCat counted.
+ */
 export const resultsQuery = (key: string) =>
   ({ queryKey: ['results', key], queryFn: () => getExperimentResults(key), staleTime: 60_000 }) as const
 
-export const auditQuery = (before?: number) =>
-  ({ queryKey: ['config', 'audit', before ?? null], queryFn: () => getAudit(PageSize, before) }) as const
-
-/** One analytics metric over a range on a platform. Not under `['config']`: a publish changes no count. */
+/**
+ * One analytics metric over a range on a platform. Not under `['config']`: a publish changes no count.
+ */
 export const analyticsQuery = (metricId: AnalyticsMetricId, range: AnalyticsRange, platform: AnalyticsPlatform) =>
   ({
     queryKey: ['analytics', metricId, range, platform],

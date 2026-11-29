@@ -1,15 +1,9 @@
 package com.pocketvcr.feature.library.ui.grid
 
-import com.pocketvcr.core.domain.media.MediaError
-import com.pocketvcr.core.domain.membership.Gate
-import com.pocketvcr.core.domain.membership.Standing
-import com.pocketvcr.core.domain.tape.AddTapeOutcome
-import com.pocketvcr.core.domain.tape.FakeAddTape
-import com.pocketvcr.core.domain.tape.PrepareProgress
-import com.pocketvcr.core.domain.tape.TapeId
-import com.pocketvcr.core.domain.tape.TapeLimits
-import com.pocketvcr.core.domain.tape.TapeReuse
-import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.model.membership.Gate
+import com.pocketvcr.core.model.membership.Standing
+import com.pocketvcr.core.model.tape.TapeLimits
+import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.feature.library.ui.grid.VideoGridModel.Event
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
@@ -17,7 +11,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.minutes
 
 internal class VideoGridBrowsedTest : VideoGridTestBase() {
   @Test
@@ -92,7 +85,7 @@ internal class VideoGridBrowsedTest : VideoGridTestBase() {
       pick(model, 4, 1)
       val brought = List(2) { VideoRef.Uri("content://picked/$it") }
 
-      assertTrue(model.browsed(brought))
+      model.browsed(brought)
       runCurrent()
 
       assertEquals(
@@ -117,7 +110,7 @@ internal class VideoGridBrowsedTest : VideoGridTestBase() {
       pick(model, 2)
       val brought = VideoRef.Uri("content://picked/1")
 
-      assertTrue(model.browsed(listOf(brought)))
+      model.browsed(listOf(brought))
       runCurrent()
 
       assertEquals(
@@ -136,7 +129,7 @@ internal class VideoGridBrowsedTest : VideoGridTestBase() {
       model.startSelecting()
       pick(model, 2, 3)
 
-      assertTrue(!model.browsed(listOf(fake.videos[3].video)))
+      model.browsed(listOf(fake.videos[3].video))
       runCurrent()
 
       assertNull(model.state.value.taping)
@@ -152,7 +145,7 @@ internal class VideoGridBrowsedTest : VideoGridTestBase() {
       pick(model, *IntArray(TapeLimits.MostVideos - 1) { it })
       val brought = List(3) { VideoRef.Uri("content://picked/$it") }
 
-      assertTrue(model.browsed(brought))
+      model.browsed(brought)
       runCurrent()
 
       val over = model.state.value.overLimit
@@ -202,8 +195,7 @@ internal class VideoGridBrowsedTest : VideoGridTestBase() {
   fun browsed_ontoAFullTape_namesEveryVideoAndAddsNone() =
     test {
       val tape = tapeOfVideos(*IntArray(TapeLimits.MostVideos) { it })
-      val model = model()
-      model.addTo(tape.id)
+      val model = model(addTo = tape.id)
       runCurrent()
 
       model.browsed(List(2) { VideoRef.Uri("content://picked/$it") })
@@ -229,8 +221,7 @@ internal class VideoGridBrowsedTest : VideoGridTestBase() {
   fun browsed_videosTheTapeHoldsAndDuplicates_areNotCountedAgainstTheRoom() =
     test {
       val tape = tapeOfVideos(*IntArray(TapeLimits.MostVideos - 1) { it })
-      val model = model()
-      model.addTo(tape.id)
+      val model = model(addTo = tape.id)
       runCurrent()
       val held = fake.videos[0].video
       val fresh = VideoRef.Uri("content://picked/1")
@@ -253,8 +244,12 @@ internal class VideoGridBrowsedTest : VideoGridTestBase() {
       val model = model()
       model.startSelecting()
       pick(model, 1, 2)
+      val events = eventsOf(model)
 
-      assertEquals(TapeLimits.MostVideos - 2, model.browse())
+      model.browse()
+      runCurrent()
+
+      assertEquals(listOf<Event>(Event.OpenPicker(TapeLimits.MostVideos - 2)), events)
     }
 
   @Test
@@ -265,7 +260,7 @@ internal class VideoGridBrowsedTest : VideoGridTestBase() {
       val model = model()
       val events = eventsOf(model)
 
-      assertNull(model.browse())
+      model.browse()
       runCurrent()
 
       assertEquals(listOf<Event>(Event.OpenGate(Gate.Shelf)), events)
@@ -275,12 +270,11 @@ internal class VideoGridBrowsedTest : VideoGridTestBase() {
   fun browse_ontoAFullTape_opensNoPicker() =
     test {
       val tape = tapeOfVideos(*IntArray(TapeLimits.MostVideos) { it })
-      val model = model()
+      val model = model(addTo = tape.id)
       val events = eventsOf(model)
-      model.addTo(tape.id)
       runCurrent()
 
-      assertNull(model.browse())
+      model.browse()
       runCurrent()
 
       assertTrue(events.isEmpty())

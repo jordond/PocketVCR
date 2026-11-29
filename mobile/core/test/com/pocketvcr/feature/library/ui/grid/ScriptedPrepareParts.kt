@@ -1,19 +1,20 @@
 package com.pocketvcr.feature.library.ui.grid
 
-import com.pocketvcr.core.domain.media.MediaError
-import com.pocketvcr.core.domain.tape.CopyCover
-import com.pocketvcr.core.domain.tape.CopyOutcome
-import com.pocketvcr.core.domain.tape.HeldCopy
-import com.pocketvcr.core.domain.tape.PartId
-import com.pocketvcr.core.domain.tape.PrepareBatch
-import com.pocketvcr.core.domain.tape.PrepareParts
-import com.pocketvcr.core.domain.tape.PrepareProgress
-import com.pocketvcr.core.domain.tape.PrepareResult
-import com.pocketvcr.core.domain.tape.PreparingPart
-import com.pocketvcr.core.domain.tape.TapeId
-import com.pocketvcr.core.domain.tape.TapePart
-import com.pocketvcr.core.domain.tape.TapeRepository
+import com.pocketvcr.core.data.tape.TapeRepository
+import com.pocketvcr.core.domain.tape.prepare.PrepareParts
 import com.pocketvcr.core.domain.tape.takeOff
+import com.pocketvcr.core.model.media.MediaError
+import com.pocketvcr.core.model.tape.PartId
+import com.pocketvcr.core.model.tape.TapeId
+import com.pocketvcr.core.model.tape.TapePart
+import com.pocketvcr.core.model.tape.prepare.BatchEnding
+import com.pocketvcr.core.model.tape.prepare.BatchSummary
+import com.pocketvcr.core.model.tape.prepare.CopyCover
+import com.pocketvcr.core.model.tape.prepare.CopyOutcome
+import com.pocketvcr.core.model.tape.prepare.HeldCopy
+import com.pocketvcr.core.model.tape.prepare.PrepareBatch
+import com.pocketvcr.core.model.tape.prepare.PrepareProgress
+import com.pocketvcr.core.model.tape.prepare.PreparingPart
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -21,11 +22,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 
 /**
- * Queues what the real queue does for an add: the new parts, and the parts the tape held, which
- * the queue also makes ready when they have no copy yet. A test says how they went with [progress]
- * and [finish]. [cancel] ends a batch as cancelled, as the real queue does. When every video an
- * add put on the tape failed, [finish] and [stop] take them off as the real queue does, and a tape
- * the add made goes, with its entries.
+ * Queues what the real queue does for an add, including the held parts that have no copy yet. When
+ * every video an add put on the tape failed, [finish] and [stop] take them off as the real queue
+ * does, and a tape the add made goes, with its entries.
  */
 internal class ScriptedPrepareParts(
   private val repository: TapeRepository,
@@ -33,30 +32,27 @@ internal class ScriptedPrepareParts(
   val current = MutableStateFlow(emptyList<PreparingPart>())
   override val parts: StateFlow<List<PreparingPart>> = current
 
-  private val finished = MutableSharedFlow<PrepareResult>(replay = Replay, extraBufferCapacity = Replay)
-  override val results: SharedFlow<PrepareResult> = finished
+  private val finished = MutableSharedFlow<BatchSummary>(replay = Replay, extraBufferCapacity = Replay)
+  override val results: SharedFlow<BatchSummary> = finished
 
-  /** False when nothing needs making ready, as when every copy is held. */
   var queues = true
 
-  /** Whether the parts the tape held are queued too, as they are when they have no copy yet. */
   var queuesHeld = true
   val added = mutableListOf<TapeId?>()
 
-  /** When set, an add waits for it before it commits, which is how a test acts while the add is being made. */
+  /**
+   * Makes an add wait for it before it commits, so a test can act while the add is being made.
+   */
   var hold: kotlinx.coroutines.CompletableDeferred<Unit>? = null
   val cancelled = mutableListOf<PrepareBatch>()
 
-  /** The latest batch, and the tape it is for. */
   var batch: PrepareBatch? = null
   val tapes = mutableMapOf<PrepareBatch, TapeId>()
   val tape: TapeId? get() = batch?.let(tapes::get)
   private var batches = 0
 
-  /** The parts each batch put on its tape. */
   private val addedBy = mutableMapOf<PrepareBatch, Set<PartId>>()
 
-  /** The batches that made their tape. */
   private val madeTape = mutableSetOf<PrepareBatch>()
 
   override suspend fun add(
@@ -105,10 +101,8 @@ internal class ScriptedPrepareParts(
     current.value = current.value.map { if (it.part == part) it.copy(progress = progress) else it }
   }
 
-  /** The parts of [of], which is the latest batch. */
   fun partsOf(of: PrepareBatch? = batch): List<PartId> = current.value.filter { it.batch == of }.map { it.part }
 
-  /** Ends [of], the latest batch, with [ready] parts ready and [failed] failed. */
   suspend fun finish(
     of: PrepareBatch? = batch,
     ready: List<PartId> = partsOf(of),
@@ -122,7 +116,7 @@ internal class ScriptedPrepareParts(
       }
     takeOffIfNoneLeft(next, failed)
     finished.tryEmit(
-      PrepareResult(
+      BatchSummary(
         next,
         tapes[next] ?: return,
         all,
@@ -130,7 +124,7 @@ internal class ScriptedPrepareParts(
         failed.associateWith {
           MediaError.Unreadable
         },
-        cancelled = false,
+        ending = BatchEnding.Finished,
       ),
     )
   }
@@ -144,7 +138,9 @@ internal class ScriptedPrepareParts(
 
   override suspend fun held(part: TapePart): HeldCopy? = null
 
-  /** Ends [of] as the system stopping it, which is cancelled and which no one asked for, after [failed] had failed. */
+  /**
+   * Stops a batch as the system does: cancelled, and no one asked for it.
+   */
   suspend fun stop(
     of: PrepareBatch? = batch,
     failed: List<PartId> = emptyList(),
@@ -154,13 +150,11 @@ internal class ScriptedPrepareParts(
     current.value = current.value.filter { it.batch != next }
     takeOffIfNoneLeft(next, failed)
     val failures = failed.associateWith { MediaError.Unreadable }
-    finished.tryEmit(PrepareResult(next, tapes[next] ?: return, all, emptyList(), failures, cancelled = true))
+    finished.tryEmit(
+      BatchSummary(next, tapes[next] ?: return, all, emptyList(), failures, ending = BatchEnding.Stopped),
+    )
   }
 
-  /**
-   * When [failed] holds every part [of] put on its tape, takes them off, and takes off a tape the
-   * batch made with every entry of it, as the real queue does when none of an add is left.
-   */
   private suspend fun takeOffIfNoneLeft(
     of: PrepareBatch,
     failed: List<PartId>,
@@ -180,7 +174,7 @@ internal class ScriptedPrepareParts(
     val all = partsOf(batch)
     current.value = current.value.filter { it.batch != batch }
     finished.tryEmit(
-      PrepareResult(batch, tapes[batch] ?: return, all, emptyList(), emptyMap(), cancelled = true, undone = true),
+      BatchSummary(batch, tapes[batch] ?: return, all, emptyList(), emptyMap(), ending = BatchEnding.Undone),
     )
   }
 

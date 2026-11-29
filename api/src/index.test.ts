@@ -1,7 +1,9 @@
 // Through the Worker's own fetch handler, inside workerd, with the bindings of wrangler.jsonc served
 // locally: what `wrangler dev` would answer.
-import { exports } from 'cloudflare:workers'
-import { describe, expect, test } from 'vitest'
+import { EventLimits } from '@pocketvcr/shared'
+import { env, exports } from 'cloudflare:workers'
+import { describe, expect, test, vi } from 'vitest'
+import worker from './index'
 
 const get = (path: string, ip = '192.0.2.1'): Promise<Response> =>
   exports.default.fetch(new Request(`https://api.pocketvcr.com${path}`, { headers: { 'cf-connecting-ip': ip } }))
@@ -31,5 +33,27 @@ describe('the per-IP rate limit', () => {
   // crosses a minute. This only checks that the real binding is wired and lets a request through.
   test('lets a first request from an IP through', async () => {
     expect((await get('/health', '203.0.113.9')).status).toBe(200)
+  })
+})
+
+describe('the daily cron', () => {
+  test('prunes the usage counts past their retention, keeps the rest, and logs how many went', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+    const now = Date.now()
+    const insert = env.ANALYTICS.prepare(
+      `INSERT INTO event (id, name, install, session, ts, received_at, platform, version, build, os, model, language, form, standing, props)
+       VALUES (?, 'copy_saved', '00000000-0000-4000-8000-000000000000', 's', ?, ?, 'ios', '1.0', '1', '18', 'iPhone17,2', 'en', 'phone', 'guest', '{}')`,
+    )
+    await env.ANALYTICS.batch([
+      insert.bind('old', now - EventLimits.retentionMs - 60_000, now - EventLimits.retentionMs),
+      insert.bind('kept', now, now),
+    ])
+
+    await worker.scheduled({ cron: '17 4 * * *', scheduledTime: now, noRetry() {} }, env)
+
+    const { results } = await env.ANALYTICS.prepare('SELECT id FROM event').all<{ id: string }>()
+    expect(results.map(({ id }) => id)).toEqual(['kept'])
+    expect(log).toHaveBeenCalledWith({ message: 'usage counts pruned', pruned: 1 })
+    log.mockRestore()
   })
 })

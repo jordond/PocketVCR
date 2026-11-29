@@ -13,6 +13,15 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.pocketvcr.designsystem.kit.foundation.Surface
+import com.pocketvcr.designsystem.kit.text.Text
+import com.pocketvcr.designsystem.preview.LargeTextPreview
+import com.pocketvcr.designsystem.preview.PreviewSizes
+import com.pocketvcr.designsystem.preview.PreviewTheme
+import com.pocketvcr.designsystem.theme.Ground
+import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.trim_readout_end
 import com.pocketvcr.resources.trim_readout_length
@@ -21,12 +30,7 @@ import com.pocketvcr.resources.trim_readout_start
 import com.pocketvcr.resources.trim_readout_tape
 import com.pocketvcr.resources.trim_readouts_description
 import com.pocketvcr.ui.TestTags
-import com.pocketvcr.ui.components.clock
-import com.pocketvcr.ui.kit.Ground
-import com.pocketvcr.ui.kit.Surface
-import com.pocketvcr.ui.kit.Text
-import com.pocketvcr.ui.theme.Ground
-import com.pocketvcr.ui.theme.Theme
+import com.pocketvcr.ui.copy.clock
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration
@@ -35,12 +39,6 @@ import kotlin.time.Duration.Companion.seconds
 private const val Columns = 4
 private const val ColumnsAtLargeText = 2
 
-/**
- * The display, as text in a card and in the video's own time: where the picture is, the
- * start, the end and the length. Opened from the player, [tapeTime] adds where the picture is on
- * the tape. The words scale with the system's text size, and at the largest size the four go in two
- * columns ([largeText]).
- */
 @Composable
 internal fun TrimReadouts(
   place: Duration,
@@ -115,12 +113,24 @@ private fun Reading(
   }
 }
 
-@Preview(widthDp = 360)
+private class TrimReadoutsProvider : PreviewParameterProvider<Duration?> {
+  override val values = sequenceOf(null, 462.seconds)
+}
+
+@Preview(widthDp = PreviewSizes.PhoneWidth)
 @Composable
-private fun TrimReadoutsPreview() {
-  Theme {
-    Ground(Ground.Night) {
-      TrimReadouts(126.seconds, 114.seconds, 126.seconds, 12.seconds, tapeTime = null, largeText = false)
-    }
+private fun TrimReadoutsPreview(
+  @PreviewParameter(TrimReadoutsProvider::class) tapeTime: Duration?,
+) {
+  PreviewTheme(fillWindow = false, ground = Ground.Night) {
+    TrimReadouts(126.seconds, 114.seconds, 126.seconds, 12.seconds, tapeTime = tapeTime, largeText = false)
+  }
+}
+
+@LargeTextPreview
+@Composable
+private fun TrimReadoutsLargeTextPreview() {
+  PreviewTheme(ground = Ground.Night) {
+    TrimReadouts(126.seconds, 114.seconds, 126.seconds, 12.seconds, tapeTime = 462.seconds, largeText = true)
   }
 }

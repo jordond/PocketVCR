@@ -1,14 +1,14 @@
 package com.pocketvcr.core.platform.media
 
-import com.pocketvcr.core.domain.look.PictureRatio
-import com.pocketvcr.core.domain.look.VhsLook
-import com.pocketvcr.core.domain.media.MediaError
-import com.pocketvcr.core.domain.tape.PartId
-import com.pocketvcr.core.domain.tape.PartToPlay
-import com.pocketvcr.core.domain.tape.PlayedFile
-import com.pocketvcr.core.domain.tape.TapeLimits
-import com.pocketvcr.core.domain.tape.TapePart
-import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.model.look.PictureRatio
+import com.pocketvcr.core.model.look.VhsLook
+import com.pocketvcr.core.model.media.MediaError
+import com.pocketvcr.core.model.tape.PartId
+import com.pocketvcr.core.model.tape.TapeLimits
+import com.pocketvcr.core.model.tape.TapePart
+import com.pocketvcr.core.model.tape.play.PartToPlay
+import com.pocketvcr.core.model.tape.play.PlayedFile
+import com.pocketvcr.core.model.tape.video.VideoRef
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -22,10 +22,9 @@ import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * A player with no picture and no clock. A test moves the tape with [moveTo] and [emit], and reads
- * what the code under test asked for from [state], [look] and [positionNow].
+ * No picture and no clock: a test moves the tape with [moveTo] and [emit].
  */
-class FakeTapePlayer(
+internal class FakeTapePlayer(
   override val supportsShuttle: Boolean = true,
   private val duration: Duration = Duration.ZERO,
 ) : TapePlayer {
@@ -53,20 +52,19 @@ class FakeTapePlayer(
   val seeks = mutableListOf<Duration>()
   val steps = mutableListOf<Int>()
 
-  /** Every clip loaded with [loadClip], in order. */
   val clips = mutableListOf<LoadedClip>()
 
-  /** How many times scrubbing was entered, and whether it is on now. */
   var scrubs = 0
     private set
   var scrubbing = false
     private set
 
-  /** The times each call to [frames] was asked for, and the times whose picture was closed. */
+  /**
+   * Also the times whose picture was closed.
+   */
   val framesAsked = mutableListOf<List<Duration>>()
   val framesClosed = mutableListOf<Duration>()
 
-  /** The times [frames] gives no picture for. */
   var framesMissing: Set<Duration> = emptySet()
 
   class LoadedClip(
@@ -81,7 +79,9 @@ class FakeTapePlayer(
   override val state: StateFlow<TapePlayerState> = mutableState
   override val events: Flow<TapePlayerEvent> = mutableEvents
 
-  /** When set, [position] is floored to its tick of media time, as filmstrip's flow is. */
+  /**
+   * Floors [position] to its tick of media time, as filmstrip's flow is.
+   */
   var honoursTick = false
 
   override fun position(tick: Duration): Flow<Duration> =
@@ -138,12 +138,16 @@ class FakeTapePlayer(
     if (deferSeeks) outstanding += position else mutableEvents.tryEmit(TapePlayerEvent.SeekCompleted(position))
   }
 
-  /** When set, a seek completes only when the test says so, as [completeSeek] does. */
+  /**
+   * Holds each seek until [completeSeek].
+   */
   var deferSeeks = false
 
   private val outstanding = mutableListOf<Duration>()
 
-  /** Completes the oldest seek that is waiting, at [landedAt] when given and else where it was asked to go. */
+  /**
+   * Lands at [landedAt] when given, else where the seek asked to go.
+   */
   fun completeSeek(landedAt: Duration? = null) {
     val asked = outstanding.removeFirst()
     mutableEvents.tryEmit(TapePlayerEvent.SeekCompleted(landedAt ?: asked))
@@ -177,7 +181,9 @@ class FakeTapePlayer(
     scrubbing = true
   }
 
-  /** How many times scrubbing was ended, whether or not it was on. */
+  /**
+   * Counts whether or not scrubbing was on.
+   */
   var scrubEnds = 0
     private set
 
@@ -194,7 +200,7 @@ class FakeTapePlayer(
     return at
       .filter { it !in framesMissing }
       .asFlow()
-      .map { time -> ClipFrame(time, Thumbnail(BlankImageBitmap()) { framesClosed += time }) }
+      .map { time -> ClipFrame(time, VideoThumbnail(BlankImageBitmap()) { framesClosed += time }) }
   }
 
   override fun stepFrames(frames: Int) {

@@ -2,7 +2,7 @@
 // the lid and the cassette following the mode. The words are the app's (PlayerCopy.kt: the
 // on-screen display, and `deck_status`, the mode and the tape speed), the noise bars NoiseBars.kt's
 // for pause and for picture search at 7x, and the hubs ReelMotion.kt's. The tape opens on the
-// rewind logo (D286, ident.ts): on load, after a tape goes in and on play from the stop at its start.
+// rewind logo (ident.ts): on load, after a tape goes in and on play from the stop at its start.
 
 import { cassetteView } from './cassette'
 import { Motion, span, swing } from './curves'
@@ -14,16 +14,22 @@ import { ReelMotion, TapeReels } from './reels'
 type Mode = 'ident' | 'play' | 'pause' | 'ff' | 'rew' | 'stop' | 'ejecting' | 'out' | 'loading'
 type Key = 'rewind' | 'play' | 'fastForward' | 'eject'
 
-/** Picture search, both ways. */
+/**
+ * Picture search, both ways.
+ */
 const SearchRate = 7
-/** A rewind is a stepped seek, about 15 a second, as a video element cannot play backwards. */
+/**
+ * A rewind is a stepped seek, about 15 a second, as a video element cannot play backwards.
+ */
 const SeekEvery = 1 / 15
 const EjectSeconds = 0.5
 const LoadSeconds = 0.9
 const WobbleLoop = 3200
 const PushLoop = 600
 
-/** `osd_*`: what the television writes at its top left. */
+/**
+ * `osd_*`: what the television writes at its top left.
+ */
 const osdWords: Record<Mode, string> = {
   ident: '',
   play: 'PLAY',
@@ -36,7 +42,9 @@ const osdWords: Record<Mode, string> = {
   loading: 'LOADING',
 }
 
-/** The transport's own word, which `deck_status` writes before the tape speed. */
+/**
+ * The transport's own word, which `deck_status` writes before the tape speed.
+ */
 const transportWords: Record<Mode, string | null> = {
   ident: 'PLAY',
   play: 'PLAY',
@@ -49,7 +57,9 @@ const transportWords: Record<Mode, string | null> = {
   loading: 'LOADING',
 }
 
-/** `Duration.toCounter`: h:mm:ss. */
+/**
+ * `Duration.toCounter`: h:mm:ss.
+ */
 const counter = (seconds: number): string => {
   const whole = Math.max(0, Math.floor(seconds))
   const mm = String(Math.floor(whole / 60) % 60).padStart(2, '0')
@@ -182,7 +192,7 @@ export function startDeck(root: HTMLElement): void {
 
   const draw = (now: number) => {
     const { mode, since } = state
-    // The well: the lid opens and the tape lifts out on eject; it drops in and the lid shuts on load.
+    // The well: the lid opens and the tape lifts out on eject. It drops in and the lid shuts on load.
     let insertion = 1
     let shut = 1
     if (mode === 'ejecting') {
@@ -215,7 +225,7 @@ export function startDeck(root: HTMLElement): void {
     if (mode === 'ident') headSpin = true
     else if (played > 0 || (mode !== 'play' && mode !== 'pause')) headSpin = false
     if (headSpin) {
-      // One second of play at the start of the tape, each second; none while paused.
+      // One second of play at the start of the tape, each second, or none while paused.
       const running = mode === 'pause' ? 0 : 1
       const second = 1 / duration()
       const supply = running * TapeReels.supplyTurns(second, duration())

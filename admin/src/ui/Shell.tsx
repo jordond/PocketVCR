@@ -1,7 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
-/** A screen of the side rail, by its route. */
 export type RailEntry = {
   label: string
   to: '/' | '/placements' | '/promos' | '/conditions' | '/experiments' | '/analytics' | '/history' | '/audit'
@@ -9,7 +8,7 @@ export type RailEntry = {
 
 /**
  * The page around every screen: a skip link, a header with who is signed in, the side rail on the
- * ink ground, the main region on paper, and under it [footer], the draft's bar, which stays in view.
+ * ink ground, the main region on paper, and under it `footer`, the draft's bar, which stays in view.
  * The rail's links move within the page, so the draft above the routes is kept.
  */
 export function Shell({

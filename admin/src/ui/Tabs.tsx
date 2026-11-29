@@ -4,7 +4,7 @@ export type TabItem<T extends string> = { value: T; label: string }
 
 /**
  * Tabs: a row of tab buttons over one panel. The arrow keys, Home and End move between the tabs and
- * choose as they go; Tab moves on into the panel. The chosen tab is yellow with an ink outline, and
+ * choose as they go. Tab moves on into the panel. The chosen tab is yellow with an ink outline, and
  * marked `aria-selected`, not only coloured.
  */
 export function Tabs<T extends string>({
@@ -70,7 +70,7 @@ export function Tabs<T extends string>({
           )
         })}
       </div>
-      <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${value}`}>
+      <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${value}`} tabIndex={0}>
         {children}
       </div>
     </div>

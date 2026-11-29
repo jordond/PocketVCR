@@ -1,113 +1,111 @@
 package com.pocketvcr.feature.membership.ui.pack
 
 import androidx.compose.runtime.Immutable
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.pocketvcr.core.data.membership.MembershipRepository
+import com.pocketvcr.core.data.tape.TapeRepository
 import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.core.domain.config.SeeStore
-import com.pocketvcr.core.domain.export.OnScreenText
-import com.pocketvcr.core.domain.export.exportSource
-import com.pocketvcr.core.domain.look.TapeFormat
-import com.pocketvcr.core.domain.look.VhsLook
-import com.pocketvcr.core.domain.membership.MembershipRepository
-import com.pocketvcr.core.domain.settings.SoundSet
-import com.pocketvcr.core.domain.store.ComparedFrames
 import com.pocketvcr.core.domain.store.FormatComparison
-import com.pocketvcr.core.domain.store.Pack
-import com.pocketvcr.core.domain.store.PackKind
-import com.pocketvcr.core.domain.store.item
-import com.pocketvcr.core.domain.tape.PartToPlay
-import com.pocketvcr.core.domain.tape.SettleFrame
-import com.pocketvcr.core.domain.tape.Tape
-import com.pocketvcr.core.domain.tape.TapeLabels
-import com.pocketvcr.core.domain.tape.TapeRepository
-import com.pocketvcr.core.platform.media.ExportPreviewer
-import com.pocketvcr.core.platform.media.Thumbnail
-import com.pocketvcr.core.platform.media.ThumbnailOutcome
-import com.pocketvcr.core.platform.media.tapeLabelMoment
+import com.pocketvcr.core.domain.tape.play.SettleFrame
+import com.pocketvcr.core.domain.tape.sleeve.TapeLabels
+import com.pocketvcr.core.model.look.TapeFormat
+import com.pocketvcr.core.model.membership.Standing
+import com.pocketvcr.core.model.settings.SoundSet
+import com.pocketvcr.core.model.store.ComparedFrames
+import com.pocketvcr.core.model.store.Pack
+import com.pocketvcr.core.model.store.PackKind
+import com.pocketvcr.core.model.store.StoreItem
+import com.pocketvcr.core.model.store.item
+import com.pocketvcr.core.model.tape.Tape
+import com.pocketvcr.core.platform.sound.SoundDemo
 import com.pocketvcr.core.platform.sound.SoundEffects
-import com.pocketvcr.core.platform.sound.SoundSample
-import com.pocketvcr.feature.membership.domain.BuyFlow
-import com.pocketvcr.feature.membership.ui.SaleModel
+import com.pocketvcr.feature.membership.ui.ItemOffer
+import com.pocketvcr.feature.membership.ui.SaleController
+import com.pocketvcr.feature.membership.ui.SaleState
+import dev.stateholder.extensions.viewmodel.UiStateViewModel
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
-import dev.zacsweers.metro.Inject
-import dev.zacsweers.metro.binding
-import dev.zacsweers.metrox.viewmodel.ViewModelKey
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-/** The customer's own tape that a pack is shown on, where a pack is shown on one. */
-@Immutable
-internal data class PackSample(
-  /** The newest tape on the shelf, or null for an empty shelf. */
-  val tape: Tape? = null,
-  val picture: ImageBitmap? = null,
-  /** One frame of the tape as VHS and as the pack's format, for a format pack. */
-  val split: FormatSplit? = null,
-  /** The tape or its pictures are still being made, so the page keeps their place. */
-  val pending: Boolean = false,
-)
-
-@Immutable
-internal data class FormatSplit(
-  val house: ImageBitmap,
-  val format: ImageBitmap,
-)
-
-/** A pack's page, where it is shown and bought (screens.md section 10g). */
-@Inject
-@ContributesIntoMap(AppScope::class, binding<ViewModel>())
-@ViewModelKey
+@AssistedInject
 internal class PackModel(
+  @Assisted pack: Pack,
   repository: MembershipRepository,
-  buyFlow: BuyFlow,
+  private val sale: SaleController,
   private val tapes: TapeRepository,
   private val labels: TapeLabels,
   private val comparison: FormatComparison,
   private val sounds: SoundEffects,
   private val settleFrame: SettleFrame,
   seeStore: SeeStore,
-) : SaleModel(repository, buyFlow, seeStore, item = null) {
-  private var heard: SoundSet? = null
-
-  private val shown = MutableStateFlow(PackSample(pending = true))
+) : UiStateViewModel<PackModel.State, PackModel.Event>(
+    State(repository.standing.value, item = pack.item, sale = sale.now),
+  ) {
+  private val heard: SoundSet? = SoundSet.entries.firstOrNull { it.pack == pack }
   private var compared: ComparedFrames? = null
-  private var opened = false
 
-  val sample: StateFlow<PackSample> = shown.asStateFlow()
+  init {
+    repository.standing.mergeState { state, standing -> state.copy(standing = standing) }
+    sale.state.mergeState { state, sale -> state.copy(sale = sale) }
+    loadPrices()
+    viewModelScope.launch { seeStore() }
+    pack.item?.let(sale::viewed)
+    showSampleOf(pack)
+  }
 
-  /** Only the first call has an effect. */
-  fun open(pack: Pack) {
-    if (opened) return
-    opened = true
-    heard = SoundSet.entries.firstOrNull { it.pack == pack }
-    sell(pack.item)
+  private fun showSampleOf(pack: Pack) {
     viewModelScope.launch {
       // The sample is drawn in the tape's frame, which is its first video's shape once that is known.
       val newest = tapes.tapes.first().firstOrNull()
       if (newest == null) {
-        shown.value = PackSample()
+        showSample(PackSample())
         return@launch
       }
       val tape = settleFrame(newest)
       val pictured = pack.kind == PackKind.Sleeves || pack.kind == PackKind.Formats
-      shown.value = PackSample(tape, pending = pictured)
+      showSample(PackSample(tape, pending = pictured))
       when (pack.kind) {
-        PackKind.Sleeves -> shown.value = PackSample(tape, labels.picture(tape))
-        PackKind.Formats -> shown.value = PackSample(tape, split = split(tape, pack))
+        PackKind.Sleeves -> showSample(PackSample(tape, labels.picture(tape)))
+        PackKind.Formats -> showSample(PackSample(tape, split = split(tape, pack)))
         PackKind.Decks, PackKind.Sounds -> Unit
       }
     }
   }
 
-  /** Plays [sample] of a sound pack's set, which is how it is heard before it is bought. */
-  fun hear(sample: SoundSample) {
+  fun loadPrices() {
+    viewModelScope.launch { sale.loadPrices() }
+  }
+
+  fun buy() {
+    val item = state.value.item
+    val offer = state.value.offer
+    viewModelScope.launch { if (sale.buy(item, offer) && item != null) emit(Event.Bought(item)) }
+  }
+
+  fun checkHold() {
+    val offer = state.value.offer
+    viewModelScope.launch { sale.checkHold(offer) }
+  }
+
+  fun dismissNotice() = sale.dismissNotice()
+
+  fun buyAgain() {
+    val item = state.value.item
+    val offer = state.value.offer
+    viewModelScope.launch { if (sale.buyAgain(item, offer) && item != null) emit(Event.Bought(item)) }
+  }
+
+  fun hear(sample: SoundDemo) {
     sounds.audition(heard ?: return, sample)
   }
+
+  private fun showSample(sample: PackSample) = updateState { it.copy(sample = sample) }
 
   private suspend fun split(
     tape: Tape,
@@ -122,5 +120,31 @@ internal class PackModel(
   override fun onCleared() {
     compared?.close()
     compared = null
+  }
+
+  @Immutable
+  internal data class State(
+    val standing: Standing,
+    /**
+     * Null for a pack that comes with the app, which is not sold.
+     */
+    val item: StoreItem?,
+    val sale: SaleState = SaleState(),
+    val sample: PackSample = PackSample(pending = true),
+  ) {
+    val offer: ItemOffer = sale.offer(item, standing)
+  }
+
+  internal sealed interface Event {
+    data class Bought(
+      val item: StoreItem,
+    ) : Event
+  }
+
+  @AssistedFactory
+  @ManualViewModelAssistedFactoryKey
+  @ContributesIntoMap(AppScope::class)
+  fun interface Factory : ManualViewModelAssistedFactory {
+    fun create(pack: Pack): PackModel
   }
 }

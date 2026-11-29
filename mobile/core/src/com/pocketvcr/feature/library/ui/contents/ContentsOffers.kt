@@ -1,28 +1,31 @@
 package com.pocketvcr.feature.library.ui.contents
 
 import androidx.compose.runtime.Immutable
-import com.pocketvcr.core.domain.tape.PartId
-import com.pocketvcr.core.domain.tape.RemovedPart
+import com.pocketvcr.core.model.tape.PartId
+import com.pocketvcr.core.model.tape.RemovedPart
 
-/** Why the label's picture is offered again, which is what the message says. */
 internal enum class LabelOffer {
-  /** The first video is the one on the label, and its start was cut. */
+  // The first video is the one on the label, and its start was cut.
   OldStart,
 
-  /** Another video is first now: the order changed, or the one on the label was taken off. */
+  // The order changed, or the video on the label was taken off.
   OldFirst,
 }
 
 /**
- * What the list's messages offer. They are the Model's state and not the screen's, so a
- * screen that is made anew, as by a rotation, shows them again, and each still ends on the Model's
- * clock.
+ * Lives in the Model's state and not the screen's, so a screen made anew, as by a rotation, shows the
+ * offers again, and each still ends on the Model's clock.
  */
 @Immutable
 internal data class ContentsOffers(
-  /** The order before the first of the moves that one undo is offered for, or null. */
+  // The order before the first of the moves on offer.
   val moved: List<PartId>? = null,
-  /** The videos taken off that one undo is offered for, the newest last. */
+  // Newest last.
   val takenOff: List<RemovedPart> = emptyList(),
   val label: LabelOffer? = null,
+  /**
+   * Counts the Undo offers made again after a write failed. The offer can be back before the screen
+   * saw it go, so the screen pins its message again when this changes.
+   */
+  val again: Int = 0,
 )

@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -31,112 +30,97 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import com.pocketvcr.core.domain.tape.PartId
-import com.pocketvcr.core.domain.tape.Tape
-import com.pocketvcr.core.domain.tape.TapeId
-import com.pocketvcr.core.domain.tape.TapeLimits
-import com.pocketvcr.core.platform.files.rememberPhotoSelection
-import com.pocketvcr.feature.library.ui.TapeSummary
-import com.pocketvcr.feature.library.ui.secondLine
-import com.pocketvcr.feature.library.ui.secondLineDanger
+import com.pocketvcr.core.model.tape.PartId
+import com.pocketvcr.core.model.tape.Tape
+import com.pocketvcr.core.model.tape.TapeId
+import com.pocketvcr.core.model.tape.TapeLimits
+import com.pocketvcr.core.platform.library.rememberPhotoSelection
+import com.pocketvcr.designsystem.kit.foundation.GroundSurface
+import com.pocketvcr.designsystem.kit.foundation.ProvideGround
+import com.pocketvcr.designsystem.kit.foundation.Surface
+import com.pocketvcr.designsystem.kit.layout.safePadding
+import com.pocketvcr.designsystem.kit.layout.scrollUnderBars
+import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarHost
+import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarHostState
+import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarMessage
+import com.pocketvcr.designsystem.kit.text.ScreenTitle
+import com.pocketvcr.designsystem.kit.text.Text
+import com.pocketvcr.designsystem.preview.LargeTextPreview
+import com.pocketvcr.designsystem.preview.PreviewSizes
+import com.pocketvcr.designsystem.preview.PreviewTheme
+import com.pocketvcr.designsystem.preview.WindowPreviews
+import com.pocketvcr.designsystem.theme.Ground
+import com.pocketvcr.designsystem.theme.Theme
+import com.pocketvcr.feature.library.ui.ContentsSample
+import com.pocketvcr.feature.library.ui.common.secondLine
+import com.pocketvcr.feature.library.ui.common.secondLineDanger
+import com.pocketvcr.feature.library.ui.contents.components.ContentsAddVideos
+import com.pocketvcr.feature.library.ui.contents.components.ContentsRows
+import com.pocketvcr.feature.library.ui.contents.components.ContentsStrip
+import com.pocketvcr.feature.library.ui.contentsState
+import com.pocketvcr.navigation.AppNavigator
 import com.pocketvcr.resources.Res
-import com.pocketvcr.resources.action_back
-import com.pocketvcr.resources.contents_action_add
+import com.pocketvcr.resources.change_failed
 import com.pocketvcr.resources.contents_all_missing
 import com.pocketvcr.resources.contents_count
 import com.pocketvcr.resources.contents_count_all_missing
 import com.pocketvcr.resources.contents_count_ready
-import com.pocketvcr.resources.contents_guest_full
 import com.pocketvcr.resources.contents_label_old
 import com.pocketvcr.resources.contents_label_update
 import com.pocketvcr.resources.contents_line
 import com.pocketvcr.resources.contents_order_changed
-import com.pocketvcr.resources.contents_over_limit
 import com.pocketvcr.resources.contents_put_back_already
-import com.pocketvcr.resources.contents_put_back_already_many
 import com.pocketvcr.resources.contents_put_back_full
-import com.pocketvcr.resources.contents_put_back_full_many
 import com.pocketvcr.resources.contents_put_back_shelf_full
-import com.pocketvcr.resources.contents_put_back_shelf_full_many
 import com.pocketvcr.resources.contents_taken_off
-import com.pocketvcr.resources.contents_taken_off_many
-import com.pocketvcr.resources.contents_tape_full
 import com.pocketvcr.resources.contents_title
 import com.pocketvcr.resources.contents_undo
 import com.pocketvcr.resources.label_failed
 import com.pocketvcr.resources.label_picture_old
-import com.pocketvcr.resources.picture_members_only
-import com.pocketvcr.ui.components.BandedCard
-import com.pocketvcr.ui.components.ColourBar
-import com.pocketvcr.ui.components.MemberChip
-import com.pocketvcr.ui.components.PrintedSleeve
-import com.pocketvcr.ui.components.SleeveHeightForWidth
-import com.pocketvcr.ui.components.contents.ContentsEntry
-import com.pocketvcr.ui.components.date
-import com.pocketvcr.ui.components.tapeLength
-import com.pocketvcr.ui.components.toTapeDate
-import com.pocketvcr.ui.icons.Icons
-import com.pocketvcr.ui.kit.Button
-import com.pocketvcr.ui.kit.ButtonSize
-import com.pocketvcr.ui.kit.FootStrip
-import com.pocketvcr.ui.kit.Ground
-import com.pocketvcr.ui.kit.IconButton
-import com.pocketvcr.ui.kit.ScreenTitle
-import com.pocketvcr.ui.kit.Surface
-import com.pocketvcr.ui.kit.Text
-import com.pocketvcr.ui.kit.safePadding
-import com.pocketvcr.ui.kit.scrollUnderBars
-import com.pocketvcr.ui.kit.snackbar.SnackbarHost
-import com.pocketvcr.ui.kit.snackbar.SnackbarHostState
-import com.pocketvcr.ui.kit.snackbar.SnackbarMessage
-import com.pocketvcr.ui.locals.LocalAppNavigator
-import com.pocketvcr.ui.locals.LocalGate
-import com.pocketvcr.ui.theme.Ground
-import com.pocketvcr.ui.theme.LocalColors
-import com.pocketvcr.ui.theme.Theme
-import com.pocketvcr.ui.theme.color
-import com.pocketvcr.ui.theme.colors
+import com.pocketvcr.ui.contents.ContentsEntry
+import com.pocketvcr.ui.copy.date
+import com.pocketvcr.ui.copy.tapeLength
+import com.pocketvcr.ui.copy.toTapeDate
+import com.pocketvcr.ui.print.BackButton
+import com.pocketvcr.ui.print.BandedCard
+import com.pocketvcr.ui.print.ColourBar
+import com.pocketvcr.ui.sleeve.PrintedSleeve
+import com.pocketvcr.ui.sleeve.SleeveHeightForWidth
+import com.pocketvcr.ui.sleeve.color
 import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberDispatcher
 import dev.stateholder.dispatcher.rememberRelay
 import dev.stateholder.extensions.HandleEvents
 import dev.stateholder.extensions.collectAsState
-import dev.zacsweers.metrox.viewmodel.metroViewModel
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import kotlinx.datetime.TimeZone
+import org.jetbrains.compose.resources.getPluralString
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration
 
 @Composable
 internal fun TapeContentsScreen(
   tape: TapeId,
-  model: TapeContentsModel = metroViewModel(),
+  navigator: AppNavigator,
+  model: TapeContentsModel = assistedMetroViewModel<TapeContentsModel, TapeContentsModel.Factory> { create(tape) },
 ) {
-  val navigator = LocalAppNavigator.current
   val state by model.collectAsState()
   val snackbars = remember { SnackbarHostState() }
   val zone = remember { TimeZone.currentSystemDefault() }
-  val openGate = LocalGate.current
   val photoSelection = rememberPhotoSelection(model::refresh)
-  val takenOff = stringResource(Res.string.contents_taken_off)
   val orderChanged = stringResource(Res.string.contents_order_changed)
   val undo = stringResource(Res.string.contents_undo)
   val labelOldStart = stringResource(Res.string.contents_label_old)
   val labelOldFirst = stringResource(Res.string.label_picture_old)
   val labelUpdate = stringResource(Res.string.contents_label_update)
   val labelFailed = stringResource(Res.string.label_failed)
-  val already = stringResource(Res.string.contents_put_back_already)
-  val full = stringResource(Res.string.contents_put_back_full)
-  val alreadyMany = stringResource(Res.string.contents_put_back_already_many)
-  val takenOffMany = (2..TapeLimits.MostVideos).map { stringResource(Res.string.contents_taken_off_many, it) }
-  val fullMany = (2..TapeLimits.MostVideos).map { stringResource(Res.string.contents_put_back_full_many, it) }
-  val shelfFull = stringResource(Res.string.contents_put_back_shelf_full)
-  val shelfFullMany =
-    (2..TapeLimits.MostVideos).map { stringResource(Res.string.contents_put_back_shelf_full_many, it) }
+  val changeFailed = stringResource(Res.string.change_failed)
 
-  LaunchedEffect(model, tape) { model.open(tape) }
   LifecycleResumeEffect(model) {
     model.refresh()
     onPauseOrDispose { }
@@ -149,18 +133,18 @@ internal fun TapeContentsScreen(
     text = orderChanged.takeIf { offers.moved != null },
     actionLabel = undo,
     onAction = model::undoMove,
+    offeredAgain = offers.again,
   )
   Offered(
     snackbars,
     TakenOffKey,
     text =
-      when (val count = offers.takenOff.size) {
-        0 -> null
-        1 -> takenOff
-        else -> takenOffMany.counted(count)
-      },
+      offers.takenOff.size
+        .takeIf { it > 0 }
+        ?.let { pluralStringResource(Res.plurals.contents_taken_off, it, it) },
     actionLabel = undo,
     onAction = model::putBack,
+    offeredAgain = offers.again,
   )
   Offered(
     snackbars,
@@ -178,25 +162,22 @@ internal fun TapeContentsScreen(
   HandleEvents(model) { event ->
     when (event) {
       is TapeContentsModel.Event.NotPutBack -> {
-        val text =
+        val words =
           when (event.reason) {
-            TapeContentsModel.Event.NotPutBack.Reason.AlreadyBack -> {
-              if (event.count == 1) already else alreadyMany
-            }
-            TapeContentsModel.Event.NotPutBack.Reason.TapeFull -> {
-              if (event.count == 1) full else fullMany.counted(event.count)
-            }
-            TapeContentsModel.Event.NotPutBack.Reason.ShelfFull -> {
-              if (event.count == 1) shelfFull else shelfFullMany.counted(event.count)
-            }
+            TapeContentsModel.Event.NotPutBack.Reason.AlreadyBack -> Res.plurals.contents_put_back_already
+            TapeContentsModel.Event.NotPutBack.Reason.TapeFull -> Res.plurals.contents_put_back_full
+            TapeContentsModel.Event.NotPutBack.Reason.ShelfFull -> Res.plurals.contents_put_back_shelf_full
           }
-        snackbars.show(SnackbarMessage(text = text))
+        snackbars.show(SnackbarMessage(text = getPluralString(words, event.count, event.count)))
       }
       TapeContentsModel.Event.LabelNotUpdated -> {
         snackbars.show(SnackbarMessage(text = labelFailed))
       }
+      TapeContentsModel.Event.Failed -> {
+        snackbars.show(SnackbarMessage(text = changeFailed))
+      }
       is TapeContentsModel.Event.OpenGate -> {
-        openGate(event.gate)
+        model.openGate(event.gate)
       }
       is TapeContentsModel.Event.AddVideos -> {
         navigator.toVideoGrid(addTo = event.tape)
@@ -222,32 +203,22 @@ internal fun TapeContentsScreen(
     }
 
   TapeContentsScreen(
-    tape = state.tape,
-    summary = state.summary,
-    rows = state.rows,
-    pictures = state.pictures,
-    band = state.band,
-    allGone = state.allGone,
-    note = state.note,
+    state = state,
     zone = zone,
     dispatcher = dispatcher,
     snackbars = snackbars,
   )
 }
 
-/**
- * Each kind of message that makes an offer is shown on its own, and a newer one of its kind
- * supersedes an older, since it offers the same of both. The others stay beside it, so each can be
- * taken up for the whole of its time.
- */
+// Each kind of offer has its own message: a newer one replaces an older of its kind, and the others stay.
 private const val MovedKey = "contents-moved"
 private const val TakenOffKey = "contents-taken-off"
 private const val LabelKey = "contents-label"
 
 /**
- * Keeps the message of one offer up for as long as the Model has the offer, which is as long as
- * [text] is not null. The Model keeps its time, so the message has none of its own, and a screen
- * that is made anew shows it again.
+ * Keeps the message up while [text] is not null. The Model keeps its time, so the message has none
+ * of its own and a screen made anew shows it again. A change of [offeredAgain] pins it again, since
+ * a failed undo may be offered again before the screen saw it go.
  */
 @Composable
 private fun Offered(
@@ -256,8 +227,9 @@ private fun Offered(
   text: String?,
   actionLabel: String,
   onAction: () -> Unit,
+  offeredAgain: Int = 0,
 ) {
-  LaunchedEffect(snackbars, key, text) {
+  LaunchedEffect(snackbars, key, text, offeredAgain) {
     if (text == null) {
       snackbars.drop(key)
     } else {
@@ -275,32 +247,27 @@ private fun Offered(
 }
 
 /**
- * What is on a tape, from the shelf: a card in the tape's colour whose band counts its videos
- * against the limit, a row for each video with its actions as words, and "Add videos" fixed at the
- * bottom. In a wide window the tape and "Add videos" stand at the start and the list at the end.
- * Messages show over the list and not over "Add videos" and what it says.
+ * Shows messages over the list and not over "Add videos" and what it says.
  */
 @Composable
 internal fun TapeContentsScreen(
-  tape: Tape?,
-  summary: TapeSummary?,
-  rows: List<ContentsEntry>,
-  pictures: Map<PartId, ImageBitmap>,
-  band: TapeContentsModel.BandEnd,
-  allGone: Boolean,
-  note: TapeContentsModel.Note?,
+  state: TapeContentsModel.State,
   zone: TimeZone,
   dispatcher: Dispatcher<TapeContentsAction>,
   snackbars: SnackbarHostState = remember { SnackbarHostState() },
   modifier: Modifier = Modifier,
 ) {
-  Ground(Ground.Aisle, modifier = modifier.fillMaxSize()) {
+  val tape = state.tape
+  val summary = state.summary
+  val allGone = state.allGone
+  val note = state.note
+  GroundSurface(Ground.Aisle, modifier = modifier.fillMaxSize()) {
     BoxWithConstraints(Modifier.fillMaxSize().safePadding(WindowInsetsSides.Horizontal)) {
       val wide = maxWidth >= Theme.sizes.contentsBeside
       val tall = maxHeight >= Theme.sizes.contentsBeside
       var hostHeight by remember { mutableIntStateOf(0) }
       val list: @Composable () -> Unit = {
-        if (tape != null) ContentsCard(tape, rows, pictures, band, zone, dispatcher)
+        if (tape != null) ContentsCard(tape, state.rows, state.pictures, state.band, zone, dispatcher)
         RoomUnderMessages(snackbars, hostHeight)
       }
       val host = Modifier.onSizeChanged { hostHeight = it.height }
@@ -319,9 +286,9 @@ internal fun TapeContentsScreen(
               .padding(vertical = Theme.spacing.md),
             verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
           ) {
-            Header(tape, allGone, zone, dispatcher)
+            ContentsHeader(tape, allGone, zone, dispatcher)
             if (tall && tape != null && summary != null) {
-              CompositionLocalProvider(LocalColors provides Ground.Paper.colors) {
+              ProvideGround(Ground.Paper) {
                 PrintedSleeve(
                   name = tape.name ?: tape.shotAt.toTapeDate(zone).date(),
                   secondLine = summary.secondLine(tape, tape.shotAt.toTapeDate(zone)),
@@ -336,7 +303,7 @@ internal fun TapeContentsScreen(
               }
             }
             Box(Modifier.weight(1f))
-            AddVideos(note, dispatcher)
+            ContentsAddVideos(note, dispatcher)
           }
           Box(Modifier.width(Theme.sizes.contentsPane).fillMaxHeight()) {
             Column(
@@ -356,12 +323,12 @@ internal fun TapeContentsScreen(
                   .padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.md),
               verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
             ) {
-              Header(tape, allGone, zone, dispatcher)
+              ContentsHeader(tape, allGone, zone, dispatcher)
               list()
             }
             SnackbarHost(snackbars, host.align(Alignment.BottomCenter).consumeWindowInsets(WindowInsets.safeDrawing))
           }
-          Strip(note, dispatcher)
+          ContentsStrip(note, dispatcher)
         }
       }
     }
@@ -369,8 +336,7 @@ internal fun TapeContentsScreen(
 }
 
 /**
- * While a message is up the list can scroll on by its height, so the rows it covers, such as the
- * one just moved with its Up, Down and Take off, can be brought out from under it.
+ * Lets the list scroll on by the message's height, so a row it covers can be brought out from under it.
  */
 @Composable
 private fun RoomUnderMessages(
@@ -382,7 +348,7 @@ private fun RoomUnderMessages(
 }
 
 @Composable
-private fun Header(
+private fun ContentsHeader(
   tape: Tape?,
   allGone: Boolean,
   zone: TimeZone,
@@ -393,12 +359,7 @@ private fun Header(
       horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      IconButton(
-        icon = Icons.Back,
-        contentDescription = stringResource(Res.string.action_back),
-        onClick = dispatcher.rememberRelay(TapeContentsAction.Back),
-        elevation = Theme.elevation.sm,
-      )
+      BackButton(onClick = dispatcher.rememberRelay(TapeContentsAction.Back))
       ScreenTitle(Res.string.contents_title)
     }
     if (tape != null) {
@@ -407,7 +368,7 @@ private fun Header(
     }
     ColourBar()
     if (allGone) {
-      CompositionLocalProvider(LocalColors provides Ground.Paper.colors) {
+      ProvideGround(Ground.Paper) {
         Surface(Modifier.fillMaxWidth(), elevation = Theme.elevation.sm) {
           Text(
             Res.string.contents_all_missing,
@@ -444,48 +405,31 @@ private fun ContentsCard(
   }
 }
 
-/** "Add videos" and the line that says why it will not add, fixed under the list. */
-@Composable
-private fun Strip(
-  note: TapeContentsModel.Note?,
-  dispatcher: Dispatcher<TapeContentsAction>,
-) {
-  FootStrip {
-    Box(Modifier.padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.md)) {
-      AddVideos(note, dispatcher)
-    }
-  }
+private class TapeContentsProvider : PreviewParameterProvider<ContentsSample> {
+  override val values = ContentsSample.entries.asSequence()
 }
 
 @Composable
-private fun AddVideos(
-  note: TapeContentsModel.Note?,
-  dispatcher: Dispatcher<TapeContentsAction>,
-) {
-  val membersOnly = stringResource(Res.string.picture_members_only)
-  val gated = note is TapeContentsModel.Note.GuestFull || note is TapeContentsModel.Note.OverLimit
-  Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
-    if (note != null) Text(note.text(), style = Theme.typography.label)
-    Button(
-      text = Res.string.contents_action_add,
-      onClick = dispatcher.rememberRelay(TapeContentsAction.AddVideos),
-      modifier = if (gated) Modifier.semantics { stateDescription = membersOnly } else Modifier,
-      size = ButtonSize.Large,
-      enabled = note !is TapeContentsModel.Note.TapeFull,
-      fullWidth = true,
-      leadingIcon = Icons.Add,
-      trailing = if (gated) ({ MemberChip() }) else null,
-    )
-  }
+private fun SampleScreen(sample: ContentsSample) {
+  TapeContentsScreen(state = contentsState(sample), zone = TimeZone.UTC, dispatcher = {})
 }
 
+@WindowPreviews
 @Composable
-private fun TapeContentsModel.Note.text(): String =
-  when (this) {
-    is TapeContentsModel.Note.TapeFull -> stringResource(Res.string.contents_tape_full, most)
-    is TapeContentsModel.Note.GuestFull -> stringResource(Res.string.contents_guest_full, limit, videos)
-    is TapeContentsModel.Note.OverLimit -> stringResource(Res.string.contents_over_limit, videos, limit)
-  }
+private fun TapeContentsScreenPreview(
+  @PreviewParameter(TapeContentsProvider::class) sample: ContentsSample,
+) {
+  PreviewTheme { SampleScreen(sample) }
+}
 
-/** The text for [count] videos, from those made for 2 up to the most a tape holds. */
-private fun List<String>.counted(count: Int): String = this[(count - 2).coerceIn(indices)]
+@Preview(widthDp = PreviewSizes.LandscapeWidth, heightDp = PreviewSizes.LandscapeHeight)
+@Composable
+private fun TapeContentsScreenLandscapePreview() {
+  PreviewTheme { SampleScreen(ContentsSample.Several) }
+}
+
+@LargeTextPreview
+@Composable
+private fun TapeContentsScreenLargeTextPreview() {
+  PreviewTheme { SampleScreen(ContentsSample.Preparing) }
+}

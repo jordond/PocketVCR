@@ -6,16 +6,24 @@
 // committed ones differ, so run this after any change to the schema and commit the result.
 //
 // `get`, `set`, `history` and `rollback` read and publish the stored document. They write D1 and KV
-// through wrangler in api/, as brewd's CLI does, so they need neither the api nor the dashboard: the
+// through wrangler in api/, so they need neither the api nor the dashboard: the
 // history row in D1 first, with its audit row in the same request, then the copy in KV the Worker
 // serves, with packages/shared's merge and publish check, the same the api's RemoteConfigService runs.
-// The local stores of `kit dev api` by default; `--remote` for the account's.
+// The local stores of `kit dev api` by default. `--remote` for the account's, which `set` and
+// `rollback` write only once a person at a terminal has seen the change and typed the word they ask for.
 //
 // `simulate` reads the document KV holds and runs packages/shared's resolveRemoteConfig over it, the
 // function the Worker runs, for the facts given as flags: it prints the served document, the
 // conditions that matched and each experiment's bucket and arm. With `--spread <key>` it resolves that
 // many random install ids and counts them by arm. It only ever reads, `--remote` included.
 import { defineCommand, ExitCode, KitError, type KitContext, runCapture, runQuiet } from '@jordond/kit'
+import { accountId, refuseWithoutAccount } from './_lib/cloudflare-account'
+import { type Confirmation, confirmWrite } from './_lib/confirm'
+import { jsonDiff } from './_lib/diff'
+import { requireRoot } from './_lib/root'
+import type * as ContractModule from '../../packages/shared/src/contract'
+import type * as SharedModule from '../../packages/shared/src/index'
+import type { AdminAuditEvent, ConfigFacts } from '../../packages/shared/src/index'
 
 const ACTIONS = ['fixtures', 'get', 'set', 'history', 'rollback', 'simulate'] as const
 type Action = (typeof ACTIONS)[number]
@@ -24,61 +32,38 @@ const DB = 'pocketvcr-db'
 const KV_BINDING = 'CONFIG'
 const HISTORY_LIMIT = 20
 const SPREAD_COUNT = 1000
-/** The ids api/wrangler.jsonc held before the resources were made: `--remote` refuses to run on them. */
+/**
+ * What a person types to let `set` or `rollback` write the account's stores.
+ */
+const REMOTE_WORD = 'publish'
+/**
+ * The ids api/wrangler.jsonc held before the resources were made: `--remote` refuses to run on them.
+ */
 const PLACEHOLDER_IDS = ['00000000000000000000000000000000', '00000000-0000-0000-0000-000000000000']
 
 type Written = { file: string; changed: boolean }
 
-/** What packages/shared/src/contract.ts exports, loaded at run time from the repo. */
-type Contract = {
-  FixturesDirectory: string
-  GeneratedFixtures: Record<string, () => string>
-}
-
-/** What packages/shared/src/index.ts exports that the store actions use. */
-type Shared = {
-  mergeConfig: (stored: unknown, partial: unknown) => unknown
-  checkForPublish: (
-    document: unknown,
-    history: { experimentKeysEverPublished: string[] },
-  ) =>
-    | { ok: true; config: unknown; warnings: { path: (string | number)[]; message: string }[] }
-    | { ok: false; message: string }
-  RemoteConfigKey: string
-  RemoteConfigTable: string
-  ExperimentKeysQuery: string
-  AdminAuditTable: string
-  AdminAuditEvent: { ConfigPublish: AuditEvent; ConfigRollback: AuditEvent }
-  readStoredRemoteConfig: (input: unknown) => unknown
-  resolveRemoteConfig: (stored: unknown, facts: Facts, now: number) => Resolution
-  isInstant: (text: string) => boolean
-}
-
-/** `ConfigFacts` in packages/shared/src/conditions.ts. */
-type Facts = { install?: string; platform?: string; version?: string; build?: string; locale?: string; member?: boolean }
-
-/** `Resolution` in packages/shared/src/resolve-config.ts. */
-type Resolution = {
-  config: { experiments: { key: string; variant: string }[] }
-  matched: string[]
-  overrides: { path: string; conditionId: string }[]
-  experiments: { key: string; bucket: number | null; variant: string | null; reason: string }[]
-  droppedPromos: string[]
-  skipped: string[]
-}
-
-/** The audit log's event types, `AdminAuditEvent` in packages/shared/src/admin.ts. */
-type AuditEvent = 'config.publish' | 'config.rollback'
+// packages/shared is imported at run time, after the check that its packages are installed, so
+// only its types are imported statically.
+type Contract = typeof ContractModule
+export type Shared = typeof SharedModule
 
 type Row = { version: number; data: string; actor: string | null; note: string | null; created_at: number }
 type Metadata = { version: number; publishedAt: number }
 
 const args = {
-  remote: { type: 'boolean', description: "The account's D1 and KV, not the local ones" },
+  remote: {
+    type: 'boolean',
+    description:
+      "The account's D1 and KV, not the local ones; set and rollback show the change and ask you, at a terminal, to confirm",
+  },
   note: { type: 'string', description: 'Why, kept with the version (set, rollback)' },
   limit: { type: 'number', description: `How many versions history lists (default ${HISTORY_LIMIT})` },
   platform: { type: 'string', description: 'simulate: the platform fact, android or ios' },
-  'app-version': { type: 'string', description: "simulate: the app's version, as 1.2.0 (kit keeps --version for its own)" },
+  'app-version': {
+    type: 'string',
+    description: "simulate: the app's version, as 1.2.0 (kit keeps --version for its own)",
+  },
   build: { type: 'string', description: 'simulate: the build number' },
   member: { type: 'string', description: 'simulate: whether the install is a member, true or false' },
   locale: { type: 'string', description: 'simulate: the language tag, as en-CA' },
@@ -88,7 +73,7 @@ const args = {
   count: { type: 'number', description: `simulate --spread: how many install ids (default ${SPREAD_COUNT})` },
 } as const
 
-type Ctx = KitContext<typeof args>
+export type Ctx = KitContext<typeof args>
 
 async function requireInstalled(root: string, dir: string, probe: string, hint: string): Promise<void> {
   const path = await import('node:path')
@@ -97,7 +82,9 @@ async function requireInstalled(root: string, dir: string, probe: string, hint: 
   }
 }
 
-/** Writes each generated fixture under `root`; with `dryRun` it only says which would change. */
+/**
+ * Writes each generated fixture under `root`. With `dryRun` it only says which would change.
+ */
 async function fixtures(root: string, dryRun: boolean): Promise<Written[]> {
   const path = await import('node:path')
   await requireInstalled(root, 'packages/shared', 'zod', 'bun install --cwd packages/shared')
@@ -116,8 +103,10 @@ async function fixtures(root: string, dryRun: boolean): Promise<Written[]> {
   return written
 }
 
-/** The D1 database and KV namespace of api/wrangler.jsonc, local or the account's, through wrangler. */
-class Stores {
+/**
+ * The D1 database and KV namespace of api/wrangler.jsonc, local or the account's, through wrangler.
+ */
+export class Stores {
   readonly where: string
 
   constructor(
@@ -142,18 +131,27 @@ class Stores {
    */
   noTable = false
 
-  /** Applies api/migrations to the local database, so `kit config` works before `kit dev api` has run. */
+  /**
+   * Applies api/migrations to the local database, so `kit config` works before `kit dev api` has run.
+   */
   async migrateLocal(): Promise<void> {
     if (this.remote) return
-    const { code, output } = await runQuiet(this.wrangler('d1', 'migrations', 'apply', DB, '--local'), { cwd: this.api })
+    const { code, output } = await runQuiet(this.wrangler('d1', 'migrations', 'apply', DB, '--local'), {
+      cwd: this.api,
+    })
     if (code !== 0) throw new KitError(`could not migrate the local ${DB}`, output.trim(), ExitCode.failed)
   }
 
-  /** The rows of one SQL statement, or of statement [index] of several. */
+  /**
+   * The rows of one SQL statement, or of statement `index` of several.
+   */
   async query<T>(sql: string, index = 0): Promise<T[]> {
-    const { code, stdout } = await runCapture(this.wrangler('d1', 'execute', DB, this.location, '--json', '--command', sql), {
-      cwd: this.api,
-    })
+    const { code, stdout } = await runCapture(
+      this.wrangler('d1', 'execute', DB, this.location, '--json', '--command', sql),
+      {
+        cwd: this.api,
+      },
+    )
     const start = stdout.indexOf('[')
     if (code !== 0 || start === -1) {
       const hint = this.remote
@@ -183,7 +181,9 @@ class Stores {
     return row
   }
 
-  /** The distinct experiment keys of every version, for the cap on keys ever published. A read. */
+  /**
+   * The distinct experiment keys of every version, for the cap on keys ever published. A read.
+   */
   async experimentKeys(): Promise<string[]> {
     if (this.noTable) return []
     return (await this.query<{ key: string }>(this.shared.ExperimentKeysQuery)).map(({ key }) => key)
@@ -203,19 +203,21 @@ class Stores {
   }
 
   /**
-   * Appends [document] as version `base + 1`, with the audit log's row for it ([eventType]), only
-   * while [base] (0 for none) is still the newest version, as the api's service does
+   * Appends `document` as version `base + 1`, with the audit log's row for it (`eventType`), only
+   * while `base` (0 for none) is still the newest version, as the api's service does
    * (`D1RemoteConfigHistoryRepo.appendIfNewest`). Gives the version, or null when another publish
-   * landed since [base] was read, in which case neither row is written.
+   * landed since `base` was read, in which case neither row is written.
    *
    * Both statements go in one `wrangler d1 execute` and carry the same condition. The audit row goes
    * first and does not touch the history, so both see the same newest version and both land or
    * neither does, whether or not D1 runs them as one transaction (docs/api.md, "Publishing").
+   * wrangler takes no bound values, so the api's statements are written again here with the values
+   * spelled in. `test/config-append.test.ts` fails when the two drift apart.
    */
   async appendIfNewest(
     document: unknown,
     { actor, note, createdAt }: { actor: string; note: string | null; createdAt: number },
-    { eventType, base }: { eventType: AuditEvent; base: number },
+    { eventType, base }: { eventType: AdminAuditEvent; base: number },
   ): Promise<number | null> {
     const history = this.shared.RemoteConfigTable
     const noted = note === null ? 'NULL' : sql(note)
@@ -229,14 +231,14 @@ class Stores {
     return row?.version ?? null
   }
 
-  /** The document KV holds and its metadata, or undefined when it holds none. */
   async read(): Promise<{ text: string; metadata: Metadata | null } | undefined> {
     const key = this.shared.RemoteConfigKey
     const listed = await runCapture(
       this.wrangler('kv', 'key', 'list', '--binding', KV_BINDING, '--prefix', key, this.location),
       { cwd: this.api },
     )
-    if (listed.code !== 0) throw new KitError(`could not list ${KV_BINDING}`, 'wrangler wrote why above', ExitCode.failed)
+    if (listed.code !== 0)
+      throw new KitError(`could not list ${KV_BINDING}`, 'wrangler wrote why above', ExitCode.failed)
     const keys = parseJson(listed.stdout.slice(listed.stdout.indexOf('[')), `wrangler's listing of ${KV_BINDING}`) as {
       name: string
       metadata?: Metadata
@@ -266,11 +268,19 @@ class Stores {
       ),
       { cwd: this.api },
     )
-    if (code !== 0) throw new Error(`writing v${metadata.version} to ${KV_BINDING} failed: ${output.trim()}`)
+    if (code !== 0) {
+      throw new KitError(
+        `writing v${metadata.version} to ${KV_BINDING} failed: ${output.trim()}`,
+        undefined,
+        ExitCode.failed,
+      )
+    }
   }
 }
 
-/** [text] as JSON, or a KitError naming [what] when it is not. */
+/**
+ * `text` as JSON, or a KitError naming `what` when it is not.
+ */
 function parseJson(text: string, what: string): unknown {
   try {
     return JSON.parse(text) as unknown
@@ -279,12 +289,16 @@ function parseJson(text: string, what: string): unknown {
   }
 }
 
-/** A SQLite string literal. Every statement goes to wrangler as one argv element, never through a shell. */
+/**
+ * A SQLite string literal. Every statement goes to wrangler as one argv element, never through a shell.
+ */
 function sql(value: string): string {
   return `'${value.replace(/'/g, "''")}'`
 }
 
-/** `--remote` runs only once api/wrangler.jsonc names the account's real namespace and database. */
+/**
+ * `--remote` runs only once api/wrangler.jsonc names the account's real namespace and database.
+ */
 async function refusePlaceholders(api: string): Promise<void> {
   const text = await Bun.file(`${api}/wrangler.jsonc`).text()
   const placeholder = PLACEHOLDER_IDS.find((id) => text.includes(`"${id}"`))
@@ -297,13 +311,19 @@ async function refusePlaceholders(api: string): Promise<void> {
   }
 }
 
-/** The document an argument names: JSON itself, or `@<file>` of JSON. */
+/**
+ * The document an argument names: JSON itself, or `@<file>` of JSON.
+ */
 async function documentOf(argument: string): Promise<unknown> {
   const text = argument.startsWith('@') ? await readFile(argument.slice(1)) : argument
   try {
     return JSON.parse(text) as unknown
   } catch (err) {
-    throw new KitError(`not JSON: ${(err as Error).message}`, `kit config set '{"store":{"featured":["card"]}}'`, ExitCode.usage)
+    throw new KitError(
+      `not JSON: ${(err as Error).message}`,
+      `kit config set '{"store":{"featured":["card"]}}'`,
+      ExitCode.usage,
+    )
   }
 }
 
@@ -327,17 +347,46 @@ const versionOf = (text: string | undefined): number => {
 }
 
 /**
- * Writes [document], checked, to D1 with its audit row ([eventType]), then KV. With `--dry-run`,
- * prints what would be written.
+ * What {@link publish} needs of the stores: {@link Stores}, or a test's fake that records the writes.
+ */
+export type PublishStores = Pick<Stores, 'remote' | 'where' | 'experimentKeys' | 'appendIfNewest' | 'put' | 'latest'>
+
+/**
+ * What `set` and `rollback` need of the stores.
+ */
+export type ActionStores = PublishStores & Pick<Stores, 'at'>
+
+/**
+ * How a remote write is confirmed: the terminal by default, a test's own prompt and output otherwise.
+ */
+export type Asking = Pick<Confirmation, 'prompt' | 'show'>
+
+type Publication = {
+  document: unknown
+  note: string | null
+  eventType: AdminAuditEvent
+  /**
+   * The newest version when the document was made, 0 for none.
+   */
+  base: number
+  /**
+   * That version's document, which a remote write shows its changes against, or undefined for none.
+   */
+  current: unknown
+  restoring?: number
+}
+
+/**
+ * Writes the publication's document, checked, to D1 with its audit row, then KV. With `--dry-run`,
+ * prints what would be written. A write to the account's stores first shows what changes and
+ * where, and goes on only once a person at a terminal has typed {@link REMOTE_WORD}.
  */
 async function publish(
   ctx: Ctx,
-  stores: Stores,
+  stores: PublishStores,
   shared: Shared,
-  document: unknown,
-  note: string | null,
-  eventType: AuditEvent,
-  base: number,
+  { document, note, eventType, base, current, restoring }: Publication,
+  asking: Asking,
 ) {
   const checked = shared.checkForPublish(document, { experimentKeysEverPublished: await stores.experimentKeys() })
   if (!checked.ok) {
@@ -354,8 +403,34 @@ async function publish(
     process.stdout.write(`${JSON.stringify(checked.config, null, 2)}\n`)
     return
   }
+  if (stores.remote) {
+    const what = restoring === undefined ? 'Publishing' : `Restoring v${restoring}`
+    const changes = jsonDiff(current, checked.config)
+    const shown =
+      current === undefined
+        ? ['Nothing is published yet. The document:', ...JSON.stringify(checked.config, null, 2).split('\n')]
+        : changes.length === 0
+          ? [`No change from v${base}.`]
+          : [`Changes from v${base}, the version live now:`, ...changes]
+    await confirmWrite({
+      target: [
+        ...shown,
+        '',
+        `${what} to production as v${base + 1}, as ${by}${note === null ? '' : `, noted "${note}"`}:`,
+        `  the remote D1 database ${DB}: a row in ${shared.RemoteConfigTable} and one in ${shared.AdminAuditTable}`,
+        `  the remote KV namespace bound as ${KV_BINDING}: the key ${shared.RemoteConfigKey}, which the live Worker serves`,
+      ],
+      word: REMOTE_WORD,
+      interactive: ctx.flags.interactive,
+      ...asking,
+    })
+  }
   const publishedAt = Date.now()
-  const version = await stores.appendIfNewest(checked.config, { actor: by, note, createdAt: publishedAt }, { eventType, base })
+  const version = await stores.appendIfNewest(
+    checked.config,
+    { actor: by, note, createdAt: publishedAt },
+    { eventType, base },
+  )
   if (version === null) {
     throw new KitError(
       `not published: another version was published after v${base} was read, and nothing was written`,
@@ -390,12 +465,71 @@ async function publish(
   ctx.log.success(`published v${version} to ${stores.where}`)
 }
 
+/**
+ * `kit config set <argument>`: merges the document `argument` gives over the newest version and publishes it.
+ */
+export async function setConfig(
+  ctx: Ctx,
+  stores: ActionStores,
+  shared: Shared,
+  argument: string | undefined,
+  note: string | null,
+  asking: Asking = {},
+): Promise<void> {
+  if (argument === undefined) {
+    throw new KitError('set takes a document', `kit config set '<json>' or kit config set @file.json`, ExitCode.usage)
+  }
+  const partial = await documentOf(argument)
+  const latest = await stores.latest()
+  const current = latest === undefined ? undefined : parseJson(latest.data, `v${latest.version} in ${DB}`)
+  const merged = shared.mergeConfig(current ?? {}, partial)
+  await publish(
+    ctx,
+    stores,
+    shared,
+    { document: merged, note, eventType: shared.AdminAuditEvent.ConfigPublish, base: latest?.version ?? 0, current },
+    asking,
+  )
+}
+
+/**
+ * `kit config rollback <version>`: publishes that version's document again, as a new version.
+ */
+export async function rollbackConfig(
+  ctx: Ctx,
+  stores: ActionStores,
+  shared: Shared,
+  versionText: string | undefined,
+  note: string | null,
+  asking: Asking = {},
+): Promise<void> {
+  const version = versionOf(versionText)
+  const row = await stores.at(version)
+  if (row === undefined) throw new KitError(`there is no version ${version}`, 'kit config history', ExitCode.failed)
+  const latest = await stores.latest()
+  await publish(
+    ctx,
+    stores,
+    shared,
+    {
+      document: parseJson(row.data, `v${version} in ${DB}`),
+      note: note ?? `rollback to v${version}`,
+      eventType: shared.AdminAuditEvent.ConfigRollback,
+      base: latest?.version ?? 0,
+      current: latest === undefined ? undefined : parseJson(latest.data, `v${latest.version} in ${DB}`),
+      restoring: version,
+    },
+    asking,
+  )
+}
+
 async function storeAction(ctx: Ctx, root: string, action: Exclude<Action, 'fixtures'>, more: string[]) {
   const path = await import('node:path')
   const api = path.join(root, 'api')
   await requireInstalled(root, 'packages/shared', 'zod', 'bun install --cwd packages/shared')
   await requireInstalled(root, 'api', 'wrangler', 'bun install --cwd api')
   const remote = ctx.args.remote === true
+  if (remote && accountId(process.env) === undefined) refuseWithoutAccount(`kit config ${action} --remote`)
   if (remote) await refusePlaceholders(api)
   const shared = (await import(path.join(root, 'packages/shared/src/index.ts'))) as Shared
   const stores = new Stores(api, shared, remote)
@@ -425,7 +559,8 @@ async function storeAction(ctx: Ctx, root: string, action: Exclude<Action, 'fixt
     case 'get': {
       const stored = await stores.read()
       if (ctx.flags.json) {
-        const config = stored === undefined ? null : parseJson(stored.text, `${shared.RemoteConfigKey} in ${KV_BINDING}`)
+        const config =
+          stored === undefined ? null : parseJson(stored.text, `${shared.RemoteConfigKey} in ${KV_BINDING}`)
         process.stdout.write(`${JSON.stringify({ config, metadata: stored?.metadata ?? null })}\n`)
         return
       }
@@ -439,34 +574,17 @@ async function storeAction(ctx: Ctx, root: string, action: Exclude<Action, 'fixt
           ? `${stores.where}: no version recorded`
           : `${stores.where}: v${metadata.version}, published ${new Date(metadata.publishedAt).toISOString()}`,
       )
-      process.stdout.write(`${JSON.stringify(parseJson(stored.text, `${shared.RemoteConfigKey} in ${KV_BINDING}`), null, 2)}\n`)
+      process.stdout.write(
+        `${JSON.stringify(parseJson(stored.text, `${shared.RemoteConfigKey} in ${KV_BINDING}`), null, 2)}\n`,
+      )
       return
     }
     case 'set': {
-      const [argument] = more
-      if (argument === undefined) {
-        throw new KitError('set takes a document', `kit config set '<json>' or kit config set @file.json`, ExitCode.usage)
-      }
-      const partial = await documentOf(argument)
-      const latest = await stores.latest()
-      const base = latest === undefined ? {} : parseJson(latest.data, `v${latest.version} in ${DB}`)
-      const merged = shared.mergeConfig(base, partial)
-      await publish(ctx, stores, shared, merged, note, shared.AdminAuditEvent.ConfigPublish, latest?.version ?? 0)
+      await setConfig(ctx, stores, shared, more[0], note)
       return
     }
     case 'rollback': {
-      const version = versionOf(more[0])
-      const row = await stores.at(version)
-      if (row === undefined) throw new KitError(`there is no version ${version}`, 'kit config history', ExitCode.failed)
-      await publish(
-        ctx,
-        stores,
-        shared,
-        parseJson(row.data, `v${version} in ${DB}`),
-        note ?? `rollback to v${version}`,
-        shared.AdminAuditEvent.ConfigRollback,
-        (await stores.latest())?.version ?? 0,
-      )
+      await rollbackConfig(ctx, stores, shared, more[0], note)
       return
     }
     case 'simulate': {
@@ -474,7 +592,8 @@ async function storeAction(ctx: Ctx, root: string, action: Exclude<Action, 'fixt
       return
     }
     case 'history': {
-      const limit = typeof ctx.args.limit === 'number' && ctx.args.limit > 0 ? Math.floor(ctx.args.limit) : HISTORY_LIMIT
+      const limit =
+        typeof ctx.args.limit === 'number' && ctx.args.limit > 0 ? Math.floor(ctx.args.limit) : HISTORY_LIMIT
       const rows = await stores.history(limit)
       if (ctx.flags.json) {
         process.stdout.write(`${JSON.stringify({ versions: rows })}\n`)
@@ -493,9 +612,11 @@ async function storeAction(ctx: Ctx, root: string, action: Exclude<Action, 'fixt
   }
 }
 
-/** The facts the flags give, as the Worker reads them from the headers. */
-function factsOf(ctx: Ctx): Facts {
-  const facts: Facts = {}
+/**
+ * The facts the flags give, as the Worker reads them from the headers.
+ */
+function factsOf(ctx: Ctx): ConfigFacts {
+  const facts: ConfigFacts = {}
   const text = (value: unknown): string | undefined =>
     typeof value === 'string' && value.trim() !== ''
       ? value.trim()
@@ -504,7 +625,7 @@ function factsOf(ctx: Ctx): Facts {
         : undefined
   const { platform, build, locale, install, member } = ctx.args
   const version = ctx.args['app-version']
-  const set = (key: Exclude<keyof Facts, 'member'>, value: unknown) => {
+  const set = (key: Exclude<keyof ConfigFacts, 'member'>, value: unknown) => {
     const given = text(value)
     if (given !== undefined) facts[key] = given
   }
@@ -559,7 +680,9 @@ async function simulate(ctx: Ctx, stores: Stores, shared: Shared) {
       throw new KitError(`${source} has no experiment ${key}`, 'kit config simulate --json lists them', ExitCode.failed)
     }
     if (ctx.flags.json) {
-      process.stdout.write(`${JSON.stringify({ experiment: key, count, facts, at: new Date(now).toISOString(), arms })}\n`)
+      process.stdout.write(
+        `${JSON.stringify({ experiment: key, count, facts, at: new Date(now).toISOString(), arms })}\n`,
+      )
       return
     }
     ctx.log.dim(`${source}; ${count} random install ids, at ${new Date(now).toISOString()}`)
@@ -576,7 +699,9 @@ async function simulate(ctx: Ctx, stores: Stores, shared: Shared) {
   }
   ctx.log.dim(`${source}; resolved at ${new Date(now).toISOString()} for ${JSON.stringify(facts)}`)
   process.stdout.write(`${JSON.stringify(resolved.config, null, 2)}\n`)
-  process.stdout.write(`\nconditions matched: ${resolved.matched.length === 0 ? 'none' : resolved.matched.join(', ')}\n`)
+  process.stdout.write(
+    `\nconditions matched: ${resolved.matched.length === 0 ? 'none' : resolved.matched.join(', ')}\n`,
+  )
   for (const { path, conditionId } of resolved.overrides) process.stdout.write(`override ${path} by ${conditionId}\n`)
   for (const { key: name, bucket, variant, reason } of resolved.experiments) {
     const where = bucket === null ? '' : `, bucket ${bucket}`
@@ -588,7 +713,7 @@ async function simulate(ctx: Ctx, stores: Stores, shared: Shared) {
   }
 }
 
-// It replaces kit's own `kit config`, which prints the resolved kit.config.ts; `kit config` with no
+// It replaces kit's own `kit config`, which prints the resolved kit.config.ts. `kit config` with no
 // action still does that.
 export default defineCommand({
   description:
@@ -605,19 +730,21 @@ export default defineCommand({
     'kit config history',
     'kit config rollback 3',
     'kit config get --remote                      # the same, against the account',
+    `kit config set @display.json --remote        # production: shows the change, asks you to type "${REMOTE_WORD}"`,
     'kit config simulate --platform ios --app-version 1.2 --member false --install <id>',
     'kit config simulate --spread flyer_after_tap --count 1000',
   ].join('\n'),
   async run(ctx) {
     const [action, ...more] = ctx.positionals
     if (action === undefined) return ctx.builtin('config')
-    if (ctx.root === undefined) throw new KitError('No kit.config.ts found', 'Run `kit config` inside the repo', ExitCode.config)
+    const root = requireRoot(ctx, 'kit config')
     if (!(ACTIONS as readonly string[]).includes(action)) {
       throw new KitError(`kit config takes one action: ${ACTIONS.join(', ')}`, 'kit config --help', ExitCode.usage)
     }
-    if (action !== 'fixtures') return storeAction(ctx, ctx.root, action as Exclude<Action, 'fixtures'>, more)
-    if (more.length > 0) throw new KitError('kit config fixtures takes no arguments', 'kit config fixtures', ExitCode.usage)
-    const written = await fixtures(ctx.root, ctx.flags.dryRun)
+    if (action !== 'fixtures') return storeAction(ctx, root, action as Exclude<Action, 'fixtures'>, more)
+    if (more.length > 0)
+      throw new KitError('kit config fixtures takes no arguments', 'kit config fixtures', ExitCode.usage)
+    const written = await fixtures(root, ctx.flags.dryRun)
     if (ctx.flags.json) {
       process.stdout.write(`${JSON.stringify({ files: written, written: !ctx.flags.dryRun })}\n`)
       return

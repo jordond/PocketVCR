@@ -1,10 +1,14 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { z } from 'zod'
 import { Experiments } from '../pages/Experiments'
 
-/** `/experiments`; `?key=` picks the experiment shown first. */
+/**
+ * `?key=`: the experiment shown first. Anything but a string is dropped.
+ */
+const Search = z.object({ key: z.string().optional().catch(undefined) })
+
 export const Route = createFileRoute('/experiments')({
-  validateSearch: (search: Record<string, unknown>): { key?: string } =>
-    typeof search.key === 'string' ? { key: search.key } : {},
+  validateSearch: (search) => Search.parse(search),
   component: function ExperimentsRoute() {
     return <Experiments selectKey={Route.useSearch().key} />
   },

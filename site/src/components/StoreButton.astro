@@ -1,13 +1,28 @@
 ---
 interface Props {
-  href: string
+  /**
+   * The store's listing, or null while the app is not there: the button then says it is coming soon.
+   */
+  href: string | null
   store: 'apple' | 'google'
 }
 
 const { href, store } = Astro.props
 ---
 
-<a class:list={['button', store]} href={href}><slot /></a>
+{
+  href === null ? (
+    // Not a link until there is a listing: out of the tab order, and announced as unavailable.
+    <span class:list={['button', store, 'soon']} role="link" aria-disabled="true">
+      <slot />{' '}
+      <small>Coming soon</small>
+    </span>
+  ) : (
+    <a class:list={['button', store]} href={href}>
+      <slot />
+    </a>
+  )
+}
 
 <style>
   .button {
@@ -26,11 +41,11 @@ const { href, store } = Astro.props
     text-decoration: none;
   }
 
-  .button:hover {
+  a.button:hover {
     color: #ffffff;
   }
 
-  .button:active {
+  a.button:active {
     transform: translate(2px, 2px);
     box-shadow: 2px 2px 0 var(--ink);
   }
@@ -39,7 +54,7 @@ const { href, store } = Astro.props
     background: var(--magenta);
   }
 
-  .apple:hover {
+  a.apple:hover {
     background: var(--magenta-deep);
   }
 
@@ -47,8 +62,23 @@ const { href, store } = Astro.props
     background: var(--teal);
   }
 
-  .google:hover {
-    background: #006a70;
+  a.google:hover {
+    background: var(--teal-deep);
+  }
+
+  .soon {
+    flex-direction: column;
+    gap: 2px;
+    cursor: default;
+  }
+
+  small {
+    font-family: var(--font-body);
+    font-weight: 700;
+    font-size: 12px;
+    line-height: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
   }
 
   @media (min-width: 720px) {

@@ -1,7 +1,7 @@
 import { isObject, type JsonObject } from './json'
 import { showInstant } from './datetime'
 
-/**
+/*
  * A condition's criteria in the operator's words (docs/api.md, "Targeting"): flat and ANDed, an empty
  * one matching everyone, and a criterion whose fact the install did not send failing, so targeting
  * that cannot be judged never widens to everyone.
@@ -20,7 +20,9 @@ const listed = (items: string[]): string =>
 const text = (value: unknown): string | undefined => (typeof value === 'string' && value !== '' ? value : undefined)
 const whole = (value: unknown): number | undefined => (typeof value === 'number' ? value : undefined)
 
-/** The bounds of a range in words: "from 1.2", "up to 1.4", "1.2 to 1.4". */
+/**
+ * The bounds of a range in words: "from 1.2", "up to 1.4", "1.2 to 1.4".
+ */
 function bounds(min: unknown, max: unknown): string | null {
   const from = typeof min === 'number' ? String(min) : text(min)
   const to = typeof max === 'number' ? String(max) : text(max)
@@ -30,7 +32,9 @@ function bounds(min: unknown, max: unknown): string | null {
   return `${from} to ${to}, both included`
 }
 
-/** One sentence for each criterion [criteria] names, in the order the form shows them. */
+/**
+ * One sentence for each criterion `criteria` names, in the order the form shows them.
+ */
 export function describeCriteria(criteria: JsonObject): string[] {
   const lines: string[] = []
   const platforms = strings(criteria.platforms)
@@ -64,12 +68,14 @@ export function describeCriteria(criteria: JsonObject): string[] {
   }
   const installs = strings(criteria.installs)
   if (installs.length > 0) {
-    lines.push(installs.length === 1 ? 'One of our own phones.' : `One of ${installs.length} of our own phones.`)
+    lines.push(installs.length === 1 ? 'The test device.' : `One of ${installs.length} test devices.`)
   }
   return lines
 }
 
-/** [criteria] with [key] set to [value], or removed when [value] is undefined. */
+/**
+ * `criteria` with `key` set to `value`, or removed when `value` is undefined.
+ */
 export function withCriterion(criteria: JsonObject, key: string, value: unknown): JsonObject {
   const next = { ...criteria }
   if (value === undefined) delete next[key]
@@ -77,6 +83,8 @@ export function withCriterion(criteria: JsonObject, key: string, value: unknown)
   return next
 }
 
-/** The criteria of [condition], or an empty set when it has none that read as an object. */
+/**
+ * The criteria of `condition`, or an empty set when it has none that read as an object.
+ */
 export const criteriaOf = (condition: JsonObject): JsonObject =>
   isObject(condition.criteria) ? condition.criteria : {}

@@ -24,41 +24,52 @@ import type { Subprocess } from 'bun'
 import { mkdir, mkdtemp, rm, stat } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
+import { requireRoot } from '../_lib/root'
+import { capture, FFMPEG, must, requireTools } from '../_lib/run'
 
 const PORT = 47613
-/** Stillness kept on each side of the action, so the film has room to trim. */
+/**
+ * Stillness kept on each side of the action, so the film has room to trim.
+ */
 const STILL_MS = 600
-const CLIPS = ['a-taping', 'b-insert', 'c-search', 'd-picture', 'e-label', 'f-export', 'g-shelf-views', 'h-fullscreen'] as const
+const CLIPS = [
+  'a-taping',
+  'b-insert',
+  'c-search',
+  'd-picture',
+  'e-label',
+  'f-export',
+  'g-shelf-views',
+  'h-fullscreen',
+] as const
 type Clip = (typeof CLIPS)[number]
 const PLATFORMS = ['android', 'ios'] as const
 type Platform = (typeof PLATFORMS)[number]
 
 const args = {
   platform: { type: 'string', description: 'android (the default) or ios' },
-  device: { type: 'string', description: 'adb serial of the emulator, or UDID of the simulator (default: the one running)' },
+  device: {
+    type: 'string',
+    description: 'adb serial of the emulator, or UDID of the simulator (default: the one running)',
+  },
   'no-build': { type: 'boolean', description: 'Install the newest existing build' },
 } as const
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-async function capture(cmd: string[]): Promise<{ code: number; stdout: string; stderr: string }> {
-  const proc = Bun.spawn(cmd, { stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' })
-  const [stdout, stderr] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text()])
-  return { code: await proc.exited, stdout, stderr }
-}
-
-async function must(cmd: string[]): Promise<string> {
-  const { code, stdout, stderr } = await capture(cmd)
-  if (code !== 0) throw new Error(`${cmd.join(' ')} exited with ${code}: ${(stderr || stdout).trim()}`)
-  return stdout
-}
-
-/** `a` or `a-taping` names a-taping. */
+/**
+ * `a` or `a-taping` names a-taping.
+ */
 function parseClips(asked: string[]): Clip[] {
   if (asked.length === 0) return [...CLIPS]
   return asked.map((name) => {
     const clip = CLIPS.find((c) => c === name || c.split('-')[0] === name)
-    if (clip === undefined) throw new KitError(`kit promo record takes these clips: ${CLIPS.join(', ')}`, 'kit promo record --help', ExitCode.usage)
+    if (clip === undefined)
+      throw new KitError(
+        `kit promo record takes these clips: ${CLIPS.join(', ')}`,
+        'kit promo record --help',
+        ExitCode.usage,
+      )
     return clip
   })
 }
@@ -66,7 +77,8 @@ function parseClips(asked: string[]): Clip[] {
 function parsePlatform(flag: string | undefined): Platform {
   if (flag === undefined || flag === '') return 'android'
   const platform = PLATFORMS.find((p) => p === flag)
-  if (platform === undefined) throw new KitError(`--platform is android or ios, not ${flag}`, 'kit promo record --help', ExitCode.usage)
+  if (platform === undefined)
+    throw new KitError(`--platform is android or ios, not ${flag}`, 'kit promo record --help', ExitCode.usage)
   return platform
 }
 
@@ -81,7 +93,9 @@ async function emulator(flag: string | undefined): Promise<string> {
     .map(([serial]) => serial as string)
   if (running.length !== 1) {
     throw new KitError(
-      running.length === 0 ? 'kit promo record needs a running Android emulator' : `${running.length} emulators are running`,
+      running.length === 0
+        ? 'kit promo record needs a running Android emulator'
+        : `${running.length} emulators are running`,
       'Boot the 1344 by 2992 one the store screenshots use: kit device boot android --device kit_pixel_10_pro_xl, or pass --device',
       ExitCode.precondition,
     )
@@ -97,7 +111,9 @@ async function simulator(flag: string | undefined): Promise<string> {
   const booted = Object.values(json.devices).flat()
   if (booted.length !== 1) {
     throw new KitError(
-      booted.length === 0 ? 'kit promo record --platform ios needs a booted simulator' : `${booted.length} simulators are booted`,
+      booted.length === 0
+        ? 'kit promo record --platform ios needs a booted simulator'
+        : `${booted.length} simulators are booted`,
       'Boot the 1206 by 2622 iPhone the store screenshots use (an iPhone 17 Pro), or pass --device <UDID>',
       ExitCode.precondition,
     )
@@ -105,14 +121,28 @@ async function simulator(flag: string | undefined): Promise<string> {
   return (booted[0] as { udid: string }).udid
 }
 
-/** Waits until `file` stops growing and ffprobe can read it: the recorders finish in the background. */
+/**
+ * Waits until `file` stops growing and ffprobe can read it: the recorders finish in the background.
+ */
 async function finished(file: string): Promise<void> {
   let last = -1
   for (let i = 0; i < 60; i++) {
     await sleep(500)
-    const size = await stat(file).then((s) => s.size, () => -1)
+    const size = await stat(file).then(
+      (s) => s.size,
+      () => -1,
+    )
     if (size > 0 && size === last) {
-      const probe = await capture(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file])
+      const probe = await capture([
+        'ffprobe',
+        '-v',
+        'error',
+        '-show_entries',
+        'format=duration',
+        '-of',
+        'csv=p=0',
+        file,
+      ])
       if (probe.code === 0 && probe.stdout.trim() !== '') return
     }
     last = size
@@ -120,31 +150,55 @@ async function finished(file: string): Promise<void> {
   throw new Error(`the recorder did not finish writing ${file}`)
 }
 
-/** Duration, size and frames a second, as ffprobe reads them from the file. */
 async function measure(file: string): Promise<{ seconds: number; width: number; height: number; fps: number }> {
   const out = await must([
-    'ffprobe', '-v', 'error', '-select_streams', 'v', '-count_frames',
-    '-show_entries', 'stream=width,height,nb_read_frames:format=duration', '-of', 'json', file,
+    'ffprobe',
+    '-v',
+    'error',
+    '-select_streams',
+    'v',
+    '-count_frames',
+    '-show_entries',
+    'stream=width,height,nb_read_frames:format=duration',
+    '-of',
+    'json',
+    file,
   ])
-  const json = JSON.parse(out) as { streams: { width: number; height: number; nb_read_frames: string }[]; format: { duration: string } }
+  const json = JSON.parse(out) as {
+    streams: { width: number; height: number; nb_read_frames: string }[]
+    format: { duration: string }
+  }
   const stream = json.streams[0]
   const seconds = Number(json.format.duration)
-  return { seconds, width: stream?.width ?? 0, height: stream?.height ?? 0, fps: Number(stream?.nb_read_frames ?? 0) / seconds }
+  return {
+    seconds,
+    width: stream?.width ?? 0,
+    height: stream?.height ?? 0,
+    fps: Number(stream?.nb_read_frames ?? 0) / seconds,
+  }
 }
 
-/** What each platform does: record its screen, and touch it at a point in percent of the screen. */
+/**
+ * What each platform does: record its screen, and touch it at a point in percent of the screen.
+ */
 interface Device {
   readonly ext: string
-  /** Starts recording to `file`, and returns once frames are being written. */
+  /**
+   * Starts recording to `file`, and returns once frames are being written.
+   */
   begin(file: string): Promise<{ turns: number }>
   /**
    * Stops the recording started last, and returns once its file is complete, with how long it ran
    * when the file can end before that: a recorder that writes a frame only on a change.
    */
   end(file: string): Promise<{ seconds?: number }>
-  /** A tap, or with `ms` above 0 a press held that long. */
+  /**
+   * A tap, or with `ms` above 0 a press held that long.
+   */
   touch(x: number, y: number, ms: number): Promise<void>
-  /** Stops a recording, if one runs, without waiting for its file. */
+  /**
+   * Stops a recording, if one runs, without waiting for its file.
+   */
   cancel(): Promise<void>
 }
 
@@ -157,7 +211,17 @@ class AndroidDevice implements Device {
   async prepare(): Promise<void> {
     // Fullscreen hides the system bars, and the first time it does Android explains how to bring
     // them back in a dialog over the picture. Marked as seen, it never comes.
-    await must(['adb', '-s', this.serial, 'shell', 'settings', 'put', 'secure', 'immersive_mode_confirmations', 'confirmed'])
+    await must([
+      'adb',
+      '-s',
+      this.serial,
+      'shell',
+      'settings',
+      'put',
+      'secure',
+      'immersive_mode_confirmations',
+      'confirmed',
+    ])
     // The emulator's screen reports itself as a stylus too, so the first tap in a text field brings up
     // the keyboard's "Try out your stylus" over the label maker. With handwriting off it never does.
     await must(['adb', '-s', this.serial, 'shell', 'settings', 'put', 'secure', 'stylus_handwriting_enabled', '0'])
@@ -167,7 +231,19 @@ class AndroidDevice implements Device {
     // The emulator records its display as it is built, upright, whichever way the app has turned it.
     const window = await must(['adb', '-s', this.serial, 'shell', 'dumpsys', 'window', 'displays'])
     const turns = Number(/mCurrentRotation=ROTATION_(\d+)/.exec(window)?.[1] ?? 0) / 90
-    const reply = await must(['adb', '-s', this.serial, 'emu', 'screenrecord', 'start', '--fps', '60', '--bit-rate', '25M', file])
+    const reply = await must([
+      'adb',
+      '-s',
+      this.serial,
+      'emu',
+      'screenrecord',
+      'start',
+      '--fps',
+      '60',
+      '--bit-rate',
+      '25M',
+      file,
+    ])
     if (!reply.includes('OK')) throw new Error(`the emulator did not start recording: ${reply.trim()}`)
     for (let i = 0; i < 40 && !(await Bun.file(file).exists()); i++) await sleep(50)
     return { turns }
@@ -204,7 +280,9 @@ class AndroidDevice implements Device {
 class IosDevice implements Device {
   readonly ext = 'mov'
   private recording: { proc: Subprocess; since: number } | undefined
-  /** The runner's port and the screen in points, found again for each flow: each run starts a runner. */
+  /**
+   * The runner's port and the screen in points, found again for each flow: each run starts a runner.
+   */
   private runner: { port: number; width: number; height: number } | undefined
 
   constructor(private readonly udid: string) {}
@@ -232,7 +310,9 @@ class IosDevice implements Device {
       stderr: Bun.file(log),
     })
     for (let i = 0; ; i++) {
-      const said = await Bun.file(log).text().catch(() => '')
+      const said = await Bun.file(log)
+        .text()
+        .catch(() => '')
       if (said.includes('Recording started')) break
       if (proc.exitCode !== null) throw new Error(`simctl recordVideo stopped before it started: ${said.trim()}`)
       if (i > 1000) {
@@ -258,12 +338,19 @@ class IosDevice implements Device {
 
   private async findRunner(): Promise<{ port: number; width: number; height: number }> {
     if (this.runner !== undefined) return this.runner
-    const pids = (await capture(['pgrep', '-f', `Devices/${this.udid}/.*maestro-driver-iosUITests-Runner`])).stdout.trim().split('\n').filter(Boolean)
+    const pids = (await capture(['pgrep', '-f', `Devices/${this.udid}/.*maestro-driver-iosUITests-Runner`])).stdout
+      .trim()
+      .split('\n')
+      .filter(Boolean)
     for (const pid of pids) {
       const out = (await capture(['lsof', '-nP', '-a', '-p', pid, '-iTCP', '-sTCP:LISTEN'])).stdout
       const port = Number(/127\.0\.0\.1:(\d+) \(LISTEN\)/.exec(out)?.[1] ?? 0)
       if (port === 0) continue
-      const response = await fetch(`http://127.0.0.1:${port}/deviceInfo`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+      const response = await fetch(`http://127.0.0.1:${port}/deviceInfo`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+      })
       if (!response.ok) continue
       const info = (await response.json()) as { widthPoints: number; heightPoints: number }
       this.runner = { port, width: info.widthPoints, height: info.heightPoints }
@@ -277,7 +364,11 @@ class IosDevice implements Device {
     const response = await fetch(`http://127.0.0.1:${runner.port}/touch`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ x: (runner.width * x) / 100, y: (runner.height * y) / 100, duration: ms > 0 ? ms / 1000 : null }),
+      body: JSON.stringify({
+        x: (runner.width * x) / 100,
+        y: (runner.height * y) / 100,
+        duration: ms > 0 ? ms / 1000 : null,
+      }),
     })
     if (!response.ok) throw new Error(`the Maestro runner answered ${response.status}: ${await response.text()}`)
   }
@@ -293,10 +384,14 @@ class IosDevice implements Device {
 
 type Recording = { file: string; turns: number; seconds?: number }
 
-/** One recording at a time, started and stopped by the flow through record.js. */
+/**
+ * One recording at a time, started and stopped by the flow through record.js.
+ */
 class Recorder {
   private current: { clip: string; file: string; turns: number } | undefined
-  /** Each clip's recording, the quarter turns the display was at when it started, and how long it ran. */
+  /**
+   * Each clip's recording, the quarter turns the display was at when it started, and how long it ran.
+   */
   readonly done = new Map<string, Recording>()
 
   constructor(
@@ -321,13 +416,17 @@ class Recorder {
     this.current = undefined
   }
 
-  /** A tap, or a press held for `ms`, at `x`% and `y`% of the screen. */
+  /**
+   * A tap, or a press held for `ms`, at `x`% and `y`% of the screen.
+   */
   async touch(x: number, y: number, ms: number): Promise<void> {
     if (!(x >= 0 && x <= 100 && y >= 0 && y <= 100)) throw new Error(`no point at ${x}%, ${y}%`)
     await this.device.touch(x, y, ms)
   }
 
-  /** Stops a recording the flow left running, when it failed, and throws it away. */
+  /**
+   * Stops a recording the flow left running, when it failed, and throws it away.
+   */
   async abort(): Promise<void> {
     if (this.current === undefined) return
     await this.device.cancel()
@@ -359,7 +458,11 @@ function serve(recorder: Recorder, platform: Platform, log: KitContext['log'], v
             const own = platform === 'ios' ? url.searchParams.get(`ios_${name}`) : null
             return Number(own !== null && own !== '' ? own : url.searchParams.get(name))
           }
-          await recorder.touch(at('x'), at('y'), url.pathname === '/hold' ? Math.min(Number(url.searchParams.get('ms')), 20_000) : 0)
+          await recorder.touch(
+            at('x'),
+            at('y'),
+            url.pathname === '/hold' ? Math.min(Number(url.searchParams.get('ms')), 20_000) : 0,
+          )
         } else {
           return new Response('Not found', { status: 404 })
         }
@@ -387,25 +490,61 @@ async function encode(recording: Recording, mp4: string): Promise<void> {
   // No B-frames either: with them, the jump to that last frame leaves the movie's length short of it.
   const timing = recording.seconds === undefined ? [] : ['-enc_time_base', 'demux', '-bf', '0']
   if (recording.seconds !== undefined) {
-    const frames = (await must(['ffprobe', '-v', 'error', '-select_streams', 'v', '-show_entries', 'frame=pts_time', '-of', 'csv=p=0', recording.file]))
+    const frames = (
+      await must([
+        'ffprobe',
+        '-v',
+        'error',
+        '-select_streams',
+        'v',
+        '-show_entries',
+        'frame=pts_time',
+        '-of',
+        'csv=p=0',
+        recording.file,
+      ])
+    )
       .trim()
       .split('\n')
       .map(Number)
     const last = frames.at(-1) ?? 0
     if (recording.seconds > last + 0.05) {
-      filters.push(`tpad=stop=1:stop_mode=clone`, `setpts=if(eq(N\\,${frames.length})\\,${recording.seconds.toFixed(3)}/TB\\,PTS)`)
+      filters.push(
+        `tpad=stop=1:stop_mode=clone`,
+        `setpts=if(eq(N\\,${frames.length})\\,${recording.seconds.toFixed(3)}/TB\\,PTS)`,
+      )
     }
   }
   const vf = filters.filter((f) => f !== '').join(',')
   await must([
-    'ffmpeg', '-y', '-loglevel', 'error', '-i', recording.file, ...(vf === '' ? [] : ['-vf', vf]),
-    '-fps_mode', 'passthrough', '-c:v', 'libx264', ...timing, '-preset', 'slow', '-crf', '14', '-pix_fmt', 'yuv420p',
-    '-movflags', '+faststart', '-an', mp4,
+    'ffmpeg',
+    '-y',
+    '-loglevel',
+    'error',
+    '-i',
+    recording.file,
+    ...(vf === '' ? [] : ['-vf', vf]),
+    '-fps_mode',
+    'passthrough',
+    '-c:v',
+    'libx264',
+    ...timing,
+    '-preset',
+    'slow',
+    '-crf',
+    '14',
+    '-pix_fmt',
+    'yuv420p',
+    '-movflags',
+    '+faststart',
+    '-an',
+    mp4,
   ])
 }
 
 export default defineCommand({
-  description: 'Record the promo film screen footage on the Android emulator or the iPhone simulator, into mobile/maestro/recordings/<platform>',
+  description:
+    'Record the promo film screen footage on the Android emulator or the iPhone simulator, into mobile/maestro/recordings/<platform>',
   group: 'Develop',
   args,
   examples: [
@@ -415,16 +554,14 @@ export default defineCommand({
     'kit promo record --platform ios a b c d e f g',
   ].join('\n'),
   async run(ctx: KitContext<typeof args>) {
-    if (ctx.root === undefined) throw new KitError('No kit.config.ts found', 'Run `kit promo record` inside the repo', ExitCode.config)
-    const root = ctx.root
+    const root = requireRoot(ctx, 'kit promo record')
     const clips = parseClips(ctx.positionals)
     const platform = parsePlatform(ctx.args.platform)
     const out = outDir(platform)
-    if (Bun.which('ffmpeg') === null || Bun.which('ffprobe') === null) {
-      throw new KitError('kit promo record needs ffmpeg and ffprobe on PATH', 'brew install ffmpeg', ExitCode.precondition)
-    }
+    requireTools('kit promo record', [FFMPEG, { ...FFMPEG, name: 'ffprobe' }])
     if (ctx.flags.dryRun) {
-      for (const clip of clips) ctx.log.step(`kit qa ${platform} --suite promo-${clip}, recording to ${out}/${clip}.mp4`)
+      for (const clip of clips)
+        ctx.log.step(`kit qa ${platform} --suite promo-${clip}, recording to ${out}/${clip}.mp4`)
       return
     }
     let deviceId: string
@@ -462,7 +599,10 @@ export default defineCommand({
           continue
         }
         if (recorded === undefined) {
-          ctx.log.error(`promo-${clip} passed but recorded nothing`, 'The flow must run subflows/record.js with MARK start and stop')
+          ctx.log.error(
+            `promo-${clip} passed but recorded nothing`,
+            'The flow must run subflows/record.js with MARK start and stop',
+          )
           failed.push(clip)
           continue
         }
@@ -484,6 +624,10 @@ export default defineCommand({
     for (const w of written) {
       ctx.log.success(`${w.file}: ${w.seconds.toFixed(1)} s, ${w.width}x${w.height}, ${w.fps.toFixed(1)} fps`)
     }
-    if (failed.length > 0) ctx.log.error(`Not recorded: ${failed.join(', ')}`, `Maestro output: mobile/maestro/output/${platform}-promo-<clip>`)
+    if (failed.length > 0)
+      ctx.log.error(
+        `Not recorded: ${failed.join(', ')}`,
+        `Maestro output: mobile/maestro/output/${platform}-promo-<clip>`,
+      )
   },
 })

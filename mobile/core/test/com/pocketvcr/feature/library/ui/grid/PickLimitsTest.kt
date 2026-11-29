@@ -1,9 +1,9 @@
 package com.pocketvcr.feature.library.ui.grid
 
-import com.pocketvcr.core.domain.library.DeviceVideoId
-import com.pocketvcr.core.domain.membership.GuestLimits
-import com.pocketvcr.core.domain.tape.TapeLimits
-import com.pocketvcr.ui.components.taping.TapingCount
+import com.pocketvcr.core.model.library.DeviceVideoId
+import com.pocketvcr.core.model.membership.GuestLimits
+import com.pocketvcr.core.model.tape.TapeLimits
+import com.pocketvcr.ui.taping.TapingCount
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

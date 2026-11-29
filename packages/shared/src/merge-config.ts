@@ -1,6 +1,4 @@
-import type { z } from 'zod'
-
-/**
+/*
  * How a publish lands on the stored document (docs/api.md, "Publishing"): the partial an operator
  * sends is merged over the latest stored document, never put in its place, so a tool that knows only
  * some of the fields cannot erase the rest.
@@ -14,25 +12,10 @@ import type { z } from 'zod'
  * The api's publish service and `kit config set` both call this, so the two write paths cannot drift.
  */
 
-/** Keys never copied: a document is JSON from outside, and these would reach an object's prototype. */
-export const PrototypeKeys: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype'])
-
 /**
- * A check for an id that becomes a key of an object in the document (a condition id, a promo id, an
- * experiment key, a variant): not one of [PrototypeKeys], which the merge skips, so an entry under one
- * could never be changed or removed again.
+ * Keys never copied: a document is JSON from outside, and these would reach an object's prototype.
  */
-export const notAnObjectKey =
-  (what: string) =>
-  (ctx: z.core.ParsePayload<string>): void => {
-    if (PrototypeKeys.has(ctx.value)) {
-      ctx.issues.push({
-        code: 'custom',
-        input: ctx.value,
-        message: `${ctx.value} cannot be ${what}: a publish cannot change an entry under that key`,
-      })
-    }
-  }
+export const PrototypeKeys: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype'])
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> => {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
@@ -40,7 +23,9 @@ const isPlainObject = (value: unknown): value is Record<string, unknown> => {
   return prototype === Object.prototype || prototype === null
 }
 
-/** [partial] merged over [stored]. Neither is changed. */
+/**
+ * `partial` merged over `stored`. Neither is changed.
+ */
 export function mergeConfig(stored: unknown, partial: unknown): unknown {
   if (!isPlainObject(stored) || !isPlainObject(partial)) return partial
   const merged: Record<string, unknown> = { ...stored }

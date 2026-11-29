@@ -1,21 +1,27 @@
+import { ErrorCode } from '@pocketvcr/shared'
 import type { MiddlewareHandler } from 'hono'
 import { createMiddleware } from 'hono/factory'
 import { createRemoteJWKSet, type JWTVerifyGetKey, jwtVerify } from 'jose'
 import type { AdminWorkerEnv, Bindings } from '../env'
-import { ErrorCode, refuse } from '../errors'
+import { refuse } from '../errors'
 
-/** The header Cloudflare Access puts the signed-in user's token in. */
+/**
+ * The header Cloudflare Access puts the signed-in user's token in.
+ */
 export const AccessTokenHeader = 'Cf-Access-Jwt-Assertion'
 
-/** Who the dev bypass says is signed in. */
 export const DevActor = 'dev@pocketvcr.local'
 
-/** The keys that sign a team's Access tokens, by team domain. */
+/**
+ * The keys that sign a team's Access tokens, by team domain.
+ */
 export type KeysFor = (teamDomain: string) => JWTVerifyGetKey
 
 const remoteKeySets = new Map<string, JWTVerifyGetKey>()
 
-/** The team's published keys, fetched and cached by jose, one key set per team for the isolate's life. */
+/**
+ * The team's published keys, fetched and cached by jose, one key set per team for the isolate's life.
+ */
 export const remoteKeys: KeysFor = (teamDomain) => {
   let keys = remoteKeySets.get(teamDomain)
   if (keys === undefined) {
@@ -55,8 +61,9 @@ export function cfAccess(keysFor: KeysFor = remoteKeys): MiddlewareHandler<Admin
     if (token === undefined || token.trim() === '') {
       return refuse(c, ErrorCode.Unauthorized, 'No Cloudflare Access session', 401)
     }
-    const audience = c.env.CF_ACCESS_AUD.trim()
-    const team = c.env.CF_ACCESS_TEAM_DOMAIN.trim()
+    // Both read as blank when absent: a var dropped from wrangler.jsonc, a secret never set.
+    const audience = ((c.env.CF_ACCESS_AUD as string | undefined) ?? '').trim()
+    const team = (c.env.CF_ACCESS_TEAM_DOMAIN ?? '').trim()
     if (audience === '' || team === '') {
       console.error({ message: 'cloudflare access is not configured', path: c.req.path })
       return refuse(c, ErrorCode.Forbidden, 'Cloudflare Access is not configured', 403)

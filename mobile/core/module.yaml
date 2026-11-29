@@ -8,6 +8,7 @@ product:
 aliases:
   - nonWeb: [android, iosArm64, iosSimulatorArm64, jvm]
   - mobile: [android, iosArm64, iosSimulatorArm64]
+  - nonMobile: [jvm, wasmJs]
 
 dependencies:
   - $compose.runtime

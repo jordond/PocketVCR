@@ -1,52 +1,49 @@
 package com.pocketvcr.feature.export.ui
 
-import com.pocketvcr.core.domain.config.FakeRemoteConfigRepository
-import com.pocketvcr.core.domain.config.FakeStoreDisplayRepository
-import com.pocketvcr.core.domain.export.ExportQuality
-import com.pocketvcr.core.domain.export.ExportState
+import com.pocketvcr.core.data.analytics.FakeAnalytics
+import com.pocketvcr.core.data.config.FakeRemoteConfigRepository
+import com.pocketvcr.core.data.config.FakeStoreDisplayRepository
+import com.pocketvcr.core.data.membership.FakeMembershipRepository
+import com.pocketvcr.core.data.settings.FakeSettingsRepository
+import com.pocketvcr.core.data.tape.FakeTapeRepository
+import com.pocketvcr.core.data.tape.addVideo
+import com.pocketvcr.core.domain.config.DefaultReadDisplay
+import com.pocketvcr.core.domain.export.DefaultPlanExport
+import com.pocketvcr.core.domain.export.DefaultPreviewExport
+import com.pocketvcr.core.domain.export.FakeExportInputs
 import com.pocketvcr.core.domain.export.FakeExportSession
-import com.pocketvcr.core.domain.export.FakeExportSources
-import com.pocketvcr.core.domain.export.OnScreenText
-import com.pocketvcr.core.domain.membership.FakeMembershipRepository
-import com.pocketvcr.core.domain.membership.Gate
-import com.pocketvcr.core.domain.membership.GuestLimits
-import com.pocketvcr.core.domain.membership.Standing
+import com.pocketvcr.core.domain.membership.GateRequests
 import com.pocketvcr.core.domain.review.FakeReviewPrompter
-import com.pocketvcr.core.domain.settings.FakeSettingsRepository
-import com.pocketvcr.core.domain.tape.FakeTapeRepository
-import com.pocketvcr.core.domain.tape.TapeId
-import com.pocketvcr.core.domain.tape.VideoRef
-import com.pocketvcr.core.domain.tape.addVideo
-import com.pocketvcr.core.platform.files.Destination
-import com.pocketvcr.core.platform.files.FakeVideoAccess
-import com.pocketvcr.core.platform.files.FakeVideoDownloads
-import com.pocketvcr.core.platform.files.FreeSpace
-import com.pocketvcr.core.platform.files.SaveResult
+import com.pocketvcr.core.domain.tape.play.DefaultSettleFrame
+import com.pocketvcr.core.domain.tape.play.DefaultTapeAvailability
+import com.pocketvcr.core.model.analytics.AnalyticsEvent
+import com.pocketvcr.core.model.export.ExportQuality
+import com.pocketvcr.core.model.export.ExportState
+import com.pocketvcr.core.model.export.OnScreenText
+import com.pocketvcr.core.model.membership.Gate
+import com.pocketvcr.core.model.membership.GuestLimits
+import com.pocketvcr.core.model.membership.Standing
+import com.pocketvcr.core.model.tape.TapeId
+import com.pocketvcr.core.model.tape.video.VideoRef
+import com.pocketvcr.core.platform.export.SaveDestination
+import com.pocketvcr.core.platform.export.SaveOutcome
 import com.pocketvcr.core.platform.media.BlankImageBitmap
 import com.pocketvcr.core.platform.media.FakeExportPreviewer
 import com.pocketvcr.core.platform.media.FakeTapeExporter
 import com.pocketvcr.core.platform.media.FakeVideoProber
 import com.pocketvcr.core.platform.media.FakeVideoThumbnailer
-import com.pocketvcr.core.platform.media.Thumbnail
 import com.pocketvcr.core.platform.media.ThumbnailOutcome
-import com.pocketvcr.feature.config.domain.DefaultReadDisplay
-import com.pocketvcr.feature.export.domain.DefaultPlanExport
-import com.pocketvcr.feature.export.domain.DefaultPreviewExport
+import com.pocketvcr.core.platform.media.VideoThumbnail
+import com.pocketvcr.core.platform.storage.FreeSpace
+import com.pocketvcr.core.platform.video.FakeVideoAccess
+import com.pocketvcr.core.platform.video.FakeVideoDownloads
 import com.pocketvcr.feature.export.ui.ExportModel.Event
-import com.pocketvcr.feature.export.ui.ExportModel.Step
-import com.pocketvcr.feature.library.domain.DefaultSettleFrame
-import com.pocketvcr.feature.library.domain.DefaultTapeAvailability
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.StandardTestDispatcher
+import com.pocketvcr.feature.export.ui.ExportStep
+import com.pocketvcr.testing.ModelTest
+import com.pocketvcr.testing.collected
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -59,13 +56,12 @@ import kotlin.time.Duration.Companion.minutes
 
 private val Video = VideoRef.File("holiday.mp4")
 
-@OptIn(ExperimentalCoroutinesApi::class)
-class ExportModelTest {
-  private val dispatcher = StandardTestDispatcher()
+class ExportModelTest : ModelTest() {
+  private val gates = GateRequests()
   private val repository = FakeTapeRepository()
   private val exporter = FakeTapeExporter().also { it.frameHeight = 1080 }
   private val access = FakeVideoAccess()
-  private val sources = FakeExportSources()
+  private val inputs = FakeExportInputs()
   private val prober = FakeVideoProber()
   private val settleFrame = DefaultSettleFrame(repository, prober, FakeVideoDownloads())
   private val session = FakeExportSession()
@@ -74,44 +70,33 @@ class ExportModelTest {
   private var membership = FakeMembershipRepository(Standing(hasCard = true))
   private var free: Long? = null
   private val reviews = FakeReviewPrompter()
+  private val analytics = FakeAnalytics()
 
-  @BeforeTest
-  fun setUp() = Dispatchers.setMain(dispatcher)
-
-  @AfterTest
-  fun tearDown() = Dispatchers.resetMain()
-
-  private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
-
-  private fun build(): ExportModel {
+  private fun build(tape: TapeId): ExportModel {
     val settings = FakeSettingsRepository()
     return ExportModel(
+      tape,
       repository,
       settings,
       session,
       membership,
-      DefaultPlanExport(settleFrame, DefaultTapeAvailability(access), settings, sources, exporter, FreeSpace { free }),
-      DefaultPreviewExport(sources, previewer, thumbnailer),
+      DefaultPlanExport(settleFrame, DefaultTapeAvailability(access), settings, inputs, exporter, FreeSpace { free }),
+      DefaultPreviewExport(inputs, previewer, thumbnailer),
       DefaultReadDisplay(FakeRemoteConfigRepository(), FakeStoreDisplayRepository(), membership, Clock.System),
       reviews,
+      analytics,
+      gates,
     )
   }
 
   private suspend fun TestScope.model(tape: TapeId? = null): ExportModel {
     val id = tape ?: repository.addVideo(Video, 3.minutes).id
-    return build().also {
-      it.open(id)
+    return build(id).also {
       runCurrent()
     }
   }
 
-  private fun TestScope.eventsOf(model: ExportModel): List<Event> {
-    val events = mutableListOf<Event>()
-    backgroundScope.launch { model.events.collect { events += it } }
-    return events
-  }
-
-  private fun ExportModel.options(): Step.Options = assertIs<Step.Options>(state.value.step)
+  private fun ExportModel.options(): ExportStep.Options = assertIs<ExportStep.Options>(state.value.step)
 
   @Test
   fun sourceIs720p_offers480And720Only() =
@@ -152,10 +137,10 @@ class ExportModelTest {
   fun back_duringProgress_doesNotCancel() =
     test {
       val model = model()
-      val events = eventsOf(model)
+      val events = collected(model.events)
       model.start()
       runCurrent()
-      assertIs<Step.Progress>(model.state.value.step)
+      assertIs<ExportStep.Progress>(model.state.value.step)
 
       model.back()
       runCurrent()
@@ -173,7 +158,7 @@ class ExportModelTest {
       session.current.value = ExportState.Finished(tape.id, VideoRef.File("out.mp4"), "holiday", bytes = 2_900_000L)
       runCurrent()
 
-      assertEquals(2_900_000L, assertIs<Step.Done>(model.state.value.step).choices.bytes)
+      assertEquals(2_900_000L, assertIs<ExportStep.Done>(model.state.value.step).choices.bytes)
     }
 
   @Test
@@ -183,7 +168,7 @@ class ExportModelTest {
       val tape = model.state.value.tape!!
       session.current.value = ExportState.Finished(tape.id, VideoRef.File("out.mp4"), "holiday")
       runCurrent()
-      assertIs<Step.Done>(model.state.value.step)
+      assertIs<ExportStep.Done>(model.state.value.step)
 
       model.back()
 
@@ -204,11 +189,9 @@ class ExportModelTest {
   @Test
   fun tapeThatIsGone_closesTheScreen() =
     test {
-      val model =
-        build()
-      val events = eventsOf(model)
+      val model = build(TapeId("gone"))
+      val events = collected(model.events)
 
-      model.open(TapeId("gone"))
       runCurrent()
 
       assertEquals(listOf<Event>(Event.Close), events)
@@ -218,12 +201,12 @@ class ExportModelTest {
   fun save_toGallery_reportsTheResult() =
     test {
       val model = model()
-      val events = eventsOf(model)
+      val events = collected(model.events)
 
-      model.saved(Destination.Gallery, SaveResult.Saved)
+      model.saved(SaveDestination.Gallery, SaveOutcome.Saved)
       runCurrent()
 
-      assertEquals(listOf<Event>(Event.Saved(Destination.Gallery, SaveResult.Saved)), events)
+      assertEquals(listOf<Event>(Event.Saved(SaveDestination.Gallery, SaveOutcome.Saved)), events)
     }
 
   @Test
@@ -231,8 +214,8 @@ class ExportModelTest {
     test {
       val model = model()
 
-      model.saved(Destination.Gallery, SaveResult.Saved)
-      model.saved(Destination.File, SaveResult.Saved)
+      model.saved(SaveDestination.Gallery, SaveOutcome.Saved)
+      model.saved(SaveDestination.File, SaveOutcome.Saved)
 
       assertEquals(listOf(true, true), reviews.saves)
     }
@@ -242,10 +225,10 @@ class ExportModelTest {
     test {
       val model = model()
 
-      model.saved(Destination.Share, SaveResult.Saved)
-      model.saved(Destination.Download, SaveResult.Saved)
-      model.saved(Destination.Gallery, SaveResult.Cancelled)
-      model.saved(Destination.File, SaveResult.Failed(reason = null))
+      model.saved(SaveDestination.Share, SaveOutcome.Saved)
+      model.saved(SaveDestination.Download, SaveOutcome.Saved)
+      model.saved(SaveDestination.Gallery, SaveOutcome.Cancelled)
+      model.saved(SaveDestination.File, SaveOutcome.Failed(reason = null))
 
       assertEquals(emptyList(), reviews.saves)
     }
@@ -272,10 +255,10 @@ class ExportModelTest {
           "holiday",
         )
       runCurrent()
-      model.save()
+      model.save(SaveDestination.Gallery)
 
       model.back()
-      model.saved(Destination.Gallery, SaveResult.Saved)
+      model.saved(SaveDestination.Gallery, SaveOutcome.Saved)
 
       assertEquals(listOf(false), reviews.saves)
     }
@@ -292,14 +275,80 @@ class ExportModelTest {
           "holiday",
         )
       runCurrent()
-      model.save()
+      model.save(SaveDestination.Share)
 
       model.back()
       assertEquals(0, session.discards)
 
-      model.saved(Destination.Share, SaveResult.Saved)
+      model.saved(SaveDestination.Share, SaveOutcome.Saved)
       assertEquals(1, session.discards)
     }
+
+  @Test
+  fun save_onTheDoneStep_handsTheCopyToTheScreen() =
+    test {
+      val model = model()
+      finish(model)
+      val events = collected(model.events)
+
+      model.save(SaveDestination.Gallery)
+      runCurrent()
+
+      assertEquals(listOf<Event>(Event.Save(VideoRef.File("out.mp4"), "holiday", SaveDestination.Gallery)), events)
+    }
+
+  @Test
+  fun save_beforeTheCopyIsDone_handsNothing() =
+    test {
+      val model = model()
+      val events = collected(model.events)
+
+      model.save(SaveDestination.Gallery)
+      runCurrent()
+
+      assertEquals(emptyList(), events)
+    }
+
+  @Test
+  fun saved_toTheGallery_countsACopySaved() =
+    test {
+      val model = model()
+
+      model.saved(SaveDestination.Gallery, SaveOutcome.Saved)
+
+      assertEquals(listOf<AnalyticsEvent>(AnalyticsEvent.CopySaved), analytics.events)
+    }
+
+  @Test
+  fun saved_shared_countsACopyShared() =
+    test {
+      val model = model()
+
+      model.saved(SaveDestination.Share, SaveOutcome.Saved)
+
+      assertEquals(listOf<AnalyticsEvent>(AnalyticsEvent.CopyShared), analytics.events)
+    }
+
+  @Test
+  fun saved_cancelled_countsNothing() =
+    test {
+      val model = model()
+
+      model.saved(SaveDestination.Gallery, SaveOutcome.Cancelled)
+
+      assertEquals(emptyList(), analytics.events)
+    }
+
+  private fun TestScope.finish(model: ExportModel) {
+    session.current.value =
+      ExportState.Finished(
+        model.state.value.tape!!
+          .id,
+        VideoRef.File("out.mp4"),
+        "holiday",
+      )
+    runCurrent()
+  }
 
   @Test
   fun quality_whenChanged_asksForANewEstimate() =
@@ -316,7 +365,7 @@ class ExportModelTest {
   fun rename_onTheOptions_opensTheLabelMaker() =
     test {
       val model = model()
-      val events = eventsOf(model)
+      val events = collected(model.events)
 
       model.rename()
       runCurrent()
@@ -336,7 +385,7 @@ class ExportModelTest {
   fun rename_whileTheCopyRuns_doesNothing() =
     test {
       val model = model()
-      val events = eventsOf(model)
+      val events = collected(model.events)
       model.start()
       runCurrent()
 
@@ -384,7 +433,7 @@ class ExportModelTest {
   fun preview_thatCannotBeRendered_showsTheVideosThumbnail() =
     test {
       val thumbnail = BlankImageBitmap()
-      thumbnailer.outcome = ThumbnailOutcome.Made(Thumbnail(thumbnail) {})
+      thumbnailer.outcome = ThumbnailOutcome.Made(VideoThumbnail(thumbnail) {})
 
       val model = model()
 
@@ -409,7 +458,7 @@ class ExportModelTest {
       first.start()
       runCurrent()
 
-      val progress = assertIs<Step.Progress>(model(tape.id).state.value.step)
+      val progress = assertIs<ExportStep.Progress>(model(tape.id).state.value.step)
 
       assertEquals(ExportQuality.P480, progress.choices.quality)
       assertEquals(TextChoice.PlayAndCounter, progress.choices.text)
@@ -459,13 +508,15 @@ class ExportModelTest {
     test {
       guest()
       val model = model()
-      val events = eventsOf(model)
+      val events = collected(model.events)
+      val requested = collected(gates.requests.map(::listOf))
       val estimates = exporter.estimates.size
 
       model.setQuality(ExportQuality.P1080)
       runCurrent()
 
-      assertEquals(listOf<Event>(Event.OpenGate(Gate.Quality)), events)
+      assertEquals(listOf(Gate.Quality), requested)
+      assertTrue(events.isEmpty())
       assertEquals(GuestLimits.MaxQuality, model.options().quality)
       assertEquals(estimates, exporter.estimates.size)
     }
@@ -475,12 +526,14 @@ class ExportModelTest {
     test {
       guest()
       val model = model()
-      val events = eventsOf(model)
+      val events = collected(model.events)
+      val requested = collected(gates.requests.map(::listOf))
 
       model.askAboutWatermark()
       runCurrent()
 
-      assertEquals(listOf<Event>(Event.OpenGate(Gate.Watermark)), events)
+      assertEquals(listOf(Gate.Watermark), requested)
+      assertTrue(events.isEmpty())
     }
 
   @Test
@@ -510,7 +563,7 @@ class ExportModelTest {
       assertFalse(options.askAboutWatermark)
 
       // Nothing can be bought, so neither a locked quality nor the watermark opens a gate.
-      val events = eventsOf(model)
+      val events = collected(model.events)
       model.setQuality(ExportQuality.P1080)
       model.askAboutWatermark()
       runCurrent()

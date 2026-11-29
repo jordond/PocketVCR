@@ -1,62 +1,32 @@
 package com.pocketvcr.feature.library.ui.grid
 
-import androidx.compose.ui.unit.IntSize
-import com.pocketvcr.core.domain.library.DeviceVideo
-import com.pocketvcr.core.domain.library.DeviceVideoId
-import com.pocketvcr.core.domain.library.LibraryAccess
-import com.pocketvcr.core.domain.library.PagePhase
-import com.pocketvcr.core.domain.library.VideoPage
-import com.pocketvcr.core.domain.membership.FakeMembershipRepository
-import com.pocketvcr.core.domain.membership.Gate
-import com.pocketvcr.core.domain.membership.Standing
-import com.pocketvcr.core.domain.tape.AddTape
-import com.pocketvcr.core.domain.tape.AddTapeOutcome
-import com.pocketvcr.core.domain.tape.FakeAddTape
-import com.pocketvcr.core.domain.tape.FakeShelfNotices
-import com.pocketvcr.core.domain.tape.FakeShelveVideo
-import com.pocketvcr.core.domain.tape.FakeTapeRepository
-import com.pocketvcr.core.domain.tape.NewPart
-import com.pocketvcr.core.domain.tape.Sleeve
-import com.pocketvcr.core.domain.tape.Tape
-import com.pocketvcr.core.domain.tape.TapeId
-import com.pocketvcr.core.domain.tape.TapeReuse
-import com.pocketvcr.core.domain.tape.VideoInfo
-import com.pocketvcr.core.domain.tape.VideoRef
-import com.pocketvcr.core.domain.tape.addVideo
-import com.pocketvcr.core.domain.tape.tape
-import com.pocketvcr.core.platform.files.ChangeSettle
-import com.pocketvcr.core.platform.files.FakeVideoDownloads
-import com.pocketvcr.core.platform.files.FakeVideoIdentity
-import com.pocketvcr.core.platform.files.FakeVideoLibrary
-import com.pocketvcr.core.platform.files.PendingVideo
-import com.pocketvcr.core.platform.files.VideoLibrary
-import com.pocketvcr.core.platform.media.FakeDeviceThumbnails
-import com.pocketvcr.core.platform.media.FakeRecordedDateReader
-import com.pocketvcr.core.platform.media.FakeTapeLabels
-import com.pocketvcr.core.platform.media.FakeVideoProber
-import com.pocketvcr.core.platform.media.FakeVideoThumbnailer
-import com.pocketvcr.core.platform.media.ProbeOutcome
-import com.pocketvcr.feature.library.domain.DefaultAddParts
-import com.pocketvcr.feature.library.domain.DefaultAddPicked
-import com.pocketvcr.feature.library.domain.DefaultLeftOffReader
-import com.pocketvcr.feature.library.domain.DefaultPickedTaping
-import com.pocketvcr.feature.library.domain.DefaultVideoPager
-import com.pocketvcr.feature.library.domain.NewPartReader
-import com.pocketvcr.feature.library.domain.tapeCounter
+import com.pocketvcr.core.data.tape.addVideo
+import com.pocketvcr.core.domain.library.DefaultVideoPager
+import com.pocketvcr.core.domain.tape.add.AddTape
+import com.pocketvcr.core.domain.tape.add.FakeAddTape
+import com.pocketvcr.core.model.library.DeviceVideoId
+import com.pocketvcr.core.model.library.LibraryAccess
+import com.pocketvcr.core.model.library.PagePhase
+import com.pocketvcr.core.model.library.VideoPage
+import com.pocketvcr.core.model.membership.Gate
+import com.pocketvcr.core.model.membership.Standing
+import com.pocketvcr.core.model.tape.NewPart
+import com.pocketvcr.core.model.tape.add.AddTapeOutcome
+import com.pocketvcr.core.model.tape.add.TapeReuse
+import com.pocketvcr.core.model.tape.sleeve.Sleeve
+import com.pocketvcr.core.model.tape.tape
+import com.pocketvcr.core.model.tape.video.VideoRef
+import com.pocketvcr.core.platform.library.ChangeSettle
+import com.pocketvcr.core.platform.library.FakeVideoLibrary
+import com.pocketvcr.core.platform.library.VideoLibrary
+import com.pocketvcr.core.platform.video.PendingVideo
 import com.pocketvcr.feature.library.ui.grid.VideoGridModel.Event
+import com.pocketvcr.testing.collected
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -64,15 +34,13 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Instant
 
-private class ScriptedVideoLibrary(
+internal class ScriptedVideoLibrary(
   private val base: FakeVideoLibrary,
 ) : VideoLibrary by base {
   var failure: Throwable? = null
   var hold: CompletableDeferred<Unit>? = null
 
-  /** The offset of every [page] call as it starts. */
   val started = mutableListOf<Int>()
 
   override suspend fun page(
@@ -102,73 +70,18 @@ private class HeldAddTape(
   }
 }
 
-@OptIn(ExperimentalCoroutinesApi::class)
-internal class VideoGridModelTest {
-  private val dispatcher = StandardTestDispatcher()
-  private val fake = FakeVideoLibrary()
-  private val library = ScriptedVideoLibrary(fake)
-  private val repository = FakeTapeRepository()
+internal class VideoGridModelTest : VideoGridTestBase(standing = Standing(), onDevice = 0) {
+  override val library = ScriptedVideoLibrary(fake)
   private val added =
     tape(VideoRef.Uri("content://videos/0"), id = "new", sleeve = Sleeve.next(0))
-  private val addTape = FakeAddTape { AddTapeOutcome.Added(added) }
-  private val thumbnails = FakeDeviceThumbnails()
-  private val downloads = FakeVideoDownloads()
-  private val identity = FakeVideoIdentity()
-  private val membership = FakeMembershipRepository()
-  private val prober = FakeVideoProber(ProbeOutcome.Playable(VideoInfo(1.minutes, IntSize(1920, 1080), 30f)))
-  private val dates = FakeRecordedDateReader()
-  private val prepare = ScriptedPrepareParts(repository)
-  private val notices = FakeShelfNotices()
-  private val addParts =
-    DefaultAddParts(repository, NewPartReader(prober, dates, downloads), identity, membership)
-
-  @BeforeTest
-  fun setUp() = Dispatchers.setMain(dispatcher)
-
-  @AfterTest
-  fun tearDown() = Dispatchers.resetMain()
-
-  private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
-
-  private fun TestScope.model(adding: AddTape = addTape): VideoGridModel =
-    VideoGridModel(
-      DefaultVideoPager(library),
-      repository,
-      FakeShelveVideo(adding),
-      thumbnails,
-      identity,
-      downloads,
-      DefaultPickedTaping(
-        DefaultAddPicked(adding, addParts, prepare, repository),
-        prepare,
-        notices,
-        backgroundScope,
-        tapeCounter(repository, backgroundScope),
-      ),
-      notices,
-      DefaultLeftOffReader(prober, dates, downloads, FakeVideoThumbnailer()),
-      membership,
-      FakeTapeLabels(),
-    ).also {
-      runCurrent()
-    }
+  private val taping = FakeAddTape { AddTapeOutcome.Added(added) }
+  override val adding: AddTape get() = taping
 
   private suspend fun TestScope.libraryChanged() {
     fake.change()
     advanceTimeBy(ChangeSettle + 1.milliseconds)
     runCurrent()
   }
-
-  private fun TestScope.eventsOf(model: VideoGridModel): List<Event> {
-    val events = mutableListOf<Event>()
-    backgroundScope.launch { model.events.collect { events += it } }
-    return events
-  }
-
-  private fun videos(count: Int) =
-    List(
-      count,
-    ) { DeviceVideo(DeviceVideoId("v$it"), VideoRef.Uri("content://videos/$it"), 1.minutes, recordedAt = null) }
 
   @Test
   fun inCloud_isTrueOnlyForAVideoThatIsPending() =
@@ -239,14 +152,14 @@ internal class VideoGridModelTest {
       fake.videos = videos(3)
       val tape = repository.addVideo(fake.videos[1].video, 1.minutes)
       val model = model()
-      val events = eventsOf(model)
+      val events = collected(model.events)
 
       model.open(DeviceVideoId("v1"))
       runCurrent()
 
       assertEquals(mapOf(DeviceVideoId("v1") to tape.id), model.state.value.onShelf)
       assertEquals(listOf<Event>(Event.Play(tape.id)), events)
-      assertTrue(addTape.added.isEmpty())
+      assertTrue(taping.added.isEmpty())
     }
 
   @Test
@@ -270,14 +183,14 @@ internal class VideoGridModelTest {
       identity.sameAs[picked] = fake.videos[1].video
       val tape = repository.addVideo(picked, 1.minutes)
       val model = model()
-      val events = eventsOf(model)
+      val events = collected(model.events)
 
       model.open(DeviceVideoId("v1"))
       runCurrent()
 
       assertEquals(mapOf(DeviceVideoId("v1") to tape.id), model.state.value.onShelf)
       assertEquals(listOf<Event>(Event.Play(tape.id)), events)
-      assertTrue(addTape.added.isEmpty())
+      assertTrue(taping.added.isEmpty())
     }
 
   @Test
@@ -285,14 +198,36 @@ internal class VideoGridModelTest {
     test {
       fake.videos = videos(3)
       val model = model()
-      val events = eventsOf(model)
+      val events = collected(model.events)
 
-      assertTrue(model.open(DeviceVideoId("v0")))
+      model.open(DeviceVideoId("v0"))
       assertEquals(DeviceVideoId("v0"), model.state.value.opening)
       runCurrent()
 
-      assertEquals(listOf(fake.videos[0].video), addTape.added)
+      assertEquals(listOf(fake.videos[0].video), taping.added)
       assertEquals(listOf<Event>(Event.Taped(added.id)), events)
+    }
+
+  @Test
+  fun open_aVideoThatCannotBeMadeIntoATape_saysItCannotBeReadAndStopsAdding() =
+    test {
+      fake.videos = videos(3)
+      val failing =
+        object : AddTape {
+          override suspend fun invoke(
+            video: VideoRef,
+            reuse: TapeReuse,
+          ): AddTapeOutcome = error("disk full")
+        }
+      val model = model(adding = failing)
+      val events = collected(model.events)
+
+      model.open(DeviceVideoId("v0"))
+      runCurrent()
+
+      assertEquals(listOf<Event>(Event.Unreadable), events)
+      assertFalse(model.state.value.adding)
+      assertNull(model.state.value.opening)
     }
 
   @Test
@@ -312,7 +247,7 @@ internal class VideoGridModelTest {
     test {
       fake.videos = videos(3)
       val model = model(FakeAddTape())
-      val events = eventsOf(model)
+      val events = collected(model.events)
 
       model.open(DeviceVideoId("v0"))
       runCurrent()
@@ -331,7 +266,7 @@ internal class VideoGridModelTest {
       model.open(DeviceVideoId("v1"))
       runCurrent()
 
-      assertEquals(listOf(fake.videos[0].video), addTape.added)
+      assertEquals(listOf(fake.videos[0].video), taping.added)
     }
 
   @Test
@@ -628,7 +563,7 @@ internal class VideoGridModelTest {
   fun browse_videoAlreadyATape_playsItAsFromShelf() =
     test {
       val model = model(FakeAddTape { AddTapeOutcome.Existing(added) })
-      val events = eventsOf(model)
+      val events = collected(model.events)
 
       model.add(VideoRef.Uri("content://videos/0"))
       runCurrent()
@@ -653,12 +588,24 @@ internal class VideoGridModelTest {
   fun add_aGuestsShelfIsFull_opensTheShelfGate() =
     test {
       val model = model(FakeAddTape { AddTapeOutcome.ShelfFull })
-      val events = eventsOf(model)
+      val events = collected(model.events)
 
       model.add(VideoRef.Uri("content://videos/0"))
       runCurrent()
 
       assertEquals(listOf<Event>(Event.OpenGate(Gate.Shelf)), events)
       assertFalse(model.state.value.adding)
+    }
+
+  @Test
+  fun openGate_requestsTheSheetForThatGate() =
+    test {
+      val model = model()
+      val requested = collected(gates.requests.map(::listOf))
+
+      model.openGate(Gate.Shelf)
+      runCurrent()
+
+      assertEquals(listOf(Gate.Shelf), requested)
     }
 }

@@ -8,6 +8,7 @@
   --lime: #9bd21e;
   --cream: #f6efdc;
   --teal: #007f86;
+  --teal-deep: #006a70;
   --teal-light: #2ec4c9;
   --screen: #1414b8;
   --footer-text: #b9b6cf;
@@ -15,6 +16,11 @@
   /* 20px on a 390px screen, 40px at 1440px. */
   --page-pad: clamp(20px, 12.57px + 1.905vw, 40px);
   --page-max: 1200px;
+
+  /* The headline: 38px on a 390px screen, 64px at 1440px. */
+  --headline-size: clamp(38px, 28.34px + 2.476vw, 64px);
+  /* The lead under it: 17px on a 390px screen, 20px at 1440px. */
+  --lead-size: clamp(17px, 15.89px + 0.286vw, 20px);
 }
 
 *,
@@ -77,4 +83,14 @@ a:hover {
 
 .skip-link:focus-visible {
   transform: none;
+}
+
+/* Read by a screen reader, not shown. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

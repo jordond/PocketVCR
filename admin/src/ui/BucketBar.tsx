@@ -1,9 +1,13 @@
 import { useId } from 'react'
 
-/** One stretch of the bar: buckets `min` to `max - 1`, named, or in no arm when [name] is null. */
+/**
+ * One stretch of the bar: buckets `min` to `max - 1`, named, or in no arm when `name` is null.
+ */
 export type BarSegment = { min: number; max: number; name: string | null; tone?: number }
 
-/** The arms' fills, in turn; the words of the legend say which is which, never the colour alone. */
+/**
+ * The arms' fills, in turn. The words of the legend say which is which, never the colour alone.
+ */
 const Fills = ['fill-teal', 'fill-yellow', 'fill-magenta', 'fill-ink-soft', 'fill-magenta-light', 'fill-teal-light']
 const Swatches = ['bg-teal', 'bg-yellow', 'bg-magenta', 'bg-ink-soft', 'bg-magenta-light', 'bg-teal-light']
 
@@ -12,7 +16,7 @@ const buckets = (segment: BarSegment) =>
 
 /**
  * The 100 buckets drawn as one bar: each named stretch in a fill of its own, each stretch in nothing
- * hatched and named "in no arm" (or [gapName]). An SVG drawn with attributes and classes, since the
+ * hatched and named "in no arm" (or `gapName`). An SVG drawn with attributes and classes, since the
  * content security policy refuses inline styles. A legend under it says each stretch in words, so
  * the bar is never the only way to read it.
  */

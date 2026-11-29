@@ -1,9 +1,5 @@
 import type { ReactNode } from 'react'
 
-/**
- * A printed tag, tilted a few degrees as the app's are. Yellow with ink text, white, teal with white
- * text, or white with danger text and outline. The words say what it means; the colour only helps.
- */
 export type TagTone = 'yellow' | 'white' | 'teal' | 'danger'
 
 const Fill: Record<TagTone, string> = {
@@ -13,6 +9,10 @@ const Fill: Record<TagTone, string> = {
   danger: 'border-danger bg-white text-danger',
 }
 
+/**
+ * A printed tag, tilted a few degrees as the app's are. Yellow with ink text, white, teal with white
+ * text, or white with danger text and outline. The words say what it means. The colour only helps.
+ */
 export function Tag({ children, tone = 'yellow' }: { children: ReactNode; tone?: TagTone }) {
   return (
     <span

@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { FakeApi, renderEditor } from '../test/fake-api'
+import { FakeApi, renderEditor, savedDraft } from '../test/fake-api'
 import { Placements } from './Placements'
 
 beforeEach(() => sessionStorage.clear())
@@ -10,14 +10,12 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const saved = () =>
-  (JSON.parse(sessionStorage.getItem('pocketvcr-admin-draft') ?? '{}') as { draft?: Record<string, unknown> }).draft
+const saved = savedDraft
 
 const guests = { id: 'guests', label: 'Guests', criteria: { member: false } }
 const ios = { id: 'ios', label: 'iOS', criteria: { platforms: ['ios'] } }
 const flyer = 'store.placements.shelf_flyer.enabled'
 
-/** The card of the placement whose title is [title]. */
 const card = async (title: string) =>
   (await screen.findByRole('heading', { name: title })).closest('section') as HTMLElement
 

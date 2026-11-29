@@ -1,10 +1,11 @@
 import { z } from 'zod'
-import { notAnObjectKey } from './merge-config'
-import { instant, isObject } from './remote-config'
+import { instant } from './instant'
+import { isObject } from './lenient'
+import { named, notAnObjectKey, percentBound } from './strict'
 
-/**
- * Conditions: who a part of the stored document applies to (docs/api.md, "Targeting"). Brewd's rules
- *: a condition's criteria are flat and ANDed, an empty one matches everyone, and a criterion
+/*
+ * Conditions: who a part of the stored document applies to (docs/api.md, "Targeting"). The rules:
+ * a condition's criteria are flat and ANDed, an empty one matches everyone, and a criterion
  * whose fact the request did not send fails, so targeting that cannot be judged never widens to
  * everyone.
  *
@@ -14,12 +15,14 @@ import { instant, isObject } from './remote-config'
  * on an older Worker rather than being dropped and widening the condition.
  */
 
-/** The platforms a condition can name, as the app sends them in `X-PVCR-Platform`. */
+/**
+ * The platforms a condition can name, as the app sends them in `X-PVCR-Platform`.
+ */
 export const ConditionPlatforms = ['android', 'ios'] as const
 
 /**
  * What the app says about itself, one header each (`RequestHeader`). All are claims and none is
- * stored; a fact the request did not send is absent. The time a condition is judged at is the
+ * stored. A fact the request did not send is absent. The time a condition is judged at is the
  * Worker's, passed beside them.
  */
 export type ConfigFacts = {
@@ -31,26 +34,31 @@ export type ConfigFacts = {
   member?: boolean
 }
 
-/** A slug: lower-case letters and digits in words joined by single hyphens, as `ios-1-2`. */
+/**
+ * A slug: lower-case letters and digits in words joined by single hyphens, as `ios-1-2`.
+ */
 export const ConditionIdPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
-/** A version a criterion names: one to four dotted whole numbers, as `1.2` or `1.10.3`. */
+/**
+ * A version a criterion names: one to four dotted whole numbers, as `1.2` or `1.10.3`.
+ */
 export const VersionPattern = /^\d+(?:\.\d+){0,3}$/
 
-/** The leading dotted numbers of a version fact; what follows them (`-beta`, ` (42)`) is ignored. */
+/**
+ * The leading dotted numbers of a version fact. What follows them (`-beta`, ` (42)`) is ignored.
+ */
 const VersionPrefix = /^\d+(?:\.\d+)*/
 
-/** A language tag a criterion names, as `en` or `fr-CA`. */
+/**
+ * A language tag a criterion names, as `en` or `fr-CA`.
+ */
 export const LocalePattern = /^[A-Za-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})*$/
 
-const named = (values: readonly string[]): string => values.join(', ')
-
-const bound = z.number().int().min(0).max(100)
-
-/** The most install ids an `installs` criterion names. */
 export const InstallsMax = 20
 
-/** The criteria, flat and ANDed. Every one is optional; an empty object matches everyone. */
+/**
+ * The criteria, flat and ANDed. Every one is optional. An empty object matches everyone.
+ */
 const CriteriaFields = z.strictObject({
   platforms: z
     .array(
@@ -71,23 +79,27 @@ const CriteriaFields = z.strictObject({
     .optional(),
   percent: z
     .strictObject({
-      /** What the install id is bucketed with; the condition's id when absent. */
+      /**
+       * What the install id is bucketed with. The condition's id when absent.
+       */
       seed: z.string().min(1).max(64).optional(),
-      min: bound.default(0),
-      max: bound.default(100),
+      min: percentBound.default(0),
+      max: percentBound.default(100),
     })
     .optional(),
   from: instant.optional(),
-  /** The end of the window, which is not in it. */
+  /**
+   * The end of the window, which is not in it.
+   */
   to: instant.optional(),
   /**
-   * The owner's own test devices, typed in by hand: the only install ids the server holds. At most
-   * [InstallsMax], so the list stays that and never becomes a store of installs.
+   * Test devices, typed in by hand: the only install ids the server holds. At most `InstallsMax`, so
+   * the list stays that and never becomes a store of installs.
    */
   installs: z
     .array(z.string().min(1))
     .min(1, 'installs names at least one install id')
-    .max(InstallsMax, `installs names at most ${InstallsMax} install ids: it is for our own test devices`)
+    .max(InstallsMax, `installs names at most ${InstallsMax} install ids: it is for test devices typed in by hand`)
     .optional(),
 })
 
@@ -124,7 +136,9 @@ export const ConditionCriteria = CriteriaFields.check((ctx) => {
 })
 export type ConditionCriteria = z.output<typeof ConditionCriteria>
 
-/** A condition as the stored reader keeps it: its criteria are read when it is judged ([matchesCondition]). */
+/**
+ * A condition as the stored reader keeps it: its criteria are read when it is judged (`matchesCondition`).
+ */
 export const StoredCondition = z.object({
   id: z.string(),
   label: z.string().optional().catch(undefined),
@@ -132,7 +146,6 @@ export const StoredCondition = z.object({
 })
 export type StoredCondition = z.output<typeof StoredCondition>
 
-/** A condition as the publish check reads it: an id that is a slug, a label, and criteria that read. */
 export const PublishCondition = z.strictObject({
   id: z
     .string()
@@ -149,8 +162,8 @@ const Buckets = 100
 const utf8 = new TextEncoder()
 
 /**
- * The bucket, 0 to 99, of [id] for [seed]: FNV-1a over the UTF-8 bytes of `seed:id`, 32 bits, modulo
- * 100. Brewd's hash, over bytes rather than UTF-16 units so it reads the same in any language; for an
+ * The bucket, 0 to 99, of `id` for `seed`: FNV-1a over the UTF-8 bytes of `seed:id`, 32 bits, modulo
+ * 100. It is over bytes rather than UTF-16 units so it reads the same in any language. For an
  * id of ASCII, such as the app's UUID, the two are the same. One install falls in the same bucket of
  * one seed on every request, and in buckets of different seeds that have nothing to do with each
  * other, so it is not in the same half of every test.
@@ -162,7 +175,7 @@ export function bucketOf(seed: string, id: string): number {
 }
 
 /**
- * [a] against [b] as dotted numbers: below zero, zero or above. `1.10` is above `1.9`, and a part one
+ * `a` against `b` as dotted numbers: below zero, zero or above. `1.10` is above `1.9`, and a part one
  * leaves out is 0, so `1.2` is `1.2.0`.
  */
 export function compareVersions(a: string, b: string): number {
@@ -178,7 +191,7 @@ export function compareVersions(a: string, b: string): number {
 const tag = (text: string): string => text.toLowerCase().replaceAll('_', '-')
 
 /**
- * Whether the locale fact [fact] is [wanted]: the whole tag, or a tag that begins with it at a subtag,
+ * Whether the locale fact `fact` is `wanted`: the whole tag, or a tag that begins with it at a subtag,
  * so `en` matches `en-CA` and `zh-Hant` matches `zh-Hant-TW`.
  */
 function matchesLocale(fact: string, wanted: string): boolean {
@@ -222,7 +235,7 @@ const Criteria: readonly Criterion[] = [
 ]
 
 /**
- * Whether [condition] holds for a request with [facts] at [now] (epoch ms). Every criterion it names
+ * Whether `condition` holds for a request with `facts` at `now` (epoch ms). Every criterion it names
  * must hold, and one whose fact is absent does not. Criteria that do not read match no one.
  */
 export function matchesCondition(condition: StoredCondition, facts: ConfigFacts, now: number): boolean {

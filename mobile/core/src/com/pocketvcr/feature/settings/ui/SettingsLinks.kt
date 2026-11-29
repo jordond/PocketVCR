@@ -1,20 +1,17 @@
 package com.pocketvcr.feature.settings.ui
 
-import com.pocketvcr.core.platform.app.Link
+import com.pocketvcr.core.platform.app.ExternalLink
 
-/** The legal pages on the site. */
-internal val PrivacyPolicyLink = Link("https://pocketvcr.com/privacy")
-internal val TermsLink = Link("https://pocketvcr.com/terms")
+internal val PrivacyPolicyLink = ExternalLink("https://pocketvcr.com/privacy")
+internal val TermsLink = ExternalLink("https://pocketvcr.com/terms")
 
-/** Where privacy requests go. */
 internal const val PrivacyEmail = "privacy@pocketvcr.com"
 
-/** A `mailto:` link to [to] with the subject and body filled in. */
 internal fun mailLink(
   to: String,
   subject: String,
   body: String,
-): Link = Link("mailto:$to?subject=${percentEncode(subject)}&body=${percentEncode(body)}")
+): ExternalLink = ExternalLink("mailto:$to?subject=${percentEncode(subject)}&body=${percentEncode(body)}")
 
 private const val Unreserved = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"
 private const val HexDigits = "0123456789ABCDEF"

@@ -1,11 +1,10 @@
 // wrangler.jsonc as committed, read in Node by vite.config.ts and handed in, parsed, as TEST_WRANGLER.
-import { env } from 'cloudflare:workers'
 import { describe, expect, test } from 'vitest'
+import { testEnv } from './test/env'
 
-type Committed = { workers_dev?: boolean; preview_urls?: boolean; vars?: Record<string, string> }
+type Committed = { account_id?: string; workers_dev?: boolean; preview_urls?: boolean; vars?: Record<string, string> }
 
-const bindings = env as unknown as { TEST_WRANGLER: string }
-const committed = JSON.parse(bindings.TEST_WRANGLER) as Committed
+const committed = JSON.parse(testEnv.TEST_WRANGLER) as Committed
 
 describe('wrangler.jsonc', () => {
   test('has no workers.dev address and no preview URLs', () => {
@@ -13,11 +12,15 @@ describe('wrangler.jsonc', () => {
     expect(committed.preview_urls).toBe(false)
   })
 
+  test('names no account: wrangler takes it from CLOUDFLARE_ACCOUNT_ID', () => {
+    expect(committed.account_id).toBeUndefined()
+  })
+
   test('holds no internal secret as a var: it is a Worker secret', () => {
     expect(Object.keys(committed.vars ?? {})).not.toContain('INTERNAL_API_SECRET')
   })
 
-  test('holds no RevenueCat key as a var, and a blank project id until the owner fills it', () => {
+  test('holds no RevenueCat key as a var, and a project id as text, blank until a deploy fills it in', () => {
     expect(Object.keys(committed.vars ?? {})).not.toContain('REVENUECAT_API_KEY')
     expect(typeof committed.vars?.REVENUECAT_PROJECT_ID).toBe('string')
   })
@@ -25,7 +28,7 @@ describe('wrangler.jsonc', () => {
 
 describe('the tests’ bindings', () => {
   test('hold no RevenueCat key or project, whatever api/.dev.vars holds: a test that needs one sets a fake', () => {
-    expect(env.REVENUECAT_API_KEY).toBe('')
-    expect(env.REVENUECAT_PROJECT_ID).toBe('')
+    expect(testEnv.REVENUECAT_API_KEY).toBe('')
+    expect(testEnv.REVENUECAT_PROJECT_ID).toBe('')
   })
 })

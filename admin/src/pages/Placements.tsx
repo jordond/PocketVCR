@@ -16,7 +16,7 @@ import { LeafOverrides } from './placements/LeafOverrides'
 
 /**
  * `/placements`: each placement's switch and style, from the metadata registry
- * (`lib/config-metadata.ts`). A placement with no entry keeps the app's default; "Use the app's
+ * (`lib/config-metadata.ts`). A placement with no entry keeps the app's default. "Use the app's
  * default" removes the entry. Under each, its overrides: a value of the switch or the style for some
  * conditions, in the conditions' order.
  */

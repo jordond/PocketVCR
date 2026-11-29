@@ -18,27 +18,26 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.coerceAtMost
-import com.pocketvcr.core.domain.settings.DeckStyle
+import com.pocketvcr.core.model.settings.DeckStyle
+import com.pocketvcr.designsystem.kit.text.Tag
+import com.pocketvcr.designsystem.preview.LargeTextPreview
+import com.pocketvcr.designsystem.preview.PreviewSizes
+import com.pocketvcr.designsystem.preview.PreviewTheme
+import com.pocketvcr.designsystem.theme.Ground
+import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.pack_deck_description
 import com.pocketvcr.resources.pack_on_display
-import com.pocketvcr.ui.components.HardwarePreview
-import com.pocketvcr.ui.components.PackBox
-import com.pocketvcr.ui.components.ShelfPlank
-import com.pocketvcr.ui.components.title
-import com.pocketvcr.ui.kit.Ground
-import com.pocketvcr.ui.kit.Tag
-import com.pocketvcr.ui.theme.Ground
-import com.pocketvcr.ui.theme.Theme
+import com.pocketvcr.ui.copy.title
+import com.pocketvcr.ui.store.IdleHardware
+import com.pocketvcr.ui.store.PackBox
+import com.pocketvcr.ui.store.StorePlank
 import org.jetbrains.compose.resources.stringResource
 
 private const val DisplayTagTilt = 5f
 
 /**
- * A deck pack on display: its box and its set side by side, standing on a plank, with an
- * "On display" tag on the set. The set is the [HardwarePreview] of [deck], with no tape in and
- * nothing to press, and keeps its description; the box and the tag are decoration. Where
- * there is not room for the set at a readable size beside the box, the box is left out.
+ * The box and the tag are decoration. Where the set has no room at a readable size, the box is left out.
  */
 @Composable
 internal fun DisplayShelf(
@@ -50,7 +49,7 @@ internal fun DisplayShelf(
   val boxWidth = Theme.sizes.packBoxDisplay
   val gap = Theme.spacing.md
   val shade = Theme.elevation.sm
-  val setFull = Theme.sizes.hardwarePreview
+  val setFull = Theme.sizes.idleHardware
   BoxWithConstraints(modifier.widthIn(max = boxWidth + shade + gap + setFull).fillMaxWidth()) {
     val beside = maxWidth - boxWidth - shade - gap
     val boxed = beside >= Theme.sizes.displaySetMin
@@ -63,7 +62,7 @@ internal fun DisplayShelf(
       ) {
         if (boxed) PackBox(pack, Modifier.width(boxWidth).clearAndSetSemantics {})
         Box {
-          HardwarePreview(deck, description, Modifier.width(setWidth))
+          IdleHardware(deck, description, Modifier.width(setWidth))
           Tag(
             text = Res.string.pack_on_display,
             modifier =
@@ -77,34 +76,35 @@ internal fun DisplayShelf(
         }
       }
       // The plank's shadow hangs past its right edge.
-      ShelfPlank(Modifier.padding(end = shade))
+      StorePlank(Modifier.padding(end = shade))
     }
   }
 }
 
-private class DisplayDeckProvider : PreviewParameterProvider<DeckStyle> {
+private class DisplayShelfProvider : PreviewParameterProvider<DeckStyle> {
   override val values = DeckStyle.entries.asSequence()
 }
 
-@Preview(widthDp = 390)
+@Preview(widthDp = PreviewSizes.PhoneWidth)
 @Composable
 private fun DisplayShelfPreview(
-  @PreviewParameter(DisplayDeckProvider::class) deck: DeckStyle,
+  @PreviewParameter(DisplayShelfProvider::class) deck: DeckStyle,
 ) {
-  Theme {
-    Ground(Ground.Till) {
-      DisplayShelf(deck, Modifier.padding(Theme.spacing.lg))
-    }
+  PreviewTheme(Ground.Till, fillWindow = false) { DisplayShelf(deck) }
+}
+
+@Preview(widthDp = PreviewSizes.PhoneSmallWidth)
+@Composable
+private fun DisplayShelfSmallPreview() {
+  PreviewTheme(Ground.Till, fillWindow = false) {
+    DisplayShelf(DeckStyle.entries.last())
   }
 }
 
-/** Too narrow for the box, which is left out. */
-@Preview(widthDp = 320)
+@LargeTextPreview
 @Composable
-private fun DisplayShelfNarrowPreview() {
-  Theme {
-    Ground(Ground.Till) {
-      DisplayShelf(DeckStyle.entries.last(), Modifier.padding(Theme.spacing.lg))
-    }
+private fun DisplayShelfLargeTextPreview() {
+  PreviewTheme(Ground.Till, fillWindow = false) {
+    DisplayShelf(DeckStyle.entries.first())
   }
 }

@@ -2,9 +2,9 @@ package com.pocketvcr.core.platform.media.filmstrip
 
 import androidx.compose.ui.unit.IntSize
 import com.pocketvcr.core.di.AppScope
-import com.pocketvcr.core.domain.media.MediaError
-import com.pocketvcr.core.domain.tape.VideoInfo
-import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.model.media.MediaError
+import com.pocketvcr.core.model.tape.video.VideoInfo
+import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.media.ProbeOutcome
 import com.pocketvcr.core.platform.media.VideoProber
 import dev.jordond.filmstrip.Filmstrip
@@ -42,7 +42,9 @@ internal class FilmstripVideoProber(
   }
 }
 
-/** The picture's size as it is shown, or null for a failure or a file with no picture. The one mapping of a probe to a size. */
+/**
+ * The one mapping of a probe to a size. Null for a failure or a file with no picture.
+ */
 internal fun ProbeResult.displaySize(): IntSize? =
   (this as? ProbeResult.Success)
     ?.info

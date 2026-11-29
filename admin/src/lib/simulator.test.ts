@@ -2,7 +2,9 @@ import { describe, expect, test } from 'vitest'
 import type { JsonObject } from './json'
 import { BlankInputs, factsOf, type SimulatorInputs, simulate, spread, timeOf } from './simulator'
 
-/** The stored-config contract: a targeted document and what each install is served from it. */
+/**
+ * The stored-config contract: a targeted document and what each install is served from it.
+ */
 const fixtures = import.meta.glob<unknown>('../../../contract/stored-config/targeted*.json', {
   import: 'default',
   eager: true,
@@ -25,7 +27,9 @@ const fixture = (name: string): unknown => {
 const targeted = fixture('targeted.json') as JsonObject
 const cases = fixture('targeted.cases.json') as Case[]
 
-/** A case's facts as the simulator's fields hold them: text, empty for not sent. */
+/**
+ * A case's facts as the simulator's fields hold them: text, empty for not sent.
+ */
 const inputsOf = ({ facts, at }: Case): SimulatorInputs => ({
   platform: facts.platform ?? '',
   version: facts.version ?? '',

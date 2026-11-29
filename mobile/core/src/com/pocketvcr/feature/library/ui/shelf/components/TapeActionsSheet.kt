@@ -1,0 +1,195 @@
+package com.pocketvcr.feature.library.ui.shelf.components
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.pocketvcr.core.model.tape.DefaultTapeFrame
+import com.pocketvcr.core.model.tape.PartId
+import com.pocketvcr.core.model.tape.Tape
+import com.pocketvcr.core.model.tape.TapeId
+import com.pocketvcr.core.model.tape.TapeLimits
+import com.pocketvcr.core.model.tape.TapePart
+import com.pocketvcr.core.model.tape.sleeve.Sleeve
+import com.pocketvcr.core.model.tape.video.VideoRef
+import com.pocketvcr.core.model.tape.wholeVideo
+import com.pocketvcr.designsystem.icons.Icons
+import com.pocketvcr.designsystem.kit.button.Button
+import com.pocketvcr.designsystem.kit.button.ButtonVariant
+import com.pocketvcr.designsystem.kit.overlay.AdaptiveSheet
+import com.pocketvcr.designsystem.kit.overlay.PanelAnchor
+import com.pocketvcr.designsystem.kit.overlay.rememberPanelAnchor
+import com.pocketvcr.designsystem.kit.text.Text
+import com.pocketvcr.designsystem.preview.LargeTextPreview
+import com.pocketvcr.designsystem.preview.PreviewSizes
+import com.pocketvcr.designsystem.preview.PreviewTheme
+import com.pocketvcr.designsystem.theme.Theme
+import com.pocketvcr.feature.library.ui.common.TapeSummary
+import com.pocketvcr.feature.library.ui.common.summary
+import com.pocketvcr.feature.library.ui.shelf.ShelfAction
+import com.pocketvcr.feature.library.ui.shelf.TapeMenuItem
+import com.pocketvcr.feature.library.ui.shelf.menu
+import com.pocketvcr.resources.Res
+import com.pocketvcr.resources.tape_action_add_videos
+import com.pocketvcr.resources.tape_action_contents
+import com.pocketvcr.resources.tape_action_edit
+import com.pocketvcr.resources.tape_action_export
+import com.pocketvcr.resources.tape_action_play
+import com.pocketvcr.resources.tape_action_remove
+import com.pocketvcr.resources.tape_action_remove_note
+import com.pocketvcr.resources.tape_action_trim
+import com.pocketvcr.resources.tape_menu_count
+import com.pocketvcr.ui.copy.date
+import com.pocketvcr.ui.copy.tapeLength
+import com.pocketvcr.ui.copy.toTapeDate
+import dev.stateholder.dispatcher.Dispatcher
+import dev.stateholder.dispatcher.rememberRelay
+import kotlinx.datetime.TimeZone
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
+
+@Composable
+internal fun TapeActionsSheet(
+  tape: Tape?,
+  summary: TapeSummary?,
+  zone: TimeZone,
+  anchor: PanelAnchor,
+  dispatcher: Dispatcher<ShelfAction>,
+  modifier: Modifier = Modifier,
+) {
+  // The sheet keeps showing the tape it was opened for while it slides away.
+  var shown by remember { mutableStateOf(tape to summary) }
+  if (tape != null && summary != null) shown = tape to summary
+
+  AdaptiveSheet(
+    visible = tape != null,
+    onDismiss = dispatcher.rememberRelay(ShelfAction.CloseActions),
+    anchor = anchor.bounds,
+    modifier = modifier,
+  ) {
+    val (current, counts) = shown
+    if (current == null || counts == null) return@AdaptiveSheet
+    Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
+      Column {
+        Text(current.name ?: current.shotAt.toTapeDate(zone).date(), style = Theme.typography.title)
+        Text(
+          stringResource(
+            Res.string.tape_menu_count,
+            counts.videos,
+            TapeLimits.MostVideos,
+            counts.running.tapeLength(),
+          ),
+          color = Theme.colors.contentMuted,
+          style = Theme.typography.caption,
+        )
+      }
+      counts.menu().forEach { item -> MenuItem(item, current, dispatcher) }
+      Text(
+        Res.string.tape_action_remove_note,
+        color = Theme.colors.contentMuted,
+        style = Theme.typography.caption,
+      )
+    }
+  }
+}
+
+@Composable
+private fun MenuItem(
+  item: TapeMenuItem,
+  tape: Tape,
+  dispatcher: Dispatcher<ShelfAction>,
+) {
+  val id = tape.id
+  when (item) {
+    TapeMenuItem.Play -> {
+      Button(
+        text = Res.string.tape_action_play,
+        onClick = { dispatcher(ShelfAction.Play(id)) },
+        modifier = Modifier.fillMaxWidth(),
+        leadingIcon = Icons.Play,
+      )
+    }
+    TapeMenuItem.Trim -> {
+      OutlineItem(Res.string.tape_action_trim) { dispatcher(ShelfAction.Trim(id)) }
+    }
+    TapeMenuItem.AddVideos -> {
+      OutlineItem(Res.string.tape_action_add_videos, Icons.Add) { dispatcher(ShelfAction.AddVideos(id)) }
+    }
+    TapeMenuItem.OnThisTape -> {
+      OutlineItem(Res.string.tape_action_contents, Icons.TapeList) { dispatcher(ShelfAction.OpenContents(id)) }
+    }
+    TapeMenuItem.Edit -> {
+      OutlineItem(Res.string.tape_action_edit, Icons.Rename) { dispatcher(ShelfAction.Edit(id)) }
+    }
+    TapeMenuItem.Export -> {
+      OutlineItem(Res.string.tape_action_export) { dispatcher(ShelfAction.Export(id)) }
+    }
+    TapeMenuItem.Remove -> {
+      OutlineItem(Res.string.tape_action_remove) { dispatcher(ShelfAction.Remove(id)) }
+    }
+  }
+}
+
+@Composable
+private fun OutlineItem(
+  text: StringResource,
+  icon: ImageVector? = null,
+  onClick: () -> Unit,
+) {
+  Button(
+    text = text,
+    onClick = onClick,
+    modifier = Modifier.fillMaxWidth(),
+    variant = ButtonVariant.Outline,
+    leadingIcon = icon,
+  )
+}
+
+private fun previewTape(parts: Int): Tape {
+  val part = { index: Int -> wholeVideo(PartId("part-$index"), VideoRef.Kept("video-$index.mp4"), 3.minutes) }
+  return tape(parts = List(parts, part))
+}
+
+private fun tape(parts: List<TapePart>): Tape =
+  Tape(
+    id = TapeId("tape"),
+    name = "Lake weekend",
+    parts = parts,
+    frame = DefaultTapeFrame,
+    addedAt = Instant.parse("2026-11-13T16:05:00Z"),
+    sleeve = Sleeve.Teal,
+  )
+
+// How many videos the tape holds.
+private class TapeActionsSheetProvider : PreviewParameterProvider<Int> {
+  override val values = sequenceOf(1, 5)
+}
+
+@Preview(widthDp = PreviewSizes.PhoneWidth, heightDp = PreviewSizes.PhoneHeight)
+@Composable
+private fun TapeActionsSheetPreview(
+  @PreviewParameter(TapeActionsSheetProvider::class) parts: Int,
+) {
+  val tape = previewTape(parts)
+  PreviewTheme { TapeActionsSheet(tape, tape.summary(), TimeZone.UTC, rememberPanelAnchor(), dispatcher = {}) }
+}
+
+@LargeTextPreview
+@Composable
+private fun TapeActionsSheetLargeTextPreview() {
+  val tape = previewTape(5)
+  PreviewTheme {
+    TapeActionsSheet(tape, tape.summary(), TimeZone.UTC, rememberPanelAnchor(), dispatcher = {})
+  }
+}

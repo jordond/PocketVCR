@@ -1,24 +1,32 @@
 ---
 import { TapeReels } from '../scripts/reels'
 
-// The app's cassette, top view (mobile/core/src/com/pocketvcr/ui/components/Cassette.kt), on its
+// The app's cassette, top view (mobile/core/src/com/pocketvcr/ui/hardware/cassette/Cassette.kt), on its
 // grid of two units to the millimetre: 374 by 206. The reels are ReelDrawing.kt's `drawReel`. It is
 // an <svg> of its own, so it can be nested in a deck's drawing or a stage's at any size. At rest it
-// shows `played` of the tape on the right reel; the page's script turns the hubs and resizes the
+// shows `played` of the tape on the right reel. The page's script turns the hubs and resizes the
 // packs through the `data-*` hooks.
 
 export type Sleeve = 'magenta' | 'yellow' | 'teal'
 
 interface Props {
-  /** Unique on the page, for the clip paths. */
+  /**
+   * Unique on the page, for the clip paths.
+   */
   uid: string
   label: string
   sleeve: Sleeve
-  /** How much of the tape has passed onto the right reel, from 0 to 1. */
+  /**
+   * How much of the tape has passed onto the right reel, from 0 to 1.
+   */
   played?: number
-  /** In a deck's well: the outline is lighter, so it reads against the well. */
+  /**
+   * In a deck's well: the outline is lighter, so it reads against the well.
+   */
   seated?: boolean
-  /** The offset shadow, in the cassette's units, and its colour. */
+  /**
+   * The offset shadow, in the cassette's units, and its colour.
+   */
   shadow?: number
   shadowColor?: string
   x?: number
@@ -90,8 +98,8 @@ const reels = [
   },
 ]
 // `measureName`: the name is written at 22 if it fits the 136 wide line, smaller (19, then 16) if
-// not. The advances are Permanent Marker's (1024 to the em), for the letters of the page's names;
-// the font is cut to them (astro.config.mjs). Its baseline sits where Compose's proportional line
+// not. The advances are Permanent Marker's (1024 to the em), for the letters of the page's names,
+// and the font is cut to them (astro.config.mjs). Its baseline sits where Compose's proportional line
 // height puts it: 1136 / (1136 + 325) of a 24/22 line, from the top of the name's row.
 const advances: Record<string, number> = {
   ' ': 379, H: 712, L: 648, a: 595, d: 509, e: 534, i: 328, k: 661, m: 834, n: 578, o: 644, v: 497, w: 845,

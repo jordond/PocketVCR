@@ -8,6 +8,8 @@ import { defineCommand, ExitCode, KitError } from '@jordond/kit'
 import { copyFile, mkdir, mkdtemp, readdir, rm } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
+import { requireRoot } from './_lib/root'
+import { kitCommand, must } from './_lib/run'
 
 const PRODUCTS = 'contract/products.json'
 const OUT_DIR = 'brand/iap'
@@ -24,19 +26,12 @@ interface Product {
   apple?: { reviewScreenshot?: string }
 }
 
-async function capture(cmd: string[]): Promise<string> {
-  const proc = Bun.spawn(cmd, { stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' })
-  const [stdout, stderr] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text()])
-  const code = await proc.exited
-  if (code !== 0) throw new Error(`${cmd.join(' ')} exited with ${code}: ${(stderr || stdout).trim()}`)
-  return stdout
-}
-
-/** Runs kit itself with its output shown, and fails when it does. */
+/**
+ * Runs kit itself with its output shown, and fails when it does. Its input is closed, so the child
+ * never stops to ask.
+ */
 async function kit(root: string, argv: string[], env: Record<string, string> = {}): Promise<void> {
-  const self = process.argv[1]
-  if (self === undefined) throw new Error('cannot find the running kit')
-  const proc = Bun.spawn([process.execPath, '--no-env-file', self, ...argv], {
+  const proc = Bun.spawn(kitCommand(...argv), {
     cwd: root,
     env: { ...process.env, ...env },
     stdin: 'ignore',
@@ -44,12 +39,14 @@ async function kit(root: string, argv: string[], env: Record<string, string> = {
     stderr: 'inherit',
   })
   const code = await proc.exited
-  if (code !== 0) throw new KitError(`kit ${argv.join(' ')} exited with ${code}`, undefined, ExitCode.failure)
+  if (code !== 0) throw new KitError(`kit ${argv.join(' ')} exited with ${code}`, undefined, ExitCode.failed)
 }
 
-/** The UDID of the simulator named `pvcr-iphone`, made on the newest runtime that has its device type. */
+/**
+ * The UDID of the simulator named `pvcr-iphone`, made on the newest runtime that has its device type.
+ */
 async function simulator(): Promise<string> {
-  const devices = JSON.parse(await capture(['xcrun', 'simctl', 'list', 'devices', '-j'])) as {
+  const devices = JSON.parse(await must(['xcrun', 'simctl', 'list', 'devices', '-j'])) as {
     devices: Record<string, { name: string; udid: string; isAvailable: boolean }[]>
   }
   const found = Object.values(devices.devices)
@@ -57,21 +54,32 @@ async function simulator(): Promise<string> {
     .find((d) => d.name === SIMULATOR && d.isAvailable)
   if (found !== undefined) return found.udid
 
-  const runtimes = JSON.parse(await capture(['xcrun', 'simctl', 'list', 'runtimes', '-j'])) as {
-    runtimes: { identifier: string; platform: string; isAvailable: boolean; supportedDeviceTypes?: { identifier: string }[] }[]
+  const runtimes = JSON.parse(await must(['xcrun', 'simctl', 'list', 'runtimes', '-j'])) as {
+    runtimes: {
+      identifier: string
+      platform: string
+      isAvailable: boolean
+      supportedDeviceTypes?: { identifier: string }[]
+    }[]
   }
   const runtime = runtimes.runtimes
     .filter((r) => r.platform === 'iOS' && r.isAvailable)
     .filter((r) => r.supportedDeviceTypes?.some((d) => d.identifier.endsWith(DEVICE_TYPE)))
     .at(-1)
   if (runtime === undefined) {
-    throw new KitError(`No iOS runtime has the ${DEVICE_TYPE}`, 'Install one in Xcode, or pass --device', ExitCode.precondition)
+    throw new KitError(
+      `No iOS runtime has the ${DEVICE_TYPE}`,
+      'Install one in Xcode, or pass --device',
+      ExitCode.precondition,
+    )
   }
   const type = `com.apple.CoreSimulator.SimDeviceType.${DEVICE_TYPE}`
-  return (await capture(['xcrun', 'simctl', 'create', SIMULATOR, type, runtime.identifier])).trim()
+  return (await must(['xcrun', 'simctl', 'create', SIMULATOR, type, runtime.identifier])).trim()
 }
 
-/** Every PNG under `dir`, by its file name. */
+/**
+ * Every PNG under `dir`, by its file name.
+ */
 async function pngs(dir: string): Promise<Map<string, string>> {
   const found = new Map<string, string>()
   for (const entry of await readdir(dir, { recursive: true, withFileTypes: true })) {
@@ -84,10 +92,10 @@ export default defineCommand({
   description: 'Take the App Review screenshot of every in-app product into brand/iap',
   group: 'Develop',
   args,
-  examples: 'kit iap-shots\nkit iap-shots --no-build   # on the build already there\nkit iap-shots --dry-run    # list the files, take nothing',
+  examples:
+    'kit iap-shots\nkit iap-shots --no-build   # on the build already there\nkit iap-shots --dry-run    # list the files, take nothing',
   async run(ctx) {
-    if (ctx.root === undefined) throw new KitError('No kit.config.ts found', 'Run `kit iap-shots` inside the repo', ExitCode.config)
-    const root = ctx.root
+    const root = requireRoot(ctx, 'kit iap-shots')
     const productsPath = path.join(root, PRODUCTS)
     const before = await Bun.file(productsPath).text()
     const doc = JSON.parse(before) as { products: Product[] }
@@ -100,7 +108,7 @@ export default defineCommand({
     }
 
     const device = ctx.args.device ?? (await simulator())
-    await capture(['xcrun', 'simctl', 'bootstatus', device, '-b'])
+    await must(['xcrun', 'simctl', 'bootstatus', device, '-b'])
 
     const tmp = await mkdtemp(path.join(os.tmpdir(), 'pocketvcr-iap-shots-'))
     try {
@@ -111,7 +119,11 @@ export default defineCommand({
       const taken = await pngs(tmp)
       const missing = doc.products.filter((p) => !taken.has(`${p.id}.png`)).map((p) => p.id)
       if (missing.length > 0) {
-        throw new KitError(`No screenshot for: ${missing.join(', ')}`, 'Add each to mobile/maestro/flows/iap.yaml', ExitCode.failure)
+        throw new KitError(
+          `No screenshot for: ${missing.join(', ')}`,
+          'Add each to mobile/maestro/flows/iap.yaml',
+          ExitCode.failed,
+        )
       }
       await mkdir(path.join(root, OUT_DIR), { recursive: true })
       for (const product of doc.products) {

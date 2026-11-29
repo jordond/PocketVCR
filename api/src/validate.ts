@@ -2,25 +2,42 @@ import type { Context } from 'hono'
 import { z } from 'zod'
 import { AppError, ErrorCode } from './errors'
 
-/** [value] read by [schema], or a 400 `AppError` that names every problem with its path. */
+/**
+ * `value` read by `schema`, or a 400 `AppError` that names every problem with its path.
+ */
 export function parseOr400<T extends z.ZodType>(schema: T, value: unknown): z.output<T> {
   const result = schema.safeParse(value)
   if (!result.success) throw new AppError(ErrorCode.BadRequest, z.prettifyError(result.error), 400)
   return result.data
 }
 
-/** The request's JSON body read by [schema]. A body that is not JSON is a 400 too. */
-export async function jsonBody<T extends z.ZodType>(c: Context, schema: T): Promise<z.output<T>> {
-  let body: unknown
+const notJson = () => new AppError(ErrorCode.BadRequest, 'The body is not JSON', 400)
+
+/**
+ * `text` read as JSON, or a 400 `AppError` when it is not JSON.
+ */
+export function parseJson(text: string): unknown {
   try {
-    body = await c.req.json()
+    return JSON.parse(text) as unknown
   } catch {
-    throw new AppError(ErrorCode.BadRequest, 'The body is not JSON', 400)
+    throw notJson()
   }
-  return parseOr400(schema, body)
 }
 
-/** The request's query string read by [schema]. */
+/**
+ * The request's JSON body read by `schema`. A body that is not JSON, or that cannot be read whole
+ * (the caller went away mid-body), is a 400 too.
+ */
+export async function jsonBody<T extends z.ZodType>(c: Context, schema: T): Promise<z.output<T>> {
+  let text: string
+  try {
+    text = await c.req.text()
+  } catch {
+    throw notJson()
+  }
+  return parseOr400(schema, parseJson(text))
+}
+
 export function query<T extends z.ZodType>(c: Context, schema: T): z.output<T> {
   return parseOr400(schema, c.req.query())
 }

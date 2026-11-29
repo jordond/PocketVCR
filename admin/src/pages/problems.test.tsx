@@ -2,12 +2,12 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { draftProblems } from '../lib/draft'
-import { FakeApi, promo, renderEditor } from '../test/fake-api'
+import { FakeApi, promo, renderEditor, seedSavedDraft } from '../test/fake-api'
 import { Conditions } from './Conditions'
 import { Experiments } from './Experiments'
 import { Placements } from './Placements'
 
-/**
+/*
  * The guard on the forms of conditions, overrides and experiments: every problem the shared publish
  * check finds in a draft is shown on the screen that edits it, at a field or listed with its path,
  * never only in the bar. Each draft below is built to make the check name as many paths as it can.
@@ -23,21 +23,21 @@ afterEach(() => {
 const guests = { id: 'guests', label: 'Guests', criteria: { member: false } }
 const published = { conditions: [guests], store: { promos: [promo('a')] } }
 
-/** [screen] over a published version, with [draft] kept for a reload over it, as the editor reads it. */
+/**
+ * `screen` over a published version, with `draft` kept for a reload over it, as the editor reads it.
+ */
 function renderDraft(draft: Record<string, unknown>, page: ReactNode) {
   const api = new FakeApi(published)
-  const base = api.newest?.config ?? {}
-  sessionStorage.setItem(
-    'pocketvcr-admin-draft',
-    JSON.stringify({ baseVersion: 1, base, draft: { ...base, ...draft } }),
-  )
+  const seeded = seedSavedDraft(api, draft)
   renderEditor(api, page)
-  return { ...base, ...draft }
+  return seeded
 }
 
 const occurrences = (text: string, message: string): number => text.split(message).length - 1
 
-/** Every problem of [draft] under [section] is written on the page titled [title], as many times as it is found. */
+/**
+ * Every problem of `draft` under `section` is written on the page titled `title`, as many times as it is found.
+ */
 async function expectEveryProblemShown(draft: Record<string, unknown>, title: string, section: string) {
   const problems = draftProblems(draft).filter(({ path }) => path === section || path.startsWith(`${section}.`))
   expect(problems.length).toBeGreaterThan(0)

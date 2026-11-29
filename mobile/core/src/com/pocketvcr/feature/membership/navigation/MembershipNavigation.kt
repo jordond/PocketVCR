@@ -9,9 +9,15 @@ import com.pocketvcr.feature.membership.ui.joined.JoinedScreen
 import com.pocketvcr.feature.membership.ui.own.OwnStoreScreen
 import com.pocketvcr.feature.membership.ui.pack.PackScreen
 import com.pocketvcr.feature.membership.ui.store.StoreScreen
-import com.pocketvcr.ui.navigation.AppNavigator
-import com.pocketvcr.ui.navigation.FeatureNavigation
-import com.pocketvcr.ui.navigation.ScreenMotion
+import com.pocketvcr.navigation.AppNavigator
+import com.pocketvcr.navigation.CardRoute
+import com.pocketvcr.navigation.CategoryRoute
+import com.pocketvcr.navigation.FeatureNavigation
+import com.pocketvcr.navigation.JoinedRoute
+import com.pocketvcr.navigation.OwnStoreRoute
+import com.pocketvcr.navigation.PackRoute
+import com.pocketvcr.navigation.ScreenMotion
+import com.pocketvcr.navigation.StoreRoute
 import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
 import kotlinx.serialization.modules.SerializersModule
@@ -35,22 +41,22 @@ internal class MembershipNavigation : FeatureNavigation {
 
   override fun EntryProviderScope<NavKey>.registerEntries(navigator: AppNavigator) {
     entry<StoreRoute>(metadata = ScreenMotion.SlideUp.metadata) {
-      StoreScreen()
+      StoreScreen(navigator)
     }
     entry<CardRoute> {
-      CardScreen()
+      CardScreen(navigator)
     }
     entry<CategoryRoute> { route ->
-      CategoryScreen(route.kind)
+      CategoryScreen(route.kind, navigator)
     }
     entry<PackRoute> { route ->
-      PackScreen(route.pack)
+      PackScreen(route.pack, navigator)
     }
     entry<OwnStoreRoute> {
-      OwnStoreScreen()
+      OwnStoreScreen(navigator)
     }
     entry<JoinedRoute>(metadata = ScreenMotion.SlideUp.metadata) { route ->
-      JoinedScreen(route.item)
+      JoinedScreen(route.item, navigator)
     }
   }
 }

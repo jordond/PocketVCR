@@ -38,13 +38,13 @@ export function ArmsEditor({
   onChange,
 }: {
   experiment: JsonObject
-  /** The experiment's path in the document, `experiments.<i>`. */
+  /**
+   * The experiment's path in the document, `experiments.<i>`.
+   */
   path: string
-  /** Whether the experiment is in the published document. */
   published: boolean
   promoIds: string[]
   problems: Problem[]
-  /** The problem the form placed at a path (`placeProblems`), for the field there to show. */
   errorOf: (path: string) => string | undefined
   onChange: (arms: unknown[]) => void
 }) {
@@ -79,7 +79,7 @@ export function ArmsEditor({
               variant="outline"
               small
               disabled={next === null}
-              title={next === null ? `For ${preset.widths.length} arms; there are more.` : undefined}
+              title={next === null ? `For ${preset.widths.length} arms, and there are more.` : undefined}
               onClick={() => next !== null && onChange(next)}
             >
               {preset.label}
@@ -116,7 +116,9 @@ export function ArmsEditor({
   )
 }
 
-/** "Add an arm", which takes the buckets after the last arm, or says why there are none to take. */
+/**
+ * "Add an arm", which takes the buckets after the last arm, or says why there are none to take.
+ */
 function AddArm({ arms, onChange }: { arms: unknown[]; onChange: (arms: unknown[]) => void }) {
   const next = newArm(arms)
   return (
@@ -216,7 +218,7 @@ function ArmCard({
 /**
  * A bound typed as a number. What is typed stays in the field and is written only when the field is
  * left or Enter is pressed, so a bound typed digit by digit (7, then 70) never moves a neighbour on
- * the way; the bound written is the one [setBound] keeps valid. Escape puts back the bound as it is.
+ * the way. The bound written is the one `setBound` keeps valid. Escape puts back the bound as it is.
  */
 function BoundField({
   label,

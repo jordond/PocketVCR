@@ -13,16 +13,16 @@ import {
 } from '@pocketvcr/shared'
 import { env, exports } from 'cloudflare:workers'
 import { describe, expect, test, vi } from 'vitest'
-import { serviceOf } from './remote-config.routes'
+import { testEnv } from '../../test/env'
+import { RemoteConfigService } from './remote-config.service'
 
-const { TEST_STORED_FIXTURES } = env as unknown as { TEST_STORED_FIXTURES: Record<string, string> }
+const { TEST_STORED_FIXTURES } = testEnv
 
 const get = (headers: Record<string, string> = {}): Promise<Response> =>
   exports.default.fetch(
     new Request('https://api.pocketvcr.com/v1/config', { headers: { 'cf-connecting-ip': '192.0.2.12', ...headers } }),
   )
 
-/** The headers the app sends for [facts]. */
 function headersOf(facts: ConfigFacts): Record<string, string> {
   const headers: Record<string, string> = {}
   if (facts.install !== undefined) headers[RequestHeader.Install] = facts.install
@@ -34,7 +34,9 @@ function headersOf(facts: ConfigFacts): Record<string, string> {
   return headers
 }
 
-/** An install id whose bucket for [seed] is in [min, max), found by counting. */
+/**
+ * An install id whose bucket for `seed` is in [min, max), found by counting.
+ */
 function installIn(seed: string, min: number, max: number): string {
   for (let at = 0; ; at++) {
     const bucket = bucketOf(seed, `install-${at}`)
@@ -62,7 +64,7 @@ const assignments = async (response: Response) => ((await response.json()) as ty
 
 describe('GET /v1/config with an experiment', () => {
   test('serves two installs in different buckets different arms, each with an ETag of its own', async () => {
-    await serviceOf(env).publish(halves, { actor: 'test' })
+    await RemoteConfigService.from(env).publish(halves, { actor: 'test' })
 
     const kept = await get({ [RequestHeader.Install]: keeper })
     const put = await get({ [RequestHeader.Install]: putter })
@@ -73,7 +75,7 @@ describe('GET /v1/config with an experiment', () => {
   })
 
   test('serves one install the same arm and the same ETag every time, and 304 when it sends it back', async () => {
-    await serviceOf(env).publish(halves, { actor: 'test' })
+    await RemoteConfigService.from(env).publish(halves, { actor: 'test' })
 
     const first = await get({ [RequestHeader.Install]: keeper })
     const etag = first.headers.get('ETag') ?? ''
@@ -88,13 +90,13 @@ describe('GET /v1/config with an experiment', () => {
   })
 
   test('puts a request with no install id in no experiment', async () => {
-    await serviceOf(env).publish(halves, { actor: 'test' })
+    await RemoteConfigService.from(env).publish(halves, { actor: 'test' })
 
     expect(await assignments(await get())).toEqual([])
   })
 
   test('serves a time condition by the time of the request', async () => {
-    await serviceOf(env).publish(
+    await RemoteConfigService.from(env).publish(
       {
         conditions: [
           { id: 'december', label: 'December', criteria: { from: '2026-12-01T00:00:00Z', to: '2027-01-01T00:00:00Z' } },
@@ -225,7 +227,7 @@ describe('a stored contract fixture published and then served', () => {
   })
 
   test.each(documents)('%s serves each case as its cases say', async (name) => {
-    await serviceOf(env).publish(read(name), { actor: 'test' })
+    await RemoteConfigService.from(env).publish(read(name), { actor: 'test' })
     const cases = read(name.replace(/\.json$/, '.cases.json')) as Case[]
 
     vi.useFakeTimers({ toFake: ['Date'] })

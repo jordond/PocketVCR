@@ -1,15 +1,24 @@
 import type { AdminExperimentResults } from '@pocketvcr/shared'
+import { dollars, fraction, NoValue, whole } from './format'
 
-/** One row of the results table: an arm, or what fell outside every arm. */
+/**
+ * One row of the results table: an arm, or what fell outside every arm.
+ */
 export type ResultRow = {
-  /** The variant, or null for the row of what is in no arm. */
+  /**
+   * The variant, or null for the row of what is in no arm.
+   */
   variant: string | null
   purchases: number
   revenue: number | null
   customers: number | null
-  /** Purchases per new customer, or null when there are no customers or no count of them. */
+  /**
+   * Purchases per new customer, or null when there are no customers or no count of them.
+   */
   perCustomer: number | null
-  /** The bar's length: this row's purchases as a share of the most any row has, 0 to 100. */
+  /**
+   * The bar's length: this row's purchases as a share of the most any row has, 0 to 100.
+   */
   bar: number
 }
 
@@ -30,23 +39,9 @@ export function resultRows({ arms, other }: Pick<AdminExperimentResults, 'arms' 
   }))
 }
 
-/** Whether nothing has been bought in any arm or outside them. */
 export const noPurchases = (body: Pick<AdminExperimentResults, 'arms' | 'other'>): boolean =>
   body.arms.every(({ purchases }) => purchases === 0) && (body.other?.purchases ?? 0) === 0
 
-const Dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
-const Count = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
-const Ratio = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 })
-
-export const showDollars = (value: number | null): string => (value === null ? 'Not split' : Dollars.format(value))
-export const showCount = (value: number | null): string => (value === null ? 'Not split' : Count.format(value))
-export const showRatio = (value: number | null): string => (value === null ? '—' : Ratio.format(value))
-
-/** A whole day, `YYYY-MM-DD`, as `2 Nov 2026`, read in UTC as RevenueCat's days are. */
-export function showDay(day: string): string {
-  const at = Date.parse(`${day}T00:00:00Z`)
-  if (Number.isNaN(at)) return day
-  return new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' }).format(
-    at,
-  )
-}
+export const showDollars = (value: number | null): string => (value === null ? 'Not split' : dollars(value))
+export const showCount = (value: number | null): string => (value === null ? 'Not split' : whole(value))
+export const showRatio = (value: number | null): string => (value === null ? NoValue : fraction(value, 3))

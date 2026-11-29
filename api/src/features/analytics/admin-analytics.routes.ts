@@ -8,23 +8,25 @@ import {
 } from '@pocketvcr/shared'
 import { Hono } from 'hono'
 import type { AdminEnv } from '../../env'
-import { RcChartsReader } from '../../lib/revenuecat-charts'
+import { logFailure } from '../../lib/log'
+import { RcChartsReader, revenueCatCredentials } from '../../lib/revenuecat-charts'
 import { parseOr400, query } from '../../validate'
-import { credentialsOf } from '../results/experiment-results.routes'
-import { Metrics, MetricUnavailable } from './analytics.metrics'
+import { MetricQueries, MetricUnavailable } from './metrics'
 import { type MetricWindow, windowOf } from './analytics.window'
 
-/** How long a computed metric is answered from KV. A page view is then not a scan of the events. */
-export const MetricTtlSeconds = 15 * 60
+/**
+ * How long a computed metric is answered from KV. A page view is then not a scan of the events.
+ */
+const MetricTtlSeconds = 15 * 60
 
-/** The KV key of one metric over one window on one platform. */
 export const metricKey = (metricId: AnalyticsMetricId, { current, platform }: MetricWindow): string =>
   `${AnalyticsKvPrefix}${metricId}:${platform}:${current.start}:${current.end}`
 
-const warn = (message: string, err: unknown) =>
-  console.warn({ message, error: err instanceof Error ? err.message : String(err) })
+const warn = (message: string, err: unknown) => logFailure('warn', message, err)
 
-/** The metric kept in KV, or null. A failed or unreadable read is a miss. */
+/**
+ * The metric kept in KV, or null. A failed or unreadable read is a miss.
+ */
 async function cached(kv: KVNamespace, key: string): Promise<AdminAnalyticsMetric | null> {
   try {
     const kept = await kv.get(key, 'json')
@@ -40,7 +42,7 @@ async function cached(kv: KVNamespace, key: string): Promise<AdminAnalyticsMetri
  * `GET /v1/admin/analytics/:metricId?range=&platform=&refresh=`, behind `requireAdmin` on the
  * `AdminApi` entrypoint only (docs/admin.md, "Analytics"). One metric of the dashboard's Analytics
  * pages, computed from the usage counts in D1 `pocketvcr-analytics` and kept in KV for
- * [MetricTtlSeconds], so opening a page does not scan the events again. 400 for a metric, range or
+ * `MetricTtlSeconds`, so opening a page does not scan the events again. 400 for a metric, range or
  * platform that is not one.
  *
  * Erasing an analytics ID's rows and the 25-month prune both delete events, so a past day's number
@@ -54,12 +56,13 @@ export const adminAnalyticsRoutes = new Hono<AdminEnv>().get('/:metricId', async
   const key = metricKey(metricId, window)
   if (!asked.refresh) {
     const hit = await cached(c.env.CONFIG, key)
-    if (hit !== null && 'cached' in hit) return c.json({ ...hit, cached: true })
+    if (hit !== null && hit.kind !== 'not_connected' && hit.kind !== 'unavailable')
+      return c.json({ ...hit, cached: true })
   }
-  const credentials = AnalyticsMetrics[metricId].source === 'revenuecat' ? credentialsOf(c.env) : null
+  const credentials = AnalyticsMetrics[metricId].source === 'revenuecat' ? revenueCatCredentials(c.env) : null
   let body: AdminAnalyticsMetric
   try {
-    const payload = await Metrics[metricId]({
+    const payload = await MetricQueries[metricId]({
       db: c.env.ANALYTICS,
       window,
       revenuecat: credentials === null ? null : new RcChartsReader(credentials),

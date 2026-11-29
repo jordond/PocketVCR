@@ -1,10 +1,10 @@
 package com.pocketvcr.feature.settings.ui.internal
 
 import androidx.compose.runtime.Immutable
-import com.pocketvcr.core.domain.config.ConfigSync
-import com.pocketvcr.core.domain.config.InstallId
-import com.pocketvcr.core.domain.config.ServerAddress
-import com.pocketvcr.core.domain.config.SyncOutcome
+import com.pocketvcr.core.model.app.ServerAddress
+import com.pocketvcr.core.model.config.ConfigSync
+import com.pocketvcr.core.model.config.InstallId
+import com.pocketvcr.core.model.config.SyncOutcome
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.Json
@@ -12,17 +12,18 @@ import kotlinx.serialization.json.JsonElement
 
 private val PrettyJson = Json { prettyPrint = true }
 
-/** What the internal settings show of the display config's server (screens.md section 10j). */
 @Immutable
 internal data class ServerState(
-  /** The address a development build chose, null for production. */
+  /**
+   * Null for production.
+   */
   val chosen: ServerAddress? = null,
-  /** The local time of the last answer, such as `2026-11-21 09:05`, null while there was none. */
+  /**
+   * Local time, such as `2026-11-21 09:05`, null while there was none.
+   */
   val syncedAt: String? = null,
   val last: SyncOutcome? = null,
-  /** The last document as the server sent it, indented, null while nothing has been fetched. */
   val document: String? = null,
-  /** This install's id, the one the id allowlist lists. */
   val installId: InstallIdRead = InstallIdRead.Unread,
 ) {
   companion object {
@@ -45,12 +46,13 @@ internal data class ServerState(
   }
 }
 
-/** Where the read of the install id stands. */
 @Immutable
 internal sealed interface InstallIdRead {
   data object Unread : InstallIdRead
 
-  /** Its store could not be read; the screen opened again tries again. */
+  /**
+   * The screen opened again tries again.
+   */
   data object Failed : InstallIdRead
 
   data class Read(
@@ -58,7 +60,9 @@ internal sealed interface InstallIdRead {
   ) : InstallIdRead
 }
 
-/** [raw] indented, or as it came when it is not JSON. */
+/**
+ * As it came when it is not JSON.
+ */
 internal fun prettyDocument(raw: String): String =
   try {
     PrettyJson.encodeToString(JsonElement.serializer(), PrettyJson.parseToJsonElement(raw))

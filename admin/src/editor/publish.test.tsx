@@ -12,7 +12,9 @@ afterEach(() => {
 
 const flyerSwitch = () => screen.findByRole('switch', { name: 'Flyer on the shelf: shown' })
 
-/** Switches the flyer off on the placements screen, an edit of one change. */
+/**
+ * Switches the flyer off on the placements screen, an edit of one change.
+ */
 async function switchFlyerOff() {
   fireEvent.click(await flyerSwitch())
   return screen.findByText(/not published, made over/)
@@ -117,7 +119,37 @@ describe('a conflict', () => {
 })
 
 describe('a refused publish', () => {
-  test('lists every problem the api named, in the dialog, and Publish waits on them', async () => {
+  test('lists the problems the api sent one by one, at their paths', async () => {
+    const api = new FakeApi({})
+    renderEditor(api, <Placements />)
+    await switchFlyerOff()
+    api.fetch.mockImplementationOnce(async () =>
+      Response.json(
+        {
+          error: {
+            code: 'BAD_REQUEST',
+            message: '✖ the message is not read when problems are sent',
+            problems: [
+              { path: ['store', 'placements', 'shelf_flyer', 'enabled'], message: 'cannot today' },
+              { path: [], message: 'nor tomorrow' },
+            ],
+          },
+        },
+        { status: 400 },
+      ),
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Review' }))
+    const review = dialog('Review and publish')
+    fireEvent.click(within(review).getByRole('button', { name: 'Publish' }))
+
+    expect(await within(review).findByText('2 problems to fix before publishing')).toBeTruthy()
+    expect(review.textContent).toContain('store.placements.shelf_flyer.enabled: cannot today')
+    expect(review.textContent).toContain('nor tomorrow')
+    expect(review.textContent).not.toContain('the message is not read')
+  })
+
+  test('with no problems sent, lists every problem named in its message, and Publish waits on them', async () => {
     const api = new FakeApi({})
     renderEditor(api, <Placements />)
     await switchFlyerOff()

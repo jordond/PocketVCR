@@ -1,7 +1,7 @@
 package com.pocketvcr.core.platform.media.filmstrip
 
 import com.pocketvcr.core.di.AppScope
-import com.pocketvcr.core.domain.crash.FailureDetails
+import com.pocketvcr.core.platform.crash.FailureDetails
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.allBackends
 import dev.jordond.filmstrip.effects.filters.filters

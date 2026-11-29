@@ -1,8 +1,8 @@
 package com.pocketvcr.core.platform.media.filmstrip
 
-import com.pocketvcr.core.domain.crash.FailureDetail
-import com.pocketvcr.core.domain.crash.FailureDetails
-import com.pocketvcr.core.domain.crash.FailureTrigger
+import com.pocketvcr.core.model.crash.FailureDetail
+import com.pocketvcr.core.model.crash.FailureTrigger
+import com.pocketvcr.core.platform.crash.FailureDetails
 import dev.jordond.filmstrip.diagnostics.DiagnosticEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals

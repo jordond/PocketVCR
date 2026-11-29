@@ -1,21 +1,24 @@
 import type { Context } from 'hono'
 import type { AppEnv } from './env'
+import { sha256Hex } from './lib/hash'
 
-/** Cache-Control for a response the app keeps and revalidates on every use: no shared cache keeps it. */
+/**
+ * Cache-Control for a response the app keeps and revalidates on every use: no shared cache keeps it.
+ */
 export const Revalidate = 'private, max-age=0, must-revalidate'
 
-/** A strong entity tag of [value]'s JSON: the SHA-256 of it, quoted. Equal bodies, equal tags. */
-export async function entityTagOf(value: unknown): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(value)))
-  const hex = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('')
-  return `"${hex}"`
+/**
+ * A strong entity tag of `value`'s JSON: the SHA-256 of it, quoted. Equal bodies, equal tags.
+ */
+async function entityTagOf(value: unknown): Promise<string> {
+  return `"${await sha256Hex(JSON.stringify(value))}"`
 }
 
 /**
- * Whether an `If-None-Match` [header] names [etag]. RFC 9110 §13.1.2: `*`, or a list of entity tags
+ * Whether an `If-None-Match` `header` names `etag`. RFC 9110 §13.1.2: `*`, or a list of entity tags
  * compared weakly, so a `W/` prefix a proxy added still matches.
  */
-export function matchesIfNoneMatch(header: string | undefined, etag: string): boolean {
+function matchesIfNoneMatch(header: string | undefined, etag: string): boolean {
   if (header === undefined || header.trim() === '') return false
   if (header.trim() === '*') return true
   const opaque = (tag: string) => tag.trim().replace(/^W\//, '')
@@ -23,7 +26,7 @@ export function matchesIfNoneMatch(header: string | undefined, etag: string): bo
 }
 
 /**
- * [body] as JSON with its content-hash `ETag` and [Revalidate], or a bodiless 304 with the same
+ * `body` as JSON with its content-hash `ETag` and `Revalidate`, or a bodiless 304 with the same
  * headers when the request's `If-None-Match` already names it. Set any other header first.
  */
 export async function revalidatedJson(c: Context<AppEnv>, body: unknown): Promise<Response> {

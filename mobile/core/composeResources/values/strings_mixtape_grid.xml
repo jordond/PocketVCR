@@ -61,10 +61,4 @@
     <string name="taping_keep_browsing">Keep browsing</string>
     <string name="taping_all_failed">Those videos can't be played.</string>
     <string name="taping_progress_description">Adding videos, %1$s</string>
-    <string name="gallery_mixtape_title">Picking several videos</string>
-    <string name="gallery_mixtape_order_mark">Order mark</string>
-    <string name="gallery_mixtape_selection_bar">Selection bar</string>
-    <string name="gallery_mixtape_taping_progress">Taping progress</string>
-    <string name="gallery_mixtape_over_limit">Over the limit</string>
-    <string name="gallery_mixtape_show_dialog">Show the dialog</string>
 </resources>

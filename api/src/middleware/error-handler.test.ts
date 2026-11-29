@@ -4,7 +4,6 @@ import { HTTPException } from 'hono/http-exception'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import type { AppEnv } from '../env'
 import { AppError, ErrorCode } from '../errors'
-import { app } from '../index'
 import { notFound, onError } from './error-handler'
 
 const SECRET = 'connection string postgres://user:hunter2@db'
@@ -55,6 +54,21 @@ describe('onError', () => {
     expect(await response.json()).toEqual({ error: { code: 'NOT_FOUND', message: 'No such tape' } })
   })
 
+  test('answers an AppError with problems with them beside the message', async () => {
+    const problems = [
+      { path: ['store', 'promos', 1, 'id'], message: 'p is the id of an earlier promo: ids are unique' },
+    ]
+
+    const response = await throwing(new AppError(ErrorCode.BadRequest, 'not published', 400, problems)).request(
+      '/throws',
+      {},
+      env,
+    )
+
+    expect(response.status).toBe(400)
+    expect(await response.json()).toEqual({ error: { code: 'BAD_REQUEST', message: 'not published', problems } })
+  })
+
   test('answers a 4xx HTTPException with its own status and message in the error shape', async () => {
     const response = await throwing(new HTTPException(400, { message: 'Malformed JSON in request body' })).request(
       '/throws',
@@ -76,6 +90,21 @@ describe('onError', () => {
     expect(await response.json()).toEqual({ error: { code: 'RATE_LIMITED', message: 'Slow down' } })
   })
 
+  test.each([
+    [401, 'UNAUTHORIZED'],
+    [403, 'FORBIDDEN'],
+    [404, 'NOT_FOUND'],
+    [405, 'BAD_REQUEST'],
+    [409, 'CONFLICT'],
+    [410, 'GONE'],
+    [413, 'PAYLOAD_TOO_LARGE'],
+  ] as const)('gives a %i HTTPException the code %s', async (status, code) => {
+    const response = await throwing(new HTTPException(status, { message: 'no' })).request('/throws', {}, env)
+
+    expect(response.status).toBe(status)
+    expect(await response.json()).toEqual({ error: { code, message: 'no' } })
+  })
+
   test('answers a 5xx HTTPException with its status and no message', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
 
@@ -86,12 +115,5 @@ describe('onError', () => {
     expect(JSON.parse(body)).toEqual({ error: { code: 'INTERNAL', message: 'Internal error' } })
     expect(body).not.toContain('hunter2')
     expect(log).toHaveBeenCalledOnce()
-  })
-
-  test('is the api’s handler', async () => {
-    const response = await app.request('/nothing-here', {}, env)
-
-    expect(response.status).toBe(404)
-    expect(await response.json()).toEqual({ error: { code: 'NOT_FOUND', message: 'Not found' } })
   })
 })

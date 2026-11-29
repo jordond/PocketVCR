@@ -1,7 +1,12 @@
 package com.pocketvcr.core.domain.crash
 
-import com.pocketvcr.core.domain.media.MediaError
+import com.pocketvcr.core.model.crash.FailureTrigger
+import com.pocketvcr.core.model.crash.MediaFailure
+import com.pocketvcr.core.model.crash.releaseName
+import com.pocketvcr.core.model.media.MediaError
 import com.pocketvcr.core.platform.crash.FakeCrashReporter
+import com.pocketvcr.core.platform.crash.mediaFingerprint
+import com.pocketvcr.core.platform.crash.toEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

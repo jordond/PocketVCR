@@ -2,7 +2,8 @@
  * The app's own words that the preview prints, copied from its string files so the operator sees the
  * words that ship: `mobile/core/composeResources/values/strings_store_display.xml`,
  * `strings_membership.xml`, `strings_packs.xml`, `strings_export.xml` and `strings.xml`. Each key is
- * the string's name there. Nothing checks the copies: a change to one of those strings is copied here by hand.
+ * the string's name there. A change to one of those strings is copied here by hand, and
+ * app-strings.test.ts fails until it is.
  */
 export const AppStrings = {
   shelf_title: 'Your tapes',
@@ -74,13 +75,15 @@ export type AppString = keyof typeof AppStrings
 
 /**
  * The string name of a pack's `<name>_name` and `<name>_line`, from its `Pack` enum name, as the app's
- * `Pack.title` and `Pack.line` map them (`ui/components/PackNames.kt`): `HorrorSleeves` is
+ * `Pack.title` and `Pack.line` map them (`ui/copy/PackNames.kt`): `HorrorSleeves` is
  * `pack_horror_sleeves`, `TopLoaderSounds` is `pack_top_loader_sounds`.
  */
 export const packStringKey = (pack: string): string =>
   `pack_${pack.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase()}`
 
-/** A pack's name and line as the app prints them, or null for a pack this copy does not have. */
+/**
+ * A pack's name and line as the app prints them, or null for a pack this copy does not have.
+ */
 export function packStrings(pack: string): { name: string; line: string } | null {
   const key = packStringKey(pack)
   const strings = AppStrings as Record<string, string>

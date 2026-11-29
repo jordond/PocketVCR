@@ -36,6 +36,16 @@
                 android:exported="true"
                 android:name=".MainActivity"/>
 
+        <!-- The Compose tooling brings two exported activities that run any composable, and the
+             toolchain has no release-only scope to leave the tooling out of. Removed from every
+             build: only running a preview on a device is lost. -->
+        <activity
+                android:name="androidx.compose.ui.tooling.PreviewActivity"
+                tools:node="remove"/>
+        <activity
+                android:name="org.jetbrains.androidx.compose.ui.tooling.PreviewActivity"
+                tools:node="remove"/>
+
         <!-- The launcher entries, one per AppIcon. LAUNCHER must never return to .MainActivity (two
              icons), and a shipped alias must never be removed or renamed: Android remembers which one
              is enabled across updates, and losing it leaves the app with no launcher entry. -->

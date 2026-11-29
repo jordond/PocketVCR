@@ -1,5 +1,8 @@
 package com.pocketvcr.core.platform.sound
 
+import com.pocketvcr.core.platform.sound.Pcm16.ByteBits
+import com.pocketvcr.core.platform.sound.Pcm16.ByteMask
+import com.pocketvcr.core.platform.sound.Pcm16.BytesPerSample
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -19,9 +22,6 @@ import space.kodio.core.SampleEncoding
 import space.kodio.core.SampleLayout
 import kotlin.time.Duration.Companion.seconds
 
-private const val BytesPerSample = 2
-private const val ByteBits = 8
-private const val ByteMask = 0xFF
 private const val WarmUpPartsPerSecond = 100
 private val WarmUpTimeout = 2.seconds
 
@@ -32,6 +32,7 @@ internal class KodioAudioOutput : AudioOutput {
 
   override suspend fun createVoice(clip: PcmClip): OneShotVoice {
     val player = Kodio.player()
+    var prepared = false
     try {
       val real = recording(clip.samples, clip.sampleRate)
       // The iOS engine takes 20 to 260 ms to start the first time, so the player plays silence once before it is used.
@@ -40,10 +41,11 @@ internal class KodioAudioOutput : AudioOutput {
       player.start()
       withTimeoutOrNull(WarmUpTimeout) { player.awaitComplete() }
       player.load(real)
-      return KodioVoice(player)
-    } catch (failure: Throwable) {
-      attempt("release a voice that failed to prepare") { player.release() }
-      throw failure
+      val voice = KodioVoice(player)
+      prepared = true
+      return voice
+    } finally {
+      if (!prepared) attempt("release a voice that failed to prepare") { player.release() }
     }
   }
 

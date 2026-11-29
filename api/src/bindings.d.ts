@@ -10,7 +10,7 @@ declare namespace Cloudflare {
     INTERNAL_API_SECRET: string
     /**
      * A RevenueCat v2 secret key with `charts_metrics:charts:read` only, which the experiment results
-     * read the charts with (docs/api.md, "Results"). A Worker secret, as the one above; unset or
+     * read the charts with (docs/api.md, "Results"). A Worker secret, as the one above. Unset or
      * blank, the results answer `not_connected` and nothing is sent to RevenueCat.
      */
     REVENUECAT_API_KEY?: string

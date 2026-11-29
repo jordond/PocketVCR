@@ -9,8 +9,7 @@ import {
 import { Hono } from 'hono'
 import type { AdminEnv } from '../../env'
 import { jsonBody, parseOr400, query } from '../../validate'
-import type { Published } from './remote-config.service'
-import { serviceOf } from './remote-config.routes'
+import { type Published, RemoteConfigService } from './remote-config.service'
 
 const published = ({ version, publishedAt, config, warnings }: Published): AdminPublished => ({
   version,
@@ -21,13 +20,13 @@ const published = ({ version, publishedAt, config, warnings }: Published): Admin
 
 /**
  * `/v1/admin/config`: the dashboard's reads and writes of the store display config (docs/api.md,
- * "Admin routes"), over [RemoteConfigService], behind `requireAdmin`. The wire shapes are in
+ * "Admin routes"), over `RemoteConfigService`, behind `requireAdmin`. The wire shapes are in
  * `packages/shared/src/admin.ts`, outside the contract. No CORS headers: the only caller is the
  * dashboard's Worker, over a service binding.
  *
  * - `GET /`: the stored document, D1's newest row, with its version, time, actor and note, and the
  *   version KV serves beside it.
- * - `GET /history?limit=&before=`: the newest versions, newest first; with `before`, those older than it.
+ * - `GET /history?limit=&before=`: the newest versions, newest first. With `before`, those older than it.
  * - `GET /versions/:version`: one version with its document as written, for a diff. 404 when there is none.
  * - `PUT /` `{ config, note?, baseVersion? }`: publishes, merged over the newest and checked whole. A document that
  *   does not pass is a 400 naming every problem with its path.
@@ -36,10 +35,10 @@ const published = ({ version, publishedAt, config, warnings }: Published): Admin
  * With `baseVersion`, a write made against a version that is no longer the newest is a 409.
  */
 export const adminConfigRoutes = new Hono<AdminEnv>()
-  .get('/', async (c) => c.json(await serviceOf(c.env).stored()))
+  .get('/', async (c) => c.json(await RemoteConfigService.from(c.env).stored()))
   .get('/history', async (c) => {
     const { limit, before } = query(c, AdminListQuery)
-    const versions = await serviceOf(c.env).versions(limit, before)
+    const versions = await RemoteConfigService.from(c.env).versions(limit, before)
     const body: AdminConfigHistory = {
       versions: versions.map(({ version, createdAt, actor, note }) => ({
         version,
@@ -52,15 +51,15 @@ export const adminConfigRoutes = new Hono<AdminEnv>()
   })
   .get('/versions/:version', async (c) => {
     const { version } = parseOr400(AdminVersionParam, c.req.param())
-    return c.json(await serviceOf(c.env).version(version))
+    return c.json(await RemoteConfigService.from(c.env).version(version))
   })
   .put('/', async (c) => {
     const { config, note, baseVersion } = await jsonBody(c, AdminPublishBody)
     const author = { actor: c.var.actor, note: note ?? null }
-    return c.json(published(await serviceOf(c.env).publish(config, author, baseVersion)))
+    return c.json(published(await RemoteConfigService.from(c.env).publish(config, author, baseVersion)))
   })
   .post('/rollback', async (c) => {
     const { version, note, baseVersion } = await jsonBody(c, AdminRollbackBody)
     const author = { actor: c.var.actor, note: note ?? null }
-    return c.json(published(await serviceOf(c.env).rollback(version, author, baseVersion)))
+    return c.json(published(await RemoteConfigService.from(c.env).rollback(version, author, baseVersion)))
   })

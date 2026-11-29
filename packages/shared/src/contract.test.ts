@@ -9,12 +9,17 @@ import { parseTarget } from './store-target'
 const directory = new URL(`../../../${FixturesDirectory}/`, import.meta.url)
 const read = (name: string): string => readFileSync(new URL(name, directory), 'utf8')
 
-/** Every document fixture: what is not generated for reading and not an expected outcome. */
+/**
+ * Every document fixture: what is not generated for reading and not an expected outcome.
+ */
 const fixtures = readdirSync(directory)
   .filter((name) => name.endsWith('.json') && !name.endsWith('.expected.json') && name !== 'schema.json')
   .sort()
 
-/** What the app reads of a document: each placement's switch and the promos it can name. Null when it cannot read it. */
+/**
+ * What the app reads of a document: each placement's switch and the promos it can name. Null when
+ * it cannot read it.
+ */
 function outcome(config: RemoteConfig | null) {
   if (config === null) return null
   return {

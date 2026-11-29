@@ -1,7 +1,7 @@
 package com.pocketvcr.core.platform.sound
 
 import com.pocketvcr.core.di.AppScope
-import com.pocketvcr.core.domain.settings.SoundSet
+import com.pocketvcr.core.model.settings.SoundSet
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope
@@ -62,7 +62,7 @@ internal class DefaultSoundEffects(
     scope.launch { load() }.join()
   }
 
-  /** Loads the set that is wanted, unless it is the one loaded. The sounds of the one it replaces are let go. */
+  // Lets go of the sounds of the set it replaces.
   private suspend fun load() {
     prepareLock.withLock {
       val set = wanted.value
@@ -82,7 +82,7 @@ internal class DefaultSoundEffects(
 
   override fun audition(
     set: SoundSet,
-    sample: SoundSample,
+    sample: SoundDemo,
   ) {
     scope.launch {
       val clip =
@@ -95,14 +95,14 @@ internal class DefaultSoundEffects(
 
   override suspend fun hear(
     set: SoundSet,
-    samples: List<SoundSample>,
+    demos: List<SoundDemo>,
   ) {
-    // The work runs in the sound scope, as every other sound does, and is cancelled with the caller.
+    // Runs in the sound scope, as every other sound does, and is cancelled with the caller.
     val job =
       scope.launch {
         val clip =
-          attempt("load ${samples.joinToString { it.name }} of ${set.name}") {
-            joined(samples.flatMap { parts(it, set) })
+          attempt("load ${demos.joinToString { it.name }} of ${set.name}") {
+            joined(demos.flatMap { parts(it, set) })
           } ?: return@launch
         val voice = attempt("create a voice to hear ${set.name}") { output.createVoice(clip) } ?: return@launch
         replaceAudition(voice)
@@ -123,7 +123,6 @@ internal class DefaultSoundEffects(
     }
   }
 
-  /** Makes [voice] the one being heard, ending and letting go of the one before it. */
   private fun replaceAudition(voice: OneShotVoice) {
     auditioned.getAndUpdate { voice }?.let { previous ->
       attempt("stop a voice") { previous.stop() }
@@ -131,22 +130,22 @@ internal class DefaultSoundEffects(
     }
   }
 
-  /** The sounds a deck plays for [sample]. A loop is its start, its body a few times and its end. */
+  // A loop is its start, its body a few times and its end.
   private suspend fun parts(
-    sample: SoundSample,
+    sample: SoundDemo,
     set: SoundSet,
   ): List<PcmClip?> =
     when (sample) {
-      SoundSample.TapeIn -> listOf(samples.clip(DeckSound.CassetteInsert, set))
-      SoundSample.Play -> listOf(samples.clip(DeckSound.LoadingMotor, set), samples.clip(DeckSound.PlayEngage, set))
-      SoundSample.Pause -> listOf(samples.clip(DeckSound.PauseClick, set))
-      SoundSample.Stop -> listOf(samples.clip(DeckSound.StopClunk, set))
-      SoundSample.Eject -> listOf(samples.clip(DeckSound.Eject, set))
-      SoundSample.Search -> loopParts(DeckLoop.SearchMotor, set)
-      SoundSample.Wind -> loopParts(DeckLoop.WindWhine, set)
+      SoundDemo.TapeIn -> listOf(samples.clip(DeckSound.CassetteInsert, set))
+      SoundDemo.Play -> listOf(samples.clip(DeckSound.LoadingMotor, set), samples.clip(DeckSound.PlayEngage, set))
+      SoundDemo.Pause -> listOf(samples.clip(DeckSound.PauseClick, set))
+      SoundDemo.Stop -> listOf(samples.clip(DeckSound.StopClunk, set))
+      SoundDemo.Eject -> listOf(samples.clip(DeckSound.Eject, set))
+      SoundDemo.Search -> loopParts(DeckLoop.SearchMotor, set)
+      SoundDemo.Wind -> loopParts(DeckLoop.WindWhine, set)
     }
 
-  /** [parts] end to end, leaving out any that is missing or at another rate than the first. */
+  // Leaves out any part missing or at another rate than the first.
   private fun joined(parts: List<PcmClip?>): PcmClip? {
     val present = parts.filterNotNull()
     val rate = present.firstOrNull()?.sampleRate ?: return null
@@ -275,5 +274,5 @@ internal class DefaultSoundEffects(
   }
 }
 
-/** How many times a loop's body is heard when a customer asks to hear it: about a second and a half of motor. */
+// About a second and a half of motor.
 private const val AuditionBodyPasses = 3

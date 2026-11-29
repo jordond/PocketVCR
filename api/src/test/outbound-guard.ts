@@ -5,13 +5,18 @@
 
 const blocked: string[] = []
 
-const urlOf = (input: RequestInfo | URL): URL =>
+/**
+ * The URL `fetch` was called with, whichever form it came in.
+ */
+export const urlOf = (input: RequestInfo | URL): URL =>
   new URL(input instanceof Request ? input.url : input instanceof URL ? input.href : input)
 
 const isRevenueCat = (url: URL): boolean =>
   url.hostname === 'revenuecat.com' || url.hostname.endsWith('.revenuecat.com')
 
-/** Wraps the global `fetch` once. */
+/**
+ * Wraps the global `fetch` once.
+ */
 export function installOutboundGuard(): void {
   const real = globalThis.fetch
   if ((real as { guarded?: true }).guarded === true) return
@@ -26,7 +31,9 @@ export function installOutboundGuard(): void {
   globalThis.fetch = Object.assign(guarded, { guarded: true as const }) as typeof fetch
 }
 
-/** The calls refused since the last take, emptied. */
+/**
+ * The calls refused since the last take, emptied.
+ */
 export function takeBlockedCalls(): string[] {
   return blocked.splice(0, blocked.length)
 }

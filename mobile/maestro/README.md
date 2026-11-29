@@ -18,11 +18,11 @@ takes whatever simulator is running, which may be one somebody else is using.
 ```
 config.yaml   says that only flows/ holds flows
 flows/        one file for each run, each with a tag
-subflows/     the shared pieces; not run on their own
+subflows/     the shared pieces, not run on their own
 media/        the clip `add-video` puts in the gallery
-screenshots/  the PNGs `kit shots` wrote, for each target; `kit shots export` reads them; not committed
-output/       Maestro's logs and failure screenshots; not committed
-recordings/   the promo clips `kit promo record` wrote; not committed
+screenshots/  the PNGs `kit shots` wrote for each target, which `kit shots export` reads (not committed)
+output/       Maestro's logs and failure screenshots (not committed)
+recordings/   the promo clips `kit promo record` wrote (not committed)
 ```
 
 | Flow | Tag | What runs it |
@@ -50,7 +50,7 @@ been run yet: its words are from the strings and not from a device.
 `clearState` too, so it also leaves the app empty.
 
 `screens-wide` turns the device on its side and takes the screens that have two panes on an
-expanded window (docs/screens.md section 14). On a tablet `screens` itself takes the medium
+expanded window. On a tablet `screens` itself takes the medium
 layouts, since a tablet upright is a medium window.
 
 `empty-shelf` starts with `clearState`, which removes the fixture. Maestro chooses the order of
@@ -65,7 +65,7 @@ Maestro decides that a screen has settled by comparing frames, so one endless an
 screen is never still and every `waitForAnimationToEnd` runs to its timeout. `subflows/launch.yaml`
 sets the launch switch `com.pocketvcr.automation.IS_AUTOMATION`, which the app provides as
 `LocalMotionFrozen`. The app's one motion clock then holds every endless loop, which reads it
-through `ui/ktx/rememberLoopPhase`, on one frame. A new endless animation must do the same. A
+through `designsystem/motion/rememberLoopPhase`, on one frame. A new endless animation must do the same. A
 sequence that ends on its own still runs: the insert takeover, the eject, a sheet sliding up.
 
 Write the switch as a boolean. Maestro passes a boolean as a bare key in the process arguments,
@@ -74,7 +74,7 @@ Android reads the same key as an intent extra.
 
 A second switch, `com.pocketvcr.automation.OWNS_EVERYTHING`, sets the development override to
 own everything, so the store screenshots show no price, lock or watermark. `shots` and `shelf-full`
-start with `subflows/own-everything.yaml`, which launches once with it; the override is kept, so the
+start with `subflows/own-everything.yaml`, which launches once with it. The override is kept, so the
 `launch.yaml` after it starts the app owning everything, and the next fixture load puts the
 fixture's standing back.
 

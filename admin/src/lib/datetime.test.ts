@@ -1,6 +1,6 @@
 import { isInstant } from '@pocketvcr/shared'
 import { describe, expect, test } from 'vitest'
-import { fromLocalInput, toLocalInput } from './datetime'
+import { fromLocalInput, showInstant, toLocalInput } from './datetime'
 
 const Toronto = 'America/Toronto'
 const London = 'Europe/London'
@@ -75,5 +75,19 @@ describe('a stored instant', () => {
   test('shows nothing when absent or unreadable', () => {
     expect(toLocalInput(undefined, Toronto)).toBe('')
     expect(toLocalInput('soon', Toronto)).toBe('')
+  })
+})
+
+describe('an instant shown to a person', () => {
+  test('names its zone, and its seconds only when asked', () => {
+    const at = Date.parse('2026-12-01T05:00:07Z')
+
+    expect(showInstant(at, { zone: Toronto })).toBe('1 Dec 2026, 00:00 GMT-5')
+    expect(showInstant(at, { zone: Toronto, seconds: true })).toBe('1 Dec 2026, 00:00:07 GMT-5')
+    expect(showInstant('2026-12-01T05:00:07Z', { zone: London, seconds: true })).toBe('1 Dec 2026, 05:00:07 GMT')
+  })
+
+  test('is the text as given when it does not read', () => {
+    expect(showInstant('soon')).toBe('soon')
   })
 })

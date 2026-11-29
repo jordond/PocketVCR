@@ -1,25 +1,26 @@
 package com.pocketvcr.feature.membership.ui
 
-import com.pocketvcr.core.domain.membership.Standing
-import com.pocketvcr.core.domain.membership.StorePrices
-import com.pocketvcr.core.domain.store.DisplayPrice
-import com.pocketvcr.core.domain.store.Ownership
-import com.pocketvcr.core.domain.store.Pack
-import com.pocketvcr.core.domain.store.PackKind
-import com.pocketvcr.core.domain.store.StoreItem
-import com.pocketvcr.core.domain.store.sold
+import com.pocketvcr.core.domain.store.PricesState
+import com.pocketvcr.core.model.membership.Standing
+import com.pocketvcr.core.model.store.DisplayPrice
+import com.pocketvcr.core.model.store.Ownership
+import com.pocketvcr.core.model.store.Pack
+import com.pocketvcr.core.model.store.PackKind
+import com.pocketvcr.core.model.store.StoreItem
+import com.pocketvcr.core.model.store.StorePrices
+import com.pocketvcr.core.model.store.sold
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 private val Price = DisplayPrice("$1.99")
 private val Combo = StoreItem.OfPack(Pack.Combo)
-private val Loaded = Prices.Loaded(StorePrices(mapOf(Combo to Price)))
+private val Loaded = PricesState.Loaded(StorePrices(mapOf(Combo to Price)))
 
 class ItemStandingTest {
   @Test
   fun packStanding_anIncludedPack_isIncluded() {
-    assertEquals(ItemStanding.Included, packStanding(Pack.Rental, Standing(), Prices.Unavailable))
+    assertEquals(ItemStanding.Included, packStanding(Pack.Rental, Standing(), PricesState.Unavailable))
   }
 
   @Test
@@ -36,7 +37,7 @@ class ItemStandingTest {
   fun packStanding_aBoughtPack_isYours() {
     val standing = Standing(ownership = Ownership(packs = setOf(Pack.Combo)))
 
-    assertEquals(ItemStanding.Yours, packStanding(Pack.Combo, standing, Prices.Loading))
+    assertEquals(ItemStanding.Yours, packStanding(Pack.Combo, standing, PricesState.Loading))
   }
 
   @Test
@@ -53,8 +54,8 @@ class ItemStandingTest {
 
   @Test
   fun itemStanding_whileTheStoreIsSilent_isLoadingThenNothing() {
-    assertEquals(ItemStanding.Loading, itemStanding(Combo, Standing(), Prices.Loading))
-    assertNull(itemStanding(Combo, Standing(), Prices.Unavailable))
+    assertEquals(ItemStanding.Loading, itemStanding(Combo, Standing(), PricesState.Loading))
+    assertNull(itemStanding(Combo, Standing(), PricesState.Unavailable))
   }
 
   @Test

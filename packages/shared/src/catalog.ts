@@ -1,30 +1,42 @@
 import { z } from 'zod'
 import catalogJson from '../../../contract/catalog.json' with { type: 'json' }
 
-/**
+/*
  * What the store sells, read from `contract/catalog.json` at the repo root. The app's `Pack` enum
  * and `StoreItem.all` are the source: a Kotlin test fails when the file differs from them, so a
  * pack added to the app without it fails CI (docs/api.md, "The contract").
  */
 
-/** The kinds of pack, as targets write them, in the order the store lists them. */
+/**
+ * The kinds of pack, as targets write them, in the order the store lists them.
+ */
 export const PackKinds = ['decks', 'formats', 'sleeves', 'sounds'] as const
 export type PackKind = (typeof PackKinds)[number]
 
 export const CatalogPack = z.object({
-  /** The permanent `Pack` enum name, as `pack:<name>` targets write it. */
+  /**
+   * The permanent `Pack` enum name, as `pack:<name>` targets write it.
+   */
   name: z.string().min(1),
   kind: z.enum(PackKinds),
-  /** Comes with the app, so it is never sold and no target can name it. */
+  /**
+   * Comes with the app, so it is never sold and no target can name it.
+   */
   included: z.boolean(),
-  /** False until the pack's content is built. The store lists and counts only what is available. */
+  /**
+   * False until the pack's content is built. The store lists and counts only what is available.
+   */
   available: z.boolean(),
-  /** The store product, null for a pack that comes with the app. */
+  /**
+   * The store product, null for a pack that comes with the app.
+   */
   product: z.string().min(1).nullable(),
 })
 export type CatalogPack = z.infer<typeof CatalogPack>
 
-/** Something sold that is not one pack: the card, Own the Store and each kind's bundle. */
+/**
+ * Something sold that is not one pack: the card, Own the Store and each kind's bundle.
+ */
 export const CatalogItem = z.object({
   target: z.string().min(1),
   product: z.string().min(1),
@@ -40,5 +52,7 @@ export type Catalog = z.infer<typeof Catalog>
 
 export const catalog: Catalog = Catalog.parse(catalogJson)
 
-/** The packs a target may name: those not included with the app. */
+/**
+ * The packs a target may name: those not included with the app.
+ */
 export const soldPacks: readonly CatalogPack[] = catalog.packs.filter((pack) => !pack.included)

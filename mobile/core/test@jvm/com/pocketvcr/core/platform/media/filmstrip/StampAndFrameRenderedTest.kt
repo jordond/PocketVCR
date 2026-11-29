@@ -1,14 +1,14 @@
 package com.pocketvcr.core.platform.media.filmstrip
 
 import androidx.compose.ui.unit.IntSize
-import com.pocketvcr.core.domain.export.OnScreenText
-import com.pocketvcr.core.domain.look.PictureRatio
-import com.pocketvcr.core.domain.look.PictureShape
-import com.pocketvcr.core.domain.look.VhsLook
-import com.pocketvcr.core.domain.tape.FrameGrid
-import com.pocketvcr.core.domain.tape.PartId
-import com.pocketvcr.core.domain.tape.TapePart
-import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.model.export.OnScreenText
+import com.pocketvcr.core.model.look.PictureRatio
+import com.pocketvcr.core.model.look.PictureShape
+import com.pocketvcr.core.model.look.VhsLook
+import com.pocketvcr.core.model.tape.FrameGrid
+import com.pocketvcr.core.model.tape.PartId
+import com.pocketvcr.core.model.tape.TapePart
+import com.pocketvcr.core.model.tape.video.VideoRef
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effects.geometry.Crop
 import dev.jordond.filmstrip.effects.geometry.Scale
@@ -24,7 +24,9 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
-/** The date stamp and the fixed frame, rendered. The look has no wear, so only the stamp and the frame act. */
+/**
+ * The look has no wear, so only the stamp and the frame act.
+ */
 class StampAndFrameRenderedTest {
   private val factory = CompositionFactory()
   private val look = VhsLook(wear = 0f, tvGlass = false, seed = 7)
@@ -41,7 +43,7 @@ class StampAndFrameRenderedTest {
     from: Long = 0,
     recordedAt: Instant? = null,
     size: IntSize? = null,
-  ) = PlayingPart(
+  ) = ResolvedPart(
     TapePart(
       PartId(name),
       VideoRef.File(name),
@@ -115,10 +117,9 @@ class StampAndFrameRenderedTest {
     for (shape in PictureShape.entries) {
       val ratio = shape.crop ?: frame
       val given = checkNotNull(frameSizeOf(ratio, sizes, cropped = shape.crop != null))
-      // Cut clips are exact. Uncut ones are fitted by filmstrip 0.4.0's frame rule, whose width follows
-      // the first clip's canvas, rounded to whole pixels: the width is off by about 0.5 x H / h + 0.5,
-      // for the frame's height H and the first clip's height h, the smallest of which is the worst.
-      // This bound waits on its own filmstrip fix, for the Contain canvas; the exact crop does not remove it.
+      // Uncut clips are fitted by filmstrip's frame rule, whose width follows the first clip's canvas in
+      // whole pixels: off by about 0.5 x H / h + 0.5 for the frame's height H and the first clip's height h.
+      // This bound waits on filmstrip's Contain canvas fix.
       val smallest = sizes.minOf { it.height }
       val bound = if (shape.crop == null) ceil(0.5 * given.height / smallest + 0.5).toInt() else 0
       for (order in RenderedMedia.sampled(permutations(parts), keep = 5, offset = shape.ordinal)) {
@@ -143,11 +144,7 @@ class StampAndFrameRenderedTest {
   }
 
   /**
-   * A crop at the tape's scope failed on the same filmstrip 0.4.0 fault as an odd clip-scope cut, even
-   * with the app's own composition crop, Contain and `Scale` to the frame's height, so a tape with a
-   * size unknown is not cut at all. filmstrip 0.6.1 joins every clip at the planned size, and this
-   * now renders: the exact cut ([com.pocketvcr.core.domain.tape.ShapeCut]) could give way to
-   * `Crop(AspectRatio)`, which is not done yet.
+   * filmstrip 0.6.1 joins every clip at the planned size, so a tape-scope crop renders and could replace ShapeCut.
    */
   @Test
   fun tapeScopeCrop_withTheFramesOwnContainAndScale_renders() {
@@ -187,7 +184,9 @@ class StampAndFrameRenderedTest {
   @Test
   fun frame_everyMixOfShapesAndSizesUnderEveryLook_rendersInOneSizeWithTheStampWhole() = mixes(known = true)
 
-  /** A video that is not on the device yet, or whose probe failed, has no size, and the tape must still play. */
+  /**
+   * A video not on the device yet, or whose probe failed, has no size, and the tape must still play.
+   */
   @Test
   fun frame_everyMixWithNoSizeKnown_stillRendersInOneSize() = mixes(known = false)
 
@@ -269,7 +268,7 @@ class StampAndFrameRenderedTest {
           sizes += without.width to without.height
           sizes += with.width to with.height
           val box = stampBoxOf(with, without)
-          // With no size known no clip is cut and the pictures sit in the shape's frame, so the stamp is not looked for.
+          // With no size known no clip is cut and the pictures sit in the shape's frame, so the stamp is not checked.
           assertTrue(!known || box.whole, "$shape $names slot $last: the stamp is not whole: $box")
           assertEquals(1, sizes.size, "$shape $names lands in one size: $sizes")
         } catch (failed: Throwable) {
@@ -291,14 +290,14 @@ class StampAndFrameRenderedTest {
     val width: Int,
     val height: Int,
   ) {
-    /** The stamp is there, and clear of every edge, which a cut stamp is not. */
+    // A cut stamp touches an edge.
     val whole: Boolean
       get() = count >= MinPixels && left > 0 && top > 0 && right < width - 1 && bottom < height - 1
 
     override fun toString() = "$count pixels in x $left..$right, y $top..$bottom of ${width}x$height"
   }
 
-  /** The pixels the stamp changes: where a frame with it differs from the same frame without it. */
+  // The pixels where a frame with the stamp differs from the same frame without it.
   private fun stampBox(
     path: Path,
     shape: PictureShape,
@@ -316,8 +315,8 @@ class StampAndFrameRenderedTest {
   }
 
   private fun stampBoxOf(
-    with: Rendered,
-    without: Rendered,
+    with: RenderedFrame,
+    without: RenderedFrame,
   ): Box {
     var count = 0
     var left = with.width

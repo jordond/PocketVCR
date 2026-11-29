@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { ApiError, getMe, getStoredConfig } from './api'
 
-/** Stubs fetch with one answer and records what it was asked. */
+/**
+ * Stubs fetch with one answer and records what it was asked.
+ */
 function answer(response: Response | Error) {
   const fetch = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => {
     if (response instanceof Error) throw response

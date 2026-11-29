@@ -7,10 +7,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.pocketvcr.core.platform.app.activity
 import java.util.WeakHashMap
 
 @Composable
-actual fun HideSystemBarsEffect(hidden: Boolean) {
+internal actual fun HideSystemBarsEffect(hidden: Boolean) {
   val activity = LocalContext.current.activity ?: return
   DisposableEffect(activity, hidden) {
     val bars = WindowInsetsCompat.Type.systemBars()
@@ -29,14 +30,13 @@ actual fun HideSystemBarsEffect(hidden: Boolean) {
 }
 
 /**
- * How many screens ask for pale icons in each window. A screen that opens over another one enters
- * the composition before the one under it leaves, so the last to leave must not turn them dark.
- * The count is kept for each window because two activities each have their own.
+ * Counts pale icon requests per window, since two activities each have their own. A screen opening over
+ * another enters before the one under it leaves, so only the last to leave turns them dark.
  */
 private val paleIconRequests = WeakHashMap<Window, Int>()
 
 @Composable
-actual fun PaleSystemBarIconsEffect() {
+internal actual fun PaleSystemBarIconsEffect() {
   val activity = LocalContext.current.activity ?: return
   DisposableEffect(activity) {
     val window = activity.window

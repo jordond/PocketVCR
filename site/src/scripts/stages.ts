@@ -34,7 +34,9 @@ const TelevisionBobLoop = 4000
 const SunLoop = 5000
 const HillsLoop = 6000
 const CounterLoop = 60_000
-/** Theme.spacing.xs: how far things bob. */
+/**
+ * Theme.spacing.xs: how far things bob.
+ */
 const Lift = 8
 
 type Frame = (now: number) => void
@@ -75,7 +77,7 @@ function stageFrame(stage: HTMLElement): Frame {
     }
     if (!badge) return
     if (arrived === 0) arrived = now
-    // The play badge arrives a beat after its card (Motion.Slow); a sticker as its card does.
+    // The play badge arrives a beat after its card (Motion.Slow). A sticker as its card does.
     const since = (now - arrived - (play ? Motion.Slow : 0)) / 1000
     const arrival = pop(since)
     const from = play ? BadgeArrivalScale : Motion.PopFrom

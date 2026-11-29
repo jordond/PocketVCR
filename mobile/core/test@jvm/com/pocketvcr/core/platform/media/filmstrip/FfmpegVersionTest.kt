@@ -40,4 +40,38 @@ class FfmpegVersionTest {
   fun versionProblem_noOutput_isNotOnPath() {
     assertEquals("ffmpeg is not on PATH, so nothing is rendered", ffmpegVersionProblem(null))
   }
+
+  private fun golden(line: String) = goldenFfmpegProblem(ffmpegVersionOf(first(line)))
+
+  @Test
+  fun goldenFfmpegProblem_thePinnedReleaseFromHomebrewOrCi_isNone() {
+    assertNull(golden("ffmpeg version 9.0.2 Copyright (c) 2000-2025 the FFmpeg developers"))
+    assertNull(golden("ffmpeg version n9.0.2-39-g7adfbe40dc-20251201 Copyright (c) 2000-2025"))
+  }
+
+  @Test
+  fun goldenFfmpegProblem_anotherRelease_namesItAndThePinnedOne() {
+    assertEquals("ffmpeg 9.1 is not the 9.0.2 the goldens were rendered by", golden("ffmpeg version 9.1 Copyright"))
+    assertEquals(
+      "ffmpeg 9.0.20 is not the 9.0.2 the goldens were rendered by",
+      golden("ffmpeg version n9.0.20-1-gabcdef1234 Copyright"),
+    )
+    assertEquals(
+      "ffmpeg 19.0.2 is not the 9.0.2 the goldens were rendered by",
+      golden("ffmpeg version 19.0.2 Copyright"),
+    )
+    assertEquals(
+      "ffmpeg 9.0.2.1 is not the 9.0.2 the goldens were rendered by",
+      golden("ffmpeg version 9.0.2.1 Copyright"),
+    )
+  }
+
+  @Test
+  fun goldenFfmpegProblem_aBuildOfMasterOrNoVersion_isNamed() {
+    assertEquals(
+      "ffmpeg N-128227-gabcdef1234 is not the 9.0.2 the goldens were rendered by",
+      golden("ffmpeg version N-128227-gabcdef1234 Copyright"),
+    )
+    assertEquals("no ffmpeg version could be read", goldenFfmpegProblem(ffmpegVersionOf("hello")))
+  }
 }

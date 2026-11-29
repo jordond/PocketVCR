@@ -7,20 +7,23 @@ import {
 import { AppError, ErrorCode } from '../../errors'
 import {
   RcChart,
-  type RcChartsReader,
+  RcChartsReader,
   RcChartsError,
   type RcChartTotals,
   type RcDays,
   type RcSegmentOption,
   type RcSegmentTotal,
+  revenueCatCredentials,
 } from '../../lib/revenuecat-charts'
-import type { D1RemoteConfigHistoryRepo } from '../config/remote-config.history.repo'
-import type { ResultsCache, StoredResults } from './experiment-results.cache'
+import { D1RemoteConfigHistoryRepo } from '../config/remote-config.history.repo'
+import { ExperimentResultsCache, type StoredResults } from './experiment-results.cache'
 import { BriefHoldSeconds, holdSeconds, resultsWindow } from './experiment-results.window'
-import { attributeOf, matchExperimentSegment } from './segment-match'
+import { attributeOf, matchExperimentSegment } from './experiment-results.segment'
 
-/** The variants of an experiment as stored, in order; anything that is not an arm with a variant is skipped. */
-export function variantsOf(experiment: unknown): string[] {
+/**
+ * The variants of an experiment as stored, in order. Anything that is not an arm with a variant is skipped.
+ */
+function variantsOf(experiment: unknown): string[] {
   if (typeof experiment !== 'object' || experiment === null) return []
   const arms = (experiment as { arms?: unknown }).arms
   if (!Array.isArray(arms)) return []
@@ -32,8 +35,10 @@ export function variantsOf(experiment: unknown): string[] {
   return [...new Set(variants)]
 }
 
-/** The charts read, split by the attribute. Purchases is the one that must split; the others may not. */
-export type ArmTotals = { purchases: RcChartTotals; revenue: RcChartTotals | null; customers: RcChartTotals | null }
+/**
+ * The charts read, split by the attribute. Purchases is the one that must split. The others may not.
+ */
+type ArmTotals = { purchases: RcChartTotals; revenue: RcChartTotals | null; customers: RcChartTotals | null }
 
 /**
  * How a chart's segments are told apart as arms: by display name when any segment's display name is a
@@ -60,10 +65,10 @@ export const unmatched = (variants: string[], purchases: RcChartTotals): boolean
 
 /**
  * Each arm's totals, in the arms' order, from the segments that are its variant by id or display name
- * (none is 0), and what fell under any other value or RevenueCat's own "Other" as [other], or null
+ * (none is 0), and what fell under any other value or RevenueCat's own "Other" as `other`, or null
  * when nothing did.
  */
-export function armsOf(
+function armsOf(
   variants: string[],
   { purchases, revenue, customers }: ArmTotals,
 ): Pick<AdminExperimentResults, 'arms' | 'other'> {
@@ -91,7 +96,9 @@ export function armsOf(
   return { arms, other: any ? other : null }
 }
 
-/** How a read failed, for `refreshFailed`; null for none, or for a state that is no failure. */
+/**
+ * How a read failed, for `refreshFailed`, or null for none, or for a state that is no failure.
+ */
 function failureOf(
   failed: Pick<AdminExperimentResults, 'state' | 'fetchedAt' | 'retryAfterSeconds'> | null,
 ): AdminExperimentResults['refreshFailed'] {
@@ -125,18 +132,32 @@ const stateOf = (error: RcChartsError): ExperimentResultsState => {
  * offers (kept a day), then for purchases, revenue and new customers split by the attribute's segment,
  * one after another, stopping at the first refusal: at most four calls a view, and up to eight
  * requests when each is a 429 the reader tries once more. Every outcome is an answer with a
- * [ExperimentResultsState]: a missing key or project is `not_connected` with no call made, and a
+ * `ExperimentResultsState`: a missing key or project is `not_connected` with no call made, and a
  * failure of RevenueCat's is its own state, never a 500. Every answer but `not_connected` is kept
- * for [holdSeconds], so views in the meantime make no call; a refresh skips the hold, once a minute.
+ * for `holdSeconds`, so views in the meantime make no call. A refresh skips the hold, once a minute.
  */
 export class ExperimentResultsService {
   constructor(
     private readonly history: D1RemoteConfigHistoryRepo,
-    private readonly cache: ResultsCache,
-    /** Null when the api holds no RevenueCat key or project id. */
+    private readonly cache: ExperimentResultsCache,
+    /**
+     * Null when the api holds no RevenueCat key or project id.
+     */
     private readonly reader: RcChartsReader | null,
     private readonly now: () => number = Date.now,
   ) {}
+
+  /**
+   * The service over `env`'s bindings, with no reader when `env` holds no RevenueCat key or project.
+   */
+  static from(env: Cloudflare.Env): ExperimentResultsService {
+    const credentials = revenueCatCredentials(env)
+    return new ExperimentResultsService(
+      new D1RemoteConfigHistoryRepo(env.DB),
+      new ExperimentResultsCache(env.CONFIG),
+      credentials === null ? null : new RcChartsReader(credentials),
+    )
+  }
 
   async results(key: string, asked: AdminExperimentResultsQuery): Promise<AdminExperimentResults> {
     const keys = await this.history.experimentKeys()
@@ -160,11 +181,11 @@ export class ExperimentResultsService {
 
     let refresh = asked.refresh === '1'
     // A KV that fails gives `unknown`: the refresh goes ahead, since nothing says one was made, and
-    // with KV down every view reads RevenueCat anyway; its own 429 bounds that.
+    // with KV down every view reads RevenueCat anyway. Its own 429 bounds that.
     const refreshLimited = refresh && (await this.cache.takeRefresh(key)) === 'held'
     if (refreshLimited) refresh = false
     if (!refresh) {
-      // While a failure is held RevenueCat is not asked again; an `ok` copy that still lasts is served
+      // While a failure is held RevenueCat is not asked again. An `ok` copy that still lasts is served
       // over it, saying the read after it failed.
       const [kept, failed] = await Promise.all([
         this.cache.results(key, variants, from, to),
@@ -209,7 +230,7 @@ export class ExperimentResultsService {
       const options = await this.segments(reader, refresh)
       const segment = matchExperimentSegment(options, key)
       if (segment === null) {
-        // The ids offered name dimensions (country, store, an attribute), never a customer; no key is logged.
+        // The ids offered name dimensions (country, store, an attribute), never a customer. No API key is logged.
         console.warn({
           message: 'RevenueCat offers no segment for the attribute',
           attribute: attributeOf(key),
@@ -245,7 +266,9 @@ export class ExperimentResultsService {
     }
   }
 
-  /** The purchases chart's segments, from the cache unless [refresh]. */
+  /**
+   * The purchases chart's segments, from the cache unless `refresh`.
+   */
   private async segments(reader: RcChartsReader, refresh: boolean): Promise<RcSegmentOption[]> {
     const kept = refresh ? null : await this.cache.options(RcChart.Purchases)
     if (kept !== null) return kept

@@ -14,9 +14,10 @@ import { requireAdmin } from './middleware/require-admin'
 
 /**
  * The PocketVCR api: a health check, the store display config (`GET /v1/config`) and the usage
- * counts (`POST /v1/events`), behind the error shape and the rate limit. This is the Worker's default handler, what `api.pocketvcr.com`
- * reaches. It has no admin routes: `/v1/admin` and everything under it is its ordinary 404, whatever
- * the request carries. The tests call it with `app.request(...)`.
+ * counts (`POST /v1/events`), behind the error shape and the rate limit. This is the Worker's
+ * default handler, what `api.pocketvcr.com` reaches. It has no admin routes: `/v1/admin` and
+ * everything under it is its ordinary 404, whatever the request carries. The tests call it with
+ * `app.request(...)`.
  */
 const app = new Hono<AppEnv>()
 
@@ -35,7 +36,7 @@ app.all('/v1/admin', notFound)
 app.all('/v1/admin/*', notFound)
 
 /**
- * The dashboard's routes, `/v1/admin/*` (docs/api.md, "Admin routes"). Served only by [AdminApi],
+ * The dashboard's routes, `/v1/admin/*` (docs/api.md, "Admin routes"). Served only by `AdminApi`,
  * which only the dashboard's Worker reaches, over its service binding. `requireAdmin` stays in front
  * of every path as the second lock.
  */
@@ -61,7 +62,9 @@ export class AdminApi extends WorkerEntrypoint<Cloudflare.Env> {
   }
 }
 
-/** Once a day (`triggers.crons` in wrangler.jsonc): prune the usage counts older than 25 months. */
+/**
+ * Once a day (`triggers.crons` in wrangler.jsonc): prune the usage counts older than 25 months.
+ */
 async function scheduled(_controller: ScheduledController, env: Cloudflare.Env): Promise<void> {
   const pruned = await new EventsRepo(env.ANALYTICS).prune(Date.now())
   console.log({ message: 'usage counts pruned', pruned })

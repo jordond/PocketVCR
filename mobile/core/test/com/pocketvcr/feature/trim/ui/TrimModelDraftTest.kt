@@ -1,7 +1,7 @@
 package com.pocketvcr.feature.trim.ui
 
-import com.pocketvcr.core.domain.tape.FrameGrid
-import com.pocketvcr.core.domain.tape.TapeLimits
+import com.pocketvcr.core.model.tape.FrameGrid
+import com.pocketvcr.core.model.tape.TapeLimits
 import com.pocketvcr.feature.trim.ui.TrimModel.Event
 import com.pocketvcr.feature.trim.ui.components.TabDrag
 import com.pocketvcr.feature.trim.ui.components.TrimScale
@@ -24,7 +24,7 @@ internal class TrimModelDraftTest : TrimModelTestBase() {
       val model = open(shelve(), at = 114.seconds)
       val seeks = player.seeks.size
 
-      model.stamp(Tab.Start)
+      model.stamp(TrimTab.Start)
 
       assertEquals(114.seconds, model.draft().from)
       assertEquals(4.minutes, model.draft().to)
@@ -40,10 +40,10 @@ internal class TrimModelDraftTest : TrimModelTestBase() {
     test {
       val model = open(shelve(), at = 126.seconds)
 
-      model.stamp(Tab.End)
+      model.stamp(TrimTab.End)
 
       assertEquals(126.seconds + Frame, model.draft().to)
-      assertEquals(126.seconds, model.draft().at(Tab.End))
+      assertEquals(126.seconds, model.draft().at(TrimTab.End))
       assertEquals(0.seconds, model.draft().from)
       assertEquals(126.seconds, model.state.value.place)
     }
@@ -53,7 +53,7 @@ internal class TrimModelDraftTest : TrimModelTestBase() {
     test {
       val model = open(shelve(), at = 114.seconds + 10.milliseconds)
 
-      model.stamp(Tab.Start)
+      model.stamp(TrimTab.Start)
 
       assertEquals(114.seconds, model.draft().from)
     }
@@ -62,15 +62,15 @@ internal class TrimModelDraftTest : TrimModelTestBase() {
   fun stamp_startThenEnd_makesThePartAndSaysItGoesOnTheTape() =
     test {
       val model = open(shelve(), at = 114.seconds)
-      assertEquals(Status.Whole, model.state.value.status)
+      assertEquals(TrimStatus.Whole, model.state.value.status)
 
-      model.stamp(Tab.Start)
-      assertEquals(Status.StartSet, model.state.value.status)
+      model.stamp(TrimTab.Start)
+      assertEquals(TrimStatus.StartSet, model.state.value.status)
 
       model.moveTo(126.seconds)
-      model.stamp(Tab.End)
+      model.stamp(TrimTab.End)
 
-      assertEquals(Status.Both, model.state.value.status)
+      assertEquals(TrimStatus.Both, model.state.value.status)
       assertEquals(12.seconds + Frame, model.draft().part)
     }
 
@@ -78,37 +78,37 @@ internal class TrimModelDraftTest : TrimModelTestBase() {
   fun stampStart_withinTheMinimumOfTheEnd_stopsAndSaysTheShortestPart() =
     test {
       val model = open(shelve(), at = 126.seconds)
-      model.stamp(Tab.End)
+      model.stamp(TrimTab.End)
 
       model.moveTo(125.seconds)
-      model.stamp(Tab.Start)
+      model.stamp(TrimTab.Start)
 
       assertEquals(124.seconds + Frame, model.draft().from)
       assertEquals(TapeLimits.ShortestPart, model.draft().part)
-      assertEquals(Status.Minimum, model.state.value.status)
+      assertEquals(TrimStatus.Minimum, model.state.value.status)
     }
 
   @Test
   fun stampEnd_withinTheMinimumOfTheStart_stopsAndSaysTheShortestPart() =
     test {
       val model = open(shelve(), at = 114.seconds)
-      model.stamp(Tab.Start)
+      model.stamp(TrimTab.Start)
 
       model.moveTo(115.seconds)
-      model.stamp(Tab.End)
+      model.stamp(TrimTab.End)
 
       assertEquals(116.seconds, model.draft().to)
-      assertEquals(Status.Minimum, model.state.value.status)
+      assertEquals(TrimStatus.Minimum, model.state.value.status)
     }
 
   @Test
   fun stampEnd_beforeTheStartEntirely_stopsAtTheMinimum() =
     test {
       val model = open(shelve(), at = 114.seconds)
-      model.stamp(Tab.Start)
+      model.stamp(TrimTab.Start)
 
       model.moveTo(20.seconds)
-      model.stamp(Tab.End)
+      model.stamp(TrimTab.End)
 
       assertEquals(116.seconds, model.draft().to)
     }
@@ -117,10 +117,10 @@ internal class TrimModelDraftTest : TrimModelTestBase() {
   fun stampStart_afterTheEntireEnd_stopsAtTheMinimum() =
     test {
       val model = open(shelve(), at = 126.seconds)
-      model.stamp(Tab.End)
+      model.stamp(TrimTab.End)
 
       model.moveTo(200.seconds)
-      model.stamp(Tab.Start)
+      model.stamp(TrimTab.Start)
 
       assertEquals(124.seconds + Frame, model.draft().from)
     }
@@ -130,10 +130,10 @@ internal class TrimModelDraftTest : TrimModelTestBase() {
     test {
       val made = shelve()
       val model = open(made, at = 4.minutes - Frame)
-      model.stamp(Tab.Start)
+      model.stamp(TrimTab.Start)
       model.moveTo(4.minutes - Frame)
 
-      model.stamp(Tab.End)
+      model.stamp(TrimTab.End)
       model.keep()
       runCurrent()
 
@@ -146,9 +146,9 @@ internal class TrimModelDraftTest : TrimModelTestBase() {
     test {
       val model = open(shelve(), at = 126.seconds)
 
-      model.stamp(Tab.End)
+      model.stamp(TrimTab.End)
 
-      assertEquals(126.seconds, model.draft().at(Tab.End))
+      assertEquals(126.seconds, model.draft().at(TrimTab.End))
       assertEquals(126.seconds + Frame, model.draft().to)
     }
 
@@ -157,10 +157,10 @@ internal class TrimModelDraftTest : TrimModelTestBase() {
     test {
       val model = open(shelve(), at = 4.minutes)
 
-      model.stamp(Tab.End)
+      model.stamp(TrimTab.End)
 
       assertEquals(4.minutes, model.draft().to)
-      assertEquals(Status.VideoEnd, model.state.value.status)
+      assertEquals(TrimStatus.VideoEnd, model.state.value.status)
     }
 
   @Test
@@ -168,7 +168,7 @@ internal class TrimModelDraftTest : TrimModelTestBase() {
     test {
       val model = open(shelve(), at = 0.seconds)
 
-      model.stamp(Tab.Start)
+      model.stamp(TrimTab.Start)
 
       assertTrue(model.draft().whole)
       assertFalse(model.state.value.changed)
@@ -181,7 +181,7 @@ internal class TrimModelDraftTest : TrimModelTestBase() {
       prepare.copyGate = CompletableDeferred()
       val model = open(made)
 
-      model.stamp(Tab.Start)
+      model.stamp(TrimTab.Start)
 
       assertTrue(model.draft().whole)
     }
@@ -190,14 +190,14 @@ internal class TrimModelDraftTest : TrimModelTestBase() {
   fun statusAfterAStamp_clearsWhenThePictureMoves() =
     test {
       val model = open(shelve(), at = 126.seconds)
-      model.stamp(Tab.End)
+      model.stamp(TrimTab.End)
       model.moveTo(125.seconds)
-      model.stamp(Tab.Start)
-      assertEquals(Status.Minimum, model.state.value.status)
+      model.stamp(TrimTab.Start)
+      assertEquals(TrimStatus.Minimum, model.state.value.status)
 
       model.moveTo(60.seconds)
 
-      assertEquals(Status.Both, model.state.value.status)
+      assertEquals(TrimStatus.Both, model.state.value.status)
     }
 
   @Test
@@ -211,7 +211,7 @@ internal class TrimModelDraftTest : TrimModelTestBase() {
     test {
       val model = open(shelve(), at = 114.seconds)
 
-      model.stamp(Tab.Start)
+      model.stamp(TrimTab.Start)
 
       assertTrue(model.state.value.changed)
       assertTrue(model.state.value.canKeep)
@@ -221,10 +221,10 @@ internal class TrimModelDraftTest : TrimModelTestBase() {
   fun canKeep_changeUndoneByHand_isFalseAgain() =
     test {
       val model = open(shelve(), at = 114.seconds)
-      model.stamp(Tab.Start)
+      model.stamp(TrimTab.Start)
 
       model.moveTo(0.seconds)
-      model.stamp(Tab.Start)
+      model.stamp(TrimTab.Start)
 
       assertFalse(model.state.value.canKeep)
     }
@@ -260,9 +260,9 @@ internal class TrimModelDraftTest : TrimModelTestBase() {
       val made = shelve()
       val model = open(made, at = 114.seconds)
       val events = eventsOf(model)
-      model.stamp(Tab.Start)
+      model.stamp(TrimTab.Start)
       model.moveTo(126.seconds)
-      model.stamp(Tab.End)
+      model.stamp(TrimTab.End)
 
       model.keep()
       model.keep()
@@ -279,8 +279,8 @@ internal class TrimModelDraftTest : TrimModelTestBase() {
       val made = shelve()
       val model = open(made, at = 114.seconds)
 
-      model.stamp(Tab.Start)
-      model.moveTab(Tab.End, 126.seconds)
+      model.stamp(TrimTab.Start)
+      model.moveTab(TrimTab.End, 126.seconds)
 
       assertNull(part(made).from)
       assertNull(part(made).to)
@@ -291,7 +291,7 @@ internal class TrimModelDraftTest : TrimModelTestBase() {
     test {
       val made = shelve()
       val model = open(made, at = 114.seconds)
-      model.stamp(Tab.Start)
+      model.stamp(TrimTab.Start)
 
       model.keep()
       runCurrent()
@@ -350,7 +350,7 @@ internal class TrimModelDraftTest : TrimModelTestBase() {
     test {
       val made = shelve(count = 2)
       val model = open(made, index = 0, at = 20.seconds)
-      model.stamp(Tab.Start)
+      model.stamp(TrimTab.Start)
 
       model.keep()
       runCurrent()
@@ -375,8 +375,8 @@ internal class TrimModelDraftTest : TrimModelTestBase() {
     test {
       val model = open(shelve())
 
-      model.moveTab(Tab.Start, 20.seconds)
-      model.moveTab(Tab.End, 100.seconds)
+      model.moveTab(TrimTab.Start, 20.seconds)
+      model.moveTab(TrimTab.End, 100.seconds)
 
       assertEquals(20.seconds, model.draft().from)
       assertEquals(100.seconds + Frame, model.draft().to)
@@ -386,17 +386,18 @@ internal class TrimModelDraftTest : TrimModelTestBase() {
   fun moveTab_draggedOnAgainstTheMinimum_stopsAndKeepsSayingSoWhilePictureFollows() =
     test {
       val model = open(shelve())
-      model.moveTab(Tab.End, 100.seconds)
-      val drag = TabDrag(model.draft(), Tab.Start, TrimScale(Duration.ZERO, model.state.value.length), trackPx = 240f)
+      model.moveTab(TrimTab.End, 100.seconds)
+      val drag =
+        TabDrag(model.draft(), TrimTab.Start, TrimScale(Duration.ZERO, model.state.value.length), trackPx = 240f)
 
       repeat(2) {
         val move = drag.move(500f)
-        model.moveTab(Tab.Start, move.at, move.stop)
+        model.moveTab(TrimTab.Start, move.at, move.stop)
       }
 
       assertEquals(98.seconds + Frame, model.draft().from)
       assertEquals(98.seconds + Frame, model.state.value.place)
-      assertEquals(Status.Minimum, model.state.value.status)
+      assertEquals(TrimStatus.Minimum, model.state.value.status)
       assertEquals(98.seconds + Frame, player.seeks.last())
     }
 
@@ -404,11 +405,12 @@ internal class TrimModelDraftTest : TrimModelTestBase() {
   fun moveTab_draggedBackOffTheMinimum_saysItNoMore() =
     test {
       val model = open(shelve())
-      model.moveTab(Tab.End, 100.seconds)
-      val drag = TabDrag(model.draft(), Tab.Start, TrimScale(Duration.ZERO, model.state.value.length), trackPx = 240f)
-      drag.move(500f).let { model.moveTab(Tab.Start, it.at, it.stop) }
+      model.moveTab(TrimTab.End, 100.seconds)
+      val drag =
+        TabDrag(model.draft(), TrimTab.Start, TrimScale(Duration.ZERO, model.state.value.length), trackPx = 240f)
+      drag.move(500f).let { model.moveTab(TrimTab.Start, it.at, it.stop) }
 
-      drag.move(-10f).let { model.moveTab(Tab.Start, it.at, it.stop) }
+      drag.move(-10f).let { model.moveTab(TrimTab.Start, it.at, it.stop) }
 
       assertNull(model.state.value.notice)
     }
@@ -418,7 +420,7 @@ internal class TrimModelDraftTest : TrimModelTestBase() {
     test {
       val model = open(shelve())
 
-      model.moveTab(Tab.Start, 20.seconds)
+      model.moveTab(TrimTab.Start, 20.seconds)
 
       assertEquals(20.seconds, model.state.value.place)
       assertEquals(20.seconds, player.seeks.last())
@@ -428,25 +430,25 @@ internal class TrimModelDraftTest : TrimModelTestBase() {
   fun moveTab_toTheEndOfTheVideo_saysThatIsTheEnd() =
     test {
       val model = open(shelve())
-      model.moveTab(Tab.End, 100.seconds)
+      model.moveTab(TrimTab.End, 100.seconds)
 
-      model.moveTab(Tab.End, 9.minutes)
+      model.moveTab(TrimTab.End, 9.minutes)
 
       assertEquals(4.minutes, model.draft().to)
-      assertEquals(Status.VideoEnd, model.state.value.status)
+      assertEquals(TrimStatus.VideoEnd, model.state.value.status)
     }
 
   @Test
   fun nudge_aScreenReaderSwipe_movesATabOneSecond() =
     test {
       val model = open(shelve())
-      model.moveTab(Tab.Start, 114.seconds)
+      model.moveTab(TrimTab.Start, 114.seconds)
 
-      model.nudge(Tab.Start, Way.On)
+      model.nudge(TrimTab.Start, TrimWay.On)
       assertEquals(115.seconds, model.draft().from)
 
-      model.nudge(Tab.Start, Way.Back)
-      model.nudge(Tab.Start, Way.Back)
+      model.nudge(TrimTab.Start, TrimWay.Back)
+      model.nudge(TrimTab.Start, TrimWay.Back)
       assertEquals(113.seconds, model.draft().from)
     }
 
@@ -454,9 +456,9 @@ internal class TrimModelDraftTest : TrimModelTestBase() {
   fun nudge_endTab_movesOneSecond() =
     test {
       val model = open(shelve())
-      model.moveTab(Tab.End, 126.seconds)
+      model.moveTab(TrimTab.End, 126.seconds)
 
-      model.nudge(Tab.End, Way.Back)
+      model.nudge(TrimTab.End, TrimWay.Back)
 
       assertEquals(125.seconds + Frame, model.draft().to)
     }
@@ -469,8 +471,8 @@ internal class TrimModelDraftTest : TrimModelTestBase() {
 
       times.forEach { start ->
         times.forEach { end ->
-          model.moveTab(Tab.Start, start)
-          model.moveTab(Tab.End, end)
+          model.moveTab(TrimTab.Start, start)
+          model.moveTab(TrimTab.End, end)
           val draft = model.draft()
           assertTrue(draft.part >= TapeLimits.ShortestPart, "$start $end -> $draft")
           assertTrue(draft.from >= 0.seconds && draft.to <= 4.minutes, "$start $end -> $draft")

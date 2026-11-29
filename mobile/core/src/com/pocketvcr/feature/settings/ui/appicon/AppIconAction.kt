@@ -1,7 +1,7 @@
 package com.pocketvcr.feature.settings.ui.appicon
 
 import androidx.compose.runtime.Immutable
-import com.pocketvcr.core.domain.appicon.AppIcon
+import com.pocketvcr.core.model.appicon.AppIcon
 
 @Immutable
 internal sealed interface AppIconAction {

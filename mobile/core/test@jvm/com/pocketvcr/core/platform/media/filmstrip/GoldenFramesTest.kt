@@ -1,14 +1,15 @@
 package com.pocketvcr.core.platform.media.filmstrip
 
 import androidx.compose.ui.unit.IntSize
-import com.pocketvcr.core.domain.export.OnScreenText
-import com.pocketvcr.core.domain.look.PictureShape
-import com.pocketvcr.core.domain.look.TapeFormat
-import com.pocketvcr.core.domain.look.VhsLook
-import com.pocketvcr.core.domain.tape.PartId
-import com.pocketvcr.core.domain.tape.TapePart
-import com.pocketvcr.core.domain.tape.VideoRef
+import com.pocketvcr.core.model.export.OnScreenText
+import com.pocketvcr.core.model.look.PictureShape
+import com.pocketvcr.core.model.look.TapeFormat
+import com.pocketvcr.core.model.look.VhsLook
+import com.pocketvcr.core.model.tape.PartId
+import com.pocketvcr.core.model.tape.TapePart
+import com.pocketvcr.core.model.tape.video.VideoRef
 import dev.jordond.filmstrip.media.MediaSource
+import org.junit.jupiter.api.Assumptions.assumeTrue
 import java.awt.image.BufferedImage
 import java.io.File
 import java.util.TimeZone
@@ -19,15 +20,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /**
- * A tape of one whole video, rendered, in every format, and in every shape for two of them. The
- * frames in `testResources@jvm/goldens` were rendered from `media/golden.mp4`, which is kept so
- * that only the decoder and the filters can move them. The plain ones were written before the
- * composition was laid out for several parts. The stamped ones were written when the stamp moved
- * to the video's own clip, and again when it was put after the shape. The square ones were
- * written again for filmstrip 0.5.0, whose exact crop centres the square cut a pixel over.
- * The widescreen ones were written when that shape was added. Every one but CCTV's was
- * written again for filmstrip 0.6.1, whose ffmpeg halves chroma with a plain 2x2 mean after an RGB
- * filter: red and blue moved by up to 32 levels, green by under 10.
+ * `media/golden.mp4` is kept so that only the decoder and the filters can move the goldens.
  */
 class GoldenFramesTest {
   private val slots = listOf(0, 15, 66)
@@ -35,7 +28,7 @@ class GoldenFramesTest {
 
   @Test
   fun tapeOfOne_everyFormat_plainFramesMatchTheGoldens() {
-    if (!RenderedMedia.ready()) return
+    assumeGoldenFfmpeg()
     val source = RenderedMedia.kept("golden.mp4")
     for (format in TapeFormat.entries) {
       for (slot in slots) {
@@ -50,7 +43,7 @@ class GoldenFramesTest {
 
   @Test
   fun tapeOfOne_everyFormat_stampedFramesMatchTheGoldens() {
-    if (!RenderedMedia.ready()) return
+    assumeGoldenFfmpeg()
     val source = RenderedMedia.kept("golden.mp4")
     for (format in TapeFormat.entries) {
       for (slot in slots) {
@@ -65,7 +58,7 @@ class GoldenFramesTest {
 
   @Test
   fun tapeOfOne_everyShape_stampedFramesMatchTheGoldens() {
-    if (!RenderedMedia.ready()) return
+    assumeGoldenFfmpeg()
     val source = RenderedMedia.kept("golden.mp4")
     for (format in shapedFormats) {
       for (shape in PictureShape.entries.filter { it.crop != null }) {
@@ -77,7 +70,7 @@ class GoldenFramesTest {
 
   @Test
   fun tapeOfOneThroughTheParts_isTheSameFrame() {
-    if (!RenderedMedia.ready()) return
+    RenderedMedia.ready()
     val source = RenderedMedia.kept("golden.mp4")
     val whole =
       TapePart(
@@ -96,7 +89,7 @@ class GoldenFramesTest {
         withUtc {
           RenderedMedia.render(
             CompositionFactory().create(
-              listOf(PlayingPart(whole, source, PlayedSize(IntSize(ClipWidth, ClipHeight)))),
+              listOf(ResolvedPart(whole, source, PlayedSize(IntSize(ClipWidth, ClipHeight)))),
               null,
               look,
               stamp,
@@ -110,7 +103,7 @@ class GoldenFramesTest {
 
   @Test
   fun theMetric_seesASecondOfTheStampsClockAndAOnePixelCropShiftByAClearMargin() {
-    if (!RenderedMedia.ready()) return
+    RenderedMedia.ready()
     val source = RenderedMedia.kept("golden.mp4")
     val look = VhsLook(format = TapeFormat.Cctv, seed = Seed)
     // From 15:29:59 to 15:30:00 three digits turn over, which is what a second does once a minute.
@@ -122,7 +115,7 @@ class GoldenFramesTest {
         RenderedMedia.render(CompositionFactory().create(source, look, next), ShapedSlot)
       }
 
-    // At the looser count a graded frame is held to, which is the one that could miss them.
+    // The looser count a graded frame is held to is the one that could miss them.
     val levels = levelsFor(TapeFormat.Cctv)
     val clock = now.shareDiffering(later, levels)
     val crop = now.shareDiffering(now.shifted(1), levels)
@@ -130,6 +123,14 @@ class GoldenFramesTest {
     println("a second of the clock moves ${clock * 100} percent of pixels, a one pixel shift ${crop * 100} percent")
     assertTrue(clock > Tolerance * SensitivityMargin, "the metric would not see the clock move: $clock")
     assertTrue(crop > Tolerance * SensitivityMargin, "the metric would not see a one pixel shift: $crop")
+  }
+
+  // Under CI, which installs [GoldenFfmpeg], another ffmpeg fails instead of skipping.
+  private fun assumeGoldenFfmpeg() {
+    RenderedMedia.ready()
+    val problem = goldenFfmpegProblem(RenderedMedia.ffmpegVersion) ?: return
+    check(System.getenv("CI") == null) { "the goldens need ffmpeg $GoldenFfmpeg on CI: $problem" }
+    assumeTrue(false, "$problem; install ffmpeg $GoldenFfmpeg to compare the frames with the goldens")
   }
 
   private fun <T> withUtc(block: () -> T): T {
@@ -148,7 +149,7 @@ class GoldenFramesTest {
     shape: PictureShape,
     text: OnScreenText,
     slot: Int,
-  ): Rendered =
+  ): RenderedFrame =
     withUtc {
       val look = VhsLook(format = format, shape = shape, seed = Seed)
       RenderedMedia.render(CompositionFactory().create(source, look, text), slot)
@@ -156,7 +157,7 @@ class GoldenFramesTest {
 
   private fun check(
     name: String,
-    actual: Rendered,
+    actual: RenderedFrame,
     levels: Int,
   ) {
     val written = System.getenv(WriteGoldens)
@@ -176,38 +177,32 @@ class GoldenFramesTest {
     const val ShapedSlot = 15
     const val SensitivityMargin = 3
 
-    /** A pixel is off its golden when a channel is more than this many levels of 255 away. */
     const val Levels = 4
 
     /**
-     * [Levels] for a format with a grade, which is every format but VHS ([levelsFor]). filmstrip
-     * 0.6.0 lowers a grade that mixes channels to a bare `lut3d`, and ffmpeg converts the frame to
-     * RGB and back around it with swscale's default flags, whose x86_64 and arm64 SIMD paths round
-     * apart. On the Linux runner every graded golden has 0.45 to 2.1 percent of its pixels more than
-     * 4 levels off, and none more than 8; a VHS one has at most 0.03 percent more than 4 off, and
-     * none more than 5. Drop this once filmstrip pins the conversions around `lut3d` as it does
-     * around its other RGB filters.
+     * Allows for filmstrip lowering a grade that mixes channels to a bare `lut3d`, around which ffmpeg
+     * converts to RGB with swscale's default flags, whose x86_64 and arm64 SIMD paths round apart. On the
+     * Linux runner a graded golden has 0.45 to 2.1 percent of pixels over 4 levels off and none over 8.
+     * Drop it once filmstrip pins the conversions around `lut3d`.
      */
     const val GradedLevels = 8
 
     /**
-     * The share of pixels that may be off their golden: 0.05 percent, which is 0.0005 as a share.
-     * The goldens are made by ffmpeg 9.0.2 and CI installs that build, so a golden does not move
-     * with the machine. What is left is the decoder's and the filters' arithmetic, which a
-     * different SIMD path moves by a level or two, and by up to [GradedLevels] under a grade. The
-     * sensitivity test holds the margin at [GradedLevels]: a second of the stamp's clock moves 3.2
-     * times this share, and a one pixel shift far more.
+     * Allows for the decoder's and the filters' arithmetic, which a different SIMD path moves by a level
+     * or two. The sensitivity test holds the margin: a second of the stamp's clock moves 3.2 times this
+     * share, and a one pixel shift far more.
      */
     const val Tolerance = 0.0005
     const val WriteGoldens = "POCKETVCR_WRITE_GOLDENS"
+
     val stamp = OnScreenText.DateStamp(Instant.parse("1998-07-04T15:30:00Z"))
 
-    /** How far a pixel of [format] may be off its golden: VHS has no grade (`Mappers.kt`, `picture`). */
+    // VHS has no grade (`LookEffects.kt`, `picture`).
     fun levelsFor(format: TapeFormat): Int = if (format == TapeFormat.Vhs) Levels else GradedLevels
   }
 }
 
-private fun Rendered.toImage(): BufferedImage =
+private fun RenderedFrame.toImage(): BufferedImage =
   BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB).also { image ->
     for (y in 0 until height) {
       for (x in 0 until width) {
@@ -220,7 +215,7 @@ private fun Rendered.toImage(): BufferedImage =
     }
   }
 
-private fun BufferedImage.toRendered(): Rendered {
+private fun BufferedImage.toRendered(): RenderedFrame {
   val bytes = ByteArray(width * height * 4)
   for (y in 0 until height) {
     for (x in 0 until width) {
@@ -232,5 +227,5 @@ private fun BufferedImage.toRendered(): Rendered {
       bytes[at + 3] = 0xFF.toByte()
     }
   }
-  return Rendered(width, height, bytes)
+  return RenderedFrame(width, height, bytes)
 }

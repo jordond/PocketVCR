@@ -11,7 +11,7 @@ import platform.UIKit.UIWindowScene
 import platform.UIKit.UIWindowSceneGeometryPreferencesIOS
 
 @Composable
-actual fun LockOrientationEffect(orientation: ScreenOrientation?) {
+internal actual fun LockOrientationEffect(orientation: ScreenOrientation?) {
   DisposableEffect(orientation) {
     turnTo(
       when (orientation) {
@@ -25,9 +25,9 @@ actual fun LockOrientationEffect(orientation: ScreenOrientation?) {
 }
 
 /**
- * Allows only [orientations] and asks the scene to turn to them. The application delegate answers
- * UIKit with [IosDisplay.orientations], which is what stops the device from turning the display
- * back, and the Swift side tells the view controllers to ask again.
+ * Asks the scene to turn to [orientations]. The application delegate answers UIKit with
+ * [IosDisplay.orientations], which stops the device turning back, and the Swift side tells the view
+ * controllers to ask again.
  */
 private fun turnTo(orientations: UIInterfaceOrientationMask) {
   IosDisplay.allow(orientations)

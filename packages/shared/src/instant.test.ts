@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vite-plus/test'
-import { isInstant, RemoteConfig } from './remote-config'
+import { isInstant } from './instant'
+import { RemoteConfig } from './remote-config'
 
 describe('isInstant', () => {
   test.each([

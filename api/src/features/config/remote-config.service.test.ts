@@ -3,9 +3,10 @@
 import { DefaultRemoteConfig, readStoredRemoteConfig, RemoteConfig } from '@pocketvcr/shared'
 import { env } from 'cloudflare:workers'
 import { describe, expect, test } from 'vitest'
+import { seedVersion } from '../../test/history'
 import { AppError } from '../../errors'
 import { D1RemoteConfigHistoryRepo } from './remote-config.history.repo'
-import { KvRemoteConfigRepo } from './remote-config.kv'
+import { KvRemoteConfigRepo } from './remote-config.kv.repo'
 import { RemoteConfigService } from './remote-config.service'
 
 const At = Date.UTC(2026, 10, 21, 12)
@@ -17,7 +18,9 @@ function make(kv: KVNamespace = env.CONFIG) {
   return { history, service, served: new KvRemoteConfigRepo(env.CONFIG) }
 }
 
-/** The local KV, with every write failing. */
+/**
+ * The local KV, with every write failing.
+ */
 const failingWrites = (): KVNamespace =>
   new Proxy(env.CONFIG, {
     get: (target, key) =>
@@ -28,7 +31,6 @@ const failingWrites = (): KVNamespace =>
 
 const promo = (id: string, target = 'card') => ({ id, target, placements: ['shelf_flyer'] })
 
-/** The message of the AppError [run] throws. */
 async function refusal(run: Promise<unknown>): Promise<AppError> {
   const error = await run.then(
     () => undefined,
@@ -109,8 +111,9 @@ describe('publish', () => {
   })
 
   test('checks the whole document, so a valid partial over an invalid row is refused', async () => {
-    const { history, service } = make()
-    await history.append(
+    const { service } = make()
+    await seedVersion(
+      env.DB,
       { store: { promos: [promo('old', 'pack:Laserdisc')] } },
       { actor: null, note: null, createdAt: 0 },
     )
@@ -143,7 +146,6 @@ describe('publish', () => {
 
 describe('two publishes at once', () => {
   test('leave KV on the newer row when the older one writes KV last', async () => {
-    const history = new D1RemoteConfigHistoryRepo(env.DB)
     const newer = RemoteConfig.parse({ store: { featured: ['store'] } })
     // Before this publish's KV write lands, another publishes and writes KV first: this one's write
     // then lands last, with the older row.
@@ -154,7 +156,7 @@ describe('two publishes at once', () => {
           ? async (...put: Parameters<KVNamespace['put']>) => {
               if (!raced) {
                 raced = true
-                const version = await history.append(newer, { actor: null, note: 'the other', createdAt: At + 10 })
+                const version = await seedVersion(env.DB, newer, { actor: null, note: 'the other', createdAt: At + 10 })
                 await new KvRemoteConfigRepo(env.CONFIG).put(newer, { version, publishedAt: At + 10 })
               }
               return target.put(...put)
@@ -209,7 +211,7 @@ describe('rollback', () => {
 
   test('refuses a version that no longer passes the check', async () => {
     const { history, service } = make()
-    await history.append({ store: { featured: ['pack:Laserdisc'] } }, { actor: null, note: null, createdAt: 0 })
+    await seedVersion(env.DB, { store: { featured: ['pack:Laserdisc'] } }, { actor: null, note: null, createdAt: 0 })
 
     const error = await refusal(service.rollback(1, { actor: null }))
 
@@ -233,7 +235,9 @@ describe('versions', () => {
 })
 
 describe('a publish made over a version that has since been replaced', () => {
-  /** A history whose first conditional append is overtaken: [other] publishes just before it lands. */
+  /**
+   * A history whose first conditional append is overtaken: `other` publishes just before it lands.
+   */
   function overtaken(other: () => Promise<unknown>) {
     const history = new D1RemoteConfigHistoryRepo(env.DB)
     let raced = false
