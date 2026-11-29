@@ -162,8 +162,8 @@ iOS simulator and an Android 36 emulator:
   `kotlin.IllegalStateException` with the message intact. In a debug build, Kotlin/Native
   symbolicating the crash blocks the main thread long enough to also report an App Hang.
 - Symbols: `release.ios.sentry` and `release.android.sentry` in `.kit/kit.config.ts` make
-  `kit release` upload them with `SENTRY_AUTH_TOKEN` (the `distribute` workflow passes the
-  repository secret). The token is required: a release without it stops before the build.
+  `kit release` upload them with `SENTRY_AUTH_TOKEN` (in the `distribute` workflow, the release
+  environment's secret). The token is required: a release without it stops before the build.
   - iOS: the archive's dSYMs. Whether the Kotlin framework's dSYM is among them is checked on the
     first internal build.
   - Android, without the Gradle plugin: before the build kit writes `io.sentry.ProguardUuids=<uuid>`
@@ -481,9 +481,11 @@ numbers are never committed: each release takes the store's highest plus one.
 `kit release android` runs `./kotlin package -m android` with `versionName`, `versionCode` and
 signing written into `mobile/android/module.yaml` for that build only, then uploads to Play. `kit release
 ios` archives the `app` scheme with match's App Store profile (the Release configuration signs
-manually) and uploads to TestFlight or the App Store. Secrets come from `.env` locally, or from the
-repository secrets in the `distribute` workflow (Actions → distribute → platform, track). The names
-are in `.env.example`. A release also needs its platform's `PVCR_*` build values (`tools/buildconfig/README.md`):
+manually) and uploads to TestFlight or the App Store. Secrets come from `.env` locally, or in the
+`distribute` workflow (Actions → distribute → platform, track) from the `release` environment for
+internal, alpha and beta and the `production` environment for prod, which holds the required
+reviewers. An environment's secret wins over a repository secret of the same name. The names are in
+`.env.example`. A release also needs its platform's `PVCR_*` build values (`tools/buildconfig/README.md`):
 `.kit/preflights/build-config.ts` stops it before the build when one is missing. On CI they come from the
 `APP_DOTENV` secret, the `PVCR_*` lines of `.env` as they are.
 
