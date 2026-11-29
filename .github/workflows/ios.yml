@@ -64,7 +64,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: jordond/kit/.github/actions/setup@b3b360634ec51ddf4a7333d2bb858e500d425aa3 # v0.17.0
+      - uses: jordond/kit/.github/actions/setup@f2e38842f8dda8c57bf429653108f6aae1ecd780 # v0.18.0
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/Library/Caches/JetBrains/Kotlin
