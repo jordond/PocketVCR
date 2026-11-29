@@ -40,9 +40,4 @@ class ServerAddressTest {
   fun parse_aPath_isNoAddress() {
     assertNull(ServerAddress.parse("https://worker.example.com/v1"))
   }
-
-  @Test
-  fun production_isTheApi() {
-    assertEquals("https://api.pocketvcr.com", ServerAddress.Production.value)
-  }
 }

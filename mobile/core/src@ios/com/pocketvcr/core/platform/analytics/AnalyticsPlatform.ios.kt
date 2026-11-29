@@ -18,7 +18,7 @@ import platform.UIKit.UIUserInterfaceIdiomPad
 import platform.posix.uname
 import platform.posix.utsname
 
-internal actual fun platformAnalytics(serverAddress: suspend () -> ServerAddress): AnalyticsPlatform? {
+internal actual fun platformAnalytics(serverAddress: suspend () -> ServerAddress?): AnalyticsPlatform? {
   val caches = NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, true).firstOrNull() as? String
   val device = UIDevice.currentDevice
   return caches?.let {

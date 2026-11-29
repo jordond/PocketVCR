@@ -44,7 +44,7 @@ private const val DefaultRetryAfterSeconds = 60L
  * 200 with a login page, 403 or 404, and none of those may delete what is queued or switch counts off.
  */
 internal class HttpEventSender(
-  private val serverAddress: suspend () -> ServerAddress,
+  private val serverAddress: suspend () -> ServerAddress?,
   connectTimeout: Duration = EventsConnectTimeout,
   requestTimeout: Duration = EventsRequestTimeout,
   engine: () -> HttpClientEngine,
@@ -52,21 +52,25 @@ internal class HttpEventSender(
   private val client by lazy { apiHttpClient(engine(), connectTimeout, requestTimeout) }
 
   // Debug only, as the pipeline's own lines are: a phone with no signal must leave no breadcrumb.
-  override suspend fun send(body: String): SendOutcome =
-    valueOnFailure(
+  override suspend fun send(body: String): SendOutcome {
+    val address = address() ?: return SendOutcome.Failed("no server")
+    return valueOnFailure(
       Log,
       "The usage counts got no answer",
       Severity.Debug,
       onFailure = { SendOutcome.Failed(it::class.simpleName ?: "no answer") },
-    ) { answerOf(client.post(address()) { json(body) }) }
+    ) { answerOf(client.post(address) { json(body) }) }
+  }
 
-  override suspend fun erase(install: String): Boolean =
-    valueOnFailure(Log, "The erasure got no answer", Severity.Debug, onFailure = { false }) {
-      val response = client.delete(address()) { json(erasureBody(install)) }
+  override suspend fun erase(install: String): Boolean {
+    val address = address() ?: return false
+    return valueOnFailure(Log, "The erasure got no answer", Severity.Debug, onFailure = { false }) {
+      val response = client.delete(address) { json(erasureBody(install)) }
       response.isOurs && response.status == HttpStatusCode.NoContent
     }
+  }
 
-  private suspend fun address(): String = "${serverAddress().value}/v1/events"
+  private suspend fun address(): String? = serverAddress()?.let { "${it.value}/v1/events" }
 
   private fun HttpRequestBuilder.json(body: String) {
     header(HttpHeaders.UserAgent, ApiUserAgent)

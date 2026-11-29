@@ -5,6 +5,8 @@ modules:
   - mobile/ios
   - mobile/web
   - tools/licences
+  - tools/buildconfig
 
 plugins:
   - ./tools/licences
+  - ./tools/buildconfig

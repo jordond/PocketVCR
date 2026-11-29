@@ -47,7 +47,7 @@ private val Context =
   )
 
 class HttpRemoteConfigSourceTest {
-  private val server = FakeApiServer()
+  private var server = FakeApiServer()
   private val requests = mutableListOf<HttpRequestData>()
 
   private fun source(
@@ -72,7 +72,7 @@ class HttpRemoteConfigSourceTest {
       source { respond(Body) }.fetch(Context, tag = null)
 
       val request = requests.single()
-      assertEquals("${ServerAddress.Production.value}/v1/config", request.url.toString())
+      assertEquals("${BuiltInServer.value}/v1/config", request.url.toString())
       assertEquals("install-1", request.headers["X-PVCR-Install"])
       assertEquals("ios", request.headers["X-PVCR-Platform"])
       assertEquals("1.2.0", request.headers["X-PVCR-Version"])
@@ -196,5 +196,14 @@ class HttpRemoteConfigSourceTest {
       assertTrue(job.isCancelled)
       assertNull(fetched)
       assertFalse(requests.isEmpty())
+    }
+
+  @Test
+  fun fetch_noServer_isNone_andSendsNothing() =
+    runTest {
+      server = FakeApiServer(available = false, builtIn = null)
+
+      assertEquals(FetchOutcome.None, source { respond(Body) }.fetch(Context, tag = null))
+      assertTrue(requests.isEmpty())
     }
 }

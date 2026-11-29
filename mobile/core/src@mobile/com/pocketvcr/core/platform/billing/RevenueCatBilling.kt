@@ -7,6 +7,7 @@ import com.pocketvcr.core.model.store.BillingPurchaseOutcome
 import com.pocketvcr.core.model.store.DisplayPrice
 import com.pocketvcr.core.model.store.EntitlementId
 import com.pocketvcr.core.model.store.ProductId
+import com.pocketvcr.core.platform.app.BuildConfig
 import com.revenuecat.purchases.kmp.Purchases
 import com.revenuecat.purchases.kmp.PurchasesDelegate
 import com.revenuecat.purchases.kmp.configure
@@ -33,13 +34,20 @@ private val Log = Logger.withTag("RevenueCatBilling")
 @JvmInline
 internal value class RevenueCatApiKey(
   val value: String,
-)
+) {
+  companion object {
+    /**
+     * Gives null for a blank key, which a build given none has.
+     */
+    fun of(text: String): RevenueCatApiKey? = text.trim().takeIf { it.isNotEmpty() }?.let(::RevenueCatApiKey)
+  }
+}
 
 /**
  * Sells products that exist only in the RevenueCat dashboard. The SDK ends a release build configured
  * with it on purpose, so only debug builds read it, as their default.
  */
-private val TestStoreApiKey: RevenueCatApiKey? = RevenueCatApiKey("REDACTED")
+private val TestStoreApiKey: RevenueCatApiKey? = RevenueCatApiKey.of(BuildConfig.RevenueCatTest)
 
 /**
  * A development build reads [choice] once, before RevenueCat is configured.

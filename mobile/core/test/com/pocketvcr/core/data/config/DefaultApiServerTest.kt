@@ -18,15 +18,18 @@ class DefaultApiServerTest {
 
   private fun stored() = persisted.create(FileName, ChosenServer.serializer(), ChosenServer())
 
-  private fun server(debug: Boolean) = DefaultApiServer(FakeAppInfo(isDebugBuild = debug), persisted)
+  private fun server(
+    debug: Boolean,
+    builtIn: ServerAddress? = BuiltInServer,
+  ) = DefaultApiServer(FakeAppInfo(isDebugBuild = debug), persisted, builtIn)
 
   @Test
-  fun address_inAReleaseBuildWithAnAddressStored_isProduction() =
+  fun address_inAReleaseBuildWithAnAddressStored_isTheBuiltInOne() =
     runTest {
       stored().update { ChosenServer(Local) }
       val server = server(debug = false)
 
-      assertEquals(ServerAddress.Production, server.address())
+      assertEquals(BuiltInServer, server.address())
       assertNull(server.chosen.first())
     }
 
@@ -38,7 +41,7 @@ class DefaultApiServerTest {
       server.choose(ServerAddress.parse(Local))
 
       assertNull(stored().data.first().url)
-      assertEquals(ServerAddress.Production, server.address())
+      assertEquals(BuiltInServer, server.address())
     }
 
   @Test
@@ -49,11 +52,11 @@ class DefaultApiServerTest {
       server.choose(ServerAddress.parse("$Local/"))
 
       assertEquals(Local, stored().data.first().url)
-      assertEquals(Local, server.address().value)
+      assertEquals(Local, server.address()?.value)
     }
 
   @Test
-  fun choose_production_dropsTheAddress() =
+  fun choose_null_dropsTheAddress() =
     runTest {
       stored().update { ChosenServer(Local) }
       val server = server(debug = true)
@@ -61,7 +64,7 @@ class DefaultApiServerTest {
       server.choose(null)
 
       assertNull(stored().data.first().url)
-      assertEquals(ServerAddress.Production, server.address())
+      assertEquals(BuiltInServer, server.address())
     }
 
   @Test
@@ -69,14 +72,30 @@ class DefaultApiServerTest {
     runTest {
       stored().update { ChosenServer("$Local//") }
 
-      assertEquals(Local, server(debug = true).address().value)
+      assertEquals(Local, server(debug = true).address()?.value)
     }
 
   @Test
-  fun address_aStoredValueThatIsNotAnAddress_isProduction() =
+  fun address_aStoredValueThatIsNotAnAddress_isTheBuiltInOne() =
     runTest {
       stored().update { ChosenServer("not an address") }
 
-      assertEquals(ServerAddress.Production, server(debug = true).address())
+      assertEquals(BuiltInServer, server(debug = true).address())
+    }
+
+  @Test
+  fun address_aBuildGivenNoServer_isNone() =
+    runTest {
+      assertNull(server(debug = false, builtIn = null).address())
+    }
+
+  @Test
+  fun address_aDevelopmentBuildGivenNoServer_asksTheOneChosen() =
+    runTest {
+      val server = server(debug = true, builtIn = null)
+
+      server.choose(ServerAddress.parse(Local))
+
+      assertEquals(Local, server.address()?.value)
     }
 }

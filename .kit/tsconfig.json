@@ -22,5 +22,5 @@
       "zod/*": ["./node_modules/zod/*"]
     }
   },
-  "include": ["commands", "test", "kit.config.ts", "vite.config.ts"]
+  "include": ["commands", "preflights", "test", "kit.config.ts", "vite.config.ts"]
 }

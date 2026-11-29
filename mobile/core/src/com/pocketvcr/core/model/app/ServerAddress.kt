@@ -10,8 +10,6 @@ internal value class ServerAddress private constructor(
   val value: String,
 ) {
   companion object {
-    val Production: ServerAddress = ServerAddress("https://api.pocketvcr.com")
-
     /**
      * Gives null for text that is not an `http` or `https` address with a host.
      */

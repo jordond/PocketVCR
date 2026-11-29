@@ -25,11 +25,13 @@ import kotlin.test.assertTrue
 
 private val Ours = headersOf(EventsHeader, EventsStored)
 
+private val Server = checkNotNull(ServerAddress.parse("https://api.example.com"))
+
 class HttpEventSenderTest {
   private val requests = mutableListOf<HttpRequestData>()
 
   private fun sender(handler: MockRequestHandler) =
-    HttpEventSender({ ServerAddress.Production }, engine = {
+    HttpEventSender({ Server }, engine = {
       MockEngine { request ->
         requests += request
         handler(request)
@@ -49,7 +51,7 @@ class HttpEventSenderTest {
 
       val request = requests.single()
       assertEquals(HttpMethod.Post, request.method)
-      assertEquals("${ServerAddress.Production.value}/v1/events", request.url.toString())
+      assertEquals("${Server.value}/v1/events", request.url.toString())
       assertEquals("""{"install":"x"}""", request.body.toByteArray().decodeToString())
       assertEquals("application/json", request.body.contentType.toString())
       assertEquals("PocketVCR", request.headers[HttpHeaders.UserAgent])
@@ -158,5 +160,21 @@ class HttpEventSenderTest {
       assertFalse(sender { respond("", HttpStatusCode.NoContent) }.erase("the-id"))
       assertFalse(sender { respond("", HttpStatusCode.InternalServerError, Ours) }.erase("the-id"))
       assertFalse(sender { throw IOException("no network") }.erase("the-id"))
+    }
+
+  @Test
+  fun noServer_sendsNothing_andFails() =
+    runTest {
+      val sender =
+        HttpEventSender({ null }, engine = {
+          MockEngine { request ->
+            requests += request
+            respond("")
+          }
+        })
+
+      assertIs<SendOutcome.Failed>(sender.send("{}"))
+      assertFalse(sender.erase("install-1"))
+      assertTrue(requests.isEmpty())
     }
 }

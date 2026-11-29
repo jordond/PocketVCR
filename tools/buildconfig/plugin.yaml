@@ -1,0 +1,9 @@
+tasks:
+  generate:
+    action: !buildconfig.generate
+      output: ${taskOutputDir}
+
+generated:
+  sources:
+    - directory: ${tasks.generate.action.output}
+      language: kotlin

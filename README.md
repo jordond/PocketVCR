@@ -63,15 +63,17 @@ and `kit dev site` serve them locally. [docs/api.md](docs/api.md), [docs/admin.m
 | --- | --- |
 | App tests, and the api, dashboard and site in local dev and tests | Yes, all local. |
 | App: run on your own iPhone | Needs your own Apple team as `DEVELOPMENT_TEAM` in `mobile/ios/Configuration/Config.xcconfig`. |
-| App: purchases | Needs RevenueCat and store accounts. |
-| App: crash reports | Needs a Sentry project. |
+| App: purchases | Needs RevenueCat and store accounts, and their keys as `PVCR_REVENUECAT_*`. |
+| App: crash reports | Needs a Sentry project, and its DSN as `PVCR_SENTRY_DSN`. |
+| App: display config and usage counts | Needs the api running somewhere, and its address as `PVCR_API_URL`. |
 | Deploying the api, dashboard or site | Needs a Cloudflare account. |
 | Store releases (`kit release`) | Needs App Store Connect and Google Play accounts, signing keys and a Sentry token. The keys are listed in `.env.example`. |
 
-A build you make yourself still talks to the production services today: the api address
-(`ServerAddress.Production` in `mobile/core/src/com/pocketvcr/core/model/app/ServerAddress.kt`), the Sentry DSN
-in `mobile/core/src/com/pocketvcr/core/platform/crash/CrashLaunch.kt` and the RevenueCat keys in
-`RevenueCatBilling.kt`, `Billing.android.kt` and `Billing.ios.kt` (under `core/platform/billing`) are compiled in.
+A build you make yourself talks to none of our services. The api address, the Sentry DSN and the RevenueCat keys
+are read from the `PVCR_*` environment variables at build time (`tools/buildconfig/README.md`), and the repo holds
+none of them: blank, the app keeps its built-in config, counts nothing, reports no crash and sells nothing. `kit`
+reads them from `.env` (`.env.example` lists them). A debug build can still be pointed at an api in Internal
+settings.
 
 ## Further reading
 

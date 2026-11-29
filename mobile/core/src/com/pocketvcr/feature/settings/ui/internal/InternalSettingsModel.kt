@@ -98,7 +98,7 @@ internal class InternalSettingsModel(
         remoteConfig.sync,
         server.chosen,
         installId,
-      ) { sync, chosen, id -> ServerState.of(sync, chosen, zone(), id) }
+      ) { sync, chosen, id -> ServerState.of(sync, chosen, server.builtIn, zone(), id) }
         .mergeState { state, server -> state.copy(server = server) }
     }
   }

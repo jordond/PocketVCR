@@ -117,6 +117,8 @@ export default defineConfig({
   },
   release: {
     fastlaneDir: 'mobile',
+    // Stops a release that would be built without its PVCR_* values (tools/buildconfig/README.md).
+    preflight: ['.kit/preflights/build-config.ts'],
     ios: {
       bundleIds: ['com.pocketvcr'],
       project: 'mobile/ios/module.xcodeproj',

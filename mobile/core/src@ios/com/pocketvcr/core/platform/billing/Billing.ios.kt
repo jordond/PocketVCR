@@ -1,11 +1,11 @@
 package com.pocketvcr.core.platform.billing
 
+import com.pocketvcr.core.platform.app.BuildConfig
 import com.pocketvcr.core.platform.app.debugBuild
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 
-// RevenueCat's public SDK key, meant to ship in the app.
-private val IosApiKey: RevenueCatApiKey? = RevenueCatApiKey("REDACTED")
+private val IosApiKey: RevenueCatApiKey? = RevenueCatApiKey.of(BuildConfig.RevenueCatIos)
 
 internal actual fun platformBilling(
   choice: BillingEnvironmentChoice,

@@ -17,4 +17,4 @@ internal class AnalyticsPlatform(
 /**
  * Null on desktop and web, which count nothing.
  */
-internal expect fun platformAnalytics(serverAddress: suspend () -> ServerAddress): AnalyticsPlatform?
+internal expect fun platformAnalytics(serverAddress: suspend () -> ServerAddress?): AnalyticsPlatform?

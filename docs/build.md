@@ -2,7 +2,7 @@
 
 The project uses the JetBrains Kotlin Toolchain 0.14.1, which is Amper under a new name. It is
 alpha software: every minor release so far has had breaking changes, and its defaults move with
-each release. There are no Gradle files and there is no way to apply a Gradle plugin. Two other kinds of plugin do run: a Maven plugin, on a JVM-only module (`jvm/app` or `jvm/lib`, which the toolchain calls a prototype), and a plugin of the toolchain's own, a `jvm/amper-plugin` module with a `plugin.yaml` whose tasks become commands (`./kotlin do <name>`) and checks (`./kotlin check <name>`). The licence list is made by one of the second kind (`tools/licences/README.md`).
+each release. There are no Gradle files and there is no way to apply a Gradle plugin. Two other kinds of plugin do run: a Maven plugin, on a JVM-only module (`jvm/app` or `jvm/lib`, which the toolchain calls a prototype), and a plugin of the toolchain's own, a `jvm/amper-plugin` module with a `plugin.yaml` whose tasks become commands (`./kotlin do <name>`) and checks (`./kotlin check <name>`). The licence list is made by one of the second kind (`tools/licences/README.md`), and so is `BuildConfig`, the values the app is built with (`tools/buildconfig/README.md`).
 
 Most of this document was written before the toolchain had been run. Verified since, on
 2026-11-11: the pinned versions under "Settings to change first", "Repositories", and "A third-party
@@ -483,7 +483,9 @@ signing written into `mobile/android/module.yaml` for that build only, then uplo
 ios` archives the `app` scheme with match's App Store profile (the Release configuration signs
 manually) and uploads to TestFlight or the App Store. Secrets come from `.env` locally, or from the
 repository secrets in the `distribute` workflow (Actions → distribute → platform, track). The names
-are in `.env.example`.
+are in `.env.example`. A release also needs its platform's `PVCR_*` build values (`tools/buildconfig/README.md`):
+`.kit/preflights/build-config.ts` stops it before the build when one is missing. On CI they come from the
+`APP_DOTENV` secret, the `PVCR_*` lines of `.env` as they are.
 
 The first upload to each store has no previous build number: pass `--code 1` or `--build 1`. Google
 Play also needs the first bundle uploaded by hand before its API accepts one, and while the Play app

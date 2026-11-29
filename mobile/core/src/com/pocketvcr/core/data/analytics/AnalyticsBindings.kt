@@ -43,6 +43,8 @@ internal object AnalyticsBindings {
     server: ApiServer,
     @IoDispatcher io: CoroutineDispatcher,
   ): AnalyticsRun {
+    // A build given no server counts nothing. A development build may still be pointed at one.
+    if (!server.available && server.builtIn == null) return NoAnalyticsRun
     val platform = platformAnalytics(server::address) ?: return NoAnalyticsRun
     return AnalyticsPipeline(
       scope = scope,

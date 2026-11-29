@@ -15,9 +15,13 @@ private val PrettyJson = Json { prettyPrint = true }
 @Immutable
 internal data class ServerState(
   /**
-   * Null for production.
+   * Null for the built-in address.
    */
   val chosen: ServerAddress? = null,
+  /**
+   * Null when the build was given no server.
+   */
+  val builtIn: ServerAddress? = null,
   /**
    * Local time, such as `2026-11-21 09:05`, null while there was none.
    */
@@ -30,11 +34,13 @@ internal data class ServerState(
     fun of(
       sync: ConfigSync,
       chosen: ServerAddress?,
+      builtIn: ServerAddress?,
       zone: TimeZone,
       installId: InstallIdRead = InstallIdRead.Unread,
     ): ServerState =
       ServerState(
         chosen = chosen,
+        builtIn = builtIn,
         syncedAt =
           sync.lastSyncedAt?.toLocalDateTime(zone)?.let {
             "${it.date} ${it.hour.toString().padStart(2, '0')}:${it.minute.toString().padStart(2, '0')}"

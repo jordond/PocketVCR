@@ -11,7 +11,7 @@ import okio.Path.Companion.toOkioPath
 
 private const val TabletWidthDp = 600
 
-internal actual fun platformAnalytics(serverAddress: suspend () -> ServerAddress): AnalyticsPlatform? {
+internal actual fun platformAnalytics(serverAddress: suspend () -> ServerAddress?): AnalyticsPlatform? {
   val context = AppContext.context
   return AnalyticsPlatform(
     files = FileSystem.SYSTEM,

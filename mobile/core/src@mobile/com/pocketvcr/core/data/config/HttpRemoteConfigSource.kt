@@ -49,10 +49,11 @@ internal class HttpRemoteConfigSource(
   override suspend fun fetch(
     context: ConfigContext,
     tag: ConfigTag?,
-  ): FetchOutcome =
-    valueOnFailure(Log, "No display config", Severity.Debug, onFailure = { FetchOutcome.Failed }) {
+  ): FetchOutcome {
+    val address = server.address() ?: return FetchOutcome.None
+    return valueOnFailure(Log, "No display config", Severity.Debug, onFailure = { FetchOutcome.Failed }) {
       val response =
-        client.get("${server.address().value}/v1/config") {
+        client.get("${address.value}/v1/config") {
           header(HttpHeaders.UserAgent, ApiUserAgent)
           header(ConfigHeader.Install, context.installId.value)
           header(ConfigHeader.Platform, context.platform.wire)
@@ -79,4 +80,5 @@ internal class HttpRemoteConfigSource(
         }
       }
     }
+  }
 }

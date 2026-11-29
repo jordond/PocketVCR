@@ -4,21 +4,20 @@ import com.pocketvcr.core.model.crash.CrashConfig
 import com.pocketvcr.core.model.crash.CrashEnvironment
 import com.pocketvcr.core.model.crash.crashReportsWanted
 import com.pocketvcr.core.model.crash.releaseName
+import com.pocketvcr.core.platform.app.BuildConfig
 import com.pocketvcr.core.platform.app.debugBuild
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlin.concurrent.Volatile
 
-// Not a secret: it can only send events and every installed app carries it. The symbol upload token lives only in CI.
-private const val CrashDsn =
-  "REDACTED"
-
 internal object CrashLaunch : CrashReports {
   private const val OnKey = "crash_reports_on"
   private const val InDebugBuildsKey = "crash_reports_in_debug_builds"
 
-  private val reporter: CrashReporter get() = platformCrashReporter()
+  // A build given no DSN (`PVCR_SENTRY_DSN`) reports nothing, and Settings offers no switch.
+  private val reporter: CrashReporter
+    get() = if (BuildConfig.SentryDsn.isEmpty()) NoCrashReporter else platformCrashReporter()
 
   private val onState = MutableStateFlow(CrashSwitchPrefs.read(OnKey, default = true))
   private val inDebugBuildsState = MutableStateFlow(CrashSwitchPrefs.read(InDebugBuildsKey, default = false))
@@ -62,7 +61,7 @@ internal object CrashLaunch : CrashReports {
     val release = release ?: return
     if (crashReportsWanted(onState.value, debugBuild, inDebugBuildsState.value)) {
       val environment = if (debugBuild) CrashEnvironment.Debug else CrashEnvironment.Production
-      reporter.start(CrashConfig(CrashDsn, release, environment))
+      reporter.start(CrashConfig(BuildConfig.SentryDsn, release, environment))
     } else {
       reporter.stop()
     }

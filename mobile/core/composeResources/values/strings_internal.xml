@@ -36,7 +36,8 @@
     <string name="internal_server">Server</string>
     <string name="internal_server_asking">Asking %1$s</string>
     <string name="internal_server_use">Use</string>
-    <string name="internal_server_production">Production</string>
+    <string name="internal_server_built_in">Built-in</string>
+    <string name="internal_server_none">Asking no server: this build was given none</string>
     <string name="internal_server_placeholder">https://worker.example.com</string>
     <string name="internal_server_not_an_address">That is not an http or https address.</string>
     <string name="internal_install_id">Install ID</string>

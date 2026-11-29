@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
-import com.pocketvcr.core.model.app.ServerAddress
 import com.pocketvcr.core.model.config.SyncOutcome
 import com.pocketvcr.designsystem.kit.button.Button
 import com.pocketvcr.designsystem.kit.button.ButtonSize
@@ -32,10 +31,11 @@ import com.pocketvcr.resources.internal_last_synced
 import com.pocketvcr.resources.internal_last_synced_never
 import com.pocketvcr.resources.internal_server
 import com.pocketvcr.resources.internal_server_asking
+import com.pocketvcr.resources.internal_server_built_in
 import com.pocketvcr.resources.internal_server_document
 import com.pocketvcr.resources.internal_server_document_none
+import com.pocketvcr.resources.internal_server_none
 import com.pocketvcr.resources.internal_server_placeholder
-import com.pocketvcr.resources.internal_server_production
 import com.pocketvcr.resources.internal_server_use
 import com.pocketvcr.resources.internal_sync_changed
 import com.pocketvcr.resources.internal_sync_failed
@@ -77,8 +77,10 @@ internal fun ColumnScope.ServerRows(
   StackedRow(Res.string.internal_server) {
     // Made again when the stored address is read or changed, so the field starts on it.
     val typed = remember(server.chosen) { TextFieldState(server.chosen?.value.orEmpty()) }
+    val asking = server.chosen ?: server.builtIn
     Text(
-      stringResource(Res.string.internal_server_asking, (server.chosen ?: ServerAddress.Production).value),
+      asking?.let { stringResource(Res.string.internal_server_asking, it.value) }
+        ?: stringResource(Res.string.internal_server_none),
       color = Theme.colors.contentMuted,
       style = Theme.typography.caption,
     )
@@ -96,7 +98,7 @@ internal fun ColumnScope.ServerRows(
         size = ButtonSize.Small,
       )
       Button(
-        text = Res.string.internal_server_production,
+        text = Res.string.internal_server_built_in,
         onClick = dispatcher.rememberRelay(InternalSettingsAction.ChooseServer(null)),
         variant = ButtonVariant.Outline,
         size = ButtonSize.Small,
