@@ -1,11 +1,12 @@
 // What `kit og`, `kit feature` and `kit creative` share: `kit shots pages` renders a page of
 // shots.pages (kit.config.ts) at twice its size, serving the repo over local http because headless
 // Chrome drops @font-face fetches on file://, and magick turns the render into the file the repo keeps.
-import { ExitCode, KitError } from '@jordond/kit'
+import { ExitCode, KitError, kitArgv, requireTools, runOrThrow, type Tool } from '@jordond/kit'
 import { copyFile, mkdtemp, rm } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
-import { kitCommand, MAGICK, must, requireTools } from './run'
+
+export const MAGICK: Tool = { name: 'magick', brew: 'imagemagick', apt: 'imagemagick' }
 
 /**
  * Without these every run stamps a new date into the PNG, and a run that changes nothing dirties git.
@@ -53,11 +54,18 @@ export async function renderPages(
   try {
     const written: Rendered[] = []
     for (const { page, rendered, out, convert, format, exact } of pages) {
-      await must(kitCommand('shots', 'pages', page, '--out', tmp, '--quiet'), root)
+      await runOrThrow(kitArgv('shots', 'pages', page, '--out', tmp, '--quiet'), { cwd: root, separate: true })
       const staged = path.join(tmp, path.basename(out))
-      await must(['magick', path.join(tmp, rendered), ...convert, ...PNG_STABLE, `${format}:${staged}`], root)
+      await runOrThrow(['magick', path.join(tmp, rendered), ...convert, ...PNG_STABLE, `${format}:${staged}`], {
+        cwd: root,
+        separate: true,
+      })
       if (exact !== undefined) {
-        const made = (await must(['magick', 'identify', '-format', '%wx%h', staged], root)).trim()
+        const { stdout } = await runOrThrow(['magick', 'identify', '-format', '%wx%h', staged], {
+          cwd: root,
+          separate: true,
+        })
+        const made = stdout.trim()
         if (made !== exact) {
           throw new KitError(
             `${path.basename(out)} came out ${made}, and the store wants exactly ${exact}`,

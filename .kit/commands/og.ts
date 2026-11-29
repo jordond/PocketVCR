@@ -1,8 +1,7 @@
 // `kit og` writes the site's Open Graph image, site/public/og.png, from the `og` page of
 // shots.pages (brand/og.html), rendered at twice its size and scaled down.
-import { defineCommand } from '@jordond/kit'
+import { defineCommand, requireProject } from '@jordond/kit'
 import { renderPages } from './_lib/render-page'
-import { requireRoot } from './_lib/root'
 
 const OUT = 'site/public/og.png'
 
@@ -11,7 +10,7 @@ export default defineCommand({
   group: 'Develop',
   examples: 'kit og\nkit og --dry-run   # render it, write nothing',
   async run(ctx) {
-    const root = requireRoot(ctx, 'kit og')
+    const root = requireProject(ctx).root
     const [made] = await renderPages(
       root,
       'og',

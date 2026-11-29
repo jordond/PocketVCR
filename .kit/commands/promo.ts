@@ -13,12 +13,10 @@
 //
 // The music is laid under the film from its first beat. The scenes are cut to its bars in
 // brand/promo/promo.css. This only mixes it in.
-import { defineCommand, ExitCode, KitError, type KitContext } from '@jordond/kit'
+import { defineCommand, ExitCode, type KitContext, KitError, requireProject, requireTools } from '@jordond/kit'
 import { copyFile, mkdir, mkdtemp, rm } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
-import { requireRoot } from './_lib/root'
-import { FFMPEG, requireTools } from './_lib/run'
 
 const DURATION = 30
 const DEFAULT_FPS = 30
@@ -361,7 +359,7 @@ export default defineCommand({
     'kit promo --dry-run       # render them, write nothing',
   ].join('\n'),
   async run(ctx: KitContext<typeof args>) {
-    const root = requireRoot(ctx, 'kit promo')
+    const root = requireProject(ctx).root
     const asked = ctx.positionals
     const unknown = asked.filter((name) => !(CUT_NAMES as readonly string[]).includes(name))
     if (unknown.length > 0) {
@@ -369,7 +367,7 @@ export default defineCommand({
     }
     const cuts = asked.length > 0 ? (asked as CutName[]) : CUT_NAMES
     const fps = typeof ctx.args.fps === 'number' && ctx.args.fps > 0 ? Math.round(ctx.args.fps) : DEFAULT_FPS
-    requireTools('kit promo', [FFMPEG])
+    requireTools('kit promo', [{ name: 'ffmpeg' }])
     const chrome = await findChrome()
     const quiet = ctx.flags.json || !process.stderr.isTTY
 

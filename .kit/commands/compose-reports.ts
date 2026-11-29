@@ -5,10 +5,9 @@
 // and metricsDestination to the module's module.yaml for the build, under settings@<platform>, and
 // puts the file back however the build ends. It builds into build/compose-reports, so the normal
 // build's cache is untouched. The first run is a cold build, later ones are incremental.
-import { defineCommand, ExitCode, KitError, onCleanup, run } from '@jordond/kit'
+import { defineCommand, ExitCode, KitError, onCleanup, requireProject, run } from '@jordond/kit'
 import { readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { requireRoot } from './_lib/root'
 
 const PLUGIN = 'plugin:androidx.compose.compiler.plugins.kotlin'
 const BUILD_DIR = 'build/compose-reports'
@@ -63,7 +62,7 @@ export default defineCommand({
   },
   examples: 'kit compose-reports\nkit compose-reports -m core -p android',
   async run(ctx) {
-    const root = requireRoot(ctx, 'kit compose-reports')
+    const root = requireProject(ctx).root
     const name = (ctx.args.module as string | undefined) ?? 'core'
     const platform = (ctx.args.platform as string | undefined) ?? 'jvm'
     const dir = await moduleDir(root, name)

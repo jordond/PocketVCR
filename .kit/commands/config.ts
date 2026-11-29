@@ -16,11 +16,19 @@
 // function the Worker runs, for the facts given as flags: it prints the served document, the
 // conditions that matched and each experiment's bucket and arm. With `--spread <key>` it resolves that
 // many random install ids and counts them by arm. It only ever reads, `--remote` included.
-import { defineCommand, ExitCode, KitError, type KitContext, runCapture, runQuiet } from '@jordond/kit'
+import {
+  confirmTyped,
+  defineCommand,
+  ExitCode,
+  type KitContext,
+  KitError,
+  requireProject,
+  runCapture,
+  runQuiet,
+  type TypedConfirmation,
+} from '@jordond/kit'
 import { accountId, refuseWithoutAccount } from './_lib/cloudflare-account'
-import { type Confirmation, confirmWrite } from './_lib/confirm'
 import { jsonDiff } from './_lib/diff'
-import { requireRoot } from './_lib/root'
 import type * as ContractModule from '../../packages/shared/src/contract'
 import type * as SharedModule from '../../packages/shared/src/index'
 import type { AdminAuditEvent, ConfigFacts } from '../../packages/shared/src/index'
@@ -359,7 +367,7 @@ export type ActionStores = PublishStores & Pick<Stores, 'at'>
 /**
  * How a remote write is confirmed: the terminal by default, a test's own prompt and output otherwise.
  */
-export type Asking = Pick<Confirmation, 'prompt' | 'show'>
+export type Asking = Pick<TypedConfirmation, 'prompt' | 'show'>
 
 type Publication = {
   document: unknown
@@ -412,7 +420,7 @@ async function publish(
         : changes.length === 0
           ? [`No change from v${base}.`]
           : [`Changes from v${base}, the version live now:`, ...changes]
-    await confirmWrite({
+    await confirmTyped({
       target: [
         ...shown,
         '',
@@ -737,7 +745,7 @@ export default defineCommand({
   async run(ctx) {
     const [action, ...more] = ctx.positionals
     if (action === undefined) return ctx.builtin('config')
-    const root = requireRoot(ctx, 'kit config')
+    const root = requireProject(ctx).root
     if (!(ACTIONS as readonly string[]).includes(action)) {
       throw new KitError(`kit config takes one action: ${ACTIONS.join(', ')}`, 'kit config --help', ExitCode.usage)
     }

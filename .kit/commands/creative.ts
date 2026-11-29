@@ -3,9 +3,8 @@
 // (brand/creative/header.html and search.html), rendered at Apple's sizes. fastlane does not upload
 // these: they go in by hand, in the version's Header and Search Results tab or the Asset Library.
 // It also writes the README's hero, a small copy of the search results artwork.
-import { defineCommand } from '@jordond/kit'
+import { defineCommand, requireProject } from '@jordond/kit'
 import { type Page, renderPages } from './_lib/render-page'
-import { requireRoot } from './_lib/root'
 
 const OUT_DIR = 'brand/creative'
 const ASSETS = [
@@ -42,7 +41,7 @@ export default defineCommand({
   group: 'Develop',
   examples: 'kit creative\nkit creative --dry-run   # render them, write nothing',
   async run(ctx) {
-    const root = requireRoot(ctx, 'kit creative')
+    const root = requireProject(ctx).root
     const files = await renderPages(root, 'creative', PAGES, ctx.flags.dryRun)
     if (ctx.flags.json) {
       process.stdout.write(`${JSON.stringify({ files, written: !ctx.flags.dryRun })}\n`)

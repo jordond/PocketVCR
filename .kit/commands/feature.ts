@@ -1,8 +1,7 @@
 // `kit feature` writes the Play Store feature graphic into the Play listing, from the `feature`
 // page of shots.pages (brand/feature.html), rendered at twice its size and scaled down.
-import { defineCommand } from '@jordond/kit'
+import { defineCommand, requireProject } from '@jordond/kit'
 import { renderPages } from './_lib/render-page'
-import { requireRoot } from './_lib/root'
 
 const OUT = 'mobile/fastlane/metadata/android/en-US/images/featureGraphic.png'
 
@@ -11,7 +10,7 @@ export default defineCommand({
   group: 'Develop',
   examples: 'kit feature\nkit feature --dry-run   # render it, write nothing',
   async run(ctx) {
-    const root = requireRoot(ctx, 'kit feature')
+    const root = requireProject(ctx).root
     const [made] = await renderPages(
       root,
       'feature',

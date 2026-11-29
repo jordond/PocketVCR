@@ -4,12 +4,10 @@
 // everything is for sale, on the `pvcr-iphone` simulator, which this command creates when it is
 // missing. A product the suite made no screenshot for fails the run, and `kit iap check` has the
 // last word.
-import { defineCommand, ExitCode, KitError } from '@jordond/kit'
+import { defineCommand, ExitCode, kitArgv, KitError, requireProject, runOrThrow } from '@jordond/kit'
 import { copyFile, mkdir, mkdtemp, readdir, rm } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
-import { requireRoot } from './_lib/root'
-import { kitCommand, must } from './_lib/run'
 
 const PRODUCTS = 'contract/products.json'
 const OUT_DIR = 'brand/iap'
@@ -31,7 +29,7 @@ interface Product {
  * never stops to ask.
  */
 async function kit(root: string, argv: string[], env: Record<string, string> = {}): Promise<void> {
-  const proc = Bun.spawn(kitCommand(...argv), {
+  const proc = Bun.spawn(kitArgv(...argv), {
     cwd: root,
     env: { ...process.env, ...env },
     stdin: 'ignore',
@@ -46,7 +44,9 @@ async function kit(root: string, argv: string[], env: Record<string, string> = {
  * The UDID of the simulator named `pvcr-iphone`, made on the newest runtime that has its device type.
  */
 async function simulator(): Promise<string> {
-  const devices = JSON.parse(await must(['xcrun', 'simctl', 'list', 'devices', '-j'])) as {
+  const devices = JSON.parse(
+    (await runOrThrow(['xcrun', 'simctl', 'list', 'devices', '-j'], { separate: true })).stdout,
+  ) as {
     devices: Record<string, { name: string; udid: string; isAvailable: boolean }[]>
   }
   const found = Object.values(devices.devices)
@@ -54,7 +54,9 @@ async function simulator(): Promise<string> {
     .find((d) => d.name === SIMULATOR && d.isAvailable)
   if (found !== undefined) return found.udid
 
-  const runtimes = JSON.parse(await must(['xcrun', 'simctl', 'list', 'runtimes', '-j'])) as {
+  const runtimes = JSON.parse(
+    (await runOrThrow(['xcrun', 'simctl', 'list', 'runtimes', '-j'], { separate: true })).stdout,
+  ) as {
     runtimes: {
       identifier: string
       platform: string
@@ -74,7 +76,9 @@ async function simulator(): Promise<string> {
     )
   }
   const type = `com.apple.CoreSimulator.SimDeviceType.${DEVICE_TYPE}`
-  return (await must(['xcrun', 'simctl', 'create', SIMULATOR, type, runtime.identifier])).trim()
+  return (
+    await runOrThrow(['xcrun', 'simctl', 'create', SIMULATOR, type, runtime.identifier], { separate: true })
+  ).stdout.trim()
 }
 
 /**
@@ -95,7 +99,7 @@ export default defineCommand({
   examples:
     'kit iap-shots\nkit iap-shots --no-build   # on the build already there\nkit iap-shots --dry-run    # list the files, take nothing',
   async run(ctx) {
-    const root = requireRoot(ctx, 'kit iap-shots')
+    const root = requireProject(ctx).root
     const productsPath = path.join(root, PRODUCTS)
     const before = await Bun.file(productsPath).text()
     const doc = JSON.parse(before) as { products: Product[] }
@@ -108,7 +112,7 @@ export default defineCommand({
     }
 
     const device = ctx.args.device ?? (await simulator())
-    await must(['xcrun', 'simctl', 'bootstatus', device, '-b'])
+    await runOrThrow(['xcrun', 'simctl', 'bootstatus', device, '-b'], { separate: true })
 
     const tmp = await mkdtemp(path.join(os.tmpdir(), 'pocketvcr-iap-shots-'))
     try {

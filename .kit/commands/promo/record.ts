@@ -19,13 +19,20 @@
 //
 // Either recording is re-encoded to H.264 with the frame times it had, so a frame the device did not
 // draw is not made up.
-import { defineCommand, ExitCode, KitError, type KitContext } from '@jordond/kit'
+import {
+  defineCommand,
+  ExitCode,
+  type KitContext,
+  KitError,
+  requireProject,
+  requireTools,
+  runCapture,
+  runOrThrow,
+} from '@jordond/kit'
 import type { Subprocess } from 'bun'
 import { mkdir, mkdtemp, rm, stat } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
-import { requireRoot } from '../_lib/root'
-import { capture, FFMPEG, must, requireTools } from '../_lib/run'
 
 const PORT = 47613
 /**
@@ -86,7 +93,7 @@ const outDir = (platform: Platform) => `mobile/maestro/recordings/${platform}`
 
 async function emulator(flag: string | undefined): Promise<string> {
   if (flag !== undefined && flag !== '') return flag
-  const running = (await must(['adb', 'devices']))
+  const running = (await runOrThrow(['adb', 'devices'], { separate: true })).stdout
     .split('\n')
     .map((line) => line.split('\t'))
     .filter(([serial, state]) => serial?.startsWith('emulator-') && state === 'device')
@@ -105,7 +112,9 @@ async function emulator(flag: string | undefined): Promise<string> {
 
 async function simulator(flag: string | undefined): Promise<string> {
   if (flag !== undefined && flag !== '') return flag
-  const json = JSON.parse(await must(['xcrun', 'simctl', 'list', 'devices', 'booted', '--json'])) as {
+  const json = JSON.parse(
+    (await runOrThrow(['xcrun', 'simctl', 'list', 'devices', 'booted', '--json'], { separate: true })).stdout,
+  ) as {
     devices: Record<string, { udid: string; name: string }[]>
   }
   const booted = Object.values(json.devices).flat()
@@ -133,16 +142,10 @@ async function finished(file: string): Promise<void> {
       () => -1,
     )
     if (size > 0 && size === last) {
-      const probe = await capture([
-        'ffprobe',
-        '-v',
-        'error',
-        '-show_entries',
-        'format=duration',
-        '-of',
-        'csv=p=0',
-        file,
-      ])
+      const probe = await runCapture(
+        ['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file],
+        { separate: true },
+      )
       if (probe.code === 0 && probe.stdout.trim() !== '') return
     }
     last = size
@@ -151,19 +154,24 @@ async function finished(file: string): Promise<void> {
 }
 
 async function measure(file: string): Promise<{ seconds: number; width: number; height: number; fps: number }> {
-  const out = await must([
-    'ffprobe',
-    '-v',
-    'error',
-    '-select_streams',
-    'v',
-    '-count_frames',
-    '-show_entries',
-    'stream=width,height,nb_read_frames:format=duration',
-    '-of',
-    'json',
-    file,
-  ])
+  const out = (
+    await runOrThrow(
+      [
+        'ffprobe',
+        '-v',
+        'error',
+        '-select_streams',
+        'v',
+        '-count_frames',
+        '-show_entries',
+        'stream=width,height,nb_read_frames:format=duration',
+        '-of',
+        'json',
+        file,
+      ],
+      { separate: true },
+    )
+  ).stdout
   const json = JSON.parse(out) as {
     streams: { width: number; height: number; nb_read_frames: string }[]
     format: { duration: string }
@@ -211,46 +219,37 @@ class AndroidDevice implements Device {
   async prepare(): Promise<void> {
     // Fullscreen hides the system bars, and the first time it does Android explains how to bring
     // them back in a dialog over the picture. Marked as seen, it never comes.
-    await must([
-      'adb',
-      '-s',
-      this.serial,
-      'shell',
-      'settings',
-      'put',
-      'secure',
-      'immersive_mode_confirmations',
-      'confirmed',
-    ])
+    await runOrThrow(
+      ['adb', '-s', this.serial, 'shell', 'settings', 'put', 'secure', 'immersive_mode_confirmations', 'confirmed'],
+      { separate: true },
+    )
     // The emulator's screen reports itself as a stylus too, so the first tap in a text field brings up
     // the keyboard's "Try out your stylus" over the label maker. With handwriting off it never does.
-    await must(['adb', '-s', this.serial, 'shell', 'settings', 'put', 'secure', 'stylus_handwriting_enabled', '0'])
+    await runOrThrow(
+      ['adb', '-s', this.serial, 'shell', 'settings', 'put', 'secure', 'stylus_handwriting_enabled', '0'],
+      { separate: true },
+    )
   }
 
   async begin(file: string): Promise<{ turns: number }> {
     // The emulator records its display as it is built, upright, whichever way the app has turned it.
-    const window = await must(['adb', '-s', this.serial, 'shell', 'dumpsys', 'window', 'displays'])
+    const window = (
+      await runOrThrow(['adb', '-s', this.serial, 'shell', 'dumpsys', 'window', 'displays'], { separate: true })
+    ).stdout
     const turns = Number(/mCurrentRotation=ROTATION_(\d+)/.exec(window)?.[1] ?? 0) / 90
-    const reply = await must([
-      'adb',
-      '-s',
-      this.serial,
-      'emu',
-      'screenrecord',
-      'start',
-      '--fps',
-      '60',
-      '--bit-rate',
-      '25M',
-      file,
-    ])
+    const reply = (
+      await runOrThrow(
+        ['adb', '-s', this.serial, 'emu', 'screenrecord', 'start', '--fps', '60', '--bit-rate', '25M', file],
+        { separate: true },
+      )
+    ).stdout
     if (!reply.includes('OK')) throw new Error(`the emulator did not start recording: ${reply.trim()}`)
     for (let i = 0; i < 40 && !(await Bun.file(file).exists()); i++) await sleep(50)
     return { turns }
   }
 
   async end(file: string): Promise<{ seconds?: number }> {
-    await must(['adb', '-s', this.serial, 'emu', 'screenrecord', 'stop'])
+    await runOrThrow(['adb', '-s', this.serial, 'emu', 'screenrecord', 'stop'], { separate: true })
     await finished(file)
     return {}
   }
@@ -261,7 +260,7 @@ class AndroidDevice implements Device {
    */
   async touch(x: number, y: number, ms: number): Promise<void> {
     if (this.size === undefined) {
-      const out = await must(['adb', '-s', this.serial, 'shell', 'wm', 'size'])
+      const out = (await runOrThrow(['adb', '-s', this.serial, 'shell', 'wm', 'size'], { separate: true })).stdout
       const found = /(\d+)x(\d+)\s*$/.exec(out.trim())
       if (found === null) throw new Error(`no display size in: ${out.trim()}`)
       this.size = { width: Number(found[1]), height: Number(found[2]) }
@@ -269,11 +268,11 @@ class AndroidDevice implements Device {
     const px = String(Math.round((this.size.width * x) / 100))
     const py = String(Math.round((this.size.height * y) / 100))
     const input = ms > 0 ? ['swipe', px, py, px, py, String(ms)] : ['tap', px, py]
-    await must(['adb', '-s', this.serial, 'shell', 'input', ...input])
+    await runOrThrow(['adb', '-s', this.serial, 'shell', 'input', ...input], { separate: true })
   }
 
   async cancel(): Promise<void> {
-    await capture(['adb', '-s', this.serial, 'emu', 'screenrecord', 'stop'])
+    await runCapture(['adb', '-s', this.serial, 'emu', 'screenrecord', 'stop'], { separate: true })
   }
 }
 
@@ -293,10 +292,10 @@ class IosDevice implements Device {
     // Older iOS reads these from com.apple.Preferences, newer from com.apple.keyboard.preferences.
     for (const domain of ['com.apple.Preferences', 'com.apple.keyboard.preferences']) {
       const prefs = ['xcrun', 'simctl', 'spawn', this.udid, 'defaults', 'write', domain]
-      await must([...prefs, 'KeyboardPrediction', '-bool', 'NO'])
-      await must([...prefs, 'KeyboardAutocorrection', '-bool', 'NO'])
-      await must([...prefs, 'KeyboardShowPredictionBar', '-bool', 'NO'])
-      await must([...prefs, 'DidShowContinuousPathIntroduction', '-bool', 'YES'])
+      await runOrThrow([...prefs, 'KeyboardPrediction', '-bool', 'NO'], { separate: true })
+      await runOrThrow([...prefs, 'KeyboardAutocorrection', '-bool', 'NO'], { separate: true })
+      await runOrThrow([...prefs, 'KeyboardShowPredictionBar', '-bool', 'NO'], { separate: true })
+      await runOrThrow([...prefs, 'DidShowContinuousPathIntroduction', '-bool', 'YES'], { separate: true })
     }
   }
 
@@ -338,12 +337,15 @@ class IosDevice implements Device {
 
   private async findRunner(): Promise<{ port: number; width: number; height: number }> {
     if (this.runner !== undefined) return this.runner
-    const pids = (await capture(['pgrep', '-f', `Devices/${this.udid}/.*maestro-driver-iosUITests-Runner`])).stdout
+    const pids = (
+      await runCapture(['pgrep', '-f', `Devices/${this.udid}/.*maestro-driver-iosUITests-Runner`], { separate: true })
+    ).stdout
       .trim()
       .split('\n')
       .filter(Boolean)
     for (const pid of pids) {
-      const out = (await capture(['lsof', '-nP', '-a', '-p', pid, '-iTCP', '-sTCP:LISTEN'])).stdout
+      const out = (await runCapture(['lsof', '-nP', '-a', '-p', pid, '-iTCP', '-sTCP:LISTEN'], { separate: true }))
+        .stdout
       const port = Number(/127\.0\.0\.1:(\d+) \(LISTEN\)/.exec(out)?.[1] ?? 0)
       if (port === 0) continue
       const response = await fetch(`http://127.0.0.1:${port}/deviceInfo`, {
@@ -491,19 +493,22 @@ async function encode(recording: Recording, mp4: string): Promise<void> {
   const timing = recording.seconds === undefined ? [] : ['-enc_time_base', 'demux', '-bf', '0']
   if (recording.seconds !== undefined) {
     const frames = (
-      await must([
-        'ffprobe',
-        '-v',
-        'error',
-        '-select_streams',
-        'v',
-        '-show_entries',
-        'frame=pts_time',
-        '-of',
-        'csv=p=0',
-        recording.file,
-      ])
-    )
+      await runOrThrow(
+        [
+          'ffprobe',
+          '-v',
+          'error',
+          '-select_streams',
+          'v',
+          '-show_entries',
+          'frame=pts_time',
+          '-of',
+          'csv=p=0',
+          recording.file,
+        ],
+        { separate: true },
+      )
+    ).stdout
       .trim()
       .split('\n')
       .map(Number)
@@ -516,30 +521,33 @@ async function encode(recording: Recording, mp4: string): Promise<void> {
     }
   }
   const vf = filters.filter((f) => f !== '').join(',')
-  await must([
-    'ffmpeg',
-    '-y',
-    '-loglevel',
-    'error',
-    '-i',
-    recording.file,
-    ...(vf === '' ? [] : ['-vf', vf]),
-    '-fps_mode',
-    'passthrough',
-    '-c:v',
-    'libx264',
-    ...timing,
-    '-preset',
-    'slow',
-    '-crf',
-    '14',
-    '-pix_fmt',
-    'yuv420p',
-    '-movflags',
-    '+faststart',
-    '-an',
-    mp4,
-  ])
+  await runOrThrow(
+    [
+      'ffmpeg',
+      '-y',
+      '-loglevel',
+      'error',
+      '-i',
+      recording.file,
+      ...(vf === '' ? [] : ['-vf', vf]),
+      '-fps_mode',
+      'passthrough',
+      '-c:v',
+      'libx264',
+      ...timing,
+      '-preset',
+      'slow',
+      '-crf',
+      '14',
+      '-pix_fmt',
+      'yuv420p',
+      '-movflags',
+      '+faststart',
+      '-an',
+      mp4,
+    ],
+    { separate: true },
+  )
 }
 
 export default defineCommand({
@@ -554,11 +562,11 @@ export default defineCommand({
     'kit promo record --platform ios a b c d e f g',
   ].join('\n'),
   async run(ctx: KitContext<typeof args>) {
-    const root = requireRoot(ctx, 'kit promo record')
+    const root = requireProject(ctx).root
     const clips = parseClips(ctx.positionals)
     const platform = parsePlatform(ctx.args.platform)
     const out = outDir(platform)
-    requireTools('kit promo record', [FFMPEG, { ...FFMPEG, name: 'ffprobe' }])
+    requireTools('kit promo record', [{ name: 'ffmpeg' }, { name: 'ffprobe', brew: 'ffmpeg', apt: 'ffmpeg' }])
     if (ctx.flags.dryRun) {
       for (const clip of clips)
         ctx.log.step(`kit qa ${platform} --suite promo-${clip}, recording to ${out}/${clip}.mp4`)

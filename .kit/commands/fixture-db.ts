@@ -3,10 +3,8 @@
 // mobile/fixtures/build.ts and the newest Room schema (mobile/fixtures/README.md). The script is
 // the implementation. This runs it with the tools it needs checked first. Not `kit fixtures`: kit
 // has a built-in `fixture`.
-import { defineCommand, ExitCode, KitError, run, runQuiet } from '@jordond/kit'
+import { defineCommand, ExitCode, KitError, requireProject, requireTools, run, runQuiet } from '@jordond/kit'
 import path from 'node:path'
-import { requireRoot } from './_lib/root'
-import { FFMPEG, requireTools } from './_lib/run'
 
 const SCRIPT = 'mobile/fixtures/build.ts'
 
@@ -15,8 +13,8 @@ export default defineCommand({
   group: 'Develop',
   examples: 'kit fixture-db\nkit fixture-db --dry-run   # say what it would run, write nothing',
   async run(ctx) {
-    const root = requireRoot(ctx, 'kit fixture-db')
-    requireTools('kit fixture-db', [{ ...FFMPEG, name: 'ffprobe' }])
+    const root = requireProject(ctx).root
+    requireTools('kit fixture-db', [{ name: 'ffprobe', brew: 'ffmpeg', apt: 'ffmpeg' }])
     const cmd = [process.execPath, path.join(root, SCRIPT)]
     if (ctx.flags.dryRun) {
       if (ctx.flags.json) process.stdout.write(`${JSON.stringify({ script: SCRIPT, written: false })}\n`)

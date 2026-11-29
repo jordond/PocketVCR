@@ -1,13 +1,11 @@
 // `kit icons` writes every app icon file, and the site's icons, from the masters and the recipes in
 // brand/app-icons.
 // See brand/README.md.
-import { defineCommand, ExitCode, KitError } from '@jordond/kit'
+import { defineCommand, ExitCode, KitError, requireProject, requireTools, runOrThrow, type Tool } from '@jordond/kit'
 import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
-import { PNG_STABLE } from './_lib/render-page'
-import { requireRoot } from './_lib/root'
-import { MAGICK, must, requireTools, type Tool } from './_lib/run'
+import { MAGICK, PNG_STABLE } from './_lib/render-page'
 
 type Band = [colour: string, start: number, end: number]
 type Ground = string | Band[]
@@ -67,7 +65,7 @@ const TOOLS: Tool[] = [
 ]
 
 async function run(cmd: readonly string[]): Promise<void> {
-  await must(cmd)
+  await runOrThrow(cmd, { separate: true })
 }
 
 /**
@@ -300,7 +298,7 @@ export default defineCommand({
   group: 'Develop',
   examples: 'kit icons\nkit icons --dry-run   # render everything, write nothing',
   async run(ctx) {
-    const { files, icons } = await generate(requireRoot(ctx, 'kit icons'), ctx.flags.dryRun)
+    const { files, icons } = await generate(requireProject(ctx).root, ctx.flags.dryRun)
     if (ctx.flags.json) {
       process.stdout.write(`${JSON.stringify({ icons, files, written: !ctx.flags.dryRun })}\n`)
       return

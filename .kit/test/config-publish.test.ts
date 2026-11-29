@@ -98,7 +98,7 @@ describe.each(actions)('kit config $name --remote', ({ name, run, argument }) =>
     const err = await failure(
       run(fakeCtx(true), fakeStores(true, heard), shared as Shared, argument, null, { prompt, show: () => {} }),
     )
-    expect(err.message).toBe('not confirmed, so nothing was written')
+    expect(err.message).toBe('Not confirmed, so nothing was done')
     expect(writes(heard)).toEqual([])
   })
 

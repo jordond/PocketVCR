@@ -1,10 +1,9 @@
-import { KitError } from '@jordond/kit'
-import type { Prompt } from '../commands/_lib/confirm'
+import { KitError, type TypedPrompt } from '@jordond/kit'
 
 /**
  * A prompt that answers `answer` (null: the person cancels) and records each question it was asked.
  */
-export function fakePrompt(answer: string | null, heard: string[] = []): { prompt: Prompt; asked: string[] } {
+export function fakePrompt(answer: string | null, heard: string[] = []): { prompt: TypedPrompt; asked: string[] } {
   const asked: string[] = []
   return {
     asked,

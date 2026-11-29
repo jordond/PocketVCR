@@ -13,12 +13,10 @@
 //
 // With `--site` it also copies the app into site/dist/app and appends the block to site/dist/_headers,
 // after `astro build` (the site's `deploy` script does both). Every file is checked against the cap.
-import { defineCommand, ExitCode, KitError, runLines } from '@jordond/kit'
+import { defineCommand, ExitCode, kitArgv, KitError, requireProject, runLines } from '@jordond/kit'
 import { createHash } from 'node:crypto'
 import { cp, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { requireRoot } from '../_lib/root'
-import { kitCommand } from '../_lib/run'
 
 const BUILT = 'build/tasks/_web_buildWasmJsAppWasmJsRelease'
 const OUT = 'build/web-app'
@@ -167,13 +165,13 @@ export default defineCommand({
   },
   examples: 'kit web assemble\nkit web assemble --skip-build\nkit web assemble --site   # after astro build',
   async run(ctx) {
-    const root = requireRoot(ctx, 'kit web assemble')
+    const root = requireProject(ctx).root
     const at = (relative: string) => path.join(root, relative)
 
     if (!ctx.args['skip-build']) {
       ctx.log.step('Linking the release Wasm build (this takes a few minutes)')
       const { code, output } = await runLines(
-        kitCommand('kotlin', 'build', '-m', 'web', '-p', 'wasmJs', '-v', 'release'),
+        kitArgv('kotlin', 'build', '-m', 'web', '-p', 'wasmJs', '-v', 'release'),
         { cwd: root },
       )
       if (code !== 0)
