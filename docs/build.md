@@ -487,9 +487,10 @@ manually) and uploads to TestFlight or the App Store. Secrets come from `.env` l
 `distribute` workflow (Actions → distribute → platform, track) from the `release` environment for
 internal, alpha and beta and the `production` environment for prod, which holds the required
 reviewers. An environment's secret wins over a repository secret of the same name. The names are in
-`.env.example`. A release also needs its platform's `PVCR_*` build values (`tools/buildconfig/README.md`):
+`.env.example`, and `env.githubSecrets` in `.kit/kit.config.ts` places each in its environments:
+`kit env push --github` sets them from `.env` (`--dry-run` lists them) and `kit env check` compares. A release also needs its platform's `PVCR_*` build values (`tools/buildconfig/README.md`):
 `.kit/preflights/build-config.ts` stops it before the build when one is missing. On CI they come from the
-`APP_DOTENV` secret, the `PVCR_*` lines of `.env` as they are.
+`APP_DOTENV` secret, which kit builds from the release's four `PVCR_*` lines of `.env`.
 
 The first upload to each store has no previous build number: pass `--code 1` or `--build 1`. Google
 Play also needs the first bundle uploaded by hand before its API accepts one, and while the Play app
@@ -666,8 +667,8 @@ A preview takes no traffic from pocketvcr.com. `wrangler versions upload` adds a
 host `noindex`.
 
 The job runs in the `preview` environment, which holds its two secrets: `CLOUDFLARE_API_TOKEN`, a
-token of its own with Workers Scripts edit only (not the one that deploys), and
-`CLOUDFLARE_ACCOUNT_ID`. It also needs a `workers.dev` subdomain on the account. It does not
+token of its own with Workers Scripts edit only (not the one that deploys; `kit env push --github` sends
+`PREVIEW_CLOUDFLARE_API_TOKEN` from `.env` under that name), and `CLOUDFLARE_ACCOUNT_ID`. It also needs a `workers.dev` subdomain on the account. It does not
 need the pocketvcr.com zone. Not confirmed: whether the first upload creates the Worker
 `pocketvcr-site` when it does not exist yet. If the first run fails on that, run
 `kit deploy site` once, which needs the zone, or remove `routes` for that one deploy. A pull

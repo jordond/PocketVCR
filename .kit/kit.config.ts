@@ -1,4 +1,9 @@
 import { defineConfig } from '@jordond/kit'
+
+// The release secrets kit derives from `release` (ASC, match, keystore, Play, Sentry), and the app's
+// build values.
+const RELEASE_SECRETS = ['@release', 'APP_DOTENV']
+
 // kit config: values, and the Cloudflare account resolved from .env and the environment. Paths are relative to the repo root. https://github.com/jordond/kit
 export default defineConfig({
   name: 'pocketvcr',
@@ -69,21 +74,19 @@ export default defineConfig({
       api: ['INTERNAL_API_SECRET', 'REVENUECAT_API_KEY'],
       admin: ['INTERNAL_API_SECRET', 'CF_ACCESS_TEAM_DOMAIN'],
     },
-    githubSecrets: [
-      'CLOUDFLARE_API_TOKEN',
-      'CLOUDFLARE_ACCOUNT_ID',
-      'ASC_KEY_ID',
-      'ASC_ISSUER_ID',
-      'ASC_KEY_P8_BASE64',
-      'MATCH_PASSWORD',
-      'MATCH_GIT_URL',
-      'MATCH_GIT_BASIC_AUTHORIZATION',
-      'ANDROID_KEYSTORE_BASE64',
-      'ANDROID_KEYSTORE_ALIAS',
-      'ANDROID_KEYSTORE_PASSWORD',
-      'PLAY_SERVICE_ACCOUNT_BASE64',
-      'SENTRY_AUTH_TOKEN',
-    ],
+    // Every workflow job that reads a secret runs in an environment, so none is kept at repo level.
+    // distribute.yml runs prod in `production` and every other track in `release`; site-preview.yml
+    // runs in `preview` with its own Workers-Scripts-only token, not the deploy token in .env.
+    githubSecrets: {
+      environments: {
+        release: RELEASE_SECRETS,
+        production: RELEASE_SECRETS,
+        preview: ['CLOUDFLARE_ACCOUNT_ID', { name: 'CLOUDFLARE_API_TOKEN', from: 'PREVIEW_CLOUDFLARE_API_TOKEN' }],
+      },
+      // The build values a release needs (.kit/preflights/build-config.ts); PVCR_REVENUECAT_TEST is
+      // for debug builds only.
+      bundles: { APP_DOTENV: { match: '^PVCR_(API_URL|SENTRY_DSN|REVENUECAT_IOS|REVENUECAT_ANDROID)=' } },
+    },
   },
   cloudflare: {
     // CLOUDFLARE_ACCOUNT_ID from .env or the shell: no wrangler config names the account. A command
