@@ -1,10 +1,28 @@
 name: ci
 
+# Every check a pull request needs, in one workflow, so `gate` can need them all: a ruleset
+# requires `gate` and nothing else, and a job added or renamed here never needs a ruleset change.
+# A skipped job counts as passed there, a failed or cancelled one as failed.
+#
+# The site, the api, the dashboard and kit's commands are checked on every run. The app's jobs run
+# only when `changes` finds one of the app's files in the change: a pull request is linted and
+# tested for the JVM and Android; a push to main is linted and compiled for the JVM, Android and
+# wasmJs, since what was merged was tested in its pull request, and a commit pushed straight to
+# main still gets the compile. A break only wasmJs has shows on main, after the merge. A run
+# started by hand with `app: always` does both; with `app: changed` (the accept box in the visual
+# comment) it tests the app only when the branch changed it. The compile keeps the toolchain cache
+# warm on main, which pull requests restore from. The iOS compile is in ios.yml.
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      app:
+        description: always = the app's lint, compile and tests; changed = only when the branch changed the app
+        type: choice
+        options: [always, changed]
+        default: always
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -13,15 +31,57 @@ concurrency:
 permissions:
   contents: read
 
-# The app's lint and tests are in app.yml, which runs only when the app's files change, and its iOS
-# compile is in ios.yml.
+env:
+  KOTLIN_CLI_NO_WELCOME_BANNER: '1'
+  # The toolchain leaves two Gradle daemons running after an Android build, one with a 4 GB heap.
+  # On the 8 GB runner they starved the wasm link, and the runner stopped answering. This asks the
+  # toolchain to stop them when it exits. The steps below also stop them by name.
+  AMPER_NO_GRADLE_DAEMON: '1'
+
+# No checkout keeps its token: nothing here pushes.
 # Keep the setup action on the same version as @jordond/kit in .kit/bun.lock. `kit doctor --ci` checks it.
 jobs:
+  # Whether the change touches the app, from GitHub's compare of the two commits, so no history is
+  # fetched. More than 300 files, a failed compare or a new branch counts as touching it.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      app: ${{ steps.app.outputs.app }}
+    steps:
+      - id: app
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          APP_INPUT: ${{ inputs.app }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.event.repository.default_branch }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [ "$EVENT" = workflow_dispatch ] && [ "$APP_INPUT" != changed ]; then
+            echo "app=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ "$BASE" = 0000000000000000000000000000000000000000 ] \
+            || ! files=$(gh api "repos/$GITHUB_REPOSITORY/compare/$BASE...$HEAD" --jq '.files[].filename') \
+            || [ "$(printf '%s\n' "$files" | wc -l)" -ge 300 ]; then
+            echo "app=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          app=false
+          while IFS= read -r file; do
+            case "$file" in
+              mobile/* | tools/* | contract/* | templates/* | .github/scripts/* | libs.versions.toml | project.yaml | \
+                kotlin | kotlin.bat | mise.toml | .editorconfig | .kit/kit.config.ts | .kit/package.json | .kit/bun.lock | \
+                .github/workflows/ci.yml) app=true; break ;;
+            esac
+          done <<< "$files"
+          echo "app=$app" >> "$GITHUB_OUTPUT"
+
   site:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: jordond/kit/.github/actions/setup@b3b360634ec51ddf4a7333d2bb858e500d425aa3 # v0.17.0
         with:
           mise: true
@@ -30,11 +90,79 @@ jobs:
       # Builds the site, then reads what it built.
       - run: kit test site
 
+  # Each page against its baseline in site/test/visual/__screenshots__/. No secret is read, so a
+  # fork's pull request gets it too. The renders are uploaded on every run, and on a mismatch the
+  # new candidates and the diff report as well, then the job fails. visual-comment.yml links them
+  # on the pull request, and visual-accept.yml commits the candidates when the box there is ticked.
+  site-visual:
+    name: site visual
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: jordond/kit/.github/actions/setup@b3b360634ec51ddf4a7333d2bb858e500d425aa3 # v0.17.0
+        with:
+          mise: true
+      - run: bun install --frozen-lockfile
+      - run: kit build site
+      - name: Resolve the Playwright version
+        id: playwright
+        run: echo "version=$(bunx playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        id: playwright-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - name: Install the Playwright browser
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: bunx playwright install --with-deps chromium
+      - name: Install the Playwright system packages
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: bunx playwright install-deps chromium
+      - name: Compare with the baselines
+        id: compare
+        continue-on-error: true
+        run: bun run test:visual
+      - name: Take the screenshots
+        run: bun run screenshots
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: site-screenshots
+          path: site/dist/__screenshots__/
+          retention-days: 14
+      - name: Render the new baselines
+        if: steps.compare.outcome == 'failure'
+        run: bun run test:visual:update
+      - if: steps.compare.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: visual-baselines
+          path: site/test/visual/__screenshots__/*-linux.png
+          retention-days: 14
+      - if: steps.compare.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: visual-report
+          path: site/playwright-report/
+          retention-days: 7
+      - name: Fail on a visual change
+        if: steps.compare.outcome == 'failure'
+        run: |
+          echo "::error title=Site screenshots changed::A page no longer matches its baseline. The visual comment on the pull request links the diffs."
+          exit 1
+
   api:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: jordond/kit/.github/actions/setup@b3b360634ec51ddf4a7333d2bb858e500d425aa3 # v0.17.0
         with:
           mise: true
@@ -55,6 +183,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: jordond/kit/.github/actions/setup@b3b360634ec51ddf4a7333d2bb858e500d425aa3 # v0.17.0
         with:
           mise: true
@@ -74,6 +204,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: jordond/kit/.github/actions/setup@b3b360634ec51ddf4a7333d2bb858e500d425aa3 # v0.17.0
         with:
           mise: true
@@ -81,3 +213,116 @@ jobs:
       - run: bun install --cwd packages/shared --frozen-lockfile
       - run: kit check kit
       - run: kit test kit
+
+  app-lint:
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: jordond/kit/.github/actions/setup@b3b360634ec51ddf4a7333d2bb858e500d425aa3 # v0.17.0
+        with:
+          mise: true
+      # The site, the api and the dashboard are linted in their own jobs, which install their packages first.
+      - run: kit lint app
+
+  # The JVM, Android and wasmJs builds, with no tests.
+  app-compile:
+    needs: changes
+    if: needs.changes.outputs.app == 'true' && (github.event_name == 'push' || inputs.app == 'always')
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: jordond/kit/.github/actions/setup@b3b360634ec51ddf4a7333d2bb858e500d425aa3 # v0.17.0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/JetBrains/Kotlin
+          key: kotlin-toolchain-${{ runner.os }}-${{ hashFiles('kotlin', 'libs.versions.toml', '**/module.yaml', 'templates/**') }}
+          restore-keys: kotlin-toolchain-${{ runner.os }}-
+      - run: .github/scripts/ci-monitor.sh timeout -k 30s 15m kit build app -p jvm -p android
+      - run: pkill -f GradleDaemon || true
+      # wasmJs is linked on its own, with no Gradle daemon beside it.
+      - run: .github/scripts/ci-monitor.sh timeout -k 30s 15m kit build app -p wasmJs
+
+  # The tests compile the JVM and Android code, so it is not built again here.
+  app-test:
+    needs: changes
+    if: needs.changes.outputs.app == 'true' && github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: jordond/kit/.github/actions/setup@b3b360634ec51ddf4a7333d2bb858e500d425aa3 # v0.17.0
+      # The wrapper downloads its own JRE and the toolchain its JDK, so only the caches need restoring.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/JetBrains/Kotlin
+          key: kotlin-toolchain-${{ runner.os }}-${{ hashFiles('kotlin', 'libs.versions.toml', '**/module.yaml', 'templates/**') }}
+          restore-keys: kotlin-toolchain-${{ runner.os }}-
+      # A stale list fails here. The annotation and summary put the fix on the run page, not only in the log.
+      - name: Check the licence list is fresh
+        run: |
+          # shellcheck disable=SC2016 # the backticks are Markdown
+          if ! kit kotlin check licencesFresh; then
+            fix='The committed licence list is stale. Run `kit kotlin do licences`, review the diff and commit it.'
+            echo "::error title=Licence list is stale::$fix"
+            printf '### Licence list is stale\n\n%s\n' "$fix" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+      # No wasmJs tests: the toolchain writes the test page itself, without the import map in
+      # mobile/web/resources/index.html that lets mediabunny load. app-compile builds wasmJs.
+      # Each step runs under `timeout`, which the kernel enforces where a starved runner cannot
+      # enforce the job's limit, and `ci-monitor` logs memory and disk every 30 seconds so a stall
+      # shows why. Each names `app`: a bare `kit test` would pass the platforms to the other targets,
+      # which refuse them.
+      - run: nproc && free -m && df -h /
+      # The rendered tests need ffmpeg 8.0 or newer with libx264. Ubuntu's is 6.1. This is BtbN's
+      # x86_64 GPL build of 9.0.2, the version the goldens were made with (on a Homebrew arm64
+      # build, so the golden tolerance holds the two together, not identity), checked by hash. It is
+      # a month-end release, which BtbN keeps, and the download is cached under its hash. Under CI
+      # the rendered tests fail rather than skip when ffmpeg is missing.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ runner.temp }}/ffmpeg-download
+          key: ffmpeg-73e29a56974ae5a651133a04584c7483b21afe941e17dc91d79814a758b608d3
+      - name: Install ffmpeg 9.0.2
+        env:
+          FFMPEG_BUILD: ffmpeg-n9.0.2-39-g7adfbe40dc-linux64-gpl-9.0
+          FFMPEG_RELEASE: autobuild-2026-10-31-12-59
+          FFMPEG_SHA256: 73e29a56974ae5a651133a04584c7483b21afe941e17dc91d79814a758b608d3
+        run: |
+          mkdir -p "$RUNNER_TEMP/ffmpeg-download"
+          archive="$RUNNER_TEMP/ffmpeg-download/$FFMPEG_BUILD.tar.xz"
+          [ -f "$archive" ] || curl -fsSL -o "$archive" \
+            "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/$FFMPEG_RELEASE/$FFMPEG_BUILD.tar.xz"
+          echo "$FFMPEG_SHA256  $archive" | sha256sum -c -
+          tar -xJf "$archive" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/$FFMPEG_BUILD/bin" >> "$GITHUB_PATH"
+      - run: ffmpeg -hide_banner -version | head -1 && ffmpeg -hide_banner -encoders | grep libx264
+      # The rendered tests that try every combination of shape, size and order render a spread of
+      # them here (RenderedMedia.sampled). A local run renders them all, and
+      # POCKETVCR_EVERY_COMBINATION set here would too.
+      - run: .github/scripts/ci-monitor.sh timeout -k 30s 30m kit test app -p jvm -p android
+
+  # The one check a ruleset requires.
+  gate:
+    if: always()
+    needs: [changes, site, site-visual, api, admin, kit, app-lint, app-compile, app-test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          case " $RESULTS " in
+            *' failure '* | *' cancelled '*) echo "::error::A required job failed or was cancelled"; exit 1 ;;
+          esac

@@ -1,5 +1,6 @@
 /**
- * What the `site preview` workflow runs on a pull request, either side of the upload.
+ * What the `site preview` workflow runs on a pull request, either side of the upload, and the server
+ * the visual tests use.
  *
  *   bun scripts/preview.ts shots
  *     After a build and before the upload. Serves `dist/`, takes a desktop and a phone screenshot
@@ -8,6 +9,9 @@
  *
  *   bun scripts/preview.ts comment
  *     After the upload. Reads PREVIEW_URL and HEAD_SHA and writes `comment.md`.
+ *
+ *   bun scripts/preview.ts serve <port>
+ *     Serves `dist/` on 127.0.0.1:<port> until stopped (playwright.config.ts starts it).
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -15,35 +19,18 @@ import type { AddressInfo } from 'node:net'
 import path from 'node:path'
 import { chromium } from 'playwright'
 import { CONTENT_TYPES } from '../src/lib/devMounts'
+import { PAGES, VIEWS } from '../test/visual/pages'
 
 const DIST = path.join(import.meta.dirname, '../dist')
 const SHOTS = '__screenshots__'
 const COMMENT = path.join(import.meta.dirname, '../comment.md')
-
-/**
- * Every page, in the order the comment shows them: the first in the open, the rest folded.
- */
-const PAGES = [
-  { name: 'home', path: '/', title: 'Home page' },
-  { name: 'help', path: '/help', title: 'Help page' },
-  { name: '404', path: '/no-such-page', title: '404 page' },
-  { name: 'privacy', path: '/privacy', title: 'Privacy policy' },
-  { name: 'terms', path: '/terms', title: 'Terms and conditions' },
-  { name: 'data-deletion', path: '/data-deletion', title: 'Delete your data' },
-] as const
-
-// The two sizes the design was drawn at.
-const VIEWS = [
-  { name: 'desktop', width: 1440, height: 1060, scale: 1, shown: 480 },
-  { name: 'mobile', width: 390, height: 844, scale: 2, shown: 200 },
-] as const
 
 const file = (page: string, view: string): string => `${page}-${view}.png`
 
 /**
  * `dist/` as Workers Static Assets serves it: `/` is index.html, `/privacy` is privacy.html, an unknown path is the 404 page.
  */
-function serve(): Promise<{ url: string; close: () => void }> {
+function serve(port = 0): Promise<{ url: string; close: () => void }> {
   const server = createServer((req, res) => {
     const pathname = decodeURIComponent(new URL(req.url ?? '/', 'http://localhost').pathname)
     const named = pathname === '/' ? 'index.html' : pathname
@@ -56,7 +43,7 @@ function serve(): Promise<{ url: string; close: () => void }> {
     res.end(readFileSync(target))
   })
   return new Promise((resolve) => {
-    server.listen(0, '127.0.0.1', () => {
+    server.listen(port, '127.0.0.1', () => {
       const { port } = server.address() as AddressInfo
       resolve({ url: `http://127.0.0.1:${port}`, close: () => server.close() })
     })
@@ -132,7 +119,9 @@ function comment(): void {
 const command = process.argv[2]
 if (command === 'shots') await shots()
 else if (command === 'comment') comment()
+else if (command === 'serve' && Number(process.argv[3]) > 0)
+  console.log(`serving dist/ at ${(await serve(Number(process.argv[3]))).url}`)
 else {
-  console.error('Usage: preview.ts <shots|comment>')
+  console.error('Usage: preview.ts <shots|comment|serve <port>>')
   process.exit(1)
 }

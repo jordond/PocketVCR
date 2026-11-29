@@ -1,0 +1,147 @@
+name: visual accept
+
+# Ticking "Accept these screenshots as the new baselines" in the visual comment commits the
+# baselines ci.yml rendered for the pull request's head commit to its branch, then starts ci on
+# the branch by hand: a push with this workflow's token starts no workflow itself, and `gate` has to
+# pass on the new commit.
+#
+# An issue_comment workflow always runs from the default branch's copy of this file, so a change
+# here takes effect once merged. It acts only for someone with write access, only on a comment
+# visual-comment.yml wrote, never on a fork's branch, and only when the branch has not moved since
+# that ci run. It copies only files named like a baseline from the artifact, and runs none of them.
+on:
+  issue_comment:
+    types: [edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visual-accept-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  accept:
+    if: >-
+      github.event.issue.pull_request &&
+      github.event.comment.user.login == 'github-actions[bot]' &&
+      github.actor != 'github-actions[bot]' &&
+      contains(github.event.comment.body, '<!-- site-visual -->') &&
+      contains(github.event.comment.body, '- [x] **Accept these screenshots')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR_NUMBER: ${{ github.event.issue.number }}
+      COMMENT_ID: ${{ github.event.comment.id }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Check the actor can write
+        env:
+          ACTOR: ${{ github.actor }}
+        run: |
+          perm=$(gh api "repos/$GH_REPO/collaborators/$ACTOR/permission" --jq .permission)
+          case "$perm" in
+            admin | maintain | write) echo "$ACTOR has $perm access" ;;
+            *) echo "::error::$ACTOR has '$perm' access; accepting baselines needs write"; exit 1 ;;
+          esac
+
+      - name: Resolve the pull request's head
+        id: pr
+        run: |
+          gh pr view "$PR_NUMBER" --json headRefName,headRefOid,isCrossRepository > pr.json
+          if [ "$(jq -r .isCrossRepository pr.json)" != false ]; then
+            echo "::error::Refusing to push to a fork's branch"; exit 1
+          fi
+          echo "branch=$(jq -r .headRefName pr.json)" >> "$GITHUB_OUTPUT"
+          echo "sha=$(jq -r .headRefOid pr.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Mark the comment as in progress
+        run: |
+          gh api "repos/$GH_REPO/issues/comments/$COMMENT_ID" --jq .body > body.md
+          sed -E "s|^- \[x\] \*\*Accept these screenshots.*<!-- accept-baselines -->|⏳ Accepting the baselines ([run]($RUN_URL)) <!-- accept-baselines -->|" body.md > new.md
+          gh api -X PATCH "repos/$GH_REPO/issues/comments/$COMMENT_ID" -F body=@new.md > /dev/null
+
+      - name: Find ci's run for the head commit
+        id: run
+        env:
+          SHA: ${{ steps.pr.outputs.sha }}
+        run: |
+          run=$(gh run list --workflow ci.yml --commit "$SHA" --status completed \
+            --json databaseId,event --jq '[.[] | select(.event == "pull_request" or .event == "workflow_dispatch")][0].databaseId // empty')
+          if [ -z "$run" ]; then
+            echo "::error::No finished ci run for $SHA. Wait for ci, then tick the box again."; exit 1
+          fi
+          echo "id=$run" >> "$GITHUB_OUTPUT"
+
+      # The commit, not the branch name: nothing from the pull request reaches an input or a shell
+      # unquoted. Nothing checked out is run, only copied over and committed.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ steps.pr.outputs.sha }}
+          path: repo
+
+      - name: Check the branch has not moved
+        working-directory: repo
+        env:
+          SHA: ${{ steps.pr.outputs.sha }}
+          BRANCH: ${{ steps.pr.outputs.branch }}
+        run: |
+          head=$(git ls-remote origin "refs/heads/$BRANCH" | cut -f1)
+          if [ "$head" != "$SHA" ]; then
+            echo "::error::The branch moved to $head after ci ran on $SHA. Wait for the new run, then tick again."; exit 1
+          fi
+
+      - name: Download the baselines
+        env:
+          RUN_ID: ${{ steps.run.outputs.id }}
+        run: |
+          if ! gh run download "$RUN_ID" --name visual-baselines --dir baselines; then
+            echo "::error::ci run $RUN_ID has no visual-baselines artifact (it is uploaded only when the screenshots changed)."; exit 1
+          fi
+
+      - name: Commit and push
+        working-directory: repo
+        env:
+          ACTOR: ${{ github.actor }}
+          RUN_ID: ${{ steps.run.outputs.id }}
+          BRANCH: ${{ steps.pr.outputs.branch }}
+        run: |
+          dir=site/test/visual/__screenshots__
+          mkdir -p "$dir"
+          copied=0
+          for file in ../baselines/*; do
+            name=$(basename "$file")
+            if [[ "$name" =~ ^[a-z0-9-]+-(desktop|mobile)-linux\.png$ ]] && [ -f "$file" ] && [ ! -L "$file" ] \
+              && [ "$(head -c 8 "$file" | od -An -tx1 | tr -d ' \n')" = 89504e470d0a1a0a ]; then
+              cp "$file" "$dir/$name"; copied=$((copied + 1))
+            else
+              echo "::warning::Skipped $name: not a baseline"
+            fi
+          done
+          git add "$dir"
+          if [ "$copied" = 0 ] || git diff --cached --quiet; then
+            echo "::error::The baselines from run $RUN_ID match the committed ones; nothing to accept."; exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Accept the site's visual baselines" \
+            -m "Rendered by ci run $RUN_ID, accepted by @$ACTOR in the pull request's visual comment."
+          git push origin "HEAD:refs/heads/$BRANCH"
+          gh workflow run ci.yml --ref "$BRANCH" -f app=changed
+
+      - name: Put the box back
+        if: failure()
+        run: |
+          gh api "repos/$GH_REPO/issues/comments/$COMMENT_ID" --jq .body > body.md
+          sed -E \
+            -e "s|^⏳ Accepting the baselines.*<!-- accept-baselines -->|- [ ] **Accept these screenshots as the new baselines** (commits them to this branch) <!-- accept-baselines -->|" \
+            -e "s|^- \[x\] (\*\*Accept these screenshots.*<!-- accept-baselines -->)|- [ ] \1|" \
+            -e "s|<!-- accept-baselines -->$|<!-- accept-baselines -->\n\n❌ The last accept failed: see [its run]($RUN_URL).|" \
+            body.md > new.md
+          gh api -X PATCH "repos/$GH_REPO/issues/comments/$COMMENT_ID" -F body=@new.md > /dev/null

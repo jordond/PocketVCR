@@ -396,17 +396,20 @@ repository is private, so `ubuntu-latest` is a runner with 2 cores and 8 GB. On 
 `test` job stalled twice in its build step, after the tests had passed: the daemons from the test
 step were still up while two wasm links and the Android build ran, the runner stopped answering,
 no log was kept, and the job's own time limit could not be enforced. The cause was read from what
-the runs left behind and was not measured. `app.yml` therefore sets `AMPER_NO_GRADLE_DAEMON`, stops
+the runs left behind and was not measured. `ci.yml` therefore sets `AMPER_NO_GRADLE_DAEMON`, stops
 the daemons by name between steps, builds wasmJs in a step of its own, runs each step under
 `timeout`, and prints memory and disk into the log every 30 seconds through
 `.github/scripts/ci-monitor.sh`. If a step stalls again, read its last `[mon]` line before
 cancelling the run.
 
-The runner bills by the minute, and on 2026-11-26 the `test` job took 32 of them. The app's lint
-and tests are therefore in `app.yml`, apart from `ci.yml`, and run only when the app's files
-change. A pull request is linted and tested for the JVM and Android. A push to main is linted and
+The runner bills by the minute, and on 2026-11-26 the `test` job took 32 of them. The app's jobs
+in `ci.yml` (`app-lint`, `app-compile`, `app-test`) therefore run only when the `changes` job finds
+one of the app's files in the change, from GitHub's compare of the two commits. A pull request is linted and tested for the JVM and Android. A push to main is linted and
 built for the JVM, Android and wasmJs, with no tests, since what was merged was tested in its pull
 request. A break only wasmJs has therefore shows on main, after the merge.
+Every job in `ci.yml` feeds its last job, `gate`, which fails when any of them failed or was
+cancelled and passes when they passed or were skipped. `gate` is the one check a ruleset requires,
+so a pull request that skips the app's jobs can still merge.
 A pull request does not build the JVM and Android code a second time after the tests, which
 compile it. The five rendered tests that try every combination of shape, size and order (about 7
 of the 11 minutes of JVM tests) render a spread of the combinations, each loop turn a
@@ -625,6 +628,29 @@ built with
   neither tool. A second run of either leaves no diff.
 - The `site` job in `ci.yml` installs the site's packages and runs `kit check site` and
   `kit test site`. CI never deploys to pocketvcr.com.
+- The `site visual` job in `ci.yml` compares each page with its baseline (below). It reads no
+  secret, so a fork's pull request runs it too.
+
+### Visual baselines
+
+`site/test/visual/` holds a Playwright test per page (`site/test/visual/pages.ts` lists them), at
+the desktop and phone sizes the design was drawn at, with reduced motion so every stage and the
+deck sit on their rest frame. Each render is compared with its baseline in
+`site/test/visual/__screenshots__/`, allowing 500 pixels of difference for antialiasing. Only
+Linux renders from CI are committed: a local run on macOS writes `*-darwin.png` files beside them,
+which git ignores, and compares against those from then on.
+
+On a mismatch the job uploads the new renders as `visual-baselines` and the diffs as
+`visual-report`, then fails, and `gate` with it. `visual-comment.yml` runs when `ci` finishes on a
+pull request, from main's copy, and keeps one comment up to date with the result and links to
+the artifacts. On a branch of this repository the comment has an accept box: ticking it runs
+`visual-accept.yml`, which checks that whoever ticked it has write access and that the branch has
+not moved, commits the baselines to the branch, and starts `ci` on it by hand (with `app: changed`),
+since a push by the workflow's own token starts no workflow. A fork's pull request gets the links
+and no box: its author commits the baselines from the artifact.
+
+`bun run test:visual` in `site/`, after `kit build site`, runs the comparison locally;
+`bun run test:visual:update` writes new local baselines.
 
 ### Previews on pull requests
 
@@ -634,18 +660,20 @@ on no other. It builds the site, takes a desktop and a phone screenshot of the h
 the preview alias `pr-<number>`, and keeps one comment on the pull request up to date with the
 preview's URL and the screenshots. The screenshots are written into `dist/__screenshots__/`
 before the upload, so the preview serves them and the comment links to them. They are a picture
-to look at: nothing compares them with a baseline.
+to look at: the `site visual` job in `ci.yml` is the one that compares.
 
 A preview takes no traffic from pocketvcr.com. `wrangler versions upload` adds a version and only
 `wrangler deploy` changes what the domain serves. `site/public/_headers` marks every `workers.dev`
 host `noindex`.
 
-It needs two repository secrets, `CLOUDFLARE_API_TOKEN` (the "Edit Cloudflare Workers" template
-is enough) and `CLOUDFLARE_ACCOUNT_ID`, and a `workers.dev` subdomain on the account. It does not
+The job runs in the `preview` environment, which holds its two secrets: `CLOUDFLARE_API_TOKEN`, a
+token of its own with Workers Scripts edit only (not the one that deploys), and
+`CLOUDFLARE_ACCOUNT_ID`. It also needs a `workers.dev` subdomain on the account. It does not
 need the pocketvcr.com zone. Not confirmed: whether the first upload creates the Worker
 `pocketvcr-site` when it does not exist yet. If the first run fails on that, run
 `kit deploy site` once, which needs the zone, or remove `routes` for that one deploy. A pull
-request from a fork gets no preview, because it has no secrets.
+request from a fork gets no preview, because it has no secrets: its screenshots are the `site
+visual` job's `site-screenshots` artifact, which the visual comment links.
 
 `bun run screenshots` in `site/`, after a build, takes the same screenshots locally
 (`bunx playwright install chromium` once).

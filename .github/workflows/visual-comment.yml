@@ -1,0 +1,116 @@
+name: visual comment
+
+# After ci.yml finishes on a pull request, a comment with what its site visual job found and links
+# to its artifacts. This is how a fork's pull request sees its screenshots: its own run has no
+# token that can comment.
+#
+# A workflow_run workflow always runs from the default branch's copy of this file, with a token that
+# can write. So it checks out nothing and runs nothing from the pull request, never reads an
+# artifact's content, and takes the pull request's number from the API by the run's head commit,
+# never from the run's artifacts or the branch name.
+#
+# It comments when the pull request changes the site, when the visual job failed, or when the
+# comment is already there (so a pass after a failure replaces the failure).
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: write
+
+concurrency:
+  group: visual-comment-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: true
+
+jobs:
+  comment:
+    if: github.event.workflow_run.event == 'pull_request' || github.event.workflow_run.event == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+      RUN_URL: ${{ github.event.workflow_run.html_url }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+      HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
+    steps:
+      - name: Find the pull request
+        id: pr
+        run: |
+          number=$(gh pr list --state open --limit 200 \
+            --json number,headRefOid,headRepository,headRepositoryOwner \
+            --jq ".[] | select(.headRefOid == \"$HEAD_SHA\" and (.headRepositoryOwner.login + \"/\" + .headRepository.name) == \"$HEAD_REPO\") | .number" \
+            | head -1)
+          if [ -z "$number" ]; then echo "No open pull request has $HEAD_SHA at its head."; fi
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+          if [ "$HEAD_REPO" = "$GH_REPO" ]; then echo "fork=false" >> "$GITHUB_OUTPUT"; else echo "fork=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Write the comment
+        id: body
+        if: steps.pr.outputs.number != ''
+        env:
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          FORK: ${{ steps.pr.outputs.fork }}
+        run: |
+          conclusion=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs" --paginate \
+            --jq '.jobs[] | select(.name == "site visual") | .conclusion' | head -1)
+          existing=$(gh api "repos/$GH_REPO/issues/$PR_NUMBER/comments" --paginate \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- site-visual -->"))) | .id' | head -1)
+          site_changed=$(gh pr view "$PR_NUMBER" --json files --jq '[.files[].path | select(startswith("site/"))] | length')
+          echo "existing=$existing" >> "$GITHUB_OUTPUT"
+          if [ "$conclusion" != failure ] && [ -z "$existing" ] && [ "$site_changed" = 0 ]; then
+            echo "Nothing to say: the site is unchanged and its screenshots match."
+            exit 0
+          fi
+
+          link() { # artifact name -> markdown link, or nothing
+            gh api "repos/$GH_REPO/actions/runs/$RUN_ID/artifacts" \
+              --jq ".artifacts[] | select(.name == \"$1\") | \"[\(.name)](https://github.com/$GH_REPO/actions/runs/$RUN_ID/artifacts/\(.id))\"" | head -1
+          }
+          shots=$(link site-screenshots)
+          baselines=$(link visual-baselines)
+          report=$(link visual-report)
+
+          {
+            echo '<!-- site-visual -->'
+            case "$conclusion" in
+              success) echo '### ✅ Site screenshots match their baselines' ;;
+              failure) echo '### ❌ Site screenshots changed' ;;
+              *) echo "### ⚠️ Site visual check did not finish (${conclusion:-not run})" ;;
+            esac
+            echo
+            echo '| | |'
+            echo '| --- | --- |'
+            echo "| **Commit** | $HEAD_SHA |"
+            echo "| **Run** | $RUN_URL |"
+            [ -n "$shots" ] && echo "| **Screenshots** | $shots |"
+            [ -n "$report" ] && echo "| **Diffs** | $report (open index.html) |"
+            [ -n "$baselines" ] && echo "| **New baselines** | $baselines |"
+            echo
+            if [ "$conclusion" = failure ] && [ -n "$baselines" ]; then
+              if [ "$FORK" = false ]; then
+                echo '- [ ] **Accept these screenshots as the new baselines** (commits them to this branch) <!-- accept-baselines -->'
+              else
+                echo "If the change is intended, unzip the new baselines into \`site/test/visual/__screenshots__/\` and commit them to this branch."
+              fi
+              echo
+            fi
+            echo '_Updates when ci finishes on a new commit._'
+          } > comment.md
+          echo "post=true" >> "$GITHUB_OUTPUT"
+
+      - name: Post the comment
+        if: steps.body.outputs.post == 'true'
+        env:
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          EXISTING: ${{ steps.body.outputs.existing }}
+        run: |
+          if [ -n "$EXISTING" ]; then
+            gh api -X PATCH "repos/$GH_REPO/issues/comments/$EXISTING" -F body=@comment.md > /dev/null
+          else
+            gh api -X POST "repos/$GH_REPO/issues/$PR_NUMBER/comments" -F body=@comment.md > /dev/null
+          fi

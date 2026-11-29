@@ -2,7 +2,7 @@ name: ios
 
 # The iOS app compiled for the simulator, on macOS: the Kotlin code for iosSimulatorArm64 and the
 # Swift shell that links it. Nothing is signed, no secret is read and nothing is uploaded. The
-# distribute workflow does those. app.yml covers the JVM, Android and wasmJs on Linux.
+# distribute workflow does those. ci.yml covers the JVM, Android and wasmJs on Linux.
 #
 # It runs on a push to main that changes the app, by hand, and on a pull request a maintainer has
 # labelled `ios` (only someone with triage rights can add a label). A pull request without the
@@ -62,6 +62,8 @@ jobs:
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: jordond/kit/.github/actions/setup@b3b360634ec51ddf4a7333d2bb858e500d425aa3 # v0.17.0
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
@@ -83,7 +85,7 @@ jobs:
           printf 'CODE_SIGNING_ALLOWED = NO\n_JAVA_OPTIONS = %s\n' "$CI_JAVA_HEAP" > "$settings"
           echo "XCODE_XCCONFIG_FILE=$settings" >> "$GITHUB_ENV"
           echo "_JAVA_OPTIONS=$CI_JAVA_HEAP" >> "$GITHUB_ENV"
-      # macOS has no `timeout`. Coreutils' gtimeout is enforced by the kernel, as in app.yml, where
+      # macOS has no `timeout`. Coreutils' gtimeout is enforced by the kernel, as in ci.yml, where
       # a starved runner cannot enforce the job's own limit.
       - run: command -v gtimeout || brew install coreutils
       # `app` alone: the other targets' scripts would be passed the platform, which they refuse.

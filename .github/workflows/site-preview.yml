@@ -16,12 +16,18 @@ concurrency:
 
 permissions:
   contents: read
-  pull-requests: write
 
 jobs:
   preview:
-    # A fork's pull request has no Cloudflare secrets.
+    # A fork's pull request gets no preview: its screenshots come from ci.yml's site visual job,
+    # linked by visual-comment.yml.
     if: github.event.pull_request.head.repo.full_name == github.repository
+    # The Cloudflare token and account id are secrets of this environment, not of the repo, so
+    # only a job that names it can read them.
+    environment: preview
+    permissions:
+      contents: read
+      pull-requests: write
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -29,6 +35,8 @@ jobs:
         working-directory: site
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: jordond/kit/.github/actions/setup@b3b360634ec51ddf4a7333d2bb858e500d425aa3 # v0.17.0
         with:
           mise: true
