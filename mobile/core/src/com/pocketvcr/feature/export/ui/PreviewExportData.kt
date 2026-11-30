@@ -46,12 +46,19 @@ internal fun previewOptions(
   )
 }
 
-internal fun previewDone(offer: CopyOffer? = null): ExportStep.Done =
+internal fun previewDone(
+  offer: CopyOffer? = null,
+  shape: PictureShape = PictureShape.Widescreen,
+  saved: Boolean = false,
+): ExportStep.Done =
   ExportStep.Done(
     output = VideoRef.File("summer-1994.mp4"),
     name = "summer-1994",
-    choices = previewChoices(),
+    choices = previewChoices().copy(shape = shape),
     offer = offer,
+    aspect = shape.crop?.aspect ?: PreviewOwnAspect,
+    length = 42.minutes,
+    saved = saved,
   )
 
 internal fun previewTape(): Tape =

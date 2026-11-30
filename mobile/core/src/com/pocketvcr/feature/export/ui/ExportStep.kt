@@ -76,6 +76,16 @@ internal sealed interface ExportStep {
      * Null when the store shows nothing here, which is always where it is closed.
      */
     val offer: CopyOffer? = null,
+    /**
+     * The copy's picture as the options showed it, and its width over its height. Null when none was rendered.
+     */
+    val picture: ImageBitmap? = null,
+    val aspect: Float = WideTube.aspect,
+    val length: Duration = Duration.ZERO,
+    /**
+     * Set once this copy is in the gallery.
+     */
+    val saved: Boolean = false,
   ) : ExportStep {
     override val holdsAFile: Boolean = true
   }

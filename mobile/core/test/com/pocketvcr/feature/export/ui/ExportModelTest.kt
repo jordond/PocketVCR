@@ -332,6 +332,46 @@ class ExportModelTest : ModelTest() {
     }
 
   @Test
+  fun saved_toTheGallery_marksTheCopySaved() =
+    test {
+      val model = model()
+      finish(model)
+      assertFalse(assertIs<ExportStep.Done>(model.state.value.step).saved)
+
+      model.save(SaveDestination.Gallery)
+      model.saved(SaveDestination.Gallery, SaveOutcome.Saved)
+
+      assertTrue(assertIs<ExportStep.Done>(model.state.value.step).saved)
+    }
+
+  @Test
+  fun saved_toAFileOrNotAtAll_doesNotMarkTheCopySaved() =
+    test {
+      val model = model()
+      finish(model)
+
+      model.saved(SaveDestination.File, SaveOutcome.Saved)
+      model.saved(SaveDestination.Gallery, SaveOutcome.Cancelled)
+
+      assertFalse(assertIs<ExportStep.Done>(model.state.value.step).saved)
+    }
+
+  @Test
+  fun done_saysTheShapeAndTheLengthOfTheCopy() =
+    test {
+      val model = model()
+      model.setShape(PictureShape.Vertical)
+      runCurrent()
+      finish(model)
+
+      val done = assertIs<ExportStep.Done>(model.state.value.step)
+
+      assertEquals(PictureShape.Vertical, done.choices.shape)
+      assertEquals(9f / 16f, done.aspect)
+      assertEquals(3.minutes, done.length)
+    }
+
+  @Test
   fun saved_cancelled_countsNothing() =
     test {
       val model = model()

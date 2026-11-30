@@ -36,8 +36,10 @@ import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.platform.background.rememberNotificationPermission
 import com.pocketvcr.core.platform.display.KeepAwakeEffect
 import com.pocketvcr.core.platform.display.PaleSystemBarIconsEffect
+import com.pocketvcr.core.platform.export.GalleryName
 import com.pocketvcr.core.platform.export.SaveDestination
 import com.pocketvcr.core.platform.export.SaveOutcome
+import com.pocketvcr.core.platform.export.galleryName
 import com.pocketvcr.core.platform.export.rememberExportDestination
 import com.pocketvcr.designsystem.icons.Icons
 import com.pocketvcr.designsystem.kit.button.Icon
@@ -63,6 +65,7 @@ import com.pocketvcr.resources.export_downloaded
 import com.pocketvcr.resources.export_rename
 import com.pocketvcr.resources.export_save_cancelled
 import com.pocketvcr.resources.export_save_failed
+import com.pocketvcr.resources.export_saved_camera_roll
 import com.pocketvcr.resources.export_saved_file
 import com.pocketvcr.resources.export_saved_gallery
 import com.pocketvcr.resources.export_title
@@ -191,10 +194,21 @@ private fun saveMessage(
   when (result) {
     SaveOutcome.Saved -> {
       when (destination) {
-        SaveDestination.Gallery -> Res.string.export_saved_gallery
-        SaveDestination.File -> Res.string.export_saved_file
-        SaveDestination.Share -> null
-        SaveDestination.Download -> Res.string.export_downloaded
+        SaveDestination.Gallery -> {
+          when (galleryName) {
+            GalleryName.Gallery -> Res.string.export_saved_gallery
+            GalleryName.CameraRoll -> Res.string.export_saved_camera_roll
+          }
+        }
+        SaveDestination.File -> {
+          Res.string.export_saved_file
+        }
+        SaveDestination.Share -> {
+          null
+        }
+        SaveDestination.Download -> {
+          Res.string.export_downloaded
+        }
       }
     }
     SaveOutcome.Cancelled -> {
@@ -245,7 +259,8 @@ internal fun ExportScreen(
           horizontalAlignment = Alignment.CenterHorizontally,
         ) {
           when (step) {
-            is ExportStep.Options -> {}
+            // Their hero is the copy's picture, which the step's content shows.
+            is ExportStep.Options, is ExportStep.Done -> {}
             is ExportStep.Progress -> {
               TapeToTape(
                 label = tape.displayName(),
@@ -257,7 +272,7 @@ internal fun ExportScreen(
                 aspect = step.aspect,
               )
             }
-            is ExportStep.Done, is ExportStep.Failed -> {
+            is ExportStep.Failed -> {
               TapeCassette(tape, step.mark(), played, dispatcher, Theme.sizes.dialogMaxWidth)
             }
           }
@@ -266,6 +281,7 @@ internal fun ExportScreen(
             destinations = destinations,
             dispatcher = dispatcher,
             modifier = Modifier.widthIn(max = Theme.sizes.dialogMaxWidth).fillMaxWidth(),
+            tapeName = tape.displayName(),
           )
         }
         StepButton(
@@ -374,6 +390,8 @@ private class ExportStepProvider : PreviewParameterProvider<ExportStep> {
         choices = previewChoices(),
       ),
       previewDone(),
+      previewDone(saved = true),
+      previewDone(shape = PictureShape.Vertical),
       previewDone(CopyOffer(StoreTarget.Card, DisplayPrice("USD 4.99"), member = false)),
       ExportStep.Failed(MediaError.NoSpace),
     )

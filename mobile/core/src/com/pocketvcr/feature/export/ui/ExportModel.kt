@@ -200,6 +200,7 @@ internal class ExportModel(
     val left = saving == SaveStage.LeftWhileSaving
     saving = SaveStage.None
     if (result == SaveOutcome.Saved) {
+      if (destination == SaveDestination.Gallery) updateState { it.copy(savedOutput = it.finishedOutput) }
       analytics.track(if (destination == SaveDestination.Share) AnalyticsEvent.CopyShared else AnalyticsEvent.CopySaved)
       if (destination in KeptDestinations) reviews.onCopySaved(onScreen = !left)
     }
@@ -275,10 +276,13 @@ internal class ExportModel(
 
   fun start() {
     if ((state.value.step as? ExportStep.Options)?.canStart != true) return
+    // A new copy of the same name takes the last one's place, and is not in the gallery.
+    updateState { it.copy(savedOutput = null) }
     viewModelScope.launch { request()?.let(session::start) }
   }
 
   fun retry() {
+    updateState { it.copy(savedOutput = null) }
     viewModelScope.launch {
       val request = request()
       if (request == null) {
@@ -335,7 +339,14 @@ internal class ExportModel(
      * shown.
      */
     val storeOpen: Boolean = true,
+    /**
+     * The copy that is in the gallery. A copy made after it is another file, and is not.
+     */
+    val savedOutput: VideoRef? = null,
   ) {
+    val finishedOutput: VideoRef?
+      get() = (export as? ExportState.Finished)?.output
+
     val included: List<TapePart>
       get() = tape?.parts?.filter { it.id !in missing }.orEmpty()
 
@@ -395,7 +406,16 @@ internal class ExportModel(
             )
           }
           export is ExportState.Finished && export.tape == mine -> {
-            ExportStep.Done(export.output, export.name, choices.copy(bytes = export.bytes ?: estimate), copyOffer)
+            ExportStep.Done(
+              output = export.output,
+              name = export.name,
+              choices = choices.copy(bytes = export.bytes ?: estimate),
+              offer = copyOffer,
+              picture = picture,
+              aspect = aspect,
+              length = (laid ?: included).runtime(),
+              saved = savedOutput == export.output,
+            )
           }
           export is ExportState.Failed && export.tape == mine -> {
             ExportStep.Failed(export.error)
