@@ -19,3 +19,8 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# review-ktx 2.0.2 is compiled against a newer play-services-basement than the one that resolves
+# here, and its listener carries that version's @NoNullnessRewrite. The annotation is read by
+# Google's build tools only, never at run time, so R8 need not find it.
+-dontwarn com.google.android.gms.common.annotation.NoNullnessRewrite
