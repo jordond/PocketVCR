@@ -83,7 +83,7 @@ class GoldenFramesTest {
         ready = true,
       )
     for (shape in PictureShape.entries) {
-      val look = VhsLook(format = TapeFormat.Cctv, shape = shape, seed = Seed)
+      val look = VhsLook(format = TapeFormat.Cctv, shape = shape, seed = Seed, tvGlass = true)
       val single = withUtc { RenderedMedia.render(CompositionFactory().create(source, look, stamp), ShapedSlot) }
       val parts =
         withUtc {
@@ -105,7 +105,7 @@ class GoldenFramesTest {
   fun theMetric_seesASecondOfTheStampsClockAndAOnePixelCropShiftByAClearMargin() {
     RenderedMedia.ready()
     val source = RenderedMedia.kept("golden.mp4")
-    val look = VhsLook(format = TapeFormat.Cctv, seed = Seed)
+    val look = VhsLook(format = TapeFormat.Cctv, seed = Seed, tvGlass = true)
     // From 15:29:59 to 15:30:00 three digits turn over, which is what a second does once a minute.
     val before = OnScreenText.DateStamp(stamp.undated - 1.seconds)
     val now = withUtc { RenderedMedia.render(CompositionFactory().create(source, look, before), ShapedSlot) }
@@ -151,7 +151,7 @@ class GoldenFramesTest {
     slot: Int,
   ): RenderedFrame =
     withUtc {
-      val look = VhsLook(format = format, shape = shape, seed = Seed)
+      val look = VhsLook(format = format, shape = shape, seed = Seed, tvGlass = true)
       RenderedMedia.render(CompositionFactory().create(source, look, text), slot)
     }
 
