@@ -204,8 +204,6 @@ describe('the conditions rail from the keyboard', () => {
     const handle = within(rail).getByRole('button', { name: 'Move ios, position 1 of 2' })
     handle.focus()
     fireEvent.keyDown(handle, { code: 'Space', key: ' ' })
-    // The sensor listens for the arrows from the task after the pick-up.
-    await new Promise((resolve) => setTimeout(resolve, 0))
     fireEvent.keyDown(handle, { code: 'ArrowDown', key: 'ArrowDown' })
     fireEvent.keyDown(handle, { code: 'Space', key: ' ' })
 
@@ -213,5 +211,46 @@ describe('the conditions rail from the keyboard', () => {
     expect(await screen.findByText('ios dropped at position 2 of 2.')).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'ios' })).toBeTruthy()
     expect(screen.getByText('Priority 2 of 2')).toBeTruthy()
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Move ios, position 2 of 2')
+  })
+
+  test('leaves a condition where it was on Escape', async () => {
+    layOutRows()
+    const api = new FakeApi({ conditions: [ios, guests] })
+    renderEditor(api, <Conditions />)
+    const rail = await screen.findByRole('list', { name: 'Conditions, first match first' })
+
+    const handle = within(rail).getByRole('button', { name: 'Move ios, position 1 of 2' })
+    handle.focus()
+    fireEvent.keyDown(handle, { code: 'Space', key: ' ' })
+    fireEvent.keyDown(handle, { code: 'ArrowDown', key: 'ArrowDown' })
+    expect(await screen.findByText('ios is over position 2 of 2.')).toBeTruthy()
+    fireEvent.keyDown(handle, { code: 'Escape', key: 'Escape' })
+
+    expect(await screen.findByText('Move cancelled. ios is back at position 1 of 2.')).toBeTruthy()
+    expect(within(rail).getByRole('button', { name: 'Move ios, position 1 of 2' })).toBeTruthy()
+  })
+})
+
+describe('the conditions rail by pointer', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  test('moves a condition up when its handle is dragged past the row above', async () => {
+    layOutRows()
+    renderEditor(new FakeApi({ conditions: [ios, guests] }), <Conditions />)
+    const rail = await screen.findByRole('list', { name: 'Conditions, first match first' })
+
+    const handle = within(rail).getByRole('button', { name: 'Move guests, position 2 of 2' })
+    const pointer = { pointerId: 1, isPrimary: true, button: 0 }
+    fireEvent.pointerDown(handle, { ...pointer, clientY: 85 })
+    fireEvent.pointerMove(handle, { ...pointer, clientY: 83 })
+    expect(screen.queryByText(/Picked up/)).toBeNull()
+    fireEvent.pointerMove(handle, { ...pointer, clientY: 30 })
+    expect(await screen.findByText('Picked up guests, position 2 of 2.')).toBeTruthy()
+    fireEvent.pointerMove(handle, { ...pointer, clientY: 20 })
+    fireEvent.pointerUp(handle, { ...pointer, clientY: 20 })
+
+    await vi.waitFor(() => expect(savedIds()).toEqual(['guests', 'ios']))
+    expect(await screen.findByText('guests dropped at position 1 of 2.')).toBeTruthy()
   })
 })

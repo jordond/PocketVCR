@@ -1,6 +1,5 @@
 import sitemap from '@astrojs/sitemap'
 import { defineConfig, fontProviders } from 'astro/config'
-import robotsTxt from 'astro-robots-txt'
 import { fileURLToPath } from 'node:url'
 import { builtMounts } from './src/lib/devMounts.ts'
 import { site } from './src/site.ts'
@@ -18,7 +17,6 @@ export default defineConfig({
     // The web app at /app/ is copied in after the build (`kit web assemble --site`), so the sitemap
     // cannot see it and names it here.
     sitemap({ filter: (page) => new URL(page).pathname !== '/404', customPages: [`${site.url}/app/`] }),
-    robotsTxt(),
   ],
   // `astro dev` serves the assembled web app at /app/ from build/web-app.
   vite: { plugins: [builtMounts(fileURLToPath(new URL('..', import.meta.url)))] },
