@@ -33,6 +33,9 @@ jobs:
       track: ${{ inputs.track }}
       notes: ${{ inputs.notes }}
       environment: release
+      # GitHub's Xcode 27 image for iOS: from April 2027 App Store Connect takes only builds made
+      # with the iOS 27 SDK, and macos-latest still has Xcode 26. Empty leaves Android on ubuntu-latest.
+      runs-on: ${{ inputs.platform == 'ios' && 'xcode-27' || '' }}
     secrets:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}

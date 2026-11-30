@@ -256,7 +256,7 @@ jobs:
   app-compile-ios:
     needs: changes
     if: needs.changes.outputs.app == 'true' && (github.event_name == 'push' || inputs.app == 'always')
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 50
     env:
       # The runner has 7 GB, and Config.xcconfig asks for 12 GB for the release framework's link.
@@ -271,11 +271,12 @@ jobs:
           path: ~/Library/Caches/JetBrains/Kotlin
           key: kotlin-toolchain-${{ runner.os }}-${{ hashFiles('kotlin', 'libs.versions.toml', '**/module.yaml', 'templates/**') }}
           restore-keys: kotlin-toolchain-${{ runner.os }}-
-      # The app links BGContinuedProcessingTask, an iOS 26 API.
-      - name: Select Xcode 26
+      # The newest Xcode 27 on the image, as the release is built (distribute.yml): from April 2027
+      # App Store Connect takes only builds made with the iOS 27 SDK.
+      - name: Select Xcode 27
         run: |
-          xcode=$(find /Applications -maxdepth 1 -name 'Xcode_26*.app' | sort -V | tail -1)
-          [ -n "$xcode" ] || { echo "::error::No Xcode 26 on this runner image"; exit 1; }
+          xcode=$(find /Applications -maxdepth 1 -name 'Xcode_27*.app' | sort -V | tail -1)
+          [ -n "$xcode" ] || { echo "::error::No Xcode 27 on this runner image"; exit 1; }
           sudo xcode-select -s "$xcode/Contents/Developer"
           xcodebuild -version
       # xcodebuild reads XCODE_XCCONFIG_FILE over every other setting, so the committed
