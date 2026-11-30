@@ -20,11 +20,12 @@ jobs:
       contains(github.event.comment.body, '<!-- licence-list -->') &&
       contains(github.event.comment.body, '- [x] **Accept the regenerated licence list')
     runs-on: ubuntu-latest
+    environment: ci-commit
     timeout-minutes: 10
     permissions:
-      contents: write
+      contents: read
       pull-requests: write
-      actions: write
+      actions: read
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -51,13 +52,16 @@ jobs:
         with:
           ref: ${{ steps.prepare.outputs.sha }}
           path: repo
+          persist-credentials: false
 
-      - name: Commit the list, push and start ci
+      - name: Commit the list and push
         env:
           ACTOR: ${{ github.actor }}
           BRANCH: ${{ steps.prepare.outputs.branch }}
           SHA: ${{ steps.prepare.outputs.sha }}
           RUN_ID: ${{ steps.prepare.outputs.run }}
+          CI_APP_ID: ${{ secrets.CI_APP_ID }}
+          CI_APP_PRIVATE_KEY_BASE64: ${{ secrets.CI_APP_PRIVATE_KEY_BASE64 }}
         run: trusted/.github/scripts/licence-list.sh accept repo
 
       - name: Put the box back

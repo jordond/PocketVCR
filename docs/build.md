@@ -647,9 +647,15 @@ On a mismatch the job uploads the new renders as `visual-baselines` and the diff
 pull request, from main's copy, and keeps one comment up to date with the result and links to
 the artifacts. On a branch of this repository the comment has an accept box: ticking it runs
 `visual-accept.yml`, which checks that whoever ticked it has write access and that the branch has
-not moved, commits the baselines to the branch, and starts `ci` on it by hand (with `app: changed`),
-since a push by the workflow's own token starts no workflow. A fork's pull request gets the links
+not moved, and commits the baselines to the branch. A fork's pull request gets the links
 and no box: its author commits the baselines from the artifact.
+
+`visual-accept.yml`, `licence-comment.yml` and `licence-accept.yml` push as a GitHub App
+(`.github/scripts/app-push.sh`), not with the workflow's own token: ci for a push by that token waits
+for an approval, and `gate` from a run started by hand does not count for a pull request. The App has
+Contents read and write and is installed on this repository alone. Its id and private key are
+`CI_APP_ID` and `CI_APP_PRIVATE_KEY_BASE64` in the `ci-commit` environment, which
+`kit env push --github` sets from `.env`.
 
 `bun run test:visual` in `site/`, after `kit build site`, runs the comparison locally;
 `bun run test:visual:update` writes new local baselines.

@@ -11,15 +11,17 @@
 #   prepare        Checks who ticked the box can write, the branch is not a fork's and its head is
 #                  still the commit the comment names, and marks the comment as in progress. Writes
 #                  `branch`, `sha` and `run` (the ci run the comment names) to $GITHUB_OUTPUT.
-#   accept <dir>   In <dir>, a checkout of that commit: copies the run's list in, commits, pushes
-#                  and starts ci on the branch.
+#   accept <dir>   In <dir>, a checkout of that commit: copies the run's list in, commits and
+#                  pushes.
 #   restore        After a failed accept, puts the box back in the comment with a link to this run.
 #
-# It runs with a token that can push, from the default branch's copy of this file. It reads the
-# artifact as data: it copies `libraries.json` and the files in `texts/` named like a licence text,
-# and runs nothing from the artifact or the branch.
+# It runs from the default branch's copy of this file, and pushes as the repository's GitHub App
+# (app-push.sh), so the push starts ci. It reads the artifact as data: it copies `libraries.json`
+# and the files in `texts/` named like a licence text, and runs nothing from the artifact or the
+# branch.
 #
 #   GH_TOKEN, GH_REPO  the token and this repository
+#   CI_APP_ID, CI_APP_PRIVATE_KEY_BASE64  the App that pushes (review, accept)
 #   RUN_ID             the ci run (find, review, accept)
 #   RUN_URL            the ci run (find, review), or this workflow's run (prepare, restore)
 #   HEAD_SHA           the commit the ci run was for (find)
@@ -50,6 +52,8 @@ readonly FAILED='❌ The last accept failed'
 readonly RUN_MARKER='licence-run'
 
 repo=${GH_REPO:?}
+SCRIPTS=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+readonly SCRIPTS
 
 fail() { # message
   echo "::error::$1"
@@ -225,8 +229,8 @@ changed_rows() { # checkout
   '
 }
 
-push_commit() { # checkout, why, the `app` input ci starts with
-  local checkout=$1 why=$2 app=$3 branch=${BRANCH:?} sha=${SHA:?} head
+push_commit() { # checkout, why
+  local checkout=$1 why=$2 branch=${BRANCH:?} sha=${SHA:?} head
 
   if [[ ! $sha =~ ^[0-9a-f]{40}$ ]] || ! git check-ref-format "refs/heads/$branch"; then
     fail "Not a branch and a commit: '$branch', '$sha'"
@@ -240,8 +244,7 @@ push_commit() { # checkout, why, the `app` input ci starts with
   git config user.name "github-actions[bot]"
   git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
   git commit -q -m "$SUBJECT" -m "$why"
-  git push origin "HEAD:refs/heads/$branch"
-  gh workflow run ci.yml --ref "$branch" -f "app=$app"
+  "$SCRIPTS/app-push.sh" "$branch"
 }
 
 review() { # the checkout of the run's commit
@@ -270,10 +273,9 @@ review() { # the checkout of the run's commit
   fi
 
   # A second commit in a row means the generator and the check disagree: leave that to a person.
-  # Starts ci with `always`, which compiles iOS too: Renovate merges this branch with no review.
   if [ "$author" = "$RENOVATE" ] && only_versions "$checkout" \
     && [ "$(git -C "$checkout" log -1 --format=%s)" != "$SUBJECT" ]; then
-    push_commit "$checkout" "Written by ci run $run. Committed without a review: only versions moved." always
+    push_commit "$checkout" "Written by ci run $run. Committed without a review: only versions moved."
     return
   fi
 
@@ -361,7 +363,7 @@ accept() { # the checkout of the pull request's head
   if ! staged "$checkout"; then
     fail "The list from run $run matches the committed one; nothing to accept."
   fi
-  push_commit "$checkout" "Written by ci run $run, accepted by @$actor in the licence comment of #$number." changed
+  push_commit "$checkout" "Written by ci run $run, accepted by @$actor in the licence comment of #$number."
 }
 
 restore() {

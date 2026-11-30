@@ -53,11 +53,12 @@ jobs:
     needs: find
     if: needs.find.outputs.artifact == 'true'
     runs-on: ubuntu-latest
+    environment: ci-commit
     timeout-minutes: 10
     permissions:
-      contents: write
+      contents: read
       pull-requests: write
-      actions: write
+      actions: read
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -77,6 +78,7 @@ jobs:
         with:
           ref: ${{ needs.find.outputs.sha }}
           path: repo
+          persist-credentials: false
 
       - name: Commit the list or post the licence comment
         env:
@@ -84,4 +86,6 @@ jobs:
           BRANCH: ${{ needs.find.outputs.branch }}
           SHA: ${{ needs.find.outputs.sha }}
           AUTHOR: ${{ needs.find.outputs.author }}
+          CI_APP_ID: ${{ secrets.CI_APP_ID }}
+          CI_APP_PRIVATE_KEY_BASE64: ${{ secrets.CI_APP_PRIVATE_KEY_BASE64 }}
         run: trusted/.github/scripts/licence-list.sh review repo

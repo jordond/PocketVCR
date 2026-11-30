@@ -5,13 +5,13 @@
 #                  comment as in progress, and finds ci's run for the head commit. Writes `branch`,
 #                  `sha` and `run` to $GITHUB_OUTPUT.
 #   commit <dir>   In <dir>, a checkout of that commit: checks the branch has not moved, copies the
-#                  run's baselines in, commits, pushes and starts ci on the branch.
+#                  run's baselines in, commits and pushes.
 #   restore        After a failure, puts the box back in the comment with a link to this run, in
 #                  place of an earlier failure's link.
 #
-# It runs with a token that can push, from the default branch's copy of this file. It copies only
-# files named like a baseline that start as a PNG does, and runs nothing from the artifact or the
-# branch.
+# It runs from the default branch's copy of this file, and pushes as the repository's GitHub App
+# (app-push.sh), so the push starts ci. It copies only files named like a baseline that start as a
+# PNG does, and runs nothing from the artifact or the branch.
 #
 #   GH_TOKEN, GH_REPO  the token and this repository
 #   PR_NUMBER          the pull request
@@ -20,10 +20,13 @@
 #   ACTOR              who ticked the box (prepare, commit)
 #   BRANCH, SHA        the pull request's branch and head commit (commit)
 #   CI_RUN_ID          ci's run for that commit (commit)
+#   CI_APP_ID, CI_APP_PRIVATE_KEY_BASE64  the App that pushes (commit)
 set -euo pipefail
 
+SCRIPTS=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+readonly SCRIPTS
 # shellcheck source=.github/scripts/visual-common.sh
-source "$(dirname "${BASH_SOURCE[0]}")/visual-common.sh"
+source "$SCRIPTS/visual-common.sh"
 readonly BASELINE_DIR=site/test/visual/__screenshots__
 readonly BASELINE_NAME='^[a-z0-9][a-z0-9-]*-(desktop|mobile)-linux\.png$'
 readonly PNG_MAGIC=89504e470d0a1a0a
@@ -123,8 +126,7 @@ commit() { # the checkout of the pull request's head
   git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
   git commit -m "Accept the site's visual baselines" \
     -m "Rendered by ci run $run, accepted by @$actor in the pull request's visual comment."
-  git push origin "HEAD:refs/heads/$branch"
-  gh workflow run ci.yml --ref "$branch" -f app=changed
+  "$SCRIPTS/app-push.sh" "$branch"
 }
 
 restore() {

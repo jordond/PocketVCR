@@ -9,8 +9,8 @@ name: ci
 # for the JVM and Android, and compiled for the JVM, Android and wasmJs; a push to main is linted
 # and compiled for those and for iOS, with no tests, since what was merged was tested in its pull
 # request. A break only iOS has shows on main, after the merge. A run started by hand with
-# `app: always` does all of it; with `app: changed` (the accept box in the visual comment) it does
-# what a pull request does, and only when the branch changed the app. The compile keeps the
+# `app: always` does all of it; with `app: changed` it does what a pull request does, and only when
+# the branch changed the app. Its `gate` does not count for a pull request. The compile keeps the
 # toolchain cache warm on main, which pull requests restore from.
 on:
   push:
