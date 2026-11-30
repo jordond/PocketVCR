@@ -1,7 +1,6 @@
 package com.pocketvcr.feature.player.ui
 
 import com.pocketvcr.core.data.tape.addVideo
-import com.pocketvcr.core.model.deck.DeckButton
 import com.pocketvcr.core.model.deck.DeckPhase
 import com.pocketvcr.core.model.deck.MechanismStep
 import com.pocketvcr.core.model.deck.Transport
@@ -114,17 +113,16 @@ class PlayerModelTakeoverTest : PlayerModelTestBase() {
     }
 
   @Test
-  fun back_duringTheLoad_ejectsAndKeepsTheStepOnShow() =
+  fun back_duringTheInsert_leavesAtOnceWithoutAnEject() =
     test {
       val model = model()
       phase(Transport.Loading, MechanismStep.Threading)
 
       model.back()
-      runCurrent()
 
-      assertEquals(listOf(DeckButton.Eject), pressed)
+      assertTrue(pressed.isEmpty())
+      assertTrue(player.closed)
       assertEquals(listOf<PlayerModel.Event>(PlayerModel.Event.Ejected), model.events.value.toList())
-      assertEquals(TakeoverStage.Threading, model.state.value.load.takeover)
     }
 
   @Test

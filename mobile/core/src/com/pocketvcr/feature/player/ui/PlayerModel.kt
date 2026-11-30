@@ -350,19 +350,28 @@ internal class PlayerModel(
 
   fun showControls() = chrome.showControls()
 
+  /**
+   * Leaves at once while the tape is still going in, without playing the eject: the insert stops where it is.
+   */
   fun back() {
     when {
       state.value.list.listed -> list(false)
       state.value.chrome.pictureControls -> pictureControls(false)
       state.value.chrome.fullscreen -> fullscreen(false)
       state.value.chrome.remote -> remote(false)
-      state.value.load.wait != null -> cancelWait()
+      state.value.load.wait != null -> abandon()
+      state.value.load.takeover
+        ?.reversed == false -> abandon()
       else -> eject()
     }
   }
 
   fun cancelWait() {
     if (state.value.load.wait == null) return
+    abandon()
+  }
+
+  private fun abandon() {
     insertion.cancel()
     leave()
   }

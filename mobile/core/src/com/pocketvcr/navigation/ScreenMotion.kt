@@ -17,7 +17,8 @@ internal enum class ScreenMotion {
   // Comes up from the bottom edge over a screen that stays still, and goes back down.
   SlideUp,
 
-  // Cuts. The screen draws its own way in and out, as the player does with the takeover.
+  // Fades in over a screen that stays still, and cuts back. The screen draws its own way in and out, as the player
+  // does with the takeover.
   None,
   ;
 
