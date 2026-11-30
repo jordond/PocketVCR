@@ -59,13 +59,13 @@ import com.pocketvcr.feature.membership.ui.text
 import com.pocketvcr.navigation.AppNavigator
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.restore_done
+import com.pocketvcr.resources.store_blurb
 import com.pocketvcr.resources.store_card_line
 import com.pocketvcr.resources.store_card_name
 import com.pocketvcr.resources.store_counter
 import com.pocketvcr.resources.store_member
 import com.pocketvcr.resources.store_restore
 import com.pocketvcr.resources.store_sticker
-import com.pocketvcr.resources.store_tagline
 import com.pocketvcr.resources.store_tagline_offline
 import com.pocketvcr.resources.store_title
 import com.pocketvcr.resources.store_try_again
@@ -179,7 +179,7 @@ internal fun StoreScreen(
         }
         Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs)) {
           Text(
-            if (offline) Res.string.store_tagline_offline else Res.string.store_tagline,
+            if (offline) Res.string.store_tagline_offline else Res.string.store_blurb,
             style = Theme.typography.body,
           )
           if (offline) {

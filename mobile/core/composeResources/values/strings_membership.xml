@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="store_title">The store</string>
+    <string name="store_blurb">Decks, formats, sleeves and sounds to make your tapes your own.</string>
     <string name="store_tagline">Buy once, keep it. No subscription.</string>
     <string name="store_tagline_offline">Prices did not load. Check your connection.</string>
     <string name="store_try_again">Try again</string>
