@@ -24,7 +24,6 @@ on:
 
 jobs:
   distribute:
-    # Keep the SHA on the same version as @jordond/kit in .kit/bun.lock. `kit doctor --ci` checks it.
     uses: jordond/kit/.github/workflows/mobile-distribute.yml@31760808609e82ac0eff68a7468b41db623771b3 # v0.18.3
     permissions:
       contents: write
@@ -33,8 +32,6 @@ jobs:
       track: ${{ inputs.track }}
       notes: ${{ inputs.notes }}
       environment: release
-      # GitHub's Xcode 27 image for iOS: from April 2027 App Store Connect takes only builds made
-      # with the iOS 27 SDK, and macos-latest still has Xcode 26. Empty leaves Android on ubuntu-latest.
       runs-on: ${{ inputs.platform == 'ios' && 'xcode-27' || '' }}
     secrets:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -48,5 +45,4 @@ jobs:
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       PLAY_SERVICE_ACCOUNT_BASE64: ${{ secrets.PLAY_SERVICE_ACCOUNT_BASE64 }}
       SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-      # The app's build values (PVCR_* lines): the api address, the Sentry DSN, the RevenueCat keys.
       APP_DOTENV: ${{ secrets.APP_DOTENV }}

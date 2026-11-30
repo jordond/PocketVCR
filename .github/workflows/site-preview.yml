@@ -19,11 +19,7 @@ permissions:
 
 jobs:
   preview:
-    # A fork's pull request gets no preview: its screenshots come from ci.yml's site visual job,
-    # linked by visual-comment.yml.
     if: github.event.pull_request.head.repo.full_name == github.repository
-    # The Cloudflare token and account id are secrets of this environment, not of the repo, so
-    # only a job that names it can read them.
     environment: preview
     permissions:
       contents: read
@@ -34,22 +30,25 @@ jobs:
       run:
         working-directory: site
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: jordond/kit/.github/actions/setup@31760808609e82ac0eff68a7468b41db623771b3 # v0.18.3
+      - name: Set up kit
+        uses: jordond/kit/.github/actions/setup@31760808609e82ac0eff68a7468b41db623771b3 # v0.18.3
         with:
           mise: true
-      - run: bun install --frozen-lockfile
-      # The site alone: the web app at /app/ is not in a preview, since `kit web assemble` links the
-      # release Wasm, which takes minutes and memory a preview does not need. /app/ 404s there.
-      - run: kit build site
+      - name: Install the site's packages
+        run: bun install --frozen-lockfile
+      - name: Build the site
+        run: kit build site
 
       - name: Resolve the Playwright version
         id: playwright
         run: echo "version=$(bunx playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      - name: Cache the Playwright browser
         id: playwright-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
@@ -60,12 +59,9 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: bunx playwright install-deps chromium
 
-      # Written into dist/, so the upload below carries them and the comment can link to them.
       - name: Take the screenshots
         run: bun run screenshots
 
-      # A version with a preview URL. It takes no traffic: only `wrangler deploy` changes what
-      # pocketvcr.com serves.
       - name: Upload the preview
         id: upload
         run: |
@@ -88,12 +84,14 @@ jobs:
           PREVIEW_URL: ${{ steps.upload.outputs.url }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
 
-      - uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
+      - name: Post the comment
+        uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
         with:
           header: site-preview
           path: site/comment.md
 
-      - if: failure()
+      - name: Post the failure
+        if: failure()
         uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
         with:
           header: site-preview
