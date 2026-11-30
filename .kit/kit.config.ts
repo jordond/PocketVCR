@@ -76,12 +76,14 @@ export default defineConfig({
     },
     // Every workflow job that reads a secret runs in an environment, so none is kept at repo level.
     // distribute.yml runs prod in `production` and every other track in `release`; site-preview.yml
-    // runs in `preview` with its own Workers-Scripts-only token, not the deploy token in .env.
+    // runs in `preview` with its own Workers-Scripts-only token, not the deploy token in .env; the
+    // workflows that commit to a pull request's branch run in `ci-commit` and push as the GitHub App.
     githubSecrets: {
       environments: {
         release: RELEASE_SECRETS,
         production: RELEASE_SECRETS,
         preview: ['CLOUDFLARE_ACCOUNT_ID', { name: 'CLOUDFLARE_API_TOKEN', from: 'PREVIEW_CLOUDFLARE_API_TOKEN' }],
+        'ci-commit': ['CI_APP_ID', 'CI_APP_PRIVATE_KEY_BASE64'],
       },
       // The build values a release needs (.kit/preflights/build-config.ts); PVCR_REVENUECAT_TEST is
       // for debug builds only.
