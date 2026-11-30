@@ -5,13 +5,13 @@ name: ci
 # A skipped job counts as passed there, a failed or cancelled one as failed.
 #
 # The site, the api, the dashboard and kit's commands are checked on every run. The app's jobs run
-# only when `changes` finds one of the app's files in the change: a pull request is linted and
-# tested for the JVM and Android; a push to main is linted and compiled for the JVM, Android,
-# wasmJs and iOS, since what was merged was tested in its pull request, and a commit pushed straight
-# to main still gets the compile. A break only wasmJs or iOS has shows on main, after the merge. A run
-# started by hand with `app: always` does both; with `app: changed` (the accept box in the visual
-# comment) it tests the app only when the branch changed it. The compile keeps the toolchain cache
-# warm on main, which pull requests restore from.
+# only when `changes` finds one of the app's files in the change: a pull request is linted, tested
+# for the JVM and Android, and compiled for the JVM, Android and wasmJs; a push to main is linted
+# and compiled for those and for iOS, with no tests, since what was merged was tested in its pull
+# request. A break only iOS has shows on main, after the merge. A run started by hand with
+# `app: always` does all of it; with `app: changed` (the accept box in the visual comment) it does
+# what a pull request does, and only when the branch changed the app. The compile keeps the
+# toolchain cache warm on main, which pull requests restore from.
 on:
   push:
     branches: [main]
@@ -235,7 +235,7 @@ jobs:
 
   app-compile:
     needs: changes
-    if: needs.changes.outputs.app == 'true' && (github.event_name == 'push' || inputs.app == 'always')
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:

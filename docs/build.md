@@ -401,16 +401,18 @@ the daemons by name between steps, builds wasmJs in a step of its own, runs each
 `.github/scripts/ci-monitor.sh`. If a step stalls again, read its last `[mon]` line before
 cancelling the run.
 
-The runner bills by the minute, and on 2026-11-26 the `test` job took 32 of them. The app's jobs
-in `ci.yml` (`app-lint`, `app-compile`, `app-test`) therefore run only when the `changes` job finds
-one of the app's files in the change, from GitHub's compare of the two commits. A pull request is linted and tested for the JVM and Android. A push to main is linted and
-built for the JVM, Android and wasmJs, with no tests, since what was merged was tested in its pull
-request. A break only wasmJs has therefore shows on main, after the merge.
+On 2026-11-26 the `test` job took 32 minutes. The app's jobs in `ci.yml` (`app-lint`,
+`app-compile`, `app-compile-ios`, `app-test`) therefore run only when the `changes` job finds one of
+the app's files in the change, from GitHub's compare of the two commits
+(`.github/scripts/ci-changes.sh`). A pull request is linted, tested for the JVM and Android, and
+built for the JVM, Android and wasmJs. A push to main is linted and built for those and for iOS,
+with no tests, since what was merged was tested in its pull request. A break only iOS has
+therefore shows on main, after the merge.
 Every job in `ci.yml` feeds its last job, `gate`, which fails when any of them failed or was
 cancelled and passes when they passed or were skipped. `gate` is the one check a ruleset requires,
 so a pull request that skips the app's jobs can still merge.
-A pull request does not build the JVM and Android code a second time after the tests, which
-compile it. The five rendered tests that try every combination of shape, size and order (about 7
+A pull request builds and tests in two jobs side by side, so the JVM and Android code is compiled
+in both. The five rendered tests that try every combination of shape, size and order (about 7
 of the 11 minutes of JVM tests) render a spread of the combinations, each loop turn a
 different one, through `RenderedMedia.sampled`, locally as on CI. A run with
 `POCKETVCR_EVERY_COMBINATION` set renders them all.
