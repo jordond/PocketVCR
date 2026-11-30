@@ -21,6 +21,7 @@ internal enum class BuildValue(
   RevenueCatIos("PVCR_REVENUECAT_IOS", "RevenueCatIos"),
   RevenueCatAndroid("PVCR_REVENUECAT_ANDROID", "RevenueCatAndroid"),
   RevenueCatTest("PVCR_REVENUECAT_TEST", "RevenueCatTest"),
+  MetaAppId("PVCR_META_APP_ID", "MetaAppId"),
 }
 
 // Runs on every build, so a changed variable is never served from a stale output.

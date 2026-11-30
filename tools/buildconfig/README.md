@@ -14,6 +14,7 @@ directory as a generated source:
 | `PVCR_REVENUECAT_IOS` | `RevenueCatIos` | No store on iOS. |
 | `PVCR_REVENUECAT_ANDROID` | `RevenueCatAndroid` | No store on Android. |
 | `PVCR_REVENUECAT_TEST` | `RevenueCatTest` | Debug builds have no RevenueCat Test Store. |
+| `PVCR_META_APP_ID` | `MetaAppId` | No "Add to your story" button on a finished copy. |
 
 A build with none of them set is a working app that talks to nothing of ours. `kit` loads `.env` into the environment
 of every command it runs, so `kit build`, `kit dev` and `kit release` read the values from there; a build started
