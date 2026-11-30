@@ -37,7 +37,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: jordond/kit/.github/actions/setup@f2e38842f8dda8c57bf429653108f6aae1ecd780 # v0.18.0
+      - uses: jordond/kit/.github/actions/setup@433bfcd29541866d3cf5a33fa80614642a11579a # v0.18.1
         with:
           mise: true
       - run: bun install --frozen-lockfile

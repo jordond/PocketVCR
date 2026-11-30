@@ -25,7 +25,7 @@ on:
 jobs:
   distribute:
     # Keep the SHA on the same version as @jordond/kit in .kit/bun.lock. `kit doctor --ci` checks it.
-    uses: jordond/kit/.github/workflows/mobile-distribute.yml@f2e38842f8dda8c57bf429653108f6aae1ecd780 # v0.18.0
+    uses: jordond/kit/.github/workflows/mobile-distribute.yml@433bfcd29541866d3cf5a33fa80614642a11579a # v0.18.1
     permissions:
       contents: write
     with:
