@@ -26,6 +26,7 @@ import com.pocketvcr.designsystem.kit.feedback.Spinner
 import com.pocketvcr.designsystem.kit.foundation.GroundSurface
 import com.pocketvcr.designsystem.kit.layout.bottomBarInset
 import com.pocketvcr.designsystem.kit.layout.safePadding
+import com.pocketvcr.designsystem.kit.layout.topBarInset
 import com.pocketvcr.designsystem.theme.Ground
 import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.feature.library.ui.grid.components.BarLayout
@@ -64,7 +65,7 @@ internal fun VideoGridScreen(
   val opening = state.opening
   val selection = state.selection(state.targetName(zone))
   GroundSurface(Ground.Aisle, modifier = modifier.fillMaxSize()) {
-    BoxWithConstraints(Modifier.fillMaxSize().safePadding(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)) {
+    BoxWithConstraints(Modifier.fillMaxSize().safePadding(WindowInsetsSides.Horizontal)) {
       val wide = maxWidth > maxHeight
       val barLayout =
         when {
@@ -76,7 +77,7 @@ internal fun VideoGridScreen(
       val density = LocalDensity.current
       if (content == VideoGridContent.Videos) {
         // The header is the grid's first item, so it scrolls away with the videos.
-        // The grid runs under the bottom bar and pads its own foot.
+        // The grid runs under both bars and pads its own head and foot.
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
           VideoGrid(
             sections = state.sections,
@@ -86,6 +87,7 @@ internal fun VideoGridScreen(
             opening = opening,
             nextSleeve = state.nextSleeve,
             selection = selection,
+            top = topBarInset(),
             bottom = if (selection.bar != null && barLayout != BarLayout.Float) barHeight else bottomBarInset(),
             thumbnail = readers.thumbnail,
             inCloud = readers.inCloud,
@@ -98,7 +100,7 @@ internal fun VideoGridScreen(
         }
       } else {
         // Nothing here scrolls, so the header stays above it and the rest keeps clear of the bottom bar.
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().safePadding(WindowInsetsSides.Top)) {
           GridHeader(
             tagline = false,
             inline = wide,

@@ -1,6 +1,5 @@
 package com.pocketvcr.feature.library.ui.grid.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -41,12 +40,10 @@ internal fun MonthHeading(
   color: SleeveColor,
   modifier: Modifier = Modifier,
 ) {
-  // The background covers the rows that pass under the copy stuck over the grid's top edge, and
-  // the end and bottom padding leave room for the band's shadow.
+  // The end and bottom padding leave room for the band's shadow.
   Box(
     modifier
       .fillMaxWidth()
-      .background(Theme.colors.ground)
       .padding(top = Theme.spacing.sm, end = Theme.elevation.sm, bottom = Theme.spacing.sm + Theme.elevation.sm),
   ) {
     BandHeading(

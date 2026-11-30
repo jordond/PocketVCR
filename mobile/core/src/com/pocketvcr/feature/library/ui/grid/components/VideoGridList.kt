@@ -12,14 +12,10 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import com.pocketvcr.core.model.library.DeviceVideoId
 import com.pocketvcr.core.model.tape.TapeId
@@ -44,6 +40,7 @@ internal fun VideoGrid(
   opening: DeviceVideoId?,
   nextSleeve: Sleeve,
   selection: GridSelection,
+  top: Dp,
   bottom: Dp,
   thumbnail: suspend (DeviceVideoId, Int) -> ImageBitmap?,
   inCloud: suspend (VideoRef) -> Boolean,
@@ -62,12 +59,6 @@ internal fun VideoGrid(
     }.collect { near -> if (near) dispatcher(VideoGridAction.NearEnd) }
   }
 
-  // The header and the shared row are the grid's first items, ahead of the sections.
-  val lead = if (sharedRow) 2 else 1
-  val stuck by remember(sections, lead) {
-    derivedStateOf { sections.sectionAt(state.firstVisibleItemIndex - lead)?.takeIf { it.month != null } }
-  }
-
   BoxWithConstraints(Modifier.fillMaxSize()) {
     val columns = videoColumns(maxWidth, side, gap)
     val thumbnailPx = with(density) { ((maxWidth - side * 2 - gap * (columns - 1)) / columns).roundToPx() }
@@ -75,7 +66,7 @@ internal fun VideoGrid(
       columns = GridCells.Fixed(columns),
       state = state,
       modifier = Modifier.fillMaxSize(),
-      contentPadding = PaddingValues(start = side, end = side, bottom = Theme.spacing.xl + bottom),
+      contentPadding = PaddingValues(start = side, top = top, end = side, bottom = Theme.spacing.xl + bottom),
       verticalArrangement = Arrangement.spacedBy(gap),
       horizontalArrangement = Arrangement.spacedBy(gap),
     ) {
@@ -121,17 +112,6 @@ internal fun VideoGrid(
         }
       }
     }
-    // The grid has no sticky header of its own, so the month of the first row on screen is drawn over its top edge.
-    stuck?.let { section ->
-      val month = section.month ?: return@let
-      MonthHeading(
-        month = month.month,
-        year = month.year,
-        count = section.videos.size,
-        color = bandColor(sections.indexOf(section)),
-        modifier = Modifier.padding(horizontal = side).clearAndSetSemantics { },
-      )
-    }
   }
 }
 
@@ -156,15 +136,6 @@ private fun videoColumns(
 
 // In rotation so no two neighbours match.
 private fun bandColor(index: Int): SleeveColor = SleeveColor.entries[index.coerceAtLeast(0) % SleeveColor.entries.size]
-
-private fun List<GridSection>.sectionAt(index: Int): GridSection? {
-  if (index < 0) return null
-  var first = 0
-  return firstOrNull { section ->
-    val size = section.videos.size + if (section.month != null) 1 else 0
-    (index < first + size).also { if (!it) first += size }
-  }
-}
 
 private const val FewestColumns = 3
 private const val NearEndItems = 30
