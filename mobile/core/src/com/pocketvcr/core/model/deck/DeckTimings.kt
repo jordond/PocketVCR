@@ -23,8 +23,8 @@ internal data class DeckTimings(
   // The picture stays unsteady for this long after play starts.
   val playLockIn: Duration = 1000.milliseconds,
   val stop: Duration = 1200.milliseconds,
-  val ejectUnthread: Duration = 600.milliseconds,
-  val ejectUnseat: Duration = 500.milliseconds,
+  val ejectUnthread: Duration = 900.milliseconds,
+  val ejectUnseat: Duration = 1300.milliseconds,
   // A paused deck stops by itself to spare the tape.
   val pauseTimeout: Duration = 5.minutes,
   // From one end of the tape to the other, whatever the video's length.

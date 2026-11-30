@@ -553,8 +553,8 @@ class TakeoverChoreographyTest {
   fun stages_lastAsLongAsTheOwnerSettled() {
     assertEquals(2400.milliseconds, TakeoverStage.Seating.length)
     assertEquals(2175.milliseconds, TakeoverStage.Threading.length)
-    assertEquals(600.milliseconds, TakeoverStage.Unthreading.length)
-    assertEquals(500.milliseconds, TakeoverStage.Unseating.length)
+    assertEquals(900.milliseconds, TakeoverStage.Unthreading.length)
+    assertEquals(1300.milliseconds, TakeoverStage.Unseating.length)
   }
 
   @Test
