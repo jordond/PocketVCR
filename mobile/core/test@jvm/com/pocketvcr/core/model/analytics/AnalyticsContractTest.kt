@@ -117,6 +117,7 @@ class AnalyticsContractTest {
       AnalyticsEvent.DeletionRequestStarted,
       AnalyticsEvent.CrashReportsChanged(on = false),
       AnalyticsEvent.LicencesOpened,
+      AnalyticsEvent.CopyStoried,
     )
 
   private val fixture: List<JsonObject>

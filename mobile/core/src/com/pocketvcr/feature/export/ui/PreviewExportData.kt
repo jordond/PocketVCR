@@ -9,6 +9,7 @@ import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.sleeve.Sleeve
 import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.model.tape.wholeVideo
+import com.pocketvcr.core.platform.share.StoryLimit
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
@@ -50,6 +51,7 @@ internal fun previewDone(
   offer: CopyOffer? = null,
   shape: PictureShape = PictureShape.Widescreen,
   saved: Boolean = false,
+  storyLimit: StoryLimit? = null,
 ): ExportStep.Done =
   ExportStep.Done(
     output = VideoRef.File("summer-1994.mp4"),
@@ -59,6 +61,7 @@ internal fun previewDone(
     aspect = shape.crop?.aspect ?: PreviewOwnAspect,
     length = 42.minutes,
     saved = saved,
+    storyLimit = storyLimit,
   )
 
 internal fun previewTape(): Tape =

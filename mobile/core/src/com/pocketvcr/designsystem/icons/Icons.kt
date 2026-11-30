@@ -79,6 +79,15 @@ internal object Icons {
     }
   }
 
+  // A camera in a frame. The lens and the flash are wound the other way, so they are holes in a solid tile.
+  val Story: ImageVector by lazy {
+    icon("Story") {
+      polygon(7f, 2f, 17f, 2f, 22f, 7f, 22f, 17f, 17f, 22f, 7f, 22f, 2f, 17f, 2f, 7f)
+      polygon(12f, 7f, 8.5f, 8.5f, 7f, 12f, 8.5f, 15.5f, 12f, 17f, 15.5f, 15.5f, 17f, 12f, 15.5f, 8.5f)
+      polygon(16f, 5.5f, 16f, 8f, 18.5f, 8f, 18.5f, 5.5f)
+    }
+  }
+
   val File: ImageVector by lazy {
     icon("File") { polygon(5f, 2f, 14f, 2f, 19f, 7f, 19f, 22f, 5f, 22f) }
   }

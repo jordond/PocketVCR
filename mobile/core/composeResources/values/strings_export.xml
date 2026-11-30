@@ -42,6 +42,9 @@
     <string name="export_save_file">Save to a file</string>
     <string name="export_save_file_short">To files</string>
     <string name="export_save_share">Share</string>
+    <string name="export_save_story">Add to your story</string>
+    <string name="export_story_too_long">A story takes a video up to %1$d seconds long.</string>
+    <string name="export_story_too_large">A story takes a video up to %1$d MB.</string>
     <string name="export_download">Download</string>
     <string name="export_close">Back to the tape</string>
     <string name="export_offer_card_title">Lose the watermark</string>

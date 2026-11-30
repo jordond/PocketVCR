@@ -24,6 +24,7 @@ import com.pocketvcr.core.model.store.DisplayPrice
 import com.pocketvcr.core.platform.export.GalleryName
 import com.pocketvcr.core.platform.export.SaveDestination
 import com.pocketvcr.core.platform.export.galleryName
+import com.pocketvcr.core.platform.share.StoryLimit
 import com.pocketvcr.designsystem.icons.Icons
 import com.pocketvcr.designsystem.kit.button.Button
 import com.pocketvcr.designsystem.kit.button.ButtonSize
@@ -68,10 +69,13 @@ import com.pocketvcr.resources.export_save_file
 import com.pocketvcr.resources.export_save_file_short
 import com.pocketvcr.resources.export_save_gallery
 import com.pocketvcr.resources.export_save_share
+import com.pocketvcr.resources.export_save_story
 import com.pocketvcr.resources.export_saved_camera_roll
 import com.pocketvcr.resources.export_saved_gallery
 import com.pocketvcr.resources.export_size_short
 import com.pocketvcr.resources.export_start
+import com.pocketvcr.resources.export_story_too_large
+import com.pocketvcr.resources.export_story_too_long
 import com.pocketvcr.resources.export_text
 import com.pocketvcr.resources.export_videos
 import com.pocketvcr.resources.export_videos_value
@@ -92,6 +96,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 private const val PercentOfFraction = 100
+private const val BytesPerMegabyte = 1_000_000L
 
 private const val SecondsPerMinute = 60L
 
@@ -295,7 +300,8 @@ private fun SaveButtons(
       leadingIcon = if (saved) Icons.Check else first.icon(),
       elevation = if (saved) Theme.elevation.sm else Theme.elevation.none,
     )
-    destinations.drop(1).chunked(2).forEach { row ->
+    if (SaveDestination.Story in destinations) StoryButton(step.storyLimit, dispatcher)
+    destinations.drop(1).filter { it != SaveDestination.Story }.chunked(2).forEach { row ->
       Row(horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
         row.forEach { destination ->
           Button(
@@ -308,6 +314,40 @@ private fun SaveButtons(
         }
       }
     }
+  }
+}
+
+// A copy a story would not take keeps the button, off, with the reason under it.
+@Composable
+private fun StoryButton(
+  limit: StoryLimit?,
+  dispatcher: Dispatcher<ExportAction>,
+) {
+  Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs)) {
+    Button(
+      text = Res.string.export_save_story,
+      onClick = { dispatcher(ExportAction.Save(SaveDestination.Story)) },
+      modifier = Modifier.fillMaxWidth(),
+      variant = ButtonVariant.Highlight,
+      enabled = limit == null,
+      leadingIcon = Icons.Story,
+    )
+    val reason =
+      when (limit) {
+        StoryLimit.TooLong -> {
+          stringResource(Res.string.export_story_too_long, StoryLimit.LongestStory.inWholeSeconds.toInt())
+        }
+        StoryLimit.TooLarge -> {
+          stringResource(
+            Res.string.export_story_too_large,
+            (StoryLimit.LargestStoryBytes / BytesPerMegabyte).toInt(),
+          )
+        }
+        null -> {
+          null
+        }
+      }
+    if (reason != null) Text(reason, color = Theme.colors.contentMuted, style = Theme.typography.caption)
   }
 }
 
@@ -334,6 +374,7 @@ private fun SaveDestination.label(
     SaveDestination.Gallery -> gallery.save
     SaveDestination.File -> if (paired) Res.string.export_save_file_short else Res.string.export_save_file
     SaveDestination.Share -> Res.string.export_save_share
+    SaveDestination.Story -> Res.string.export_save_story
     SaveDestination.Download -> Res.string.export_download
   }
 
@@ -342,6 +383,7 @@ private fun SaveDestination.icon(): ImageVector =
     SaveDestination.Gallery -> Icons.Save
     SaveDestination.File -> Icons.File
     SaveDestination.Share -> Icons.Share
+    SaveDestination.Story -> Icons.Story
     SaveDestination.Download -> Icons.Save
   }
 
@@ -441,14 +483,24 @@ private class PreviewDone(
   val destinations: List<SaveDestination>,
   val gallery: GalleryName = GalleryName.Gallery,
   val saved: Boolean = false,
+  val storyLimit: StoryLimit? = null,
+  val offer: CopyOffer? = null,
 )
 
 // What each platform offers: a phone, the desktop and the web.
 private class DoneProvider : PreviewParameterProvider<PreviewDone> {
   private val phone = listOf(SaveDestination.Gallery, SaveDestination.File, SaveDestination.Share)
+  private val withStory =
+    listOf(SaveDestination.Gallery, SaveDestination.Story, SaveDestination.File, SaveDestination.Share)
+  private val offer = CopyOffer(StoreTarget.Card, DisplayPrice("USD 4.99"), member = false)
 
   override val values =
     sequenceOf(
+      PreviewDone(withStory),
+      PreviewDone(withStory, GalleryName.CameraRoll, offer = offer),
+      PreviewDone(withStory, storyLimit = StoryLimit.TooLong),
+      PreviewDone(withStory, storyLimit = StoryLimit.TooLarge),
+      PreviewDone(phone, offer = offer),
       PreviewDone(phone),
       PreviewDone(phone, GalleryName.CameraRoll),
       PreviewDone(phone, GalleryName.CameraRoll, saved = true),
@@ -466,7 +518,7 @@ private fun DoneContentPreview(
   PreviewTheme(fillWindow = false, ground = Ground.Night) {
     CompositionLocalProvider(LocalMotionFrozen provides true) {
       ExportStepContent(
-        step = previewDone(saved = done.saved),
+        step = previewDone(offer = done.offer, saved = done.saved, storyLimit = done.storyLimit),
         destinations = done.destinations,
         dispatcher = {},
         modifier = Modifier.padding(Theme.spacing.lg),

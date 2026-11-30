@@ -42,6 +42,7 @@ import com.pocketvcr.core.model.tape.runtime
 import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.export.SaveDestination
 import com.pocketvcr.core.platform.export.SaveOutcome
+import com.pocketvcr.core.platform.share.StoryLimit
 import dev.stateholder.extensions.viewmodel.UiStateViewModel
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -58,7 +59,7 @@ import kotlinx.coroutines.launch
 // A save is reading the finished file, which must stay until it reports, and the screen may be left meanwhile.
 private enum class SaveStage { None, Saving, LeftWhileSaving }
 
-// Destinations where a saved copy counts as kept. Nothing says what a share or a browser's download became.
+// Destinations where a saved copy counts as kept. Nothing says what a share, a story or a browser's download became.
 private val KeptDestinations = setOf(SaveDestination.Gallery, SaveDestination.File)
 
 @AssistedInject
@@ -189,6 +190,7 @@ internal class ExportModel(
    */
   fun save(destination: SaveDestination) {
     val done = state.value.step as? ExportStep.Done ?: return
+    if (destination == SaveDestination.Story && done.storyLimit != null) return
     saving = SaveStage.Saving
     emit(Event.Save(done.output, done.name, destination))
   }
@@ -201,7 +203,13 @@ internal class ExportModel(
     saving = SaveStage.None
     if (result == SaveOutcome.Saved) {
       if (destination == SaveDestination.Gallery) updateState { it.copy(savedOutput = it.finishedOutput) }
-      analytics.track(if (destination == SaveDestination.Share) AnalyticsEvent.CopyShared else AnalyticsEvent.CopySaved)
+      analytics.track(
+        when (destination) {
+          SaveDestination.Share -> AnalyticsEvent.CopyShared
+          SaveDestination.Story -> AnalyticsEvent.CopyStoried
+          SaveDestination.Gallery, SaveDestination.File, SaveDestination.Download -> AnalyticsEvent.CopySaved
+        },
+      )
       if (destination in KeptDestinations) reviews.onCopySaved(onScreen = !left)
     }
     emit(Event.Saved(destination, result))
@@ -406,6 +414,7 @@ internal class ExportModel(
             )
           }
           export is ExportState.Finished && export.tape == mine -> {
+            val length = (laid ?: included).runtime()
             ExportStep.Done(
               output = export.output,
               name = export.name,
@@ -413,8 +422,9 @@ internal class ExportModel(
               offer = copyOffer,
               picture = picture,
               aspect = aspect,
-              length = (laid ?: included).runtime(),
+              length = length,
               saved = savedOutput == export.output,
+              storyLimit = StoryLimit.of(length, export.bytes ?: estimate),
             )
           }
           export is ExportState.Failed && export.tape == mine -> {

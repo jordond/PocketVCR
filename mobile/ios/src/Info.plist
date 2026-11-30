@@ -30,6 +30,10 @@
              Kodio's playback ships without its recording. -->
         <key>NSMicrophoneUsageDescription</key>
         <string>PocketVCR does not record sound. Its sound player includes microphone code that the app never uses.</string>
+        <key>LSApplicationQueriesSchemes</key>
+        <array>
+            <string>instagram-stories</string>
+        </array>
         <key>UILaunchScreen</key>
         <dict/>
         <key>UIApplicationSupportsIndirectInputEvents</key>

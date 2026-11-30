@@ -7,6 +7,7 @@ import com.pocketvcr.core.model.look.PictureShape
 import com.pocketvcr.core.model.look.WideTube
 import com.pocketvcr.core.model.media.MediaError
 import com.pocketvcr.core.model.tape.video.VideoRef
+import com.pocketvcr.core.platform.share.StoryLimit
 import kotlin.time.Duration
 
 @Immutable
@@ -86,6 +87,10 @@ internal sealed interface ExportStep {
      * Set once this copy is in the gallery.
      */
     val saved: Boolean = false,
+    /**
+     * Why a story would not take this copy. Null when it would.
+     */
+    val storyLimit: StoryLimit? = null,
   ) : ExportStep {
     override val holdsAFile: Boolean = true
   }

@@ -16,6 +16,7 @@ import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.copyTo
 import io.github.vinceglb.filekit.dialogs.FileKitDialogSettings
 import io.github.vinceglb.filekit.dialogs.compose.rememberFileSaverLauncher
+import io.github.vinceglb.filekit.path
 import io.github.vinceglb.filekit.saveVideoToGallery
 import kotlinx.coroutines.launch
 
@@ -23,13 +24,15 @@ private const val ExportExtension = FileExtensions.Mp4
 private val Log = Logger.withTag("ExportDestination")
 
 /**
- * The gallery and a file of the user's choosing. [share] is the share sheet where there is one.
+ * The gallery and a file of the user's choosing. [share] is the share sheet where there is one, and [story] hands
+ * the file at a path to a story composer and says whether it was taken.
  */
 @Composable
 internal fun rememberFileExportDestination(
   offered: List<SaveDestination>,
   share: ((PlatformFile) -> Unit)?,
   onResult: (SaveDestination, SaveOutcome) -> Unit,
+  story: (suspend (String) -> Boolean)? = null,
 ): ExportDestination {
   val result by rememberUpdatedState(onResult)
   val scope = rememberCoroutineScope()
@@ -55,7 +58,7 @@ internal fun rememberFileExportDestination(
         }
       }
     }
-  return remember(offered, share, saver) {
+  return remember(offered, share, story, saver) {
     object : ExportDestination {
       override val offered: List<SaveDestination> = offered
 
@@ -82,6 +85,17 @@ internal fun rememberFileExportDestination(
           }
           SaveDestination.Download -> {
             result(to, SaveOutcome.Failed("Only a browser downloads."))
+          }
+          SaveDestination.Story -> {
+            if (story == null) {
+              result(to, SaveOutcome.Failed("This device has no stories."))
+            } else {
+              // As a share: it is reported once the composer is asked for, since nothing says what the user did.
+              scope.launch {
+                val taken = story(file.path)
+                result(to, if (taken) SaveOutcome.Saved else SaveOutcome.Failed("The story was not taken."))
+              }
+            }
           }
           SaveDestination.Share -> {
             if (share == null) {

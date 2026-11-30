@@ -8,6 +8,9 @@ internal enum class SaveDestination {
   File,
   Share,
 
+  // Instagram's story composer. Offered only where a story would be taken: see [InstagramStories].
+  Story,
+
   // The browser decides where the file goes, so nothing tells whether the user kept it.
   Download,
 }

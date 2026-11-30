@@ -184,7 +184,7 @@ internal fun ExportScreen(
 }
 
 /**
- * Null for a share: it is reported once the sheet is asked for, which on iOS is before the sheet
+ * Null for a share and for a story: it is reported once the sheet is asked for, which on iOS is before the sheet
  * is even up, and nothing says what the user did with it, so the sheet is the only answer.
  */
 private fun saveMessage(
@@ -203,7 +203,7 @@ private fun saveMessage(
         SaveDestination.File -> {
           Res.string.export_saved_file
         }
-        SaveDestination.Share -> {
+        SaveDestination.Share, SaveDestination.Story -> {
           null
         }
         SaveDestination.Download -> {

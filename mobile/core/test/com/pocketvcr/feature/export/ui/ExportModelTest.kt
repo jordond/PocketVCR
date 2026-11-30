@@ -36,6 +36,7 @@ import com.pocketvcr.core.platform.media.FakeVideoProber
 import com.pocketvcr.core.platform.media.FakeVideoThumbnailer
 import com.pocketvcr.core.platform.media.ThumbnailOutcome
 import com.pocketvcr.core.platform.media.VideoThumbnail
+import com.pocketvcr.core.platform.share.StoryLimit
 import com.pocketvcr.core.platform.storage.FreeSpace
 import com.pocketvcr.core.platform.video.FakeVideoAccess
 import com.pocketvcr.core.platform.video.FakeVideoDownloads
@@ -55,6 +56,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 private val Video = VideoRef.File("holiday.mp4")
 
@@ -370,6 +372,50 @@ class ExportModelTest : ModelTest() {
       assertEquals(9f / 16f, done.aspect)
       assertEquals(3.minutes, done.length)
     }
+
+  @Test
+  fun save_toAStory_handsTheCopyToTheScreenAndIsCountedOnce() =
+    test {
+      val model = model(repository.addVideo(Video, 10.seconds).id)
+      finish(model)
+      val events = collected(model.events)
+
+      model.save(SaveDestination.Story)
+      model.saved(SaveDestination.Story, SaveOutcome.Saved)
+      runCurrent()
+
+      assertEquals(
+        listOf(
+          Event.Save(VideoRef.File("out.mp4"), "holiday", SaveDestination.Story),
+          Event.Saved(SaveDestination.Story, SaveOutcome.Saved),
+        ),
+        events,
+      )
+      assertEquals(listOf<AnalyticsEvent>(AnalyticsEvent.CopyStoried), analytics.events)
+      assertEquals(emptyList(), reviews.saves)
+    }
+
+  @Test
+  fun save_toAStory_ofACopyAStoryWouldNotTake_handsNothing() =
+    test {
+      val model = model()
+      finish(model)
+      val events = collected(model.events)
+      assertEquals(StoryLimit.TooLong, assertIs<ExportStep.Done>(model.state.value.step).storyLimit)
+
+      model.save(SaveDestination.Story)
+      runCurrent()
+
+      assertEquals(emptyList(), events)
+    }
+
+  @Test
+  fun storyLimit_isTheLengthThenTheSize() {
+    assertNull(StoryLimit.of(20.seconds, bytes = null))
+    assertNull(StoryLimit.of(20.seconds, bytes = 50_000_000L))
+    assertEquals(StoryLimit.TooLong, StoryLimit.of(21.seconds, bytes = 1L))
+    assertEquals(StoryLimit.TooLarge, StoryLimit.of(10.seconds, bytes = 50_000_001L))
+  }
 
   @Test
   fun saved_cancelled_countsNothing() =
