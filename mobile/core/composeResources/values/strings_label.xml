@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="label_tag">Label maker</string>
+    <string name="label_tag">Edit</string>
     <string name="label_title">Name this tape</string>
     <string name="label_field">Label</string>
     <string name="label_sleeve">Tape colour</string>
     <string name="label_made_one">Shot %1$s · %2$s</string>
     <string name="label_made">Shot %1$s · %2$s · %3$s</string>
-    <string name="label_stick_it_on">Stick it on</string>
+    <string name="label_stick_it_on">Save</string>
     <string name="label_use_the_date">Use the date instead</string>
     <string name="label_failed">The label didn't stick. Try again.</string>
 </resources>
