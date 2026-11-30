@@ -221,7 +221,8 @@ internal fun ExportScreen(
               .weight(1f)
               .fillMaxWidth()
               .verticalScroll(rememberScrollState())
-              .padding(horizontal = Theme.spacing.screenSide),
+              // The cassette's tag stands over its top edge, inside the scroll's clip.
+              .padding(start = Theme.spacing.screenSide, top = Theme.spacing.md, end = Theme.spacing.screenSide),
           verticalArrangement = Arrangement.spacedBy(Theme.spacing.xl),
           horizontalAlignment = Alignment.CenterHorizontally,
         ) {
