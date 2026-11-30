@@ -407,7 +407,8 @@ the app's files in the change, from GitHub's compare of the two commits
 (`.github/scripts/ci-changes.sh`). A pull request is linted, tested for the JVM and Android, and
 built for the JVM, Android and wasmJs. A push to main is linted and built for those and for iOS,
 with no tests, since what was merged was tested in its pull request. A break only iOS has
-therefore shows on main, after the merge.
+therefore shows on main, after the merge. Renovate's pull requests are built for iOS too, since
+they merge with no review.
 Every job in `ci.yml` feeds its last job, `gate`, which fails when any of them failed or was
 cancelled and passes when they passed or were skipped. `gate` is the one check a ruleset requires,
 so a pull request that skips the app's jobs can still merge.

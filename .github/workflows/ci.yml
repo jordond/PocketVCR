@@ -8,10 +8,11 @@ name: ci
 # only when `changes` finds one of the app's files in the change: a pull request is linted, tested
 # for the JVM and Android, and compiled for the JVM, Android and wasmJs; a push to main is linted
 # and compiled for those and for iOS, with no tests, since what was merged was tested in its pull
-# request. A break only iOS has shows on main, after the merge. A run started by hand with
-# `app: always` does all of it; with `app: changed` it does what a pull request does, and only when
-# the branch changed the app. Its `gate` does not count for a pull request. The compile keeps the
-# toolchain cache warm on main, which pull requests restore from.
+# request. A break only iOS has shows on main, after the merge. Renovate's pull requests compile
+# iOS too: they merge with no review. A run started by hand with `app: always` does all of it; with
+# `app: changed` it does what a pull request does, and only when the branch changed the app. Its
+# `gate` does not count for a pull request. The compile keeps the toolchain cache warm on main,
+# which pull requests restore from.
 on:
   push:
     branches: [main]
@@ -260,7 +261,7 @@ jobs:
 
   app-compile-ios:
     needs: changes
-    if: needs.changes.outputs.app == 'true' && (github.event_name == 'push' || inputs.app == 'always')
+    if: needs.changes.outputs.app == 'true' && (github.event_name == 'push' || inputs.app == 'always' || github.event.pull_request.user.login == 'renovate[bot]')
     runs-on: xcode-27
     timeout-minutes: 50
     env:
