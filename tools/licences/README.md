@@ -55,6 +55,11 @@ CI runs it before the tests. It builds the same result in memory and fails, nami
 
 It is never skipped by execution avoidance.
 
+On a pull request, ci regenerates a stale list and uploads it. When only versions moved and Renovate opened the pull
+request, `licence-comment.yml` commits the list to the branch and starts ci again. For any other change (a new library,
+another licence, a new text) it posts a comment that shows the change, with a box: tick it to commit the list. A list
+the generator cannot build (the last five cases above) still needs a fix by hand.
+
 ## What the resolved graphs do not see
 
 - Native code inside a library that its POM does not describe: the SQLite in `sqlite-bundled`, and what Skiko links
