@@ -83,7 +83,7 @@ dependencies@ios:
   - $ktor.client.darwin
   - swiftPackage:
       repository: "https://github.com/getsentry/sentry-cocoa.git"
-      version: "9.35.0"
+      version: "9.36.0"
       products: [ "Sentry" ]
 
 plugins:
