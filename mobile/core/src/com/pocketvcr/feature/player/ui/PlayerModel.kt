@@ -29,6 +29,7 @@ import com.pocketvcr.core.model.look.TapeSpeed
 import com.pocketvcr.core.model.look.VhsLook
 import com.pocketvcr.core.model.look.WideTube
 import com.pocketvcr.core.model.media.MediaError
+import com.pocketvcr.core.model.settings.DeckStyle
 import com.pocketvcr.core.model.store.Pack
 import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.TapeId
@@ -96,7 +97,12 @@ internal class PlayerModel(
           dateStamp = settings.settings.value.dateStamp,
         ),
       chrome = PlayerChromeState(zoom = settings.settings.value.zoom),
-      store = PlayerStoreState(standing = membership.standing.value, selling = membership.selling),
+      store =
+        PlayerStoreState(
+          standing = membership.standing.value,
+          selling = membership.selling,
+          deck = settings.settings.value.deckStyle,
+        ),
     ),
   ) {
   private val session = sessions.open(viewModelScope)
@@ -195,7 +201,10 @@ internal class PlayerModel(
       state.copy(deck = deck.shownAfter(state.deck, timeSource::markNow)).withTakeover(deck.phase)
     }
     settings.settings.mergeState { state, current ->
-      state.copy(osd = state.osd.copy(always = current.osdAlwaysOn, dateStamp = current.dateStamp))
+      state.copy(
+        osd = state.osd.copy(always = current.osdAlwaysOn, dateStamp = current.dateStamp),
+        store = state.store.copy(deck = current.deckStyle),
+      )
     }
     viewModelScope.launch {
       state
@@ -323,6 +332,8 @@ internal class PlayerModel(
 
   fun setFormat(format: TapeFormat) = look.setFormat(format)
 
+  fun setDeck(deck: DeckStyle) = look.setDeck(deck)
+
   fun setTvGlass(on: Boolean) = look.setTvGlass(on)
 
   fun resetLook() = look.reset()
@@ -383,8 +394,6 @@ internal class PlayerModel(
    * stays paused on return, or stopped where a wind landed. The look is saved first, because the screen reads it from the tape.
    */
   fun rename(): Unit = leaveFor(Event.OpenLabelMaker(tapeId ?: return))
-
-  fun deckStyle(): Unit = leaveFor(Event.OpenDeckStyle)
 
   fun export(): Unit = leaveFor(Event.OpenExport(tapeId ?: return))
 
@@ -509,8 +518,6 @@ internal class PlayerModel(
        */
       val at: Duration?,
     ) : Event
-
-    data object OpenDeckStyle : Event
 
     data class OpenLabelMaker(
       val tape: TapeId,

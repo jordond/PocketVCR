@@ -4,6 +4,7 @@ import com.pocketvcr.core.domain.deck.Deck
 import com.pocketvcr.core.domain.deck.DeckFeedback
 import com.pocketvcr.core.model.deck.Transport
 import com.pocketvcr.core.model.look.TapeFormat
+import com.pocketvcr.core.model.settings.DeckStyle
 import com.pocketvcr.core.model.store.PackChoice
 import com.pocketvcr.core.model.store.packChoices
 import com.pocketvcr.core.model.tape.PartId
@@ -24,6 +25,10 @@ internal val PlayerModel.State.formats: List<PackChoice<TapeFormat>>
       store.selling,
       store.prices,
     )
+
+internal val PlayerModel.State.decks: List<PackChoice<DeckStyle>>
+  get() =
+    packChoices(DeckStyle.entries, DeckStyle::pack, store.deck, store.standing.ownership, store.selling, store.prices)
 
 /**
  * Aspect ratio of the picture as shown (width over height): the crop on screen, which under ZOOM is the tube's,

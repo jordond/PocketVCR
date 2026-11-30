@@ -16,7 +16,9 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.pocketvcr.core.model.look.PictureShape
 import com.pocketvcr.core.model.look.TapeFormat
 import com.pocketvcr.core.model.look.VhsLook
+import com.pocketvcr.core.model.settings.DeckStyle
 import com.pocketvcr.core.model.store.DisplayPrice
+import com.pocketvcr.core.model.store.Pack
 import com.pocketvcr.core.model.store.PackChoice
 import com.pocketvcr.designsystem.kit.button.Button
 import com.pocketvcr.designsystem.kit.button.ButtonSize
@@ -36,6 +38,7 @@ import com.pocketvcr.designsystem.theme.Ground
 import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.feature.player.ui.PlayerAction
 import com.pocketvcr.resources.Res
+import com.pocketvcr.resources.deck_chooser_title
 import com.pocketvcr.resources.pack_betamax_name
 import com.pocketvcr.resources.pack_broadcast_name
 import com.pocketvcr.resources.pack_cctv_name
@@ -49,6 +52,7 @@ import com.pocketvcr.resources.picture_shape
 import com.pocketvcr.resources.picture_title
 import com.pocketvcr.resources.picture_tv_glass
 import com.pocketvcr.ui.copy.label
+import com.pocketvcr.ui.copy.title
 import com.pocketvcr.ui.sleeve.PackSwatch
 import com.pocketvcr.ui.store.PackThumb
 import dev.stateholder.dispatcher.Dispatcher
@@ -67,6 +71,8 @@ internal fun PictureControlsSheet(
   shape: PictureShape,
   format: TapeFormat,
   formats: List<PackChoice<TapeFormat>>,
+  deck: DeckStyle,
+  decks: List<PackChoice<DeckStyle>>,
   anchor: PanelAnchor,
   dispatcher: Dispatcher<PlayerAction>,
   modifier: Modifier = Modifier,
@@ -83,7 +89,16 @@ internal fun PictureControlsSheet(
     Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
       Text(Res.string.picture_title, style = Theme.typography.title)
       // The house format alone is no choice, so the row shows once there is another to pick or to buy.
-      if (formats.size > 1) FormatPicker(format = format, formats = formats, dispatcher = dispatcher)
+      if (formats.size > 1) {
+        PackPicker(Res.string.picture_format, format, formats, { it.label }, TapeFormat::pack) {
+          dispatcher(PlayerAction.SetFormat(it))
+        }
+      }
+      if (decks.size > 1) {
+        PackPicker(Res.string.deck_chooser_title, deck, decks, { it.pack.title }, DeckStyle::pack) {
+          dispatcher(PlayerAction.SetDeck(it))
+        }
+      }
       // Five shapes do not fit beside a label on a narrow phone, so this row's label sits above it.
       Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs)) {
         Text(Res.string.picture_shape, style = Theme.typography.label)
@@ -115,16 +130,19 @@ internal fun PictureControlsSheet(
 }
 
 @Composable
-private fun FormatPicker(
-  format: TapeFormat,
-  formats: List<PackChoice<TapeFormat>>,
-  dispatcher: Dispatcher<PlayerAction>,
+private fun <T> PackPicker(
+  title: StringResource,
+  value: T,
+  choices: List<PackChoice<T>>,
+  label: (T) -> StringResource,
+  packOf: (T) -> Pack,
+  onPick: (T) -> Unit,
 ) {
   Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs)) {
-    Text(Res.string.picture_format, style = Theme.typography.label)
+    Text(title, style = Theme.typography.label)
     ScrollingRow(modifier = Modifier.selectableGroup()) {
-      formats.forEach { choice ->
-        val name = stringResource(choice.value.label)
+      choices.forEach { choice ->
+        val name = stringResource(label(choice.value))
         PackSwatch(
           name = name,
           description =
@@ -133,11 +151,11 @@ private fun FormatPicker(
               choice.price != null -> stringResource(Res.string.picture_format_priced, name, choice.price.formatted)
               else -> stringResource(Res.string.picture_format_unpriced, name)
             },
-          selected = choice.value == format,
-          onClick = { dispatcher(PlayerAction.SetFormat(choice.value)) },
+          selected = choice.value == value,
+          onClick = { onPick(choice.value) },
           price = choice.price?.formatted,
         ) {
-          PackThumb(choice.value.pack, Modifier.size(Theme.sizes.storeThumb))
+          PackThumb(packOf(choice.value), Modifier.size(Theme.sizes.storeThumb))
         }
       }
     }
@@ -196,6 +214,8 @@ private fun PreviewSheet(look: VhsLook) {
     shape = look.shape,
     format = look.format,
     formats = previewFormats(),
+    deck = DeckStyle.Rental,
+    decks = DeckStyle.entries.map { PackChoice(it, usable = it <= DeckStyle.RecRoom) },
     anchor = rememberPanelAnchor(),
     dispatcher = {},
   )

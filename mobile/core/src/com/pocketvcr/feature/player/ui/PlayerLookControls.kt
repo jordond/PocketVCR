@@ -8,6 +8,7 @@ import com.pocketvcr.core.model.look.PictureShape
 import com.pocketvcr.core.model.look.TapeFormat
 import com.pocketvcr.core.model.look.TapeSpeed
 import com.pocketvcr.core.model.look.VhsLook
+import com.pocketvcr.core.model.settings.DeckStyle
 import com.pocketvcr.core.model.store.Pack
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -89,6 +90,20 @@ internal class PlayerLookControls(
     } else {
       pictureControls(false)
       openPack(format.pack)
+    }
+  }
+
+  /**
+   * Changes the deck for every tape, as the settings do. A deck that is not owned opens its pack's page.
+   */
+  fun setDeck(deck: DeckStyle) {
+    val choice = state.value.decks.firstOrNull { it.value == deck } ?: return
+    analytics.deckChanged(deck, owned = choice.usable)
+    if (choice.usable) {
+      scope.launch { settings.update { it.copy(deckStyle = deck) } }
+    } else {
+      pictureControls(false)
+      openPack(deck.pack)
     }
   }
 

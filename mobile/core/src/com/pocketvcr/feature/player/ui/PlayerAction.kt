@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import com.pocketvcr.core.model.look.PictureShape
 import com.pocketvcr.core.model.look.TapeFormat
 import com.pocketvcr.core.model.look.TapeSpeed
+import com.pocketvcr.core.model.settings.DeckStyle
 import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.ui.hardware.deck.TransportButton
 
@@ -81,6 +82,10 @@ internal sealed interface PlayerAction {
     val format: TapeFormat,
   ) : PlayerAction
 
+  data class SetDeck(
+    val deck: DeckStyle,
+  ) : PlayerAction
+
   data class SetTvGlass(
     val on: Boolean,
   ) : PlayerAction
@@ -88,8 +93,6 @@ internal sealed interface PlayerAction {
   data object ResetLook : PlayerAction
 
   data object Rename : PlayerAction
-
-  data object DeckStyle : PlayerAction
 
   data object Export : PlayerAction
 

@@ -343,7 +343,6 @@ internal fun TabletopPlayer(
             verticalAlignment = Alignment.CenterVertically,
           ) {
             RemoteButton(panel, dispatcher)
-            DeckStyleButton(dispatcher)
             PictureControlsButton(panel, controls, dispatcher)
           }
           ExportButton(panel, ButtonSize.Medium, dispatcher, Modifier.padding(end = Theme.elevation.sm))
