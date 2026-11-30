@@ -11,7 +11,7 @@ it renders.
 | `og.html` | The site's link preview image | `kit og` | `site/public/og.png` |
 | `feature.html` | The Play Store feature graphic | `kit feature` | The Play listing under `mobile/fastlane` |
 | `promo/` | The promo film, 30 seconds in three cuts | `kit promo` | `build/promo/*.mp4` |
-| `creative/` | The App Store's product page header and search results artwork | `kit creative` | `creative/*.png` |
+| `creative/` | The App Store's product page header and search results artwork, and the repo's GitHub social preview | `kit creative` | `creative/*.png` |
 | `iap/` | The App Review screenshot of each in-app product | `kit iap-shots` | `iap/<id>.png`, which `kit iap sync` reads |
 | `app-icons/` | The app icon's masters and recipes | `kit icons` | See [App icons](#app-icons) |
 | `watermark.svg` | The drawing `Watermark.kt` takes its proportions from | | |
@@ -60,6 +60,10 @@ PNG with alpha. fastlane does not upload them, so add them by hand in the versio
 Search Results tab or the Asset Library. Apple crops each differently on every device and keeps
 only its art safe area: open a page with `?guides` to see it. The search art's phones show the
 shots `kit shots ios` writes, so render again after new ones.
+
+`kit creative` writes `creative/social-1280x640.png` from `social.html` too. Upload it by hand in the
+repo's Settings, under Social preview. GitHub may crop the card, so the logo and the tagline stay 80
+px in from every edge.
 
 ## App icons
 

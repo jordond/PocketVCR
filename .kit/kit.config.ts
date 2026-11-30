@@ -263,6 +263,15 @@ export default defineConfig({
         scale: 2,
         background: '#ffd400',
       },
+      // The repo's GitHub social preview at twice its size. `kit creative` renders it and scales it down.
+      {
+        name: 'social',
+        file: 'brand/creative/social.html',
+        width: 2560,
+        height: 1280,
+        scale: 2,
+        background: '#0c0c22',
+      },
     ],
   },
 })
