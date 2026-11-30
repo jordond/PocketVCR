@@ -25,6 +25,7 @@ import com.pocketvcr.designsystem.theme.Ground
 import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.feature.player.ui.PlayerAction
 import com.pocketvcr.resources.Res
+import com.pocketvcr.resources.action_deck_style
 import com.pocketvcr.resources.action_picture_controls
 import com.pocketvcr.resources.action_remote
 import com.pocketvcr.resources.player_export
@@ -56,6 +57,7 @@ internal fun ControlRow(
       verticalAlignment = Alignment.CenterVertically,
     ) {
       RemoteButton(panel, dispatcher)
+      DeckStyleButton(dispatcher)
       PictureControlsButton(panel, controls, dispatcher)
       ExportButton(panel, ButtonSize.Medium, dispatcher, Modifier.width(Theme.sizes.buttonMaxWidth))
     }
@@ -72,6 +74,7 @@ internal fun ControlRow(
         modifier = Modifier.weight(1f),
       )
       RemoteButton(panel, dispatcher)
+      DeckStyleButton(dispatcher)
       PictureControlsButton(panel, controls, dispatcher)
     }
   }
@@ -103,6 +106,18 @@ internal fun RemoteButton(
     contentDescription = stringResource(Res.string.action_remote),
     onClick = dispatcher.rememberRelay(PlayerAction.Remote(true)),
     enabled = panel.loaded,
+  )
+}
+
+/**
+ * Opens the deck and its sounds, which can be chosen with no tape in.
+ */
+@Composable
+internal fun DeckStyleButton(dispatcher: Dispatcher<PlayerAction>) {
+  IconButton(
+    icon = Icons.Deck,
+    contentDescription = stringResource(Res.string.action_deck_style),
+    onClick = dispatcher.rememberRelay(PlayerAction.DeckStyle),
   )
 }
 

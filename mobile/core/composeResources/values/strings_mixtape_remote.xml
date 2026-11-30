@@ -1,11 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="remote_index_label">Index</string>
-    <string name="remote_index_label_one">Index: 1 video</string>
     <string name="remote_index_back">Index back</string>
     <string name="remote_index_forward">Index forward</string>
-    <string name="remote_index_back_dead">Index back, nothing to skip to</string>
-    <string name="remote_index_forward_dead">Index forward, nothing to skip to</string>
     <string name="remote_lcd_index">INDEX</string>
-    <string name="remote_lcd_index_none">--</string>
 </resources>

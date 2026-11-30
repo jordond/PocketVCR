@@ -89,6 +89,8 @@ internal sealed interface PlayerAction {
 
   data object Rename : PlayerAction
 
+  data object DeckStyle : PlayerAction
+
   data object Export : PlayerAction
 
   data object ExportProgress : PlayerAction

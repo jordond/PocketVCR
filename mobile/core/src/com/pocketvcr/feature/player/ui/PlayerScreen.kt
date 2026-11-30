@@ -128,6 +128,7 @@ internal fun PlayerScreen(
       PlayerModel.Event.Ejected -> navigator.back()
       is PlayerModel.Event.OpenTrim -> navigator.toTrim(event.tape, event.part, event.at, TrimOrigin.Player)
       is PlayerModel.Event.OpenLabelMaker -> navigator.toLabelMaker(event.tape)
+      PlayerModel.Event.OpenDeckStyle -> navigator.toDeckStyle()
       is PlayerModel.Event.OpenExport -> navigator.toExport(event.tape)
       is PlayerModel.Event.OpenPack -> navigator.toPack(event.pack)
     }
@@ -175,6 +176,7 @@ internal fun PlayerScreen(
         is PlayerAction.SetTvGlass -> model.setTvGlass(action.on)
         PlayerAction.ResetLook -> model.resetLook()
         PlayerAction.Rename -> model.rename()
+        PlayerAction.DeckStyle -> model.deckStyle()
         PlayerAction.Export -> model.export()
         PlayerAction.ExportProgress -> model.exportProgress()
         PlayerAction.Eject -> model.eject()

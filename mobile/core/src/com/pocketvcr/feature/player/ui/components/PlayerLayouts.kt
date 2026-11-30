@@ -91,8 +91,6 @@ internal fun PortraitPlayer(
     PortraitStack(
       joined = joined,
       onRoom = onRoom,
-      // Out from the first frame it starts to come up to the last frame it goes down in.
-      remoteOut = transition.currentState || transition.targetState,
       header = {
         PlayerHeader(
           name = panel.name,
@@ -120,7 +118,7 @@ internal fun PortraitPlayer(
           remote = remote,
           arrival = arrival,
           deck = pieces.deck,
-          fit = PlayerRemoteFit.Grows,
+          fit = PlayerRemoteFit.Over,
           modifier = Modifier.widthIn(max = Theme.sizes.playerTelevisionMax),
           stacked = true,
           transition = transition,
@@ -345,6 +343,7 @@ internal fun TabletopPlayer(
             verticalAlignment = Alignment.CenterVertically,
           ) {
             RemoteButton(panel, dispatcher)
+            DeckStyleButton(dispatcher)
             PictureControlsButton(panel, controls, dispatcher)
           }
           ExportButton(panel, ButtonSize.Medium, dispatcher, Modifier.padding(end = Theme.elevation.sm))

@@ -353,6 +353,7 @@ internal class PlayerModel(
   fun back() {
     when {
       state.value.list.listed -> list(false)
+      state.value.chrome.pictureControls -> pictureControls(false)
       state.value.chrome.fullscreen -> fullscreen(false)
       state.value.chrome.remote -> remote(false)
       state.value.load.wait != null -> cancelWait()
@@ -373,6 +374,8 @@ internal class PlayerModel(
    * stays paused on return, or stopped where a wind landed. The look is saved first, because the screen reads it from the tape.
    */
   fun rename(): Unit = leaveFor(Event.OpenLabelMaker(tapeId ?: return))
+
+  fun deckStyle(): Unit = leaveFor(Event.OpenDeckStyle)
 
   fun export(): Unit = leaveFor(Event.OpenExport(tapeId ?: return))
 
@@ -497,6 +500,8 @@ internal class PlayerModel(
        */
       val at: Duration?,
     ) : Event
+
+    data object OpenDeckStyle : Event
 
     data class OpenLabelMaker(
       val tape: TapeId,
