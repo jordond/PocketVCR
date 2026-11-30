@@ -210,7 +210,7 @@ private fun OutputLine(step: ExportStep.Options) {
   )
 }
 
-// With [rows], as in the second pane beside the dubbing decks, the choices are lines and not chips.
+// With [rows], as in the second pane beside the two cassettes, the choices are lines and not chips.
 @Composable
 private fun ProgressContent(
   step: ExportStep.Progress,

@@ -15,7 +15,7 @@ import kotlin.time.Instant
 private const val PreviewOwnAspect = 16f / 9f
 
 internal fun previewChoices(): ExportChoices =
-  ExportChoices(ExportQuality.P1080, TextChoice.PlayAndCounter, bytes = 412_000_000L)
+  ExportChoices(PictureShape.Widescreen, ExportQuality.P1080, TextChoice.PlayAndCounter, bytes = 412_000_000L)
 
 internal fun previewOptions(
   enoughSpace: Boolean? = true,

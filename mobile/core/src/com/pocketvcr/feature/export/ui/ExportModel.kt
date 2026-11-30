@@ -376,14 +376,23 @@ internal class ExportModel(
     val step: ExportStep
       get() {
         val mine = tape?.id
-        val choices = ExportChoices(quality, text, estimate)
         val picked = copyLook?.shape ?: PictureShape.Original
+        val choices = ExportChoices(picked, quality, text, estimate)
+        val picture = previews[text] ?: plainPreview
         // The shape that leaves the picture alone gives the tape's frame, which is its first video's.
         val own = tape?.frame?.aspect ?: WideTube.aspect
         val aspect = picked.crop?.aspect ?: own
         return when {
           export is ExportState.Running && export.tape == mine -> {
-            ExportStep.Progress(export.fraction, export.remaining, confirmCancel, export.waiting, choices)
+            ExportStep.Progress(
+              fraction = export.fraction,
+              remaining = export.remaining,
+              confirmCancel = confirmCancel,
+              waiting = export.waiting,
+              choices = choices,
+              picture = picture,
+              aspect = aspect,
+            )
           }
           export is ExportState.Finished && export.tape == mine -> {
             ExportStep.Done(export.output, export.name, choices.copy(bytes = export.bytes ?: estimate), copyOffer)
@@ -403,7 +412,7 @@ internal class ExportModel(
               locked = locked,
               askAboutWatermark = askAboutWatermark,
               text = text,
-              preview = previews[text] ?: plainPreview,
+              preview = picture,
               estimateBytes = estimate,
               enoughSpace = if (estimate != null && freeBytes != null) estimate <= freeBytes else null,
               anotherTapeExporting = export is ExportState.Running,

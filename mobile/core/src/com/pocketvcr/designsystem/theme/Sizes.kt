@@ -43,6 +43,7 @@ internal data class Sizes(
   val exportPreviewMax: Dp = 480.dp,
   val exportTapeBeside: Dp = 250.dp,
   val exportStage: Dp = 256.dp,
+  val tapeToTape: Dp = 298.dp,
   val shapeCell: Dp = 68.dp,
   val buttonMaxWidth: Dp = 280.dp,
   val panelWidth: Dp = 300.dp,

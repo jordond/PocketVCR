@@ -69,7 +69,9 @@ import com.pocketvcr.resources.export_title
 import com.pocketvcr.resources.export_title_done
 import com.pocketvcr.resources.export_title_recording
 import com.pocketvcr.ui.copy.tapeLength
+import com.pocketvcr.ui.hardware.deck.TapeToTape
 import com.pocketvcr.ui.print.BackButton
+import com.pocketvcr.ui.sleeve.color
 import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberDispatcher
 import dev.stateholder.dispatcher.rememberRelay
@@ -211,7 +213,7 @@ internal fun ExportScreen(
   dispatcher: Dispatcher<ExportAction>,
   modifier: Modifier = Modifier,
 ) {
-  // The reels read the fraction while drawing, so a step of progress does not recompose the cassette.
+  // The reels read the fraction while drawing, so a step of progress does not recompose the cassettes.
   val currentStep by rememberUpdatedState(step)
   val played = remember { { (currentStep as? ExportStep.Progress)?.fraction ?: 0f } }
   val window = LocalWindowClass.current
@@ -242,8 +244,22 @@ internal fun ExportScreen(
           verticalArrangement = Arrangement.spacedBy(Theme.spacing.xl),
           horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-          if (step !is ExportStep.Options) {
-            TapeCassette(tape, step.mark(), played, dispatcher, Theme.sizes.dialogMaxWidth)
+          when (step) {
+            is ExportStep.Options -> {}
+            is ExportStep.Progress -> {
+              TapeToTape(
+                label = tape.displayName(),
+                sleeveColor = tape.sleeve.color,
+                played = played,
+                modifier = Modifier.widthIn(max = Theme.sizes.tapeToTape).fillMaxWidth(),
+                waiting = step.waiting,
+                picture = step.picture,
+                aspect = step.aspect,
+              )
+            }
+            is ExportStep.Done, is ExportStep.Failed -> {
+              TapeCassette(tape, step.mark(), played, dispatcher, Theme.sizes.dialogMaxWidth)
+            }
           }
           ExportStepContent(
             step = step,

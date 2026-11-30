@@ -555,11 +555,15 @@ class ExportModelTest : ModelTest() {
       val tape = first.state.value.tape!!
       first.setQuality(ExportQuality.P480)
       first.setText(TextChoice.PlayAndCounter)
+      first.setShape(PictureShape.Square)
+      runCurrent()
       first.start()
       runCurrent()
 
       val progress = assertIs<ExportStep.Progress>(model(tape.id).state.value.step)
 
+      assertEquals(PictureShape.Square, progress.choices.shape)
+      assertEquals(1f, progress.aspect)
       assertEquals(ExportQuality.P480, progress.choices.quality)
       assertEquals(TextChoice.PlayAndCounter, progress.choices.text)
     }

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import com.pocketvcr.core.model.config.StoreTarget
 import com.pocketvcr.core.model.export.ExportQuality
 import com.pocketvcr.core.model.export.OnScreenText
+import com.pocketvcr.core.model.look.PictureShape
 import com.pocketvcr.core.model.store.DisplayPrice
 import com.pocketvcr.core.model.tape.Tape
 import kotlin.math.roundToInt
@@ -62,6 +63,7 @@ internal fun outputSize(
 
 @Immutable
 internal data class ExportChoices(
+  val shape: PictureShape,
   val quality: ExportQuality,
   val text: TextChoice,
   /**

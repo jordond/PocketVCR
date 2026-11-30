@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
@@ -27,7 +26,6 @@ import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.export_count
 import com.pocketvcr.resources.export_count_of
 import com.pocketvcr.resources.export_done
-import com.pocketvcr.resources.export_recording_tag
 import com.pocketvcr.ui.copy.tapeLength
 import com.pocketvcr.ui.hardware.cassette.Cassette
 import com.pocketvcr.ui.hardware.cassette.CassetteView
@@ -37,14 +35,12 @@ import dev.stateholder.dispatcher.rememberRelay
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration.Companion.minutes
 
-private const val RecordingTagTiltDegrees = 4f
-
-internal enum class CassetteMark { Renamable, Recording, Done, None }
+internal enum class CassetteMark { Renamable, Done, None }
 
 internal fun ExportStep.mark(): CassetteMark =
   when (this) {
     is ExportStep.Options -> CassetteMark.Renamable
-    is ExportStep.Progress -> CassetteMark.Recording
+    is ExportStep.Progress -> CassetteMark.None
     is ExportStep.Done -> CassetteMark.Done
     is ExportStep.Failed -> CassetteMark.None
   }
@@ -76,13 +72,6 @@ internal fun TapeCassette(
       onLabelClick = rename.takeIf { mark == CassetteMark.Renamable },
     )
     when (mark) {
-      CassetteMark.Recording -> {
-        Tag(
-          text = Res.string.export_recording_tag,
-          modifier = Modifier.align(Alignment.TopEnd).offset(x = Theme.spacing.xs, y = -Theme.spacing.sm),
-          tiltDegrees = RecordingTagTiltDegrees,
-        )
-      }
       CassetteMark.Done -> {
         Sticker(
           text = stringResource(Res.string.export_done),

@@ -29,8 +29,7 @@
         <item quantity="other">%1$d minutes left</item>
     </plurals>
     <string name="export_progress_description">Export progress</string>
-    <string name="export_recording_tag">Copying</string>
-    <string name="export_leave_note">You can leave this screen. The copy keeps going.</string>
+    <string name="export_leave_note">Will continue to export in the background</string>
     <string name="export_cancel">Cancel</string>
     <string name="export_cancel_title">Stop the export?</string>
     <string name="export_cancel_body">The part that is done will be deleted.</string>
@@ -59,13 +58,9 @@
     <string name="export_failed_retry">Try again</string>
     <string name="export_failed_close">Close</string>
     <string name="export_tag">Exporting %1$d%</string>
-    <!-- Strings for the tape-to-tape view, shown while a copy is made in a two-pane window. -->
-    <string name="dubbing_out_in">VIDEO OUT → VIDEO IN</string>
-    <string name="dubbing_deck_tape">Deck 1 · the tape</string>
-    <string name="dubbing_deck_copy">Deck 2 · the copy</string>
-    <string name="dubbing_copy_name">%1$s (copy)</string>
-    <string name="dubbing_play">▶\uFE0E PLAY</string>
-    <string name="dubbing_rec">○ REC</string>
-    <string name="dubbing_rec_lit">● REC</string>
-    <string name="dubbing_description">%1$s playing in one deck and recording onto a copy in the other</string>
+    <!-- Strings for the tape-to-tape view, shown while a copy is made. -->
+    <string name="tape_to_tape_copy_name">%1$s (copy)</string>
+    <string name="tape_to_tape_play">Play</string>
+    <string name="tape_to_tape_rec">Rec</string>
+    <string name="tape_to_tape_description">%1$s playing in one cassette and recording onto a copy in the other</string>
 </resources>

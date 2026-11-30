@@ -36,6 +36,8 @@ import com.pocketvcr.resources.export_text
 import com.pocketvcr.resources.export_text_date
 import com.pocketvcr.resources.export_text_none
 import com.pocketvcr.resources.export_text_play
+import com.pocketvcr.resources.picture_shape
+import com.pocketvcr.ui.copy.label
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -49,6 +51,7 @@ internal fun ChoiceRows(
   modifier: Modifier = Modifier,
 ) {
   Column(modifier) {
+    OptionRow(Res.string.picture_shape) { Text(stringResource(choices.shape.label)) }
     OptionRow(Res.string.export_quality) {
       Text(stringResource(Res.string.export_quality_option, choices.quality.heightPx))
     }
@@ -67,6 +70,7 @@ internal fun ChoiceChips(
     horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
     verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
   ) {
+    Chip(stringResource(choices.shape.label))
     Chip(stringResource(Res.string.export_quality_option, choices.quality.heightPx))
     Chip(stringResource(choices.text.label()))
     choices.bytes?.let { Chip(sizeText(it)) }

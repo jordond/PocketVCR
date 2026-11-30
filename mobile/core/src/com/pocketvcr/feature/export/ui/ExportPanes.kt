@@ -20,7 +20,7 @@ import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.feature.export.ui.components.ExportPreviewPane
 import com.pocketvcr.feature.export.ui.components.ExportStepContent
 import com.pocketvcr.feature.export.ui.components.StepButton
-import com.pocketvcr.ui.hardware.deck.DubbingDecks
+import com.pocketvcr.ui.hardware.deck.TapeToTape
 import com.pocketvcr.ui.sleeve.color
 import dev.stateholder.dispatcher.Dispatcher
 
@@ -51,13 +51,16 @@ internal fun ExportPanes(
           Modifier.weight(1f, fill = false).widthIn(max = Theme.sizes.exportPreviewMax),
         )
       }
-      // While the copy is made, the tape plays in one deck and records in the other.
+      // While the copy is made, the tape plays in one cassette and records in the other.
       if (step is ExportStep.Progress) {
-        DubbingDecks(
+        TapeToTape(
           label = tape.displayName(),
           sleeveColor = tape.sleeve.color,
           played = played,
-          modifier = Modifier.widthIn(max = Theme.sizes.exportPreviewMax).fillMaxWidth(),
+          modifier = Modifier.weight(1f, fill = false).widthIn(max = Theme.sizes.exportPreviewMax),
+          waiting = step.waiting,
+          picture = step.picture,
+          aspect = step.aspect,
         )
       } else {
         Row(

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
 import com.pocketvcr.core.model.export.ExportQuality
 import com.pocketvcr.core.model.look.PictureShape
+import com.pocketvcr.core.model.look.WideTube
 import com.pocketvcr.core.model.media.MediaError
 import com.pocketvcr.core.model.tape.video.VideoRef
 import kotlin.time.Duration
@@ -60,6 +61,11 @@ internal sealed interface ExportStep {
     val confirmCancel: Boolean,
     val waiting: Boolean = false,
     val choices: ExportChoices,
+    /**
+     * The copy's picture as the options showed it, and its width over its height. Null when none was rendered.
+     */
+    val picture: ImageBitmap? = null,
+    val aspect: Float = WideTube.aspect,
   ) : ExportStep
 
   data class Done(
