@@ -32,7 +32,7 @@ export type Page = {
   convert: readonly string[]
   format: 'PNG8' | 'PNG24'
   /**
-   * The size the result must come out at, as `WxH`, when a store takes no other.
+   * The size the result must come out at, as `WxH`, when its destination takes no other.
    */
   exact?: string
 }
@@ -68,7 +68,7 @@ export async function renderPages(
         const made = stdout.trim()
         if (made !== exact) {
           throw new KitError(
-            `${path.basename(out)} came out ${made}, and the store wants exactly ${exact}`,
+            `${path.basename(out)} came out ${made}, and it must be exactly ${exact}`,
             undefined,
             ExitCode.failed,
           )

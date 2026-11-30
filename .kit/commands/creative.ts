@@ -2,7 +2,8 @@
 // Store Connect shows on iOS 27 and later, from the `header` and `search` pages of shots.pages
 // (brand/creative/header.html and search.html), rendered at Apple's sizes. fastlane does not upload
 // these: they go in by hand, in the version's Header and Search Results tab or the Asset Library.
-// It also writes the README's hero, a small copy of the search results artwork.
+// It also writes the README's hero, a small copy of the search results artwork, and the repo's GitHub
+// social preview from the `social` page (brand/creative/social.html).
 import { defineCommand, requireProject } from '@jordond/kit'
 import { type Page, renderPages } from './_lib/render-page'
 
@@ -34,10 +35,22 @@ const HERO: Page = {
   exact: '1920x1280',
 }
 
-const PAGES: Page[] = [...STORE, HERO]
+// GitHub shows the social preview at 1280 by 640 and takes a file under 1 MB. It goes in by hand, in
+// the repo's Settings under Social preview.
+const SOCIAL: Page = {
+  page: 'social',
+  rendered: 'social-2560x1280.png',
+  out: `${OUT_DIR}/social-1280x640.png`,
+  convert: ['-filter', 'Lanczos', '-resize', '1280x640!', '-alpha', 'off', '-colorspace', 'sRGB'],
+  format: 'PNG24',
+  exact: '1280x640',
+}
+
+const PAGES: Page[] = [...STORE, HERO, SOCIAL]
 
 export default defineCommand({
-  description: "Write the App Store's header and search results artwork, and the README's hero, from brand/creative",
+  description:
+    "Write the App Store's header and search results artwork, the README's hero and the GitHub social preview, from brand/creative",
   group: 'Develop',
   examples: 'kit creative\nkit creative --dry-run   # render them, write nothing',
   async run(ctx) {

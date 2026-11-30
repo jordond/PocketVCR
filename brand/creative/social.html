@@ -1,0 +1,62 @@
+<!doctype html>
+<!-- The repo's GitHub social preview, 1280 by 640. `kit creative` renders it; creative.css says how. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>PocketVCR social preview</title>
+    <link rel="stylesheet" href="creative.css" />
+    <style>
+      :root { --ground: #0c0c22; }
+      .canvas { width: 1280px; height: 640px; }
+      .safe { left: 80px; top: 80px; width: 1120px; height: 480px; }
+      .glow { inset: 0; background: radial-gradient(ellipse 50% 72% at 50% 50%, rgba(52, 52, 106, 0.75), rgba(12, 12, 34, 0) 100%); }
+      .stars { left: 0; top: 0; width: 3px; height: 3px; background: #f6efdc; }
+      .band > div { height: 24px; }
+      .centre { left: 80px; top: 80px; width: 1120px; height: 480px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+      .line { font-size: 42px; line-height: 46px; color: #f6efdc; white-space: nowrap; }
+      .line span { color: #ffd400; }
+    </style>
+  </head>
+  <body>
+    <div class="canvas night">
+      <div class="glow"></div>
+      <div class="stars" style="box-shadow: 90px 300px 0 #b9b6cf, 330px 40px 0 #f6efdc, 420px 130px 0 #b9b6cf, 560px 50px 0 #f6efdc, 640px 110px 0 #b9b6cf, 760px 36px 0 #f6efdc, 880px 120px 0 #f6efdc, 960px 60px 0 #b9b6cf, 1190px 290px 0 #f6efdc, 500px 560px 0 #b9b6cf, 640px 600px 0 #f6efdc, 790px 550px 0 #b9b6cf, 420px 610px 0 #f6efdc, 880px 610px 0 #f6efdc"></div>
+
+      <!-- Art that a crop may lose: the stripes off both lower corners, cassettes and stickers. -->
+      <div class="band" style="left: -310px; top: 520px; width: 620px; transform: rotate(-24deg)"><div></div><div></div><div></div><div></div><div></div></div>
+      <div class="band" style="left: 970px; top: 520px; width: 620px; transform: rotate(24deg)"><div></div><div></div><div></div><div></div><div></div></div>
+      <img src="../mark.svg" alt="" style="left: 14px; top: -36px; width: 270px; transform: rotate(-12deg)" />
+      <img src="../mark.svg" alt="" style="left: 1000px; top: -30px; width: 260px; transform: rotate(10deg)" />
+      <div class="sticker magenta" style="left: 96px; top: 330px; width: 116px; height: 116px; padding: 10px; font-size: 16px; line-height: 18px; transform: rotate(10deg)">Be kind rewind</div>
+      <div class="sticker" style="left: 1070px; top: 336px; width: 116px; height: 116px; padding: 10px; font-size: 17px; line-height: 19px; transform: rotate(-9deg)">Now playing</div>
+      <div class="tag" style="left: 34px; top: 236px; font-size: 20px; line-height: 24px; transform: rotate(-5deg)">T-120</div>
+      <div class="tag" style="left: 1176px; top: 240px; font-size: 20px; line-height: 24px; background: #ffd400; transform: rotate(6deg)">SP</div>
+
+      <!-- What every crop keeps: the logo and the tagline. -->
+      <div class="centre">
+        <div class="logo" style="font-size: 124px">
+          <div class="top">
+            <span>Be kind</span>
+            <svg viewBox="0 0 44 40" aria-hidden="true"><path d="M21 3L3 20l18 17ZM41 3L23 20l18 17Z" fill="none" stroke="#96a0b9" stroke-width="3" stroke-linejoin="round" /></svg>
+            <span>Rewind</span>
+          </div>
+          <div class="word">
+            <div class="echo" style="color: #2ec4c9; translate: 0 0.425em">PocketVCR</div>
+            <div class="echo" style="color: #007f86; translate: 0 0.34em">PocketVCR</div>
+            <div class="echo" style="color: #d6006f; translate: 0 0.255em">PocketVCR</div>
+            <div class="echo" style="color: #ff5fa8; translate: 0 0.17em">PocketVCR</div>
+            <div class="echo" style="color: #ff7a1a; translate: 0 0.085em">PocketVCR</div>
+            <div style="position: relative; color: #c9a400">PocketVCR</div>
+            <div class="face">PocketVCR</div>
+          </div>
+        </div>
+        <p class="line">Shot today. <span>Taped in '89.</span></p>
+      </div>
+
+      <div class="safe"></div>
+    </div>
+    <script>
+      if (new URLSearchParams(location.search).has('guides')) document.body.classList.add('guides')
+    </script>
+  </body>
+</html>
