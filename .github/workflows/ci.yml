@@ -6,12 +6,12 @@ name: ci
 #
 # The site, the api, the dashboard and kit's commands are checked on every run. The app's jobs run
 # only when `changes` finds one of the app's files in the change: a pull request is linted and
-# tested for the JVM and Android; a push to main is linted and compiled for the JVM, Android and
-# wasmJs, since what was merged was tested in its pull request, and a commit pushed straight to
-# main still gets the compile. A break only wasmJs has shows on main, after the merge. A run
+# tested for the JVM and Android; a push to main is linted and compiled for the JVM, Android,
+# wasmJs and iOS, since what was merged was tested in its pull request, and a commit pushed straight
+# to main still gets the compile. A break only wasmJs or iOS has shows on main, after the merge. A run
 # started by hand with `app: always` does both; with `app: changed` (the accept box in the visual
 # comment) it tests the app only when the branch changed it. The compile keeps the toolchain cache
-# warm on main, which pull requests restore from. The iOS compile is in ios.yml.
+# warm on main, which pull requests restore from.
 on:
   push:
     branches: [main]
@@ -250,6 +250,49 @@ jobs:
       # wasmJs is linked on its own, with no Gradle daemon beside it.
       - run: .github/scripts/ci-monitor.sh timeout -k 30s 15m kit build app -p wasmJs
 
+  # The iOS app compiled for the simulator, on macOS: the Kotlin code for iosSimulatorArm64 and the
+  # Swift shell that links it. Nothing is signed, no secret is read and nothing is uploaded. The
+  # distribute workflow does those. A cold toolchain cache takes about 27 minutes.
+  app-compile-ios:
+    needs: changes
+    if: needs.changes.outputs.app == 'true' && (github.event_name == 'push' || inputs.app == 'always')
+    runs-on: macos-26
+    timeout-minutes: 50
+    env:
+      # The runner has 7 GB, and Config.xcconfig asks for 12 GB for the release framework's link.
+      CI_JAVA_HEAP: '-Xmx5g'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: jordond/kit/.github/actions/setup@433bfcd29541866d3cf5a33fa80614642a11579a # v0.18.1
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/Library/Caches/JetBrains/Kotlin
+          key: kotlin-toolchain-${{ runner.os }}-${{ hashFiles('kotlin', 'libs.versions.toml', '**/module.yaml', 'templates/**') }}
+          restore-keys: kotlin-toolchain-${{ runner.os }}-
+      # The app links BGContinuedProcessingTask, an iOS 26 API.
+      - name: Select Xcode 26
+        run: |
+          xcode=$(find /Applications -maxdepth 1 -name 'Xcode_26*.app' | sort -V | tail -1)
+          [ -n "$xcode" ] || { echo "::error::No Xcode 26 on this runner image"; exit 1; }
+          sudo xcode-select -s "$xcode/Contents/Developer"
+          xcodebuild -version
+      # xcodebuild reads XCODE_XCCONFIG_FILE over every other setting, so the committed
+      # Config.xcconfig stays as it is: no signing, and the JVM heap the runner can give.
+      # _JAVA_OPTIONS is also set for the toolchain's own JVMs, which Xcode does not start.
+      - name: Write the CI build settings
+        run: |
+          settings="$RUNNER_TEMP/ci.xcconfig"
+          printf 'CODE_SIGNING_ALLOWED = NO\n_JAVA_OPTIONS = %s\n' "$CI_JAVA_HEAP" > "$settings"
+          echo "XCODE_XCCONFIG_FILE=$settings" >> "$GITHUB_ENV"
+          echo "_JAVA_OPTIONS=$CI_JAVA_HEAP" >> "$GITHUB_ENV"
+      # macOS has no `timeout`. Coreutils' gtimeout is enforced by the kernel, as `timeout` is in
+      # the Linux jobs, where a starved runner cannot enforce the job's own limit.
+      - run: command -v gtimeout || brew install coreutils
+      # `app` alone: the other targets' scripts would be passed the platform, which they refuse.
+      - run: gtimeout -k 30s 40m kit build app -p iosSimulatorArm64
+
   # The tests compile the JVM and Android code, so it is not built again here.
   app-test:
     needs: changes
@@ -315,7 +358,7 @@ jobs:
   # The one check a ruleset requires.
   gate:
     if: always()
-    needs: [changes, site, site-visual, api, admin, kit, app-lint, app-compile, app-test]
+    needs: [changes, site, site-visual, api, admin, kit, app-lint, app-compile, app-compile-ios, app-test]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
