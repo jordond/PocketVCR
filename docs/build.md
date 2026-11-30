@@ -448,8 +448,8 @@ ktlint is pinned in `mise.toml`. Install it with `mise install`, or `brew instal
 same version. `lefthook.yml` runs `kit lint --staged --fix` before each commit, on the staged Kotlin
 files only: `mise install` provides lefthook (pinned in `mise.toml`). Run `lefthook install` once per clone.
 `kit doctor` reports a missing ktlint, mise or hook. The `ci` workflow runs `kit lint app`, then the JVM
-and Android tests and a JVM, Android and Wasm build, on Linux. The `ios` workflow compiles the app for
-the simulator on macOS, unsigned, on a push to main, by hand, or on a pull request labelled `ios`.
+and Android tests and a JVM, Android and Wasm build, on Linux. On a push to main, or a run started by
+hand, it also compiles the app for the iOS simulator on macOS, unsigned.
 The site is a second kit target with its own checks and its own CI job: see [The site](#the-site).
 The api and its shared package are two more, with one CI job between them: see [The api](#the-api).
 `kit lint` checks the syntax of the Maestro flows only where Maestro is installed, and CI does not
