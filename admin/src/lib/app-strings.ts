@@ -15,7 +15,7 @@ export const AppStrings = {
   store_tag_back: 'Back in stock',
   flyer_put_away: 'Put the flyer away',
   store_title: 'The store',
-  store_tagline: 'Buy once, keep it. No subscription.',
+  store_blurb: 'Decks, formats, sleeves and sounds to make your tapes your own.',
   store_own_title: 'Own the store',
   store_own_guest: 'Get the card and every pack.',
   store_own_member: 'Get everything you do not have yet, and every pack to come.',

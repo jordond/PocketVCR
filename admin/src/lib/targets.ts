@@ -56,7 +56,7 @@ export function targetName(target: StoreTarget): string {
 export function targetLine(target: StoreTarget, member: boolean): string {
   switch (target.type) {
     case 'store':
-      return AppStrings.store_tagline
+      return AppStrings.store_blurb
     case 'card':
       return AppStrings.store_card_line
     case 'own_the_store':
