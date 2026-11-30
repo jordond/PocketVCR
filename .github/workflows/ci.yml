@@ -38,62 +38,47 @@ env:
   # toolchain to stop them when it exits. The steps below also stop them by name.
   AMPER_NO_GRADLE_DAEMON: '1'
 
-# No checkout keeps its token: nothing here pushes.
-# Keep the setup action on the same version as @jordond/kit in .kit/bun.lock. `kit doctor --ci` checks it.
 jobs:
-  # Whether the change touches the app, from GitHub's compare of the two commits, so no history is
-  # fetched. More than 300 files, a failed compare or a new branch counts as touching it.
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       app: ${{ steps.app.outputs.app }}
     steps:
-      - id: app
+      - name: Check out the scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Check whether the change touches the app
+        id: app
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
           APP_INPUT: ${{ inputs.app }}
           BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.event.repository.default_branch }}
           HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: |
-          if [ "$EVENT" = workflow_dispatch ] && [ "$APP_INPUT" != changed ]; then
-            echo "app=true" >> "$GITHUB_OUTPUT"; exit 0
-          fi
-          if [ "$BASE" = 0000000000000000000000000000000000000000 ] \
-            || ! files=$(gh api "repos/$GITHUB_REPOSITORY/compare/$BASE...$HEAD" --jq '.files[].filename') \
-            || [ "$(printf '%s\n' "$files" | wc -l)" -ge 300 ]; then
-            echo "app=true" >> "$GITHUB_OUTPUT"; exit 0
-          fi
-          app=false
-          while IFS= read -r file; do
-            case "$file" in
-              mobile/* | tools/* | contract/* | templates/* | .github/scripts/* | libs.versions.toml | project.yaml | \
-                kotlin | kotlin.bat | mise.toml | .editorconfig | .kit/kit.config.ts | .kit/package.json | .kit/bun.lock | \
-                .github/workflows/ci.yml) app=true; break ;;
-            esac
-          done <<< "$files"
-          echo "app=$app" >> "$GITHUB_OUTPUT"
+        run: .github/scripts/ci-changes.sh
 
   site:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: jordond/kit/.github/actions/setup@31760808609e82ac0eff68a7468b41db623771b3 # v0.18.3
+      - name: Set up kit
+        uses: jordond/kit/.github/actions/setup@31760808609e82ac0eff68a7468b41db623771b3 # v0.18.3
         with:
           mise: true
-      - run: bun install --cwd site --frozen-lockfile
-      - run: kit check site
-      # Builds the site, then reads what it built.
-      - run: kit test site
+      - name: Install the site's packages
+        run: bun install --cwd site --frozen-lockfile
+      - name: Check the site
+        run: kit check site
+      - name: Test the site
+        run: kit test site
 
-  # Each page against its baseline in site/test/visual/__screenshots__/. No secret is read, so a
-  # fork's pull request gets it too. The renders are uploaded on every run, and on a mismatch the
-  # new candidates and the diff report as well, then the job fails. visual-comment.yml links them
-  # on the pull request, and visual-accept.yml commits the candidates when the box there is ticked.
   site-visual:
     name: site visual
     runs-on: ubuntu-latest
@@ -102,19 +87,24 @@ jobs:
       run:
         working-directory: site
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: jordond/kit/.github/actions/setup@31760808609e82ac0eff68a7468b41db623771b3 # v0.18.3
+      - name: Set up kit
+        uses: jordond/kit/.github/actions/setup@31760808609e82ac0eff68a7468b41db623771b3 # v0.18.3
         with:
           mise: true
-      - run: bun install --frozen-lockfile
-      - run: kit build site
+      - name: Install the site's packages
+        run: bun install --frozen-lockfile
+      - name: Build the site
+        run: kit build site
       - name: Resolve the Playwright version
         id: playwright
         run: echo "version=$(bunx playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      - name: Cache the Playwright browser
         id: playwright-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
@@ -130,7 +120,8 @@ jobs:
         run: bun run test:visual
       - name: Take the screenshots
         run: bun run screenshots
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      - name: Upload the screenshots
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: site-screenshots
           path: site/dist/__screenshots__/
@@ -138,13 +129,15 @@ jobs:
       - name: Render the new baselines
         if: steps.compare.outcome == 'failure'
         run: bun run test:visual:update
-      - if: steps.compare.outcome == 'failure'
+      - name: Upload the new baselines
+        if: steps.compare.outcome == 'failure'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: visual-baselines
           path: site/test/visual/__screenshots__/*-linux.png
           retention-days: 14
-      - if: steps.compare.outcome == 'failure'
+      - name: Upload the diff report
+        if: steps.compare.outcome == 'failure'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: visual-report
@@ -160,59 +153,68 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: jordond/kit/.github/actions/setup@31760808609e82ac0eff68a7468b41db623771b3 # v0.18.3
+      - name: Set up kit
+        uses: jordond/kit/.github/actions/setup@31760808609e82ac0eff68a7468b41db623771b3 # v0.18.3
         with:
           mise: true
-      # Each has its own lockfile: there is no root package.json (docs/build.md, "Files").
-      - run: bun install --cwd packages/shared --frozen-lockfile
-      - run: bun install --cwd api --frozen-lockfile
-      - run: kit check api shared
-      # The tests run the Worker in workerd, with its bindings served locally. Nothing reaches Cloudflare.
-      # The shared package's fail when contract/remote-config/default.json or schema.json differs
-      # from what `kit config fixtures` writes. The app's side of the contract runs in `test`.
-      - run: kit test api shared
-      # wrangler's dry-run bundle, built locally with no secrets, so a bundle that fails shows here
-      # and not at a deploy.
-      - run: kit build api
+      - name: Install the shared package
+        run: bun install --cwd packages/shared --frozen-lockfile
+      - name: Install the api's packages
+        run: bun install --cwd api --frozen-lockfile
+      - name: Check the api and the shared package
+        run: kit check api shared
+      - name: Test the api and the shared package
+        run: kit test api shared
+      - name: Bundle the api
+        run: kit build api
 
   admin:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: jordond/kit/.github/actions/setup@31760808609e82ac0eff68a7468b41db623771b3 # v0.18.3
+      - name: Set up kit
+        uses: jordond/kit/.github/actions/setup@31760808609e82ac0eff68a7468b41db623771b3 # v0.18.3
         with:
           mise: true
-      # Its own lockfile, as the api's: there is no root package.json (docs/build.md, "Files").
-      - run: bun install --cwd packages/shared --frozen-lockfile
-      - run: bun install --cwd admin --frozen-lockfile
-      - run: kit check admin
-      # The Worker's tests run in workerd against a fake api. The SPA's in Node with a DOM.
-      - run: kit test admin
-      # The SPA and the Worker built, then wrangler's dry-run bundle, with no secrets.
-      - run: kit build admin
+      - name: Install the shared package
+        run: bun install --cwd packages/shared --frozen-lockfile
+      - name: Install the dashboard's packages
+        run: bun install --cwd admin --frozen-lockfile
+      - name: Check the dashboard
+        run: kit check admin
+      - name: Test the dashboard
+        run: kit test admin
+      - name: Build and bundle the dashboard
+        run: kit build admin
 
-  # The repo's own kit commands (.kit/commands): typechecked against packages/shared's types,
-  # linted, and their tests run. None of them runs here, so nothing reaches a store or an account.
   kit:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: jordond/kit/.github/actions/setup@31760808609e82ac0eff68a7468b41db623771b3 # v0.18.3
+      - name: Set up kit
+        uses: jordond/kit/.github/actions/setup@31760808609e82ac0eff68a7468b41db623771b3 # v0.18.3
         with:
           mise: true
-      - run: bun install --cwd .kit --frozen-lockfile
-      - run: bun install --cwd packages/shared --frozen-lockfile
-      - run: kit check kit
-      - run: kit test kit
+      - name: Install kit's packages
+        run: bun install --cwd .kit --frozen-lockfile
+      - name: Install the shared package
+        run: bun install --cwd packages/shared --frozen-lockfile
+      - name: Check kit's commands
+        run: kit check kit
+      - name: Test kit's commands
+        run: kit test kit
 
   app-lint:
     needs: changes
@@ -220,39 +222,42 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: jordond/kit/.github/actions/setup@31760808609e82ac0eff68a7468b41db623771b3 # v0.18.3
+      - name: Set up kit
+        uses: jordond/kit/.github/actions/setup@31760808609e82ac0eff68a7468b41db623771b3 # v0.18.3
         with:
           mise: true
-      # The site, the api and the dashboard are linted in their own jobs, which install their packages first.
-      - run: kit lint app
+      - name: Lint the app
+        run: kit lint app
 
-  # The JVM, Android and wasmJs builds, with no tests.
   app-compile:
     needs: changes
     if: needs.changes.outputs.app == 'true' && (github.event_name == 'push' || inputs.app == 'always')
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: jordond/kit/.github/actions/setup@31760808609e82ac0eff68a7468b41db623771b3 # v0.18.3
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      - name: Set up kit
+        uses: jordond/kit/.github/actions/setup@31760808609e82ac0eff68a7468b41db623771b3 # v0.18.3
+      - name: Cache the Kotlin toolchain
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/JetBrains/Kotlin
           key: kotlin-toolchain-${{ runner.os }}-${{ hashFiles('kotlin', 'libs.versions.toml', '**/module.yaml', 'templates/**') }}
           restore-keys: kotlin-toolchain-${{ runner.os }}-
-      - run: .github/scripts/ci-monitor.sh timeout -k 30s 15m kit build app -p jvm -p android
-      - run: pkill -f GradleDaemon || true
-      # wasmJs is linked on its own, with no Gradle daemon beside it.
-      - run: .github/scripts/ci-monitor.sh timeout -k 30s 15m kit build app -p wasmJs
+      - name: Build for the JVM and Android
+        run: .github/scripts/ci-monitor.sh timeout -k 30s 15m kit build app -p jvm -p android
+      - name: Stop the Gradle daemons
+        run: pkill -f GradleDaemon || true
+      - name: Build for wasmJs
+        run: .github/scripts/ci-monitor.sh timeout -k 30s 15m kit build app -p wasmJs
 
-  # The iOS app compiled for the simulator, on macOS: the Kotlin code for iosSimulatorArm64 and the
-  # Swift shell that links it. Nothing is signed, no secret is read and nothing is uploaded. The
-  # distribute workflow does those. A cold toolchain cache takes about 27 minutes.
   app-compile-ios:
     needs: changes
     if: needs.changes.outputs.app == 'true' && (github.event_name == 'push' || inputs.app == 'always')
@@ -262,56 +267,53 @@ jobs:
       # The runner has 7 GB, and Config.xcconfig asks for 12 GB for the release framework's link.
       CI_JAVA_HEAP: '-Xmx5g'
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: jordond/kit/.github/actions/setup@31760808609e82ac0eff68a7468b41db623771b3 # v0.18.3
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      - name: Set up kit
+        uses: jordond/kit/.github/actions/setup@31760808609e82ac0eff68a7468b41db623771b3 # v0.18.3
+      - name: Cache the Kotlin toolchain
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/Library/Caches/JetBrains/Kotlin
           key: kotlin-toolchain-${{ runner.os }}-${{ hashFiles('kotlin', 'libs.versions.toml', '**/module.yaml', 'templates/**') }}
           restore-keys: kotlin-toolchain-${{ runner.os }}-
-      # The newest Xcode 27 on the image, as the release is built (distribute.yml): from April 2027
-      # App Store Connect takes only builds made with the iOS 27 SDK.
       - name: Select Xcode 27
         run: |
           xcode=$(find /Applications -maxdepth 1 -name 'Xcode_27*.app' | sort -V | tail -1)
           [ -n "$xcode" ] || { echo "::error::No Xcode 27 on this runner image"; exit 1; }
           sudo xcode-select -s "$xcode/Contents/Developer"
           xcodebuild -version
-      # xcodebuild reads XCODE_XCCONFIG_FILE over every other setting, so the committed
-      # Config.xcconfig stays as it is: no signing, and the JVM heap the runner can give.
-      # _JAVA_OPTIONS is also set for the toolchain's own JVMs, which Xcode does not start.
       - name: Write the CI build settings
         run: |
           settings="$RUNNER_TEMP/ci.xcconfig"
           printf 'CODE_SIGNING_ALLOWED = NO\n_JAVA_OPTIONS = %s\n' "$CI_JAVA_HEAP" > "$settings"
           echo "XCODE_XCCONFIG_FILE=$settings" >> "$GITHUB_ENV"
           echo "_JAVA_OPTIONS=$CI_JAVA_HEAP" >> "$GITHUB_ENV"
-      # macOS has no `timeout`. Coreutils' gtimeout is enforced by the kernel, as `timeout` is in
-      # the Linux jobs, where a starved runner cannot enforce the job's own limit.
-      - run: command -v gtimeout || brew install coreutils
-      # `app` alone: the other targets' scripts would be passed the platform, which they refuse.
-      - run: gtimeout -k 30s 40m kit build app -p iosSimulatorArm64
+      - name: Install gtimeout
+        run: command -v gtimeout || brew install coreutils
+      - name: Build for the iOS simulator
+        run: gtimeout -k 30s 40m kit build app -p iosSimulatorArm64
 
-  # The tests compile the JVM and Android code, so it is not built again here.
   app-test:
     needs: changes
     if: needs.changes.outputs.app == 'true' && github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: jordond/kit/.github/actions/setup@31760808609e82ac0eff68a7468b41db623771b3 # v0.18.3
-      # The wrapper downloads its own JRE and the toolchain its JDK, so only the caches need restoring.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      - name: Set up kit
+        uses: jordond/kit/.github/actions/setup@31760808609e82ac0eff68a7468b41db623771b3 # v0.18.3
+      - name: Cache the Kotlin toolchain
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/JetBrains/Kotlin
           key: kotlin-toolchain-${{ runner.os }}-${{ hashFiles('kotlin', 'libs.versions.toml', '**/module.yaml', 'templates/**') }}
           restore-keys: kotlin-toolchain-${{ runner.os }}-
-      # A stale list fails here. The annotation and summary put the fix on the run page, not only in the log.
       - name: Check the licence list is fresh
         run: |
           # shellcheck disable=SC2016 # the backticks are Markdown
@@ -321,49 +323,26 @@ jobs:
             printf '### Licence list is stale\n\n%s\n' "$fix" >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
-      # No wasmJs tests: the toolchain writes the test page itself, without the import map in
-      # mobile/web/resources/index.html that lets mediabunny load. app-compile builds wasmJs.
-      # Each step runs under `timeout`, which the kernel enforces where a starved runner cannot
-      # enforce the job's limit, and `ci-monitor` logs memory and disk every 30 seconds so a stall
-      # shows why. Each names `app`: a bare `kit test` would pass the platforms to the other targets,
-      # which refuse them.
-      - run: nproc && free -m && df -h /
-      # The rendered tests need ffmpeg 8.0 or newer with libx264. Ubuntu's is 6.1. This is BtbN's
-      # x86_64 GPL build of 9.0.2, the version the goldens were made with (on a Homebrew arm64
-      # build, so the golden tolerance holds the two together, not identity), checked by hash. It is
-      # a month-end release, which BtbN keeps, and the download is cached under its hash. Under CI
-      # the rendered tests fail rather than skip when ffmpeg is missing.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      - name: Show the runner's cores, memory and disk
+        run: nproc && free -m && df -h /
+      - name: Cache the ffmpeg download
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ${{ runner.temp }}/ffmpeg-download
-          key: ffmpeg-73e29a56974ae5a651133a04584c7483b21afe941e17dc91d79814a758b608d3
-      - name: Install ffmpeg 9.0.2
-        env:
-          FFMPEG_BUILD: ffmpeg-n9.0.2-39-g7adfbe40dc-linux64-gpl-9.0
-          FFMPEG_RELEASE: autobuild-2026-10-31-12-59
-          FFMPEG_SHA256: 73e29a56974ae5a651133a04584c7483b21afe941e17dc91d79814a758b608d3
-        run: |
-          mkdir -p "$RUNNER_TEMP/ffmpeg-download"
-          archive="$RUNNER_TEMP/ffmpeg-download/$FFMPEG_BUILD.tar.xz"
-          [ -f "$archive" ] || curl -fsSL -o "$archive" \
-            "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/$FFMPEG_RELEASE/$FFMPEG_BUILD.tar.xz"
-          echo "$FFMPEG_SHA256  $archive" | sha256sum -c -
-          tar -xJf "$archive" -C "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/$FFMPEG_BUILD/bin" >> "$GITHUB_PATH"
-      - run: ffmpeg -hide_banner -version | head -1 && ffmpeg -hide_banner -encoders | grep libx264
-      # The rendered tests that try every combination of shape, size and order render a spread of
-      # them here (RenderedMedia.sampled). A local run renders them all, and
-      # POCKETVCR_EVERY_COMBINATION set here would too.
-      - run: .github/scripts/ci-monitor.sh timeout -k 30s 30m kit test app -p jvm -p android
+          key: ffmpeg-${{ hashFiles('.github/scripts/ci-ffmpeg.sh') }}
+      - name: Install ffmpeg
+        run: .github/scripts/ci-ffmpeg.sh
+      - name: Test on the JVM and Android
+        run: .github/scripts/ci-monitor.sh timeout -k 30s 30m kit test app -p jvm -p android
 
-  # The one check a ruleset requires.
   gate:
     if: always()
     needs: [changes, site, site-visual, api, admin, kit, app-lint, app-compile, app-compile-ios, app-test]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - env:
+      - name: Check no job failed or was cancelled
+        env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
           echo "$RESULTS"
