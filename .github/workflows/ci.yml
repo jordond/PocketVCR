@@ -82,7 +82,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: jordond/kit/.github/actions/setup@433bfcd29541866d3cf5a33fa80614642a11579a # v0.18.1
+      - uses: jordond/kit/.github/actions/setup@31760808609e82ac0eff68a7468b41db623771b3 # v0.18.3
         with:
           mise: true
       - run: bun install --cwd site --frozen-lockfile
@@ -105,7 +105,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: jordond/kit/.github/actions/setup@433bfcd29541866d3cf5a33fa80614642a11579a # v0.18.1
+      - uses: jordond/kit/.github/actions/setup@31760808609e82ac0eff68a7468b41db623771b3 # v0.18.3
         with:
           mise: true
       - run: bun install --frozen-lockfile
@@ -163,7 +163,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: jordond/kit/.github/actions/setup@433bfcd29541866d3cf5a33fa80614642a11579a # v0.18.1
+      - uses: jordond/kit/.github/actions/setup@31760808609e82ac0eff68a7468b41db623771b3 # v0.18.3
         with:
           mise: true
       # Each has its own lockfile: there is no root package.json (docs/build.md, "Files").
@@ -185,7 +185,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: jordond/kit/.github/actions/setup@433bfcd29541866d3cf5a33fa80614642a11579a # v0.18.1
+      - uses: jordond/kit/.github/actions/setup@31760808609e82ac0eff68a7468b41db623771b3 # v0.18.3
         with:
           mise: true
       # Its own lockfile, as the api's: there is no root package.json (docs/build.md, "Files").
@@ -206,7 +206,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: jordond/kit/.github/actions/setup@433bfcd29541866d3cf5a33fa80614642a11579a # v0.18.1
+      - uses: jordond/kit/.github/actions/setup@31760808609e82ac0eff68a7468b41db623771b3 # v0.18.3
         with:
           mise: true
       - run: bun install --cwd .kit --frozen-lockfile
@@ -223,7 +223,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: jordond/kit/.github/actions/setup@433bfcd29541866d3cf5a33fa80614642a11579a # v0.18.1
+      - uses: jordond/kit/.github/actions/setup@31760808609e82ac0eff68a7468b41db623771b3 # v0.18.3
         with:
           mise: true
       # The site, the api and the dashboard are linted in their own jobs, which install their packages first.
@@ -239,7 +239,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: jordond/kit/.github/actions/setup@433bfcd29541866d3cf5a33fa80614642a11579a # v0.18.1
+      - uses: jordond/kit/.github/actions/setup@31760808609e82ac0eff68a7468b41db623771b3 # v0.18.3
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/JetBrains/Kotlin
@@ -265,7 +265,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: jordond/kit/.github/actions/setup@433bfcd29541866d3cf5a33fa80614642a11579a # v0.18.1
+      - uses: jordond/kit/.github/actions/setup@31760808609e82ac0eff68a7468b41db623771b3 # v0.18.3
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/Library/Caches/JetBrains/Kotlin
@@ -303,7 +303,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: jordond/kit/.github/actions/setup@433bfcd29541866d3cf5a33fa80614642a11579a # v0.18.1
+      - uses: jordond/kit/.github/actions/setup@31760808609e82ac0eff68a7468b41db623771b3 # v0.18.3
       # The wrapper downloads its own JRE and the toolchain its JDK, so only the caches need restoring.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
