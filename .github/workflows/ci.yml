@@ -315,14 +315,40 @@ jobs:
           key: kotlin-toolchain-${{ runner.os }}-${{ hashFiles('kotlin', 'libs.versions.toml', '**/module.yaml', 'templates/**') }}
           restore-keys: kotlin-toolchain-${{ runner.os }}-
       - name: Check the licence list is fresh
+        id: licences
+        continue-on-error: true
+        run: kit kotlin check licencesFresh
+      - name: Check out the pull request's head
+        if: steps.licences.outcome == 'failure' && github.event_name == 'pull_request'
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: git fetch --depth=1 origin "$HEAD_SHA" && git checkout --detach "$HEAD_SHA"
+      - name: Regenerate the stale licence list
+        id: regenerate
+        if: steps.licences.outcome == 'failure'
+        continue-on-error: true
+        run: kit kotlin 'do' licences
+      - name: Upload the regenerated licence list
+        if: steps.regenerate.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: licence-list
+          path: mobile/core/composeResources/files/licences/
+          retention-days: 14
+      - name: Fail on a stale licence list
+        if: steps.licences.outcome == 'failure'
+        env:
+          REGENERATED: ${{ steps.regenerate.outcome }}
+          FORK: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
         run: |
           # shellcheck disable=SC2016 # the backticks are Markdown
-          if ! kit kotlin check licencesFresh; then
-            fix='The committed licence list is stale. Run `kit kotlin do licences`, review the diff and commit it.'
-            echo "::error title=Licence list is stale::$fix"
-            printf '### Licence list is stale\n\n%s\n' "$fix" >> "$GITHUB_STEP_SUMMARY"
-            exit 1
+          fix='The committed licence list is stale. Run `kit kotlin do licences`, review the diff and commit it.'
+          if [ "$REGENERATED" = success ] && [ "$FORK" = false ]; then
+            fix="$fix Or wait for the licence comment on the pull request, which commits the regenerated list or offers it."
           fi
+          echo "::error title=Licence list is stale::$fix"
+          printf '### Licence list is stale\n\n%s\n' "$fix" >> "$GITHUB_STEP_SUMMARY"
+          exit 1
       - name: Show the runner's cores, memory and disk
         run: nproc && free -m && df -h /
       - name: Cache the ffmpeg download

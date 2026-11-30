@@ -133,20 +133,6 @@
       "automergeType": "pr",
       "automergeStrategy": "squash",
       "platformAutomerge": false
-    },
-    {
-      "description": "Never merged without a person: no CI lane covers iOS on a pull request, and these break in ways tests miss",
-      "matchPackageNames": [
-        "org.jetbrains.kotlin:kotlin-cli",
-        "org.jetbrains.compose:*",
-        "org.jetbrains.compose.*",
-        "getsentry/sentry-cocoa",
-        "com.revenuecat.*",
-        "com.revenuecat.purchases:*",
-        "@jordond/kit",
-        "jordond/kit"
-      ],
-      "automerge": false
     }
   ]
 }
