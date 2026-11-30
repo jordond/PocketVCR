@@ -53,8 +53,8 @@ export default defineConfig({
   // src/lib/zod-config.ts must apply to both.
   resolve: { dedupe: ['zod'] },
   server: {
-    // The fonts are the app's own files, outside this package.
-    fs: { allow: ['.', '../mobile/core/composeResources/font'] },
+    // The fonts and the strings the preview prints are the app's own files, outside this package.
+    fs: { allow: ['.', '../mobile/core/composeResources/font', '../mobile/core/composeResources/values'] },
   },
   test: {
     // Two runtimes, with none of the build's plugins. The Worker's tests run in workerd
@@ -79,8 +79,8 @@ export default defineConfig({
       {
         extends: false,
         plugins: [react()],
-        // Allows the app's string files, which app-strings.test.ts compares the preview's copies
-        // against, and the stored-config fixtures the simulator's tests resolve.
+        // Allows the app's string files, which the preview reads, and the stored-config fixtures the
+        // simulator's tests resolve.
         server: { fs: { allow: ['.', '../mobile/core/composeResources/values', '../contract/stored-config'] } },
         test: { name: 'spa', include: ['src/**/*.test.{ts,tsx}'], environment: 'happy-dom' },
       },

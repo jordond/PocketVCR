@@ -1,51 +1,16 @@
 import { soldPacks } from '@pocketvcr/shared'
 import { describe, expect, test } from 'vitest'
-import { AppStrings, packStrings } from './app-strings'
+import { AppStringNames, AppStrings, hasAppString, packStrings } from './app-strings'
 import { describeTarget, TargetGroups } from './targets'
 
-const stringFiles = import.meta.glob<string>('../../../mobile/core/composeResources/values/*.xml', {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-})
-
-/**
- * Returns the text of a `<string>` as the app prints it. Undoes the XML entities and the escapes
- * Compose Multiplatform resources read (`\n`, `\t`, `\uXXXX`, and a backslash before a quote).
- */
-function printed(text: string): string {
-  return text
-    .replace(/\\u([0-9a-fA-F]{4})/g, (_, hex: string) => String.fromCharCode(Number.parseInt(hex, 16)))
-    .replace(/\\n/g, '\n')
-    .replace(/\\t/g, '\t')
-    .replace(/\\(['"\\])/g, '$1')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&amp;/g, '&')
-}
-
-function appStrings(): Map<string, string> {
-  const strings = new Map<string, string>()
-  for (const xml of Object.values(stringFiles)) {
-    for (const [, name, text] of xml.matchAll(/<string\s+name="([^"]+)"[^>]*>([\s\S]*?)<\/string>/g)) {
-      if (name !== undefined && text !== undefined) strings.set(name, printed(text))
-    }
-  }
-  return strings
-}
-
-describe("the dashboard's copies of the app's strings", () => {
-  const app = appStrings()
-
-  test("reads the app's string files", () => {
-    expect(Object.keys(stringFiles).some((path) => path.endsWith('/strings.xml'))).toBe(true)
-    expect(app.size).toBeGreaterThan(Object.keys(AppStrings).length)
+describe("the app's strings the preview prints", () => {
+  test.each(AppStringNames)('%s is a string the app has', (name) => {
+    expect(hasAppString(name)).toBe(true)
+    expect(AppStrings[name]).not.toBe('')
   })
 
-  test.each(Object.entries(AppStrings))("%s is word for word the app's", (name, text) => {
-    expect(app.get(name)).toBe(text)
+  test('are read as the app prints them', () => {
+    expect(AppStrings.export_title_done).toBe("Copy's ready")
   })
 })
 
