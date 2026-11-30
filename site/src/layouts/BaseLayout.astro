@@ -11,15 +11,11 @@ interface Props {
   title?: string
   description?: string
   noindex?: boolean
-  /**
-   * Makes the first screen the header and the main part alone, filling the viewport.
-   */
   fill?: boolean
 }
 
 const { title = site.title, description = site.description, noindex = false, fill = false } = Astro.props
 
-// `build.format: 'file'` puts the file name in the path (`/index.html`). The served URL has none.
 const canonical = new URL(Astro.url.pathname.replace(/(index)?\.html$/, ''), site.url).href
 const ogImage = new URL(site.ogImage, site.url).href
 ---
@@ -36,7 +32,6 @@ const ogImage = new URL(site.ogImage, site.url).href
     <link rel="manifest" href="/site.webmanifest" />
     <link rel="sitemap" href="/sitemap-index.xml" />
 
-    <!-- Preloads only the headline's face, because the headline is the largest paint. -->
     <Font cssVariable="--font-display" preload />
     <Font cssVariable="--font-body" />
     <Font cssVariable="--font-mono" />
@@ -75,15 +70,12 @@ const ogImage = new URL(site.ogImage, site.url).href
 </html>
 
 <style>
-  /* Keeps the footer at the bottom of the screen on a short page. */
   body {
     min-height: 100dvh;
     display: flex;
     flex-direction: column;
   }
 
-  /* Clips the rotated stripe band, so the page never scrolls sideways. A div, not the header: the
-     banner landmark holds the site's bar alone, and main is not inside it. */
   .page {
     flex: 1 0 auto;
     overflow: hidden;
@@ -98,14 +90,12 @@ const ogImage = new URL(site.ogImage, site.url).href
     gap: 20px;
   }
 
-  /* Subtracts the stripe bar (12 and its 4 rule) and the header bar (12 and 48). */
   .fill {
     min-height: calc(100svh - 76px);
     justify-content: center;
   }
 
   @media (min-width: 720px) {
-    /* Subtracts the stripe bar (14 and its 4 rule) and the header bar (24 and 48). */
     .fill {
       min-height: calc(100svh - 90px);
       align-content: center;
@@ -119,7 +109,6 @@ const ogImage = new URL(site.ogImage, site.url).href
       gap: 72px;
     }
 
-    /* Keeps the first screen's height for the set, as the design does. */
     main.fill {
       padding-block: 16px 48px;
       gap: 48px;
