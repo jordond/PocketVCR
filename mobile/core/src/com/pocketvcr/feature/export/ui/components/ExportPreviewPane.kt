@@ -171,9 +171,13 @@ internal fun CopyFrameStage(
   }
 }
 
-// Takes the largest size of [aspect], read while measuring, that fits the room. A room with no end takes its width.
+// Takes the largest size of [aspect], read while measuring, that fits the room. A room with no end one way takes the other, and with none either way the frame is left its own size.
 private fun Modifier.fitted(aspect: () -> Float): Modifier =
   layout { measurable, constraints ->
+    if (!constraints.hasBoundedWidth && !constraints.hasBoundedHeight) {
+      val placeable = measurable.measure(constraints)
+      return@layout layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }
     val ratio = aspect()
     val widest = if (constraints.hasBoundedWidth) constraints.maxWidth else (constraints.maxHeight * ratio).roundToInt()
     var width = widest

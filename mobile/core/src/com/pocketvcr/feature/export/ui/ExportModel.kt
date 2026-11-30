@@ -50,6 +50,7 @@ import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -83,6 +84,10 @@ internal class ExportModel(
   private val optionsPreview = ExportOptionsPreview(plan, previews, viewModelScope, state, ::updateState)
 
   private var laidOut: List<TapePart>? = null
+  private var shaping: Job? = null
+
+  // The quality the customer picked, which a shape that cannot offer it does not make them lose.
+  private var chosenQuality: ExportQuality? = null
 
   // Whether a part is ready is not what a copy is made of, and a copy made for the export itself must not redo the estimate.
   private fun asLaid(part: TapePart) = part.copy(ready = true)
@@ -235,6 +240,7 @@ internal class ExportModel(
       gates.request(Gate.Quality)
       return
     }
+    chosenQuality = quality
     updateState { it.copy(quality = quality, wanted = null) }
     optionsPreview.estimate()
   }
@@ -247,11 +253,15 @@ internal class ExportModel(
     val tape = before.tape ?: return
     if (before.step !is ExportStep.Options || shape == before.copyLook?.shape) return
     updateState { it.copy(shape = shape) }
-    viewModelScope.launch {
-      offer(tape, before.included) { it.quality }
-      optionsPreview.estimate()
-      optionsPreview.renderPreviews()
-    }
+    // A pick made before the last one's qualities are read takes its place, so they are never those of an older shape.
+    shaping?.cancel()
+    shaping =
+      viewModelScope.launch {
+        // The quality that was chosen comes back when a shape offers it again, and with none chosen the largest does.
+        offer(tape, before.included) { chosenQuality }
+        optionsPreview.estimate()
+        optionsPreview.renderPreviews()
+      }
   }
 
   fun askAboutWatermark() {
@@ -424,7 +434,8 @@ internal class ExportModel(
               aspect = aspect,
               length = length,
               saved = savedOutput == export.output,
-              storyLimit = StoryLimit.of(length, export.bytes ?: estimate),
+              // The estimate is the most a copy could take, so only the size it came out at is held against it.
+              storyLimit = StoryLimit.of(length, export.bytes),
             )
           }
           export is ExportState.Failed && export.tape == mine -> {

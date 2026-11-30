@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,7 +29,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.DpSize
 import com.pocketvcr.core.model.look.PictureShape
 import com.pocketvcr.designsystem.kit.foundation.dashedOutline
 import com.pocketvcr.designsystem.kit.text.Text
@@ -42,11 +41,6 @@ import com.pocketvcr.designsystem.theme.Motion
 import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.ui.copy.label
 import org.jetbrains.compose.resources.stringResource
-
-private val GlyphWidth = 28.dp
-private val GlyphHeight = 22.dp
-private val GlyphCorner = 2.dp
-private val GlyphDash = 3.dp
 
 /**
  * Draws each shape as a small rectangle in its ratio over its name. [own] is the ratio of the shape that leaves the
@@ -103,16 +97,18 @@ private fun ShapeCell(
     verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs, Alignment.CenterVertically),
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
-    Box(Modifier.size(GlyphWidth, GlyphHeight), contentAlignment = Alignment.Center) {
-      val (width, height) = glyphSize(aspect)
+    val room = DpSize(Theme.sizes.shapeGlyphWidth, Theme.sizes.shapeGlyphHeight)
+    val glyph = Theme.shapes.xs
+    Box(Modifier.size(room), contentAlignment = Alignment.Center) {
+      val (width, height) = glyphSize(aspect, room)
       Box(
         Modifier
           .size(width, height)
           .then(
             if (shape.crop == null) {
-              Modifier.dashedOutline(Theme.borders.thin, content, RoundedGlyph, GlyphDash)
+              Modifier.dashedOutline(Theme.borders.thin, content, glyph, Theme.sizes.shapeGlyphDash)
             } else {
-              Modifier.border(Theme.borders.thin, content, RoundedGlyph)
+              Modifier.border(Theme.borders.thin, content, glyph)
             },
           ),
       )
@@ -127,12 +123,13 @@ private fun ShapeCell(
   }
 }
 
-private val RoundedGlyph = RoundedCornerShape(GlyphCorner)
-
 // As large as fits the glyph's box.
-private fun glyphSize(aspect: Float): Pair<Dp, Dp> {
-  val height = GlyphWidth / aspect
-  return if (height > GlyphHeight) GlyphHeight * aspect to GlyphHeight else GlyphWidth to height
+private fun glyphSize(
+  aspect: Float,
+  room: DpSize,
+): Pair<Dp, Dp> {
+  val height = room.width / aspect
+  return if (height > room.height) room.height * aspect to room.height else room.width to height
 }
 
 private class ShapeProvider : PreviewParameterProvider<PictureShape> {

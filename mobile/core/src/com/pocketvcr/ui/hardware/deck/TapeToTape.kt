@@ -29,7 +29,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
+import com.pocketvcr.core.model.look.WideTube
 import com.pocketvcr.designsystem.kit.text.Tag
 import com.pocketvcr.designsystem.motion.rememberLoopPhase
 import com.pocketvcr.designsystem.motion.skipMotion
@@ -80,8 +80,6 @@ private const val RecTagTiltDegrees = 3f
 // The copy's name is written while the first of the tape passes, and is whole from here on.
 private const val NameWrittenAt = 0.6f
 
-private val RecDot = 9.dp
-
 /**
  * Draws the tape playing in one cassette and recording onto the copy in the one under it, with a run of tape between
  * them that carries frames of [picture] down. Reads [played], the copy's progress from 0 to 1, while drawing, so a step
@@ -100,7 +98,7 @@ internal fun TapeToTape(
   modifier: Modifier = Modifier,
   waiting: Boolean = false,
   picture: ImageBitmap? = null,
-  aspect: Float = 4f / 3f,
+  aspect: Float = WideTube.aspect,
 ) {
   val still = skipMotion() || waiting
   val blink = rememberLoopPhase(Motion.BlinkLoop, label = "TapeToTapeRec", frozenPhase = if (still) 0f else null)
@@ -168,7 +166,7 @@ private fun RecLight(
   val shape = Theme.shapes.circle
   Box(
     Modifier
-      .size(RecDot)
+      .size(Theme.sizes.recLight)
       .graphicsLayer { alpha = if (!lit || blink.value < RecLit) 1f else 0f }
       .then(if (lit) Modifier.background(color, shape) else Modifier.border(Theme.borders.thin, color, shape)),
   )
@@ -215,6 +213,8 @@ private fun DrawScope.drawFrame(
   frame: Size,
   outline: Color,
 ) {
+  // A ribbon with no room yet has no frame to cut the picture to.
+  if (frame.isEmpty()) return
   if (picture == null) {
     drawRect(HardwareColors.blueScreen, at, frame)
   } else {

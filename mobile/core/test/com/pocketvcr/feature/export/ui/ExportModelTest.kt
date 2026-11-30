@@ -541,6 +541,58 @@ class ExportModelTest : ModelTest() {
     }
 
   @Test
+  fun shape_thatOffersFewerQualities_givesTheLargestBackWithTheShape() =
+    test {
+      val model = model()
+      assertEquals(ExportQuality.P1080, model.options().quality)
+
+      exporter.frameHeight = 480
+      model.setShape(PictureShape.Widescreen)
+      runCurrent()
+      assertEquals(listOf(ExportQuality.P480), model.options().offered)
+      assertEquals(ExportQuality.P480, model.options().quality)
+
+      exporter.frameHeight = 1080
+      model.setShape(PictureShape.Original)
+      runCurrent()
+
+      assertEquals(ExportQuality.P1080, model.options().quality)
+    }
+
+  @Test
+  fun shape_thatOffersFewerQualities_keepsTheQualityThatWasChosen() =
+    test {
+      val model = model()
+      model.setQuality(ExportQuality.P720)
+      runCurrent()
+
+      exporter.frameHeight = 480
+      model.setShape(PictureShape.Widescreen)
+      runCurrent()
+      exporter.frameHeight = 1080
+      model.setShape(PictureShape.Original)
+      runCurrent()
+
+      assertEquals(ExportQuality.P720, model.options().quality)
+    }
+
+  @Test
+  fun start_afterACopyWasSaved_doesNotCallTheNextOneSaved() =
+    test {
+      val model = model()
+      finish(model)
+      model.saved(SaveDestination.Gallery, SaveOutcome.Saved)
+      session.current.value = ExportState.Idle
+      runCurrent()
+
+      model.start()
+      runCurrent()
+      finish(model)
+
+      assertFalse(assertIs<ExportStep.Done>(model.state.value.step).saved)
+    }
+
+  @Test
   fun outputSize_isTheQualityTallAndEvenWide() {
     assertEquals(OutputSize(1920, 1080), outputSize(ExportQuality.P1080, 16f / 9f))
     assertEquals(OutputSize(608, 1080), outputSize(ExportQuality.P1080, 9f / 16f))

@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import androidx.core.content.FileProvider
 import co.touchlab.kermit.Logger
@@ -51,9 +52,20 @@ internal class AndroidInstagramStories(
       context.startActivity(story)
       true
     } catch (failure: ActivityNotFoundException) {
-      Log.w(failure) { "Instagram did not take the story" }
-      false
+      refused(uri, failure)
+    } catch (failure: SecurityException) {
+      refused(uri, failure)
     }
+  }
+
+  // Nothing reads the file once the composer has not opened, so the grant is taken back.
+  private fun refused(
+    uri: Uri,
+    failure: Exception,
+  ): Boolean {
+    Log.w(failure) { "Instagram did not take the story" }
+    context.revokeUriPermission(InstagramPackage, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    return false
   }
 
   // Needs the manifest's `<queries>` entry: without it the package is not visible and nothing resolves.

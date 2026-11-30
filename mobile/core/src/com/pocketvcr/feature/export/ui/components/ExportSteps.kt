@@ -10,10 +10,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
@@ -25,7 +23,6 @@ import com.pocketvcr.core.platform.export.GalleryName
 import com.pocketvcr.core.platform.export.SaveDestination
 import com.pocketvcr.core.platform.export.galleryName
 import com.pocketvcr.core.platform.share.StoryLimit
-import com.pocketvcr.designsystem.icons.Icons
 import com.pocketvcr.designsystem.kit.button.Button
 import com.pocketvcr.designsystem.kit.button.ButtonSize
 import com.pocketvcr.designsystem.kit.button.ButtonVariant
@@ -53,7 +50,6 @@ import com.pocketvcr.resources.export_busy
 import com.pocketvcr.resources.export_cancel
 import com.pocketvcr.resources.export_close
 import com.pocketvcr.resources.export_dates
-import com.pocketvcr.resources.export_download
 import com.pocketvcr.resources.export_leave_note
 import com.pocketvcr.resources.export_missing
 import com.pocketvcr.resources.export_output
@@ -64,18 +60,8 @@ import com.pocketvcr.resources.export_progress_percent
 import com.pocketvcr.resources.export_progress_seconds_left
 import com.pocketvcr.resources.export_quality
 import com.pocketvcr.resources.export_quality_option
-import com.pocketvcr.resources.export_save_camera_roll
-import com.pocketvcr.resources.export_save_file
-import com.pocketvcr.resources.export_save_file_short
-import com.pocketvcr.resources.export_save_gallery
-import com.pocketvcr.resources.export_save_share
-import com.pocketvcr.resources.export_save_story
-import com.pocketvcr.resources.export_saved_camera_roll
-import com.pocketvcr.resources.export_saved_gallery
 import com.pocketvcr.resources.export_size_short
 import com.pocketvcr.resources.export_start
-import com.pocketvcr.resources.export_story_too_large
-import com.pocketvcr.resources.export_story_too_long
 import com.pocketvcr.resources.export_text
 import com.pocketvcr.resources.export_videos
 import com.pocketvcr.resources.export_videos_value
@@ -88,7 +74,6 @@ import com.pocketvcr.ui.TestTags
 import com.pocketvcr.ui.membership.MemberChip
 import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberRelay
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration
@@ -96,7 +81,6 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 private const val PercentOfFraction = 100
-private const val BytesPerMegabyte = 1_000_000L
 
 private const val SecondsPerMinute = 60L
 
@@ -257,135 +241,6 @@ private fun ProgressContent(
   }
   Text(Res.string.export_leave_note, color = Theme.colors.contentMuted)
 }
-
-@Composable
-private fun DoneContent(
-  step: ExportStep.Done,
-  destinations: List<SaveDestination>,
-  tapeName: String?,
-  gallery: GalleryName,
-  dispatcher: Dispatcher<ExportAction>,
-) {
-  if (tapeName != null) CopyFrameStage(step.picture, step.aspect, step.length)
-  Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs)) {
-    if (tapeName != null) {
-      Text(tapeName, style = Theme.typography.cardTitle, overflow = TextOverflow.Ellipsis, maxLines = 2)
-    }
-    ChoiceChips(step.choices)
-  }
-  SaveButtons(step, destinations, gallery, dispatcher)
-  step.offer?.let { CopyOfferRow(it, onClick = dispatcher.rememberRelay(ExportAction.OpenOffer)) }
-}
-
-/**
- * Lays out what the platform offers and not fixed places: the first is the large one, and the rest sit two to a row.
- */
-@Composable
-private fun SaveButtons(
-  step: ExportStep.Done,
-  destinations: List<SaveDestination>,
-  gallery: GalleryName,
-  dispatcher: Dispatcher<ExportAction>,
-) {
-  val first = destinations.firstOrNull() ?: return
-  Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.md)) {
-    val saved = step.saved && first == SaveDestination.Gallery
-    Button(
-      text = if (saved) gallery.saved else first.label(gallery, paired = false),
-      onClick = { dispatcher(ExportAction.Save(first)) },
-      modifier = Modifier.fillMaxWidth(),
-      // Once it is in the gallery the button steps back, and can still save another.
-      variant = if (saved) ButtonVariant.Outline else ButtonVariant.Primary,
-      size = ButtonSize.Large,
-      leadingIcon = if (saved) Icons.Check else first.icon(),
-      elevation = if (saved) Theme.elevation.sm else Theme.elevation.none,
-    )
-    if (SaveDestination.Story in destinations) StoryButton(step.storyLimit, dispatcher)
-    destinations.drop(1).filter { it != SaveDestination.Story }.chunked(2).forEach { row ->
-      Row(horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
-        row.forEach { destination ->
-          Button(
-            text = destination.label(gallery, paired = row.size > 1),
-            onClick = { dispatcher(ExportAction.Save(destination)) },
-            modifier = Modifier.weight(1f),
-            variant = ButtonVariant.Outline,
-            leadingIcon = destination.icon(),
-          )
-        }
-      }
-    }
-  }
-}
-
-// A copy a story would not take keeps the button, off, with the reason under it.
-@Composable
-private fun StoryButton(
-  limit: StoryLimit?,
-  dispatcher: Dispatcher<ExportAction>,
-) {
-  Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs)) {
-    Button(
-      text = Res.string.export_save_story,
-      onClick = { dispatcher(ExportAction.Save(SaveDestination.Story)) },
-      modifier = Modifier.fillMaxWidth(),
-      variant = ButtonVariant.Highlight,
-      enabled = limit == null,
-      leadingIcon = Icons.Story,
-    )
-    val reason =
-      when (limit) {
-        StoryLimit.TooLong -> {
-          stringResource(Res.string.export_story_too_long, StoryLimit.LongestStory.inWholeSeconds.toInt())
-        }
-        StoryLimit.TooLarge -> {
-          stringResource(
-            Res.string.export_story_too_large,
-            (StoryLimit.LargestStoryBytes / BytesPerMegabyte).toInt(),
-          )
-        }
-        null -> {
-          null
-        }
-      }
-    if (reason != null) Text(reason, color = Theme.colors.contentMuted, style = Theme.typography.caption)
-  }
-}
-
-private val GalleryName.save: StringResource
-  get() =
-    when (this) {
-      GalleryName.Gallery -> Res.string.export_save_gallery
-      GalleryName.CameraRoll -> Res.string.export_save_camera_roll
-    }
-
-private val GalleryName.saved: StringResource
-  get() =
-    when (this) {
-      GalleryName.Gallery -> Res.string.export_saved_gallery
-      GalleryName.CameraRoll -> Res.string.export_saved_camera_roll
-    }
-
-// [paired] is for a button that shares its row, which has room for fewer words.
-private fun SaveDestination.label(
-  gallery: GalleryName,
-  paired: Boolean,
-): StringResource =
-  when (this) {
-    SaveDestination.Gallery -> gallery.save
-    SaveDestination.File -> if (paired) Res.string.export_save_file_short else Res.string.export_save_file
-    SaveDestination.Share -> Res.string.export_save_share
-    SaveDestination.Story -> Res.string.export_save_story
-    SaveDestination.Download -> Res.string.export_download
-  }
-
-private fun SaveDestination.icon(): ImageVector =
-  when (this) {
-    SaveDestination.Gallery -> Icons.Save
-    SaveDestination.File -> Icons.File
-    SaveDestination.Share -> Icons.Share
-    SaveDestination.Story -> Icons.Story
-    SaveDestination.Download -> Icons.Save
-  }
 
 @Composable
 internal fun StepButton(
