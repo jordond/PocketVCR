@@ -12,6 +12,8 @@ import com.pocketvcr.core.model.tape.wholeVideo
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
+private const val PreviewOwnAspect = 16f / 9f
+
 internal fun previewChoices(): ExportChoices =
   ExportChoices(ExportQuality.P1080, TextChoice.PlayAndCounter, bytes = 412_000_000L)
 
@@ -21,10 +23,17 @@ internal fun previewOptions(
   locked: Set<ExportQuality> = emptySet(),
   contents: ExportContents? = null,
   offered: List<ExportQuality> = ExportQuality.entries,
-): ExportStep.Options =
-  ExportStep.Options(
-    quality = if (locked.isEmpty()) offered.last() else ExportQuality.P720,
-    shape = PictureShape.Original,
+  shape: PictureShape = PictureShape.Original,
+): ExportStep.Options {
+  val quality = if (locked.isEmpty()) offered.last() else ExportQuality.P720
+  val aspect = shape.crop?.aspect ?: PreviewOwnAspect
+  return ExportStep.Options(
+    quality = quality,
+    shape = shape,
+    aspect = aspect,
+    own = PreviewOwnAspect,
+    output = outputSize(quality, aspect),
+    length = 42.minutes,
     offered = offered,
     locked = locked,
     askAboutWatermark = locked.isNotEmpty(),
@@ -35,6 +44,7 @@ internal fun previewOptions(
     anotherTapeExporting = anotherTapeExporting,
     contents = contents,
   )
+}
 
 internal fun previewDone(offer: CopyOffer? = null): ExportStep.Done =
   ExportStep.Done(

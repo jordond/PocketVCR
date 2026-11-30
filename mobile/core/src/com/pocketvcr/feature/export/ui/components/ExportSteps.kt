@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
@@ -49,9 +50,8 @@ import com.pocketvcr.resources.export_dates
 import com.pocketvcr.resources.export_download
 import com.pocketvcr.resources.export_leave_note
 import com.pocketvcr.resources.export_missing
-import com.pocketvcr.resources.export_picture
-import com.pocketvcr.resources.export_picture_cropped
-import com.pocketvcr.resources.export_picture_original
+import com.pocketvcr.resources.export_output
+import com.pocketvcr.resources.export_output_unknown
 import com.pocketvcr.resources.export_progress_description
 import com.pocketvcr.resources.export_progress_minutes_left
 import com.pocketvcr.resources.export_progress_percent
@@ -61,7 +61,6 @@ import com.pocketvcr.resources.export_quality_option
 import com.pocketvcr.resources.export_save_file
 import com.pocketvcr.resources.export_save_gallery
 import com.pocketvcr.resources.export_save_share
-import com.pocketvcr.resources.export_size
 import com.pocketvcr.resources.export_size_short
 import com.pocketvcr.resources.export_start
 import com.pocketvcr.resources.export_text
@@ -70,9 +69,9 @@ import com.pocketvcr.resources.export_videos_value
 import com.pocketvcr.resources.export_waiting
 import com.pocketvcr.resources.export_watermark
 import com.pocketvcr.resources.export_watermark_on
+import com.pocketvcr.resources.picture_shape
 import com.pocketvcr.resources.segment_members_only
 import com.pocketvcr.ui.TestTags
-import com.pocketvcr.ui.copy.label
 import com.pocketvcr.ui.membership.MemberChip
 import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberRelay
@@ -84,7 +83,6 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 private const val PercentOfFraction = 100
-private const val PreviewWidthShare = 0.45f
 
 private const val SecondsPerMinute = 60L
 
@@ -115,29 +113,27 @@ private fun OptionsContent(
   preview: Boolean,
   dispatcher: Dispatcher<ExportAction>,
 ) {
-  step.contents?.takeIf { it.gone > 0 }?.let {
-    Text(
-      pluralStringResource(Res.plurals.export_missing, it.gone, it.gone),
-      color = Theme.colors.danger,
-      style = Theme.typography.label,
+  Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs)) {
+    if (preview) ExportPreviewStage(step.preview, step.aspect)
+    OutputLine(step)
+  }
+  ChoiceLine(Res.string.picture_shape) {
+    ShapePicker(
+      value = step.shape,
+      onValueChange = { dispatcher(ExportAction.SetShape(it)) },
+      // The tape's own shape is its frame's, which is the copy's while no other is picked.
+      own = step.own,
     )
   }
-  if (step.allGone) Text(Res.string.export_all_missing, color = Theme.colors.danger, style = Theme.typography.body)
   ChoiceLine(Res.string.export_text) {
-    Row(
-      horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      if (preview) ExportPreviewPane(step.preview, Modifier.weight(PreviewWidthShare))
-      RadioGroup(
-        value = step.text,
-        onValueChange = { dispatcher(ExportAction.SetOnScreenText(it)) },
-        options = TextChoice.entries,
-        modifier = Modifier.weight(if (preview) 1f - PreviewWidthShare else 1f),
-        contentDescription = stringResource(Res.string.export_text),
-        label = { stringResource(it.label()) },
-      )
-    }
+    RadioGroup(
+      value = step.text,
+      onValueChange = { dispatcher(ExportAction.SetOnScreenText(it)) },
+      options = TextChoice.entries,
+      modifier = Modifier.fillMaxWidth(),
+      contentDescription = stringResource(Res.string.export_text),
+      label = { stringResource(it.label()) },
+    )
     if (step.contents != null) {
       Text(Res.string.export_dates, color = Theme.colors.contentMuted, style = Theme.typography.caption)
     }
@@ -181,26 +177,37 @@ private fun OptionsContent(
         Text(stringResource(Res.string.export_videos_value, contents.videos))
       }
     }
-    OptionRow(Res.string.export_picture) {
-      Text(
-        if (step.shape == PictureShape.Original) {
-          stringResource(Res.string.export_picture_original)
-        } else {
-          stringResource(Res.string.export_picture_cropped, stringResource(step.shape.label))
-        },
-      )
-    }
-    OptionRow(Res.string.export_size) {
-      val short = step.enoughSpace == false
-      Text(
-        text = if (short) stringResource(Res.string.export_size_short) else sizeText(step.estimateBytes),
-        color = if (short) Theme.colors.danger else Theme.colors.content,
-      )
-    }
   }
+  step.contents?.takeIf { it.gone > 0 }?.let {
+    Text(
+      pluralStringResource(Res.plurals.export_missing, it.gone, it.gone),
+      color = Theme.colors.danger,
+      style = Theme.typography.label,
+    )
+  }
+  if (step.allGone) Text(Res.string.export_all_missing, color = Theme.colors.danger, style = Theme.typography.body)
   if (step.anotherTapeExporting) {
     Text(Res.string.export_busy, color = Theme.colors.contentMuted, style = Theme.typography.body)
   }
+}
+
+// The copy's size in pixels and the room it should take, or that there is not the room.
+@Composable
+private fun OutputLine(step: ExportStep.Options) {
+  val short = step.enoughSpace == false
+  val output = step.output
+  Text(
+    text =
+      when {
+        short -> stringResource(Res.string.export_size_short)
+        step.estimateBytes == null -> stringResource(Res.string.export_output_unknown, output.width, output.height)
+        else -> stringResource(Res.string.export_output, output.width, output.height, sizeText(step.estimateBytes))
+      },
+    modifier = Modifier.fillMaxWidth(),
+    color = if (short) Theme.colors.danger else Theme.colors.contentMuted,
+    style = Theme.typography.caption,
+    textAlign = TextAlign.Center,
+  )
 }
 
 // With [rows], as in the second pane beside the dubbing decks, the choices are lines and not chips.
@@ -330,6 +337,8 @@ private class StepProvider : PreviewParameterProvider<ExportStep> {
       previewOptions(locked = setOf(ExportQuality.P1080)),
       previewOptions(anotherTapeExporting = true),
       previewOptions(contents = ExportContents(videos = 4, of = 5, length = 10.minutes)),
+      previewOptions(shape = PictureShape.Square),
+      previewOptions(shape = PictureShape.Vertical),
       ExportStep.Progress(
         fraction = 0f,
         remaining = null,

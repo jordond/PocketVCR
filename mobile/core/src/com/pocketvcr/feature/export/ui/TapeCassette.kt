@@ -100,18 +100,27 @@ internal fun ContentsTags(
   modifier: Modifier = Modifier,
 ) {
   Column(modifier, verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs)) {
-    Tag(
-      text =
-        if (contents.gone > 0) {
-          stringResource(Res.string.export_count_of, contents.videos, contents.of)
-        } else {
-          stringResource(Res.string.export_count, contents.videos)
-        },
-      color = Color.Transparent,
-      style = Theme.typography.caption,
-    )
+    CountTag(contents)
     Tag(text = contents.length.tapeLength(), color = Color.Transparent, style = Theme.typography.caption)
   }
+}
+
+@Composable
+internal fun CountTag(
+  contents: ExportContents,
+  modifier: Modifier = Modifier,
+) {
+  Tag(
+    text =
+      if (contents.gone > 0) {
+        stringResource(Res.string.export_count_of, contents.videos, contents.of)
+      } else {
+        stringResource(Res.string.export_count, contents.videos)
+      },
+    modifier = modifier,
+    color = Color.Transparent,
+    style = Theme.typography.caption,
+  )
 }
 
 private class CassetteMarkProvider : PreviewParameterProvider<CassetteMark> {

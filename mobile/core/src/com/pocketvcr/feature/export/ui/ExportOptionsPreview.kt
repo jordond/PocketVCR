@@ -29,7 +29,7 @@ internal class ExportOptionsPreview(
    */
   fun renderPreviews() {
     val tape = state.value.tape ?: return
-    val look = state.value.look ?: return
+    val look = state.value.copyLook ?: return
     val included = state.value.included
     previewing?.cancel()
     updateState { it.copy(previews = emptyMap(), plainPreview = null) }
@@ -53,7 +53,7 @@ internal class ExportOptionsPreview(
   fun estimate() {
     val state = state.value
     val tape = state.tape ?: return
-    val look = state.look ?: return
+    val look = state.copyLook ?: return
     val included = state.included
     estimating?.cancel()
     updateState { it.copy(estimate = null, freeBytes = null, laid = null) }

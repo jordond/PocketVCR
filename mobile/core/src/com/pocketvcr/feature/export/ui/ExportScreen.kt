@@ -1,7 +1,7 @@
 package com.pocketvcr.feature.export.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,6 +18,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
@@ -25,6 +28,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.pocketvcr.core.model.config.StoreTarget
+import com.pocketvcr.core.model.look.PictureShape
 import com.pocketvcr.core.model.media.MediaError
 import com.pocketvcr.core.model.store.DisplayPrice
 import com.pocketvcr.core.model.tape.Tape
@@ -35,11 +39,14 @@ import com.pocketvcr.core.platform.display.PaleSystemBarIconsEffect
 import com.pocketvcr.core.platform.export.SaveDestination
 import com.pocketvcr.core.platform.export.SaveOutcome
 import com.pocketvcr.core.platform.export.rememberExportDestination
+import com.pocketvcr.designsystem.icons.Icons
+import com.pocketvcr.designsystem.kit.button.Icon
 import com.pocketvcr.designsystem.kit.foundation.GroundSurface
 import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarHostState
 import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarMessage
 import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarProvider
 import com.pocketvcr.designsystem.kit.text.ScreenTitle
+import com.pocketvcr.designsystem.kit.text.Text
 import com.pocketvcr.designsystem.preview.LargeTextPreview
 import com.pocketvcr.designsystem.preview.PreviewTheme
 import com.pocketvcr.designsystem.preview.WindowPreviews
@@ -53,6 +60,7 @@ import com.pocketvcr.navigation.AppNavigator
 import com.pocketvcr.navigation.toStoreTarget
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.export_downloaded
+import com.pocketvcr.resources.export_rename
 import com.pocketvcr.resources.export_save_cancelled
 import com.pocketvcr.resources.export_save_failed
 import com.pocketvcr.resources.export_saved_file
@@ -60,6 +68,7 @@ import com.pocketvcr.resources.export_saved_gallery
 import com.pocketvcr.resources.export_title
 import com.pocketvcr.resources.export_title_done
 import com.pocketvcr.resources.export_title_recording
+import com.pocketvcr.ui.copy.tapeLength
 import com.pocketvcr.ui.print.BackButton
 import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberDispatcher
@@ -69,6 +78,7 @@ import dev.stateholder.extensions.collectAsState
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration.Companion.minutes
 
 @Composable
@@ -114,6 +124,9 @@ internal fun ExportScreen(
         }
         ExportAction.Rename -> {
           model.rename()
+        }
+        is ExportAction.SetShape -> {
+          model.setShape(action.shape)
         }
         is ExportAction.SetQuality -> {
           model.setQuality(action.quality)
@@ -210,7 +223,11 @@ internal fun ExportScreen(
         verticalAlignment = Alignment.CenterVertically,
       ) {
         BackButton(onClick = dispatcher.rememberRelay(ExportAction.Back), elevation = Theme.elevation.none)
-        ScreenTitle(step.title(), style = Theme.typography.title)
+        Column(Modifier.weight(1f)) {
+          ScreenTitle(step.title(), style = Theme.typography.title)
+          // In two panes the cassette beside the preview says the name and takes the rename.
+          if (step is ExportStep.Options && !window.twoPane) TapeLine(tape, step, dispatcher)
+        }
       }
       if (window.twoPane) {
         ExportPanes(tape, step, destinations, played, dispatcher, Modifier.weight(1f))
@@ -225,14 +242,8 @@ internal fun ExportScreen(
           verticalArrangement = Arrangement.spacedBy(Theme.spacing.xl),
           horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-          Row(
-            horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-          ) {
-            Box(Modifier.weight(1f)) {
-              TapeCassette(tape, step.mark(), played, dispatcher, Theme.sizes.dialogMaxWidth)
-            }
-            (step as? ExportStep.Options)?.contents?.let { ContentsTags(it) }
+          if (step !is ExportStep.Options) {
+            TapeCassette(tape, step.mark(), played, dispatcher, Theme.sizes.dialogMaxWidth)
           }
           ExportStepContent(
             step = step,
@@ -261,6 +272,55 @@ internal fun ExportScreen(
   }
 }
 
+/**
+ * Says which tape is copied and how long it runs. The name is the way to the label maker, as the file is written
+ * under it.
+ */
+@Composable
+private fun TapeLine(
+  tape: Tape,
+  step: ExportStep.Options,
+  dispatcher: Dispatcher<ExportAction>,
+  modifier: Modifier = Modifier,
+) {
+  Row(
+    modifier = modifier,
+    horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Row(
+      modifier =
+        Modifier
+          .weight(1f, fill = false)
+          .clip(Theme.shapes.xs)
+          .clickable(
+            onClickLabel = stringResource(Res.string.export_rename),
+            role = Role.Button,
+            onClick = dispatcher.rememberRelay(ExportAction.Rename),
+          ).padding(vertical = Theme.spacing.xxs),
+      horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xxs),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Text(
+        text = tape.displayName(),
+        modifier = Modifier.weight(1f, fill = false),
+        color = Theme.colors.contentMuted,
+        style = Theme.typography.caption,
+        overflow = TextOverflow.Ellipsis,
+        maxLines = 1,
+      )
+      Icon(Icons.Rename, tint = Theme.colors.contentMuted, size = Theme.sizes.iconSmall)
+    }
+    step.contents?.let { CountTag(it) }
+    Text(
+      text = step.length.tapeLength(),
+      color = Theme.colors.contentMuted,
+      style = Theme.typography.caption,
+      maxLines = 1,
+    )
+  }
+}
+
 private fun ExportStep.title(): StringResource =
   when (this) {
     is ExportStep.Options, is ExportStep.Failed -> Res.string.export_title
@@ -276,6 +336,8 @@ private class ExportStepProvider : PreviewParameterProvider<ExportStep> {
       previewOptions(anotherTapeExporting = true),
       previewOptions(contents = ExportContents(videos = 5, of = 5, length = 11.minutes)),
       previewOptions(contents = ExportContents(videos = 4, of = 5, length = 10.minutes)),
+      previewOptions(shape = PictureShape.FourByThree),
+      previewOptions(shape = PictureShape.Vertical),
       ExportStep.Progress(
         fraction = 0.42f,
         remaining = 3.minutes,

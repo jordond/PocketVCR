@@ -20,6 +20,8 @@ import com.pocketvcr.core.model.analytics.AnalyticsEvent
 import com.pocketvcr.core.model.export.ExportQuality
 import com.pocketvcr.core.model.export.ExportState
 import com.pocketvcr.core.model.export.OnScreenText
+import com.pocketvcr.core.model.look.PictureShape
+import com.pocketvcr.core.model.look.VhsLook
 import com.pocketvcr.core.model.membership.Gate
 import com.pocketvcr.core.model.membership.GuestLimits
 import com.pocketvcr.core.model.membership.Standing
@@ -360,6 +362,104 @@ class ExportModelTest : ModelTest() {
 
       assertEquals(ExportQuality.P480, exporter.estimates.last().quality)
     }
+
+  @Test
+  fun shape_whenPicked_reachesTheRequestsLook() =
+    test {
+      val model = model()
+
+      model.setShape(PictureShape.Vertical)
+      runCurrent()
+      model.start()
+      runCurrent()
+
+      assertEquals(
+        PictureShape.Vertical,
+        session.started
+          .single()
+          .look.shape,
+      )
+      assertEquals(
+        PictureShape.Vertical,
+        model.state.value.copyLook
+          ?.shape,
+      )
+    }
+
+  @Test
+  fun shape_whenPicked_makesTheEstimateAndThePreviewsAgain() =
+    test {
+      previewer.draws = true
+      val model = model()
+      val estimates = exporter.estimates.size
+      val rendered = previewer.requests.size
+
+      model.setShape(PictureShape.Square)
+      runCurrent()
+
+      assertEquals(estimates + 1, exporter.estimates.size)
+      assertEquals(
+        PictureShape.Square,
+        exporter.estimates
+          .last()
+          .look.shape,
+      )
+      val again = previewer.requests.drop(rendered)
+      assertEquals(TextChoice.entries.size, again.size)
+      assertTrue(again.all { it.look.shape == PictureShape.Square })
+      assertEquals(PictureShape.Square, model.options().shape)
+      assertEquals(1f, model.options().aspect)
+    }
+
+  @Test
+  fun shape_whenPicked_leavesTheTapesLookAlone() =
+    test {
+      val model = model()
+      val tape = model.state.value.tape!!
+
+      model.setShape(PictureShape.Vertical)
+      runCurrent()
+
+      assertEquals(tape.look, repository.current.single().look)
+    }
+
+  @Test
+  fun shape_thatIsNotPicked_followsTheTapesLook() =
+    test {
+      val tape = repository.addVideo(Video, 3.minutes)
+      repository.setLook(tape.id, VhsLook(shape = PictureShape.FourByThree))
+
+      val model = model(tape.id)
+      model.start()
+      runCurrent()
+
+      assertNull(model.state.value.shape)
+      assertEquals(
+        PictureShape.FourByThree,
+        session.started
+          .single()
+          .look.shape,
+      )
+    }
+
+  @Test
+  fun shape_pickedAgain_doesNothing() =
+    test {
+      val model = model()
+      val estimates = exporter.estimates.size
+
+      model.setShape(PictureShape.Original)
+      runCurrent()
+
+      assertEquals(estimates, exporter.estimates.size)
+    }
+
+  @Test
+  fun outputSize_isTheQualityTallAndEvenWide() {
+    assertEquals(OutputSize(1920, 1080), outputSize(ExportQuality.P1080, 16f / 9f))
+    assertEquals(OutputSize(608, 1080), outputSize(ExportQuality.P1080, 9f / 16f))
+    assertEquals(OutputSize(854, 480), outputSize(ExportQuality.P480, 16f / 9f))
+  }
 
   @Test
   fun rename_onTheOptions_opensTheLabelMaker() =

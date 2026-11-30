@@ -47,6 +47,7 @@ internal fun ExportPanes(
       if (options != null) {
         ExportPreviewPane(
           options.preview,
+          options.aspect,
           Modifier.weight(1f, fill = false).widthIn(max = Theme.sizes.exportPreviewMax),
         )
       }

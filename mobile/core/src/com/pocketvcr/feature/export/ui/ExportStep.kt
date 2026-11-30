@@ -16,6 +16,16 @@ internal sealed interface ExportStep {
   data class Options(
     val quality: ExportQuality,
     val shape: PictureShape,
+    /**
+     * The copy's width over its height, in [shape].
+     */
+    val aspect: Float,
+    /**
+     * The ratio of the shape that leaves the picture alone: the tape's frame.
+     */
+    val own: Float,
+    val output: OutputSize,
+    val length: Duration,
     val offered: List<ExportQuality>,
     val locked: Set<ExportQuality>,
     /**
