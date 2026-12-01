@@ -86,8 +86,8 @@ export default defineConfig({
         'ci-commit': ['CI_APP_ID', 'CI_APP_PRIVATE_KEY_BASE64'],
       },
       // The build values a release needs (.kit/preflights/build-config.ts); PVCR_REVENUECAT_TEST is
-      // for debug builds only.
-      bundles: { APP_DOTENV: { match: '^PVCR_(API_URL|SENTRY_DSN|REVENUECAT_IOS|REVENUECAT_ANDROID)=' } },
+      // for debug builds only, and PVCR_META_APP_ID is one a release can go without.
+      bundles: { APP_DOTENV: { match: '^PVCR_(API_URL|SENTRY_DSN|REVENUECAT_IOS|REVENUECAT_ANDROID|META_APP_ID)=' } },
     },
   },
   cloudflare: {

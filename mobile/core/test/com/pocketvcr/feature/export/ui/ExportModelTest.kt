@@ -20,6 +20,8 @@ import com.pocketvcr.core.model.analytics.AnalyticsEvent
 import com.pocketvcr.core.model.export.ExportQuality
 import com.pocketvcr.core.model.export.ExportState
 import com.pocketvcr.core.model.export.OnScreenText
+import com.pocketvcr.core.model.look.PictureShape
+import com.pocketvcr.core.model.look.VhsLook
 import com.pocketvcr.core.model.membership.Gate
 import com.pocketvcr.core.model.membership.GuestLimits
 import com.pocketvcr.core.model.membership.Standing
@@ -34,6 +36,7 @@ import com.pocketvcr.core.platform.media.FakeVideoProber
 import com.pocketvcr.core.platform.media.FakeVideoThumbnailer
 import com.pocketvcr.core.platform.media.ThumbnailOutcome
 import com.pocketvcr.core.platform.media.VideoThumbnail
+import com.pocketvcr.core.platform.share.StoryLimit
 import com.pocketvcr.core.platform.storage.FreeSpace
 import com.pocketvcr.core.platform.video.FakeVideoAccess
 import com.pocketvcr.core.platform.video.FakeVideoDownloads
@@ -53,6 +56,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 private val Video = VideoRef.File("holiday.mp4")
 
@@ -330,6 +334,90 @@ class ExportModelTest : ModelTest() {
     }
 
   @Test
+  fun saved_toTheGallery_marksTheCopySaved() =
+    test {
+      val model = model()
+      finish(model)
+      assertFalse(assertIs<ExportStep.Done>(model.state.value.step).saved)
+
+      model.save(SaveDestination.Gallery)
+      model.saved(SaveDestination.Gallery, SaveOutcome.Saved)
+
+      assertTrue(assertIs<ExportStep.Done>(model.state.value.step).saved)
+    }
+
+  @Test
+  fun saved_toAFileOrNotAtAll_doesNotMarkTheCopySaved() =
+    test {
+      val model = model()
+      finish(model)
+
+      model.saved(SaveDestination.File, SaveOutcome.Saved)
+      model.saved(SaveDestination.Gallery, SaveOutcome.Cancelled)
+
+      assertFalse(assertIs<ExportStep.Done>(model.state.value.step).saved)
+    }
+
+  @Test
+  fun done_saysTheShapeAndTheLengthOfTheCopy() =
+    test {
+      val model = model()
+      model.setShape(PictureShape.Vertical)
+      runCurrent()
+      finish(model)
+
+      val done = assertIs<ExportStep.Done>(model.state.value.step)
+
+      assertEquals(PictureShape.Vertical, done.choices.shape)
+      assertEquals(9f / 16f, done.aspect)
+      assertEquals(3.minutes, done.length)
+    }
+
+  @Test
+  fun save_toAStory_handsTheCopyToTheScreenAndIsCountedOnce() =
+    test {
+      val model = model(repository.addVideo(Video, 10.seconds).id)
+      finish(model)
+      val events = collected(model.events)
+
+      model.save(SaveDestination.Story)
+      model.saved(SaveDestination.Story, SaveOutcome.Saved)
+      runCurrent()
+
+      assertEquals(
+        listOf(
+          Event.Save(VideoRef.File("out.mp4"), "holiday", SaveDestination.Story),
+          Event.Saved(SaveDestination.Story, SaveOutcome.Saved),
+        ),
+        events,
+      )
+      assertEquals(listOf<AnalyticsEvent>(AnalyticsEvent.CopyStoried), analytics.events)
+      assertEquals(emptyList(), reviews.saves)
+    }
+
+  @Test
+  fun save_toAStory_ofACopyAStoryWouldNotTake_handsNothing() =
+    test {
+      val model = model()
+      finish(model)
+      val events = collected(model.events)
+      assertEquals(StoryLimit.TooLong, assertIs<ExportStep.Done>(model.state.value.step).storyLimit)
+
+      model.save(SaveDestination.Story)
+      runCurrent()
+
+      assertEquals(emptyList(), events)
+    }
+
+  @Test
+  fun storyLimit_isTheLengthThenTheSize() {
+    assertNull(StoryLimit.of(20.seconds, bytes = null))
+    assertNull(StoryLimit.of(20.seconds, bytes = 50_000_000L))
+    assertEquals(StoryLimit.TooLong, StoryLimit.of(21.seconds, bytes = 1L))
+    assertEquals(StoryLimit.TooLarge, StoryLimit.of(10.seconds, bytes = 50_000_001L))
+  }
+
+  @Test
   fun saved_cancelled_countsNothing() =
     test {
       val model = model()
@@ -360,6 +448,156 @@ class ExportModelTest : ModelTest() {
 
       assertEquals(ExportQuality.P480, exporter.estimates.last().quality)
     }
+
+  @Test
+  fun shape_whenPicked_reachesTheRequestsLook() =
+    test {
+      val model = model()
+
+      model.setShape(PictureShape.Vertical)
+      runCurrent()
+      model.start()
+      runCurrent()
+
+      assertEquals(
+        PictureShape.Vertical,
+        session.started
+          .single()
+          .look.shape,
+      )
+      assertEquals(
+        PictureShape.Vertical,
+        model.state.value.copyLook
+          ?.shape,
+      )
+    }
+
+  @Test
+  fun shape_whenPicked_makesTheEstimateAndThePreviewsAgain() =
+    test {
+      previewer.draws = true
+      val model = model()
+      val estimates = exporter.estimates.size
+      val rendered = previewer.requests.size
+
+      model.setShape(PictureShape.Square)
+      runCurrent()
+
+      assertEquals(estimates + 1, exporter.estimates.size)
+      assertEquals(
+        PictureShape.Square,
+        exporter.estimates
+          .last()
+          .look.shape,
+      )
+      val again = previewer.requests.drop(rendered)
+      assertEquals(TextChoice.entries.size, again.size)
+      assertTrue(again.all { it.look.shape == PictureShape.Square })
+      assertEquals(PictureShape.Square, model.options().shape)
+      assertEquals(1f, model.options().aspect)
+    }
+
+  @Test
+  fun shape_whenPicked_leavesTheTapesLookAlone() =
+    test {
+      val model = model()
+      val tape = model.state.value.tape!!
+
+      model.setShape(PictureShape.Vertical)
+      runCurrent()
+
+      assertEquals(tape.look, repository.current.single().look)
+    }
+
+  @Test
+  fun shape_thatIsNotPicked_followsTheTapesLook() =
+    test {
+      val tape = repository.addVideo(Video, 3.minutes)
+      repository.setLook(tape.id, VhsLook(shape = PictureShape.FourByThree))
+
+      val model = model(tape.id)
+      model.start()
+      runCurrent()
+
+      assertNull(model.state.value.shape)
+      assertEquals(
+        PictureShape.FourByThree,
+        session.started
+          .single()
+          .look.shape,
+      )
+    }
+
+  @Test
+  fun shape_pickedAgain_doesNothing() =
+    test {
+      val model = model()
+      val estimates = exporter.estimates.size
+
+      model.setShape(PictureShape.Original)
+      runCurrent()
+
+      assertEquals(estimates, exporter.estimates.size)
+    }
+
+  @Test
+  fun shape_thatOffersFewerQualities_givesTheLargestBackWithTheShape() =
+    test {
+      val model = model()
+      assertEquals(ExportQuality.P1080, model.options().quality)
+
+      exporter.frameHeight = 480
+      model.setShape(PictureShape.Widescreen)
+      runCurrent()
+      assertEquals(listOf(ExportQuality.P480), model.options().offered)
+      assertEquals(ExportQuality.P480, model.options().quality)
+
+      exporter.frameHeight = 1080
+      model.setShape(PictureShape.Original)
+      runCurrent()
+
+      assertEquals(ExportQuality.P1080, model.options().quality)
+    }
+
+  @Test
+  fun shape_thatOffersFewerQualities_keepsTheQualityThatWasChosen() =
+    test {
+      val model = model()
+      model.setQuality(ExportQuality.P720)
+      runCurrent()
+
+      exporter.frameHeight = 480
+      model.setShape(PictureShape.Widescreen)
+      runCurrent()
+      exporter.frameHeight = 1080
+      model.setShape(PictureShape.Original)
+      runCurrent()
+
+      assertEquals(ExportQuality.P720, model.options().quality)
+    }
+
+  @Test
+  fun start_afterACopyWasSaved_doesNotCallTheNextOneSaved() =
+    test {
+      val model = model()
+      finish(model)
+      model.saved(SaveDestination.Gallery, SaveOutcome.Saved)
+      session.current.value = ExportState.Idle
+      runCurrent()
+
+      model.start()
+      runCurrent()
+      finish(model)
+
+      assertFalse(assertIs<ExportStep.Done>(model.state.value.step).saved)
+    }
+
+  @Test
+  fun outputSize_isTheQualityTallAndEvenWide() {
+    assertEquals(OutputSize(1920, 1080), outputSize(ExportQuality.P1080, 16f / 9f))
+    assertEquals(OutputSize(608, 1080), outputSize(ExportQuality.P1080, 9f / 16f))
+    assertEquals(OutputSize(854, 480), outputSize(ExportQuality.P480, 16f / 9f))
+  }
 
   @Test
   fun rename_onTheOptions_opensTheLabelMaker() =
@@ -455,11 +693,15 @@ class ExportModelTest : ModelTest() {
       val tape = first.state.value.tape!!
       first.setQuality(ExportQuality.P480)
       first.setText(TextChoice.PlayAndCounter)
+      first.setShape(PictureShape.Square)
+      runCurrent()
       first.start()
       runCurrent()
 
       val progress = assertIs<ExportStep.Progress>(model(tape.id).state.value.step)
 
+      assertEquals(PictureShape.Square, progress.choices.shape)
+      assertEquals(1f, progress.aspect)
       assertEquals(ExportQuality.P480, progress.choices.quality)
       assertEquals(TextChoice.PlayAndCounter, progress.choices.text)
     }

@@ -62,7 +62,7 @@ export const AppStringNames = [
   'bundle_title_sleeves',
   'bundle_title_sounds',
   'export_title_done',
-  'export_done',
+  'export_fresh_copy',
   'export_offer_card_title',
   'export_offer_card_line',
   'pack_rec_room_name',

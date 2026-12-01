@@ -28,6 +28,7 @@ import com.pocketvcr.core.model.export.ExportState
 import com.pocketvcr.core.model.export.OnScreenText
 import com.pocketvcr.core.model.look.PictureShape
 import com.pocketvcr.core.model.look.VhsLook
+import com.pocketvcr.core.model.look.WideTube
 import com.pocketvcr.core.model.membership.Gate
 import com.pocketvcr.core.model.membership.Standing
 import com.pocketvcr.core.model.membership.allows
@@ -41,6 +42,7 @@ import com.pocketvcr.core.model.tape.runtime
 import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.export.SaveDestination
 import com.pocketvcr.core.platform.export.SaveOutcome
+import com.pocketvcr.core.platform.share.StoryLimit
 import dev.stateholder.extensions.viewmodel.UiStateViewModel
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -48,6 +50,7 @@ import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -57,7 +60,7 @@ import kotlinx.coroutines.launch
 // A save is reading the finished file, which must stay until it reports, and the screen may be left meanwhile.
 private enum class SaveStage { None, Saving, LeftWhileSaving }
 
-// Destinations where a saved copy counts as kept. Nothing says what a share or a browser's download became.
+// Destinations where a saved copy counts as kept. Nothing says what a share, a story or a browser's download became.
 private val KeptDestinations = setOf(SaveDestination.Gallery, SaveDestination.File)
 
 @AssistedInject
@@ -81,6 +84,10 @@ internal class ExportModel(
   private val optionsPreview = ExportOptionsPreview(plan, previews, viewModelScope, state, ::updateState)
 
   private var laidOut: List<TapePart>? = null
+  private var shaping: Job? = null
+
+  // The quality the customer picked, which a shape that cannot offer it does not make them lose.
+  private var chosenQuality: ExportQuality? = null
 
   // Whether a part is ready is not what a copy is made of, and a copy made for the export itself must not redo the estimate.
   private fun asLaid(part: TapePart) = part.copy(ready = true)
@@ -131,7 +138,9 @@ internal class ExportModel(
       }
       val look = tape.look ?: settings.settings.value.defaultLook()
       val asked = session.request?.takeIf { it.tape == id && session.state.value != ExportState.Idle }
-      updateState { it.copy(look = look, text = asked?.text?.toChoice() ?: it.text) }
+      updateState {
+        it.copy(look = look, shape = asked?.look?.shape ?: it.shape, text = asked?.text?.toChoice() ?: it.text)
+      }
       settle(tape, asked?.quality)
       // The label maker renames the tape while this screen is under it.
       tapes.filterNotNull().collect { latest -> settle(latest, asked = null) }
@@ -148,13 +157,22 @@ internal class ExportModel(
     if (included.map(::asLaid) == laidOut) return
     val first = laidOut == null
     laidOut = included.map(::asLaid)
-    val offered = plan.qualities(tape, included)
-    updateState {
-      val kept = (asked ?: it.quality.takeIf { !first })?.takeIf { quality -> quality in offered }
-      it.copy(offered = offered, quality = kept ?: offered.lastOrNull(it.standing::allows) ?: offered.last())
-    }
+    offer(tape, included) { asked ?: it.quality.takeIf { !first } }
     optionsPreview.estimate()
     optionsPreview.renderPreviews()
+  }
+
+  // The qualities stop at the height of the copy's frame, which the picked shape cuts, so they are read with it.
+  private suspend fun offer(
+    tape: Tape,
+    included: List<TapePart>,
+    wanted: (State) -> ExportQuality?,
+  ) {
+    val offered = plan.qualities(tape.copy(look = state.value.copyLook), included)
+    updateState {
+      val kept = wanted(it)?.takeIf { quality -> quality in offered }
+      it.copy(offered = offered, quality = kept ?: offered.lastOrNull(it.standing::allows) ?: offered.last())
+    }
   }
 
   /**
@@ -177,6 +195,7 @@ internal class ExportModel(
    */
   fun save(destination: SaveDestination) {
     val done = state.value.step as? ExportStep.Done ?: return
+    if (destination == SaveDestination.Story && done.storyLimit != null) return
     saving = SaveStage.Saving
     emit(Event.Save(done.output, done.name, destination))
   }
@@ -188,7 +207,14 @@ internal class ExportModel(
     val left = saving == SaveStage.LeftWhileSaving
     saving = SaveStage.None
     if (result == SaveOutcome.Saved) {
-      analytics.track(if (destination == SaveDestination.Share) AnalyticsEvent.CopyShared else AnalyticsEvent.CopySaved)
+      if (destination == SaveDestination.Gallery) updateState { it.copy(savedOutput = it.finishedOutput) }
+      analytics.track(
+        when (destination) {
+          SaveDestination.Share -> AnalyticsEvent.CopyShared
+          SaveDestination.Story -> AnalyticsEvent.CopyStoried
+          SaveDestination.Gallery, SaveDestination.File, SaveDestination.Download -> AnalyticsEvent.CopySaved
+        },
+      )
       if (destination in KeptDestinations) reviews.onCopySaved(onScreen = !left)
     }
     emit(Event.Saved(destination, result))
@@ -214,8 +240,28 @@ internal class ExportModel(
       gates.request(Gate.Quality)
       return
     }
+    chosenQuality = quality
     updateState { it.copy(quality = quality, wanted = null) }
     optionsPreview.estimate()
+  }
+
+  /**
+   * Cuts this copy to [shape]. The tape keeps its own look: a copy made tall for a story does not turn the tape.
+   */
+  fun setShape(shape: PictureShape) {
+    val before = state.value
+    val tape = before.tape ?: return
+    if (before.step !is ExportStep.Options || shape == before.copyLook?.shape) return
+    updateState { it.copy(shape = shape) }
+    // A pick made before the last one's qualities are read takes its place, so they are never those of an older shape.
+    shaping?.cancel()
+    shaping =
+      viewModelScope.launch {
+        // The quality that was chosen comes back when a shape offers it again, and with none chosen the largest does.
+        offer(tape, before.included) { chosenQuality }
+        optionsPreview.estimate()
+        optionsPreview.renderPreviews()
+      }
   }
 
   fun askAboutWatermark() {
@@ -248,10 +294,13 @@ internal class ExportModel(
 
   fun start() {
     if ((state.value.step as? ExportStep.Options)?.canStart != true) return
+    // A new copy of the same name takes the last one's place, and is not in the gallery.
+    updateState { it.copy(savedOutput = null) }
     viewModelScope.launch { request()?.let(session::start) }
   }
 
   fun retry() {
+    updateState { it.copy(savedOutput = null) }
     viewModelScope.launch {
       val request = request()
       if (request == null) {
@@ -268,7 +317,7 @@ internal class ExportModel(
     state.value.tape?.let { settle(it, asked = null) }
     val state = state.value
     val tape = state.tape ?: return null
-    val look = state.look ?: return null
+    val look = state.copyLook ?: return null
     return plan.request(tape, state.included, look, state.quality, state.onScreenText(tape), state.standing.watermarked)
   }
 
@@ -278,6 +327,10 @@ internal class ExportModel(
   internal data class State(
     val tape: Tape? = null,
     val look: VhsLook? = null,
+    /**
+     * The shape picked for this copy. Null until one is, and the tape's look decides.
+     */
+    val shape: PictureShape? = null,
     val offered: List<ExportQuality> = emptyList(),
     val quality: ExportQuality = ExportQuality.P1080,
     val text: TextChoice = TextChoice.Off,
@@ -304,9 +357,22 @@ internal class ExportModel(
      * shown.
      */
     val storeOpen: Boolean = true,
+    /**
+     * The copy that is in the gallery. A copy made after it is another file, and is not.
+     */
+    val savedOutput: VideoRef? = null,
   ) {
+    val finishedOutput: VideoRef?
+      get() = (export as? ExportState.Finished)?.output
+
     val included: List<TapePart>
       get() = tape?.parts?.filter { it.id !in missing }.orEmpty()
+
+    /**
+     * The tape's look in the shape picked for this copy.
+     */
+    val copyLook: VhsLook?
+      get() = look?.let { look -> shape?.let { look.copy(shape = it) } ?: look }
 
     private val contents: ExportContents?
       get() =
@@ -339,13 +405,38 @@ internal class ExportModel(
     val step: ExportStep
       get() {
         val mine = tape?.id
-        val choices = ExportChoices(quality, text, estimate)
+        val picked = copyLook?.shape ?: PictureShape.Original
+        val choices = ExportChoices(picked, quality, text, estimate)
+        val picture = previews[text] ?: plainPreview
+        // The shape that leaves the picture alone gives the tape's frame, which is its first video's.
+        val own = tape?.frame?.aspect ?: WideTube.aspect
+        val aspect = picked.crop?.aspect ?: own
         return when {
           export is ExportState.Running && export.tape == mine -> {
-            ExportStep.Progress(export.fraction, export.remaining, confirmCancel, export.waiting, choices)
+            ExportStep.Progress(
+              fraction = export.fraction,
+              remaining = export.remaining,
+              confirmCancel = confirmCancel,
+              waiting = export.waiting,
+              choices = choices,
+              picture = picture,
+              aspect = aspect,
+            )
           }
           export is ExportState.Finished && export.tape == mine -> {
-            ExportStep.Done(export.output, export.name, choices.copy(bytes = export.bytes ?: estimate), copyOffer)
+            val length = (laid ?: included).runtime()
+            ExportStep.Done(
+              output = export.output,
+              name = export.name,
+              choices = choices.copy(bytes = export.bytes ?: estimate),
+              offer = copyOffer,
+              picture = picture,
+              aspect = aspect,
+              length = length,
+              saved = savedOutput == export.output,
+              // The estimate is the most a copy could take, so only the size it came out at is held against it.
+              storyLimit = StoryLimit.of(length, export.bytes),
+            )
           }
           export is ExportState.Failed && export.tape == mine -> {
             ExportStep.Failed(export.error)
@@ -353,12 +444,16 @@ internal class ExportModel(
           else -> {
             ExportStep.Options(
               quality = quality,
-              shape = look?.shape ?: PictureShape.Original,
+              shape = picked,
+              aspect = aspect,
+              own = own,
+              output = outputSize(quality, aspect),
+              length = (laid ?: included).runtime(),
               offered = choosable,
               locked = locked,
               askAboutWatermark = askAboutWatermark,
               text = text,
-              preview = previews[text] ?: plainPreview,
+              preview = picture,
               estimateBytes = estimate,
               enoughSpace = if (estimate != null && freeBytes != null) estimate <= freeBytes else null,
               anotherTapeExporting = export is ExportState.Running,

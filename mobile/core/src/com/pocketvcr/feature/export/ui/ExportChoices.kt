@@ -4,8 +4,10 @@ import androidx.compose.runtime.Immutable
 import com.pocketvcr.core.model.config.StoreTarget
 import com.pocketvcr.core.model.export.ExportQuality
 import com.pocketvcr.core.model.export.OnScreenText
+import com.pocketvcr.core.model.look.PictureShape
 import com.pocketvcr.core.model.store.DisplayPrice
 import com.pocketvcr.core.model.tape.Tape
+import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlin.time.Instant
 
@@ -45,7 +47,23 @@ internal data class ExportContents(
 }
 
 @Immutable
+internal data class OutputSize(
+  val width: Int,
+  val height: Int,
+)
+
+/**
+ * Gives the copy's size in pixels: as tall as [quality], and as wide as [aspect] makes it, on a whole pair of pixels
+ * as an encoder wants.
+ */
+internal fun outputSize(
+  quality: ExportQuality,
+  aspect: Float,
+): OutputSize = OutputSize(width = (quality.heightPx * aspect / 2f).roundToInt() * 2, height = quality.heightPx)
+
+@Immutable
 internal data class ExportChoices(
+  val shape: PictureShape,
   val quality: ExportQuality,
   val text: TextChoice,
   /**

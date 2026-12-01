@@ -2,9 +2,11 @@ package com.pocketvcr.designsystem.kit.text
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
@@ -28,16 +30,20 @@ internal fun Tag(
   tiltDegrees: Float = 0f,
   style: TextStyle = Theme.typography.tag,
   outline: Color = Theme.colors.outline,
+  leading: (@Composable () -> Unit)? = null,
 ) {
   val shape = Theme.shapes.xs
-  Box(
+  Row(
     modifier =
       modifier
         .rotate(tiltDegrees)
         .background(color, shape)
         .border(Theme.borders.thin, outline, shape)
         .padding(horizontal = Theme.spacing.xs, vertical = Theme.spacing.xxs),
+    horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xxs),
+    verticalAlignment = Alignment.CenterVertically,
   ) {
+    leading?.invoke()
     Text(text, color = contentColor, style = style, maxLines = 1)
   }
 }

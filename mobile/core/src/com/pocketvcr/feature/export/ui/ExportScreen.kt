@@ -1,11 +1,13 @@
 package com.pocketvcr.feature.export.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
@@ -21,6 +23,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
@@ -28,6 +34,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.pocketvcr.core.model.config.StoreTarget
+import com.pocketvcr.core.model.look.PictureShape
 import com.pocketvcr.core.model.media.MediaError
 import com.pocketvcr.core.model.store.DisplayPrice
 import com.pocketvcr.core.model.tape.Tape
@@ -35,15 +42,21 @@ import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.platform.background.rememberNotificationPermission
 import com.pocketvcr.core.platform.display.KeepAwakeEffect
 import com.pocketvcr.core.platform.display.PaleSystemBarIconsEffect
+import com.pocketvcr.core.platform.export.GalleryName
 import com.pocketvcr.core.platform.export.SaveDestination
 import com.pocketvcr.core.platform.export.SaveOutcome
+import com.pocketvcr.core.platform.export.galleryName
 import com.pocketvcr.core.platform.export.rememberExportDestination
+import com.pocketvcr.designsystem.icons.Icons
+import com.pocketvcr.designsystem.kit.button.Icon
 import com.pocketvcr.designsystem.kit.foundation.GroundSurface
 import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarHostState
 import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarMessage
 import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarProvider
 import com.pocketvcr.designsystem.kit.text.ScreenTitle
+import com.pocketvcr.designsystem.kit.text.Text
 import com.pocketvcr.designsystem.preview.LargeTextPreview
+import com.pocketvcr.designsystem.preview.PreviewSizes
 import com.pocketvcr.designsystem.preview.PreviewTheme
 import com.pocketvcr.designsystem.preview.WindowPreviews
 import com.pocketvcr.designsystem.theme.Ground
@@ -57,14 +70,19 @@ import com.pocketvcr.navigation.AppNavigator
 import com.pocketvcr.navigation.toStoreTarget
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.export_downloaded
+import com.pocketvcr.resources.export_rename
 import com.pocketvcr.resources.export_save_cancelled
 import com.pocketvcr.resources.export_save_failed
+import com.pocketvcr.resources.export_saved_camera_roll
 import com.pocketvcr.resources.export_saved_file
 import com.pocketvcr.resources.export_saved_gallery
 import com.pocketvcr.resources.export_title
 import com.pocketvcr.resources.export_title_done
 import com.pocketvcr.resources.export_title_recording
+import com.pocketvcr.ui.copy.tapeLength
+import com.pocketvcr.ui.hardware.deck.TapeToTape
 import com.pocketvcr.ui.print.BackButton
+import com.pocketvcr.ui.sleeve.color
 import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberDispatcher
 import dev.stateholder.dispatcher.rememberRelay
@@ -73,7 +91,12 @@ import dev.stateholder.extensions.collectAsState
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration.Companion.minutes
+
+// The most of a large window's height, under the header and over the step's button, that the hero takes.
+private const val StageShare = 0.45f
+private const val TapesShare = 0.6f
 
 @Composable
 internal fun ExportScreen(
@@ -119,6 +142,9 @@ internal fun ExportScreen(
         }
         ExportAction.Rename -> {
           model.rename()
+        }
+        is ExportAction.SetShape -> {
+          model.setShape(action.shape)
         }
         is ExportAction.SetQuality -> {
           model.setQuality(action.quality)
@@ -184,7 +210,7 @@ internal fun ExportScreen(
 }
 
 /**
- * Null for a share: it is reported once the sheet is asked for, which on iOS is before the sheet
+ * Null for a share and for a story: it is reported once the sheet is asked for, which on iOS is before the sheet
  * is even up, and nothing says what the user did with it, so the sheet is the only answer.
  */
 private fun saveMessage(
@@ -194,10 +220,21 @@ private fun saveMessage(
   when (result) {
     SaveOutcome.Saved -> {
       when (destination) {
-        SaveDestination.Gallery -> Res.string.export_saved_gallery
-        SaveDestination.File -> Res.string.export_saved_file
-        SaveDestination.Share -> null
-        SaveDestination.Download -> Res.string.export_downloaded
+        SaveDestination.Gallery -> {
+          when (galleryName) {
+            GalleryName.Gallery -> Res.string.export_saved_gallery
+            GalleryName.CameraRoll -> Res.string.export_saved_camera_roll
+          }
+        }
+        SaveDestination.File -> {
+          Res.string.export_saved_file
+        }
+        SaveDestination.Share, SaveDestination.Story -> {
+          null
+        }
+        SaveDestination.Download -> {
+          Res.string.export_downloaded
+        }
       }
     }
     SaveOutcome.Cancelled -> {
@@ -216,7 +253,7 @@ internal fun ExportScreen(
   dispatcher: Dispatcher<ExportAction>,
   modifier: Modifier = Modifier,
 ) {
-  // The reels read the fraction while drawing, so a step of progress does not recompose the cassette.
+  // The reels read the fraction while drawing, so a step of progress does not recompose the cassettes.
   val currentStep by rememberUpdatedState(step)
   val played = remember { { (currentStep as? ExportStep.Progress)?.fraction ?: 0f } }
   val window = LocalWindowClass.current
@@ -228,37 +265,63 @@ internal fun ExportScreen(
         verticalAlignment = Alignment.CenterVertically,
       ) {
         BackButton(onClick = dispatcher.rememberRelay(ExportAction.Back), elevation = Theme.elevation.none)
-        ScreenTitle(step.title(), style = Theme.typography.title)
+        Column(Modifier.weight(1f)) {
+          ScreenTitle(step.title(), style = Theme.typography.title)
+          if (step is ExportStep.Options) TapeLine(tape, step, dispatcher)
+        }
       }
-      if (window.twoPane) {
+      if (window.twoPane && step !is ExportStep.Failed) {
         ExportPanes(tape, step, destinations, played, dispatcher, Modifier.weight(1f))
       } else {
-        Column(
-          modifier =
-            Modifier
-              .weight(1f)
-              .fillMaxWidth()
-              .verticalScroll(rememberScrollState())
-              // The cassette's tag stands over its top edge, inside the scroll's clip.
-              .padding(start = Theme.spacing.screenSide, top = Theme.spacing.md, end = Theme.spacing.screenSide),
-          verticalArrangement = Arrangement.spacedBy(Theme.spacing.xl),
-          horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-          Row(
-            horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-          ) {
-            Box(Modifier.weight(1f)) {
-              TapeCassette(tape, step.mark(), played, dispatcher, Theme.sizes.dialogMaxWidth)
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+          // A large window's hero is larger, so in one that is not tall it gives up height to keep what is under it in view.
+          val stage =
+            if (window.large) {
+              minOf(
+                Theme.sizes.exportStage,
+                maxHeight * StageShare,
+              )
+            } else {
+              Theme.sizes.exportStage
             }
-            (step as? ExportStep.Options)?.contents?.let { ContentsTags(it) }
+          val tapes = if (window.large) maxHeight * TapesShare else Dp.Unspecified
+          Column(
+            modifier =
+              Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                // The hero's tag stands over its top edge, inside the scroll's clip.
+                .padding(start = Theme.spacing.screenSide, top = Theme.spacing.md, end = Theme.spacing.screenSide),
+            verticalArrangement = Arrangement.spacedBy(Theme.spacing.xl),
+            horizontalAlignment = Alignment.CenterHorizontally,
+          ) {
+            when (step) {
+              // Their hero is the copy's picture, which the step's content shows.
+              is ExportStep.Options, is ExportStep.Done -> {}
+              is ExportStep.Progress -> {
+                TapeToTape(
+                  label = tape.displayName(),
+                  sleeveColor = tape.sleeve.color,
+                  played = played,
+                  modifier = Modifier.widthIn(max = Theme.sizes.tapeToTape).heightIn(max = tapes),
+                  waiting = step.waiting,
+                  picture = step.picture,
+                  aspect = step.aspect,
+                )
+              }
+              is ExportStep.Failed -> {
+                TapeCassette(tape, played, Theme.sizes.dialogMaxWidth)
+              }
+            }
+            ExportStepContent(
+              step = step,
+              destinations = destinations,
+              dispatcher = dispatcher,
+              modifier = Modifier.widthIn(max = Theme.sizes.dialogMaxWidth).fillMaxWidth(),
+              tapeName = tape.displayName(),
+              stage = stage,
+            )
           }
-          ExportStepContent(
-            step = step,
-            destinations = destinations,
-            dispatcher = dispatcher,
-            modifier = Modifier.widthIn(max = Theme.sizes.dialogMaxWidth).fillMaxWidth(),
-          )
         }
         StepButton(
           step = step,
@@ -280,6 +343,55 @@ internal fun ExportScreen(
   }
 }
 
+/**
+ * Says which tape is copied and how long it runs. The name is the way to the label maker, as the file is written
+ * under it.
+ */
+@Composable
+private fun TapeLine(
+  tape: Tape,
+  step: ExportStep.Options,
+  dispatcher: Dispatcher<ExportAction>,
+  modifier: Modifier = Modifier,
+) {
+  Row(
+    modifier = modifier,
+    horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Row(
+      modifier =
+        Modifier
+          .weight(1f, fill = false)
+          .clip(Theme.shapes.xs)
+          .clickable(
+            onClickLabel = stringResource(Res.string.export_rename),
+            role = Role.Button,
+            onClick = dispatcher.rememberRelay(ExportAction.Rename),
+          ).heightIn(min = Theme.sizes.touchTarget),
+      horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xxs),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Text(
+        text = tape.displayName(),
+        modifier = Modifier.weight(1f, fill = false),
+        color = Theme.colors.contentMuted,
+        style = Theme.typography.caption,
+        overflow = TextOverflow.Ellipsis,
+        maxLines = 1,
+      )
+      Icon(Icons.Rename, tint = Theme.colors.contentMuted, size = Theme.sizes.iconSmall)
+    }
+    step.contents?.let { CountTag(it) }
+    Text(
+      text = step.length.tapeLength(),
+      color = Theme.colors.contentMuted,
+      style = Theme.typography.caption,
+      maxLines = 1,
+    )
+  }
+}
+
 private fun ExportStep.title(): StringResource =
   when (this) {
     is ExportStep.Options, is ExportStep.Failed -> Res.string.export_title
@@ -295,6 +407,8 @@ private class ExportStepProvider : PreviewParameterProvider<ExportStep> {
       previewOptions(anotherTapeExporting = true),
       previewOptions(contents = ExportContents(videos = 5, of = 5, length = 11.minutes)),
       previewOptions(contents = ExportContents(videos = 4, of = 5, length = 10.minutes)),
+      previewOptions(shape = PictureShape.FourByThree),
+      previewOptions(shape = PictureShape.Vertical),
       ExportStep.Progress(
         fraction = 0.42f,
         remaining = 3.minutes,
@@ -315,6 +429,8 @@ private class ExportStepProvider : PreviewParameterProvider<ExportStep> {
         choices = previewChoices(),
       ),
       previewDone(),
+      previewDone(saved = true),
+      previewDone(shape = PictureShape.Vertical),
       previewDone(CopyOffer(StoreTarget.Card, DisplayPrice("USD 4.99"), member = false)),
       ExportStep.Failed(MediaError.NoSpace),
     )
@@ -324,6 +440,32 @@ private class ExportStepProvider : PreviewParameterProvider<ExportStep> {
 @Composable
 private fun ExportScreenPreview(
   @PreviewParameter(ExportStepProvider::class) step: ExportStep,
+) {
+  PreviewTheme { PreviewScreen(step) }
+}
+
+private class LargeWindowStepProvider : PreviewParameterProvider<ExportStep> {
+  override val values =
+    sequenceOf(
+      previewOptions(shape = PictureShape.Vertical),
+      ExportStep.Progress(fraction = 0.42f, remaining = 3.minutes, confirmCancel = false, choices = previewChoices()),
+      previewDone(shape = PictureShape.Vertical),
+      ExportStep.Failed(MediaError.NoSpace),
+    )
+}
+
+// Large windows that are not tall, where the hero gives up height, and two panes with large text.
+@Preview(name = "Unfolded", widthDp = PreviewSizes.UnfoldedWidth, heightDp = PreviewSizes.UnfoldedHeight)
+@Preview(name = "Tabletop", widthDp = PreviewSizes.TabletopWidth, heightDp = PreviewSizes.TabletopHeight)
+@Preview(
+  name = "Expanded, large text",
+  widthDp = PreviewSizes.ExpandedWidth,
+  heightDp = PreviewSizes.ExpandedHeight,
+  fontScale = PreviewSizes.LargeFontScale,
+)
+@Composable
+private fun ExportScreenLargeWindowPreview(
+  @PreviewParameter(LargeWindowStepProvider::class) step: ExportStep,
 ) {
   PreviewTheme { PreviewScreen(step) }
 }

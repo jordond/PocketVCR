@@ -493,7 +493,7 @@ reviewers. An environment's secret wins over a repository secret of the same nam
 `.env.example`, and `env.githubSecrets` in `.kit/kit.config.ts` places each in its environments:
 `kit env push --github` sets them from `.env` (`--dry-run` lists them) and `kit env check` compares. A release also needs its platform's `PVCR_*` build values (`tools/buildconfig/README.md`):
 `.kit/preflights/build-config.ts` stops it before the build when one is missing. On CI they come from the
-`APP_DOTENV` secret, which kit builds from the release's four `PVCR_*` lines of `.env`.
+`APP_DOTENV` secret, which kit builds from the release's `PVCR_*` lines of `.env`.
 
 The first upload to each store has no previous build number: pass `--code 1` or `--build 1`. Google
 Play also needs the first bundle uploaded by hand before its API accepts one, and while the Play app

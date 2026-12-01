@@ -201,7 +201,7 @@ function CopyReady({ name, line }: { name: string; line: string }) {
     <div className="flex flex-col gap-3 bg-ink p-4 text-paper">
       <p className="font-display text-xl leading-6">{AppStrings.export_title_done}</p>
       <span className="self-start">
-        <Tag>{AppStrings.export_done}</Tag>
+        <Tag>{AppStrings.export_fresh_copy}</Tag>
       </span>
       <div aria-hidden="true" className="h-9 rounded-full border-3 border-paper" />
       <div className="flex items-center gap-3 rounded-xs border-3 border-ink-deep bg-yellow p-2 text-ink shadow-rail">

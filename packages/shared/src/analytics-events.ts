@@ -221,6 +221,7 @@ export const EventProps = {
   }),
   copy_saved: none,
   copy_shared: none,
+  copy_storied: none,
   gate_shown: z.strictObject({ gate: z.enum(Gates), screen: z.enum(Screens) }),
   gate_closed: z.strictObject({ gate: z.enum(Gates), outcome: z.enum(['bought', 'not_now', 'dismissed']) }),
   store_opened: z.strictObject({ door: z.enum(StoreDoors) }),

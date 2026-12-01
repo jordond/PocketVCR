@@ -182,6 +182,11 @@ internal sealed interface AnalyticsEvent {
     override val props get() = NoProps
   }
 
+  data object CopyStoried : AnalyticsEvent {
+    override val name get() = "copy_storied"
+    override val props get() = NoProps
+  }
+
   data class GateShown(
     val gate: GateKind,
     val screen: ScreenKind,

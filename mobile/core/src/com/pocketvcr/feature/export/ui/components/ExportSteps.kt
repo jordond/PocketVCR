@@ -7,19 +7,23 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.unit.Dp
 import com.pocketvcr.core.model.config.StoreTarget
 import com.pocketvcr.core.model.export.ExportQuality
 import com.pocketvcr.core.model.look.PictureShape
 import com.pocketvcr.core.model.store.DisplayPrice
+import com.pocketvcr.core.platform.export.GalleryName
 import com.pocketvcr.core.platform.export.SaveDestination
-import com.pocketvcr.designsystem.icons.Icons
+import com.pocketvcr.core.platform.export.galleryName
+import com.pocketvcr.core.platform.share.StoryLimit
 import com.pocketvcr.designsystem.kit.button.Button
 import com.pocketvcr.designsystem.kit.button.ButtonSize
 import com.pocketvcr.designsystem.kit.button.ButtonVariant
@@ -27,6 +31,7 @@ import com.pocketvcr.designsystem.kit.feedback.ProgressBar
 import com.pocketvcr.designsystem.kit.input.RadioGroup
 import com.pocketvcr.designsystem.kit.input.SegmentedControl
 import com.pocketvcr.designsystem.kit.text.Text
+import com.pocketvcr.designsystem.motion.LocalMotionFrozen
 import com.pocketvcr.designsystem.preview.LargeTextPreview
 import com.pocketvcr.designsystem.preview.PreviewSizes
 import com.pocketvcr.designsystem.preview.PreviewTheme
@@ -46,22 +51,16 @@ import com.pocketvcr.resources.export_busy
 import com.pocketvcr.resources.export_cancel
 import com.pocketvcr.resources.export_close
 import com.pocketvcr.resources.export_dates
-import com.pocketvcr.resources.export_download
 import com.pocketvcr.resources.export_leave_note
 import com.pocketvcr.resources.export_missing
-import com.pocketvcr.resources.export_picture
-import com.pocketvcr.resources.export_picture_cropped
-import com.pocketvcr.resources.export_picture_original
+import com.pocketvcr.resources.export_output
+import com.pocketvcr.resources.export_output_unknown
 import com.pocketvcr.resources.export_progress_description
 import com.pocketvcr.resources.export_progress_minutes_left
 import com.pocketvcr.resources.export_progress_percent
 import com.pocketvcr.resources.export_progress_seconds_left
 import com.pocketvcr.resources.export_quality
 import com.pocketvcr.resources.export_quality_option
-import com.pocketvcr.resources.export_save_file
-import com.pocketvcr.resources.export_save_gallery
-import com.pocketvcr.resources.export_save_share
-import com.pocketvcr.resources.export_size
 import com.pocketvcr.resources.export_size_short
 import com.pocketvcr.resources.export_start
 import com.pocketvcr.resources.export_text
@@ -70,13 +69,12 @@ import com.pocketvcr.resources.export_videos_value
 import com.pocketvcr.resources.export_waiting
 import com.pocketvcr.resources.export_watermark
 import com.pocketvcr.resources.export_watermark_on
+import com.pocketvcr.resources.picture_shape
 import com.pocketvcr.resources.segment_members_only
 import com.pocketvcr.ui.TestTags
-import com.pocketvcr.ui.copy.label
 import com.pocketvcr.ui.membership.MemberChip
 import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberRelay
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration
@@ -84,26 +82,31 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 private const val PercentOfFraction = 100
-private const val PreviewWidthShare = 0.45f
 
 private const val SecondsPerMinute = 60L
 
 /**
- * Without [preview] the options leave the preview out, for a layout that shows it somewhere else.
+ * Without [hero] the options leave out the preview, the progress lists the choices as rows, and the done step leaves
+ * out the copy's frame and its caption, for a layout that shows the hero somewhere else. [tapeName] is the caption's,
+ * and [stage] is the height of the room the hero is given.
+ * [gallery] is the platform's name for the gallery.
  */
 @Composable
 internal fun ExportStepContent(
   step: ExportStep,
   destinations: List<SaveDestination>,
   dispatcher: Dispatcher<ExportAction>,
+  tapeName: String,
   modifier: Modifier = Modifier,
-  preview: Boolean = true,
+  hero: Boolean = true,
+  stage: Dp = Theme.sizes.exportStage,
+  gallery: GalleryName = galleryName,
 ) {
   Column(modifier, verticalArrangement = Arrangement.spacedBy(Theme.spacing.lg)) {
     when (step) {
-      is ExportStep.Options -> OptionsContent(step, preview, dispatcher)
-      is ExportStep.Progress -> ProgressContent(step, rows = !preview)
-      is ExportStep.Done -> DoneContent(step, destinations, dispatcher)
+      is ExportStep.Options -> OptionsContent(step, hero, stage, dispatcher)
+      is ExportStep.Progress -> ProgressContent(step, rows = !hero)
+      is ExportStep.Done -> DoneContent(step, destinations, tapeName, hero, gallery, dispatcher, stage)
       is ExportStep.Failed -> Unit
     }
   }
@@ -112,32 +115,31 @@ internal fun ExportStepContent(
 @Composable
 private fun OptionsContent(
   step: ExportStep.Options,
-  preview: Boolean,
+  hero: Boolean,
+  stage: Dp,
   dispatcher: Dispatcher<ExportAction>,
 ) {
-  step.contents?.takeIf { it.gone > 0 }?.let {
-    Text(
-      pluralStringResource(Res.plurals.export_missing, it.gone, it.gone),
-      color = Theme.colors.danger,
-      style = Theme.typography.label,
+  Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs)) {
+    if (hero) ExportPreviewStage(step.preview, step.aspect, height = stage)
+    OutputLine(step)
+  }
+  ChoiceLine(Res.string.picture_shape) {
+    ShapePicker(
+      value = step.shape,
+      onValueChange = { dispatcher(ExportAction.SetShape(it)) },
+      // The tape's own shape is its frame's, which is the copy's while no other is picked.
+      own = step.own,
     )
   }
-  if (step.allGone) Text(Res.string.export_all_missing, color = Theme.colors.danger, style = Theme.typography.body)
   ChoiceLine(Res.string.export_text) {
-    Row(
-      horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      if (preview) ExportPreviewPane(step.preview, Modifier.weight(PreviewWidthShare))
-      RadioGroup(
-        value = step.text,
-        onValueChange = { dispatcher(ExportAction.SetOnScreenText(it)) },
-        options = TextChoice.entries,
-        modifier = Modifier.weight(if (preview) 1f - PreviewWidthShare else 1f),
-        contentDescription = stringResource(Res.string.export_text),
-        label = { stringResource(it.label()) },
-      )
-    }
+    RadioGroup(
+      value = step.text,
+      onValueChange = { dispatcher(ExportAction.SetOnScreenText(it)) },
+      options = TextChoice.entries,
+      modifier = Modifier.fillMaxWidth(),
+      contentDescription = stringResource(Res.string.export_text),
+      label = { stringResource(it.label()) },
+    )
     if (step.contents != null) {
       Text(Res.string.export_dates, color = Theme.colors.contentMuted, style = Theme.typography.caption)
     }
@@ -181,29 +183,40 @@ private fun OptionsContent(
         Text(stringResource(Res.string.export_videos_value, contents.videos))
       }
     }
-    OptionRow(Res.string.export_picture) {
-      Text(
-        if (step.shape == PictureShape.Original) {
-          stringResource(Res.string.export_picture_original)
-        } else {
-          stringResource(Res.string.export_picture_cropped, stringResource(step.shape.label))
-        },
-      )
-    }
-    OptionRow(Res.string.export_size) {
-      val short = step.enoughSpace == false
-      Text(
-        text = if (short) stringResource(Res.string.export_size_short) else sizeText(step.estimateBytes),
-        color = if (short) Theme.colors.danger else Theme.colors.content,
-      )
-    }
   }
+  step.contents?.takeIf { it.gone > 0 }?.let {
+    Text(
+      pluralStringResource(Res.plurals.export_missing, it.gone, it.gone),
+      color = Theme.colors.danger,
+      style = Theme.typography.label,
+    )
+  }
+  if (step.allGone) Text(Res.string.export_all_missing, color = Theme.colors.danger, style = Theme.typography.body)
   if (step.anotherTapeExporting) {
     Text(Res.string.export_busy, color = Theme.colors.contentMuted, style = Theme.typography.body)
   }
 }
 
-// With [rows], as in the second pane beside the dubbing decks, the choices are lines and not chips.
+// The copy's size in pixels and the room it should take, or that there is not the room.
+@Composable
+private fun OutputLine(step: ExportStep.Options) {
+  val short = step.enoughSpace == false
+  val output = step.output
+  Text(
+    text =
+      when {
+        short -> stringResource(Res.string.export_size_short)
+        step.estimateBytes == null -> stringResource(Res.string.export_output_unknown, output.width, output.height)
+        else -> stringResource(Res.string.export_output, output.width, output.height, sizeText(step.estimateBytes))
+      },
+    modifier = Modifier.fillMaxWidth(),
+    color = if (short) Theme.colors.danger else Theme.colors.contentMuted,
+    style = Theme.typography.caption,
+    textAlign = TextAlign.Center,
+  )
+}
+
+// With [rows], as in the second pane beside the two cassettes, the choices are lines and not chips.
 @Composable
 private fun ProgressContent(
   step: ExportStep.Progress,
@@ -233,45 +246,6 @@ private fun ProgressContent(
   }
   Text(Res.string.export_leave_note, color = Theme.colors.contentMuted)
 }
-
-@Composable
-private fun DoneContent(
-  step: ExportStep.Done,
-  destinations: List<SaveDestination>,
-  dispatcher: Dispatcher<ExportAction>,
-) {
-  ChoiceChips(step.choices)
-  Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.md)) {
-    destinations.forEachIndexed { index, destination ->
-      val first = index == 0
-      Button(
-        text = destination.label(),
-        onClick = { dispatcher(ExportAction.Save(destination)) },
-        modifier = Modifier.fillMaxWidth(),
-        variant = if (first) ButtonVariant.Primary else ButtonVariant.Outline,
-        size = if (first) ButtonSize.Large else ButtonSize.Medium,
-        leadingIcon = destination.icon(),
-      )
-    }
-  }
-  step.offer?.let { CopyOfferRow(it, onClick = dispatcher.rememberRelay(ExportAction.OpenOffer)) }
-}
-
-private fun SaveDestination.label(): StringResource =
-  when (this) {
-    SaveDestination.Gallery -> Res.string.export_save_gallery
-    SaveDestination.File -> Res.string.export_save_file
-    SaveDestination.Share -> Res.string.export_save_share
-    SaveDestination.Download -> Res.string.export_download
-  }
-
-private fun SaveDestination.icon(): ImageVector =
-  when (this) {
-    SaveDestination.Gallery -> Icons.Save
-    SaveDestination.File -> Icons.File
-    SaveDestination.Share -> Icons.Share
-    SaveDestination.Download -> Icons.Save
-  }
 
 @Composable
 internal fun StepButton(
@@ -330,6 +304,8 @@ private class StepProvider : PreviewParameterProvider<ExportStep> {
       previewOptions(locked = setOf(ExportQuality.P1080)),
       previewOptions(anotherTapeExporting = true),
       previewOptions(contents = ExportContents(videos = 4, of = 5, length = 10.minutes)),
+      previewOptions(shape = PictureShape.Square),
+      previewOptions(shape = PictureShape.Vertical),
       ExportStep.Progress(
         fraction = 0f,
         remaining = null,
@@ -340,6 +316,8 @@ private class StepProvider : PreviewParameterProvider<ExportStep> {
       ExportStep.Progress(fraction = 0.42f, remaining = 3.minutes, confirmCancel = false, choices = previewChoices()),
       ExportStep.Progress(fraction = 0.97f, remaining = 20.seconds, confirmCancel = false, choices = previewChoices()),
       previewDone(offer = null),
+      previewDone(saved = true),
+      previewDone(shape = PictureShape.Vertical),
       previewDone(CopyOffer(StoreTarget.Card, DisplayPrice("USD 4.99"), member = false)),
       previewDone(CopyOffer(StoreTarget.OwnTheStore, DisplayPrice("USD 14.99"), member = true)),
       previewDone(CopyOffer(StoreTarget.Card, price = null, member = false)),
@@ -356,6 +334,72 @@ private fun ExportStepContentPreview(
       step = step,
       destinations = SaveDestination.entries,
       dispatcher = {},
+      tapeName = "Summer at the lake, 1994",
+    )
+  }
+}
+
+private class PreviewDone(
+  val destinations: List<SaveDestination>,
+  val gallery: GalleryName = GalleryName.Gallery,
+  val saved: Boolean = false,
+  val storyLimit: StoryLimit? = null,
+  val offer: CopyOffer? = null,
+)
+
+// What each platform offers: a phone, the desktop and the web.
+private class DoneProvider : PreviewParameterProvider<PreviewDone> {
+  private val phone = listOf(SaveDestination.Gallery, SaveDestination.File, SaveDestination.Share)
+  private val withStory =
+    listOf(SaveDestination.Gallery, SaveDestination.Story, SaveDestination.File, SaveDestination.Share)
+  private val offer = CopyOffer(StoreTarget.Card, DisplayPrice("USD 4.99"), member = false)
+
+  override val values =
+    sequenceOf(
+      PreviewDone(withStory),
+      PreviewDone(withStory, GalleryName.CameraRoll, offer = offer),
+      PreviewDone(withStory, storyLimit = StoryLimit.TooLong),
+      PreviewDone(withStory, storyLimit = StoryLimit.TooLarge),
+      PreviewDone(phone, offer = offer),
+      PreviewDone(phone),
+      PreviewDone(phone, GalleryName.CameraRoll),
+      PreviewDone(phone, GalleryName.CameraRoll, saved = true),
+      PreviewDone(phone, saved = true),
+      PreviewDone(listOf(SaveDestination.Gallery, SaveDestination.File)),
+      PreviewDone(listOf(SaveDestination.Download)),
+    )
+}
+
+@Preview(widthDp = PreviewSizes.PhoneWidth)
+@Composable
+private fun DoneContentPreview(
+  @PreviewParameter(DoneProvider::class) done: PreviewDone,
+) {
+  PreviewTheme(fillWindow = false, ground = Ground.Night) {
+    CompositionLocalProvider(LocalMotionFrozen provides true) {
+      ExportStepContent(
+        step = previewDone(offer = done.offer, saved = done.saved, storyLimit = done.storyLimit),
+        destinations = done.destinations,
+        dispatcher = {},
+        modifier = Modifier.padding(Theme.spacing.lg),
+        tapeName = "Summer at the lake, 1994",
+        gallery = done.gallery,
+      )
+    }
+  }
+}
+
+@LargeTextPreview
+@Composable
+private fun DoneContentLargeTextPreview() {
+  PreviewTheme(ground = Ground.Night) {
+    ExportStepContent(
+      step = previewDone(),
+      destinations = listOf(SaveDestination.Gallery, SaveDestination.File, SaveDestination.Share),
+      dispatcher = {},
+      modifier = Modifier.padding(Theme.spacing.md),
+      tapeName = "Summer at the lake, 1994",
+      gallery = GalleryName.CameraRoll,
     )
   }
 }
@@ -368,6 +412,7 @@ private fun ExportStepContentLargeTextPreview() {
       step = previewOptions(),
       destinations = SaveDestination.entries,
       dispatcher = {},
+      tapeName = "Summer at the lake, 1994",
       modifier = Modifier.padding(Theme.spacing.md),
     )
   }

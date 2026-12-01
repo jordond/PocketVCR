@@ -4,8 +4,10 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
 import com.pocketvcr.core.model.export.ExportQuality
 import com.pocketvcr.core.model.look.PictureShape
+import com.pocketvcr.core.model.look.WideTube
 import com.pocketvcr.core.model.media.MediaError
 import com.pocketvcr.core.model.tape.video.VideoRef
+import com.pocketvcr.core.platform.share.StoryLimit
 import kotlin.time.Duration
 
 @Immutable
@@ -16,6 +18,16 @@ internal sealed interface ExportStep {
   data class Options(
     val quality: ExportQuality,
     val shape: PictureShape,
+    /**
+     * The copy's width over its height, in [shape].
+     */
+    val aspect: Float,
+    /**
+     * The ratio of the shape that leaves the picture alone: the tape's frame.
+     */
+    val own: Float,
+    val output: OutputSize,
+    val length: Duration,
     val offered: List<ExportQuality>,
     val locked: Set<ExportQuality>,
     /**
@@ -50,6 +62,11 @@ internal sealed interface ExportStep {
     val confirmCancel: Boolean,
     val waiting: Boolean = false,
     val choices: ExportChoices,
+    /**
+     * The copy's picture as the options showed it, and its width over its height. Null when none was rendered.
+     */
+    val picture: ImageBitmap? = null,
+    val aspect: Float = WideTube.aspect,
   ) : ExportStep
 
   data class Done(
@@ -60,6 +77,20 @@ internal sealed interface ExportStep {
      * Null when the store shows nothing here, which is always where it is closed.
      */
     val offer: CopyOffer? = null,
+    /**
+     * The copy's picture as the options showed it, and its width over its height. Null when none was rendered.
+     */
+    val picture: ImageBitmap? = null,
+    val aspect: Float = WideTube.aspect,
+    val length: Duration = Duration.ZERO,
+    /**
+     * Set once this copy is in the gallery.
+     */
+    val saved: Boolean = false,
+    /**
+     * Why a story would not take this copy. Null when it would.
+     */
+    val storyLimit: StoryLimit? = null,
   ) : ExportStep {
     override val holdsAFile: Boolean = true
   }

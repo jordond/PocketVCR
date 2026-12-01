@@ -21,6 +21,11 @@
             android:name="android.permission.READ_EXTERNAL_STORAGE"
             android:maxSdkVersion="32"/>
 
+    <!-- Instagram's story composer is asked for by package, which is not visible without this. -->
+    <queries>
+        <package android:name="com.instagram.android"/>
+    </queries>
+
     <application
             android:allowBackup="true"
             android:dataExtractionRules="@xml/data_extraction_rules"
