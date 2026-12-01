@@ -5,8 +5,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.pocketvcr.core.platform.export.GalleryName
 import com.pocketvcr.core.platform.export.SaveDestination
@@ -18,6 +20,7 @@ import com.pocketvcr.designsystem.kit.button.ButtonVariant
 import com.pocketvcr.designsystem.kit.text.Text
 import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.feature.export.ui.ExportAction
+import com.pocketvcr.feature.export.ui.ExportChoices
 import com.pocketvcr.feature.export.ui.ExportStep
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.export_download
@@ -39,26 +42,51 @@ import org.jetbrains.compose.resources.stringResource
 private const val BytesPerMegabyte = 1_000_000L
 
 /**
- * Shows the finished copy and where it can go. A null [tapeName] leaves the copy's frame and the name out, for a
- * layout that shows them somewhere else.
+ * Shows the finished copy and where it can go. Without [hero] it leaves out the copy's frame and the caption under
+ * it, for a layout that shows them somewhere else.
  */
 @Composable
 internal fun DoneContent(
   step: ExportStep.Done,
   destinations: List<SaveDestination>,
-  tapeName: String?,
+  tapeName: String,
+  hero: Boolean,
   gallery: GalleryName,
   dispatcher: Dispatcher<ExportAction>,
 ) {
-  if (tapeName != null) CopyFrameStage(step.picture, step.aspect, step.length)
-  Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs)) {
-    if (tapeName != null) {
-      Text(tapeName, style = Theme.typography.cardTitle, overflow = TextOverflow.Ellipsis, maxLines = 2)
-    }
-    ChoiceChips(step.choices)
+  if (hero) {
+    CopyFrameStage(step.picture, step.aspect, step.length)
+    CopyCaption(tapeName, step.choices)
   }
   SaveButtons(step, destinations, gallery, dispatcher)
   step.offer?.let { CopyOfferRow(it, onClick = dispatcher.rememberRelay(ExportAction.OpenOffer)) }
+}
+
+/**
+ * Names the copy's tape and lists the choices it was made with. [centred] puts both in the middle, as under the frame
+ * in the first of two panes.
+ */
+@Composable
+internal fun CopyCaption(
+  name: String,
+  choices: ExportChoices,
+  modifier: Modifier = Modifier,
+  centred: Boolean = false,
+) {
+  Column(
+    modifier = modifier,
+    verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
+    horizontalAlignment = if (centred) Alignment.CenterHorizontally else Alignment.Start,
+  ) {
+    Text(
+      name,
+      style = Theme.typography.cardTitle,
+      textAlign = if (centred) TextAlign.Center else TextAlign.Unspecified,
+      overflow = TextOverflow.Ellipsis,
+      maxLines = 2,
+    )
+    ChoiceChips(choices)
+  }
 }
 
 /**

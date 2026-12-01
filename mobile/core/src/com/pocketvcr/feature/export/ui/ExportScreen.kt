@@ -242,8 +242,7 @@ internal fun ExportScreen(
         BackButton(onClick = dispatcher.rememberRelay(ExportAction.Back), elevation = Theme.elevation.none)
         Column(Modifier.weight(1f)) {
           ScreenTitle(step.title(), style = Theme.typography.title)
-          // In two panes the cassette beside the preview says the name and takes the rename.
-          if (step is ExportStep.Options && !window.twoPane) TapeLine(tape, step, dispatcher)
+          if (step is ExportStep.Options) TapeLine(tape, step, dispatcher)
         }
       }
       if (window.twoPane) {

@@ -40,10 +40,12 @@ internal data class Sizes(
   val formMaxWidth: Dp = 560.dp,
   val readingMaxWidth: Dp = 640.dp,
   val labelCassetteMax: Dp = 560.dp,
-  val exportPreviewMax: Dp = 480.dp,
-  val exportTapeBeside: Dp = 250.dp,
+  val exportHeroWidth: Dp = 640.dp,
+  val exportHeroHeight: Dp = 540.dp,
+  val exportCopyHeight: Dp = 500.dp,
   val exportStage: Dp = 256.dp,
   val tapeToTape: Dp = 298.dp,
+  val tapeToTapeLarge: Dp = 400.dp,
   val shapeCell: Dp = 68.dp,
   val shapeGlyphWidth: Dp = 28.dp,
   val shapeGlyphHeight: Dp = 22.dp,
@@ -172,6 +174,11 @@ internal data class Sizes(
 internal val DefaultSizes = Sizes()
 
 private val LargeDialogMaxWidth = 440.dp
+private val LargeExportStage = 440.dp
 
 internal fun Sizes.forWindow(window: WindowClass): Sizes =
-  if (window.large) copy(dialogMaxWidth = LargeDialogMaxWidth) else this
+  if (window.large) {
+    copy(dialogMaxWidth = LargeDialogMaxWidth, exportStage = LargeExportStage, tapeToTape = tapeToTapeLarge)
+  } else {
+    this
+  }

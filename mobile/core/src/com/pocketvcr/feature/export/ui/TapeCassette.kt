@@ -1,8 +1,6 @@
 package com.pocketvcr.feature.export.ui
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -26,14 +24,12 @@ import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.export_count
 import com.pocketvcr.resources.export_count_of
 import com.pocketvcr.resources.export_done
-import com.pocketvcr.ui.copy.tapeLength
 import com.pocketvcr.ui.hardware.cassette.Cassette
 import com.pocketvcr.ui.hardware.cassette.CassetteView
 import com.pocketvcr.ui.sleeve.color
 import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberRelay
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.Duration.Companion.minutes
 
 internal enum class CassetteMark { Renamable, Done, None }
 
@@ -84,17 +80,6 @@ internal fun TapeCassette(
 }
 
 @Composable
-internal fun ContentsTags(
-  contents: ExportContents,
-  modifier: Modifier = Modifier,
-) {
-  Column(modifier, verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs)) {
-    CountTag(contents)
-    Tag(text = contents.length.tapeLength(), color = Color.Transparent, style = Theme.typography.caption)
-  }
-}
-
-@Composable
 internal fun CountTag(
   contents: ExportContents,
   modifier: Modifier = Modifier,
@@ -130,23 +115,12 @@ private fun TapeCassettePreview(
 @Composable
 private fun TapeCassetteLargeTextPreview() {
   PreviewTheme(ground = Ground.Night) {
-    Column {
-      TapeCassette(
-        previewTape(),
-        CassetteMark.Renamable,
-        played = { 0.35f },
-        dispatcher = {},
-        widest = Theme.sizes.dialogMaxWidth,
-      )
-      ContentsTags(ExportContents(videos = 4, of = 5, length = 10.minutes))
-    }
-  }
-}
-
-@Preview(widthDp = PreviewSizes.PhoneWidth)
-@Composable
-private fun ContentsTagsPreview() {
-  PreviewTheme(fillWindow = false, ground = Ground.Night) {
-    ContentsTags(ExportContents(videos = 4, of = 5, length = 10.minutes))
+    TapeCassette(
+      previewTape(),
+      CassetteMark.Renamable,
+      played = { 0.35f },
+      dispatcher = {},
+      widest = Theme.sizes.dialogMaxWidth,
+    )
   }
 }

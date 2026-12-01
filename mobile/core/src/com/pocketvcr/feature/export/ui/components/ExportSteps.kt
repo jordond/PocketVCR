@@ -85,24 +85,25 @@ private const val PercentOfFraction = 100
 private const val SecondsPerMinute = 60L
 
 /**
- * Without [preview] the options leave the preview out and the done step the copy's frame and [tapeName], for a layout
- * that shows them somewhere else. [gallery] is the platform's name for the gallery.
+ * Without [hero] the options leave out the preview, the progress lists the choices as rows, and the done step leaves
+ * out the copy's frame and its caption, for a layout that shows the hero somewhere else. [tapeName] is the caption's.
+ * [gallery] is the platform's name for the gallery.
  */
 @Composable
 internal fun ExportStepContent(
   step: ExportStep,
   destinations: List<SaveDestination>,
   dispatcher: Dispatcher<ExportAction>,
+  tapeName: String,
   modifier: Modifier = Modifier,
-  preview: Boolean = true,
-  tapeName: String? = null,
+  hero: Boolean = true,
   gallery: GalleryName = galleryName,
 ) {
   Column(modifier, verticalArrangement = Arrangement.spacedBy(Theme.spacing.lg)) {
     when (step) {
-      is ExportStep.Options -> OptionsContent(step, preview, dispatcher)
-      is ExportStep.Progress -> ProgressContent(step, rows = !preview)
-      is ExportStep.Done -> DoneContent(step, destinations, tapeName.takeIf { preview }, gallery, dispatcher)
+      is ExportStep.Options -> OptionsContent(step, hero, dispatcher)
+      is ExportStep.Progress -> ProgressContent(step, rows = !hero)
+      is ExportStep.Done -> DoneContent(step, destinations, tapeName, hero, gallery, dispatcher)
       is ExportStep.Failed -> Unit
     }
   }
@@ -111,11 +112,11 @@ internal fun ExportStepContent(
 @Composable
 private fun OptionsContent(
   step: ExportStep.Options,
-  preview: Boolean,
+  hero: Boolean,
   dispatcher: Dispatcher<ExportAction>,
 ) {
   Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs)) {
-    if (preview) ExportPreviewStage(step.preview, step.aspect)
+    if (hero) ExportPreviewStage(step.preview, step.aspect)
     OutputLine(step)
   }
   ChoiceLine(Res.string.picture_shape) {
@@ -407,6 +408,7 @@ private fun ExportStepContentLargeTextPreview() {
       step = previewOptions(),
       destinations = SaveDestination.entries,
       dispatcher = {},
+      tapeName = "Summer at the lake, 1994",
       modifier = Modifier.padding(Theme.spacing.md),
     )
   }

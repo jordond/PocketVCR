@@ -1,11 +1,11 @@
 package com.pocketvcr.feature.export.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -17,6 +17,8 @@ import androidx.compose.ui.Modifier
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.platform.export.SaveDestination
 import com.pocketvcr.designsystem.theme.Theme
+import com.pocketvcr.feature.export.ui.components.CopyCaption
+import com.pocketvcr.feature.export.ui.components.CopyFrame
 import com.pocketvcr.feature.export.ui.components.ExportPreviewPane
 import com.pocketvcr.feature.export.ui.components.ExportStepContent
 import com.pocketvcr.feature.export.ui.components.StepButton
@@ -24,6 +26,10 @@ import com.pocketvcr.ui.hardware.deck.TapeToTape
 import com.pocketvcr.ui.sleeve.color
 import dev.stateholder.dispatcher.Dispatcher
 
+/**
+ * Lays the step out in two panes: its hero alone in the first, and its controls in the second with the step's button
+ * held at the foot.
+ */
 @Composable
 internal fun ExportPanes(
   tape: Tape,
@@ -33,73 +39,84 @@ internal fun ExportPanes(
   dispatcher: Dispatcher<ExportAction>,
   modifier: Modifier = Modifier,
 ) {
-  val options = step as? ExportStep.Options
   Row(
     modifier = modifier.fillMaxWidth().padding(horizontal = Theme.spacing.screenSide),
     horizontalArrangement = Arrangement.spacedBy(Theme.sizes.paneSpacer),
   ) {
-    // The preview gives up height before the cassette under it leaves a short window.
+    // The hero gives up height before it leaves a short window.
     Column(
       modifier = Modifier.weight(1f).fillMaxHeight().padding(vertical = Theme.spacing.md),
       verticalArrangement = Arrangement.spacedBy(Theme.spacing.xl, Alignment.CenterVertically),
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-      if (options != null) {
-        ExportPreviewPane(
-          options.preview,
-          options.aspect,
-          Modifier.weight(1f, fill = false).widthIn(max = Theme.sizes.exportPreviewMax),
-        )
-      }
-      // While the copy is made, the tape plays in one cassette and records in the other.
-      if (step is ExportStep.Progress) {
-        TapeToTape(
-          label = tape.displayName(),
-          sleeveColor = tape.sleeve.color,
-          played = played,
-          modifier = Modifier.weight(1f, fill = false).widthIn(max = Theme.sizes.exportPreviewMax),
-          waiting = step.waiting,
-          picture = step.picture,
-          aspect = step.aspect,
-        )
-      } else {
-        Row(
-          horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm, Alignment.CenterHorizontally),
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          Box(Modifier.weight(1f, fill = false)) {
-            TapeCassette(
-              tape = tape,
-              mark = step.mark(),
-              played = played,
-              dispatcher = dispatcher,
-              widest = if (options != null) Theme.sizes.exportTapeBeside else Theme.sizes.exportPreviewMax,
-            )
-          }
-          options?.contents?.let { ContentsTags(it) }
+      when (step) {
+        is ExportStep.Options -> {
+          ExportPreviewPane(
+            step.preview,
+            step.aspect,
+            Modifier
+              .weight(1f, fill = false)
+              .widthIn(max = Theme.sizes.exportHeroWidth)
+              .heightIn(max = Theme.sizes.exportHeroHeight),
+          )
+        }
+        // While the copy is made, the tape plays in one cassette and records in the other.
+        is ExportStep.Progress -> {
+          TapeToTape(
+            label = tape.displayName(),
+            sleeveColor = tape.sleeve.color,
+            played = played,
+            modifier = Modifier.weight(1f, fill = false).widthIn(max = Theme.sizes.tapeToTapeLarge),
+            waiting = step.waiting,
+            picture = step.picture,
+            aspect = step.aspect,
+          )
+        }
+        is ExportStep.Done -> {
+          CopyFrame(
+            step.picture,
+            step.aspect,
+            step.length,
+            Modifier
+              .weight(1f, fill = false)
+              .widthIn(max = Theme.sizes.exportHeroWidth)
+              .heightIn(max = Theme.sizes.exportCopyHeight),
+          )
+          CopyCaption(
+            name = tape.displayName(),
+            choices = step.choices,
+            modifier = Modifier.widthIn(max = Theme.sizes.exportHeroWidth),
+            centred = true,
+          )
+        }
+        is ExportStep.Failed -> {
+          TapeCassette(tape, step.mark(), played, dispatcher, Theme.sizes.dialogMaxWidth)
         }
       }
     }
-    Column(
-      modifier =
-        Modifier
-          .width(Theme.sizes.paneWidth)
-          .fillMaxHeight()
-          .verticalScroll(rememberScrollState())
-          .padding(vertical = Theme.spacing.md),
-      verticalArrangement = Arrangement.spacedBy(Theme.spacing.xl, Alignment.CenterVertically),
-    ) {
+    Column(Modifier.width(Theme.sizes.paneWidth).fillMaxHeight()) {
+      // The controls start at the top, so they stay put from one step to the next.
       ExportStepContent(
         step = step,
         destinations = destinations,
         dispatcher = dispatcher,
-        modifier = Modifier.fillMaxWidth(),
-        preview = false,
+        tapeName = tape.displayName(),
+        modifier =
+          Modifier
+            .weight(1f)
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(vertical = Theme.spacing.md),
+        hero = false,
       )
       StepButton(
         step,
         dispatcher,
-        Modifier.fillMaxWidth().padding(end = Theme.elevation.sm, bottom = Theme.elevation.sm),
+        Modifier.fillMaxWidth().padding(
+          end = Theme.elevation.sm,
+          top = Theme.spacing.md,
+          bottom = Theme.spacing.screenSide,
+        ),
       )
     }
   }
