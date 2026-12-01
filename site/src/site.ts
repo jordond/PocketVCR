@@ -15,7 +15,7 @@ export const site = {
   /**
    * App Store listing URL, or null until the app is listed. Its button then says it is coming soon.
    */
-  appStoreUrl: null as string | null,
+  appStoreUrl: 'https://apps.apple.com/app/id6838862859' as string | null,
   playStoreUrl: 'https://play.google.com/store/apps/details?id=com.pocketvcr' as string | null,
   sourceUrl: 'https://github.com/jordond/PocketVCR',
   privacyUrl: '/privacy',
