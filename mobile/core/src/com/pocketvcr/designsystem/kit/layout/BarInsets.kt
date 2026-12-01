@@ -33,3 +33,10 @@ internal fun bottomBarInset(): Dp =
     .only(WindowInsetsSides.Bottom)
     .asPaddingValues()
     .calculateBottomPadding()
+
+@Composable
+internal fun topBarInset(): Dp =
+  WindowInsets.safeDrawing
+    .only(WindowInsetsSides.Top)
+    .asPaddingValues()
+    .calculateTopPadding()

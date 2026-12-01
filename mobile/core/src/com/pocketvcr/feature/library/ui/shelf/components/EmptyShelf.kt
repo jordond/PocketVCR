@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -98,17 +99,26 @@ internal fun EmptyShelf(
       verticalArrangement = Arrangement.spacedBy(Theme.spacing.xl, Alignment.CenterVertically),
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-      AnimatedContent(
-        targetState = view,
+      // Every view is measured and only the tallest's height is kept, so the button holds still across a switch.
+      Layout(
+        content = {
+          ShelfView.entries.forEach { each -> Box { EmptyPicture(each, width) } }
+          AnimatedContent(
+            targetState = view,
+            transitionSpec = { viewSwitch(reducedMotion) },
+            contentAlignment = Alignment.Center,
+            label = "EmptyShelfView",
+          ) { shown ->
+            EmptyPicture(shown, width)
+          }
+        },
         modifier = Modifier.clearAndSetSemantics {},
-        transitionSpec = { viewSwitch(reducedMotion) },
-        contentAlignment = Alignment.Center,
-        label = "EmptyShelfView",
-      ) { shown ->
-        when (shown) {
-          ShelfView.Sleeves -> EmptySleeves(width)
-          ShelfView.Shelf -> EmptyCase(width)
-          ShelfView.Grid -> EmptyCards(width)
+      ) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val slot = measurables.dropLast(1).maxOf { it.measure(loose).height }
+        val shown = measurables.last().measure(loose)
+        layout(constraints.maxWidth, maxOf(slot, shown.height)) {
+          shown.place((constraints.maxWidth - shown.width) / 2, (maxOf(slot, shown.height) - shown.height) / 2)
         }
       }
       Button(
@@ -118,6 +128,18 @@ internal fun EmptyShelf(
         leadingIcon = Icons.Add,
       )
     }
+  }
+}
+
+@Composable
+private fun EmptyPicture(
+  view: ShelfView,
+  width: Dp,
+) {
+  when (view) {
+    ShelfView.Sleeves -> EmptySleeves(width)
+    ShelfView.Shelf -> EmptyCase(width)
+    ShelfView.Grid -> EmptyCards(width)
   }
 }
 

@@ -107,7 +107,7 @@ tags:
 - runFlow:
     file: ../subflows/assert-segment.yaml
     env:
-      SEGMENT: Original
+      SEGMENT: Auto
 - tapOn: "4:3"
 - runFlow:
     file: ../subflows/assert-segment.yaml
@@ -117,7 +117,7 @@ tags:
 - runFlow:
     file: ../subflows/assert-segment.yaml
     env:
-      SEGMENT: Original
+      SEGMENT: Auto
 - runFlow: ../subflows/dismiss-sheet.yaml
 - runFlow:
     file: ../subflows/assert-segment.yaml
@@ -137,11 +137,11 @@ tags:
 - tapOn: Road trip
 - eraseText
 - inputText: Beach day
-- tapOn: Stick it on
+- tapOn: Save
 # "Beach day" is in the label maker's own field before the tap, so the label maker has to be gone
 # before the sleeve is a gate.
 - extendedWaitUntil:
-    notVisible: Stick it on
+    notVisible: Save
     timeout: 15000
 - runFlow:
     file: ../subflows/settle.yaml

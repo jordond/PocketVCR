@@ -19,7 +19,7 @@ internal data class AppSettings(
   val autoRewind: Boolean = true,
   val tapeSpeed: TapeSpeed = TapeSpeed.SP,
   val wear: Float = VhsLook.DefaultWear,
-  val tvGlass: Boolean = true,
+  val tvGlass: Boolean = false,
   val shelfOrder: ShelfOrder = ShelfOrder.RecentlyPlayed,
   val shelfView: ShelfView = ShelfView.Sleeves,
   val recordedDatesRead: Boolean = false,

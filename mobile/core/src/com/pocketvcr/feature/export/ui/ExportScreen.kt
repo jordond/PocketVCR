@@ -16,8 +16,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,6 +64,7 @@ import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.designsystem.window.LocalWindowClass
 import com.pocketvcr.feature.export.ui.components.ExportDialogs
 import com.pocketvcr.feature.export.ui.components.ExportStepContent
+import com.pocketvcr.feature.export.ui.components.NotificationsSheet
 import com.pocketvcr.feature.export.ui.components.StepButton
 import com.pocketvcr.navigation.AppNavigator
 import com.pocketvcr.navigation.toStoreTarget
@@ -104,7 +108,8 @@ internal fun ExportScreen(
   val snackbars = remember { SnackbarHostState() }
   val destination = rememberExportDestination(model::saved)
   val step = state.step
-  val askNotifications by rememberUpdatedState(rememberNotificationPermission(model::start))
+  val notifications = rememberNotificationPermission(model::start)
+  var explaining by rememberSaveable { mutableStateOf(false) }
 
   LaunchedEffect(state.promoted) { if (state.promoted != null) model.offerInView() }
   PaleSystemBarIconsEffect()
@@ -151,7 +156,7 @@ internal fun ExportScreen(
           model.askAboutWatermark()
         }
         ExportAction.Start -> {
-          askNotifications()
+          if (notifications.shouldExplain()) explaining = true else model.start()
         }
         ExportAction.AskCancel -> {
           model.askCancel()
@@ -179,6 +184,19 @@ internal fun ExportScreen(
     onBackCompleted = model::back,
   )
   if (step is ExportStep.Progress) KeepAwakeEffect()
+
+  NotificationsSheet(
+    visible = explaining,
+    onAllow = {
+      explaining = false
+      notifications.ask()
+    },
+    onSkip = {
+      explaining = false
+      notifications.skip()
+    },
+    onDismiss = { explaining = false },
+  )
 
   val loaded = state.tape ?: return
   SnackbarProvider(modifier = Modifier.fillMaxSize(), state = snackbars) {
@@ -272,7 +290,8 @@ internal fun ExportScreen(
               Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = Theme.spacing.screenSide),
+                // The hero's tag stands over its top edge, inside the scroll's clip.
+                .padding(start = Theme.spacing.screenSide, top = Theme.spacing.md, end = Theme.spacing.screenSide),
             verticalArrangement = Arrangement.spacedBy(Theme.spacing.xl),
             horizontalAlignment = Alignment.CenterHorizontally,
           ) {

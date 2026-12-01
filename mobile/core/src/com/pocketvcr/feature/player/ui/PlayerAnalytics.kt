@@ -4,8 +4,10 @@ import com.pocketvcr.core.data.analytics.Analytics
 import com.pocketvcr.core.model.analytics.AnalyticsEvent
 import com.pocketvcr.core.model.analytics.CountBucket
 import com.pocketvcr.core.model.analytics.counted
+import com.pocketvcr.core.model.analytics.token
 import com.pocketvcr.core.model.deck.Transport
 import com.pocketvcr.core.model.media.MediaError
+import com.pocketvcr.core.model.settings.DeckStyle
 import dev.zacsweers.metro.Inject
 import kotlin.time.TimeSource
 
@@ -59,6 +61,11 @@ internal class PlayerAnalytics(
   fun formatMoved() {
     moved.format = true
   }
+
+  fun deckChanged(
+    deck: DeckStyle,
+    owned: Boolean,
+  ) = analytics.track(AnalyticsEvent.DeckStyleChanged(token(deck.name), owned))
 
   fun lookReset() {
     moved.reset = true

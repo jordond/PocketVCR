@@ -18,7 +18,6 @@ import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.remote_lcd_date
 import com.pocketvcr.resources.remote_lcd_display
 import com.pocketvcr.resources.remote_lcd_index
-import com.pocketvcr.resources.remote_lcd_index_none
 import com.pocketvcr.resources.remote_lcd_off
 import com.pocketvcr.resources.remote_lcd_on
 import com.pocketvcr.resources.remote_lcd_speed
@@ -63,7 +62,7 @@ internal fun RemoteLcd(
         stringResource(controls.tapeSpeed.osd)
       }
       RemoteControl.Index -> {
-        controls.indexReading?.toString() ?: stringResource(Res.string.remote_lcd_index_none)
+        controls.indexNumber.toString()
       }
       RemoteControl.Stamp -> {
         stringResource(if (controls.dateStamp) Res.string.remote_lcd_on else Res.string.remote_lcd_off)
