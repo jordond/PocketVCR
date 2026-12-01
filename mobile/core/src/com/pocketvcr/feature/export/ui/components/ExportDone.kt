@@ -10,6 +10,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import com.pocketvcr.core.platform.export.GalleryName
 import com.pocketvcr.core.platform.export.SaveDestination
 import com.pocketvcr.core.platform.share.StoryLimit
@@ -18,10 +20,14 @@ import com.pocketvcr.designsystem.kit.button.Button
 import com.pocketvcr.designsystem.kit.button.ButtonSize
 import com.pocketvcr.designsystem.kit.button.ButtonVariant
 import com.pocketvcr.designsystem.kit.text.Text
+import com.pocketvcr.designsystem.preview.PreviewSizes
+import com.pocketvcr.designsystem.preview.PreviewTheme
+import com.pocketvcr.designsystem.theme.Ground
 import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.feature.export.ui.ExportAction
 import com.pocketvcr.feature.export.ui.ExportChoices
 import com.pocketvcr.feature.export.ui.ExportStep
+import com.pocketvcr.feature.export.ui.previewChoices
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.export_download
 import com.pocketvcr.resources.export_save_camera_roll
@@ -53,9 +59,10 @@ internal fun DoneContent(
   hero: Boolean,
   gallery: GalleryName,
   dispatcher: Dispatcher<ExportAction>,
+  stage: Dp = Theme.sizes.exportStage,
 ) {
   if (hero) {
-    CopyFrameStage(step.picture, step.aspect, step.length)
+    CopyFrameStage(step.picture, step.aspect, step.length, height = stage)
     CopyCaption(tapeName, step.choices)
   }
   SaveButtons(step, destinations, gallery, dispatcher)
@@ -85,7 +92,7 @@ internal fun CopyCaption(
       overflow = TextOverflow.Ellipsis,
       maxLines = 2,
     )
-    ChoiceChips(choices)
+    ChoiceChips(choices, centred = centred)
   }
 }
 
@@ -198,3 +205,20 @@ private fun SaveDestination.icon(): ImageVector =
     SaveDestination.Story -> Icons.Story
     SaveDestination.Download -> Icons.Save
   }
+
+@Preview(widthDp = PreviewSizes.PhoneWidth)
+@Composable
+private fun CopyCaptionPreview() {
+  PreviewTheme(fillWindow = false, ground = Ground.Night) {
+    CopyCaption("Summer at the lake, 1994", previewChoices())
+  }
+}
+
+// Narrow, so the chips wrap and each line is seen in the middle.
+@Preview(widthDp = PreviewSizes.PhoneSmallWidth)
+@Composable
+private fun CopyCaptionCentredPreview() {
+  PreviewTheme(fillWindow = false, ground = Ground.Night) {
+    CopyCaption("Summer at the lake, 1994", previewChoices(), Modifier.fillMaxWidth(), centred = true)
+  }
+}

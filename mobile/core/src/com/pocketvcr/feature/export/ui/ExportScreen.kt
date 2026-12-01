@@ -2,6 +2,7 @@ package com.pocketvcr.feature.export.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
@@ -51,6 +53,7 @@ import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarProvider
 import com.pocketvcr.designsystem.kit.text.ScreenTitle
 import com.pocketvcr.designsystem.kit.text.Text
 import com.pocketvcr.designsystem.preview.LargeTextPreview
+import com.pocketvcr.designsystem.preview.PreviewSizes
 import com.pocketvcr.designsystem.preview.PreviewTheme
 import com.pocketvcr.designsystem.preview.WindowPreviews
 import com.pocketvcr.designsystem.theme.Ground
@@ -86,6 +89,10 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration.Companion.minutes
+
+// The most of a large window's height, under the header and over the step's button, that the hero takes.
+private const val StageShare = 0.45f
+private const val TapesShare = 0.6f
 
 @Composable
 internal fun ExportScreen(
@@ -245,44 +252,57 @@ internal fun ExportScreen(
           if (step is ExportStep.Options) TapeLine(tape, step, dispatcher)
         }
       }
-      if (window.twoPane) {
+      if (window.twoPane && step !is ExportStep.Failed) {
         ExportPanes(tape, step, destinations, played, dispatcher, Modifier.weight(1f))
       } else {
-        Column(
-          modifier =
-            Modifier
-              .weight(1f)
-              .fillMaxWidth()
-              .verticalScroll(rememberScrollState())
-              .padding(horizontal = Theme.spacing.screenSide),
-          verticalArrangement = Arrangement.spacedBy(Theme.spacing.xl),
-          horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-          when (step) {
-            // Their hero is the copy's picture, which the step's content shows.
-            is ExportStep.Options, is ExportStep.Done -> {}
-            is ExportStep.Progress -> {
-              TapeToTape(
-                label = tape.displayName(),
-                sleeveColor = tape.sleeve.color,
-                played = played,
-                modifier = Modifier.widthIn(max = Theme.sizes.tapeToTape).fillMaxWidth(),
-                waiting = step.waiting,
-                picture = step.picture,
-                aspect = step.aspect,
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+          // A large window's hero is larger, so in one that is not tall it gives up height to keep what is under it in view.
+          val stage =
+            if (window.large) {
+              minOf(
+                Theme.sizes.exportStage,
+                maxHeight * StageShare,
               )
+            } else {
+              Theme.sizes.exportStage
             }
-            is ExportStep.Failed -> {
-              TapeCassette(tape, step.mark(), played, dispatcher, Theme.sizes.dialogMaxWidth)
+          val tapes = if (window.large) maxHeight * TapesShare else Dp.Unspecified
+          Column(
+            modifier =
+              Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Theme.spacing.screenSide),
+            verticalArrangement = Arrangement.spacedBy(Theme.spacing.xl),
+            horizontalAlignment = Alignment.CenterHorizontally,
+          ) {
+            when (step) {
+              // Their hero is the copy's picture, which the step's content shows.
+              is ExportStep.Options, is ExportStep.Done -> {}
+              is ExportStep.Progress -> {
+                TapeToTape(
+                  label = tape.displayName(),
+                  sleeveColor = tape.sleeve.color,
+                  played = played,
+                  modifier = Modifier.widthIn(max = Theme.sizes.tapeToTape).heightIn(max = tapes),
+                  waiting = step.waiting,
+                  picture = step.picture,
+                  aspect = step.aspect,
+                )
+              }
+              is ExportStep.Failed -> {
+                TapeCassette(tape, played, Theme.sizes.dialogMaxWidth)
+              }
             }
+            ExportStepContent(
+              step = step,
+              destinations = destinations,
+              dispatcher = dispatcher,
+              modifier = Modifier.widthIn(max = Theme.sizes.dialogMaxWidth).fillMaxWidth(),
+              tapeName = tape.displayName(),
+              stage = stage,
+            )
           }
-          ExportStepContent(
-            step = step,
-            destinations = destinations,
-            dispatcher = dispatcher,
-            modifier = Modifier.widthIn(max = Theme.sizes.dialogMaxWidth).fillMaxWidth(),
-            tapeName = tape.displayName(),
-          )
         }
         StepButton(
           step = step,
@@ -401,6 +421,32 @@ private class ExportStepProvider : PreviewParameterProvider<ExportStep> {
 @Composable
 private fun ExportScreenPreview(
   @PreviewParameter(ExportStepProvider::class) step: ExportStep,
+) {
+  PreviewTheme { PreviewScreen(step) }
+}
+
+private class LargeWindowStepProvider : PreviewParameterProvider<ExportStep> {
+  override val values =
+    sequenceOf(
+      previewOptions(shape = PictureShape.Vertical),
+      ExportStep.Progress(fraction = 0.42f, remaining = 3.minutes, confirmCancel = false, choices = previewChoices()),
+      previewDone(shape = PictureShape.Vertical),
+      ExportStep.Failed(MediaError.NoSpace),
+    )
+}
+
+// Large windows that are not tall, where the hero gives up height, and two panes with large text.
+@Preview(name = "Unfolded", widthDp = PreviewSizes.UnfoldedWidth, heightDp = PreviewSizes.UnfoldedHeight)
+@Preview(name = "Tabletop", widthDp = PreviewSizes.TabletopWidth, heightDp = PreviewSizes.TabletopHeight)
+@Preview(
+  name = "Expanded, large text",
+  widthDp = PreviewSizes.ExpandedWidth,
+  heightDp = PreviewSizes.ExpandedHeight,
+  fontScale = PreviewSizes.LargeFontScale,
+)
+@Composable
+private fun ExportScreenLargeWindowPreview(
+  @PreviewParameter(LargeWindowStepProvider::class) step: ExportStep,
 ) {
   PreviewTheme { PreviewScreen(step) }
 }

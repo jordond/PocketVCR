@@ -24,6 +24,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import com.pocketvcr.core.model.look.PictureShape
 import com.pocketvcr.designsystem.kit.foundation.OutlineOverlay
 import com.pocketvcr.designsystem.kit.text.Sticker
@@ -150,8 +151,9 @@ internal fun ExportPreviewStage(
   picture: ImageBitmap?,
   aspect: Float,
   modifier: Modifier = Modifier,
+  height: Dp = Theme.sizes.exportStage,
 ) {
-  Box(modifier.fillMaxWidth().height(Theme.sizes.exportStage), contentAlignment = Alignment.Center) {
+  Box(modifier.fillMaxWidth().height(height), contentAlignment = Alignment.Center) {
     ExportPreviewPane(picture, aspect)
   }
 }
@@ -165,8 +167,13 @@ internal fun CopyFrameStage(
   aspect: Float,
   length: Duration,
   modifier: Modifier = Modifier,
+  height: Dp = Theme.sizes.exportStage,
 ) {
-  Box(modifier.fillMaxWidth().height(Theme.sizes.exportStage), contentAlignment = Alignment.Center) {
+  // The sticker hangs over the frame's top, so a frame as tall as the room leaves it room.
+  Box(
+    modifier.fillMaxWidth().height(height).padding(top = Theme.spacing.xl),
+    contentAlignment = Alignment.Center,
+  ) {
     CopyFrame(picture, aspect, length)
   }
 }

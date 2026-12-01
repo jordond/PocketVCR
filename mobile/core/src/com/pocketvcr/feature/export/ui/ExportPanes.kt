@@ -27,8 +27,8 @@ import com.pocketvcr.ui.sleeve.color
 import dev.stateholder.dispatcher.Dispatcher
 
 /**
- * Lays the step out in two panes: its hero alone in the first, and its controls in the second with the step's button
- * held at the foot.
+ * Lays the step out in two panes: its hero in the first, with the copy's caption under it once the copy is done, and
+ * its controls in the second with the step's button held at the foot.
  */
 @Composable
 internal fun ExportPanes(
@@ -66,7 +66,7 @@ internal fun ExportPanes(
             label = tape.displayName(),
             sleeveColor = tape.sleeve.color,
             played = played,
-            modifier = Modifier.weight(1f, fill = false).widthIn(max = Theme.sizes.tapeToTapeLarge),
+            modifier = Modifier.weight(1f, fill = false).widthIn(max = Theme.sizes.tapeToTape),
             waiting = step.waiting,
             picture = step.picture,
             aspect = step.aspect,
@@ -89,9 +89,8 @@ internal fun ExportPanes(
             centred = true,
           )
         }
-        is ExportStep.Failed -> {
-          TapeCassette(tape, step.mark(), played, dispatcher, Theme.sizes.dialogMaxWidth)
-        }
+        // A copy that failed has no controls to put beside it, so it is laid out in one column.
+        is ExportStep.Failed -> {}
       }
     }
     Column(Modifier.width(Theme.sizes.paneWidth).fillMaxHeight()) {

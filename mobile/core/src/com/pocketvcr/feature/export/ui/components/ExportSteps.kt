@@ -15,6 +15,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.unit.Dp
 import com.pocketvcr.core.model.config.StoreTarget
 import com.pocketvcr.core.model.export.ExportQuality
 import com.pocketvcr.core.model.look.PictureShape
@@ -86,7 +87,8 @@ private const val SecondsPerMinute = 60L
 
 /**
  * Without [hero] the options leave out the preview, the progress lists the choices as rows, and the done step leaves
- * out the copy's frame and its caption, for a layout that shows the hero somewhere else. [tapeName] is the caption's.
+ * out the copy's frame and its caption, for a layout that shows the hero somewhere else. [tapeName] is the caption's,
+ * and [stage] is the height of the room the hero is given.
  * [gallery] is the platform's name for the gallery.
  */
 @Composable
@@ -97,13 +99,14 @@ internal fun ExportStepContent(
   tapeName: String,
   modifier: Modifier = Modifier,
   hero: Boolean = true,
+  stage: Dp = Theme.sizes.exportStage,
   gallery: GalleryName = galleryName,
 ) {
   Column(modifier, verticalArrangement = Arrangement.spacedBy(Theme.spacing.lg)) {
     when (step) {
-      is ExportStep.Options -> OptionsContent(step, hero, dispatcher)
+      is ExportStep.Options -> OptionsContent(step, hero, stage, dispatcher)
       is ExportStep.Progress -> ProgressContent(step, rows = !hero)
-      is ExportStep.Done -> DoneContent(step, destinations, tapeName, hero, gallery, dispatcher)
+      is ExportStep.Done -> DoneContent(step, destinations, tapeName, hero, gallery, dispatcher, stage)
       is ExportStep.Failed -> Unit
     }
   }
@@ -113,10 +116,11 @@ internal fun ExportStepContent(
 private fun OptionsContent(
   step: ExportStep.Options,
   hero: Boolean,
+  stage: Dp,
   dispatcher: Dispatcher<ExportAction>,
 ) {
   Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs)) {
-    if (hero) ExportPreviewStage(step.preview, step.aspect)
+    if (hero) ExportPreviewStage(step.preview, step.aspect, height = stage)
     OutputLine(step)
   }
   ChoiceLine(Res.string.picture_shape) {

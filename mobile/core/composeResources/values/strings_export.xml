@@ -35,7 +35,6 @@
     <string name="export_cancel_body">The part that is done will be deleted.</string>
     <string name="export_cancel_confirm">Stop</string>
     <string name="export_cancel_keep">Keep going</string>
-    <string name="export_done">Done</string>
     <string name="export_fresh_copy">Fresh copy</string>
     <string name="export_save_gallery">Save to gallery</string>
     <string name="export_save_camera_roll">Save to camera roll</string>

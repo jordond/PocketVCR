@@ -64,10 +64,12 @@ internal fun ChoiceRows(
 internal fun ChoiceChips(
   choices: ExportChoices,
   modifier: Modifier = Modifier,
+  centred: Boolean = false,
 ) {
   FlowRow(
     modifier = modifier,
-    horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
+    horizontalArrangement =
+      Arrangement.spacedBy(Theme.spacing.xs, if (centred) Alignment.CenterHorizontally else Alignment.Start),
     verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
   ) {
     Chip(stringResource(choices.shape.label))
