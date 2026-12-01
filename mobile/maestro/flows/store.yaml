@@ -40,7 +40,7 @@ tags:
 - runFlow:
     file: ../subflows/settle.yaml
     env:
-      SETTLED: Buy once, keep it. No subscription.
+      SETTLED: Decks, formats, sleeves and sounds to make your tapes your own.
 - assertVisible: Own the store
 - assertVisible: At the counter
 - takeScreenshot: store-01-store

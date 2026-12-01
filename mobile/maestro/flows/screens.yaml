@@ -213,7 +213,7 @@ tags:
 - runFlow:
     file: ../subflows/settle.yaml
     env:
-      SETTLED: Estimated size
+      SETTLED: On-screen text
 - takeScreenshot: 16-export
 - tapOn:
     id: export_start

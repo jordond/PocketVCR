@@ -46,7 +46,7 @@ const ANDROID_CLIPS: Windows = {
   // After the name is typed and the keyboard has gone: two tape colours, the Horror sleeve, a sticker.
   'e-label': { from: 7.0, to: 12.2 },
   // Play and counter picked, Make a copy, the striped bar, Copy's ready. The share sheet after it is Android's, not the app's.
-  'f-export': { from: 1.2, to: 8.4 },
+  'f-export': { from: 1.2, to: 10.2 },
   // Sleeves, then spines, then the grid.
   'g-shelf-views': { from: 0.3, to: 3.7 },
 }
@@ -68,7 +68,7 @@ const IOS_CLIPS: Windows = {
   // title under the status bar.
   'e-label': { from: 8.6, to: 12.1 },
   // Play and counter picked, Make a copy, the striped bar, Copy's ready. The bar takes 11 seconds here.
-  'f-export': { from: 1.2, to: 14.3 },
+  'f-export': { from: 1.2, to: 14.8 },
   // Sleeves, then spines, then the grid.
   'g-shelf-views': { from: 0.4, to: 3.8 },
 }

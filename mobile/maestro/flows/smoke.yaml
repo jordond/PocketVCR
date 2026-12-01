@@ -186,7 +186,7 @@ tags:
 - runFlow:
     file: ../subflows/settle.yaml
     env:
-      SETTLED: Estimated size
+      SETTLED: On-screen text
 - tapOn:
     id: export_start
 - extendedWaitUntil:

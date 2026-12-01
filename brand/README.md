@@ -16,6 +16,24 @@ it renders.
 | `app-icons/` | The app icon's masters and recipes | `kit icons` | See [App icons](#app-icons) |
 | `watermark.svg` | The drawing `Watermark.kt` takes its proportions from | | |
 
+## Everything at once
+
+`kit artwork` regenerates all of it in order: the stills and promo clips on the iPhone, the iPad, the
+Pixel and the foldable, then the store screenshots, the film and the artwork that read them. It
+boots each simulator and emulator in turn and shuts down the ones it booted.
+
+```sh
+kit artwork                        # every step
+kit artwork --dry-run              # list the steps
+kit artwork --from android-shots   # carry on after a failed step
+kit artwork --only export,promo    # render again from the captures already there
+```
+
+It stops at the first step that fails. A flow fails when a screen's words or layout have changed
+since it was written: fix the flow, then run `--from` that step. A promo clip can pass with a tap
+in the wrong place, so watch the clips in `mobile/maestro/recordings` after a change to a screen
+they show.
+
 ## Store screenshots
 
 `kit shots <ios|ipad|android>` captures the app's screens with Maestro, and `kit shots export`
