@@ -106,7 +106,7 @@ settings:
         room.schemaLocation: ./schemas
   ktor:
     enabled: true
-    version: 3.6.1
+    version: 3.6.2
   compose:
     enabled: true
     resources:
@@ -116,6 +116,9 @@ settings:
 settings@android:
   android:
     minSdk: 26
+    compileSdk:
+      apiLevel: 37
+      minorApiLevel: 1
 
 settings@iosSimulatorArm64:
   kotlin:

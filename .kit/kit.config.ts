@@ -48,7 +48,7 @@ export default defineConfig({
       typecheck: 'bun run typecheck',
       test: 'bun run test',
     },
-    // The code api/ and admin/ share. Each takes it as a file: dependency.
+    // The code api/ and admin/ share. Each takes it as a link: dependency.
     shared: {
       kind: 'custom',
       dir: 'packages/shared',

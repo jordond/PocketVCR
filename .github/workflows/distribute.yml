@@ -24,7 +24,7 @@ on:
 
 jobs:
   distribute:
-    uses: jordond/kit/.github/workflows/mobile-distribute.yml@4880c8f5e10dafb2f141e1d9567afa7b8f9a95aa # v0.19.0
+    uses: jordond/kit/.github/workflows/mobile-distribute.yml@24df356fca95c921639af8b7f90733d622d8a20d # v0.20.0
     permissions:
       contents: write
     with:

@@ -8,7 +8,7 @@ settings:
     serialization: enabled
 
 dependencies:
-  - org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0
+  - org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0
 
 test-dependencies:
   - org.jetbrains.kotlin:kotlin-test:2.4.21

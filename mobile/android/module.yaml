@@ -13,6 +13,9 @@ settings:
   compose: enabled
   android:
     minSdk: 26
+    compileSdk:
+      apiLevel: 37
+      minorApiLevel: 1
     namespace: com.pocketvcr
     applicationId: com.pocketvcr
     # Equal to app-android-version in libs.versions.toml (`kit version bump` keeps them together).

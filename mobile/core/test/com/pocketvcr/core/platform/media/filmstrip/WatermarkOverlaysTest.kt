@@ -9,6 +9,7 @@ import com.pocketvcr.core.platform.media.FakeVideoProber
 import com.pocketvcr.testing.playable
 import dev.jordond.filmstrip.effects.filters.camcorder.Camcorder
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
+import dev.jordond.filmstrip.effects.overlay.OverlayPosition
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.media.ImageSource
 import kotlinx.coroutines.test.runTest
@@ -52,8 +53,7 @@ class WatermarkOverlaysTest {
     runTest {
       val overlay = assertNotNull(watermarks().overlay(video, VhsLook()))
 
-      assertEquals(Corner.BottomStart, overlay.corner)
-      assertEquals(0.04f, overlay.margin)
+      assertEquals(OverlayPosition.Corner(Corner.BottomStart, 0.04f), overlay.position)
       assertEquals(ImageSource.ofBytes(bytes), overlay.image)
       assertEquals(1f, overlay.opacity)
     }
