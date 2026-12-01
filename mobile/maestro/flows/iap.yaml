@@ -19,7 +19,7 @@ onFlowComplete:
 - runFlow:
     file: ../subflows/settle.yaml
     env:
-      SETTLED: Buy once, keep it. No subscription.
+      SETTLED: Decks, formats, sleeves and sounds to make your tapes your own.
 
 # The card
 - tapOn: "Membership card.*"
@@ -32,7 +32,7 @@ onFlowComplete:
 - runFlow:
     file: ../subflows/settle.yaml
     env:
-      SETTLED: Buy once, keep it. No subscription.
+      SETTLED: Decks, formats, sleeves and sounds to make your tapes your own.
 
 # Own the Store
 - tapOn: "Own the store.*"
@@ -45,13 +45,13 @@ onFlowComplete:
 - runFlow:
     file: ../subflows/settle.yaml
     env:
-      SETTLED: Buy once, keep it. No subscription.
+      SETTLED: Decks, formats, sleeves and sounds to make your tapes your own.
 
 # Decks
 - runFlow:
     file: ../subflows/iap-kind.yaml
     env:
-      AISLE: "Decks.*"
+      AISLE: "Decks, \\d+ packs.*"
       TAGLINE: Swap in a new television, deck and remote. Yours to keep.
       BUNDLE: "Every deck · .*"
       SHOT: bundle_decks

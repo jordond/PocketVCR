@@ -6,8 +6,8 @@ tags:
 # counter", then "Make a copy", the striped bar fills, and from "Copy's ready" a tap on Share
 # raises the share sheet: the app does not open it on its own.
 # `kit promo record f`. The taps are sent from the machine (subflows/record.js), at their place on
-# the 1344 by 2992 screen: "Play and counter" 71%,45.7%; "Make a copy" 50%,92.6%; Share 53.1%,57.3%.
-# On the 1206 by 2622 iPhone, "Play and counter" 68.2%,53.1% and "Make a copy" 50%,90.4%; the iOS
+# the 1344 by 2992 screen: "Play and counter" 33%,69.6%; "Make a copy" 50%,92.6%; Share 70.8%,60%.
+# On the 1206 by 2622 iPhone, "Play and counter" 31.5%,80.4% and "Make a copy" 50%,90.4%; the iOS
 # clip ends on "Copy's ready", without Share: the share sheet is the system's, and an App Store
 # preview shows only the app.
 - runFlow: ../subflows/own-everything.yaml
@@ -20,7 +20,7 @@ tags:
     element: Export
 - tapOn: Export
 - extendedWaitUntil:
-    visible: Estimated size
+    visible: On-screen text
     timeout: 15000
 - runScript:
     file: ../subflows/record.js
@@ -31,10 +31,10 @@ tags:
     file: ../subflows/record.js
     env:
       MARK: tap
-      X: 71
-      Y: 45.7
-      IOS_X: 68.2
-      IOS_Y: 53.1
+      X: 33
+      Y: 69.6
+      IOS_X: 31.5
+      IOS_Y: 80.4
 - runScript:
     file: ../subflows/record.js
     env:
@@ -64,8 +64,8 @@ tags:
           file: ../subflows/record.js
           env:
             MARK: tap
-            X: 53.1
-            Y: 57.3
+            X: 70.8
+            Y: 60
       - runScript:
           file: ../subflows/record.js
           env:
