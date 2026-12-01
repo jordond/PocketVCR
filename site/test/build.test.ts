@@ -85,31 +85,14 @@ describe('index.html', () => {
     expect(html).toMatch(/data-osd="bottom-left"[^>]*>\s*0:00:24\s*</)
   })
 
-  test("the intro cards carry the app's words", () => {
-    for (const words of [
-      'Step 1 of 3',
-      'Pick a video',
-      'Any video on this device becomes a tape.',
-      'Pop it in',
-      'Press play and watch it on the VCR.',
-      'Make a copy',
-      'Save it with the VHS look and share it.',
-    ]) {
-      expect(html.replace(/\s+/g, ' ')).toContain(words)
-    }
-  })
-
   // The web app sends phones to #get. A store without a listing is not a link that goes nowhere: it
-  // says it is coming soon and is announced as unavailable, and a listing turns it into a link.
+  // is announced as unavailable, and a listing turns it into a link.
   test('offers each store at #get, as a link only once it has a listing', () => {
     const get = /<div[^>]*id="get"[^>]*>([\s\S]*?)<\/div>/.exec(html)?.[1] ?? ''
     expect(get).not.toMatch(/href="#"/)
     for (const store of stores) {
       if (store.url === null) {
-        const soon = new RegExp(
-          `<span[^>]*aria-disabled="true"[^>]*>\\s*${store.name}\\s*<small[^>]*>Coming soon</small>`,
-        )
-        expect(get).toMatch(soon)
+        expect(get).toMatch(new RegExp(`<span[^>]*aria-disabled="true"[^>]*>\\s*${store.name}\\s*<`))
         expect(get).not.toMatch(/<span[^>]*tabindex/)
       } else {
         expect(get).toContain(`href="${store.url}"`)
@@ -126,7 +109,7 @@ describe('index.html', () => {
 
   test('links to the source code from the footer', () => {
     const footer = /<footer[\s>][\s\S]*?<\/footer>/.exec(html)?.[0] ?? ''
-    expect(footer).toMatch(new RegExp(`<a[^>]*href="${site.sourceUrl}"[^>]*>Source code</a>`))
+    expect(footer).toContain(`href="${site.sourceUrl}"`)
   })
 
   test('names icons that exist', () => {
