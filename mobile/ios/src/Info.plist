@@ -30,6 +30,10 @@
              Kodio's playback ships without its recording. -->
         <key>NSMicrophoneUsageDescription</key>
         <string>PocketVCR does not record sound. Its sound player includes microphone code that the app never uses.</string>
+        <!-- Answers App Store Connect's export compliance question. The app encrypts only through the
+             system's HTTPS, which is exempt. Set it to true if the app ever ships its own encryption. -->
+        <key>ITSAppUsesNonExemptEncryption</key>
+        <false/>
         <key>LSApplicationQueriesSchemes</key>
         <array>
             <string>instagram-stories</string>

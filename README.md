@@ -6,8 +6,8 @@
 
 **Turn the videos on your phone into VHS tapes.**
 
-<a href="#"><img src="https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg" alt="Download on the App Store" height="48"></a>
-<a href="#"><img src="https://upload.wikimedia.org/wikipedia/commons/7/78/Google_Play_Store_badge_EN.svg" alt="Get it on Google Play" height="48"></a>
+<a href="#"><img src="https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg" alt="Download on the App Store" width="144" height="48"></a>
+<a href="https://play.google.com/store/apps/details?id=com.pocketvcr"><img src="https://upload.wikimedia.org/wikipedia/commons/7/78/Google_Play_Store_badge_EN.svg" alt="Get it on Google Play" width="162" height="48"></a>
 
 [![Version](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjordond%2FPocketVCR%2Fmain%2Flibs.versions.toml&query=%24.versions%5B%27app-android-version%27%5D&label=version&prefix=v&color=d6006c)](libs.versions.toml)
 [![Kotlin](https://img.shields.io/badge/dynamic/yaml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjordond%2FPocketVCR%2Fmain%2Ftemplates%2Fcommon.module-template.yaml&query=%24.settings.kotlin.version&label=Kotlin&logo=kotlin&logoColor=white&color=7F52FF)](https://kotlinlang.org)
