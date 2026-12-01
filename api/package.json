@@ -14,14 +14,14 @@
     "test": "vp test"
   },
   "dependencies": {
-    "@pocketvcr/shared": "file:../packages/shared",
-    "hono": "^4.13.19",
+    "@pocketvcr/shared": "link:../packages/shared",
+    "hono": "^4.13.23",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/vitest-plugin": "^1.9.0",
+    "@cloudflare/vitest-plugin": "^1.10.2",
     "typescript": "^6.0.3",
-    "vite-plus": "^1.7.0",
-    "wrangler": "^4.166.0"
+    "vite-plus": "^1.8.0",
+    "wrangler": "^4.170.0"
   }
 }
