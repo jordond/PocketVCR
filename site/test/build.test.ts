@@ -126,7 +126,7 @@ describe('index.html', () => {
 
   test('links to the source code from the footer', () => {
     const footer = /<footer[\s>][\s\S]*?<\/footer>/.exec(html)?.[0] ?? ''
-    expect(footer).toMatch(new RegExp(`<a[^>]*href="${site.sourceUrl}"[^>]*>Source code</a>`))
+    expect(footer).toMatch(new RegExp(`<a[^>]*href="${site.sourceUrl}"[^>]*>Github</a>`))
   })
 
   test('names icons that exist', () => {
