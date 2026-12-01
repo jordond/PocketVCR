@@ -186,7 +186,6 @@ internal fun Remote(
       }
       RemoteFoot(
         controls = controls,
-        onIndexDead = { press(RemoteControl.Index) },
         onIndex = { forward ->
           press(RemoteControl.Index)
           if (forward) controls.onIndexForward() else controls.onIndexBack()

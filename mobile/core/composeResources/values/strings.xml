@@ -90,7 +90,7 @@
     <string name="picture_title">Picture</string>
     <string name="picture_tracking">Tracking</string>
     <string name="picture_shape">Picture shape</string>
-    <string name="picture_shape_original">Original</string>
+    <string name="picture_shape_original">Auto</string>
     <string name="picture_shape_4_3">4:3</string>
     <string name="picture_shape_widescreen">16:9</string>
     <string name="picture_shape_square">1:1</string>

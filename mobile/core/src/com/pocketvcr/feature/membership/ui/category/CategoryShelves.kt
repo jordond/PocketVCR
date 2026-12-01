@@ -170,10 +170,10 @@ private fun CategoryShelvesOf(shelves: PreviewCategoryShelves) {
   PreviewTheme(Ground.Till, fillWindow = false) {
     CategoryShelves(
       kind = shelves.kind,
-      packs = Pack.of(shelves.kind),
+      packs = Pack.of(shelves.kind).filterNot { it.included },
       standing = Standing(),
       prices = shelves.prices,
-      inUse = setOf(Pack.Rental),
+      inUse = setOf(Pack.RecRoom),
       bundle = ItemOffer.Buy(previewPrice(StoreItem.Bundle(shelves.kind))).takeIf { shelves.bundled },
       onOpen = {},
       onBuyBundle = {},

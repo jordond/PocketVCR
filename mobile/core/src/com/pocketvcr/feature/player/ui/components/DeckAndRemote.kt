@@ -55,7 +55,8 @@ internal enum class PlayerRemoteFit {
   Grows,
 
   /**
-   * At its own width, from the deck's bottom up over whatever is above it. Nothing moves.
+   * From the deck's bottom up over whatever is above it. Nothing moves. As wide as a stacked deck, and at its own
+   * width beside any other.
    */
   Over,
 
@@ -144,7 +145,7 @@ internal fun DeckAndRemote(
           modifier = Modifier.matchParentSize().wrapContentHeight(Alignment.Bottom, unbounded = true),
           contentAlignment = Alignment.BottomCenter,
         ) {
-          remoteOut(ownWidth)
+          remoteOut(if (stacked) Modifier.fillMaxWidth() else ownWidth)
         }
       }
       PlayerRemoteFit.Within -> {

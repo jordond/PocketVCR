@@ -11,6 +11,7 @@ import com.pocketvcr.core.model.look.TapeFormat
 import com.pocketvcr.core.model.look.TapeSpeed
 import com.pocketvcr.core.model.look.VhsLook
 import com.pocketvcr.core.model.media.MediaError
+import com.pocketvcr.core.model.settings.DeckStyle
 import com.pocketvcr.core.model.store.PackChoice
 import com.pocketvcr.core.model.tape.sleeve.Sleeve
 import com.pocketvcr.designsystem.preview.LargeTextPreview
@@ -116,6 +117,8 @@ private fun PreviewScreen(screen: PreviewPlayerScreen) {
     panel = screen.panel,
     look = VhsLook(),
     formats = listOf(PackChoice(TapeFormat.Vhs, usable = true)),
+    deck = DeckStyle.Rental,
+    decks = listOf(PackChoice(DeckStyle.Rental, usable = true)),
     remote = screen.remote,
     remoteIndex = RemoteIndex(number = 1, live = true),
     arrival = PlayerArrival.Settled,

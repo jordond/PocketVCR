@@ -133,20 +133,27 @@ internal fun DropdownMenuItem(
     modifier =
       modifier
         .fillMaxWidth()
-        .heightIn(min = Theme.sizes.touchTarget)
         .background(if (active) colors.highlight else Color.Transparent),
     enabled = enabled,
     interactionSource = interactionSource,
   ) {
     Row(
-      modifier = Modifier.fillMaxWidth().padding(horizontal = Theme.spacing.md),
+      // The row holds the height, so the text is centred in it.
+      modifier =
+        Modifier.fillMaxWidth().heightIn(min = Theme.sizes.controlSmall).padding(horizontal = Theme.spacing.md),
       horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
       verticalAlignment = Alignment.CenterVertically,
     ) {
       if (leadingIcon != null) {
         Icon(leadingIcon, tint = contentColor, size = Theme.sizes.iconSmall)
       }
-      Text(text, color = contentColor, style = Theme.typography.label, maxLines = 1, modifier = Modifier.weight(1f))
+      Text(
+        text,
+        color = contentColor,
+        style = Theme.typography.buttonSmall,
+        maxLines = 1,
+        modifier = Modifier.weight(1f),
+      )
       if (selected != null) {
         Box(Modifier.size(Theme.sizes.iconSmall)) {
           if (selected) Icon(Icons.Check, tint = contentColor, size = Theme.sizes.iconSmall)

@@ -46,6 +46,7 @@ internal fun CopyOfferRow(
     thumbnailWidth = target.artWidth,
     color = Theme.colors.highlight,
     tag = offer.price?.let { price -> { PriceTag(price.formatted, color = Theme.colors.surface) } },
+    tagOnCorner = true,
   ) {
     StoreTargetArt(target)
   }

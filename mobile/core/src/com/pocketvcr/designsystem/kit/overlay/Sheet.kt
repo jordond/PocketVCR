@@ -13,6 +13,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,6 +38,8 @@ import com.pocketvcr.designsystem.theme.Ground
 import com.pocketvcr.designsystem.theme.LocalContentColor
 import com.pocketvcr.designsystem.theme.Motion
 import com.pocketvcr.designsystem.theme.Theme
+import kotlinx.coroutines.flow.dropWhile
+import kotlinx.coroutines.flow.first
 
 /**
  * Without a [scrim] what is behind keeps its colours, and a touch outside still dismisses the sheet.
@@ -54,6 +59,14 @@ internal fun Sheet(
     )
   LaunchedEffect(visible) {
     state.animateTo(if (visible) SheetDetent.FullyExpanded else SheetDetent.Hidden)
+  }
+  // A back gesture can put the sheet away without a word, so a sheet that comes to rest hidden while it is
+  // still meant to show is reported as dismissed.
+  val dismiss by rememberUpdatedState(onDismiss)
+  LaunchedEffect(state, visible) {
+    if (!visible) return@LaunchedEffect
+    snapshotFlow { state.isIdle && state.currentDetent == SheetDetent.Hidden }.dropWhile { it }.first { it }
+    dismiss()
   }
 
   val colors = Theme.colors

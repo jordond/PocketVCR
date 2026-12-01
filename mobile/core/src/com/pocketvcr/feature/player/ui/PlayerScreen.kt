@@ -19,6 +19,7 @@ import com.pocketvcr.core.model.deck.Transport
 import com.pocketvcr.core.model.look.TapeFormat
 import com.pocketvcr.core.model.look.VhsLook
 import com.pocketvcr.core.model.media.MediaError
+import com.pocketvcr.core.model.settings.DeckStyle
 import com.pocketvcr.core.model.store.PackChoice
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.platform.display.HideSystemBarsEffect
@@ -172,6 +173,7 @@ internal fun PlayerScreen(
         is PlayerAction.SlidePicture -> model.slidePicture(action.by)
         PlayerAction.SlideEnded -> model.slideEnded()
         is PlayerAction.SetFormat -> model.setFormat(action.format)
+        is PlayerAction.SetDeck -> model.setDeck(action.deck)
         is PlayerAction.SetTvGlass -> model.setTvGlass(action.on)
         PlayerAction.ResetLook -> model.resetLook()
         PlayerAction.Rename -> model.rename()
@@ -272,6 +274,8 @@ internal fun PlayerScreen(
       ),
     look = state.look,
     formats = state.formats,
+    deck = state.store.deck,
+    decks = state.decks,
     remote = state.chrome.remote,
     remoteIndex = state.remoteIndex,
     dateStamp = state.osd.dateStamp,
@@ -316,6 +320,8 @@ internal fun PlayerScreen(
   panel: DeckPanel,
   look: VhsLook,
   formats: List<PackChoice<TapeFormat>>,
+  deck: DeckStyle,
+  decks: List<PackChoice<DeckStyle>>,
   remote: Boolean,
   remoteIndex: RemoteIndex,
   arrival: PlayerArrival,
@@ -381,6 +387,8 @@ internal fun PlayerScreen(
     shape = look.shape,
     format = look.format,
     formats = formats,
+    deck = deck,
+    decks = decks,
     anchor = controls,
     dispatcher = dispatcher,
   )

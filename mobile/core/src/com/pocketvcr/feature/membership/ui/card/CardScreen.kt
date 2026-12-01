@@ -48,11 +48,11 @@ import com.pocketvcr.resources.card_perk_quality
 import com.pocketvcr.resources.card_perk_shelf
 import com.pocketvcr.resources.card_perk_watermark
 import com.pocketvcr.resources.card_perks_title
+import com.pocketvcr.resources.card_tagline_guest
 import com.pocketvcr.resources.card_tagline_member
 import com.pocketvcr.resources.card_title
 import com.pocketvcr.resources.store_card_on_hold
 import com.pocketvcr.resources.store_member
-import com.pocketvcr.resources.store_tagline
 import com.pocketvcr.ui.copy.memberSinceText
 import com.pocketvcr.ui.membership.MembershipCard
 import com.pocketvcr.ui.print.BandedCard
@@ -134,7 +134,7 @@ internal fun CardScreen(
     Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs)) {
       ScreenTitle(Res.string.card_title)
       Text(
-        if (standing.isMember) Res.string.card_tagline_member else Res.string.store_tagline,
+        if (standing.isMember) Res.string.card_tagline_member else Res.string.card_tagline_guest,
         color = Theme.colors.contentMuted,
         style = Theme.typography.body,
       )

@@ -31,7 +31,8 @@ internal object ScreenTransitions {
         crossfade()
       }
       ScreenMotion.None -> {
-        Cut
+        // The screen under it stays until this one covers it, so its own way in never starts from a bare ground.
+        fadeIn(tween(Motion.Base)) togetherWith ExitTransition.KeepUntilTransitionsFinished
       }
       ScreenMotion.Push -> {
         slideIntoContainer(SlideDirection.Start, slide()) togetherWith
@@ -66,7 +67,7 @@ internal object ScreenTransitions {
       }
     }
 
-  // Null where reduced motion swaps the move for a crossfade. A cut stays a cut.
+  // Null where reduced motion swaps the move for a crossfade. None stays as it is.
   private fun ScreenMotion.reducedTo(reducedMotion: Boolean): ScreenMotion? =
     takeUnless { reducedMotion && it != ScreenMotion.None }
 

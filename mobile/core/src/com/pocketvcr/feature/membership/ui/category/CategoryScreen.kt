@@ -22,6 +22,7 @@ import com.pocketvcr.core.model.store.PackKind
 import com.pocketvcr.core.model.store.StoreItem
 import com.pocketvcr.core.model.store.offersBundle
 import com.pocketvcr.core.model.store.offersTheStore
+import com.pocketvcr.core.model.store.sold
 import com.pocketvcr.designsystem.kit.button.Button
 import com.pocketvcr.designsystem.kit.button.ButtonSize
 import com.pocketvcr.designsystem.kit.button.ButtonVariant
@@ -171,7 +172,8 @@ internal fun CategoryScreen(
         }
         CategoryShelves(
           kind = kind,
-          packs = Pack.of(kind).filter { it in stocked },
+          // The pack that comes with the app is not for sale, so the store does not list it.
+          packs = stocked.sold(kind),
           standing = standing,
           prices = prices,
           inUse = inUse,

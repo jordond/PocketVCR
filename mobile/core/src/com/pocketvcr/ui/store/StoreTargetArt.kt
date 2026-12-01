@@ -21,12 +21,12 @@ import com.pocketvcr.designsystem.preview.PreviewTheme
 import com.pocketvcr.designsystem.theme.Ground
 import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.resources.Res
+import com.pocketvcr.resources.store_blurb
 import com.pocketvcr.resources.store_card_line
 import com.pocketvcr.resources.store_card_name
 import com.pocketvcr.resources.store_own_guest
 import com.pocketvcr.resources.store_own_member
 import com.pocketvcr.resources.store_own_title
-import com.pocketvcr.resources.store_tagline
 import com.pocketvcr.resources.store_title
 import com.pocketvcr.ui.copy.bundleTitle
 import com.pocketvcr.ui.copy.label
@@ -51,7 +51,7 @@ internal val StoreTarget.storeName: StringResource
 
 internal fun StoreTarget.storeLine(member: Boolean): StringResource =
   when (this) {
-    StoreTarget.Store -> Res.string.store_tagline
+    StoreTarget.Store -> Res.string.store_blurb
     StoreTarget.Card -> Res.string.store_card_line
     StoreTarget.OwnTheStore -> if (member) Res.string.store_own_member else Res.string.store_own_guest
     is StoreTarget.Category -> kind.tagline

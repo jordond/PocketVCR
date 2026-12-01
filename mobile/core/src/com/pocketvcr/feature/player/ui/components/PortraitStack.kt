@@ -28,12 +28,10 @@ import com.pocketvcr.ui.hardware.television.televisionMeasure
 private const val MinTelevisionShare = 0.6f
 
 /**
- * While [remoteOut] everything stays where it was with the remote in, and the taller remote scrolls into view. A
- * [joined] set's television stands straight on the deck, and all the height left over is above the television.
+ * A [joined] set's television stands straight on the deck, and all the height left over is above the television.
  */
 @Composable
 internal fun PortraitStack(
-  remoteOut: Boolean,
   joined: Boolean,
   onRoom: (DpSize) -> Unit,
   header: @Composable () -> Unit,
@@ -46,11 +44,10 @@ internal fun PortraitStack(
   val gap = Theme.spacing.sm
   val bleed = (Theme.spacing.screenSide - Theme.spacing.xs).coerceAtLeast(0.dp)
   val overlap = if (joined) televisionJoinOverlap() else null
-  val deckIn = remember { DeckIn() }
   // One policy for as long as what it measures from is the same, so recomposing the stack does not measure it again.
   val policy =
-    remember(remoteOut, measure, onRoom, widest, shadow, gap, bleed, overlap, deckIn) {
-      portraitStackPolicy(remoteOut, measure, onRoom, widest, shadow, gap, bleed, overlap, deckIn)
+    remember(measure, onRoom, widest, shadow, gap, bleed, overlap) {
+      portraitStackPolicy(measure, onRoom, widest, shadow, gap, bleed, overlap)
     }
   BoxWithConstraints(Modifier.fillMaxSize()) {
     Layout(
@@ -66,13 +63,7 @@ internal fun PortraitStack(
   }
 }
 
-// Keeps the deck's height with the remote in while the remote is out.
-private class DeckIn {
-  var height: Int = 0
-}
-
 private fun portraitStackPolicy(
-  remoteOut: Boolean,
   measure: TelevisionMeasure,
   onRoom: (DpSize) -> Unit,
   widest: Dp,
@@ -80,12 +71,10 @@ private fun portraitStackPolicy(
   gap: Dp,
   bleed: Dp,
   overlap: Dp?,
-  deckIn: DeckIn,
 ) = MultiContentMeasurePolicy { (headers, televisions, decks), constraints ->
   val loose = constraints.copy(minWidth = 0, minHeight = 0)
   val header = headers.first().measure(loose)
   val deck = decks.first().measure(loose)
-  if (!remoteOut || deckIn.height == 0) deckIn.height = deck.height
   val viewport = constraints.minHeight
   val under = overlap?.roundToPx() ?: 0
   // Joined, the only gap is the one over the television.
@@ -94,11 +83,11 @@ private fun portraitStackPolicy(
   val reach = constraints.maxWidth + bleed.roundToPx() * 2
   val widthAtFull = minOf(reach.toDp(), widest) - shadow
   val shortest = (measure.height(widthAtFull, TelevisionStance.Wide).toPx() * MinTelevisionShare).toInt()
-  val room = maxOf(viewport - header.height - deckIn.height - gaps, shortest)
+  val room = maxOf(viewport - header.height - deck.height - gaps, shortest)
   onRoom(DpSize(widthAtFull, room.toDp()))
   // The same height whichever way it stands, so a television that is turning is held to it throughout.
   val television = televisions.first().measure(loose.copy(maxWidth = reach, maxHeight = room))
-  val spare = maxOf(viewport - header.height - television.height - deckIn.height, gaps)
+  val spare = maxOf(viewport - header.height - television.height - deck.height, gaps)
   val televisionTop = header.height + if (overlap == null) spare / 2 else spare + under
   val deckTop = header.height + television.height + spare
   val width = constraints.maxWidth

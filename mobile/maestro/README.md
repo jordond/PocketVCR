@@ -126,7 +126,7 @@ Two rules for `SETTLED`:
 The label maker has a gate of its own, `subflows/open-label-maker.yaml`: the tape's name under
 the screen's title. The name alone is also on the sleeve and on the player, where Rename is.
 
-A gate on text that was there before the step proves nothing. After "Stick it on" the new name is
+A gate on text that was there before the step proves nothing. After "Save" the new name is
 already in the label maker's field, so `smoke` first waits until the label maker has gone. After
 a change of sort order the menu already shows the order's name, so `smoke` asserts where the
 sleeves are (`rightOf`, `above`). A segment in picture controls, or a tape speed key on the remote, reports the chosen
