@@ -334,6 +334,7 @@ internal fun TapeContentsScreen(
     if (playing?.id != id) rows.firstOrNull { it.id == id }?.start?.let { seek(it, true) }
   }
   val done = { pickedId = null }
+  val numbered = rows.count { it.number != null }
   val lane = state.trim
   val laneIndex = rows.indexOfFirst { it.id == lane?.part }
   val laneEntry = rows.getOrNull(laneIndex)
@@ -446,6 +447,7 @@ internal fun TapeContentsScreen(
                     pickedEntry,
                     pickedIndex,
                     state.videos,
+                    numbered,
                     state.pictures[pickedEntry.id],
                     zone,
                     done,
@@ -493,6 +495,7 @@ internal fun TapeContentsScreen(
                 pickedEntry,
                 pickedIndex,
                 state.videos,
+                numbered,
                 state.pictures[pickedEntry.id],
                 zone,
                 done,

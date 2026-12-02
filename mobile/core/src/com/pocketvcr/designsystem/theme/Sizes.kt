@@ -129,6 +129,7 @@ internal data class Sizes(
   val stripRulerGap: Dp = 64.dp,
   val headTab: DpSize = DpSize(28.dp, 14.dp),
   val overviewStripe: Dp = 14.dp,
+  val orderDot: Dp = 14.dp,
   val barAction: Dp = 64.dp,
   val trimHandle: Dp = 22.dp,
   val trimGrip: Dp = 28.dp,
