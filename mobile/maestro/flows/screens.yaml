@@ -43,7 +43,38 @@ tags:
     env:
       SETTLED: Remove from shelf
 - takeScreenshot: 03-tape-actions
-- runFlow: ../subflows/dismiss-sheet.yaml
+
+# On this tape: the strip, a video picked, and its trim in place. The system back leaves the trim
+# and keeps nothing, and the screen's own Back goes to the shelf.
+- tapOn: On this tape
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: "Video 1.*"
+- takeScreenshot: 03a-contents-strip
+- tapOn: "Video 1.*"
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: Take off
+- takeScreenshot: 03b-contents-picked
+- tapOn: Trim
+- extendedWaitUntil:
+    visible: Fine trim
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: 03c-contents-trim
+- back
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: Take off
+- tapOn: Back
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: "Lake weekend.*"
 
 # Tape removed, with Undo
 - longPressOn: "Birthday party.*"
@@ -109,11 +140,11 @@ tags:
     element: Ask us to delete your data
 - waitForAnimationToEnd
 - takeScreenshot: 09-settings-end
-- swipe:
-    start: "50%,40%"
-    end: "50%,85%"
+# One swipe does not reach the top on a short screen, so it scrolls until Back is whole.
+- scrollUntilVisible:
+    element: Back
+    direction: UP
 - waitForAnimationToEnd
-- assertVisible: The deck
 - tapOn: Back
 - runFlow:
     file: ../subflows/settle.yaml

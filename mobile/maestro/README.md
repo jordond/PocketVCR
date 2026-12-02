@@ -35,11 +35,12 @@ recordings/   the promo clips `kit promo record` wrote (not committed)
 | `shots-fold-wide` | `screenshots-fold-wide` | The second suite of that run: kit turns the unfolded emulator on its side by its sensor (Maestro's `setOrientation` is ignored there) |
 | `shots-fold-outer` | `screenshots-fold-outer` | The third suite of that run: kit folds the emulator and the flow takes the shelf on the outer screen |
 | `add-video` | `picker` | `kit qa <target> --suite qa-picker`, by hand only |
+| `tape-several` | `picker-several` | `kit qa <target> --suite qa-picker-several`, by hand only. Puts the clip in the gallery three times, picks three cells with Select, tapes them onto one tape and waits for the count over the headline to read "3 on the tape", then for the sleeve to read "3 videos" |
 | `screens` | `screens` | `kit shots <target> --suite screens`, by hand only |
 | `screens-wide` | `screens-wide` | `kit shots <ipad\|android> --suite screens-wide`, by hand only, on a tablet or an unfolded foldable |
 | `store` | `store` | `PVCR_GUEST=1 kit qa <target> --suite qa-store`, by hand only |
 | `iap` | `iap` | `kit iap-shots`, by hand only: it runs the `shots-iap` suite as a guest and copies each file to `brand/iap/<id>.png`. One screenshot for each in-app product, named by its id, for App Review (`apple.reviewScreenshot` in `contract/products.json`): the card's page, Own the Store, each kind's category for its bundle, and each pack's page |
-| `mixtape` | `mixtape` | `kit qa <target> --suite qa-mixtape`, by hand only. Loads the `mixtape` fixture, launches, and waits for the sleeve of its one tape, "Camping trip", to read "3 videos", which it does only once the app has made the three copies. Nothing else is covered. Not run yet |
+| `mixtape` | `mixtape` | `kit qa <target> --suite qa-mixtape`, by hand only. Loads the `mixtape` fixture, launches, and waits for the sleeve of its one tape, "Camping trip", to read "3 videos", which it does only once the app has made the three copies. `mixtape-contents` has the same tag and runs in the same suite: it opens On this tape and, from the picked video's bar, moves a video later, takes one off and trims one in place, taking each back with its Undo, so the tape is left as it was |
 | `promo-a-taping` … `promo-h-fullscreen` | the same as the file | `kit promo record`, by hand only: the promo film's screen recordings (brand/README.md). They launch without `IS_AUTOMATION` (`subflows/launch-live.yaml`), so the loops move, and tap through `subflows/record.js` from the machine, at fixed places on the 1344 by 2992 emulator |
 
 `store` walks the store as a guest in a debug build and stops short of buying. The fixture is a

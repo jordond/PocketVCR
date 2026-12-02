@@ -528,14 +528,15 @@ simulator is running. When nothing is running, kit creates and boots the device 
 | `qa` | `smoke`, then `empty-shelf` as a second stage | `shelf` | `kit qa` |
 | `shots` | `shots` (tag `screenshots`) | `shelf` | `kit shots` |
 | `qa-picker` | `add-video` (tag `picker`) | none | `kit qa <target> --suite qa-picker` only |
+| `qa-picker-several` | `tape-several` (tag `picker-several`) | none | `kit qa <target> --suite qa-picker-several` only |
 | `screens` | `screens` (tag `screens`) | `shelf` | `kit shots <target> --suite screens` only |
 | `qa-store` | `store` (tag `store`) | `shelf` | `PVCR_GUEST=1 kit qa <target> --suite qa-store` only |
-| `qa-mixtape` | `mixtape` (tag `mixtape`) | `mixtape` | `kit qa <target> --suite qa-mixtape` only |
+| `qa-mixtape` | `mixtape` and `mixtape-contents` (tag `mixtape`) | `mixtape` | `kit qa <target> --suite qa-mixtape` only |
 
 `kit qa` and `kit shots` build and install the debug app, load the fixture, then run the flows.
 The flows launch the app with the automation switch, so
 nothing on screen moves except a playing tape. `qa-picker` adds a clip to the device's gallery and picks it in the app's video grid, so it changes the device and is not
-part of `kit qa`.
+part of `kit qa`. `qa-picker-several` does the same with three copies of the clip.
 It reads `mobile/maestro/media/steps.mp4`, which has to be a real copy of the fixture's clip and not a
 symbolic link.
 

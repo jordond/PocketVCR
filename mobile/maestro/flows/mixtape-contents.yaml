@@ -1,0 +1,76 @@
+appId: com.pocketvcr
+tags:
+  - mixtape
+---
+# The On this tape screen on the mixtape fixture: "Camping trip", three videos. Each change is made
+# from the picked video's bar and taken back with its Undo, so the flow leaves the tape as it found
+# it and can run before or after `mixtape.yaml`.
+#
+# A block reads "Video 2, ..." and the bar's actions read "Trim", "Move earlier", "Move later" and
+# "Take off". Hold and drag is not driven here: the bar and the blocks' custom actions do the same.
+- launchApp:
+    stopApp: true
+    permissions:
+      all: allow
+    arguments:
+      com.pocketvcr.automation.IS_AUTOMATION: true
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: "Camping trip.*"
+- extendedWaitUntil:
+    visible: "3 videos.*"
+    timeout: 180000
+- tapOn: "More.*"
+- tapOn: On this tape
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: "Video 3.*"
+- assertVisible: "Room for 9 more"
+
+# A change of order, through Later, and back.
+- tapOn: "Video 2.*"
+- assertVisible: "Video 2 plays from 0:10 to 0:22 on the tape."
+- tapOn: Move later
+- extendedWaitUntil:
+    visible: Order changed
+    timeout: 10000
+- tapOn: Undo
+- extendedWaitUntil:
+    notVisible: Order changed
+    timeout: 10000
+- assertVisible: "Video 2 plays from 0:10 to 0:22 on the tape."
+
+# A video taken off, and put back in its place.
+- tapOn: Take off
+- extendedWaitUntil:
+    visible: Video taken off the tape
+    timeout: 10000
+- assertNotVisible: "Video 3.*"
+- tapOn: Undo
+- extendedWaitUntil:
+    visible: "Video 3.*"
+    timeout: 10000
+
+# A trim in place: the start is dragged in, Done keeps it, and Undo gives the video its length back.
+# The video put back is still the picked one, so its bar is up.
+- tapOn: Trim
+- extendedWaitUntil:
+    visible: Fine trim
+    timeout: 30000
+- assertVisible: Keeps 12 sec of 12 sec
+- swipe:
+    from:
+      text: "Start\\. .*"
+    direction: RIGHT
+- assertNotVisible: Keeps 12 sec of 12 sec
+- tapOn: Done
+- extendedWaitUntil:
+    visible: Video trimmed
+    timeout: 10000
+- tapOn: Undo
+- extendedWaitUntil:
+    notVisible: Video trimmed
+    timeout: 10000
+- assertVisible: "Video 2 plays from 0:10 to 0:22 on the tape."
