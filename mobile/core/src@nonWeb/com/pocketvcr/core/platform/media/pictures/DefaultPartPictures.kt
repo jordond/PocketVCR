@@ -39,7 +39,6 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.decodeToImageBitmap
 
 private const val PartPicturesDirectory = "parts"
-private const val PartPictureHeightPx = 120
 
 private val Log = Logger.withTag("DefaultPartPictures")
 
@@ -104,7 +103,7 @@ internal class DefaultPartPictures(
     try {
       return writeAside(
         write = {
-          val spec = StillSpec(heightPx = PartPictureHeightPx)
+          val spec = StillSpec(heightPx = PartPictureNames.HeightPx)
           frames.still(source, part.labelMoment, MediaSink.of(aside.path), spec) is StillResult.Success
         },
         place = {

@@ -25,6 +25,14 @@ internal sealed interface TapeContentsAction {
   ) : TapeContentsAction
 
   /**
+   * Asks for the picture of [part] at [into] its kept length, as the tape slides under the head.
+   */
+  data class Look(
+    val part: PartId,
+    val into: Duration,
+  ) : TapeContentsAction
+
+  /**
    * Turns [part]'s block into a trim lane.
    */
   data class Trim(

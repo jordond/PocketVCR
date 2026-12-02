@@ -7,14 +7,21 @@ import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 /**
- * Names a picture by its part and moment, so a picture of an older trim is never found for a new one.
+ * Names a picture by its part, moment and height, so a picture of an older trim, or one made smaller by an older
+ * version of the app, is never found for a new one.
  */
 internal object PartPictureNames {
+  /**
+   * Fills a block of the tape's strip on a dense screen.
+   */
+  const val HeightPx = 240
+
+  private const val HeightMark = "h$HeightPx"
   private const val Separator = '@'
   private const val Extension = ".${FileExtensions.Jpeg}"
   private const val AsideSuffix = ".aside"
 
-  fun of(part: TapePart): String = prefix(part.id) + part.labelMoment.inWholeMilliseconds + Extension
+  fun of(part: TapePart): String = prefix(part.id) + part.labelMoment.inWholeMilliseconds + HeightMark + Extension
 
   /**
    * Names [writer]'s file until it is whole. Each make is its own writer, so two makes of one picture
@@ -24,7 +31,8 @@ internal object PartPictureNames {
   fun asideOf(
     part: TapePart,
     writer: String,
-  ): String = prefix(part.id) + part.labelMoment.inWholeMilliseconds + '.' + writer + AsideSuffix + Extension
+  ): String =
+    prefix(part.id) + part.labelMoment.inWholeMilliseconds + HeightMark + '.' + writer + AsideSuffix + Extension
 
   @OptIn(ExperimentalUuidApi::class)
   fun newWriter(): String = Uuid.random().toHexString()

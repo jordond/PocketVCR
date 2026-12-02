@@ -1,15 +1,10 @@
 package com.pocketvcr.feature.library.ui.contents.components
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.horizontalScroll
@@ -19,29 +14,30 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -63,7 +59,6 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.toSize
-import androidx.compose.ui.zIndex
 import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.designsystem.kit.text.Text
 import com.pocketvcr.designsystem.motion.LocalReducedMotion
@@ -106,9 +101,60 @@ private val Settling = 1.seconds
 // The share of the edge zone's width the strip scrolls by in one frame, when a held block is at its far side.
 private const val EdgeScrollShare = 0.25f
 
+// How many widths of the strip each video that plays adds to the tape's length across it, and the most they add up to.
+// A tape of three is one width long, so half of it shows beside the head at its start.
+private const val SpanPerVideo = 0.3f
+private const val MostSpans = 4f
+
+// The strip says what it has in view only when that is less than this share of the tape.
+private const val InViewShare = 0.5f
+
 /**
- * Shows the tape as a strip: a ruler, one block for each video as wide as it is long, and the playhead. A tap picks
- * a block. A hold lifts it, and [drag] carries it for the screen to draw over everything and drop.
+ * Holds where the tape is under the head. The strip's scroll is the playhead: the head stays at the middle and the
+ * tape slides under it.
+ */
+@Stable
+internal class TapeStripState(
+  internal val scroll: ScrollState,
+) {
+  internal var places by mutableStateOf(emptyList<StripPlace>())
+  internal var viewport by mutableFloatStateOf(0f)
+
+  val playhead: Duration
+    get() = places.timeAt(scroll.value.toFloat())
+
+  /**
+   * Gives the times at the strip's two edges, or null when the strip shows a good share of the tape at once.
+   */
+  val inView: ClosedRange<Duration>?
+    get() {
+      if (places.isEmpty() || viewport <= 0f || viewport >= places.extent * InViewShare) return null
+      val at = scroll.value.toFloat()
+      return places.timeAt(at - viewport / 2)..places.timeAt(at + viewport / 2)
+    }
+
+  /**
+   * Slides the tape to [time], or jumps there when [animate] is false.
+   */
+  suspend fun seek(
+    time: Duration,
+    animate: Boolean = true,
+  ) {
+    val x = places.xAt(time).roundToInt()
+    if (animate) scroll.animateScrollTo(x) else scroll.scrollTo(x)
+  }
+}
+
+@Composable
+internal fun rememberTapeStripState(): TapeStripState {
+  val scroll = rememberScrollState()
+  return remember(scroll) { TapeStripState(scroll) }
+}
+
+/**
+ * Shows the tape as a strip that slides under a head fixed at its middle: a ruler and one block for each video, as
+ * wide as it is long. Sliding the strip moves the playhead, which [state] holds. A tap picks a block. A hold lifts it,
+ * and [drag] carries it for the screen to draw over everything and drop.
  */
 @Composable
 internal fun TapeStrip(
@@ -116,15 +162,16 @@ internal fun TapeStrip(
   videos: Int,
   pictures: Map<PartId, ImageBitmap>,
   picked: PartId?,
-  playhead: Duration,
+  state: TapeStripState,
   drag: StripDrag,
   zone: TimeZone,
   onPick: (PartId) -> Unit,
-  onPlayhead: (Duration) -> Unit,
   dispatcher: Dispatcher<TapeContentsAction>,
   modifier: Modifier = Modifier,
-  scroll: ScrollState = rememberScrollState(),
 ) {
+  val scroll = state.scroll
+  val scope = rememberCoroutineScope()
+  val reduced = LocalReducedMotion.current
   val reordering = drag.reordering
   val shown = reordering.held ?: rows
   val current by rememberUpdatedState(rows)
@@ -158,9 +205,8 @@ internal fun TapeStrip(
               .filter {
                 !it.plays
               }.sumOf { (it.fixedWidth(sizes.stripBlockPreparing, sizes.stripBlockNarrow) * scale).toPx().toDouble() }
-          val room =
-            maxWidth.toPx() - sizes.playheadKnob.width.toPx() - fixed.toFloat() -
-              gap.toPx() * (shown.size - 1).coerceAtLeast(0)
+          val spans = (lengths.size * SpanPerVideo).coerceIn(1f, MostSpans)
+          val room = maxWidth.toPx() * spans - fixed.toFloat() - gap.toPx() * (shown.size - 1).coerceAtLeast(0)
           val least = (sizes.stripBlockMin * scale).toPx()
           val perSecond = stripScale(lengths, room, least)
           val played = stripWidths(lengths, least, perSecond).iterator()
@@ -185,16 +231,26 @@ internal fun TapeStrip(
       }
     val total = shown.filter { it.plays }.fold(Duration.ZERO) { sum, entry -> sum + entry.length }
     val extent = with(density) { layout.places.extent.toDp() }
+    val wide = with(density) { maxWidth.toPx() }
+    val seek: (Duration) -> Unit = { time -> scope.launch { state.seek(time, animate = !reduced) } }
+
+    // A new layout keeps the time under the head. While a block is held the blocks move and the tape stays put.
+    LaunchedEffect(layout, wide) {
+      val before = state.places
+      val time = state.playhead
+      state.places = layout.places
+      state.viewport = wide
+      if (before.isNotEmpty() && reordering.lifted == null && reordering.held == null) state.seek(time, animate = false)
+    }
 
     EdgeScroll(drag, scroll)
 
     Column(
-      // The playhead's knob overhangs the first and last blocks by half its width.
-      modifier =
-        Modifier.horizontalScroll(scroll).padding(horizontal = sizes.playheadKnob.width / 2).width(extent),
+      // The head is at the middle, so the tape's start and its end can both reach it.
+      modifier = Modifier.horizontalScroll(scroll).padding(horizontal = maxWidth / 2).width(extent),
       verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs),
     ) {
-      Ruler(layout, total, onPlayhead)
+      Ruler(layout, total, seek)
       Box {
         Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
           shown.forEachIndexed { index, entry ->
@@ -207,6 +263,7 @@ internal fun TapeStrip(
                 picture = pictures[entry.id],
                 width = width,
                 picked = picked == entry.id,
+                dimmed = picked != null && picked != entry.id,
                 lifted = reordering.lifted == entry.id,
                 zone = zone,
                 onPick = onPick,
@@ -214,7 +271,6 @@ internal fun TapeStrip(
                 modifier =
                   Modifier
                     .onPlaced { reordering.measured(entry.id, it.size.width + with(density) { gap.roundToPx() }) }
-                    .zIndex(if (picked == entry.id) 1f else 0f)
                     .slidesWhenMoved(held = reordering.lifted == entry.id)
                     .then(
                       if (entry.canMove(videos)) {
@@ -239,15 +295,9 @@ internal fun TapeStrip(
             }
           }
         }
-        if (total > Duration.ZERO) {
-          Playhead(
-            x = layout.places.xAt(playhead.coerceIn(Duration.ZERO, total)),
-            onMoved = { onPlayhead(layout.places.timeAt(it)) },
-            modifier = Modifier.matchParentSize(),
-          )
-        }
       }
     }
+    if (total > Duration.ZERO) Head(Modifier.matchParentSize())
   }
 }
 
@@ -305,8 +355,11 @@ private fun Ruler(
       layout.places.rulerMarks(total, rulerStep(layout.perSecond, gap), gap)
     }
   val move by rememberUpdatedState(onPlayhead)
+  val clear = with(LocalDensity.current) { Theme.spacing.xxs.roundToPx() }
   Box(
     Modifier
+      // The head's tab stands above the ruler.
+      .padding(top = Theme.sizes.headTab.height)
       .fillMaxWidth()
       .pointerInput(layout) { detectTapGestures { move(layout.places.timeAt(it.x)) } }
       .clearAndSetSemantics { },
@@ -317,7 +370,8 @@ private fun Ruler(
       marks.forEach { (time, x) ->
         Text(
           time.clock(),
-          modifier = Modifier.offset { IntOffset(x.roundToInt(), 0) },
+          // Clear of the head's line when the mark is under it.
+          modifier = Modifier.offset { IntOffset(x.roundToInt() + clear, 0) },
           style = Theme.typography.caption,
           maxLines = 1,
         )
@@ -334,6 +388,7 @@ private fun Block(
   picture: ImageBitmap?,
   width: Dp,
   picked: Boolean,
+  dimmed: Boolean,
   lifted: Boolean,
   zone: TimeZone,
   onPick: (PartId) -> Unit,
@@ -342,12 +397,7 @@ private fun Block(
 ) {
   val colors = Theme.colors
   val ring = Theme.sizes.pickedRing
-  val shadow = Theme.elevation.md
-  val rise by animateDpAsState(
-    targetValue = if (picked && !lifted) Theme.sizes.stripLift else Theme.elevation.none,
-    animationSpec = if (LocalReducedMotion.current) snap() else tween(Motion.Fast, easing = Motion.EaseOut),
-    label = "BlockRise",
-  )
+  val line = Theme.borders.thin
   val label = entry.blockLabel(zone)
   val earlier = stringResource(Res.string.contents_action_earlier_description)
   val later = stringResource(Res.string.contents_action_later_description)
@@ -374,20 +424,31 @@ private fun Block(
     )
   Box(
     modifier
-      .graphicsLayer { translationY = -rise.toPx() }
-      .then(
-        if (picked && !lifted) {
-          Modifier.drawBehind {
-            val out = ring.toPx()
-            val corner = CornerRadius(out * 2)
-            val around = Size(size.width + out * 2, size.height + out * 2)
-            drawRoundRect(colors.shadow, Offset(-out + shadow.toPx(), -out + shadow.toPx()), around, corner)
-            drawRoundRect(colors.highlight, Offset(-out, -out), around, corner)
-          }
-        } else {
-          Modifier
-        },
-      ).clickable(role = Role.Button) { onPick(entry.id) }
+      // The ring is drawn inside the block's own edge, so it covers nothing above the strip.
+      .drawWithContent {
+        drawContent()
+        if (lifted) return@drawWithContent
+        if (dimmed) drawRect(colors.scrim)
+        if (picked) {
+          val corner = CornerRadius(ring.toPx())
+          val out = ring.toPx()
+          drawRoundRect(
+            colors.highlight,
+            topLeft = Offset(out / 2, out / 2),
+            size = Size(size.width - out, size.height - out),
+            cornerRadius = corner,
+            style = Stroke(out),
+          )
+          val within = out + line.toPx() / 2
+          drawRoundRect(
+            colors.outline,
+            topLeft = Offset(within, within),
+            size = Size(size.width - within * 2, size.height - within * 2),
+            cornerRadius = corner,
+            style = Stroke(line.toPx()),
+          )
+        }
+      }.clickable(role = Role.Button) { onPick(entry.id) }
       .semantics {
         contentDescription = label
         selected = picked
@@ -397,7 +458,7 @@ private fun Block(
     if (lifted) {
       StripSlot(entry.number, width)
     } else {
-      StripBlock(entry, picture, width, elevation = if (picked) Theme.elevation.none else Theme.elevation.sm)
+      StripBlock(entry, picture, width)
     }
   }
 }
@@ -473,61 +534,41 @@ private fun Modifier.slidesWhenMoved(held: Boolean): Modifier {
 }
 
 /**
- * Draws the playhead at [x] over the blocks. Its knob, above them, drags it. The line takes no touch, so the block
- * under it can still be tapped.
+ * Draws the head at the middle of the strip: a tab above the ruler and a line down through the blocks. It takes no
+ * touch, so the tape under it can still be slid and tapped.
  */
 @Composable
-private fun Playhead(
-  x: Float,
-  onMoved: (Float) -> Unit,
-  modifier: Modifier = Modifier,
-) {
+private fun Head(modifier: Modifier = Modifier) {
   val colors = Theme.colors
-  val knob = Theme.sizes.playheadKnob
-  val reach = Theme.sizes.touchTarget
+  val tab = Theme.sizes.headTab
   val line = Theme.borders.bold
-  val edge = Theme.borders.thin / 2
-  val over = Theme.spacing.xxs + Theme.borders.thin
-  val moved by rememberUpdatedState(onMoved)
-  val at by rememberUpdatedState(x)
-  var dragged by remember { mutableFloatStateOf(0f) }
-  Box(modifier.clearAndSetSemantics { }) {
-    Box(
-      Modifier.matchParentSize().drawBehind {
-        val tall = size.height + over.toPx() * 2
-        val left = at - line.toPx() / 2
-        drawRect(colors.outline, Offset(left - edge.toPx(), -over.toPx()), Size(line.toPx() + edge.toPx() * 2, tall))
-        drawRect(colors.primary, Offset(left, -over.toPx()), Size(line.toPx(), tall))
-      },
-    )
-    Box(
-      modifier =
-        Modifier
-          .offset { IntOffset((x - reach.toPx() / 2).roundToInt(), (knob.height - over - reach).roundToPx()) }
-          .size(reach)
-          .pointerInput(Unit) {
-            detectHorizontalDragGestures(
-              onDragStart = { dragged = at },
-              onHorizontalDrag = { change, amount ->
-                change.consume()
-                dragged += amount
-                moved(dragged)
-              },
-            )
-          },
-      contentAlignment = Alignment.BottomCenter,
-    ) {
-      Box(
-        Modifier
-          .size(knob)
-          .background(colors.highlight, Theme.shapes.xs)
-          .border(Theme.borders.thin, colors.outline, Theme.shapes.xs),
+  val edge = Theme.borders.thin
+  val corner = Theme.spacing.xxs
+  Box(
+    modifier.clearAndSetSemantics { }.drawBehind {
+      val middle = size.width / 2
+      val top = tab.height.toPx()
+      drawRect(
+        colors.outline,
+        Offset(middle - line.toPx() / 2 - edge.toPx() / 2, top),
+        Size(line.toPx() + edge.toPx(), size.height - top),
       )
-    }
-  }
+      drawRect(colors.primary, Offset(middle - line.toPx() / 2, top), Size(line.toPx(), size.height - top))
+      val left = middle - tab.width.toPx() / 2
+      val round = CornerRadius(corner.toPx())
+      drawRoundRect(colors.highlight, Offset(left, 0f), Size(tab.width.toPx(), top), round)
+      drawRoundRect(
+        colors.outline,
+        Offset(left + edge.toPx() / 2, edge.toPx() / 2),
+        Size(tab.width.toPx() - edge.toPx(), top - edge.toPx()),
+        round,
+        style = Stroke(edge.toPx()),
+      )
+    },
+  )
 }
 
-// Every block state, a strip that scrolls, and one with a video picked.
+// Every block state, a tape of twelve, and one with a video picked.
 private class TapeStripProvider : PreviewParameterProvider<ContentsSample> {
   override val values =
     sequenceOf(
@@ -555,11 +596,10 @@ private fun PreviewStrip(
     videos = state.videos,
     pictures = emptyMap(),
     picked = picked?.let { state.rows[it].id },
-    playhead = state.rows.firstOrNull { it.number == 2 }?.start ?: Duration.ZERO,
+    state = rememberTapeStripState(),
     drag = remember { StripDrag() },
     zone = TimeZone.UTC,
     onPick = {},
-    onPlayhead = {},
     dispatcher = {},
     modifier = Modifier.padding(Theme.spacing.lg),
   )
