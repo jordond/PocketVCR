@@ -4,6 +4,7 @@ import com.pocketvcr.core.model.look.PictureRatio
 import com.pocketvcr.core.model.look.VhsLook
 import com.pocketvcr.core.model.media.MediaError
 import com.pocketvcr.core.model.tape.PartId
+import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.play.PartToPlay
 import com.pocketvcr.core.model.tape.video.VideoRef
 import kotlinx.coroutines.CoroutineScope
@@ -76,12 +77,13 @@ internal interface TapePlayer : AutoCloseable {
   /**
    * Loads [span] of [video], or all of it, with no look, paused at [startAt]. The first picture shown is
    * the one at [startAt], so a clip put back at a place does not flash its first frame. Takes no playback
-   * range because iOS cannot hold one.
+   * range because iOS cannot hold one. [turn] turns the clip and the pictures [frames] gives of it.
    */
   suspend fun loadClip(
     video: VideoRef,
     span: ClipSpan? = null,
     startAt: Duration = Duration.ZERO,
+    turn: PictureTurn = PictureTurn.None,
   ): MediaError?
 
   /**

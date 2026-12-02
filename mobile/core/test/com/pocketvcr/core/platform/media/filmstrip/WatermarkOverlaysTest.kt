@@ -4,6 +4,7 @@ import androidx.compose.ui.unit.IntSize
 import com.pocketvcr.core.model.export.OnScreenText
 import com.pocketvcr.core.model.look.PictureShape
 import com.pocketvcr.core.model.look.VhsLook
+import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.media.FakeVideoProber
 import com.pocketvcr.testing.playable
@@ -64,6 +65,14 @@ class WatermarkOverlaysTest {
       val overlay = assertNotNull(watermarks().overlay(video, VhsLook()))
 
       assertEquals(watermarkScale(16f / 9f), overlay.scale, Tolerance)
+    }
+
+  @Test
+  fun overlay_aVideoTurnedOntoItsSide_isSizedForTheTurnedShape() =
+    runTest {
+      val overlay = assertNotNull(watermarks().overlay(video, VhsLook(), PictureTurn(quarters = 1)))
+
+      assertEquals(watermarkScale(9f / 16f), overlay.scale, Tolerance)
     }
 
   @Test

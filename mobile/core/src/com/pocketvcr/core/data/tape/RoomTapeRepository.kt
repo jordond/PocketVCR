@@ -15,6 +15,7 @@ import com.pocketvcr.core.model.tape.LabelOrigin
 import com.pocketvcr.core.model.tape.NewPart
 import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.PartRestoreOutcome
+import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.RemovedPart
 import com.pocketvcr.core.model.tape.RemovedTape
 import com.pocketvcr.core.model.tape.Tape
@@ -187,11 +188,23 @@ internal class RoomTapeRepository(
     at: Float,
   ) = dao.setCropAt(tape.value, part.value, at.coerceIn(0f, 1f))
 
+  override suspend fun setTurn(
+    tape: TapeId,
+    part: PartId,
+    turn: PictureTurn,
+  ) = editing.withLock {
+    // Pictures are named by their turn, so this only clears the old one away.
+    partPictures.delete(part)
+    dao.turnPart(tape.value, part.value, turn.quarters, turn.mirrored) { rows ->
+      frameOf(rows.firstVideo()?.pictureSize)?.toStored()
+    }
+  }
+
   override suspend fun setDisplaySize(
     part: PartId,
     size: IntSize,
   ) = editing.withLock {
-    dao.sizePart(part.value, size.width, size.height) { rows -> frameOf(rows.firstVideo()?.displaySize)?.toStored() }
+    dao.sizePart(part.value, size.width, size.height) { rows -> frameOf(rows.firstVideo()?.pictureSize)?.toStored() }
   }
 
   override suspend fun setSourceLength(
@@ -203,7 +216,7 @@ internal class RoomTapeRepository(
     editing.withLock {
       dao.takeFromFirstVideo(id.value) { rows ->
         rows.firstVideo()?.let { first ->
-          val frame = frameOf(first.displaySize)
+          val frame = frameOf(first.pictureSize)
           FirstVideo(
             frame = (frame ?: DefaultTapeFrame).toStored(),
             provisional = frame == null,
@@ -232,7 +245,13 @@ internal class RoomTapeRepository(
   override suspend fun setLabelOrigin(
     id: TapeId,
     origin: LabelOrigin,
-  ) = dao.setLabelOrigin(id.value, origin.part.value, origin.from.inWholeMilliseconds)
+  ) = dao.setLabelOrigin(
+    id.value,
+    origin.part.value,
+    origin.from.inWholeMilliseconds,
+    origin.turn.quarters,
+    origin.turn.mirrored,
+  )
 
   override suspend fun setRecordedAt(
     id: TapeId,

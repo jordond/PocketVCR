@@ -1,5 +1,6 @@
 package com.pocketvcr.core.data.tape.db
 
+import androidx.room3.AutoMigration
 import androidx.room3.ConstructedBy
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
@@ -7,8 +8,9 @@ import androidx.room3.RoomDatabaseConstructor
 
 @Database(
   entities = [TapeEntity::class, TapePartEntity::class],
-  version = 1,
+  version = 2,
   exportSchema = true,
+  autoMigrations = [AutoMigration(from = 1, to = 2, spec = RestoredPartIndex::class)],
 )
 @ConstructedBy(TapeDatabaseConstructor::class)
 internal abstract class TapeDatabase : RoomDatabase() {

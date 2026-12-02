@@ -11,6 +11,7 @@ import com.pocketvcr.core.ktx.launchReporting
 import com.pocketvcr.core.model.analytics.AnalyticsEvent
 import com.pocketvcr.core.model.media.MediaError
 import com.pocketvcr.core.model.tape.PartId
+import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.TapePart
 import com.pocketvcr.core.model.tape.prepare.fraction
@@ -67,7 +68,11 @@ internal class TrimModel(
 
   private val window =
     CloseUpWindow(CloseUpFrames(player, viewModelScope) { frames -> updateState { it.copy(frames = frames) } })
-  private val rehearsal = Rehearsal(player, viewModelScope) { copy }
+  private val rehearsal =
+    Rehearsal(player, viewModelScope, clip = { copy }, turn = {
+      fittedPart?.turn
+        ?: PictureTurn.None
+    })
 
   private var tapeId: TapeId? = null
   private var fittedPart: TapePart? = null
@@ -138,7 +143,7 @@ internal class TrimModel(
         place = place,
       )
     }
-    player.loadClip(opened.copy)?.let { return failed(it) }
+    player.loadClip(opened.copy, turn = fitted.turn)?.let { return failed(it) }
     updateState { it.copy(phase = TrimPhase.Ready) }
     if (place > Duration.ZERO) playhead.seek(place)
   }

@@ -64,6 +64,27 @@ internal sealed interface TapeContentsAction {
    */
   data object TrimLeave : TapeContentsAction
 
+  /**
+   * Turns the picture of [part] a quarter turn clockwise, as it is seen.
+   */
+  data class Turn(
+    val part: PartId,
+  ) : TapeContentsAction
+
+  /**
+   * Mirrors the picture of [part] left to right, as it is seen.
+   */
+  data class Flip(
+    val part: PartId,
+  ) : TapeContentsAction
+
+  /**
+   * Puts the picture of [part] back as its video has it.
+   */
+  data class ResetPicture(
+    val part: PartId,
+  ) : TapeContentsAction
+
   data class TakeOff(
     val part: PartId,
   ) : TapeContentsAction

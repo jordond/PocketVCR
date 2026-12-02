@@ -60,6 +60,7 @@ import com.pocketvcr.resources.contents_action_done
 import com.pocketvcr.resources.contents_action_earlier_description
 import com.pocketvcr.resources.contents_action_later_description
 import com.pocketvcr.resources.contents_action_ok
+import com.pocketvcr.resources.contents_action_picture
 import com.pocketvcr.resources.contents_action_retry
 import com.pocketvcr.resources.contents_action_take_off
 import com.pocketvcr.resources.contents_action_trim
@@ -111,10 +112,11 @@ internal fun ContentsPickedStrip(
   picture: ImageBitmap?,
   zone: TimeZone,
   onDone: () -> Unit,
+  onPicture: () -> Unit,
   dispatcher: Dispatcher<TapeContentsAction>,
   modifier: Modifier = Modifier,
 ) {
-  BarSheet(modifier) { ContentsPicked(entry, index, videos, numbered, picture, zone, onDone, dispatcher) }
+  BarSheet(modifier) { ContentsPicked(entry, index, videos, numbered, picture, zone, onDone, onPicture, dispatcher) }
 }
 
 /**
@@ -156,10 +158,11 @@ internal fun ContentsPickedCard(
   picture: ImageBitmap?,
   zone: TimeZone,
   onDone: () -> Unit,
+  onPicture: () -> Unit,
   dispatcher: Dispatcher<TapeContentsAction>,
   modifier: Modifier = Modifier,
 ) {
-  BarCard(modifier) { ContentsPicked(entry, index, videos, numbered, picture, zone, onDone, dispatcher) }
+  BarCard(modifier) { ContentsPicked(entry, index, videos, numbered, picture, zone, onDone, onPicture, dispatcher) }
 }
 
 /**
@@ -178,8 +181,8 @@ internal fun BarCard(
 }
 
 /**
- * Says which video is picked and puts its actions under it: Trim and Take off for one that plays or is being made
- * ready, and the note with its way out for any other. A video that can move is named in a stepper that moves it one
+ * Says which video is picked and puts its actions under it: Trim, Picture and Take off for one that plays or is being
+ * made ready, and the note with its way out for any other. A video that can move is named in a stepper that moves it one
  * place earlier or later. [index] is its place among [videos], which says whether it has anywhere to go.
  */
 @Composable
@@ -191,6 +194,7 @@ private fun ContentsPicked(
   picture: ImageBitmap?,
   zone: TimeZone,
   onDone: () -> Unit,
+  onPicture: () -> Unit,
   dispatcher: Dispatcher<TapeContentsAction>,
 ) {
   val colors = Theme.colors
@@ -232,7 +236,7 @@ private fun ContentsPicked(
       Text(note.text(), color = if (note.danger) colors.danger else colors.content, style = Theme.typography.label)
     }
     Row(horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs)) {
-      Actions(entry, videos, dispatcher)
+      Actions(entry, videos, onPicture, dispatcher)
     }
   }
 }
@@ -361,6 +365,7 @@ private fun ContentsEntry.secondLine(zone: TimeZone): String? {
 private fun RowScope.Actions(
   entry: ContentsEntry,
   videos: Int,
+  onPicture: () -> Unit,
   dispatcher: Dispatcher<TapeContentsAction>,
 ) {
   val colors = Theme.colors
@@ -391,6 +396,13 @@ private fun RowScope.Actions(
       enabled = entry.canTrim,
       fill = colors.highlight,
     )
+    BarAction(
+      stringResource(Res.string.contents_action_picture),
+      Icons.Picture,
+      onClick = onPicture,
+      modifier = tile,
+      enabled = entry.canTrim,
+    )
   } else if (entry.outside) {
     BarAction(
       stringResource(Res.string.contents_action_choose_photos),
@@ -414,7 +426,7 @@ private fun RowScope.Actions(
  * replaces the word for a screen reader.
  */
 @Composable
-private fun BarAction(
+internal fun BarAction(
   text: String,
   icon: ImageVector,
   onClick: () -> Unit,
@@ -525,6 +537,7 @@ private fun PreviewBar(picked: PreviewPicked) {
     picture = null,
     zone = TimeZone.UTC,
     onDone = {},
+    onPicture = {},
     dispatcher = {},
   )
 }

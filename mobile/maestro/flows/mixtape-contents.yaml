@@ -9,8 +9,8 @@ tags:
 # The strip starts with its first seconds under the head, so video 3 is off the screen until video 2 is
 # picked, which slides the tape to it.
 #
-# A block reads "Video 2, ..." and the bar's actions read "Trim", "Move earlier", "Move later" and
-# "Take off". Hold and drag is not driven here: the bar and the blocks' custom actions do the same.
+# A block reads "Video 2, ..." and the bar's actions read "Trim", "Picture", "Move earlier", "Move later"
+# and "Take off". Hold and drag is not driven here: the bar and the blocks' custom actions do the same.
 - launchApp:
     stopApp: true
     permissions:
@@ -74,3 +74,12 @@ tags:
 - extendedWaitUntil:
     notVisible: Video trimmed
     timeout: 10000
+
+# The picture turned and mirrored, and put back: each takes effect at once, and Reset is dead until one has.
+- tapOn: Picture
+- assertVisible: "Video 2 as it will play"
+- tapOn: Turn
+- tapOn: Flip
+- tapOn: Reset
+- tapOn: Done
+- assertVisible: Take off

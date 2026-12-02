@@ -25,11 +25,13 @@ import com.pocketvcr.core.model.membership.canAdd
 import com.pocketvcr.core.model.membership.mostOnShelf
 import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.PartRestoreOutcome
+import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.RemovedPart
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.TapeLimits
 import com.pocketvcr.core.model.tape.TapePart
+import com.pocketvcr.core.model.tape.asLabelOrigin
 import com.pocketvcr.core.model.tape.labelOutdated
 import com.pocketvcr.core.model.tape.playable
 import com.pocketvcr.core.model.tape.prepare.PrepareProgress
@@ -62,8 +64,11 @@ import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -82,7 +87,7 @@ internal val LabelOfferTime = SnackbarDuration.Long.millis.milliseconds
 
 /**
  * A change of order, a kept trim and a video taken off take effect at once. The screen offers Undo for each for
- * as long as [State.offers] has it.
+ * as long as [State.offers] has it. A turn takes effect at once too, and is undone by turning on.
  */
 @AssistedInject
 internal class TapeContentsModel(
@@ -118,13 +123,19 @@ internal class TapeContentsModel(
   private var trimOpening: Job? = null
   private var trimPart: TapePart? = null
 
-  // The video whose copy the player holds, so a look through one video loads its copy once.
+  // The video whose copy the player holds, and how it was turned when loaded, so a look through one video loads
+  // its copy once.
   private var loaded: PartId? = null
+  private var loadedTurn = PictureTurn.None
   private var lookWanted: Pair<PartId, Duration>? = null
+  private var lookedAt: Pair<PartId, Duration>? = null
   private var looking: Job? = null
 
-  // The first video and its start as last seen, so a change to either is offered once.
-  private var seenFirst: Pair<PartId, Duration?>? = null
+  // Turns are written one at a time, each from the turn stored before it.
+  private val turning = Mutex()
+
+  // The first video, its start and its turn as last seen, so a change to any is offered once.
+  private var seenFirst: Triple<PartId, Duration?, PictureTurn>? = null
 
   init {
     membership.standing.mergeState { state, standing -> state.copy(standing = standing) }
@@ -147,6 +158,7 @@ internal class TapeContentsModel(
         state.value.trim?.let { lane -> if (tape.parts.none { it.id == lane.part }) leaveTrim() }
         settle(tape)
         partPictures.show(tape)
+        lookAgain(tape)
       }
     }
   }
@@ -239,8 +251,9 @@ internal class TapeContentsModel(
         // The lane's first picture lets the still's go, so the still is dropped before it is closed.
         updateState { it.copy(trim = TrimLane(part, draft, baseline = draft), still = null) }
         // The lane works without its pictures: the block's own picture stays up.
-        if (trimPlayer().loadClip(opened.copy) == null) {
+        if (trimPlayer().loadClip(opened.copy, turn = opened.fitted.turn) == null) {
           loaded = part
+          loadedTurn = opened.fitted.turn
           follow()
         }
       }
@@ -273,6 +286,7 @@ internal class TapeContentsModel(
     into: Duration,
   ) {
     if (state.value.trim != null || trimOpening?.isActive == true) return
+    lookedAt = part to into
     lookWanted = part to into
     if (looking?.isActive == true) return
     looking =
@@ -284,17 +298,50 @@ internal class TapeContentsModel(
             state.value.tape
               ?.parts
               ?.firstOrNull { it.id == id } ?: continue
-          if (loaded != id) {
+          if (loaded != id || loadedTurn != stored.turn) {
             val held = prepare.held(stored) ?: continue
             val made = trimPlayer()
             frames?.clear()
             loaded = null
-            if (made.loadClip(held.file) != null) continue
+            if (made.loadClip(held.file, turn = stored.turn) != null) continue
             loaded = id
+            loadedTurn = stored.turn
           }
           frames?.follow((stored.from ?: Duration.ZERO) + at, StillFramePx)
         }
       }
+  }
+
+  // The still of a video turned since it was loaded is read again, turned.
+  private fun lookAgain(tape: Tape) {
+    val (part, into) = lookedAt ?: return
+    val turn = tape.parts.firstOrNull { it.id == part }?.turn ?: return
+    if (loaded == part && turn != loadedTurn) look(part, into)
+  }
+
+  fun turn(part: PartId) = changeTurn(part, PictureTurn::turned)
+
+  fun flip(part: PartId) = changeTurn(part, PictureTurn::flipped)
+
+  fun resetPicture(part: PartId) = changeTurn(part) { PictureTurn.None }
+
+  private fun changeTurn(
+    part: PartId,
+    change: (PictureTurn) -> PictureTurn,
+  ) {
+    val id = state.value.tape?.id ?: return
+    viewModelScope.launchReporting(Log, "Could not turn a video's picture", onFailure = ::sayFailed) {
+      turning.withLock {
+        val stored =
+          repository
+            .tape(id)
+            .first()
+            ?.parts
+            ?.firstOrNull { it.id == part } ?: return@withLock
+        val next = change(stored.turn)
+        if (next != stored.turn) repository.setTurn(id, part, next)
+      }
+    }
   }
 
   private fun follow() {
@@ -476,8 +523,8 @@ internal class TapeContentsModel(
   }
 
   /**
-   * Offers to make the label's picture again when it is outdated and the first video or its start
-   * is not the one last seen, and once when the list opens on an outdated label. A further change
+   * Offers to make the label's picture again when it is outdated and the first video, its start or its
+   * turn is not the one last seen, and once when the list opens on an outdated label. A further change
    * renews the one offer. It goes when the label is right again. A gone first video has no picture.
    */
   private fun offerLabel(
@@ -485,13 +532,19 @@ internal class TapeContentsModel(
     firstGone: Boolean,
   ) {
     val first = tape.parts.first()
-    val key = first.id to first.from
+    val key = Triple(first.id, first.from, first.turn)
     val changed = key != seenFirst
     seenFirst = key
     if (!tape.labelOutdated || firstGone) {
       closeLabel()
     } else if (changed) {
-      val offer = if (tape.labelOrigin?.part == first.id) LabelOffer.OldStart else LabelOffer.OldFirst
+      val origin = tape.labelOrigin
+      val offer =
+        when {
+          origin?.part != first.id -> LabelOffer.OldFirst
+          origin.from != first.asLabelOrigin().from -> LabelOffer.OldStart
+          else -> LabelOffer.OldPicture
+        }
       updateState { it.copy(offers = it.offers.copy(label = offer)) }
       labelClock = labelClock.restarted(LabelOfferTime, ::closeLabel)
     }

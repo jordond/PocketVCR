@@ -8,6 +8,7 @@ import com.pocketvcr.core.model.tape.LabelOrigin
 import com.pocketvcr.core.model.tape.NewPart
 import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.PartRestoreOutcome
+import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.RemovedPart
 import com.pocketvcr.core.model.tape.RemovedTape
 import com.pocketvcr.core.model.tape.Tape
@@ -186,6 +187,12 @@ internal class FakeTapeRepository(
     part: PartId,
     at: Float,
   ) = changePart(tape, part) { it.copy(cropAt = at) }
+
+  override suspend fun setTurn(
+    tape: TapeId,
+    part: PartId,
+    turn: PictureTurn,
+  ) = changePart(tape, part) { it.copy(turn = turn) }
 
   override suspend fun setDisplaySize(
     part: PartId,

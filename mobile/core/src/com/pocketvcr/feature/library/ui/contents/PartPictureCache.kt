@@ -2,6 +2,7 @@ package com.pocketvcr.feature.library.ui.contents
 
 import androidx.compose.ui.graphics.ImageBitmap
 import com.pocketvcr.core.model.tape.PartId
+import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.platform.media.pictures.PartPictures
 import com.pocketvcr.core.platform.media.pictures.labelMoment
@@ -14,8 +15,8 @@ import kotlinx.coroutines.launch
 import kotlin.time.Duration
 
 /**
- * Makes a picture again when the moment it is taken at moves, as a trim of either end does, and when
- * its copy is ready, which a picture made before may have lacked. A picture that cannot be made leaves
+ * Makes a picture again when the moment it is taken at moves, as a trim of either end does, when the
+ * video is turned, and when its copy is ready, which a picture made before may have lacked. A picture that cannot be made leaves
  * the video blank, and the old one is not kept for another frame.
  */
 internal class PartPictureCache(
@@ -36,10 +37,10 @@ internal class PartPictureCache(
     }
     mutable.update { pictures -> pictures.filterKeys { it in here } }
     tape.parts.forEach { part ->
-      val key = PictureKey(part.labelMoment, part.ready)
+      val key = PictureKey(part.labelMoment, part.ready, part.turn)
       val before = drawn.put(part.id, key)
       if (before == key) return@forEach
-      val framed = before?.moment == key.moment
+      val framed = before?.moment == key.moment && before.turn == key.turn
       drawing.remove(part.id)?.cancel()
       drawing[part.id] =
         scope.launch {
@@ -58,5 +59,6 @@ internal class PartPictureCache(
   private data class PictureKey(
     val moment: Duration,
     val ready: Boolean,
+    val turn: PictureTurn,
   )
 }

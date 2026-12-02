@@ -9,6 +9,7 @@ import com.pocketvcr.core.ktx.nullOnFailure
 import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.TapePart
 import com.pocketvcr.core.platform.media.filmstrip.VideoSourceResolver
+import com.pocketvcr.core.platform.media.filmstrip.turnedClip
 import com.pocketvcr.core.platform.storage.StorageDirectories
 import com.pocketvcr.core.platform.storage.fileName
 import com.pocketvcr.core.platform.storage.sweep
@@ -104,7 +105,8 @@ internal class DefaultPartPictures(
       return writeAside(
         write = {
           val spec = StillSpec(heightPx = PartPictureNames.HeightPx)
-          frames.still(source, part.labelMoment, MediaSink.of(aside.path), spec) is StillResult.Success
+          val clip = turnedClip(source, part.turn)
+          frames.still(clip, part.labelMoment, MediaSink.of(aside.path), spec) is StillResult.Success
         },
         place = {
           aside.atomicMove(file)

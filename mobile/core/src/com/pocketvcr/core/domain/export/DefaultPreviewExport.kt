@@ -62,7 +62,7 @@ internal class DefaultPreviewExport(
               made += outcome.thumbnail
               emit(ExportPreview.Framed(text, outcome.thumbnail.image))
             } else if (!plain) {
-              val thumbnail = thumbnailer.thumbnail(part.video, part.labelMoment, PreviewHeightPx)
+              val thumbnail = thumbnailer.thumbnail(part.video, part.labelMoment, PreviewHeightPx, part.turn)
               if (thumbnail is ThumbnailOutcome.Made) {
                 plain = true
                 made += thumbnail.thumbnail

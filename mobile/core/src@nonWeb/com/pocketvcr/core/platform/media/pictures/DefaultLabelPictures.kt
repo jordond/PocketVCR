@@ -10,6 +10,7 @@ import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.TapePart
 import com.pocketvcr.core.platform.media.VideoProber
 import com.pocketvcr.core.platform.media.filmstrip.VideoSourceResolver
+import com.pocketvcr.core.platform.media.filmstrip.turnedClip
 import com.pocketvcr.core.platform.media.infoOrNull
 import com.pocketvcr.core.platform.storage.StorageDirectories
 import com.pocketvcr.core.platform.storage.fileName
@@ -76,8 +77,9 @@ internal class DefaultLabelPictures(
         val placed =
           files.replace(tape) { aside ->
             directories.ensure(directory())
-            val spec = StillSpec(heightPx = labelHeightPx(video.displaySize))
-            frames.still(source, part.labelMoment, MediaSink.of(fileNamed(aside).path), spec) is StillResult.Success
+            val spec = StillSpec(heightPx = labelHeightPx(part.turn.of(video.displaySize)))
+            val clip = turnedClip(source, part.turn)
+            frames.still(clip, part.labelMoment, MediaSink.of(fileNamed(aside).path), spec) is StillResult.Success
           }
         if (placed) stored(tape) else null
       }

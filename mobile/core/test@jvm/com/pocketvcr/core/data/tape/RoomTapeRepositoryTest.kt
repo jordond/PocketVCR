@@ -12,9 +12,14 @@ import com.pocketvcr.core.model.tape.CropCentre
 import com.pocketvcr.core.model.tape.DefaultTapeFrame
 import com.pocketvcr.core.model.tape.LabelOrigin
 import com.pocketvcr.core.model.tape.NewPart
+import com.pocketvcr.core.model.tape.PictureTurn
+import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.TapeRestoreOutcome
 import com.pocketvcr.core.model.tape.add.TapeReuse
+import com.pocketvcr.core.model.tape.asLabelOrigin
+import com.pocketvcr.core.model.tape.frameOf
+import com.pocketvcr.core.model.tape.labelOutdated
 import com.pocketvcr.core.model.tape.runtime
 import com.pocketvcr.core.model.tape.sleeve.LabelSticker
 import com.pocketvcr.core.model.tape.sleeve.Sleeve
@@ -51,6 +56,7 @@ class RoomTapeRepositoryTest {
   private val database = rig.database
   private val access = rig.access
   private val labels = rig.labels
+  private val partPictures = rig.pictures
   private val kept = access.kept
   private val copies = rig.copies
   private val repository = rig.repository
@@ -618,6 +624,78 @@ class RoomTapeRepositoryTest {
       assertEquals(listOf<VideoRef>(VideoRef.Kept("a.mp4")), access.spared)
       assertEquals(setOf(kept.id), labels.spared)
       assertEquals(setOf(copies.keyOf(VideoRef.Kept("a.mp4"))), copies.spared)
+    }
+
+  private suspend fun turnedTape(sizes: List<IntSize>): Tape {
+    val tape = repository.addVideo(VideoRef.File("0"), Length, frame = frameOf(sizes.first())!!, displaySize = sizes[0])
+    val rest = sizes.drop(1).mapIndexed { index, size -> NewPart(VideoRef.File("${index + 1}"), Length, null, size) }
+    if (rest.isNotEmpty()) repository.addParts(tape.id, rest)
+    return repository.tape(tape.id).first()!!
+  }
+
+  @Test
+  fun setTurn_storesTheTurnAndTheMirror() =
+    runTest {
+      val tape = turnedTape(listOf(IntSize(1920, 1080), IntSize(1920, 1080)))
+      val turn = PictureTurn(quarters = 3, mirrored = true)
+
+      repository.setTurn(tape.id, tape.parts[1].id, turn)
+
+      val read = repository.tape(tape.id).first()!!
+      assertEquals(listOf(PictureTurn.None, turn), read.parts.map { it.turn })
+      assertEquals(IntSize(1080, 1920), read.parts[1].pictureSize)
+      assertEquals(PictureRatio(1920, 1080), read.frame)
+    }
+
+  @Test
+  fun setTurn_theFirstVideoOntoItsSideAndBack_turnsTheTapesFrameWithIt() =
+    runTest {
+      val tape = turnedTape(listOf(IntSize(1920, 1080), IntSize(1920, 1080)))
+      val first = tape.parts.first().id
+
+      repository.setTurn(tape.id, first, PictureTurn(quarters = 1))
+      assertEquals(PictureRatio(1080, 1920), repository.tape(tape.id).first()!!.frame)
+
+      repository.setTurn(tape.id, first, PictureTurn(quarters = 2))
+      assertEquals(PictureRatio(1920, 1080), repository.tape(tape.id).first()!!.frame)
+    }
+
+  @Test
+  fun setTurn_theFirstVideoOfATapeInAnotherFrame_leavesTheFrame() =
+    runTest {
+      val made = turnedTape(listOf(IntSize(1920, 1080), IntSize(640, 480)))
+      repository.moveParts(made.id, made.parts.reversed().map { it.id })
+      val tape = repository.tape(made.id).first()!!
+
+      repository.setTurn(tape.id, tape.parts.first().id, PictureTurn(quarters = 1))
+
+      assertEquals(PictureRatio(1920, 1080), repository.tape(tape.id).first()!!.frame)
+    }
+
+  @Test
+  fun setTurn_deletesThePartsOldPicture() =
+    runTest {
+      val tape = turnedTape(listOf(IntSize(1920, 1080)))
+      val part = tape.parts.single().id
+
+      repository.setTurn(tape.id, part, PictureTurn(mirrored = true))
+
+      assertTrue(part in partPictures.deleted)
+    }
+
+  @Test
+  fun setLabelOrigin_storesTheTurnThePictureWasMadeAt() =
+    runTest {
+      val tape = turnedTape(listOf(IntSize(1920, 1080)))
+      val turn = PictureTurn(quarters = 1, mirrored = true)
+      repository.setTurn(tape.id, tape.parts.single().id, turn)
+      val turned = repository.tape(tape.id).first()!!
+
+      repository.setLabelOrigin(tape.id, turned.parts.single().asLabelOrigin())
+
+      val read = repository.tape(tape.id).first()!!
+      assertEquals(turn, read.labelOrigin?.turn)
+      assertFalse(read.labelOutdated)
     }
 
   @Test

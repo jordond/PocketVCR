@@ -5,6 +5,7 @@ import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.core.ktx.nullOnFailure
 import com.pocketvcr.core.model.look.PictureRatio
 import com.pocketvcr.core.model.look.VhsLook
+import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.media.VideoProber
 import com.pocketvcr.core.platform.media.infoOrNull
@@ -63,10 +64,14 @@ internal class WatermarkOverlays(
   private val picture: WatermarkPicture,
   private val prober: VideoProber,
 ) {
+  /**
+   * Sized for [video] alone, as it is seen once [turn] has turned it.
+   */
   suspend fun overlay(
     video: VideoRef,
     look: VhsLook,
-  ): ImageOverlay? = overlayFor(look.shape.crop?.aspect ?: videoAspect(video) ?: UnknownAspect)
+    turn: PictureTurn = PictureTurn.None,
+  ): ImageOverlay? = overlayFor(look.shape.crop?.aspect ?: videoAspect(video, turn) ?: UnknownAspect)
 
   /**
    * Sized for the shape every video in [frame] is given.
@@ -86,10 +91,14 @@ internal class WatermarkOverlays(
     )
   }
 
-  private suspend fun videoAspect(video: VideoRef): Float? =
+  private suspend fun videoAspect(
+    video: VideoRef,
+    turn: PictureTurn,
+  ): Float? =
     prober
       .infoOrNull(video)
       ?.displaySize
+      ?.let(turn::of)
       ?.takeIf { it.width > 0 && it.height > 0 }
       ?.let { it.width.toFloat() / it.height }
 }

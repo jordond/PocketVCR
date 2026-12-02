@@ -8,6 +8,7 @@ import com.pocketvcr.core.model.tape.LabelOrigin
 import com.pocketvcr.core.model.tape.NewPart
 import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.PartRestoreOutcome
+import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.RemovedPart
 import com.pocketvcr.core.model.tape.RemovedTape
 import com.pocketvcr.core.model.tape.Tape
@@ -110,6 +111,16 @@ internal interface TapeRepository {
     tape: TapeId,
     part: PartId,
     at: Float,
+  )
+
+  /**
+   * Stores how [part]'s picture is turned and mirrored. A tape in the shape of its first video stays in
+   * it when that video is turned onto its side or back.
+   */
+  suspend fun setTurn(
+    tape: TapeId,
+    part: PartId,
+    turn: PictureTurn,
   )
 
   /**
