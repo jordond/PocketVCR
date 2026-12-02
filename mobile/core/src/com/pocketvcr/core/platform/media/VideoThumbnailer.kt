@@ -2,6 +2,7 @@ package com.pocketvcr.core.platform.media
 
 import androidx.compose.ui.graphics.ImageBitmap
 import com.pocketvcr.core.model.media.MediaError
+import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.video.VideoRef
 import kotlin.time.Duration
 
@@ -30,5 +31,6 @@ internal interface VideoThumbnailer {
     video: VideoRef,
     at: Duration,
     heightPx: Int,
+    turn: PictureTurn = PictureTurn.None,
   ): ThumbnailOutcome
 }

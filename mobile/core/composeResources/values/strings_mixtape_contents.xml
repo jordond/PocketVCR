@@ -46,6 +46,12 @@
     <string name="contents_progress">Being made ready</string>
 
     <string name="contents_action_trim">Trim</string>
+    <string name="contents_action_picture">Picture</string>
+    <string name="contents_picture_turn">Turn</string>
+    <string name="contents_picture_flip">Flip</string>
+    <string name="contents_picture_reset">Reset</string>
+    <string name="contents_osd_picture">PICTURE</string>
+    <string name="contents_picture_preview">Video %1$d as it will play</string>
     <string name="contents_order_of">Video %1$d of %2$d</string>
     <string name="contents_action_earlier_description">Move earlier</string>
     <string name="contents_action_later_description">Move later</string>
@@ -72,6 +78,7 @@
     <string name="contents_order_changed">Order changed</string>
     <string name="contents_undo">Undo</string>
     <string name="contents_label_old">The tape's label still shows the old start.</string>
+    <string name="contents_label_turned">The tape's label still shows the picture before it was turned.</string>
     <string name="contents_label_update">Update label</string>
     <plurals name="contents_put_back_already">
         <item quantity="one">That video is already back on the tape.</item>

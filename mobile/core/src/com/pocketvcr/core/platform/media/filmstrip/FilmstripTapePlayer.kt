@@ -4,6 +4,7 @@ import com.pocketvcr.core.model.look.PictureRatio
 import com.pocketvcr.core.model.look.VhsLook
 import com.pocketvcr.core.model.media.MediaError
 import com.pocketvcr.core.model.tape.PartId
+import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.play.PartToPlay
 import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.media.ClipFrame
@@ -72,6 +73,7 @@ internal class FilmstripTapePlayer(
 
   // [frames] reads it whatever span is playing.
   private var clip: MediaSource? = null
+  private var clipTurn = PictureTurn.None
   private val layout = TapeLayout(compositions, sources, prober, sizer, reducedMotion)
 
   val player: StateFlow<VideoPlayer?> = mutablePlayer.asStateFlow()
@@ -101,10 +103,12 @@ internal class FilmstripTapePlayer(
     video: VideoRef,
     span: ClipSpan?,
     startAt: Duration,
+    turn: PictureTurn,
   ): MediaError? {
     val source = sources.resolve(video) ?: return MediaError.Unreadable
     clip = source
-    return show(compositions.clipOf(source, span), startAt)
+    clipTurn = turn
+    return show(compositions.clipOf(source, span, turn), startAt)
   }
 
   override fun frames(
@@ -116,7 +120,7 @@ internal class FilmstripTapePlayer(
       // The renderer promises one result per time in no order, and a picture may land on a key frame near its time.
       val waiting = at.toMutableList()
       val frames =
-        renderer.frames(compositions.clipOf(source), at, heightPx).mapNotNull { result ->
+        renderer.frames(compositions.clipOf(source, turn = clipTurn), at, heightPx).mapNotNull { result ->
           val landed = (result as? FrameResult.Success)?.presentationTime
           val asked = landed?.let { time -> waiting.minByOrNull { (it - time).absoluteValue } }
           asked?.let { waiting.remove(it) }

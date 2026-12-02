@@ -4,6 +4,7 @@ import com.pocketvcr.core.model.look.PictureRatio
 import com.pocketvcr.core.model.look.VhsLook
 import com.pocketvcr.core.model.media.MediaError
 import com.pocketvcr.core.model.tape.PartId
+import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.TapeLimits
 import com.pocketvcr.core.model.tape.TapePart
 import com.pocketvcr.core.model.tape.play.PartToPlay
@@ -71,6 +72,7 @@ internal class FakeTapePlayer(
     val video: VideoRef,
     val span: ClipSpan?,
     val startAt: Duration,
+    val turn: PictureTurn = PictureTurn.None,
   )
 
   val positionNow: Duration
@@ -157,6 +159,7 @@ internal class FakeTapePlayer(
     video: VideoRef,
     span: ClipSpan?,
     startAt: Duration,
+    turn: PictureTurn,
   ): MediaError? {
     delay(loadTime)
     loadError?.let { error ->
@@ -164,7 +167,7 @@ internal class FakeTapePlayer(
       return error
     }
     this.video = video
-    clips += LoadedClip(video, span, startAt)
+    clips += LoadedClip(video, span, startAt, turn)
     mutablePosition.value = startAt
     // As on Android, where the player that is rebuilt for a clip takes on the wish to play of the one before it.
     mutableState.value =

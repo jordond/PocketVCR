@@ -10,6 +10,7 @@ import com.pocketvcr.core.model.tape.DefaultTapeFrame
 import com.pocketvcr.core.model.tape.FrameGrid
 import com.pocketvcr.core.model.tape.LabelOrigin
 import com.pocketvcr.core.model.tape.PartId
+import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.TapePart
@@ -49,6 +50,8 @@ internal fun Tape.toEntity(): TapeEntity =
     labelPart = labelOrigin?.part?.value,
     labelFromMs = labelOrigin?.from?.inWholeMilliseconds,
     frameProvisional = frameProvisional,
+    labelTurns = labelOrigin?.turn?.quarters ?: 0,
+    labelMirrored = labelOrigin?.turn?.mirrored ?: false,
   )
 
 internal fun Tape.toPartEntities(): List<TapePartEntity> =
@@ -71,6 +74,8 @@ internal fun TapePart.toEntity(
     widthPx = displaySize?.width,
     heightPx = displaySize?.height,
     cropAt = cropAt,
+    turns = turn.quarters,
+    mirrored = turn.mirrored,
   )
 
 private const val RatioSeparator = ":"
@@ -125,7 +130,11 @@ internal fun TapeWithParts.toTape(): Tape? {
     stickers = stickersOf(tape.stickers),
     labelOrigin =
       if (tape.labelPart != null && tape.labelFromMs != null) {
-        LabelOrigin(PartId(tape.labelPart), tape.labelFromMs.milliseconds)
+        LabelOrigin(
+          PartId(tape.labelPart),
+          tape.labelFromMs.milliseconds,
+          PictureTurn.stored(tape.labelTurns, tape.labelMirrored),
+        )
       } else {
         null
       },
@@ -153,6 +162,7 @@ internal fun TapePartEntity.toPart(): TapePart? {
     ready = ready,
     displaySize = if (widthPx != null && heightPx != null) IntSize(widthPx, heightPx) else null,
     cropAt = cropAt.coerceIn(0f, 1f),
+    turn = PictureTurn.stored(turns, mirrored),
   )
 }
 

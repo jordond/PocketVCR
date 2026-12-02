@@ -64,7 +64,7 @@ internal class DefaultTrimOpening(
           is ProbeOutcome.Unplayable -> return TrimOpeningOutcome.Stopped(TrimStop.Failed(probed.error))
         }
       }
-    frameOf(size)?.let { report(TrimStep.Shaped(it.aspect)) }
+    frameOf(stored.turn.of(size))?.let { report(TrimStep.Shaped(it.aspect)) }
     val fitted = stored.fitted(duration)
     val length = FrameGrid.floor(fitted.sourceLength)
     if (length < TapeLimits.ShortestPart) {

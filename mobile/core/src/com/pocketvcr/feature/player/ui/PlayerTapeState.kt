@@ -31,4 +31,4 @@ internal fun PlayerTapeState.following(tape: Tape): PlayerTapeState =
   copy(name = tape.name, sleeve = tape.sleeve, videos = tape.parts.size, sizes = tape.sizes())
 
 private fun Tape.sizes(): Map<PartId, IntSize> =
-  parts.mapNotNull { part -> part.displaySize?.let { part.id to it } }.toMap()
+  parts.mapNotNull { part -> part.pictureSize?.let { part.id to it } }.toMap()

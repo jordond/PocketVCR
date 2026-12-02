@@ -1,6 +1,7 @@
 package com.pocketvcr.core.platform.media.pictures
 
 import com.pocketvcr.core.model.tape.PartId
+import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.model.tape.wholeVideo
 import kotlin.test.Test
@@ -20,6 +21,20 @@ internal class PartPictureNamesTest {
     val trimmed = whole.copy(from = 20.seconds)
 
     assertNotEquals(PartPictureNames.of(whole), PartPictureNames.of(trimmed))
+  }
+
+  @Test
+  fun of_aTurnedOrMirroredPicture_isAnotherNameOfTheSamePart() {
+    val names =
+      listOf(
+        whole,
+        whole.copy(turn = PictureTurn(quarters = 1)),
+        whole.copy(turn = PictureTurn(quarters = 1, mirrored = true)),
+        whole.copy(turn = PictureTurn(mirrored = true)),
+      ).map(PartPictureNames::of)
+
+    assertEquals(names.size, names.toSet().size)
+    assertTrue(names.all { PartPictureNames.isOf(it, whole.id) })
   }
 
   @Test

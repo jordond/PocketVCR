@@ -6,6 +6,7 @@ import com.pocketvcr.core.model.look.PictureRatio
 import com.pocketvcr.core.model.look.VhsLook
 import com.pocketvcr.core.model.tape.CropCentre
 import com.pocketvcr.core.model.tape.FrameGrid
+import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.TapePart
 import com.pocketvcr.core.model.tape.play.ShapeCut
 import com.pocketvcr.core.model.tape.play.shapeCut
@@ -38,7 +39,14 @@ internal class ResolvedPart(
   val part: TapePart,
   val source: MediaSource,
   val size: PlayedSize? = null,
-)
+) {
+  /**
+   * Gives the size the part is laid at: the played file's once it is turned. Every cut and the frame
+   * are measured from it.
+   */
+  val shown: IntSize?
+    get() = size?.pixels?.let(part.turn::of)
+}
 
 private class Cutting(
   val ratio: PictureRatio?,
@@ -64,7 +72,7 @@ internal class CompositionFactory {
     rollJoin: Boolean = true,
     screenCrop: PictureRatio? = null,
   ): Composition {
-    val sizes = parts.map { it.size?.pixels }
+    val sizes = parts.map { it.shown }
     val ratio = screenCrop?.takeIf { shapeCut(it, sizes) != ShapeCut.None } ?: look.shape.crop
     val frameSize = frame?.let { frameSizeOf(parts, it, ratio) }
     val cut = Cutting(ratio, shapeCut(ratio, sizes))
@@ -91,7 +99,7 @@ internal class CompositionFactory {
     parts: List<ResolvedPart>,
     frame: PictureRatio,
     crop: PictureRatio?,
-  ): IntSize? = frameSizeOf(crop ?: frame, parts.mapNotNull { it.size?.pixels }, cropped = crop != null)
+  ): IntSize? = frameSizeOf(crop ?: frame, parts.mapNotNull { it.shown }, cropped = crop != null)
 
   /**
    * A date stamp shows [part]'s own date: the tape's is another video's once that one is taken off.
@@ -126,9 +134,13 @@ internal class CompositionFactory {
   fun clipOf(
     source: MediaSource,
     span: ClipSpan? = null,
+    turn: PictureTurn = PictureTurn.None,
   ): Composition =
     compositionOf {
-      clip(source) { if (span != null) trim(span.from, span.to) }
+      clip(source) {
+        if (span != null) trim(span.from, span.to)
+        effects { addAll(turn.toEffects()) }
+      }
     }
 
   fun plain(source: MediaSource): Composition = compositionOf { clip(source) }
@@ -165,14 +177,14 @@ internal class CompositionFactory {
         trim(from, restFrom)
         fadeIn(Join.Dip)
         effects {
-          addAll(clipEffects(look, text, part, start, playing.size?.pixels, cut))
+          addAll(clipEffects(look, text, part, start, playing.shown, cut))
           addAll(Join.look(headFrames, look.seed, rollJoin))
         }
       }
     }
     clip(playing.source) {
       trim(restFrom, end)
-      effects { addAll(clipEffects(look, text, part, start, playing.size?.pixels, cut)) }
+      effects { addAll(clipEffects(look, text, part, start, playing.shown, cut)) }
     }
   }
 
@@ -184,11 +196,12 @@ internal class CompositionFactory {
     size: IntSize?,
     cut: Cutting,
   ): List<EffectSpec> =
-    when (cut.how) {
-      ShapeCut.None -> emptyList()
-      ShapeCut.ByAspect -> clipCut(cut.ratio, size = null, at = part?.cropAt ?: CropCentre)
-      ShapeCut.Exact -> clipCut(cut.ratio, size, at = part?.cropAt ?: CropCentre)
-    } +
+    part?.turn?.toEffects().orEmpty() +
+      when (cut.how) {
+        ShapeCut.None -> emptyList()
+        ShapeCut.ByAspect -> clipCut(cut.ratio, size = null, at = part?.cropAt ?: CropCentre)
+        ShapeCut.Exact -> clipCut(cut.ratio, size, at = part?.cropAt ?: CropCentre)
+      } +
       if (text is OnScreenText.DateStamp) listOf(look.dateStamp(origin(text, part, start))) else emptyList()
 
   /**

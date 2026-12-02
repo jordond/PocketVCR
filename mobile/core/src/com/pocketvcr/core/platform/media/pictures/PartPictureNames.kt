@@ -1,14 +1,15 @@
 package com.pocketvcr.core.platform.media.pictures
 
 import com.pocketvcr.core.model.tape.PartId
+import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.TapePart
 import com.pocketvcr.core.platform.storage.FileExtensions
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 /**
- * Names a picture by its part, moment and height, so a picture of an older trim, or one made smaller by an older
- * version of the app, is never found for a new one.
+ * Names a picture by its part, moment, height and turn, so a picture of an older trim or turn, or one made smaller
+ * by an older version of the app, is never found for a new one. A picture not turned has no turn in its name.
  */
 internal object PartPictureNames {
   /**
@@ -21,7 +22,7 @@ internal object PartPictureNames {
   private const val Extension = ".${FileExtensions.Jpeg}"
   private const val AsideSuffix = ".aside"
 
-  fun of(part: TapePart): String = prefix(part.id) + part.labelMoment.inWholeMilliseconds + HeightMark + Extension
+  fun of(part: TapePart): String = stem(part) + Extension
 
   /**
    * Names [writer]'s file until it is whole. Each make is its own writer, so two makes of one picture
@@ -31,8 +32,7 @@ internal object PartPictureNames {
   fun asideOf(
     part: TapePart,
     writer: String,
-  ): String =
-    prefix(part.id) + part.labelMoment.inWholeMilliseconds + HeightMark + '.' + writer + AsideSuffix + Extension
+  ): String = stem(part) + '.' + writer + AsideSuffix + Extension
 
   @OptIn(ExperimentalUuidApi::class)
   fun newWriter(): String = Uuid.random().toHexString()
@@ -53,5 +53,9 @@ internal object PartPictureNames {
       ?.substringBeforeLast(Separator)
       ?.let(::PartId)
 
-  private fun prefix(part: PartId) = part.value + Separator
+  private fun stem(part: TapePart) =
+    part.id.value + Separator + part.labelMoment.inWholeMilliseconds + HeightMark + turnMark(part.turn)
+
+  private fun turnMark(turn: PictureTurn): String =
+    (if (turn.quarters == 0) "" else "t${turn.quarters}") + if (turn.mirrored) "m" else ""
 }

@@ -2,6 +2,7 @@ package com.pocketvcr.core.platform.media.filmstrip
 
 import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.core.model.media.MediaError
+import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.media.ThumbnailOutcome
 import com.pocketvcr.core.platform.media.VideoThumbnail
@@ -9,7 +10,6 @@ import com.pocketvcr.core.platform.media.VideoThumbnailer
 import dev.jordond.filmstrip.compose.toImageBitmap
 import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.still.FrameRenderer
-import dev.jordond.filmstrip.still.frame
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import kotlin.time.Duration
@@ -26,9 +26,10 @@ internal class FilmstripVideoThumbnailer(
     video: VideoRef,
     at: Duration,
     heightPx: Int,
+    turn: PictureTurn,
   ): ThumbnailOutcome {
     val source = sources.resolve(video) ?: return ThumbnailOutcome.Failed(MediaError.Unreadable)
-    return frames.frame(source, at, heightPx).toThumbnailOutcome()
+    return frames.frame(turnedClip(source, turn), at, heightPx).toThumbnailOutcome()
   }
 }
 

@@ -103,6 +103,42 @@ internal interface TapeDao {
     at: Float,
   )
 
+  @Query("UPDATE tape_part SET turns = :turns, mirrored = :mirrored WHERE id = :id AND tapeId = :tape")
+  suspend fun setPartTurn(
+    tape: String,
+    id: String,
+    turns: Int,
+    mirrored: Boolean,
+  )
+
+  @Query("SELECT frame FROM tape WHERE id = :tape")
+  suspend fun frameOfTape(tape: String): String?
+
+  @Query("UPDATE tape SET frame = :frame WHERE id = :tape")
+  suspend fun setFrame(
+    tape: String,
+    frame: String,
+  )
+
+  /**
+   * Stores the turn of a part and, in the same write, gives its tape the frame [frameOf] reads from the
+   * tape's parts in order, when the tape had the frame [frameOf] read before the turn. A tape in another
+   * frame keeps it.
+   */
+  @Transaction
+  suspend fun turnPart(
+    tape: String,
+    id: String,
+    turns: Int,
+    mirrored: Boolean,
+    frameOf: (List<TapePartEntity>) -> String?,
+  ) {
+    val before = frameOf(partsOf(tape))
+    setPartTurn(tape, id, turns, mirrored)
+    val after = frameOf(partsOf(tape))
+    if (after != null && after != before && frameOfTape(tape) == before) setFrame(tape, after)
+  }
+
   @Query("UPDATE tape_part SET widthPx = :width, heightPx = :height WHERE id = :id AND widthPx IS NULL")
   suspend fun setDisplaySize(
     id: String,
@@ -251,11 +287,16 @@ internal interface TapeDao {
     return true
   }
 
-  @Query("UPDATE tape SET labelPart = :part, labelFromMs = :fromMs WHERE id = :id")
+  @Query(
+    "UPDATE tape SET labelPart = :part, labelFromMs = :fromMs, labelTurns = :turns, labelMirrored = :mirrored " +
+      "WHERE id = :id",
+  )
   suspend fun setLabelOrigin(
     id: String,
     part: String,
     fromMs: Long,
+    turns: Int,
+    mirrored: Boolean,
   )
 
   @Query("UPDATE tape SET recordedAt = :recordedAt WHERE id = :id")

@@ -49,6 +49,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.pocketvcr.core.model.tape.PartId
+import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.platform.library.rememberPhotoSelection
 import com.pocketvcr.designsystem.kit.foundation.GroundSurface
@@ -75,6 +76,8 @@ import com.pocketvcr.feature.library.ui.contents.components.ContentsDropStrip
 import com.pocketvcr.feature.library.ui.contents.components.ContentsDropTarget
 import com.pocketvcr.feature.library.ui.contents.components.ContentsPickedCard
 import com.pocketvcr.feature.library.ui.contents.components.ContentsPickedStrip
+import com.pocketvcr.feature.library.ui.contents.components.ContentsPictureCard
+import com.pocketvcr.feature.library.ui.contents.components.ContentsPictureStrip
 import com.pocketvcr.feature.library.ui.contents.components.ContentsPreview
 import com.pocketvcr.feature.library.ui.contents.components.ContentsStrip
 import com.pocketvcr.feature.library.ui.contents.components.ContentsTrimCard
@@ -96,6 +99,7 @@ import com.pocketvcr.resources.contents_count_all_missing
 import com.pocketvcr.resources.contents_count_ready
 import com.pocketvcr.resources.contents_hint
 import com.pocketvcr.resources.contents_label_old
+import com.pocketvcr.resources.contents_label_turned
 import com.pocketvcr.resources.contents_label_update
 import com.pocketvcr.resources.contents_line
 import com.pocketvcr.resources.contents_order_changed
@@ -142,6 +146,7 @@ internal fun TapeContentsScreen(
   val undo = stringResource(Res.string.contents_undo)
   val labelOldStart = stringResource(Res.string.contents_label_old)
   val labelOldFirst = stringResource(Res.string.label_picture_old)
+  val labelOldPicture = stringResource(Res.string.contents_label_turned)
   val labelUpdate = stringResource(Res.string.contents_label_update)
   val labelFailed = stringResource(Res.string.label_failed)
   val trimmed = stringResource(Res.string.contents_trimmed)
@@ -187,6 +192,7 @@ internal fun TapeContentsScreen(
       when (offers.label) {
         LabelOffer.OldStart -> labelOldStart
         LabelOffer.OldFirst -> labelOldFirst
+        LabelOffer.OldPicture -> labelOldPicture
         null -> null
       },
     actionLabel = labelUpdate,
@@ -238,6 +244,9 @@ internal fun TapeContentsScreen(
         TapeContentsAction.TrimDone -> model.keepTrim()
         TapeContentsAction.TrimFine -> model.keepTrim(thenFine = true)
         TapeContentsAction.TrimLeave -> model.leaveTrim()
+        is TapeContentsAction.Turn -> model.turn(action.part)
+        is TapeContentsAction.Flip -> model.flip(action.part)
+        is TapeContentsAction.ResetPicture -> model.resetPicture(action.part)
         is TapeContentsAction.TakeOff -> model.takeOff(action.part)
         is TapeContentsAction.Dismiss -> model.dismiss(action.part)
         is TapeContentsAction.Retry -> model.retry(action.part)
@@ -334,6 +343,17 @@ internal fun TapeContentsScreen(
     if (playing?.id != id) rows.firstOrNull { it.id == id }?.start?.let { seek(it, true) }
   }
   val done = { pickedId = null }
+  // The video whose picture is being turned. It stays picked, so Done goes back to its bar.
+  var pictureId by rememberSaveable { mutableStateOf<String?>(null) }
+  val pictureEntry = pickedEntry?.takeIf { it.id.value == pictureId && it.plays }
+  val pictureTurn = tape?.parts?.firstOrNull { it.id == pictureEntry?.id }?.turn ?: PictureTurn.None
+  val openPicture = { pictureId = pickedId }
+  val closePicture = { pictureId = null }
+  NavigationBackHandler(
+    state = rememberNavigationEventState(NavigationEventInfo.None),
+    isBackEnabled = pictureEntry != null && state.trim == null,
+    onBackCompleted = closePicture,
+  )
   val numbered = rows.count { it.number != null }
   val lane = state.trim
   val laneIndex = rows.indexOfFirst { it.id == lane?.part }
@@ -357,6 +377,15 @@ internal fun TapeContentsScreen(
         onPlay = { dispatcher(TapeContentsAction.Play(lane.part)) },
         modifier = place,
         trimming = true,
+      )
+    } else if (pictureEntry != null) {
+      val id = pictureEntry.id
+      ContentsPreview(
+        picture = state.still?.takeIf { it.part == id && playing?.id == id }?.picture ?: state.pictures[id],
+        at = playhead,
+        onPlay = null,
+        modifier = place,
+        pictureOf = pictureEntry.number ?: 1,
       )
     } else {
       ContentsPreview(
@@ -442,6 +471,9 @@ internal fun TapeContentsScreen(
                 holding -> {
                   ContentsDropTarget(drag)
                 }
+                pictureEntry != null -> {
+                  ContentsPictureCard(pictureEntry, pictureTurn, closePicture, dispatcher)
+                }
                 pickedEntry != null -> {
                   ContentsPickedCard(
                     pickedEntry,
@@ -451,6 +483,7 @@ internal fun TapeContentsScreen(
                     state.pictures[pickedEntry.id],
                     zone,
                     done,
+                    openPicture,
                     dispatcher,
                   )
                 }
@@ -490,6 +523,9 @@ internal fun TapeContentsScreen(
             holding -> {
               ContentsDropStrip(drag)
             }
+            pictureEntry != null -> {
+              ContentsPictureStrip(pictureEntry, pictureTurn, closePicture, dispatcher)
+            }
             pickedEntry != null -> {
               ContentsPickedStrip(
                 pickedEntry,
@@ -499,6 +535,7 @@ internal fun TapeContentsScreen(
                 state.pictures[pickedEntry.id],
                 zone,
                 done,
+                openPicture,
                 dispatcher,
               )
             }

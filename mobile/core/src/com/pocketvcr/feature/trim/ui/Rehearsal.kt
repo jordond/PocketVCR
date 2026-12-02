@@ -1,6 +1,7 @@
 package com.pocketvcr.feature.trim.ui
 
 import com.pocketvcr.core.model.media.MediaError
+import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.media.ClipSpan
 import com.pocketvcr.core.platform.media.TapePlayer
@@ -20,6 +21,7 @@ internal class Rehearsal(
   private val player: TapePlayer,
   private val scope: CoroutineScope,
   private val clip: () -> VideoRef?,
+  private val turn: () -> PictureTurn = { PictureTurn.None },
 ) {
   private val loading = Mutex()
   private var job: Job? = null
@@ -63,7 +65,7 @@ internal class Rehearsal(
           stopSearch()
           player.pause()
           started()
-          val error = swap { player.loadClip(whole, span) }
+          val error = swap { player.loadClip(whole, span, turn = turn()) }
           if (error != null) return@withLock onFailed(error)
           this@Rehearsal.span = span
           forgetSeeks()
@@ -91,7 +93,7 @@ internal class Rehearsal(
         loading.withLock {
           player.pause()
           span = null
-          val error = swap { player.loadClip(whole, startAt = at) }
+          val error = swap { player.loadClip(whole, startAt = at, turn = turn()) }
           if (error != null) return@withLock onFailed(error)
           seeking()
           player.seekTo(at)

@@ -10,6 +10,7 @@ import com.pocketvcr.core.model.look.VhsLook
 import com.pocketvcr.core.model.look.WideTube
 import com.pocketvcr.core.model.tape.FrameGrid
 import com.pocketvcr.core.model.tape.PartId
+import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.TapeLimits
 import com.pocketvcr.core.model.tape.TapePart
 import com.pocketvcr.core.model.tape.marks
@@ -24,7 +25,10 @@ import dev.jordond.filmstrip.effects.filters.vhs.Tracking
 import dev.jordond.filmstrip.effects.filters.vhs.Vhs
 import dev.jordond.filmstrip.effects.geometry.Crop
 import dev.jordond.filmstrip.effects.geometry.CropRect
+import dev.jordond.filmstrip.effects.geometry.Flip
+import dev.jordond.filmstrip.effects.geometry.Rotate
 import dev.jordond.filmstrip.geometry.Fit
+import dev.jordond.filmstrip.geometry.FlipAxis
 import dev.jordond.filmstrip.media.MediaSource
 import kotlin.random.Random
 import kotlin.test.Test
@@ -49,8 +53,9 @@ class CompositionFactoryTest {
     to: Duration? = null,
     recordedAt: Instant? = null,
     size: IntSize? = null,
+    turn: PictureTurn = PictureTurn.None,
   ) = ResolvedPart(
-    TapePart(PartId(name), VideoRef.File("/videos/$name.mp4"), length, from, to, recordedAt, ready = true),
+    TapePart(PartId(name), VideoRef.File("/videos/$name.mp4"), length, from, to, recordedAt, ready = true, turn = turn),
     MediaSource.of("/videos/$name.mp4"),
     size?.let(::PlayedSize),
   )
@@ -226,6 +231,68 @@ class CompositionFactoryTest {
 
     assertEquals(1f, (composition.effects.first() as Crop).aspect.value)
     assertTrue(composition.clips.all { clip -> clip.effects.first() is CropRect })
+  }
+
+  @Test
+  fun create_aTurnedAndMirroredPart_turnsItsClipsCounterClockwiseAndMirrorsThem() {
+    val turn = PictureTurn(quarters = 1, mirrored = true)
+
+    val composition =
+      factory.create(listOf(part("a"), part("b", turn = turn)), PictureRatio(16, 9), VhsLook())
+
+    assertTrue(
+      composition.clips
+        .first()
+        .effects
+        .none { it is Rotate || it is Flip },
+    )
+    composition.clips.drop(1).forEach { clip ->
+      assertEquals(
+        270,
+        clip.effects
+          .filterIsInstance<Rotate>()
+          .single()
+          .degrees,
+      )
+      assertEquals(
+        FlipAxis.Horizontal,
+        clip.effects
+          .filterIsInstance<Flip>()
+          .single()
+          .axis,
+      )
+    }
+  }
+
+  @Test
+  fun create_croppedShapeWithAPartTurnedOntoItsSide_cutsItFromItsTurnedSize() {
+    val size = IntSize(320, 180)
+
+    val composition =
+      factory.create(
+        listOf(part("a", size = size), part("b", size = size, turn = PictureTurn(quarters = 1))),
+        PictureRatio(16, 9),
+        VhsLook(shape = PictureShape.Square),
+      )
+
+    // Two files of one size are cut by aspect, and a turn makes them differ, so each is cut to whole pixels.
+    val cuts =
+      composition.clips.map { clip ->
+        clip.effects
+          .filterIsInstance<CropRect>()
+          .single()
+          .rect
+      }
+    assertEquals(cutRegion(size, PictureRatio(1, 1))!!.toRect(size), cuts.first())
+    val turned = IntSize(180, 320)
+    assertEquals(cutRegion(turned, PictureRatio(1, 1))!!.toRect(turned), cuts.last())
+  }
+
+  @Test
+  fun clipOf_aTurn_turnsTheClip() {
+    val clip = factory.clipOf(source, turn = PictureTurn(quarters = 2)).clips.single()
+
+    assertEquals(180, (clip.effects.single() as Rotate).degrees)
   }
 
   @Test

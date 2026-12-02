@@ -27,6 +27,7 @@ internal data class TapePart(
    * or top edge, to 1, its right or bottom. Belongs to the video on this tape, as a trim does.
    */
   val cropAt: Float = CropCentre,
+  val turn: PictureTurn = PictureTurn.None,
 ) {
   init {
     require(cropAt in 0f..1f) { "cropAt is $cropAt, outside 0 to 1" }
@@ -42,6 +43,12 @@ internal data class TapePart(
 
   val trimmed: Boolean
     get() = from != null || to != null
+
+  /**
+   * Gives the size the video is seen at once it is turned, where [displaySize] is the video's own.
+   */
+  val pictureSize: IntSize?
+    get() = displaySize?.let(turn::of)
 }
 
 internal const val CropCentre = 0.5f

@@ -37,6 +37,14 @@ class LabelOutdatedTest {
   }
 
   @Test
+  fun labelOutdated_firstVideoTurned_isTrue() {
+    val labelled = two.labelledFrom(two.parts[0])
+    val turned = labelled.parts[0].copy(turn = PictureTurn(quarters = 1))
+
+    assertTrue(labelled.copy(parts = listOf(turned, labelled.parts[1])).labelOutdated)
+  }
+
+  @Test
   fun labelOutdated_firstVideosEndCut_isFalse() {
     val labelled = two.labelledFrom(two.parts[0])
     val cut = labelled.parts[0].copy(to = 10.seconds)

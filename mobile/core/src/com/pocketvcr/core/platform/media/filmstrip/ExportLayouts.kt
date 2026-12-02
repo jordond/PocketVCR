@@ -81,7 +81,11 @@ internal class ExportLayouts(
   ): Int? {
     val whole = parts.wholeVideo(from)
     if (whole != null) {
-      return prober.infoOrNull(whole.part.video)?.displaySize?.height
+      return prober
+        .infoOrNull(whole.part.video)
+        ?.displaySize
+        ?.let(whole.part.turn::of)
+        ?.height
     }
     val layout = layout()
     if (layout.load(parts, frame) != null) return null

@@ -10,6 +10,9 @@ internal enum class LabelOffer {
 
   // The order changed, or the video on the label was taken off.
   OldFirst,
+
+  // The first video is the one on the label, and it was turned or mirrored since.
+  OldPicture,
 }
 
 /**

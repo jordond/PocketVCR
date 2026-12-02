@@ -308,6 +308,44 @@ internal object Icons {
     }
   }
 
+  val Picture: ImageVector by lazy {
+    icon("Picture") {
+      polygon(5f, 1f, 8f, 1f, 8f, 16f, 23f, 16f, 23f, 19f, 19f, 19f, 19f, 23f, 16f, 23f, 16f, 19f, 5f, 19f)
+      rect(1f, 5f, 4f, 8f)
+      polygon(9f, 5f, 19f, 5f, 19f, 15f, 16f, 15f, 16f, 8f, 9f, 8f)
+    }
+  }
+
+  val Turn: ImageVector by lazy {
+    icon("Turn") {
+      polygon(12f, 4f, 12f, 1f, 18f, 5.5f, 12f, 10f, 12f, 7f, 7f, 7f, 7f, 12f, 4f, 12f, 4f, 4f)
+      rect(9f, 14f, 20f, 22f)
+    }
+  }
+
+  val Flip: ImageVector by lazy {
+    icon("Flip") {
+      rect(11f, 2f, 13f, 22f)
+      polygon(9f, 6f, 9f, 18f, 2f, 18f)
+      polygon(15f, 6f, 22f, 18f, 15f, 18f)
+    }
+  }
+
+  val Reset: ImageVector by lazy {
+    icon("Reset") {
+      moveTo(4f, 4f)
+      horizontalLineTo(7f)
+      verticalLineTo(8f)
+      arcTo(8f, 8f, 0f, isMoreThanHalf = true, isPositiveArc = true, 4f, 14f)
+      horizontalLineTo(7f)
+      arcTo(5f, 5f, 0f, isMoreThanHalf = true, isPositiveArc = false, 9f, 10f)
+      horizontalLineTo(12f)
+      verticalLineTo(13f)
+      horizontalLineTo(4f)
+      close()
+    }
+  }
+
   val Info: ImageVector by lazy {
     icon("Info") {
       rect(10f, 3f, 14f, 7f)

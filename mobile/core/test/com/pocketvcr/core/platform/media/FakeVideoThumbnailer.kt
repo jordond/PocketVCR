@@ -1,6 +1,7 @@
 package com.pocketvcr.core.platform.media
 
 import com.pocketvcr.core.model.media.MediaError
+import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.video.VideoRef
 import kotlin.time.Duration
 
@@ -19,6 +20,7 @@ internal class FakeVideoThumbnailer(
     video: VideoRef,
     at: Duration,
     heightPx: Int,
+    turn: PictureTurn,
   ): ThumbnailOutcome {
     requests += Request(video, at, heightPx)
     return outcome
