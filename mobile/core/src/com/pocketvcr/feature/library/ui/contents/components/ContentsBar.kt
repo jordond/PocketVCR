@@ -5,14 +5,18 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -53,9 +57,7 @@ import com.pocketvcr.feature.library.ui.contentsState
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.contents_action_choose_photos
 import com.pocketvcr.resources.contents_action_done
-import com.pocketvcr.resources.contents_action_earlier
 import com.pocketvcr.resources.contents_action_earlier_description
-import com.pocketvcr.resources.contents_action_later
 import com.pocketvcr.resources.contents_action_later_description
 import com.pocketvcr.resources.contents_action_ok
 import com.pocketvcr.resources.contents_action_retry
@@ -72,6 +74,7 @@ import com.pocketvcr.resources.contents_note_uncopied
 import com.pocketvcr.resources.contents_note_unfit
 import com.pocketvcr.resources.contents_note_waiting
 import com.pocketvcr.resources.contents_order_mark
+import com.pocketvcr.resources.contents_order_of
 import com.pocketvcr.resources.contents_progress
 import com.pocketvcr.resources.contents_row_part
 import com.pocketvcr.resources.contents_tag_failed
@@ -104,13 +107,14 @@ internal fun ContentsPickedStrip(
   entry: ContentsEntry,
   index: Int,
   videos: Int,
+  numbered: Int,
   picture: ImageBitmap?,
   zone: TimeZone,
   onDone: () -> Unit,
   dispatcher: Dispatcher<TapeContentsAction>,
   modifier: Modifier = Modifier,
 ) {
-  BarSheet(modifier) { ContentsPicked(entry, index, videos, picture, zone, onDone, dispatcher) }
+  BarSheet(modifier) { ContentsPicked(entry, index, videos, numbered, picture, zone, onDone, dispatcher) }
 }
 
 /**
@@ -148,13 +152,14 @@ internal fun ContentsPickedCard(
   entry: ContentsEntry,
   index: Int,
   videos: Int,
+  numbered: Int,
   picture: ImageBitmap?,
   zone: TimeZone,
   onDone: () -> Unit,
   dispatcher: Dispatcher<TapeContentsAction>,
   modifier: Modifier = Modifier,
 ) {
-  BarCard(modifier) { ContentsPicked(entry, index, videos, picture, zone, onDone, dispatcher) }
+  BarCard(modifier) { ContentsPicked(entry, index, videos, numbered, picture, zone, onDone, dispatcher) }
 }
 
 /**
@@ -173,15 +178,16 @@ internal fun BarCard(
 }
 
 /**
- * Says which video is picked and puts its actions under it: Trim, Earlier, Later and Take off for one that plays or
- * is being made ready, and the note with its way out for any other. [index] is its place among [videos], which says
- * whether Earlier and Later have anywhere to go.
+ * Says which video is picked and puts its actions under it: Trim and Take off for one that plays or is being made
+ * ready, and the note with its way out for any other. A video that can move is named in a stepper that moves it one
+ * place earlier or later. [index] is its place among [videos], which says whether it has anywhere to go.
  */
 @Composable
 private fun ContentsPicked(
   entry: ContentsEntry,
   index: Int,
   videos: Int,
+  numbered: Int,
   picture: ImageBitmap?,
   zone: TimeZone,
   onDone: () -> Unit,
@@ -189,29 +195,139 @@ private fun ContentsPicked(
 ) {
   val colors = Theme.colors
   Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
-    Row(
-      horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      PictureThumb(
-        picture = picture.takeIf { entry.kind != RowKind.Gone },
-        colorFilter = if (entry.plays) null else MissingPicture,
-      )
-      Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs / 2)) {
-        Text(entry.title(), style = Theme.typography.cardTitle)
+    if (entry.steps) {
+      Row(
+        horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        OrderStepper(entry, index, videos, numbered, dispatcher, Modifier.weight(1f))
+        IconButton(Icons.Check, stringResource(Res.string.contents_action_done), onClick = onDone)
+      }
+      Row(
+        horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
         entry.secondLine(zone)?.let { Text(it, color = colors.contentMuted, style = Theme.typography.label) }
         entry.tagKind?.takeIf { entry.plays }?.let { tag ->
           Tag(text = tag.text(), color = colors.surface, style = Theme.typography.caption)
         }
       }
-      IconButton(Icons.Check, stringResource(Res.string.contents_action_done), onClick = onDone)
+    } else {
+      Row(
+        horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        PictureThumb(
+          picture = picture.takeIf { entry.kind != RowKind.Gone },
+          colorFilter = MissingPicture,
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs / 2)) {
+          Text(entry.title(), style = Theme.typography.cardTitle)
+          entry.secondLine(zone)?.let { Text(it, color = colors.contentMuted, style = Theme.typography.label) }
+        }
+        IconButton(Icons.Check, stringResource(Res.string.contents_action_done), onClick = onDone)
+      }
     }
     entry.noteKinds(only = videos == 1).forEach { note ->
       Text(note.text(), color = if (note.danger) colors.danger else colors.content, style = Theme.typography.label)
     }
     Row(horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs)) {
-      Actions(entry, index, videos, dispatcher)
+      Actions(entry, videos, dispatcher)
     }
+  }
+}
+
+// The kinds whose place on the tape can change: the ones Trim is offered for.
+private val ContentsEntry.steps: Boolean
+  get() = kind == RowKind.Plays || kind == RowKind.Preparing
+
+/**
+ * Names the picked video by its place, "Video 2 of 3", between a step earlier and a step later. A side with nowhere
+ * to go is dead.
+ */
+@Composable
+private fun OrderStepper(
+  entry: ContentsEntry,
+  index: Int,
+  videos: Int,
+  numbered: Int,
+  dispatcher: Dispatcher<TapeContentsAction>,
+  modifier: Modifier = Modifier,
+) {
+  val colors = Theme.colors
+  val shape = Theme.shapes.pill
+  val line = Theme.borders.regular
+  val name =
+    if (entry.number != null) {
+      stringResource(Res.string.contents_order_of, entry.number, numbered)
+    } else {
+      entry.title()
+    }
+  Row(
+    modifier =
+      modifier
+        .height(Theme.sizes.touchTarget)
+        .clip(shape)
+        .background(colors.surface)
+        .border(line, colors.outline, shape),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Step(
+      icon = Icons.ArrowLeft,
+      description = stringResource(Res.string.contents_action_earlier_description),
+      enabled = entry.canMove(videos) && index > 0,
+      onClick = { dispatcher(TapeContentsAction.Move(entry.id, index - 1)) },
+    )
+    Box(Modifier.fillMaxHeight().width(line).background(colors.outline))
+    Row(
+      modifier = Modifier.weight(1f).padding(horizontal = Theme.spacing.xs),
+      horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs, Alignment.CenterHorizontally),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      entry.color?.let { color ->
+        Box(
+          Modifier
+            .size(Theme.sizes.orderDot)
+            .background(color.fill, Theme.shapes.circle)
+            .border(Theme.borders.thin, colors.outline, Theme.shapes.circle),
+        )
+      }
+      val style = Theme.typography.button
+      FittedText(
+        name,
+        modifier = Modifier.weight(1f, fill = false).height(with(LocalDensity.current) { style.lineHeight.toDp() }),
+        style = style,
+        maxLines = 1,
+      )
+    }
+    Box(Modifier.fillMaxHeight().width(line).background(colors.outline))
+    Step(
+      icon = Icons.ArrowRight,
+      description = stringResource(Res.string.contents_action_later_description),
+      enabled = entry.canMove(videos) && index < videos - 1,
+      onClick = { dispatcher(TapeContentsAction.Move(entry.id, index + 1)) },
+    )
+  }
+}
+
+@Composable
+private fun Step(
+  icon: ImageVector,
+  description: String,
+  enabled: Boolean,
+  onClick: () -> Unit,
+) {
+  val colors = Theme.colors
+  Box(
+    modifier =
+      Modifier
+        .fillMaxHeight()
+        .width(Theme.sizes.touchTarget)
+        .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+        .semantics { contentDescription = description },
+    contentAlignment = Alignment.Center,
+  ) {
+    Icon(icon, tint = if (enabled) colors.outline else colors.contentMuted, size = Theme.sizes.iconMedium)
   }
 }
 
@@ -244,7 +360,6 @@ private fun ContentsEntry.secondLine(zone: TimeZone): String? {
 @Composable
 private fun RowScope.Actions(
   entry: ContentsEntry,
-  index: Int,
   videos: Int,
   dispatcher: Dispatcher<TapeContentsAction>,
 ) {
@@ -275,22 +390,6 @@ private fun RowScope.Actions(
       modifier = tile,
       enabled = entry.canTrim,
       fill = colors.highlight,
-    )
-    BarAction(
-      stringResource(Res.string.contents_action_earlier),
-      Icons.ArrowLeft,
-      onClick = { dispatcher(TapeContentsAction.Move(entry.id, index - 1)) },
-      modifier = tile,
-      enabled = entry.canMove(videos) && index > 0,
-      description = stringResource(Res.string.contents_action_earlier_description),
-    )
-    BarAction(
-      stringResource(Res.string.contents_action_later),
-      Icons.ArrowRight,
-      onClick = { dispatcher(TapeContentsAction.Move(entry.id, index + 1)) },
-      modifier = tile,
-      enabled = entry.canMove(videos) && index < videos - 1,
-      description = stringResource(Res.string.contents_action_later_description),
     )
   } else if (entry.outside) {
     BarAction(
@@ -422,6 +521,7 @@ private fun PreviewBar(picked: PreviewPicked) {
     entry = state.rows[index],
     index = index,
     videos = state.videos,
+    numbered = state.rows.count { it.number != null },
     picture = null,
     zone = TimeZone.UTC,
     onDone = {},

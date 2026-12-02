@@ -46,8 +46,7 @@
     <string name="contents_progress">Being made ready</string>
 
     <string name="contents_action_trim">Trim</string>
-    <string name="contents_action_earlier">Earlier</string>
-    <string name="contents_action_later">Later</string>
+    <string name="contents_order_of">Video %1$d of %2$d</string>
     <string name="contents_action_earlier_description">Move earlier</string>
     <string name="contents_action_later_description">Move later</string>
     <string name="contents_action_done">Done</string>
