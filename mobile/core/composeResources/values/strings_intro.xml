@@ -7,9 +7,9 @@
     <string name="intro_pop_title">Pop it in</string>
     <string name="intro_pop_sentence">Press play and watch it on the VCR.</string>
     <string name="intro_pop_ticker">Press play // Now playing //</string>
-    <string name="intro_take_title">Make a copy</string>
-    <string name="intro_take_sentence">Save it with the VHS look and share it.</string>
-    <string name="intro_take_ticker">Save it // Share it //</string>
+    <string name="intro_vhs_title">Pure VHS</string>
+    <string name="intro_vhs_sentence">Looks like VHS, plays like a real VCR.</string>
+    <string name="intro_vhs_ticker">Tracking // Rewind // Fast forward //</string>
     <string name="intro_next">Next</string>
     <string name="intro_lets_go">Let's go</string>
     <string name="intro_skip">Skip</string>
@@ -19,5 +19,5 @@
     <string name="intro_step_description">Step %1$d of %2$d: %3$s. %4$s</string>
     <string name="intro_cassette_label">Home video</string>
     <string name="intro_deck_no_tape">NO TAPE</string>
-    <string name="intro_sticker">Share it!</string>
+    <string name="intro_vhs_sticker">Real tape feel!</string>
 </resources>

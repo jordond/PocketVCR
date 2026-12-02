@@ -88,7 +88,7 @@ internal fun IntroCard.look(): IntroLook {
           button = ButtonVariant.Highlight,
         )
       }
-      IntroCard.MakeACopy -> {
+      IntroCard.PureVhs -> {
         IntroLook(
           text = colors.content,
           titleShadow = colors.titleEcho,
