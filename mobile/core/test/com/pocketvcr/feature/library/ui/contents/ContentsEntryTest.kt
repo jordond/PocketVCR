@@ -61,6 +61,15 @@ internal class ContentsEntryTest {
   }
 
   @Test
+  fun canMove_onATapeOfSeveral_isForAVideoThatPlaysOrIsBeingMadeReady() {
+    assertEquals(
+      listOf(RowKind.Plays, RowKind.Preparing),
+      RowKind.entries.filter { entry("a", it).canMove(videos = 3) },
+    )
+    assertEquals(emptyList(), RowKind.entries.filter { entry("a", it).canMove(videos = 1) })
+  }
+
+  @Test
   fun sheetLine_aVideoWhoseCopyFailedOrWasStopped_saysSoAndNotThatItIsStillBeingMadeReady() {
     assertEquals(SheetLine.Uncopied, entry("a", RowKind.Uncopied).sheetLine(playing = false))
     assertEquals(SheetLine.Stopped, entry("a", RowKind.Stopped).sheetLine(playing = false))

@@ -118,7 +118,19 @@ internal data class Sizes(
   val sleeveBlockGap: Dp = 3.dp,
   val contentsRow: Dp = 64.dp,
   val contentsThumb: DpSize = DpSize(64.dp, 48.dp),
-  val contentsPane: Dp = 412.dp,
+  val stripBlock: Dp = 82.dp,
+  val stripBand: Dp = 10.dp,
+  val stripMark: Dp = 22.dp,
+  /**
+   * Narrowest block of a video that plays: its number tag still fits.
+   */
+  val stripBlockMin: Dp = 48.dp,
+  val stripBlockNarrow: Dp = 60.dp,
+  val stripBlockPreparing: Dp = 96.dp,
+  val stripRulerGap: Dp = 64.dp,
+  val stripLift: Dp = 8.dp,
+  val playheadKnob: DpSize = DpSize(18.dp, 8.dp),
+  val barAction: Dp = 64.dp,
   val rowAction: Dp = 36.dp,
   val progressBarThin: Dp = 12.dp,
   val trimKey: Dp = 52.dp,

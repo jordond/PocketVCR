@@ -96,7 +96,10 @@ internal data class ContentsEntry(
   val canRetry: Boolean
     get() = kind == RowKind.Uncopied || kind == RowKind.Stopped
 
-  fun canDrag(videos: Int): Boolean = plays && videos > 1
+  /**
+   * Lets a video being made ready change place too: its copy does not depend on where it plays.
+   */
+  fun canMove(videos: Int): Boolean = (plays || kind == RowKind.Preparing) && videos > 1
 }
 
 /**

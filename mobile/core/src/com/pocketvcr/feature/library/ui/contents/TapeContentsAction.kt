@@ -8,11 +8,18 @@ internal sealed interface TapeContentsAction {
   data object Back : TapeContentsAction
 
   /**
-   * Moves [part] to place [to], counted from 0 over every video of the tape. Up and Down are a move of one.
+   * Moves [part] to place [to], counted from 0 over every video of the tape. Earlier and Later are a move of one.
    */
   data class Move(
     val part: PartId,
     val to: Int,
+  ) : TapeContentsAction
+
+  /**
+   * Opens the player at [part].
+   */
+  data class Play(
+    val part: PartId,
   ) : TapeContentsAction
 
   data class Trim(

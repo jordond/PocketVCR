@@ -284,23 +284,28 @@ internal object Icons {
     }
   }
 
-  val DragHandle: ImageVector by lazy {
-    icon("DragHandle") {
-      rect(8f, 4f, 11f, 7f)
-      rect(13f, 4f, 16f, 7f)
-      rect(8f, 10.5f, 11f, 13.5f)
-      rect(13f, 10.5f, 16f, 13.5f)
-      rect(8f, 17f, 11f, 20f)
-      rect(13f, 17f, 16f, 20f)
-    }
-  }
-
   val ArrowUp: ImageVector by lazy {
     icon("ArrowUp") { polygon(12f, 4f, 21f, 16f, 3f, 16f) }
   }
 
   val ArrowDown: ImageVector by lazy {
     icon("ArrowDown") { polygon(12f, 20f, 3f, 8f, 21f, 8f) }
+  }
+
+  val ArrowLeft: ImageVector by lazy {
+    icon("ArrowLeft") { polygon(3f, 12f, 11f, 4f, 11f, 9f, 21f, 9f, 21f, 15f, 11f, 15f, 11f, 20f) }
+  }
+
+  val ArrowRight: ImageVector by lazy {
+    icon("ArrowRight") { polygon(21f, 12f, 13f, 4f, 13f, 9f, 3f, 9f, 3f, 15f, 13f, 15f, 13f, 20f) }
+  }
+
+  val Trim: ImageVector by lazy {
+    icon("Trim") {
+      polygon(3f, 3f, 8f, 3f, 8f, 8f, 6f, 8f, 6f, 21f, 3f, 21f)
+      polygon(16f, 3f, 21f, 3f, 21f, 21f, 18f, 21f, 18f, 8f, 16f, 8f)
+      rect(10f, 10f, 14f, 14f)
+    }
   }
 
   val Info: ImageVector by lazy {

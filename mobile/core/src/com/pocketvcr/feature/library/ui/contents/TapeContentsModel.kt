@@ -21,6 +21,7 @@ import com.pocketvcr.core.model.membership.Gate
 import com.pocketvcr.core.model.membership.GuestLimits
 import com.pocketvcr.core.model.membership.Standing
 import com.pocketvcr.core.model.membership.canAdd
+import com.pocketvcr.core.model.membership.mostOnShelf
 import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.PartRestoreOutcome
 import com.pocketvcr.core.model.tape.RemovedPart
@@ -402,6 +403,16 @@ internal class TapeContentsModel(
           videosOnShelf > GuestLimits.ShelfVideos -> Note.OverLimit(videosOnShelf, GuestLimits.ShelfVideos)
           else -> Note.GuestFull(videosOnShelf, GuestLimits.ShelfVideos)
         }
+
+    /**
+     * Counts the videos that can still be added: the smaller of the tape's room and a guest's shelf room.
+     */
+    val room: Int
+      get() {
+        val onTape = TapeLimits.MostVideos - videos
+        val onShelf = standing.mostOnShelf?.let { it - videosOnShelf } ?: onTape
+        return minOf(onTape, onShelf).coerceAtLeast(0)
+      }
 
     fun withRows(): State =
       if (tape == null) this else copy(rows = contentsRows(tape, gone, outside, probed, preparing))
