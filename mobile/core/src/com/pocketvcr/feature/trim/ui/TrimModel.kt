@@ -21,6 +21,8 @@ import com.pocketvcr.core.platform.media.TapePlayer
 import com.pocketvcr.core.platform.media.TapePlayerEvent
 import com.pocketvcr.core.platform.media.TapePlayerFactory
 import com.pocketvcr.navigation.TrimOrigin
+import com.pocketvcr.ui.trim.CloseUpFrame
+import com.pocketvcr.ui.trim.CloseUpFrames
 import com.pocketvcr.ui.trim.TabLimit
 import com.pocketvcr.ui.trim.TrimDraft
 import com.pocketvcr.ui.trim.TrimTab

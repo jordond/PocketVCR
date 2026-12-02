@@ -17,6 +17,7 @@ import com.pocketvcr.core.domain.tape.play.DefaultTapeAvailability
 import com.pocketvcr.core.domain.tape.play.FakeFitParts
 import com.pocketvcr.core.domain.tape.prepare.FakePrepareParts
 import com.pocketvcr.core.domain.tape.sleeve.FakeTapeLabels
+import com.pocketvcr.core.domain.trim.DefaultTrimOpening
 import com.pocketvcr.core.model.membership.Standing
 import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.RemovedPart
@@ -24,15 +25,24 @@ import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.asLabelOrigin
 import com.pocketvcr.core.model.tape.tape
 import com.pocketvcr.core.model.tape.video.VideoRef
+import com.pocketvcr.core.platform.media.FakeTapePlayer
+import com.pocketvcr.core.platform.media.FakeVideoProber
+import com.pocketvcr.core.platform.media.ProbeOutcome
+import com.pocketvcr.core.platform.media.TapePlayerFactory
+import com.pocketvcr.core.platform.media.copies.FakeTapeCopies
+import com.pocketvcr.core.platform.media.copies.held
 import com.pocketvcr.core.platform.media.pictures.FakePartPictures
 import com.pocketvcr.core.platform.video.FakeVideoAccess
+import com.pocketvcr.core.platform.video.FakeVideoDownloads
 import com.pocketvcr.testing.ModelTest
+import com.pocketvcr.testing.videoInfo
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
+import kotlin.time.Duration.Companion.minutes
 
 internal abstract class TapeContentsModelTestBase : ModelTest() {
   internal val repository = FakeTapeRepository()
@@ -43,6 +53,20 @@ internal abstract class TapeContentsModelTestBase : ModelTest() {
   internal val labels = FakeTapeLabels(repository = repository)
   internal val member = FakeMembershipRepository(Standing(hasCard = true))
   internal val gates = GateRequests()
+  internal val copies = FakeTapeCopies()
+  internal val prober = FakeVideoProber()
+  internal val downloads = FakeVideoDownloads()
+  internal val player = FakeTapePlayer(duration = 1.minutes)
+
+  /**
+   * Gives every video of [made] a copy that plays and a probe of its length, so it can be trimmed.
+   */
+  internal suspend fun trimmable(made: Tape) {
+    val info = videoInfo(made.parts.first().sourceLength)
+    prepare.holding = { part -> copies.held(part, prober, downloads) }
+    prober.outcome = ProbeOutcome.Playable(info)
+    made.parts.forEach { copies.store(it.video, info) }
+  }
 
   private fun videos(count: Int) = Array(count) { VideoRef.File("video-$it.mp4") }
 
@@ -76,6 +100,8 @@ internal abstract class TapeContentsModelTestBase : ModelTest() {
       removals,
       analytics,
       gates,
+      DefaultTrimOpening(tapes, prepare, prober, DefaultTapeAvailability(access)),
+      TapePlayerFactory { player },
     ).also { runCurrent() }
 
   /**

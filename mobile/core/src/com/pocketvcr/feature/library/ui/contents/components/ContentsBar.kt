@@ -110,6 +110,17 @@ internal fun ContentsPickedStrip(
   dispatcher: Dispatcher<TapeContentsAction>,
   modifier: Modifier = Modifier,
 ) {
+  BarSheet(modifier) { ContentsPicked(entry, index, videos, picture, zone, onDone, dispatcher) }
+}
+
+/**
+ * Draws the sheet at the foot of a narrow screen, which reaches under the bottom system bar.
+ */
+@Composable
+internal fun BarSheet(
+  modifier: Modifier = Modifier,
+  content: @Composable () -> Unit,
+) {
   ProvideGround(Ground.Paper) {
     val colors = Theme.colors
     val line = Theme.borders.regular
@@ -124,7 +135,7 @@ internal fun ContentsPickedStrip(
         .safePadding(WindowInsetsSides.Bottom)
         .padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.md),
     ) {
-      ContentsPicked(entry, index, videos, picture, zone, onDone, dispatcher)
+      content()
     }
   }
 }
@@ -143,11 +154,20 @@ internal fun ContentsPickedCard(
   dispatcher: Dispatcher<TapeContentsAction>,
   modifier: Modifier = Modifier,
 ) {
+  BarCard(modifier) { ContentsPicked(entry, index, videos, picture, zone, onDone, dispatcher) }
+}
+
+/**
+ * Draws the bar as a card, for the wide screen's pane.
+ */
+@Composable
+internal fun BarCard(
+  modifier: Modifier = Modifier,
+  content: @Composable () -> Unit,
+) {
   ProvideGround(Ground.Paper) {
     Surface(modifier.fillMaxWidth(), shape = Theme.shapes.md, elevation = Theme.elevation.md) {
-      Column(Modifier.padding(Theme.spacing.md)) {
-        ContentsPicked(entry, index, videos, picture, zone, onDone, dispatcher)
-      }
+      Column(Modifier.padding(Theme.spacing.md)) { content() }
     }
   }
 }

@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Paint
 import com.pocketvcr.core.model.tape.FrameGrid
 import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.navigation.TrimOrigin
+import com.pocketvcr.ui.trim.CloseUpFrame
 import com.pocketvcr.ui.trim.TrimDraft
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds

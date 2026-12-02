@@ -64,7 +64,8 @@ internal fun stripTextScale(): Float = LocalDensity.current.fontScale.coerceIn(1
 
 /**
  * Draws one video's block at [width]. A video that plays shows its colour, its number and its length over its
- * picture. One being made ready shows its copy's progress. Any other is a dashed block with a short word.
+ * picture. One being made ready shows its copy's progress. Any other is a dashed block with a short word. A [bare]
+ * block leaves its number and length off.
  */
 @Composable
 internal fun StripBlock(
@@ -73,10 +74,11 @@ internal fun StripBlock(
   width: Dp,
   modifier: Modifier = Modifier,
   elevation: Dp = Theme.elevation.sm,
+  bare: Boolean = false,
 ) {
   val height = Theme.sizes.stripBlock * stripTextScale()
   when (entry.kind) {
-    RowKind.Plays, RowKind.Preparing -> PictureBlock(entry, picture, modifier.size(width, height), elevation)
+    RowKind.Plays, RowKind.Preparing -> PictureBlock(entry, picture, modifier.size(width, height), elevation, bare)
     else -> DashedBlock(entry.kind, modifier.size(width, height))
   }
 }
@@ -87,6 +89,7 @@ private fun PictureBlock(
   picture: ImageBitmap?,
   modifier: Modifier,
   elevation: Dp,
+  bare: Boolean,
 ) {
   val colors = Theme.colors
   val shape = Theme.shapes.xs
@@ -108,6 +111,7 @@ private fun PictureBlock(
         .tiledPicture(picture, MissingPicture.takeIf { !entry.plays })
         .padding(Theme.spacing.xxs),
     ) {
+      if (bare) return@Box
       if (color != null && entry.number != null) NumberMark(entry.number, color)
       if (entry.plays) {
         Tag(

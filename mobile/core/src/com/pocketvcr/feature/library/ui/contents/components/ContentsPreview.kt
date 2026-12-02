@@ -23,8 +23,10 @@ import com.pocketvcr.designsystem.preview.PreviewTheme
 import com.pocketvcr.designsystem.theme.Ground
 import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.resources.Res
+import com.pocketvcr.resources.contents_osd_trim
 import com.pocketvcr.resources.contents_play_here
 import com.pocketvcr.resources.contents_preview
+import com.pocketvcr.resources.contents_trim_preview
 import com.pocketvcr.resources.osd_pause
 import com.pocketvcr.ui.copy.clock
 import com.pocketvcr.ui.hardware.television.OsdOverlay
@@ -36,7 +38,8 @@ private const val PreviewRatio = 3f / 2f
 
 /**
  * Shows the tape paused at the playhead: the picture of the video that plays there, with the time on the tape.
- * [onPlay] is null when no video plays there, and the button goes dead.
+ * [onPlay] is null when no video plays there, and the button goes dead. While [trimming], the picture is the video's
+ * at the end being held and [at] is the time in that video.
  */
 @Composable
 internal fun ContentsPreview(
@@ -44,9 +47,11 @@ internal fun ContentsPreview(
   at: Duration,
   onPlay: (() -> Unit)?,
   modifier: Modifier = Modifier,
+  trimming: Boolean = false,
 ) {
   val time = at.clock()
-  val description = stringResource(Res.string.contents_preview, time)
+  val description =
+    stringResource(if (trimming) Res.string.contents_trim_preview else Res.string.contents_preview, time)
   // The button hangs below the picture by less than half its height, and the room is kept for it.
   val hang = Theme.sizes.controlLarge / 2 - Theme.spacing.xs
   Box(modifier.padding(bottom = hang)) {
@@ -60,7 +65,7 @@ internal fun ContentsPreview(
       }
       OsdOverlay(
         modifier = Modifier.clearAndSetSemantics { },
-        topLeft = stringResource(Res.string.osd_pause),
+        topLeft = stringResource(if (trimming) Res.string.contents_osd_trim else Res.string.osd_pause),
         topRight = time,
       )
     }

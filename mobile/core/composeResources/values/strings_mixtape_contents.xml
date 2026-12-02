@@ -8,6 +8,13 @@
         <item quantity="other">%1$d videos</item>
     </plurals>
     <string name="contents_hint">Tap a video to trim it or take it off. Hold one and drag it to change the order.</string>
+    <string name="contents_trim_hint">Drag the yellow ends. The picture follows the end you hold. The videos after it move up as it gets shorter.</string>
+    <string name="contents_fine_trim">Fine trim</string>
+    <string name="contents_keeps">Keeps %1$s of %2$s</string>
+    <string name="contents_trimmed">Video trimmed</string>
+    <string name="contents_osd_trim">TRIM</string>
+    <string name="contents_trim_lane">Trim video %1$d</string>
+    <string name="contents_trim_preview">The video at %1$s</string>
     <string name="contents_picked_line">Video %1$d plays from %2$s to %3$s on the tape.</string>
     <plurals name="contents_room">
         <item quantity="one">Room for %1$d more</item>

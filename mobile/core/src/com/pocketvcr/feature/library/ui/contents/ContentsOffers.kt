@@ -22,6 +22,8 @@ internal data class ContentsOffers(
   val moved: List<PartId>? = null,
   // Newest last.
   val takenOff: List<RemovedPart> = emptyList(),
+  // The trim before the first of the trims on offer of one video.
+  val trimmed: TrimmedPart? = null,
   val label: LabelOffer? = null,
   /**
    * Counts the Undo offers made again after a write failed. The offer can be back before the screen

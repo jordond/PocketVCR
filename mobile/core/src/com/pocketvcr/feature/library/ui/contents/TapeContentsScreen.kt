@@ -43,6 +43,9 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.round
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.platform.library.rememberPhotoSelection
@@ -71,12 +74,16 @@ import com.pocketvcr.feature.library.ui.contents.components.ContentsPickedCard
 import com.pocketvcr.feature.library.ui.contents.components.ContentsPickedStrip
 import com.pocketvcr.feature.library.ui.contents.components.ContentsPreview
 import com.pocketvcr.feature.library.ui.contents.components.ContentsStrip
+import com.pocketvcr.feature.library.ui.contents.components.ContentsTrimCard
+import com.pocketvcr.feature.library.ui.contents.components.ContentsTrimStrip
 import com.pocketvcr.feature.library.ui.contents.components.StripBlock
 import com.pocketvcr.feature.library.ui.contents.components.StripDrag
+import com.pocketvcr.feature.library.ui.contents.components.StripTrimLane
 import com.pocketvcr.feature.library.ui.contents.components.TapeStrip
 import com.pocketvcr.feature.library.ui.contentsState
 import com.pocketvcr.navigation.AppNavigator
 import com.pocketvcr.navigation.PlayerEntry
+import com.pocketvcr.navigation.TrimOrigin
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.change_failed
 import com.pocketvcr.resources.contents_all_missing
@@ -94,6 +101,8 @@ import com.pocketvcr.resources.contents_put_back_shelf_full
 import com.pocketvcr.resources.contents_room
 import com.pocketvcr.resources.contents_taken_off
 import com.pocketvcr.resources.contents_title
+import com.pocketvcr.resources.contents_trim_hint
+import com.pocketvcr.resources.contents_trimmed
 import com.pocketvcr.resources.contents_undo
 import com.pocketvcr.resources.contents_videos
 import com.pocketvcr.resources.label_failed
@@ -133,6 +142,7 @@ internal fun TapeContentsScreen(
   val labelOldFirst = stringResource(Res.string.label_picture_old)
   val labelUpdate = stringResource(Res.string.contents_label_update)
   val labelFailed = stringResource(Res.string.label_failed)
+  val trimmed = stringResource(Res.string.contents_trimmed)
   val changeFailed = stringResource(Res.string.change_failed)
 
   LifecycleResumeEffect(model) {
@@ -158,6 +168,14 @@ internal fun TapeContentsScreen(
         ?.let { pluralStringResource(Res.plurals.contents_taken_off, it, it) },
     actionLabel = undo,
     onAction = model::putBack,
+    offeredAgain = offers.again,
+  )
+  Offered(
+    snackbars,
+    TrimmedKey,
+    text = trimmed.takeIf { offers.trimmed != null },
+    actionLabel = undo,
+    onAction = model::undoTrim,
     offeredAgain = offers.again,
   )
   Offered(
@@ -199,6 +217,9 @@ internal fun TapeContentsScreen(
       TapeContentsModel.Event.Left -> {
         navigator.back()
       }
+      is TapeContentsModel.Event.FineTrim -> {
+        navigator.toTrim(event.tape, event.part, at = null, from = TrimOrigin.Shelf)
+      }
     }
   }
 
@@ -208,7 +229,12 @@ internal fun TapeContentsScreen(
         TapeContentsAction.Back -> navigator.back()
         is TapeContentsAction.Move -> model.move(action.part, action.to)
         is TapeContentsAction.Play -> navigator.toPlayer(tape, PlayerEntry.AtPart(action.part))
-        is TapeContentsAction.Trim -> navigator.toTrim(tape, action.part)
+        is TapeContentsAction.Trim -> model.trim(action.part)
+        is TapeContentsAction.TrimMove -> model.moveTrim(action.tab, action.at)
+        TapeContentsAction.TrimUndo -> model.resetTrim()
+        TapeContentsAction.TrimDone -> model.keepTrim()
+        TapeContentsAction.TrimFine -> model.keepTrim(thenFine = true)
+        TapeContentsAction.TrimLeave -> model.leaveTrim()
         is TapeContentsAction.TakeOff -> model.takeOff(action.part)
         is TapeContentsAction.Dismiss -> model.dismiss(action.part)
         is TapeContentsAction.Retry -> model.retry(action.part)
@@ -216,6 +242,12 @@ internal fun TapeContentsScreen(
         TapeContentsAction.ChoosePhotos -> photoSelection?.invoke()
       }
     }
+
+  NavigationBackHandler(
+    state = rememberNavigationEventState(NavigationEventInfo.None),
+    isBackEnabled = state.trim != null,
+    onBackCompleted = model::leaveTrim,
+  )
 
   TapeContentsScreen(
     state = state,
@@ -229,6 +261,7 @@ internal fun TapeContentsScreen(
 private const val MovedKey = "contents-moved"
 private const val TakenOffKey = "contents-taken-off"
 private const val LabelKey = "contents-label"
+private const val TrimmedKey = "contents-trimmed"
 
 /**
  * Keeps the message up while [text] is not null. The Model keeps its time, so the message has none
@@ -292,29 +325,58 @@ internal fun TapeContentsScreen(
     rows.firstOrNull { it.id == id }?.start?.let { playheadMillis = it.inWholeMilliseconds }
   }
   val done = { pickedId = null }
+  val lane = state.trim
+  val laneIndex = rows.indexOfFirst { it.id == lane?.part }
+  val laneEntry = rows.getOrNull(laneIndex)
 
   val preview: @Composable (Modifier) -> Unit = { place ->
-    ContentsPreview(
-      picture = playing?.let { state.pictures[it.id] },
-      at = playhead,
-      onPlay = playing?.let { { dispatcher(TapeContentsAction.Play(it.id)) } },
-      modifier = place,
-    )
+    if (lane != null) {
+      ContentsPreview(
+        picture = lane.frame ?: state.pictures[lane.part],
+        at = lane.place,
+        onPlay = { dispatcher(TapeContentsAction.Play(lane.part)) },
+        modifier = place,
+        trimming = true,
+      )
+    } else {
+      ContentsPreview(
+        picture = playing?.let { state.pictures[it.id] },
+        at = playhead,
+        onPlay = playing?.let { { dispatcher(TapeContentsAction.Play(it.id)) } },
+        modifier = place,
+      )
+    }
   }
   val strip: @Composable () -> Unit = {
-    TapeStrip(
-      rows = rows,
-      videos = state.videos,
-      pictures = state.pictures,
-      picked = pickedEntry?.id,
-      playhead = playhead,
-      drag = drag,
-      zone = zone,
-      onPick = pick,
-      onPlayhead = { playheadMillis = it.inWholeMilliseconds },
-      dispatcher = dispatcher,
-    )
-    ContentsWords(pickedEntry, note == null, state.room)
+    if (lane != null && laneEntry != null) {
+      StripTrimLane(
+        entry = laneEntry,
+        lane = lane,
+        before = rows.getOrNull(laneIndex - 1),
+        after = rows.getOrNull(laneIndex + 1),
+        pictures = state.pictures,
+        dispatcher = dispatcher,
+      )
+      Text(
+        Res.string.contents_trim_hint,
+        modifier = Modifier.padding(top = Theme.spacing.xs),
+        style = Theme.typography.body,
+      )
+    } else {
+      TapeStrip(
+        rows = rows,
+        videos = state.videos,
+        pictures = state.pictures,
+        picked = pickedEntry?.id,
+        playhead = playhead,
+        drag = drag,
+        zone = zone,
+        onPick = pick,
+        onPlayhead = { playheadMillis = it.inWholeMilliseconds },
+        dispatcher = dispatcher,
+      )
+      ContentsWords(pickedEntry, note == null, state.room)
+    }
   }
 
   GroundSurface(Ground.Aisle, modifier = modifier.fillMaxSize()) {
@@ -353,6 +415,9 @@ internal fun TapeContentsScreen(
                 RoomUnderMessages(snackbars, hostHeight)
               }
               when {
+                lane != null && laneEntry != null -> {
+                  ContentsTrimCard(laneEntry, lane, dispatcher)
+                }
                 holding -> {
                   ContentsDropTarget(drag)
                 }
@@ -396,6 +461,9 @@ internal fun TapeContentsScreen(
             SnackbarHost(snackbars, host.align(Alignment.BottomCenter).consumeWindowInsets(WindowInsets.safeDrawing))
           }
           when {
+            lane != null && laneEntry != null -> {
+              ContentsTrimStrip(laneEntry, lane, dispatcher)
+            }
             holding -> {
               ContentsDropStrip(drag)
             }
