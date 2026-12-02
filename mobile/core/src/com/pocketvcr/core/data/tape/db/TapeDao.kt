@@ -103,6 +103,15 @@ internal interface TapeDao {
     at: Float,
   )
 
+  @Query("UPDATE tape_part SET zoom = :zoom, cropAt = :at, cropAcross = :across WHERE id = :id AND tapeId = :tape")
+  suspend fun setZoom(
+    tape: String,
+    id: String,
+    zoom: Float,
+    at: Float,
+    across: Float,
+  )
+
   @Query("UPDATE tape_part SET turns = :turns, mirrored = :mirrored WHERE id = :id AND tapeId = :tape")
   suspend fun setPartTurn(
     tape: String,

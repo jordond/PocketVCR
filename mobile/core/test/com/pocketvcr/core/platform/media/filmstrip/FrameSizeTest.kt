@@ -133,6 +133,48 @@ class FrameSizeTest {
   }
 
   @Test
+  fun cutRegion_zoomed_isThatManyTimesSmallerInTheSameRatioAndPlacedBothWays() {
+    val picture = IntSize(1920, 1080)
+    val ratio = PictureRatio(4, 3)
+    val whole = checkNotNull(cutRegion(picture, ratio))
+
+    val close = checkNotNull(cutRegion(picture, ratio, at = 0f, across = 1f, zoom = 2f))
+
+    assertEquals(IntSize(whole.size.width / 2, whole.size.height / 2), close.size)
+    assertEquals(0, close.left)
+    assertEquals(picture.height - close.size.height, close.top)
+  }
+
+  @Test
+  fun cutRegion_zoomedOnAnUprightVideoCutWide_takesAtDownItAndAcrossSideways() {
+    val picture = IntSize(1080, 1920)
+
+    val close = checkNotNull(cutRegion(picture, PictureRatio(4, 3), at = 1f, across = 0f, zoom = 2f))
+
+    assertEquals(0, close.left)
+    assertEquals(picture.height - close.size.height, close.top)
+  }
+
+  @Test
+  fun cutRegion_zoomedPastWhatThePictureHolds_keepsOneUnit() {
+    val close = checkNotNull(cutRegion(IntSize(20, 16), PictureRatio(4, 3), zoom = 3f))
+
+    assertEquals(IntSize(8, 6), close.size)
+  }
+
+  @Test
+  fun zoomRegion_isThePicturesOwnShapeInEvenPixelsPlacedBothWays() {
+    val picture = IntSize(1918, 1080)
+
+    val close = checkNotNull(zoomRegion(picture, zoom = 2f, at = 1f, across = 0f))
+
+    assertEquals(IntSize(958, 540), close.size)
+    assertEquals(picture.width - close.size.width, close.left)
+    assertEquals(0, close.top)
+    assertNull(zoomRegion(IntSize(4, 4), zoom = 3f))
+  }
+
+  @Test
   fun cutRegion_asARect_truncatesBackToTheWholeSize() {
     val picture = IntSize(180, 320)
     val cut = checkNotNull(cutRegion(picture, PictureRatio(4, 3)))

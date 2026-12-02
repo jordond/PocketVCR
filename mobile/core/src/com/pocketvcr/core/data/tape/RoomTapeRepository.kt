@@ -12,7 +12,9 @@ import com.pocketvcr.core.model.look.PictureRatio
 import com.pocketvcr.core.model.look.VhsLook
 import com.pocketvcr.core.model.tape.DefaultTapeFrame
 import com.pocketvcr.core.model.tape.LabelOrigin
+import com.pocketvcr.core.model.tape.MostZoom
 import com.pocketvcr.core.model.tape.NewPart
+import com.pocketvcr.core.model.tape.NoZoom
 import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.PartRestoreOutcome
 import com.pocketvcr.core.model.tape.PictureTurn
@@ -187,6 +189,14 @@ internal class RoomTapeRepository(
     part: PartId,
     at: Float,
   ) = dao.setCropAt(tape.value, part.value, at.coerceIn(0f, 1f))
+
+  override suspend fun setZoom(
+    tape: TapeId,
+    part: PartId,
+    zoom: Float,
+    at: Float,
+    across: Float,
+  ) = dao.setZoom(tape.value, part.value, zoom.coerceIn(NoZoom, MostZoom), at.coerceIn(0f, 1f), across.coerceIn(0f, 1f))
 
   override suspend fun setTurn(
     tape: TapeId,

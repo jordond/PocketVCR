@@ -8,7 +8,9 @@ import com.pocketvcr.core.model.look.TallTube
 import com.pocketvcr.core.model.look.TapeSpeed
 import com.pocketvcr.core.model.look.VhsLook
 import com.pocketvcr.core.model.look.WideTube
+import com.pocketvcr.core.model.tape.CropCentre
 import com.pocketvcr.core.model.tape.FrameGrid
+import com.pocketvcr.core.model.tape.NoZoom
 import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.TapeLimits
@@ -54,8 +56,21 @@ class CompositionFactoryTest {
     recordedAt: Instant? = null,
     size: IntSize? = null,
     turn: PictureTurn = PictureTurn.None,
+    zoom: Float = NoZoom,
   ) = ResolvedPart(
-    TapePart(PartId(name), VideoRef.File("/videos/$name.mp4"), length, from, to, recordedAt, ready = true, turn = turn),
+    TapePart(
+      PartId(name),
+      VideoRef.File("/videos/$name.mp4"),
+      length,
+      from,
+      to,
+      recordedAt,
+      ready = true,
+      turn = turn,
+      zoom = zoom,
+      cropAt = if (zoom > NoZoom) 0f else CropCentre,
+      cropAcross = if (zoom > NoZoom) 1f else CropCentre,
+    ),
     MediaSource.of("/videos/$name.mp4"),
     size?.let(::PlayedSize),
   )
@@ -286,6 +301,63 @@ class CompositionFactoryTest {
     assertEquals(cutRegion(size, PictureRatio(1, 1))!!.toRect(size), cuts.first())
     val turned = IntSize(180, 320)
     assertEquals(cutRegion(turned, PictureRatio(1, 1))!!.toRect(turned), cuts.last())
+  }
+
+  @Test
+  fun create_aZoomedPartAmongPartsOfOneSize_cutsEveryPartToWholePixelsAndTheZoomedOneCloser() {
+    val size = IntSize(320, 180)
+    val ratio = PictureRatio(1, 1)
+
+    val composition =
+      factory.create(
+        listOf(part("a", size = size), part("b", size = size, zoom = 2f)),
+        PictureRatio(16, 9),
+        VhsLook(shape = PictureShape.Square),
+      )
+
+    val cuts =
+      composition.clips.map { clip ->
+        clip.effects
+          .filterIsInstance<CropRect>()
+          .single()
+          .rect
+      }
+    assertEquals(cutRegion(size, ratio)!!.toRect(size), cuts.first())
+    assertEquals(cutRegion(size, ratio, at = 0f, across = 1f, zoom = 2f)!!.toRect(size), cuts.last())
+  }
+
+  @Test
+  fun create_aZoomedPartWhereNoShapeIsCut_cutsItToItsOwnShapeAndLeavesTheRest() {
+    val size = IntSize(320, 180)
+
+    val composition =
+      factory.create(listOf(part("a", size = size), part("b", size = size, zoom = 2f)), PictureRatio(16, 9), VhsLook())
+
+    assertTrue(
+      composition.clips
+        .first()
+        .effects
+        .none { it is Crop || it is CropRect },
+    )
+    val cut =
+      composition.clips
+        .last()
+        .effects
+        .filterIsInstance<CropRect>()
+        .single()
+    assertEquals(zoomRegion(size, 2f, at = 0f, across = 1f)!!.toRect(size), cut.rect)
+  }
+
+  @Test
+  fun create_aZoomedPartOfNoKnownSize_isCutAsOneNotZoomed() {
+    val composition =
+      factory.create(
+        listOf(part("a", zoom = 2f)),
+        PictureRatio(16, 9),
+        VhsLook(shape = PictureShape.Square),
+      )
+
+    assertTrue(composition.clips.all { clip -> clip.effects.single() is Crop })
   }
 
   @Test

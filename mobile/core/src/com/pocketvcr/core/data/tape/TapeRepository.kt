@@ -114,6 +114,18 @@ internal interface TapeRepository {
   )
 
   /**
+   * Stores how close [part]'s picture is cut, [zoom] from 1 ([TapePart.zoom]), and where the cut is taken
+   * from both ways, each from 0 to 1 ([TapePart.cropAt], [TapePart.cropAcross]).
+   */
+  suspend fun setZoom(
+    tape: TapeId,
+    part: PartId,
+    zoom: Float,
+    at: Float,
+    across: Float,
+  )
+
+  /**
    * Stores how [part]'s picture is turned and mirrored. A tape in the shape of its first video stays in
    * it when that video is turned onto its side or back.
    */
