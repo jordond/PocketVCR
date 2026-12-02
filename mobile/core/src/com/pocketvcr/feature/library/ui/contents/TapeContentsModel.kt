@@ -72,6 +72,9 @@ private val Log = Logger.withTag("TapeContentsModel")
 // Sharp enough for the still above the strip, and small enough to read while an end is dragged.
 private const val TrimFramePx = 480
 
+// Read while the tape slides under the head, so it is no taller than the trim's.
+private const val StillFramePx = 480
+
 /**
  * Lasts as long as a long message, counted from the last change that renewed the offer.
  */
@@ -114,6 +117,11 @@ internal class TapeContentsModel(
   private var frames: CloseUpFrames? = null
   private var trimOpening: Job? = null
   private var trimPart: TapePart? = null
+
+  // The video whose copy the player holds, so a look through one video loads its copy once.
+  private var loaded: PartId? = null
+  private var lookWanted: Pair<PartId, Duration>? = null
+  private var looking: Job? = null
 
   // The first video and its start as last seen, so a change to either is offered once.
   private var seenFirst: Pair<PartId, Duration?>? = null
@@ -215,6 +223,10 @@ internal class TapeContentsModel(
   fun trim(part: PartId) {
     val tape = state.value.tape ?: return
     if (trimOpening?.isActive == true || state.value.trim != null) return
+    lookWanted = null
+    looking?.cancel()
+    // A load that was stopped may have left either copy in the player.
+    loaded = null
     trimOpening =
       viewModelScope.launchReporting(Log, "Could not open the trim", onFailure = ::sayFailed) {
         val opened = opening.open(tape.id, part) {}
@@ -224,9 +236,13 @@ internal class TapeContentsModel(
         }
         val draft = TrimDraft.of(opened.fitted.from, opened.fitted.to, opened.length)
         trimPart = opened.fitted
-        updateState { it.copy(trim = TrimLane(part, draft, baseline = draft)) }
+        // The lane's first picture lets the still's go, so the still is dropped before it is closed.
+        updateState { it.copy(trim = TrimLane(part, draft, baseline = draft), still = null) }
         // The lane works without its pictures: the block's own picture stays up.
-        if (trimPlayer().loadClip(opened.copy) == null) follow()
+        if (trimPlayer().loadClip(opened.copy) == null) {
+          loaded = part
+          follow()
+        }
       }
   }
 
@@ -237,9 +253,49 @@ internal class TapeContentsModel(
         CloseUpFrames(made, viewModelScope) { shown ->
           // No picture is one let go: the last one stays up until the next is ready.
           val image = shown.lastOrNull()?.image
-          updateState { it.copy(trim = it.trim?.copy(frame = image)) }
+          updateState { state ->
+            if (state.trim != null) {
+              state.copy(trim = state.trim.copy(frame = image))
+            } else {
+              state.copy(still = image?.let { picture -> loaded?.let { TapeStill(it, picture) } })
+            }
+          }
         }
     }
+
+  /**
+   * Reads the picture of [part] at [into] its kept length, for the still above the strip. Only the newest place asked
+   * for waits while a picture is read. A video with no copy held keeps its stored picture, and so does every video
+   * while a trim is open.
+   */
+  fun look(
+    part: PartId,
+    into: Duration,
+  ) {
+    if (state.value.trim != null || trimOpening?.isActive == true) return
+    lookWanted = part to into
+    if (looking?.isActive == true) return
+    looking =
+      viewModelScope.launchReporting(Log, "Could not read the picture at the playhead") {
+        while (true) {
+          val (id, at) = lookWanted ?: break
+          lookWanted = null
+          val stored =
+            state.value.tape
+              ?.parts
+              ?.firstOrNull { it.id == id } ?: continue
+          if (loaded != id) {
+            val held = prepare.held(stored) ?: continue
+            val made = trimPlayer()
+            frames?.clear()
+            loaded = null
+            if (made.loadClip(held.file) != null) continue
+            loaded = id
+          }
+          frames?.follow((stored.from ?: Duration.ZERO) + at, StillFramePx)
+        }
+      }
+  }
 
   private fun follow() {
     val lane = state.value.trim ?: return
@@ -504,6 +560,8 @@ internal class TapeContentsModel(
     val videosOnShelf: Int = 0,
     val offers: ContentsOffers = ContentsOffers(),
     val trim: TrimLane? = null,
+    // The picture at the playhead, once it is read. The video's stored picture shows until then.
+    val still: TapeStill? = null,
   ) {
     val videos: Int
       get() = tape?.parts?.size ?: 0

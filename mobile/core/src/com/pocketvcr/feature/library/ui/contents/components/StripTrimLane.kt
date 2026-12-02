@@ -121,7 +121,7 @@ internal fun StripTrimLane(
           NumberMark(
             entry.number ?: 1,
             color,
-            Modifier.offset(x = from + gap, y = sizes.stripBand + Theme.borders.regular + gap),
+            Modifier.offset(x = from + gap, y = sizes.stripBand + gap),
           )
         }
         Handle(TrimTab.Start, draft, track, Modifier.offset(x = from - handle), dispatcher)
@@ -158,15 +158,13 @@ private fun CutEnds(
   width: Dp,
 ) {
   val scrim = Theme.colors.scrim
-  val line = Theme.borders.regular
-  val top = Theme.sizes.stripBand + line * 2
+  val top = Theme.sizes.stripBand
   Box(
     Modifier.size(width, Theme.sizes.stripBlock * stripTextScale()).drawBehind {
       val y = top.toPx()
-      val inset = line.toPx()
-      val tall = size.height - y - inset
-      drawRect(scrim, Offset(inset, y), Size((from.toPx() - inset).coerceAtLeast(0f), tall))
-      drawRect(scrim, Offset(to.toPx(), y), Size((size.width - inset - to.toPx()).coerceAtLeast(0f), tall))
+      val tall = size.height - y
+      drawRect(scrim, Offset(0f, y), Size(from.toPx().coerceAtLeast(0f), tall))
+      drawRect(scrim, Offset(to.toPx(), y), Size((size.width - to.toPx()).coerceAtLeast(0f), tall))
     },
   )
 }

@@ -24,15 +24,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
@@ -41,6 +42,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.round
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.navigationevent.NavigationEventInfo
@@ -60,6 +62,7 @@ import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarMessage
 import com.pocketvcr.designsystem.kit.text.ScreenTitle
 import com.pocketvcr.designsystem.kit.text.Tag
 import com.pocketvcr.designsystem.kit.text.Text
+import com.pocketvcr.designsystem.motion.LocalReducedMotion
 import com.pocketvcr.designsystem.preview.LargeTextPreview
 import com.pocketvcr.designsystem.preview.PreviewSizes
 import com.pocketvcr.designsystem.preview.PreviewTheme
@@ -79,7 +82,9 @@ import com.pocketvcr.feature.library.ui.contents.components.ContentsTrimStrip
 import com.pocketvcr.feature.library.ui.contents.components.StripBlock
 import com.pocketvcr.feature.library.ui.contents.components.StripDrag
 import com.pocketvcr.feature.library.ui.contents.components.StripTrimLane
+import com.pocketvcr.feature.library.ui.contents.components.TapeOverview
 import com.pocketvcr.feature.library.ui.contents.components.TapeStrip
+import com.pocketvcr.feature.library.ui.contents.components.rememberTapeStripState
 import com.pocketvcr.feature.library.ui.contentsState
 import com.pocketvcr.navigation.AppNavigator
 import com.pocketvcr.navigation.PlayerEntry
@@ -94,7 +99,6 @@ import com.pocketvcr.resources.contents_label_old
 import com.pocketvcr.resources.contents_label_update
 import com.pocketvcr.resources.contents_line
 import com.pocketvcr.resources.contents_order_changed
-import com.pocketvcr.resources.contents_picked_line
 import com.pocketvcr.resources.contents_put_back_already
 import com.pocketvcr.resources.contents_put_back_full
 import com.pocketvcr.resources.contents_put_back_shelf_full
@@ -107,8 +111,6 @@ import com.pocketvcr.resources.contents_undo
 import com.pocketvcr.resources.contents_videos
 import com.pocketvcr.resources.label_failed
 import com.pocketvcr.resources.label_picture_old
-import com.pocketvcr.ui.contents.ContentsEntry
-import com.pocketvcr.ui.copy.clock
 import com.pocketvcr.ui.copy.date
 import com.pocketvcr.ui.copy.tapeLength
 import com.pocketvcr.ui.copy.toTapeDate
@@ -119,12 +121,12 @@ import dev.stateholder.dispatcher.rememberRelay
 import dev.stateholder.extensions.HandleEvents
 import dev.stateholder.extensions.collectAsState
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
+import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 internal fun TapeContentsScreen(
@@ -229,6 +231,7 @@ internal fun TapeContentsScreen(
         TapeContentsAction.Back -> navigator.back()
         is TapeContentsAction.Move -> model.move(action.part, action.to)
         is TapeContentsAction.Play -> navigator.toPlayer(tape, PlayerEntry.AtPart(action.part))
+        is TapeContentsAction.Look -> model.look(action.part, action.into)
         is TapeContentsAction.Trim -> model.trim(action.part)
         is TapeContentsAction.TrimMove -> model.moveTrim(action.tab, action.at)
         TapeContentsAction.TrimUndo -> model.resetTrim()
@@ -295,8 +298,8 @@ private fun Offered(
 }
 
 /**
- * Shows messages over the strip and not over the bar at the foot. The picked video and the playhead are the screen's
- * own: [picked] starts it with a video picked.
+ * Shows messages over the strip and not over the bar at the foot. The picked video and the place of the tape under
+ * the head are the screen's own: [picked] starts it with a video picked.
  */
 @Composable
 internal fun TapeContentsScreen(
@@ -312,22 +315,38 @@ internal fun TapeContentsScreen(
   val note = state.note
   val drag = remember { StripDrag() }
   var pickedId by rememberSaveable { mutableStateOf(picked?.value) }
-  var playheadMillis by rememberSaveable { mutableLongStateOf(0L) }
+  val strip = rememberTapeStripState()
+  val scope = rememberCoroutineScope()
+  val reduced = LocalReducedMotion.current
   val pickedIndex = rows.indexOfFirst { it.id.value == pickedId }
   val pickedEntry = rows.getOrNull(pickedIndex)
   val total = rows.filter { it.plays }.fold(Duration.ZERO) { sum, entry -> sum + entry.length }
-  val playhead = playheadMillis.milliseconds.coerceIn(Duration.ZERO, total)
+  val playhead = strip.playhead.coerceIn(Duration.ZERO, total)
   val playing =
     rows.lastOrNull { entry -> entry.start?.let { it <= playhead } == true } ?: rows.firstOrNull { it.plays }
   val holding = drag.lifted != null && state.videos > 1
+  val seek: (Duration, Boolean) -> Unit = { time, animate ->
+    scope.launch { strip.seek(time, animate = animate && !reduced) }
+  }
+  // A video already under the head stays where it is looked at.
   val pick: (PartId) -> Unit = { id ->
     pickedId = id.value.takeIf { it != pickedId }
-    rows.firstOrNull { it.id == id }?.start?.let { playheadMillis = it.inWholeMilliseconds }
+    if (playing?.id != id) rows.firstOrNull { it.id == id }?.start?.let { seek(it, true) }
   }
   val done = { pickedId = null }
   val lane = state.trim
   val laneIndex = rows.indexOfFirst { it.id == lane?.part }
   val laneEntry = rows.getOrNull(laneIndex)
+
+  val looked = playing?.takeIf { lane == null }
+  val into = looked?.start?.let { playhead - it }
+  LaunchedEffect(looked?.id, into) {
+    if (looked != null &&
+      into != null
+    ) {
+      dispatcher(TapeContentsAction.Look(looked.id, into.coerceAtLeast(Duration.ZERO)))
+    }
+  }
 
   val preview: @Composable (Modifier) -> Unit = { place ->
     if (lane != null) {
@@ -340,14 +359,14 @@ internal fun TapeContentsScreen(
       )
     } else {
       ContentsPreview(
-        picture = playing?.let { state.pictures[it.id] },
+        picture = playing?.let { at -> state.still?.takeIf { it.part == at.id }?.picture ?: state.pictures[at.id] },
         at = playhead,
         onPlay = playing?.let { { dispatcher(TapeContentsAction.Play(it.id)) } },
         modifier = place,
       )
     }
   }
-  val strip: @Composable () -> Unit = {
+  val timeline: @Composable (Modifier) -> Unit = { place ->
     if (lane != null && laneEntry != null) {
       StripTrimLane(
         entry = laneEntry,
@@ -368,14 +387,15 @@ internal fun TapeContentsScreen(
         videos = state.videos,
         pictures = state.pictures,
         picked = pickedEntry?.id,
-        playhead = playhead,
+        state = strip,
         drag = drag,
         zone = zone,
         onPick = pick,
-        onPlayhead = { playheadMillis = it.inWholeMilliseconds },
         dispatcher = dispatcher,
+        modifier = place,
       )
-      ContentsWords(pickedEntry, note == null, state.room)
+      TapeOverview(rows, playhead, strip.inView, seek)
+      if (pickedEntry == null) ContentsWords(note == null, state.room)
     }
   }
 
@@ -411,7 +431,7 @@ internal fun TapeContentsScreen(
                 Modifier.weight(1f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
               ) {
-                if (tape != null) strip()
+                if (tape != null) timeline(Modifier)
                 RoomUnderMessages(snackbars, hostHeight)
               }
               when {
@@ -454,7 +474,8 @@ internal fun TapeContentsScreen(
               ContentsHeader(state, zone, dispatcher)
               if (tape != null) {
                 preview(Modifier.widthIn(max = Theme.sizes.formMaxWidth))
-                strip()
+                // The tape runs off both edges of the screen.
+                timeline(Modifier.bleed(Theme.spacing.screenSide))
               }
               RoomUnderMessages(snackbars, hostHeight)
             }
@@ -511,24 +532,29 @@ private fun HeldBlock(
 }
 
 /**
- * Says how the strip works, or where the picked video plays, and how many more videos fit. [canAdd] is false when
- * the bar at the foot already says why nothing more fits.
+ * Widens what it is on by [side] each way, into the padding of the column it stands in.
+ */
+private fun Modifier.bleed(side: Dp): Modifier =
+  layout { measurable, constraints ->
+    val extra = side.roundToPx() * 2
+    val placed =
+      measurable.measure(
+        constraints.copy(minWidth = constraints.minWidth + extra, maxWidth = constraints.maxWidth + extra),
+      )
+    layout(placed.width - extra, placed.height) { placed.place(-side.roundToPx(), 0) }
+  }
+
+/**
+ * Says how the strip works and how many more videos fit. [canAdd] is false when the bar at the foot already says why
+ * nothing more fits.
  */
 @Composable
 private fun ContentsWords(
-  picked: ContentsEntry?,
   canAdd: Boolean,
   room: Int,
 ) {
-  val start = picked?.start
-  val words =
-    if (picked?.number != null && start != null) {
-      stringResource(Res.string.contents_picked_line, picked.number, start.clock(), (start + picked.length).clock())
-    } else {
-      stringResource(Res.string.contents_hint)
-    }
-  Text(words, modifier = Modifier.padding(top = Theme.spacing.xs), style = Theme.typography.body)
-  if (canAdd && room > 0 && picked == null) {
+  Text(Res.string.contents_hint, style = Theme.typography.body)
+  if (canAdd && room > 0) {
     Tag(
       text = pluralStringResource(Res.plurals.contents_room, room, room),
       modifier = Modifier.padding(top = Theme.spacing.xxs),

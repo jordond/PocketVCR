@@ -26,7 +26,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import com.pocketvcr.designsystem.kit.feedback.ProgressBar
-import com.pocketvcr.designsystem.kit.foundation.Separator
 import com.pocketvcr.designsystem.kit.foundation.dashedOutline
 import com.pocketvcr.designsystem.kit.text.Tag
 import com.pocketvcr.designsystem.kit.text.Text
@@ -63,8 +62,8 @@ private const val GoneGlyph = "!"
 internal fun stripTextScale(): Float = LocalDensity.current.fontScale.coerceIn(1f, MostTextScale)
 
 /**
- * Draws one video's block at [width]. A video that plays shows its colour, its number and its length over its
- * picture. One being made ready shows its copy's progress. Any other is a dashed block with a short word. A [bare]
+ * Draws one video's block at [width], with no outline: the gap between two blocks is the edge of each. A video that
+ * plays shows its colour, its number and its length over its picture. One being made ready shows its copy's progress. Any other is a dashed block with a short word. A [bare]
  * block leaves its number and length off.
  */
 @Composable
@@ -73,7 +72,7 @@ internal fun StripBlock(
   picture: ImageBitmap?,
   width: Dp,
   modifier: Modifier = Modifier,
-  elevation: Dp = Theme.elevation.sm,
+  elevation: Dp = Theme.elevation.none,
   bare: Boolean = false,
 ) {
   val height = Theme.sizes.stripBlock * stripTextScale()
@@ -98,11 +97,9 @@ private fun PictureBlock(
     modifier
       .offsetShadow(elevation, shape, colors.shadow)
       .clip(shape)
-      .background(colors.surface)
-      .border(Theme.borders.regular, colors.outline, shape),
+      .background(colors.surface),
   ) {
     Box(Modifier.fillMaxWidth().height(Theme.sizes.stripBand).background(color?.fill ?: colors.surface))
-    Separator(thickness = Theme.borders.regular)
     Box(
       Modifier
         .fillMaxWidth()
