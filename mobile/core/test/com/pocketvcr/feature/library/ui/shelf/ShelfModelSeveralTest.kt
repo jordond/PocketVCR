@@ -56,7 +56,7 @@ internal class ShelfModelSeveralTest : ShelfModelTestBase() {
           .state.value.summaries
           .getValue(made.id)
 
-      assertEquals(List(5) { SleeveBlock.Ready }, summary.blocks)
+      assertEquals(List(5) { SleeveBlock.State.Ready }, summary.blocks?.map { it.state })
       assertEquals(SleeveLine.Videos(5), summary.line)
       assertEquals(5.minutes, summary.running)
     }
@@ -90,8 +90,14 @@ internal class ShelfModelSeveralTest : ShelfModelTestBase() {
 
       assertEquals(SleeveLine.Ready(3, 5), summary.line)
       assertEquals(
-        listOf(SleeveBlock.Ready, SleeveBlock.Ready, SleeveBlock.Ready, SleeveBlock.NotReady, SleeveBlock.NotReady),
-        summary.blocks,
+        listOf(
+          SleeveBlock.State.Ready,
+          SleeveBlock.State.Ready,
+          SleeveBlock.State.Ready,
+          SleeveBlock.State.NotReady,
+          SleeveBlock.State.NotReady,
+        ),
+        summary.blocks?.map { it.state },
       )
       assertEquals(3.minutes, summary.running)
     }
@@ -109,7 +115,16 @@ internal class ShelfModelSeveralTest : ShelfModelTestBase() {
           .getValue(made.id)
 
       assertEquals(SleeveLine.Uncopied(1, 3), summary.line)
-      assertEquals(listOf(SleeveBlock.Ready, SleeveBlock.NotReady, SleeveBlock.Ready), summary.blocks)
+      assertEquals(
+        listOf(
+          SleeveBlock.State.Ready,
+          SleeveBlock.State.NotReady,
+          SleeveBlock.State.Ready,
+        ),
+        summary.blocks?.map {
+          it.state
+        },
+      )
       assertEquals(0, summary.notAdded)
     }
 
@@ -199,7 +214,7 @@ internal class ShelfModelSeveralTest : ShelfModelTestBase() {
           .getValue(made.id)
 
       assertEquals(SleeveLine.Missing(1, 5), summary.line)
-      assertEquals(SleeveBlock.Missing, summary.blocks?.get(1))
+      assertEquals(SleeveBlock.State.Missing, summary.blocks?.get(1)?.state)
       assertEquals(4.minutes, summary.running)
       assertTrue(
         model.state.value.missing

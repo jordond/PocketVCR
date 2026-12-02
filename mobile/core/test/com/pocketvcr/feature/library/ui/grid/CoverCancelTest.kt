@@ -21,6 +21,7 @@ import com.pocketvcr.core.domain.tape.prepare.PrepareParts
 import com.pocketvcr.core.domain.tape.prepare.PrepareVideo
 import com.pocketvcr.core.domain.tape.prepare.queueOf
 import com.pocketvcr.core.domain.tape.shelf.DefaultTapeRemovals
+import com.pocketvcr.core.domain.trim.DefaultTrimOpening
 import com.pocketvcr.core.model.background.StoppedBy
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapeId
@@ -31,6 +32,9 @@ import com.pocketvcr.core.platform.app.FakeAppForeground
 import com.pocketvcr.core.platform.background.BackgroundCover
 import com.pocketvcr.core.platform.background.FakeBackgroundCovers
 import com.pocketvcr.core.platform.background.FakeBackgroundCovers.Event.Begin
+import com.pocketvcr.core.platform.media.FakeTapePlayer
+import com.pocketvcr.core.platform.media.FakeVideoProber
+import com.pocketvcr.core.platform.media.TapePlayerFactory
 import com.pocketvcr.core.platform.media.copies.FakeTapeCopies
 import com.pocketvcr.core.platform.media.metadata.FakeRecordedDateReader
 import com.pocketvcr.core.platform.media.pictures.FakePartPictures
@@ -151,6 +155,8 @@ internal class CoverCancelTest : VideoGridTestBase() {
       DefaultPartRemovals(repository, queue, backgroundScope, VideosOnOffer()),
       NoAnalytics,
       GateRequests(),
+      DefaultTrimOpening(repository, queue, FakeVideoProber(), DefaultTapeAvailability(FakeVideoAccess())),
+      TapePlayerFactory { FakeTapePlayer() },
     ).also { runCurrent() }
 
   private fun TestScope.cancelOnTheCover() {

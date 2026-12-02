@@ -174,12 +174,11 @@ private fun SpineBand(
         } else {
           Modifier.drawSleeveBlocks(
             blocks = blocks,
-            gap = Theme.sizes.sleeveBlockGap,
             paper = Theme.colors.surface,
             edge = sleeveColor.fill,
             edgeWidth = Theme.borders.thin,
             missing = sleeveColor.fadedFill,
-          ) { drawRect(sleeveColor.fill) }
+          ) { block -> drawRect((block.color ?: sleeveColor).fill) }
         },
       ),
   )
@@ -248,7 +247,7 @@ private fun TapeSpineSamples() {
       "27m",
       SleeveColor.InkSoft,
       onClick = {},
-      blocks = listOf(SleeveBlock.Ready, SleeveBlock.NotReady, SleeveBlock.Missing),
+      blocks = sampleSleeveBlocks(),
       durationDanger = true,
     )
   }

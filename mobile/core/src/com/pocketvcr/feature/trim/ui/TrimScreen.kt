@@ -56,6 +56,7 @@ import com.pocketvcr.navigation.TrimOrigin
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.change_failed
 import com.pocketvcr.ui.hardware.television.Television
+import com.pocketvcr.ui.trim.TrimTab
 import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberDispatcher
 import dev.stateholder.extensions.HandleEvents

@@ -29,6 +29,7 @@ private object SpineUnits {
   val Label = Rect(26f, 8f, 336f, 42f)
   const val LabelCorner = 2f
   const val StripeWidth = 16f
+  const val StripeGap = 1f
   const val AccentWidth = 6f
   const val NameLeft = 58f
   const val NameRight = 328f
@@ -50,6 +51,7 @@ internal fun CacheDrawScope.drawSpineView(
   sleeveColor: SleeveColor,
   shadowOffset: Float,
   shadowColor: Color,
+  stripes: () -> List<LabelStripe>? = NoStripes,
 ): DrawResult {
   val unit = size.width / SpineUnits.Width
   val inset = SpineUnits.Outline / 2
@@ -96,7 +98,13 @@ internal fun CacheDrawScope.drawSpineView(
       val label = SpineUnits.Label
       clipPath(labelPath) {
         drawRect(HardwareColors.label, label.topLeft, label.size)
-        drawRect(sleeveColor.fill, label.topLeft, label.size.copy(width = SpineUnits.StripeWidth))
+        val band = label.size.copy(width = SpineUnits.StripeWidth)
+        val pieces = stripes()
+        if (pieces == null) {
+          drawRect(sleeveColor.fill, label.topLeft, band)
+        } else {
+          drawLabelStripes(pieces, label.topLeft, band, SpineUnits.StripeGap, down = true)
+        }
         drawRect(
           color = sleeveColor.stripeAccent,
           topLeft = label.topLeft + Offset(SpineUnits.StripeWidth, 0f),

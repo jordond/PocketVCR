@@ -21,7 +21,7 @@ internal class SeveralActions(
 )
 
 /**
- * Holds at [TapingStage.Rolling] until the videos are all ready. [cells] are the grid cells the pictures leave, in
+ * Holds at [TapingStage.Rolling] until the videos are all ready and each has had its beat. [cells] are the grid cells the pictures leave, in
  * order. [onto] is the name of the tape they are added to, or null when they make a new one.
  */
 @Immutable
@@ -31,7 +31,13 @@ internal data class SeveralRun(
   val onto: String?,
   val cells: List<FlightCell?>,
   val actions: SeveralActions,
-)
+) {
+  /**
+   * Says the videos are gathered into a stack and wound on one beat each. An add of one video runs as a tape of one.
+   */
+  val gathers: Boolean
+    get() = videos > 1
+}
 
 /**
  * Holds [cell] in root coordinates. [tape] is null until it has been made, and [landing] until the shelf has laid it
@@ -57,6 +63,18 @@ internal data class TapingRun(
    */
   val rewinding: Boolean = false,
   val several: SeveralRun? = null,
+  /**
+   * Says the videos of an add of several have not all been wound on yet. [TapingStage.Rolling] waits for them.
+   */
+  val beatsPending: Boolean = false,
+  /**
+   * Holds what the stack of an add of several is drawn from. It outlives [several], which goes when the tape is made.
+   */
+  val gather: TapingGather? = null,
+  /**
+   * Counts the videos of the add that could not be read, as last heard.
+   */
+  val leftOff: Int = 0,
   /**
    * Says "Roll tape" where the tape lands in a deck.
    */
@@ -101,12 +119,14 @@ internal class TapingSession {
     several: SeveralRun,
   ) {
     requested = null
-    run = TapingRun(TapingStage.Printing, print, cell, several = several)
+    val gather = if (several.gathers) TapingGather.of(several, print.sleeveColor) else null
+    run =
+      TapingRun(TapingStage.Printing, print, cell, several = several, beatsPending = gather != null, gather = gather)
   }
 
   fun progress(count: TapingCount) {
     val current = run?.takeIf { it.several != null } ?: return
-    run = current.copy(several = current.several?.copy(count = count))
+    run = current.copy(several = current.several?.copy(count = count), leftOff = count.leftOff)
   }
 
   /**
@@ -120,6 +140,14 @@ internal class TapingSession {
 
   fun release() {
     run = null
+  }
+
+  /**
+   * Says every video's beat has played, so [TapingStage.Rolling] can end once the tape is made.
+   */
+  fun beatsPlayed() {
+    val current = run?.takeIf { it.beatsPending } ?: return
+    run = current.copy(beatsPending = false).settled()
   }
 
   fun taped(tape: TapeId) {
@@ -181,7 +209,7 @@ internal class TapingSession {
     if (!ended || rewinding) return this
     val next = stage.following
     return when {
-      stage == TapingStage.Rolling && tape == null -> this
+      stage == TapingStage.Rolling && (tape == null || beatsPending) -> this
       stage == TapingStage.Sleeving && landing == null && !unplaced -> this
       next == null -> null
       else -> copy(stage = next, ended = false)

@@ -1,4 +1,4 @@
-package com.pocketvcr.feature.trim.ui
+package com.pocketvcr.ui.trim
 
 internal enum class TabLimit {
   Minimum,

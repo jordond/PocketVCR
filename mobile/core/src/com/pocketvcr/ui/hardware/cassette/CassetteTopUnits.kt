@@ -65,6 +65,7 @@ internal object CassetteTopUnits {
   const val AccentTop = 72f
   const val AccentHeight = 4f
   const val StripeTop = 76f
+  const val StripeGap = 2f
   const val GlyphSize = 16f
   const val GlyphGap = 6f
   const val GlyphCenterY = 34f

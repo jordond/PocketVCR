@@ -28,6 +28,7 @@ import com.pocketvcr.designsystem.theme.ShadowCast
 import com.pocketvcr.designsystem.theme.SleeveColor
 import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.designsystem.theme.colors
+import com.pocketvcr.designsystem.theme.fadedFill
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.tape_actions
 import com.pocketvcr.ui.hardware.cassette.Cassette
@@ -77,11 +78,18 @@ internal fun TapeSleeve(
   val focused by interactionSource.collectIsFocusedAsState()
   val press = rememberPressProgress(interactionSource)
   val measures = rememberSleeveMeasures()
+  val missing = sleeveColor.fadedFill
+  val stripes = remember(blocks, missing) { blocks?.labelStripes(missing) }
 
   Layout(
     content = {
       if (available) {
-        Cassette(label = name, sleeveColor = sleeveColor, modifier = Modifier.clearAndSetSemantics {})
+        Cassette(
+          label = name,
+          sleeveColor = sleeveColor,
+          modifier = Modifier.clearAndSetSemantics {},
+          stripes = { stripes },
+        )
       }
       SleeveFace(
         name = name,
@@ -172,7 +180,7 @@ private class TapeSleeveProvider : PreviewParameterProvider<PreviewTapeSleeve> {
       PreviewTapeSleeve(
         name = "Road trip",
         sleeveColor = SleeveColor.InkSoft,
-        blocks = listOf(SleeveBlock.Ready, SleeveBlock.NotReady, SleeveBlock.Missing),
+        blocks = sampleSleeveBlocks(),
         danger = true,
       ),
     )

@@ -1,8 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="contents_title">On this tape</string>
-    <string name="contents_line">%1$s. They play in this order, back to back.</string>
+    <string name="contents_line">%1$s · %2$s · %3$s</string>
     <string name="contents_count">%1$d of %2$d videos</string>
+    <plurals name="contents_videos">
+        <item quantity="one">%1$d video</item>
+        <item quantity="other">%1$d videos</item>
+    </plurals>
+    <string name="contents_hint">Tap a video to trim it or take it off. Hold one and drag it to change the order.</string>
+    <string name="contents_trim_hint">Drag the yellow ends. The picture follows the end you hold. The videos after it move up as it gets shorter.</string>
+    <string name="contents_fine_trim">Fine trim</string>
+    <string name="contents_keeps">Keeps %1$s of %2$s</string>
+    <string name="contents_trimmed">Video trimmed</string>
+    <string name="contents_osd_trim">TRIM</string>
+    <string name="contents_trim_lane">Trim video %1$d</string>
+    <string name="contents_trim_preview">The video at %1$s</string>
+    <string name="contents_picked_line">Video %1$d plays from %2$s to %3$s on the tape.</string>
+    <plurals name="contents_room">
+        <item quantity="one">Room for %1$d more</item>
+        <item quantity="other">Room for %1$d more</item>
+    </plurals>
+    <string name="contents_preview">Preview of the tape at %1$s</string>
+    <string name="contents_play_here">Play from here</string>
+    <string name="contents_strip">Videos in the order they play</string>
     <string name="contents_joined">%1$s · %2$s</string>
     <string name="contents_count_ready">%1$d of %2$d ready</string>
     <string name="contents_count_all_missing">All missing</string>
@@ -27,10 +47,15 @@
     <string name="contents_progress">Being made ready</string>
 
     <string name="contents_action_trim">Trim</string>
-    <string name="contents_action_up">Up</string>
-    <string name="contents_action_down">Down</string>
-    <string name="contents_action_up_description">Move up</string>
-    <string name="contents_action_down_description">Move down</string>
+    <string name="contents_action_earlier">Earlier</string>
+    <string name="contents_action_later">Later</string>
+    <string name="contents_action_earlier_description">Move earlier</string>
+    <string name="contents_action_later_description">Move later</string>
+    <string name="contents_action_done">Done</string>
+    <string name="contents_drop_take_off">Drop here to take off</string>
+    <string name="contents_block_gone">Gone</string>
+    <string name="contents_block_left_off">Left off</string>
+    <string name="contents_block_no_copy">No copy</string>
     <string name="contents_action_take_off">Take off</string>
     <string name="contents_action_ok">OK</string>
     <string name="contents_action_retry">Try again</string>

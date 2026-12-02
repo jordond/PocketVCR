@@ -7,6 +7,7 @@ import com.pocketvcr.core.model.tape.prepare.CopyOutcome
 import com.pocketvcr.core.platform.media.TapePlayerFactory
 import com.pocketvcr.feature.trim.ui.components.TrimScale
 import com.pocketvcr.navigation.TrimOrigin
+import com.pocketvcr.ui.trim.TrimTab
 import kotlinx.coroutines.CompletableDeferred
 import kotlin.test.Test
 import kotlin.test.assertEquals

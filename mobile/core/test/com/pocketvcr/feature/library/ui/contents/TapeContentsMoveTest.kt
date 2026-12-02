@@ -69,6 +69,11 @@ internal class TapeContentsMoveTest : TapeContentsModelTestBase() {
           .map { it.start },
         preview.map { it.start },
       )
+      assertEquals(
+        model.state.value.rows
+          .map { it.color },
+        preview.map { it.color },
+      )
     }
 
   @Test

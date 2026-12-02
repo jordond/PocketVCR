@@ -1,5 +1,6 @@
 package com.pocketvcr.feature.trim.ui
 
+import com.pocketvcr.ui.trim.CloseUpFrames
 import kotlin.time.Duration
 
 /**
@@ -59,6 +60,6 @@ internal class CloseUpWindow(
       return
     }
     waiting = false
-    frames.load(frameTimes(start))
+    frames.load(frameTimes(start), TrimMeasures.FramePx)
   }
 }

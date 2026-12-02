@@ -10,7 +10,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,6 +25,8 @@ import com.pocketvcr.designsystem.motion.MotionClock
 import com.pocketvcr.designsystem.motion.progressSince
 import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.resources.Res
+import com.pocketvcr.resources.taping_count
+import com.pocketvcr.resources.taping_on_tape
 import com.pocketvcr.resources.taping_ready
 import com.pocketvcr.resources.taping_tag_new
 import com.pocketvcr.resources.taping_tag_onto
@@ -34,6 +38,9 @@ private val LandingWait = 1500.milliseconds
 
 // A dropped run plays backwards this many times faster than it played.
 private const val RewindSpeed = 2
+
+// Where an add of several holds [TapingStage.Rolling] while its beats play: the cassette has popped in.
+private val RollingHold = TapingShellPopMillis.toFloat() / TapingStage.Rolling.length.inWholeMilliseconds
 
 private class Rewind(
   val from: Duration,
@@ -72,6 +79,26 @@ internal fun TapingHost(
     derivedStateOf { rewind?.moment(clock)?.stage ?: run.stage }
   }
 
+  val gather = run.gather
+  var queue by remember(gather) { mutableStateOf(BeatQueue(gather?.videos ?: 0)) }
+  var resumedAt by remember(gather) { mutableStateOf<Long?>(null) }
+  val holdsRolling = gather != null && run.stage == TapingStage.Rolling
+  // The videos of the add that are ready. Once the tape is made, every video that was not left off is.
+  val ready =
+    when {
+      gather == null -> 0
+      run.several != null -> run.several.count.onTape - gather.held
+      run.tape != null -> gather.videos - run.leftOff
+      else -> queue.beats.size
+    }
+  val beats =
+    remember(gather, clock) {
+      gather?.let { TapingBeats(it, moment = { queue.at(clock.nowMillis) }, leftOff = { session.run?.leftOff ?: 0 }) }
+    }
+  val beat by remember(clock) {
+    derivedStateOf { queue.at(clock.nowMillis).let { it.done + if (it.playing != null) 1 else 0 } }
+  }
+
   NavigationBackHandler(
     state = rememberNavigationEventState(NavigationEventInfo.None),
     onBackCompleted = session::skip,
@@ -83,9 +110,36 @@ internal fun TapingHost(
       session.clear()
     }
   } else {
-    LaunchedEffect(clock, stageStart, run.stage) {
-      clock.animateSequence(stageStart, run.stage.length)
+    LaunchedEffect(clock, stageStart, run.stage, resumedAt) {
+      if (holdsRolling) {
+        // The cassette pops in, then the stage waits for the beats and runs on from where it held.
+        val resumed = resumedAt
+        if (resumed == null) {
+          clock.animateSequence(stageStart, TapingShellPopMillis.milliseconds)
+          return@LaunchedEffect
+        }
+        clock.animateSequence(resumed, run.stage.length)
+      } else {
+        clock.animateSequence(stageStart, run.stage.length)
+      }
       session.stageEnded(run.stage)
+    }
+  }
+  if (gather != null && run.stage == TapingStage.Rolling && rewind == null) {
+    LaunchedEffect(clock, ready, stageStart) {
+      val now = Snapshot.withoutReadObservation { clock.nowMillis }
+      queue = queue.ready(ready, maxOf(now, stageStart + TapingShellPopMillis))
+    }
+    // Every video that goes on the tape has its beat queued once the tape is made.
+    val allQueued = run.tape != null && queue.beats.size >= ready
+    LaunchedEffect(clock, queue.endMillis, allQueued) {
+      val now = Snapshot.withoutReadObservation { clock.nowMillis }
+      val end = queue.endMillis ?: now
+      if (end > now) clock.animateSequence(now, (end - now).milliseconds)
+      if (allQueued && resumedAt == null) {
+        resumedAt = maxOf(end, now) - TapingShellPopMillis
+        session.beatsPlayed()
+      }
     }
   }
   if (run.stage == TapingStage.Sleeving && run.ended && run.landing == null) {
@@ -104,8 +158,19 @@ internal fun TapingHost(
   }
   val readyLine =
     several?.let { stringResource(Res.string.taping_ready, it.count.onTape, it.count.tapeTotal) }
+  val going = gather?.let { it.videos - run.leftOff }
   val tag =
-    several?.let {
+    when {
+      gather == null || going == null || beat == 0 -> {
+        null
+      }
+      beat >= going && queue.at(clock.nowMillis).playing == null -> {
+        stringResource(Res.string.taping_on_tape, gather.held + going)
+      }
+      else -> {
+        stringResource(Res.string.taping_count, gather.held + beat, gather.held + going)
+      }
+    } ?: several?.let {
       when {
         it.onto != null -> stringResource(Res.string.taping_tag_onto, it.onto)
         it.videos > 1 -> stringResource(Res.string.taping_tag_new, it.videos)
@@ -115,7 +180,15 @@ internal fun TapingHost(
 
   TapeTaping(
     stage = stage,
-    progress = { rewind?.moment(clock)?.progress ?: clock.progressSince(stageStart, run.stage.length) },
+    progress = {
+      val resumed = resumedAt
+      when {
+        rewind != null -> rewind.moment(clock).progress
+        !holdsRolling -> clock.progressSince(stageStart, run.stage.length)
+        resumed != null -> clock.progressSince(resumed, run.stage.length)
+        else -> minOf(clock.progressSince(stageStart, run.stage.length), RollingHold)
+      }
+    },
     print = if (readyLine != null) run.print.copy(secondLine = readyLine) else run.print,
     cell = run.cell,
     landing = { session.run?.landing },
@@ -125,7 +198,10 @@ internal fun TapingHost(
     tag = tag,
     headline = run.headline,
     flight =
-      flightCell?.let { cell -> { TapingFlight(cell, clock.progressSince(flightStart, TapingFlightLength)) } },
+      flightCell
+        ?.takeIf { gather == null }
+        ?.let { cell -> { TapingFlight(cell, clock.progressSince(flightStart, TapingFlightLength)) } },
+    beats = beats,
     card =
       if (several != null && rewind == null) {
         {

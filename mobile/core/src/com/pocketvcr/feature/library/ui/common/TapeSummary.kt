@@ -76,7 +76,7 @@ internal fun Tape.summary(
     missing = parts.count { it.id in gone },
     notAdded = notAdded,
     uncopied = parts.count { it.id in failed && it.id !in gone },
-    blocks = sleeveBlocks(parts, gone, unmade),
+    blocks = sleeveBlocks(sleeve, parts, gone, unmade),
     running = if (parts.size > 1) playable(gone).runtime() else parts.runtime(),
   )
 

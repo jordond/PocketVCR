@@ -56,6 +56,7 @@ import com.pocketvcr.designsystem.theme.Ground
 import com.pocketvcr.designsystem.theme.SleeveColor
 import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.designsystem.theme.colors
+import com.pocketvcr.designsystem.theme.fadedFill
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.taping_headline
 import com.pocketvcr.ui.hardware.cassette.Cassette
@@ -67,6 +68,7 @@ import com.pocketvcr.ui.sleeve.PrintedSleeve
 import com.pocketvcr.ui.sleeve.SleeveLayout
 import com.pocketvcr.ui.sleeve.SleeveOrigin
 import com.pocketvcr.ui.sleeve.SleevePrint
+import com.pocketvcr.ui.sleeve.labelStripes
 import com.pocketvcr.ui.sleeve.rememberShelfGrid
 import com.pocketvcr.ui.sleeve.rememberSleeveMeasures
 import com.pocketvcr.ui.takeover.TakeoverMechanism
@@ -93,7 +95,8 @@ private val StarSpecs =
  * [cell] and [landing] are in root coordinates. A video from the system picker has no cell, and its picture grows in
  * place. [progress] and [landing] are read only while drawing and laying out, and [landing] is null until the shelf has
  * laid the sleeve out. Once [TapingStage.onShelf] the shelf draws the sleeve, except over a spine or a card, where this
- * fades out as the shelf fades its in. Taps call [onSkip] from [TapingStage.Sleeving] on, and are swallowed before.
+ * fades out as the shelf fades its in. With [beats], the videos of an add of several are gathered into a stack and
+ * wound on one at a time. Taps call [onSkip] from [TapingStage.Sleeving] on, and are swallowed before.
  */
 @Composable
 internal fun TapeTaping(
@@ -108,6 +111,7 @@ internal fun TapeTaping(
   tag: String? = null,
   headline: StringResource = Res.string.taping_headline,
   flight: (() -> TapingFlight?)? = null,
+  beats: TapingBeats? = null,
   card: (@Composable BoxScope.() -> Unit)? = null,
 ) {
   val frame = remember { mutableStateOf(OverlayFrame(Size.Zero, Offset.Zero)) }
@@ -118,7 +122,7 @@ internal fun TapeTaping(
   val grid = rememberShelfGrid()
   val cassetteMax = with(LocalDensity.current) { Theme.sizes.takeoverCassetteMax.toPx() }
   val choreography by
-    remember(cell, landing, reducedMotion, measures, grid, cassetteMax) {
+    remember(cell, landing, reducedMotion, measures, grid, cassetteMax, beats != null) {
       derivedStateOf {
         val container = frame.value.size
         TapingChoreography(
@@ -131,8 +135,10 @@ internal fun TapeTaping(
             landing = landing(),
             stageTop = if (headlineBottom > 0f) headlineBottom + headlineGap else 0f,
             cassetteMax = cassetteMax,
+            raised = beats != null,
           ),
           reducedMotion,
+          gathers = beats != null,
         )
       }
     }
@@ -153,7 +159,7 @@ internal fun TapeTaping(
         .background(Ground.Takeover.colors.ground),
     )
     if (stage != TapingStage.Landed || choreography.fadesOnShelf) {
-      TapingCassette(stage, progress, print) { choreography }
+      TapingCassette(stage, progress, print, beats) { choreography }
       TapingSleeve(stage, progress, print, { window = it }) { choreography }
     }
     if (stage <= TapingStage.Sleeving) {
@@ -165,6 +171,9 @@ internal fun TapeTaping(
         }
       }
       TapingDecor(stage, progress, print, flightFrame) { choreography }
+    }
+    if (beats != null && stage <= TapingStage.Rolling && !reducedMotion) {
+      TapingStack(stage, progress, beats, { frame.value.offset }) { choreography }
     }
     if (stage <= TapingStage.Shelving) {
       Headline(stage, progress, tag, headline, { headlineBottom = it - frame.value.offset.y }) { choreography }
@@ -212,16 +221,20 @@ private fun TapingCassette(
   stage: TapingStage,
   progress: () -> Float,
   print: SleevePrint,
+  beats: TapingBeats?,
   choreography: () -> TapingChoreography,
 ) {
   val reels =
-    remember(stage, progress) {
-      val wound = { choreography().wound(stage, progress()) }
+    remember(stage, progress, beats) {
+      val wound = { beats?.wound() ?: choreography().wound(stage, progress()) }
       CassetteReels(wound = wound, supplyTurns = { TakeoverMechanism.windingTurns(wound()) })
     }
+  val missing = print.sleeveColor.fadedFill
+  val stripes = remember(print.blocks, missing) { print.blocks?.labelStripes(missing) }
   Cassette(
     label = print.name,
     sleeveColor = print.sleeveColor,
+    stripes = { beats?.stripes() ?: stripes },
     reels = reels,
     elevation = Theme.elevation.lg,
     shadowColor = Ground.Takeover.colors.primary,

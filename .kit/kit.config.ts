@@ -151,6 +151,7 @@ export default defineConfig({
       'shots-fold-wide': { extends: 'shots-fold', tags: ['screenshots-fold-wide'], orientation: 'landscape' },
       'shots-fold-outer': { extends: 'shots-fold', tags: ['screenshots-fold-outer'], posture: 'folded' },
       'qa-picker': { tags: ['picker'], fixture: false },
+      'qa-picker-several': { tags: ['picker-several'], fixture: false }, // three videos onto one tape, by hand only
       screens: { tags: ['screens'], fixture: 'shelf' }, // every screen, by hand only
       'screens-wide': { tags: ['screens-wide'], fixture: 'shelf' }, // the two-pane layouts, on a tablet on its side
       'qa-store': { tags: ['store'], fixture: 'shelf' }, // the store as a guest, by hand only

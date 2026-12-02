@@ -116,7 +116,13 @@ internal class TapeContentsModelTest : TapeContentsModelTestBase() {
       assertEquals(TapeContentsModel.BandEnd.Ready(2, 3), state.band)
       assertEquals(2, state.summary?.ready)
       assertEquals(0, state.summary?.notAdded)
-      assertEquals(SleeveBlock.NotReady, state.summary?.blocks?.first())
+      assertEquals(
+        SleeveBlock.State.NotReady,
+        state.summary
+          ?.blocks
+          ?.first()
+          ?.state,
+      )
     }
 
   @Test
@@ -365,6 +371,34 @@ internal class TapeContentsModelTest : TapeContentsModelTestBase() {
           .parts[0]
           .id,
       )
+    }
+
+  @Test
+  fun room_member_isWhatTheTapeStillHolds() =
+    test {
+      val model = open(shelve(3))
+
+      assertEquals(TapeLimits.MostVideos - 3, model.state.value.room)
+    }
+
+  @Test
+  fun room_guest_isTheSmallerOfTheTapesRoomAndTheShelfs() =
+    test {
+      val made = shelve(2, "a")
+      shelve(1, "b")
+      val model = open(made, FakeMembershipRepository(Standing()))
+
+      assertEquals(GuestLimits.ShelfVideos - 3, model.state.value.room)
+    }
+
+  @Test
+  fun room_nothingMoreFits_isNone() =
+    test {
+      val full = open(shelve(TapeLimits.MostVideos, "a"))
+      val over = open(shelve(GuestLimits.ShelfVideos, "b"), FakeMembershipRepository(Standing()))
+
+      assertEquals(0, full.state.value.room)
+      assertEquals(0, over.state.value.room)
     }
 
   @Test

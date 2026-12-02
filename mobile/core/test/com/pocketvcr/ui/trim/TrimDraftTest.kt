@@ -1,4 +1,4 @@
-package com.pocketvcr.feature.trim.ui
+package com.pocketvcr.ui.trim
 
 import com.pocketvcr.core.model.tape.FrameGrid
 import kotlin.test.Test

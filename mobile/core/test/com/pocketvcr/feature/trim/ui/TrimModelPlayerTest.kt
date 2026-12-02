@@ -5,6 +5,7 @@ import com.pocketvcr.core.platform.media.FakeTapePlayer
 import com.pocketvcr.core.platform.media.TapePlayerEvent
 import com.pocketvcr.core.platform.media.TapePlayerFactory
 import com.pocketvcr.navigation.TrimOrigin
+import com.pocketvcr.ui.trim.TrimTab
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals

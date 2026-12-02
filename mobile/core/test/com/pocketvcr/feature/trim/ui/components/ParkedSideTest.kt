@@ -1,6 +1,6 @@
 package com.pocketvcr.feature.trim.ui.components
 
-import com.pocketvcr.feature.trim.ui.TrimTab
+import com.pocketvcr.ui.trim.TrimTab
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

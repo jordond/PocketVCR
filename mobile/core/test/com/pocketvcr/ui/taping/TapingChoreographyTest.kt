@@ -432,4 +432,67 @@ class TapingChoreographyTest {
     assertEquals(0.5f, c.flight(Cell, 0.5f).alpha, Tolerance)
     assertEquals(0f, c.flight(Cell, 1f).alpha, Tolerance)
   }
+
+  private fun gathering() =
+    TapingChoreography(TapingGeometry.of(Container, Offset.Zero, Layout, Window, Cell, null), false, gathers = true)
+
+  @Test
+  fun gather_cardsLeaveTheirCellsTogetherAndLandFannedAboutTheMiddleOfTheStage() {
+    val choreography = gathering()
+    val start = choreography.gathered(0, 3, Cell, TapingStage.Printing, 0f)
+    val landed = List(3) { choreography.gathered(it, 3, Cell, TapingStage.Printing, 1f) }
+
+    assertEquals(Cell.center, start.center)
+    assertEquals(Cell.width, start.size.width)
+    assertEquals(List(3) { choreography.stacked(it, 3) }, landed)
+    assertEquals(choreography.geometry.stageCenter, landed[1].center)
+    assertTrue(landed[0].center.x < landed[1].center.x && landed[1].center.x < landed[2].center.x)
+    assertTrue(landed[0].rotation < 0f && landed[2].rotation > 0f)
+  }
+
+  @Test
+  fun gather_aVideoWithNoCell_fadesInAtItsPlaceInTheStack() {
+    val choreography = gathering()
+    val early = choreography.gathered(1, 3, null, TapingStage.Printing, 0.2f)
+
+    assertEquals(choreography.stacked(1, 3).center, early.center)
+    assertTrue(early.alpha > 0f && early.alpha < 1f)
+  }
+
+  @Test
+  fun gather_twelveVideos_stayWithinTheStage() {
+    val choreography = gathering()
+    val first = choreography.stacked(0, 12)
+    val last = choreography.stacked(11, 12)
+
+    assertTrue(first.center.x - first.size.width / 2f >= 0f)
+    assertTrue(last.center.x + last.size.width / 2f <= Container.width)
+  }
+
+  @Test
+  fun dive_aCardLeavesTheStackForTheCassetteAndIsGoneAtTheEndOfItsBeat() {
+    val choreography = gathering()
+    val start = choreography.dived(1, 3, 0f)
+    val end = choreography.dived(1, 3, 1f)
+
+    assertEquals(choreography.stacked(1, 3), start)
+    assertEquals(0f, end.alpha)
+    assertTrue(end.size.width < start.size.width)
+    assertTrue(end.center.y > start.center.y)
+    assertTrue(end.center.y < choreography.geometry.restPose.center.y)
+  }
+
+  @Test
+  fun gather_theSleeveWaitsForSleevingAndNoPictureFliesToItsWindow() {
+    val choreography = gathering()
+
+    assertEquals(0f, choreography.sleeve(TapingStage.Printing, 1f).alpha)
+    assertEquals(0f, choreography.sleeve(TapingStage.Rolling, 1f).alpha)
+    assertEquals(0f, choreography.picture(TapingStage.Printing, 0.5f).alpha)
+    assertEquals(1f, choreography.sleeve(TapingStage.Sleeving, 0.5f).alpha)
+    assertEquals(
+      choreography(cell = Cell).sleeve(TapingStage.Sleeving, 1f),
+      choreography.sleeve(TapingStage.Sleeving, 1f),
+    )
+  }
 }

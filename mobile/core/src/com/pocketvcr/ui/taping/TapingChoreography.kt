@@ -3,6 +3,7 @@ package com.pocketvcr.ui.taping
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
 import com.pocketvcr.designsystem.theme.Motion
 import com.pocketvcr.ui.drawing.centeredRect
@@ -24,6 +25,23 @@ private val LandedStart = StageStarts[TapingStage.Landed.ordinal]
 
 private const val ArrivalScale = 0.6f
 
+// A card of the stack, in shares of the stage's width, and how far each is set off and turned from the one before.
+private const val StackCardWidth = 0.52f
+private const val StackCardAspect = 4f / 3f
+private const val StackSpread = 0.26f
+private const val StackMostSpread = 0.7f
+private const val StackTurn = 7f
+private const val StackMostTurn = 20f
+private const val DiveScale = 0.3f
+private const val DiveAboveCenter = 0.2f
+private const val DiveFadeFrom = 0.7f
+private const val SleeveInLength = 150f
+
+/**
+ * How long the cassette takes to pop in at the start of [TapingStage.Rolling]. The beats begin after it.
+ */
+internal const val TapingShellPopMillis = 450L
+
 private const val FittedFadeLength = 200f
 private const val YellowInEnd = 300f
 private const val YellowOutLead = 50f
@@ -35,7 +53,7 @@ private const val SleevePopStart = 200f
 private const val HeadlineInEnd = 500f
 private const val HeadlineOutLead = 100f
 private const val HeadlineOutLength = 200f
-private const val ShellPopLength = 450f
+private const val ShellPopLength = TapingShellPopMillis.toFloat()
 private const val WindStart = 850f
 private const val WindEnd = 1700f
 private const val NameStart = 1150f
@@ -48,6 +66,17 @@ private const val SlideLength = 350f
 private val StarStarts = floatArrayOf(1250f, 1450f)
 
 internal const val TapingStarCount = 2
+
+/**
+ * Holds where one video's card is drawn: its [center] and [size] in the overlay's pixels and its turn in degrees.
+ */
+@Immutable
+internal data class CardFrame(
+  val center: Offset,
+  val size: Size,
+  val rotation: Float,
+  val alpha: Float,
+)
 
 @Immutable
 internal data class TapingSleeveFrame(
@@ -64,6 +93,11 @@ internal data class TapingSleeveFrame(
 internal class TapingChoreography(
   val geometry: TapingGeometry,
   val reducedMotion: Boolean,
+  /**
+   * Says the videos of an add of several are gathered into a stack and wound on one at a time. The sleeve then waits
+   * for [TapingStage.Sleeving], and no picture flies to its window.
+   */
+  val gathers: Boolean = false,
 ) {
   private val sleevePop = SpringCurve(Motion.Pop, RollingStart - SleevePopStart)
   private val shellPop = SpringCurve(Motion.Pop, ShellPopLength)
@@ -99,6 +133,14 @@ internal class TapingChoreography(
     val t = millis(stage, progress)
     if (reducedMotion) {
       return TapingSleeveFrame(geometry.centred, StageSleeveScale, stillAlpha(t))
+    }
+    if (gathers && t < ShelvingStart) {
+      val stepped = easeBoth(segment(t, SleevingStart, SleevingStart + TurnLength))
+      return TapingSleeveFrame(
+        topLeft = lerp(geometry.centred, geometry.aside, stepped),
+        scale = StageSleeveScale,
+        alpha = segment(t, SleevingStart, SleevingStart + SleeveInLength),
+      )
     }
     return when {
       t < SleevingStart -> {
@@ -202,7 +244,7 @@ internal class TapingChoreography(
     val t = millis(stage, progress)
     val sleeve = sleeve(stage, progress)
     val window = geometry.windowAt(sleeve.topLeft, sleeve.scale)
-    if (reducedMotion || t >= RollingStart) return PictureFrame(window, 0f)
+    if (reducedMotion || gathers || t >= RollingStart) return PictureFrame(window, 0f)
     val cell = geometry.cell
     val flown = Motion.EaseOut.transform(segment(t, FlightStart, FlightEnd))
     return if (cell != null) {
@@ -226,6 +268,73 @@ internal class TapingChoreography(
     val landed = progress.coerceIn(0f, 1f)
     if (reducedMotion) return PictureFrame(window, 1f - landed)
     return PictureFrame(lerp(from, window, Motion.EaseOut.transform(landed)), 1f - landed)
+  }
+
+  /**
+   * Gives the place of video [index] of [count] in the stack: fanned about the middle of the stage, each card turned
+   * a little more than the one before.
+   */
+  fun stacked(
+    index: Int,
+    count: Int,
+  ): CardFrame {
+    val width = geometry.stageWidth * StackCardWidth
+    val height = width / StackCardAspect
+    val fromMiddle = index - (count - 1) / 2f
+    val spread = minOf(StackSpread, StackMostSpread / (count - 1).coerceAtLeast(1))
+    val turn = minOf(StackTurn, StackMostTurn / (count - 1).coerceAtLeast(1))
+    return CardFrame(
+      center = geometry.stageCenter + Offset(fromMiddle * spread * width, 0f),
+      size = Size(width, height),
+      rotation = fromMiddle * turn,
+      alpha = 1f,
+    )
+  }
+
+  /**
+   * Flies video [index] from its [cell], in the overlay's pixels, to its place in the stack over
+   * [TapingStage.Printing]. With no cell, or with reduced motion, it fades in there.
+   */
+  fun gathered(
+    index: Int,
+    count: Int,
+    cell: Rect?,
+    stage: TapingStage,
+    progress: Float,
+  ): CardFrame {
+    val t = millis(stage, progress)
+    val place = stacked(index, count)
+    if (t >= RollingStart) return place
+    val landed = Motion.EaseOut.transform(segment(t, FlightStart, RollingStart))
+    if (cell == null || reducedMotion) return place.copy(alpha = segment(t, 0f, RollingStart))
+    return CardFrame(
+      center = lerp(cell.center, place.center, landed),
+      size = Size(mix(cell.width, place.size.width, landed), mix(cell.height, place.size.height, landed)),
+      rotation = place.rotation * landed,
+      alpha = 1f,
+    )
+  }
+
+  /**
+   * Winds video [index] on: its card leaves the stack for the cassette's label, shrinks, and is gone at the end of
+   * its beat.
+   */
+  fun dived(
+    index: Int,
+    count: Int,
+    beat: Float,
+  ): CardFrame {
+    val place = stacked(index, count)
+    val rest = geometry.restPose
+    val into = rest.center - Offset(0f, geometry.cassetteHeight * rest.scale * DiveAboveCenter)
+    val moved = easeBoth(beat.coerceIn(0f, 1f))
+    val scale = mix(1f, DiveScale, moved)
+    return CardFrame(
+      center = lerp(place.center, into, moved),
+      size = place.size * scale,
+      rotation = place.rotation * (1f - moved),
+      alpha = 1f - segment(beat, DiveFadeFrom, 1f),
+    )
   }
 
   fun pictureLift(

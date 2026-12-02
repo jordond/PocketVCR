@@ -2,6 +2,7 @@ package com.pocketvcr.feature.trim.ui
 
 import com.pocketvcr.feature.trim.ui.TrimModel.Event
 import com.pocketvcr.navigation.TrimOrigin
+import com.pocketvcr.ui.trim.TrimTab
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
