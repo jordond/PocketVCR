@@ -53,9 +53,16 @@ path = [
   "mobile/fixtures/shelf/videos/*.mp4",
   "mobile/fixtures/shelf/labels/*.jpg",
   "mobile/fixtures/mixtape/videos/*.mp4",
+  "mobile/maestro/media/steps.mp4",
   "site/src/assets/tape-lake.jpg",
   "site/public/video/lake-vhs.*",
 ]
 precedence = "override"
 SPDX-FileCopyrightText = "Public domain: the Prelinger Archives films named in mobile/fixtures/README.md"
 SPDX-License-Identifier = "CC-PDDC"
+
+[[annotations]]
+path = "mobile/maestro/media/puppy.mp4"
+precedence = "override"
+SPDX-FileCopyrightText = "The Pexels contributor of https://www.pexels.com/video/dog-at-the-beach-853936/"
+SPDX-License-Identifier = "LicenseRef-Pexels"
