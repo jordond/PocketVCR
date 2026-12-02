@@ -22,9 +22,9 @@ import androidx.compose.ui.unit.Dp
 import com.pocketvcr.designsystem.theme.Ground
 import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.designsystem.theme.colors
-import com.pocketvcr.feature.trim.ui.CloseUpFrame
-import com.pocketvcr.feature.trim.ui.TrimDraft
 import com.pocketvcr.feature.trim.ui.TrimMeasures
+import com.pocketvcr.ui.trim.CloseUpFrame
+import com.pocketvcr.ui.trim.TrimDraft
 import kotlin.time.Duration
 
 private const val DimAlpha = 0.72f

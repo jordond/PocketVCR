@@ -1,8 +1,8 @@
 package com.pocketvcr.feature.trim.ui.components
 
-import com.pocketvcr.feature.trim.ui.TabLimit
-import com.pocketvcr.feature.trim.ui.TrimDraft
-import com.pocketvcr.feature.trim.ui.TrimTab
+import com.pocketvcr.ui.trim.TabLimit
+import com.pocketvcr.ui.trim.TrimDraft
+import com.pocketvcr.ui.trim.TrimTab
 import kotlin.time.Duration
 
 /**

@@ -2,22 +2,59 @@ package com.pocketvcr.feature.library.ui.contents
 
 import androidx.compose.runtime.Immutable
 import com.pocketvcr.core.model.tape.PartId
+import com.pocketvcr.ui.trim.TrimTab
+import kotlin.time.Duration
 
 @Immutable
 internal sealed interface TapeContentsAction {
   data object Back : TapeContentsAction
 
   /**
-   * Moves [part] to place [to], counted from 0 over every video of the tape. Up and Down are a move of one.
+   * Moves [part] to place [to], counted from 0 over every video of the tape. Earlier and Later are a move of one.
    */
   data class Move(
     val part: PartId,
     val to: Int,
   ) : TapeContentsAction
 
+  /**
+   * Opens the player at [part].
+   */
+  data class Play(
+    val part: PartId,
+  ) : TapeContentsAction
+
+  /**
+   * Turns [part]'s block into a trim lane.
+   */
   data class Trim(
     val part: PartId,
   ) : TapeContentsAction
+
+  /**
+   * Moves the [tab] end of the trim to [at] in the video. The end's [at] is the first moment cut.
+   */
+  data class TrimMove(
+    val tab: TrimTab,
+    val at: Duration,
+  ) : TapeContentsAction
+
+  /**
+   * Puts the trim's ends back where they were when the lane opened.
+   */
+  data object TrimUndo : TapeContentsAction
+
+  data object TrimDone : TapeContentsAction
+
+  /**
+   * Keeps the trim and opens the trim screen on the same video.
+   */
+  data object TrimFine : TapeContentsAction
+
+  /**
+   * Leaves the lane and keeps nothing.
+   */
+  data object TrimLeave : TapeContentsAction
 
   data class TakeOff(
     val part: PartId,

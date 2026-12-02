@@ -5,6 +5,7 @@ import com.pocketvcr.core.data.tape.TapeRepository
 import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.feature.trim.ui.TrimModel.Event
+import com.pocketvcr.ui.trim.TrimTab
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals

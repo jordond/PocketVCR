@@ -5,6 +5,7 @@ import com.pocketvcr.core.model.tape.TapeLimits
 import com.pocketvcr.feature.trim.ui.TrimModel.Event
 import com.pocketvcr.feature.trim.ui.components.TabDrag
 import com.pocketvcr.feature.trim.ui.components.TrimScale
+import com.pocketvcr.ui.trim.TrimTab
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test

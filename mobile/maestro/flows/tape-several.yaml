@@ -1,0 +1,63 @@
+appId: com.pocketvcr
+tags:
+  - picker-several
+---
+# Three videos from the device's gallery become one tape. Like `add-video.yaml` it reads the gallery, so
+# it is not part of `kit qa`. Run it by hand: `kit qa <target> --suite qa-picker-several`.
+#
+# It starts from an empty app and leaves it with one tape of three videos. The clip is added three
+# times, so the grid has at least three cells that read "14 sec".
+- addMedia:
+    - ../media/steps.mp4
+- addMedia:
+    - ../media/steps.mp4
+- addMedia:
+    - ../media/steps.mp4
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+    arguments:
+      com.pocketvcr.automation.IS_AUTOMATION: true
+# With nothing stored the intro is the first screen. Skip leaves it and marks it seen.
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: Skip
+- tapOn: Skip
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: Add a video
+- tapOn: Add a video
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: "14 sec, .*"
+- tapOn: Select
+# A cell that is not picked says so, and stops saying so once it is: the first one left is always the next.
+- tapOn:
+    text: "Not picked, 14 sec, .*"
+    index: 0
+- tapOn:
+    text: "Not picked, 14 sec, .*"
+    index: 0
+- tapOn:
+    text: "Not picked, 14 sec, .*"
+    index: 0
+- tapOn: Put 3 on one tape
+
+# Each video is wound on with a beat of its own, and the count over the headline ends on this.
+- extendedWaitUntil:
+    visible: 3 on the tape
+    timeout: 180000
+
+# The tape lands on the shelf with its "New" sticker and says how many videos it holds.
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: Your tapes
+- extendedWaitUntil:
+    visible: "3 videos.*"
+    timeout: 60000
+- assertVisible: New

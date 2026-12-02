@@ -100,6 +100,7 @@ internal fun Cassette(
   turned: () -> Float = { 0f },
   nameReveal: () -> Float = { 1f },
   onLabelClick: (() -> Unit)? = null,
+  stripes: () -> List<LabelStripe>? = NoStripes,
 ) {
   val description = stringResource(Res.string.cassette_description, label)
   val tapeLength = stringResource(Res.string.cassette_tape_length)
@@ -147,6 +148,7 @@ internal fun Cassette(
               tape = TapeInView(played, runtime, reels, motion, clock, still),
               nameReveal = nameReveal,
               renameGlyph = renameGlyph,
+              stripes = stripes,
             )
           }
           else -> {
@@ -157,6 +159,7 @@ internal fun Cassette(
               sleeveColor = sleeveColor,
               shadowOffset = elevation.toPx(),
               shadowColor = shadowColor,
+              stripes = stripes,
             )
           }
         }
@@ -205,6 +208,11 @@ internal class TapeInView(
     motion.advance(clock.nowMillis, position, runtime, eased = !clock.frozen && !clock.holdsLoops)
   }
 }
+
+/**
+ * Draws the stripe in the sleeve's one colour, as a tape of one video has it.
+ */
+internal val NoStripes: () -> List<LabelStripe>? = { null }
 
 /**
  * Gives the colour of the thin line beside a stripe in this colour: yellow, or magenta beside a colour that yellow

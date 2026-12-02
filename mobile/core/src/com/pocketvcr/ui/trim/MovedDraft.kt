@@ -1,4 +1,4 @@
-package com.pocketvcr.feature.trim.ui
+package com.pocketvcr.ui.trim
 
 internal data class MovedDraft(
   val draft: TrimDraft,

@@ -73,6 +73,7 @@ internal fun CacheDrawScope.drawTopView(
   tape: TapeInView,
   nameReveal: () -> Float,
   renameGlyph: VectorPainter?,
+  stripes: () -> List<LabelStripe>? = NoStripes,
 ): DrawResult {
   val unit = size.width / CassetteTopUnits.Width
   val art = CassetteTopArt()
@@ -106,7 +107,7 @@ internal fun CacheDrawScope.drawTopView(
       drawPath(art.body, HardwareColors.shell)
       drawShellDetails()
       drawCassetteDoor(art)
-      drawFaceLabel(art, sleeveColor)
+      drawFaceLabel(art, sleeveColor, stripes())
       drawReelWindows(art, tape, position)
       drawPath(art.body, outline, style = Stroke(CassetteTopUnits.Outline))
     }
@@ -202,6 +203,7 @@ private fun DrawScope.drawCassetteDoor(art: CassetteTopArt) {
 private fun DrawScope.drawFaceLabel(
   art: CassetteTopArt,
   sleeveColor: SleeveColor,
+  stripes: List<LabelStripe>?,
 ) {
   val label = CassetteTopUnits.Label
   clipPath(art.label) {
@@ -223,11 +225,13 @@ private fun DrawScope.drawFaceLabel(
       topLeft = label.topLeft + Offset(0f, CassetteTopUnits.AccentTop),
       size = label.size.copy(height = CassetteTopUnits.AccentHeight),
     )
-    drawRect(
-      color = sleeveColor.fill,
-      topLeft = label.topLeft + Offset(0f, CassetteTopUnits.StripeTop),
-      size = label.size.copy(height = label.height - CassetteTopUnits.StripeTop),
-    )
+    val stripeAt = label.topLeft + Offset(0f, CassetteTopUnits.StripeTop)
+    val stripe = label.size.copy(height = label.height - CassetteTopUnits.StripeTop)
+    if (stripes == null) {
+      drawRect(sleeveColor.fill, stripeAt, stripe)
+    } else {
+      drawLabelStripes(stripes, stripeAt, stripe, CassetteTopUnits.StripeGap)
+    }
   }
 }
 
