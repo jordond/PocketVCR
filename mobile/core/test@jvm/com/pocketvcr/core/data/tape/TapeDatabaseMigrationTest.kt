@@ -9,6 +9,7 @@ import com.pocketvcr.core.model.tape.video.VideoRef
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -33,42 +34,31 @@ class TapeDatabaseMigrationTest {
   }
 
   // The tests run from the module or from the repository's root.
-  private fun schema(version: Int): File =
-    listOf(File(Schemas), File("mobile/core/$Schemas"))
-      .map { File(it, "$version.json") }
-      .first { it.exists() }
+  private fun schema(version: Int): JsonObject {
+    val exported =
+      listOf(File(Schemas), File("mobile/core/$Schemas")).map { File(it, "$version.json") }.first { it.exists() }
+    return Json
+      .parseToJsonElement(exported.readText())
+      .jsonObject
+      .getValue("database")
+      .jsonObject
+  }
 
-  private fun create(version: Int) {
-    val database =
-      Json
-        .parseToJsonElement(schema(version).readText())
-        .jsonObject
-        .getValue("database")
-        .jsonObject
+  private fun JsonObject.text(key: String): String = getValue(key).jsonPrimitive.content
+
+  private fun create(
+    version: Int,
+    indexed: Boolean,
+  ) {
+    val schema = schema(version)
     val connection = BundledSQLiteDriver().open(file.path)
     try {
-      database.getValue("entities").jsonArray.forEach { entity ->
-        val table =
-          entity.jsonObject
-            .getValue("tableName")
-            .jsonPrimitive.content
-        val statements =
-          listOf(
-            entity.jsonObject
-              .getValue("createSql")
-              .jsonPrimitive.content,
-          ) +
-            entity.jsonObject["indices"]
-              ?.jsonArray
-              .orEmpty()
-              .map {
-                it.jsonObject
-                  .getValue("createSql")
-                  .jsonPrimitive.content
-              }
-        statements.forEach { connection.execSQL(it.replace("\${TABLE_NAME}", table)) }
+      schema.getValue("entities").jsonArray.map { it.jsonObject }.forEach { entity ->
+        val indices = entity["indices"]?.jsonArray.orEmpty().filter { indexed }
+        val statements = listOf(entity.text("createSql")) + indices.map { it.jsonObject.text("createSql") }
+        statements.forEach { connection.execSQL(it.replace("\${TABLE_NAME}", entity.text("tableName"))) }
       }
-      database.getValue("setupQueries").jsonArray.forEach { connection.execSQL(it.jsonPrimitive.content) }
+      schema.getValue("setupQueries").jsonArray.forEach { connection.execSQL(it.jsonPrimitive.content) }
       connection.execSQL("PRAGMA user_version = $version")
       connection.execSQL(
         "INSERT INTO tape (id, name, frame, addedAt, labelPart, labelFromMs, frameProvisional) " +
@@ -83,25 +73,29 @@ class TapeDatabaseMigrationTest {
     }
   }
 
-  @Test
-  fun open_aVersion1Database_keepsItsTapesWithNoPictureTurned() =
-    runTest {
-      create(version = 1)
-      val database =
-        Room
-          .databaseBuilder<TapeDatabase>(name = file.path)
-          .setDriver(BundledSQLiteDriver())
-          .build()
-      try {
-        val row = assertNotNull(database.tapes().observe("tape").first())
-        val tape = assertNotNull(row.toTape())
+  private suspend fun opensWithItsTape(indexed: Boolean) {
+    create(version = 1, indexed = indexed)
+    val database =
+      Room
+        .databaseBuilder<TapeDatabase>(name = file.path)
+        .setDriver(BundledSQLiteDriver())
+        .build()
+    try {
+      val row = assertNotNull(database.tapes().observe("tape").first())
+      val tape = assertNotNull(row.toTape())
 
-        assertEquals("Holiday", tape.name)
-        assertEquals(0.25f, tape.parts.single().cropAt)
-        assertEquals(PictureTurn.None, tape.parts.single().turn)
-        assertEquals(PictureTurn.None, tape.labelOrigin?.turn)
-      } finally {
-        database.close()
-      }
+      assertEquals("Holiday", tape.name)
+      assertEquals(0.25f, tape.parts.single().cropAt)
+      assertEquals(PictureTurn.None, tape.parts.single().turn)
+      assertEquals(PictureTurn.None, tape.labelOrigin?.turn)
+    } finally {
+      database.close()
     }
+  }
+
+  @Test
+  fun open_aVersion1Database_keepsItsTapesWithNoPictureTurned() = runTest { opensWithItsTape(indexed = true) }
+
+  @Test
+  fun open_aVersion1DatabaseThatLostItsIndex_makesTheIndexAgain() = runTest { opensWithItsTape(indexed = false) }
 }

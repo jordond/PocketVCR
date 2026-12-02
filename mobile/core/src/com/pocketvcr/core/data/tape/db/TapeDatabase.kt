@@ -10,7 +10,7 @@ import androidx.room3.RoomDatabaseConstructor
   entities = [TapeEntity::class, TapePartEntity::class],
   version = 2,
   exportSchema = true,
-  autoMigrations = [AutoMigration(from = 1, to = 2)],
+  autoMigrations = [AutoMigration(from = 1, to = 2, spec = RestoredPartIndex::class)],
 )
 @ConstructedBy(TapeDatabaseConstructor::class)
 internal abstract class TapeDatabase : RoomDatabase() {

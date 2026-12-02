@@ -130,7 +130,9 @@ const fullShelf: FixtureTape[] = fullShelfRows.map(([name, clip, sleeve, recorde
  */
 const settings = { autoPlay: true, autoRewind: true, tapeSpeed: 'SP', wear: 0.5, tvGlass: true, shelfOrder: 'RecentlyPlayed', introSeen: true }
 
-function newestSchema(): { version: number; entities: { tableName: string; createSql: string }[]; setupQueries: string[] } {
+type SchemaEntity = { tableName: string; createSql: string; indices?: { createSql: string }[] }
+
+function newestSchema(): { version: number; entities: SchemaEntity[]; setupQueries: string[] } {
   const versions = readdirSync(schemas)
     .map((file) => /^(\d+)\.json$/.exec(file)?.[1])
     .filter((v): v is string => v !== undefined)
@@ -177,7 +179,12 @@ function buildDatabase(dir: string, fixtureTapes: FixtureTape[], labelled: boole
 
   const db = new Database(path)
   try {
-    for (const entity of schema.entities) db.run(entity.createSql.replaceAll('${TABLE_NAME}', entity.tableName))
+    // Room refuses to migrate a database that lacks an index its entities name, so each is made with its table.
+    for (const entity of schema.entities) {
+      for (const statement of [entity, ...(entity.indices ?? [])]) {
+        db.run(statement.createSql.replaceAll('${TABLE_NAME}', entity.tableName))
+      }
+    }
     for (const query of schema.setupQueries) db.run(query)
     db.run(`PRAGMA user_version = ${schema.version}`)
     const insertTape = db.prepare(
