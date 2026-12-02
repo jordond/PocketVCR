@@ -15,6 +15,12 @@ internal val Sleeve.color: SleeveColor
     }
 
 /**
+ * Gives the sleeve that has this colour.
+ */
+internal val SleeveColor.sleeve: Sleeve
+  get() = Sleeve.entries.first { it.color == this }
+
+/**
  * Gives each of [count] videos that play its colour, in play order. Video 1 takes [sleeve]'s colour, and the rest take
  * the other colours in turn, starting after it. Past six videos the other colours come round again, so only video 1
  * has the sleeve's colour.

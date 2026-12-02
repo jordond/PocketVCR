@@ -280,12 +280,13 @@ class TapingSessionTest {
   }
 
   @Test
-  fun taped_afterSeveral_dropsTheCardAndCarriesOn() {
+  fun taped_afterSeveral_dropsTheCardAndCarriesOnOnceTheBeatsHavePlayed() {
     session.beginMany(Guess, Cell, severalRun)
     session.stageEnded(TapingStage.Printing)
     session.stageEnded(TapingStage.Rolling)
 
     session.taped(Tape)
+    session.beatsPlayed()
 
     assertNull(session.run?.several)
     assertEquals(TapingStage.Sleeving, session.run?.stage)
@@ -320,5 +321,92 @@ class TapingSessionTest {
     session.skip()
 
     assertTrue(session.showing)
+  }
+
+  private fun several(videos: Int) =
+    SeveralRun(
+      count = tapingStart(total = videos, held = 0),
+      videos = videos,
+      onto = null,
+      cells = emptyList(),
+      actions = SeveralActions(cancel = {}, keepBrowsing = {}),
+    )
+
+  @Test
+  fun beginMany_severalVideos_gathersThemAndWaitsForTheirBeats() {
+    session.beginMany(Guess, Cell, several(3))
+
+    assertTrue(session.run!!.beatsPending)
+    assertEquals(3, session.run?.gather?.videos)
+  }
+
+  @Test
+  fun beginMany_oneVideo_runsAsATapeOfOne() {
+    session.beginMany(Guess, Cell, several(1))
+
+    assertFalse(session.run!!.beatsPending)
+    assertNull(session.run?.gather)
+  }
+
+  @Test
+  fun rolling_severalVideos_holdsWhenTheTapeIsMadeUntilTheBeatsHavePlayed() {
+    session.beginMany(Guess, Cell, several(3))
+    session.stageEnded(TapingStage.Printing)
+    session.taped(Tape)
+    session.stageEnded(TapingStage.Rolling)
+    assertEquals(TapingStage.Rolling, session.run?.stage)
+
+    session.beatsPlayed()
+
+    assertEquals(TapingStage.Sleeving, session.run?.stage)
+  }
+
+  @Test
+  fun rolling_severalVideos_holdsWhenTheBeatsHavePlayedUntilTheTapeIsMade() {
+    session.beginMany(Guess, Cell, several(3))
+    session.stageEnded(TapingStage.Printing)
+    session.beatsPlayed()
+    session.stageEnded(TapingStage.Rolling)
+    assertEquals(TapingStage.Rolling, session.run?.stage)
+
+    session.taped(Tape)
+
+    assertEquals(TapingStage.Sleeving, session.run?.stage)
+  }
+
+  @Test
+  fun taped_severalVideos_keepsTheGatherAndTheVideosLeftOff() {
+    session.beginMany(Guess, Cell, several(3))
+    session.progress(tapingStart(total = 3, held = 0).copy(leftOff = 1))
+
+    session.taped(Tape)
+
+    assertNull(session.run?.several)
+    assertEquals(3, session.run?.gather?.videos)
+    assertEquals(1, session.run?.leftOff)
+  }
+
+  @Test
+  fun release_severalVideos_dropsTheRunAndItsBeats() {
+    session.beginMany(Guess, Cell, several(3))
+    session.stageEnded(TapingStage.Printing)
+
+    session.release()
+    session.beatsPlayed()
+
+    assertNull(session.run)
+  }
+
+  @Test
+  fun rewind_severalVideos_playsBackwardsWhateverTheBeats() {
+    session.beginMany(Guess, Cell, several(3))
+    session.stageEnded(TapingStage.Printing)
+
+    session.rewind()
+    session.beatsPlayed()
+    session.stageEnded(TapingStage.Rolling)
+
+    assertTrue(session.run!!.rewinding)
+    assertEquals(TapingStage.Rolling, session.run?.stage)
   }
 }

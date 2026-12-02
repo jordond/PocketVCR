@@ -22,13 +22,16 @@ private const val StageSleeveCenterY = 0.365f
 private const val RestCenterY = 0.77f
 private const val RestScale = 0.9f
 
+// Where the cassette rests in an add of several, clear of the progress card, so its label can be seen filling.
+private const val RaisedRestCenterY = 0.61f
+
 // Fractions of the sleeve's width and height, until the sleeve has measured its own.
 private val DefaultWindowInSleeve = Rect(0.087f, 0.129f, 0.913f, 0.454f)
 
 /**
  * Holds the overlay's own pixels. [window] is from the sleeve's top left. A video from the system picker has no
  * [cell]. [landing] is null until the shelf has laid it out. [stageTop] is the highest the sleeve may stand, under the
- * headline, and 0 until the headline has been laid out.
+ * headline, and 0 until the headline has been laid out. [raised] rests the cassette higher, for an add of several.
  */
 @Immutable
 internal data class TapingGeometry(
@@ -39,6 +42,7 @@ internal data class TapingGeometry(
   val landing: SleeveOrigin?,
   val stageTop: Float = 0f,
   val cassetteMax: Float = Float.POSITIVE_INFINITY,
+  val raised: Boolean = false,
 ) {
   // The same cassette the takeover lays out, so a pose here is a pose there.
   val cassetteWidth: Float = overlayCassetteWidth(container.width, cassetteMax)
@@ -68,7 +72,11 @@ internal data class TapingGeometry(
       y = stageCenter.y - stageSleeve.height / 2f,
     )
 
-  val restPose: CassettePose = CassettePose(Offset(container.width / 2f, container.height * RestCenterY), RestScale)
+  val restPose: CassettePose =
+    CassettePose(
+      Offset(container.width / 2f, container.height * if (raised) RaisedRestCenterY else RestCenterY),
+      RestScale,
+    )
 
   /**
    * Stays 1 unless the shelf was laid out anew.
@@ -112,6 +120,7 @@ internal data class TapingGeometry(
       landing: SleeveOrigin?,
       stageTop: Float = 0f,
       cassetteMax: Float = Float.POSITIVE_INFINITY,
+      raised: Boolean = false,
     ): TapingGeometry =
       TapingGeometry(
         container = container,
@@ -127,6 +136,7 @@ internal data class TapingGeometry(
         landing = landing?.translate(-rootOffset),
         stageTop = stageTop,
         cassetteMax = cassetteMax,
+        raised = raised,
       )
   }
 }
