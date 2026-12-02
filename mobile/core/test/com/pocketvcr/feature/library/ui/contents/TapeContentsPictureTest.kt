@@ -45,6 +45,37 @@ internal class TapeContentsPictureTest : TapeContentsModelTestBase() {
     }
 
   @Test
+  fun zoom_storesTheCutOnThatVideoAlone() =
+    test {
+      val made = shelve(3)
+      val model = open(made)
+      val cut = PictureCut(zoom = 2f, at = 0.25f, across = 0.75f)
+
+      model.zoom(made.parts[1].id, cut)
+      runCurrent()
+
+      val parts = repository.tape(TapeId("tape")).first()!!.parts
+      assertEquals(cut, PictureCut.of(parts[1]))
+      assertEquals(PictureCut(), PictureCut.of(parts[0]))
+    }
+
+  @Test
+  fun resetPicture_aZoomedAndTurnedVideo_isAllOfItsVideoAgain() =
+    test {
+      val made = shelve(3)
+      val model = open(made)
+      model.turn(made.parts[1].id)
+      model.zoom(made.parts[1].id, PictureCut(zoom = 2f, at = 0f, across = 1f))
+      runCurrent()
+
+      model.resetPicture(made.parts[1].id)
+      runCurrent()
+
+      assertEquals(PictureTurn.None, turnOf(1))
+      assertEquals(PictureCut(), PictureCut.of(repository.tape(TapeId("tape")).first()!!.parts[1]))
+    }
+
+  @Test
   fun resetPicture_aTurnedVideo_isAsItsVideoHasIt() =
     test {
       val made = shelve(3)

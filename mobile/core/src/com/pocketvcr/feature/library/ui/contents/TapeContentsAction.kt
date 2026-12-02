@@ -79,7 +79,15 @@ internal sealed interface TapeContentsAction {
   ) : TapeContentsAction
 
   /**
-   * Puts the picture of [part] back as its video has it.
+   * Keeps how close the picture of [part] is cut and where from, once a finger lifts.
+   */
+  data class Zoom(
+    val part: PartId,
+    val cut: PictureCut,
+  ) : TapeContentsAction
+
+  /**
+   * Puts the picture of [part] back as its video has it: not turned, not mirrored and all of it.
    */
   data class ResetPicture(
     val part: PartId,

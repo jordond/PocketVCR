@@ -77,6 +77,7 @@ import com.pocketvcr.feature.library.ui.contents.components.ContentsDropTarget
 import com.pocketvcr.feature.library.ui.contents.components.ContentsPickedCard
 import com.pocketvcr.feature.library.ui.contents.components.ContentsPickedStrip
 import com.pocketvcr.feature.library.ui.contents.components.ContentsPictureCard
+import com.pocketvcr.feature.library.ui.contents.components.ContentsPicturePreview
 import com.pocketvcr.feature.library.ui.contents.components.ContentsPictureStrip
 import com.pocketvcr.feature.library.ui.contents.components.ContentsPreview
 import com.pocketvcr.feature.library.ui.contents.components.ContentsStrip
@@ -103,6 +104,7 @@ import com.pocketvcr.resources.contents_label_turned
 import com.pocketvcr.resources.contents_label_update
 import com.pocketvcr.resources.contents_line
 import com.pocketvcr.resources.contents_order_changed
+import com.pocketvcr.resources.contents_picture_hint
 import com.pocketvcr.resources.contents_put_back_already
 import com.pocketvcr.resources.contents_put_back_full
 import com.pocketvcr.resources.contents_put_back_shelf_full
@@ -246,6 +248,7 @@ internal fun TapeContentsScreen(
         TapeContentsAction.TrimLeave -> model.leaveTrim()
         is TapeContentsAction.Turn -> model.turn(action.part)
         is TapeContentsAction.Flip -> model.flip(action.part)
+        is TapeContentsAction.Zoom -> model.zoom(action.part, action.cut)
         is TapeContentsAction.ResetPicture -> model.resetPicture(action.part)
         is TapeContentsAction.TakeOff -> model.takeOff(action.part)
         is TapeContentsAction.Dismiss -> model.dismiss(action.part)
@@ -346,7 +349,11 @@ internal fun TapeContentsScreen(
   // The video whose picture is being turned. It stays picked, so Done goes back to its bar.
   var pictureId by rememberSaveable { mutableStateOf<String?>(null) }
   val pictureEntry = pickedEntry?.takeIf { it.id.value == pictureId && it.plays }
-  val pictureTurn = tape?.parts?.firstOrNull { it.id == pictureEntry?.id }?.turn ?: PictureTurn.None
+  val picturePart = tape?.parts?.firstOrNull { it.id == pictureEntry?.id }
+  val pictureTurn = picturePart?.turn ?: PictureTurn.None
+  // What the fingers and the slider have made of the cut, until it is kept and the tape gives it back.
+  val storedCut = picturePart?.let(PictureCut::of) ?: PictureCut()
+  val pictureCut = remember(pictureEntry?.id, storedCut) { mutableStateOf(storedCut) }
   val openPicture = { pictureId = pickedId }
   val closePicture = { pictureId = null }
   NavigationBackHandler(
@@ -380,12 +387,19 @@ internal fun TapeContentsScreen(
       )
     } else if (pictureEntry != null) {
       val id = pictureEntry.id
-      ContentsPreview(
+      ContentsPicturePreview(
         picture = state.still?.takeIf { it.part == id && playing?.id == id }?.picture ?: state.pictures[id],
+        number = pictureEntry.number ?: 1,
         at = playhead,
-        onPlay = null,
+        shape =
+          tape
+            ?.look
+            ?.shape
+            ?.crop
+            ?.aspect,
+        cut = pictureCut,
+        onSettle = { dispatcher(TapeContentsAction.Zoom(id, pictureCut.value)) },
         modifier = place,
-        pictureOf = pictureEntry.number ?: 1,
       )
     } else {
       ContentsPreview(
@@ -425,7 +439,15 @@ internal fun TapeContentsScreen(
         modifier = place,
       )
       TapeOverview(rows, playhead, strip.inView, seek)
-      if (pickedEntry == null) ContentsWords(note == null, state.room)
+      if (pictureEntry != null) {
+        Text(
+          Res.string.contents_picture_hint,
+          modifier = Modifier.padding(top = Theme.spacing.xs),
+          style = Theme.typography.body,
+        )
+      } else if (pickedEntry == null) {
+        ContentsWords(note == null, state.room)
+      }
     }
   }
 
@@ -472,7 +494,7 @@ internal fun TapeContentsScreen(
                   ContentsDropTarget(drag)
                 }
                 pictureEntry != null -> {
-                  ContentsPictureCard(pictureEntry, pictureTurn, closePicture, dispatcher)
+                  ContentsPictureCard(pictureEntry, pictureTurn, pictureCut, closePicture, dispatcher)
                 }
                 pickedEntry != null -> {
                   ContentsPickedCard(
@@ -524,7 +546,7 @@ internal fun TapeContentsScreen(
               ContentsDropStrip(drag)
             }
             pictureEntry != null -> {
-              ContentsPictureStrip(pictureEntry, pictureTurn, closePicture, dispatcher)
+              ContentsPictureStrip(pictureEntry, pictureTurn, pictureCut, closePicture, dispatcher)
             }
             pickedEntry != null -> {
               ContentsPickedStrip(

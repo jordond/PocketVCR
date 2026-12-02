@@ -3,7 +3,6 @@ package com.pocketvcr.feature.library.ui.contents.components
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -24,9 +23,7 @@ import com.pocketvcr.designsystem.preview.PreviewTheme
 import com.pocketvcr.designsystem.theme.Ground
 import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.resources.Res
-import com.pocketvcr.resources.contents_osd_picture
 import com.pocketvcr.resources.contents_osd_trim
-import com.pocketvcr.resources.contents_picture_preview
 import com.pocketvcr.resources.contents_play_here
 import com.pocketvcr.resources.contents_preview
 import com.pocketvcr.resources.contents_trim_preview
@@ -42,8 +39,7 @@ private const val PreviewRatio = 3f / 2f
 /**
  * Shows the tape paused at the playhead: the picture of the video that plays there, with the time on the tape.
  * [onPlay] is null when no video plays there, and the button goes dead. While [trimming], the picture is the video's
- * at the end being held and [at] is the time in that video. With [pictureOf], the number of the video whose picture
- * is being turned, the whole picture shows as it will play and there is no button.
+ * at the end being held and [at] is the time in that video.
  */
 @Composable
 internal fun ContentsPreview(
@@ -52,21 +48,10 @@ internal fun ContentsPreview(
   onPlay: (() -> Unit)?,
   modifier: Modifier = Modifier,
   trimming: Boolean = false,
-  pictureOf: Int? = null,
 ) {
   val time = at.clock()
   val description =
-    when {
-      pictureOf != null -> stringResource(Res.string.contents_picture_preview, pictureOf)
-      trimming -> stringResource(Res.string.contents_trim_preview, time)
-      else -> stringResource(Res.string.contents_preview, time)
-    }
-  val osd =
-    when {
-      pictureOf != null -> Res.string.contents_osd_picture
-      trimming -> Res.string.contents_osd_trim
-      else -> Res.string.osd_pause
-    }
+    stringResource(if (trimming) Res.string.contents_trim_preview else Res.string.contents_preview, time)
   // The button hangs below the picture by less than half its height, and the room is kept for it.
   val hang = Theme.sizes.controlLarge / 2 - Theme.spacing.xs
   Box(modifier.padding(bottom = hang)) {
@@ -76,31 +61,24 @@ internal fun ContentsPreview(
       elevation = Theme.elevation.md,
     ) {
       if (picture != null) {
-        Image(
-          bitmap = picture,
-          contentDescription = null,
-          modifier = Modifier.fillMaxSize(),
-          contentScale = if (pictureOf != null) ContentScale.Fit else ContentScale.Crop,
-        )
+        Image(bitmap = picture, contentDescription = null, contentScale = ContentScale.Crop)
       }
       OsdOverlay(
         modifier = Modifier.clearAndSetSemantics { },
-        topLeft = stringResource(osd),
+        topLeft = stringResource(if (trimming) Res.string.contents_osd_trim else Res.string.osd_pause),
         topRight = time,
       )
     }
-    if (pictureOf == null) {
-      RoundButton(
-        icon = Icons.Play,
-        contentDescription = stringResource(Res.string.contents_play_here),
-        onClick = { onPlay?.invoke() },
-        modifier = Modifier.align(Alignment.BottomEnd).offset(x = -Theme.spacing.sm, y = hang),
-        fill = Theme.colors.highlight,
-        size = Theme.sizes.controlLarge,
-        iconSize = Theme.sizes.iconPlay,
-        enabled = onPlay != null,
-      )
-    }
+    RoundButton(
+      icon = Icons.Play,
+      contentDescription = stringResource(Res.string.contents_play_here),
+      onClick = { onPlay?.invoke() },
+      modifier = Modifier.align(Alignment.BottomEnd).offset(x = -Theme.spacing.sm, y = hang),
+      fill = Theme.colors.highlight,
+      size = Theme.sizes.controlLarge,
+      iconSize = Theme.sizes.iconPlay,
+      enabled = onPlay != null,
+    )
   }
 }
 

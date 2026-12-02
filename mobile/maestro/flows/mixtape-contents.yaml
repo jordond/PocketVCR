@@ -78,6 +78,8 @@ tags:
 # The picture turned and mirrored, and put back: each takes effect at once, and Reset is dead until one has.
 - tapOn: Picture
 - assertVisible: "Video 2 as it will play"
+- assertVisible: "Drag to slide. Pinch to zoom."
+- assertVisible: "1.0x"
 - tapOn: Turn
 - tapOn: Flip
 - tapOn: Reset
