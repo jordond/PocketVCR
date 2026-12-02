@@ -11,7 +11,9 @@ import com.pocketvcr.core.model.look.VhsLook
 import com.pocketvcr.core.model.tape.CropCentre
 import com.pocketvcr.core.model.tape.DefaultTapeFrame
 import com.pocketvcr.core.model.tape.LabelOrigin
+import com.pocketvcr.core.model.tape.MostZoom
 import com.pocketvcr.core.model.tape.NewPart
+import com.pocketvcr.core.model.tape.NoZoom
 import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapeId
@@ -696,6 +698,27 @@ class RoomTapeRepositoryTest {
       val read = repository.tape(tape.id).first()!!
       assertEquals(turn, read.labelOrigin?.turn)
       assertFalse(read.labelOutdated)
+    }
+
+  @Test
+  fun setZoom_storesTheZoomAndWhereTheCutIsTakenFromBothWays() =
+    runTest {
+      val tape = repository.addVideo(VideoRef.File("1"), Length)
+      val part = tape.parts.single()
+      assertEquals(NoZoom, part.zoom)
+      assertEquals(CropCentre, part.cropAcross)
+
+      repository.setZoom(tape.id, part.id, zoom = 9f, at = 0.25f, across = 0.75f)
+
+      val stored =
+        repository
+          .tape(tape.id)
+          .first()!!
+          .parts
+          .single()
+      assertEquals(MostZoom, stored.zoom)
+      assertEquals(0.25f, stored.cropAt)
+      assertEquals(0.75f, stored.cropAcross)
     }
 
   @Test

@@ -28,10 +28,21 @@ internal data class TapePart(
    */
   val cropAt: Float = CropCentre,
   val turn: PictureTurn = PictureTurn.None,
+  /**
+   * Cuts the picture this many times closer, from [NoZoom], all of it, to [MostZoom]. A zoom leaves some
+   * of the video over both ways, and [cropAcross] places the cut the way [cropAt] does not.
+   */
+  val zoom: Float = NoZoom,
+  val cropAcross: Float = CropCentre,
 ) {
   init {
     require(cropAt in 0f..1f) { "cropAt is $cropAt, outside 0 to 1" }
+    require(cropAcross in 0f..1f) { "cropAcross is $cropAcross, outside 0 to 1" }
+    require(zoom in NoZoom..MostZoom) { "zoom is $zoom, outside $NoZoom to $MostZoom" }
   }
+
+  val zoomed: Boolean
+    get() = zoom > NoZoom
 
   /**
    * Stays on the frame grid even for an untrimmed end, so the counter agrees with the clips the player lays
@@ -52,6 +63,10 @@ internal data class TapePart(
 }
 
 internal const val CropCentre = 0.5f
+
+internal const val NoZoom = 1f
+
+internal const val MostZoom = 3f
 
 internal fun wholeVideo(
   id: PartId,

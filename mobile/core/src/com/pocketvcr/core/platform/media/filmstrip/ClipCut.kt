@@ -3,6 +3,7 @@ package com.pocketvcr.core.platform.media.filmstrip
 import androidx.compose.ui.unit.IntSize
 import com.pocketvcr.core.model.look.PictureRatio
 import com.pocketvcr.core.model.tape.CropCentre
+import com.pocketvcr.core.model.tape.NoZoom
 import com.pocketvcr.core.model.tape.play.cutUnits
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effects.geometry.Crop
@@ -38,6 +39,21 @@ internal fun clipCut(
   return listOf(CropRect(cut.toRect(size)))
 }
 
+/**
+ * Cuts a zoomed video of [size] at clip scope: to [ratio], or with none to the video's own shape. Null
+ * when the picture is too small to cut closer, and the video is then cut as one not zoomed is.
+ */
+internal fun zoomCut(
+  ratio: PictureRatio?,
+  size: IntSize,
+  zoom: Float,
+  at: Float,
+  across: Float,
+): List<EffectSpec>? {
+  val cut = if (ratio != null) cutRegion(size, ratio, at, across, zoom) else zoomRegion(size, zoom, at, across)
+  return cut?.let { listOf(CropRect(it.toRect(size))) }
+}
+
 internal class CutRegion(
   val left: Int,
   val top: Int,
@@ -62,22 +78,57 @@ private const val CutSlack = 0.25f
  * over (0 left or top, 1 right or bottom), or null when the picture is too small. Each side is a whole
  * multiple of twice the ratio's, so a canvas of the ratio around the region is the region itself and
  * the tape's frame is the same whichever clip comes first.
+ *
+ * A [zoom] above 1 cuts a region that many times smaller, of at least one unit. [at] places the cut the
+ * way the ratio leaves some of the picture over, and [across] the other way, which only a zoom leaves
+ * room along. A picture already in the ratio takes [at] from left to right.
  */
 internal fun cutRegion(
   size: IntSize,
   ratio: PictureRatio,
   at: Float = CropCentre,
+  across: Float = CropCentre,
+  zoom: Float = NoZoom,
 ): CutRegion? {
-  val units = cutUnits(size, ratio)
-  if (units < 1) return null
+  val whole = cutUnits(size, ratio)
+  if (whole < 1) return null
+  val units = if (zoom > NoZoom) (whole / zoom).toLong().coerceAtLeast(1) else whole
   val width = 2L * ratio.width * units
   val height = 2L * ratio.height * units
-  // Whole pixels leave a little over the other way too, and that stays centred: [at] moves the cut one way only.
   val wider = size.width.toLong() * ratio.height
   val taller = size.height.toLong() * ratio.width
+  val zoomed = zoom > NoZoom
+  // Not zoomed, whole pixels leave a little over the other way too, and that stays centred.
+  val other = if (zoomed) across else CropCentre
+  val alongWidth =
+    when {
+      wider > taller -> at
+      taller > wider -> other
+      else -> if (zoomed) at else CropCentre
+    }
   return CutRegion(
-    left = ((size.width - width) * (if (wider > taller) at else CropCentre)).toInt() / 2 * 2,
-    top = ((size.height - height) * (if (taller > wider) at else CropCentre)).toInt() / 2 * 2,
+    left = ((size.width - width) * alongWidth).toInt() / 2 * 2,
+    top = ((size.height - height) * (if (taller > wider) at else other)).toInt() / 2 * 2,
     size = IntSize(width.toInt(), height.toInt()),
+  )
+}
+
+/**
+ * Cuts a region of [size] in the picture's own shape, [zoom] times smaller, in even whole pixels: [at]
+ * of the way from left to right and [across] from top to bottom. Null when the picture is too small.
+ */
+internal fun zoomRegion(
+  size: IntSize,
+  zoom: Float,
+  at: Float = CropCentre,
+  across: Float = CropCentre,
+): CutRegion? {
+  val width = (size.width / zoom).toInt() / 2 * 2
+  val height = (size.height / zoom).toInt() / 2 * 2
+  if (width < 2 || height < 2) return null
+  return CutRegion(
+    left = ((size.width - width) * at).toInt() / 2 * 2,
+    top = ((size.height - height) * across).toInt() / 2 * 2,
+    size = IntSize(width, height),
   )
 }

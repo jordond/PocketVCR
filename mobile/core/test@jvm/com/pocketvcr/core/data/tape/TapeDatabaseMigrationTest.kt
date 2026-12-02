@@ -4,6 +4,8 @@ import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import com.pocketvcr.core.data.tape.db.TapeDatabase
+import com.pocketvcr.core.model.tape.CropCentre
+import com.pocketvcr.core.model.tape.NoZoom
 import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.video.VideoRef
 import kotlinx.coroutines.flow.first
@@ -87,6 +89,8 @@ class TapeDatabaseMigrationTest {
       assertEquals("Holiday", tape.name)
       assertEquals(0.25f, tape.parts.single().cropAt)
       assertEquals(PictureTurn.None, tape.parts.single().turn)
+      assertEquals(NoZoom, tape.parts.single().zoom)
+      assertEquals(CropCentre, tape.parts.single().cropAcross)
       assertEquals(PictureTurn.None, tape.labelOrigin?.turn)
     } finally {
       database.close()
@@ -94,7 +98,7 @@ class TapeDatabaseMigrationTest {
   }
 
   @Test
-  fun open_aVersion1Database_keepsItsTapesWithNoPictureTurned() = runTest { opensWithItsTape(indexed = true) }
+  fun open_aVersion1Database_keepsItsTapesWithNoPictureTurnedOrZoomed() = runTest { opensWithItsTape(indexed = true) }
 
   @Test
   fun open_aVersion1DatabaseThatLostItsIndex_makesTheIndexAgain() = runTest { opensWithItsTape(indexed = false) }

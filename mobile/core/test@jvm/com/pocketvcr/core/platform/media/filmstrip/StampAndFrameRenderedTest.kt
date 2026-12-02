@@ -6,7 +6,9 @@ import com.pocketvcr.core.model.look.PictureRatio
 import com.pocketvcr.core.model.look.PictureShape
 import com.pocketvcr.core.model.look.VhsLook
 import com.pocketvcr.core.model.tape.FrameGrid
+import com.pocketvcr.core.model.tape.NoZoom
 import com.pocketvcr.core.model.tape.PartId
+import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.TapePart
 import com.pocketvcr.core.model.tape.video.VideoRef
 import dev.jordond.filmstrip.edit.compositionOf
@@ -43,6 +45,8 @@ class StampAndFrameRenderedTest {
     from: Long = 0,
     recordedAt: Instant? = null,
     size: IntSize? = null,
+    turn: PictureTurn = PictureTurn.None,
+    zoom: Float = NoZoom,
   ) = ResolvedPart(
     TapePart(
       PartId(name),
@@ -52,6 +56,8 @@ class StampAndFrameRenderedTest {
       to = FrameGrid.frames(from + frames),
       recordedAt = recordedAt,
       ready = true,
+      turn = turn,
+      zoom = zoom,
     ),
     source,
     size?.let(::PlayedSize),
@@ -138,6 +144,36 @@ class StampAndFrameRenderedTest {
         } catch (failed: Throwable) {
           failures += "$shape $names: ${failed.message.orEmpty().lines().first().take(FailureLine)}"
         }
+      }
+    }
+    assertTrue(failures.isEmpty(), failures.joinToString("\n"))
+  }
+
+  @Test
+  fun frame_aZoomedAndATurnedPartAmongOthers_joinsInTheSizeTheFrameIsGivenInEveryShape() {
+    if (!RenderedMedia.ready()) return
+    val wide = IntSize(160, 90)
+    val odd = IntSize(178, 100)
+    val source = { name: String, id: Int, size: IntSize ->
+      RenderedMedia.numbered(name, id = id, width = size.width, height = size.height)
+    }
+    val parts =
+      listOf(
+        playing("plain", source("zoom-plain", 0, wide), 15, size = wide),
+        playing("zoomed", source("zoom-zoomed", 1, wide), 15, size = wide, zoom = 2f),
+        playing("turned", source("zoom-turned", 2, odd), 15, size = odd, turn = PictureTurn(1, mirrored = true)),
+        playing("both", source("zoom-both", 3, odd), 15, size = odd, turn = PictureTurn(3), zoom = 1.5f),
+      )
+    val frame = PictureRatio(16, 9)
+
+    val failures = mutableListOf<String>()
+    for (shape in PictureShape.entries) {
+      val given = checkNotNull(frameSizeOf(shape.crop ?: frame, parts.mapNotNull { it.shown }, shape.crop != null))
+      try {
+        val seen = RenderedMedia.render(factory.create(parts, frame, look.copy(shape = shape)), 40)
+        assertEquals(given.height, seen.height, "$shape")
+      } catch (failed: Throwable) {
+        failures += "$shape: ${failed.message.orEmpty().lines().first().take(FailureLine)}"
       }
     }
     assertTrue(failures.isEmpty(), failures.joinToString("\n"))

@@ -88,6 +88,14 @@ internal class UnkeptTapeRepository : TapeRepository {
     at: Float,
   ) = Unit
 
+  override suspend fun setZoom(
+    tape: TapeId,
+    part: PartId,
+    zoom: Float,
+    at: Float,
+    across: Float,
+  ) = Unit
+
   override suspend fun setTurn(
     tape: TapeId,
     part: PartId,

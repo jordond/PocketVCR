@@ -9,6 +9,8 @@ import com.pocketvcr.core.model.look.VhsLook
 import com.pocketvcr.core.model.tape.DefaultTapeFrame
 import com.pocketvcr.core.model.tape.FrameGrid
 import com.pocketvcr.core.model.tape.LabelOrigin
+import com.pocketvcr.core.model.tape.MostZoom
+import com.pocketvcr.core.model.tape.NoZoom
 import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.Tape
@@ -76,6 +78,8 @@ internal fun TapePart.toEntity(
     cropAt = cropAt,
     turns = turn.quarters,
     mirrored = turn.mirrored,
+    zoom = zoom,
+    cropAcross = cropAcross,
   )
 
 private const val RatioSeparator = ":"
@@ -163,6 +167,9 @@ internal fun TapePartEntity.toPart(): TapePart? {
     displaySize = if (widthPx != null && heightPx != null) IntSize(widthPx, heightPx) else null,
     cropAt = cropAt.coerceIn(0f, 1f),
     turn = PictureTurn.stored(turns, mirrored),
+    // A zoom that is not a number is taken as none.
+    zoom = zoom.takeUnless { it.isNaN() }?.coerceIn(NoZoom, MostZoom) ?: NoZoom,
+    cropAcross = cropAcross.coerceIn(0f, 1f),
   )
 }
 

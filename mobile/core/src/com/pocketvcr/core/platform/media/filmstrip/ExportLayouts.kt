@@ -39,12 +39,13 @@ internal class ExportLayouts(
   private fun layout(): TapeLayout =
     TapeLayout(compositions, sources, prober, FilmstripSourceSizer(filmstrip), NoReducedMotion)
 
-  // The caller says whether the video is copied from its original: never guessed from the list.
+  // The caller says whether the video is copied from its original: never guessed from the list. A zoomed video is
+  // laid as a tape of one is, which reads the size its cut is measured from.
   private fun List<PartToPlay>.wholeVideo(from: ExportFrom): PartToPlay? =
     if (from ==
       ExportFrom.Originals
     ) {
-      single()
+      single().takeIf { !it.part.zoomed }
     } else {
       null
     }

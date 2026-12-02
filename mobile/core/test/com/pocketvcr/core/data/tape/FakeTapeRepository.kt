@@ -188,6 +188,14 @@ internal class FakeTapeRepository(
     at: Float,
   ) = changePart(tape, part) { it.copy(cropAt = at) }
 
+  override suspend fun setZoom(
+    tape: TapeId,
+    part: PartId,
+    zoom: Float,
+    at: Float,
+    across: Float,
+  ) = changePart(tape, part) { it.copy(zoom = zoom, cropAt = at, cropAcross = across) }
+
   override suspend fun setTurn(
     tape: TapeId,
     part: PartId,

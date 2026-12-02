@@ -73,9 +73,10 @@ internal class CompositionFactory {
     screenCrop: PictureRatio? = null,
   ): Composition {
     val sizes = parts.map { it.shown }
-    val ratio = screenCrop?.takeIf { shapeCut(it, sizes) != ShapeCut.None } ?: look.shape.crop
+    val zoomed = parts.any { it.part.zoomed }
+    val ratio = screenCrop?.takeIf { shapeCut(it, sizes, zoomed) != ShapeCut.None } ?: look.shape.crop
     val frameSize = frame?.let { frameSizeOf(parts, it, ratio) }
-    val cut = Cutting(ratio, shapeCut(ratio, sizes))
+    val cut = Cutting(ratio, shapeCut(ratio, sizes, zoomed))
     return compositionOf {
       var start = Duration.ZERO
       parts.forEachIndexed { index, playing ->
@@ -197,12 +198,32 @@ internal class CompositionFactory {
     cut: Cutting,
   ): List<EffectSpec> =
     part?.turn?.toEffects().orEmpty() +
-      when (cut.how) {
-        ShapeCut.None -> emptyList()
-        ShapeCut.ByAspect -> clipCut(cut.ratio, size = null, at = part?.cropAt ?: CropCentre)
-        ShapeCut.Exact -> clipCut(cut.ratio, size, at = part?.cropAt ?: CropCentre)
-      } +
+      (zoomed(part, size, cut) ?: shaped(part, size, cut)) +
       if (text is OnScreenText.DateStamp) listOf(look.dateStamp(origin(text, part, start))) else emptyList()
+
+  private fun shaped(
+    part: TapePart?,
+    size: IntSize?,
+    cut: Cutting,
+  ): List<EffectSpec> =
+    when (cut.how) {
+      ShapeCut.None -> emptyList()
+      ShapeCut.ByAspect -> clipCut(cut.ratio, size = null, at = part?.cropAt ?: CropCentre)
+      ShapeCut.Exact -> clipCut(cut.ratio, size, at = part?.cropAt ?: CropCentre)
+    }
+
+  /**
+   * Cuts a zoomed part closer: to the shape its neighbours are cut to, or to its own where none is cut.
+   * Null for a part not zoomed, one of no known size and one too small, which are cut as [shaped] cuts.
+   */
+  private fun zoomed(
+    part: TapePart?,
+    size: IntSize?,
+    cut: Cutting,
+  ): List<EffectSpec>? {
+    if (part == null || !part.zoomed || size == null) return null
+    return zoomCut(cut.ratio.takeIf { cut.how != ShapeCut.None }, size, part.zoom, part.cropAt, part.cropAcross)
+  }
 
   /**
    * Sets the stamp's clock back by the whole seconds the part starts into the tape, since a clip-scope

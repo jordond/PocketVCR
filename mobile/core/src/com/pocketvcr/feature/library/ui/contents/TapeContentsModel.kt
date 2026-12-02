@@ -131,7 +131,7 @@ internal class TapeContentsModel(
   private var lookedAt: Pair<PartId, Duration>? = null
   private var looking: Job? = null
 
-  // Turns are written one at a time, each from the turn stored before it.
+  // A picture's changes are written one at a time, each from what was stored before it.
   private val turning = Mutex()
 
   // The first video, its start and its turn as last seen, so a change to any is offered once.
@@ -323,14 +323,34 @@ internal class TapeContentsModel(
 
   fun flip(part: PartId) = changeTurn(part, PictureTurn::flipped)
 
-  fun resetPicture(part: PartId) = changeTurn(part) { PictureTurn.None }
+  fun zoom(
+    part: PartId,
+    cut: PictureCut,
+  ) = changePicture(part) { id, stored ->
+    if (cut != PictureCut.of(stored)) repository.setZoom(id, part, cut.zoom, cut.at, cut.across)
+  }
+
+  fun resetPicture(part: PartId) =
+    changePicture(part) { id, stored ->
+      if (stored.turn != PictureTurn.None) repository.setTurn(id, part, PictureTurn.None)
+      val whole = PictureCut()
+      if (PictureCut.of(stored) != whole) repository.setZoom(id, part, whole.zoom, whole.at, whole.across)
+    }
 
   private fun changeTurn(
     part: PartId,
     change: (PictureTurn) -> PictureTurn,
+  ) = changePicture(part) { id, stored ->
+    val next = change(stored.turn)
+    if (next != stored.turn) repository.setTurn(id, part, next)
+  }
+
+  private fun changePicture(
+    part: PartId,
+    change: suspend (TapeId, TapePart) -> Unit,
   ) {
     val id = state.value.tape?.id ?: return
-    viewModelScope.launchReporting(Log, "Could not turn a video's picture", onFailure = ::sayFailed) {
+    viewModelScope.launchReporting(Log, "Could not change a video's picture", onFailure = ::sayFailed) {
       turning.withLock {
         val stored =
           repository
@@ -338,8 +358,7 @@ internal class TapeContentsModel(
             .first()
             ?.parts
             ?.firstOrNull { it.id == part } ?: return@withLock
-        val next = change(stored.turn)
-        if (next != stored.turn) repository.setTurn(id, part, next)
+        change(id, stored)
       }
     }
   }

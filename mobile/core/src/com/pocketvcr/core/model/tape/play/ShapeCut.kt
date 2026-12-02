@@ -23,17 +23,21 @@ internal enum class ShapeCut {
  * so a tape of one looks as the video alone does, whether or not its size is known. On a tape of several,
  * with a size unknown or too small to cut, no clip is cut: a crop at the tape's scope fails on the same fault
  * without a frame height to scale to (`StampAndFrameRenderedTest`).
+ *
+ * A part that is [zoomed] is cut to a smaller region than its neighbours, so parts of one size then
+ * differ in what is cut from them and take the exact cut too.
  */
 internal fun shapeCut(
   ratio: PictureRatio?,
   sizes: List<IntSize?>,
+  zoomed: Boolean = false,
 ): ShapeCut {
   if (ratio == null) return ShapeCut.None
   if (sizes.size <= 1) return ShapeCut.ByAspect
   val known = sizes.filterNotNull()
   return when {
     known.size != sizes.size -> ShapeCut.None
-    known.toSet().size <= 1 -> ShapeCut.ByAspect
+    known.toSet().size <= 1 && !zoomed -> ShapeCut.ByAspect
     known.all { cutUnits(it, ratio) >= 1 } -> ShapeCut.Exact
     else -> ShapeCut.None
   }
