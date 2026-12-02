@@ -61,7 +61,7 @@ internal class ExportLayouts(
     if (whole != null) {
       val video = whole.part.video
       val source = sources.resolve(video) ?: return LayoutOutcome.Failed(MediaError.Unreadable)
-      val overlay = if (watermark) watermarks.overlay(video, look) else null
+      val overlay = if (watermark) watermarks.overlay(video, look, whole.part.turn) else null
       if (watermark && overlay == null) return LayoutOutcome.Failed(MediaError.Unknown(NoWatermark))
       return LayoutOutcome.Composed(compositions.create(source, look, text, overlay, whole.part))
     }
