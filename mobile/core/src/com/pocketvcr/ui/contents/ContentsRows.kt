@@ -8,7 +8,9 @@ import com.pocketvcr.core.model.tape.prepare.PrepareProgress
 import com.pocketvcr.core.model.tape.prepare.PreparingPart
 import com.pocketvcr.core.model.tape.prepare.fractionDone
 import com.pocketvcr.core.model.tape.prepare.inFlight
+import com.pocketvcr.designsystem.theme.SleeveColor
 import com.pocketvcr.ui.sleeve.OrderMarkKind
+import com.pocketvcr.ui.sleeve.partColors
 import kotlin.time.Duration
 import kotlin.time.Instant
 
@@ -77,6 +79,10 @@ internal data class ContentsEntry(
    * Says the video may be outside a limited photo selection, so choosing photos could bring it back.
    */
   val outside: Boolean,
+  /**
+   * Follows [number], so a video that does not play has none. Video 1 has the tape's sleeve colour.
+   */
+  val color: SleeveColor? = null,
 ) {
   val plays: Boolean
     get() = kind == RowKind.Plays
@@ -122,6 +128,7 @@ internal fun contentsRows(
         }
     }
   val left = kinds.filterValues { it != RowKind.Plays }.keys
+  val colors = partColors(tape.sleeve, tape.parts.size)
   val onTape =
     tape.contents(left, probed).map { entry ->
       val part = entry.part
@@ -138,6 +145,7 @@ internal fun contentsRows(
         start = entry.start,
         progress = progress?.fractionDone,
         outside = part.id in outside,
+        color = entry.number?.let { colors[it - 1] },
       )
     }
   val held = tape.parts.mapTo(mutableSetOf()) { it.id }
@@ -168,12 +176,13 @@ internal fun List<ContentsEntry>.moved(
 ): List<ContentsEntry> {
   if (from !in indices || to !in indices || from == to) return this
   val order = toMutableList().apply { add(to, removeAt(from)) }
+  val colors = filter { it.plays }.map { it.color }
   var number = 0
   var at = Duration.ZERO
   return order.map { row ->
     if (row.plays) {
       number += 1
-      row.copy(number = number, start = at).also { at += row.length }
+      row.copy(number = number, start = at, color = colors[number - 1]).also { at += row.length }
     } else {
       row
     }
