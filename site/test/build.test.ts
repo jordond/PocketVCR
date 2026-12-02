@@ -72,16 +72,16 @@ describe('index.html', () => {
   })
 
   test('each intro stage renders its rest frame with no script', () => {
-    expect(html.match(/data-stage="(pick|pop|copy)"/g)).toEqual([
+    expect(html.match(/data-stage="(pick|pop|vhs)"/g)).toEqual([
       'data-stage="pick"',
       'data-stage="pop"',
-      'data-stage="copy"',
+      'data-stage="vhs"',
     ])
     // Pick a video: the name is written in full (TapeWind's still tape).
     expect(html).toMatch(/data-name-clip[^>]*width="374"|width="374"[^>]*data-name-clip/)
     // Pop it in: DeckLoop.RestPhase, the first playing step.
     expect(html).toMatch(/data-status[^>]*>\s*PLAY SP\s*<\/text>[\s\S]*data-counter[^>]*>\s*0:00:01\s*</)
-    // Make a copy: the counter at its rest second.
+    // Pure VHS: the counter at its rest second.
     expect(html).toMatch(/data-osd="bottom-left"[^>]*>\s*0:00:24\s*</)
   })
 

@@ -1,6 +1,6 @@
 ---
 import IntroStage, { type Card } from './IntroStage.astro'
-import MakeACopy from './MakeACopy.astro'
+import PureVhs from './PureVhs.astro'
 import PickVideo from './PickVideo.astro'
 import PopItIn from './PopItIn.astro'
 
@@ -11,7 +11,7 @@ import PopItIn from './PopItIn.astro'
 const cards: { card: Card; title: string; sentence: string }[] = [
   { card: 'pick', title: 'Pick a video', sentence: 'Any video on this device becomes a tape.' },
   { card: 'pop', title: 'Pop it in', sentence: 'Press play and watch it on the VCR.' },
-  { card: 'copy', title: 'Make a copy', sentence: 'Save it with the VHS look and share it.' },
+  { card: 'vhs', title: 'Pure VHS', sentence: 'Looks like VHS, plays like a real VCR.' },
 ]
 ---
 
@@ -25,7 +25,7 @@ const cards: { card: Card; title: string; sentence: string }[] = [
             <IntroStage card={card}>
               {card === 'pick' && <PickVideo />}
               {card === 'pop' && <PopItIn />}
-              {card === 'copy' && <MakeACopy />}
+              {card === 'vhs' && <PureVhs />}
             </IntroStage>
             <span class="step">
               Step {index + 1} of {cards.length}
@@ -107,7 +107,7 @@ const cards: { card: Card; title: string; sentence: string }[] = [
     color: #ffffff;
   }
 
-  .copy {
+  .vhs {
     --tag: var(--yellow);
     --tilt: -3deg;
     --echo: var(--magenta);
