@@ -1,6 +1,8 @@
 package com.pocketvcr.feature.trim.ui
 
 import androidx.compose.runtime.Immutable
+import com.pocketvcr.ui.trim.TabLimit
+import com.pocketvcr.ui.trim.TrimTab
 import kotlin.time.Duration
 
 internal enum class TrimWay(

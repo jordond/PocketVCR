@@ -1,6 +1,7 @@
 package com.pocketvcr.feature.trim.ui
 
 import com.pocketvcr.core.platform.media.TapePlayerEvent
+import com.pocketvcr.ui.trim.TrimTab
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals

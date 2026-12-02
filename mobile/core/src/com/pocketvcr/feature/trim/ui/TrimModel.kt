@@ -13,16 +13,18 @@ import com.pocketvcr.core.model.media.MediaError
 import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.TapePart
-import com.pocketvcr.core.model.tape.TrimOutcome
 import com.pocketvcr.core.model.tape.prepare.fraction
 import com.pocketvcr.core.model.tape.video.VideoRef
-import com.pocketvcr.core.model.tape.withTrim
 import com.pocketvcr.core.model.trim.TrimOpeningOutcome
 import com.pocketvcr.core.model.trim.TrimStep
 import com.pocketvcr.core.platform.media.TapePlayer
 import com.pocketvcr.core.platform.media.TapePlayerEvent
 import com.pocketvcr.core.platform.media.TapePlayerFactory
 import com.pocketvcr.navigation.TrimOrigin
+import com.pocketvcr.ui.trim.TabLimit
+import com.pocketvcr.ui.trim.TrimDraft
+import com.pocketvcr.ui.trim.TrimTab
+import com.pocketvcr.ui.trim.keptOn
 import dev.stateholder.extensions.viewmodel.UiStateViewModel
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -200,17 +202,11 @@ internal class TrimModel(
       updateState { it.copy(keeping = false) }
       emit(Event.NotKept)
     }) {
-      val draft = current.draft
-      val trimmed = fitted.withTrim(draft.from.takeIf { it > Duration.ZERO }, draft.to.takeIf { it < draft.length })
-      if (trimmed is TrimOutcome.Trimmed) {
-        repository.setTrim(tape, fitted.id, trimmed.part.from, trimmed.part.to)
+      val kept = current.draft.keptOn(fitted)
+      if (kept != null) {
+        repository.setTrim(tape, fitted.id, kept.part.from, kept.part.to)
         // Records which end moved, never its new position.
-        analytics.track(
-          AnalyticsEvent.TrimSaved(
-            startMoved = trimmed.part.from != fitted.from,
-            endMoved = trimmed.part.to != fitted.to,
-          ),
-        )
+        analytics.track(AnalyticsEvent.TrimSaved(startMoved = kept.startMoved, endMoved = kept.endMoved))
         leave()
       } else {
         updateState { it.copy(keeping = false) }

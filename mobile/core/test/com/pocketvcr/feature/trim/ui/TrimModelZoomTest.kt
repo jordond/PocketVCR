@@ -1,5 +1,6 @@
 package com.pocketvcr.feature.trim.ui
 
+import com.pocketvcr.ui.trim.TrimTab
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test

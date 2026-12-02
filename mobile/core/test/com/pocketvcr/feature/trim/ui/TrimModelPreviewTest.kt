@@ -3,6 +3,7 @@ package com.pocketvcr.feature.trim.ui
 import com.pocketvcr.core.model.media.MediaError
 import com.pocketvcr.core.platform.media.ClipSpan
 import com.pocketvcr.core.platform.media.TapePlayerEvent
+import com.pocketvcr.ui.trim.TrimTab
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent

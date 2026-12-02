@@ -1,4 +1,4 @@
-package com.pocketvcr.feature.trim.ui
+package com.pocketvcr.ui.trim
 
 import androidx.compose.runtime.Immutable
 import com.pocketvcr.core.model.tape.FrameGrid

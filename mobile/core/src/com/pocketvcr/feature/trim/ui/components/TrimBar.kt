@@ -57,8 +57,6 @@ import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.designsystem.theme.colors
 import com.pocketvcr.feature.trim.ui.CloseUpFrame
 import com.pocketvcr.feature.trim.ui.TrimAction
-import com.pocketvcr.feature.trim.ui.TrimDraft
-import com.pocketvcr.feature.trim.ui.TrimTab
 import com.pocketvcr.feature.trim.ui.TrimWay
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.trim_place_description
@@ -68,6 +66,8 @@ import com.pocketvcr.resources.trim_tab_out
 import com.pocketvcr.resources.trim_tab_start_description
 import com.pocketvcr.ui.TestTags
 import com.pocketvcr.ui.copy.clock
+import com.pocketvcr.ui.trim.TrimDraft
+import com.pocketvcr.ui.trim.TrimTab
 import dev.stateholder.dispatcher.Dispatcher
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
