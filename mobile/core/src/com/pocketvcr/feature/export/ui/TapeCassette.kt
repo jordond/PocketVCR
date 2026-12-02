@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
@@ -15,12 +16,15 @@ import com.pocketvcr.designsystem.preview.PreviewSizes
 import com.pocketvcr.designsystem.preview.PreviewTheme
 import com.pocketvcr.designsystem.theme.Ground
 import com.pocketvcr.designsystem.theme.Theme
+import com.pocketvcr.designsystem.theme.fadedFill
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.export_count
 import com.pocketvcr.resources.export_count_of
 import com.pocketvcr.ui.hardware.cassette.Cassette
 import com.pocketvcr.ui.hardware.cassette.CassetteView
 import com.pocketvcr.ui.sleeve.color
+import com.pocketvcr.ui.sleeve.labelStripes
+import com.pocketvcr.ui.sleeve.sleeveBlocks
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -33,9 +37,15 @@ internal fun TapeCassette(
   widest: Dp,
   modifier: Modifier = Modifier,
 ) {
+  val missing = tape.sleeve.color.fadedFill
+  val stripes =
+    remember(tape.sleeve, tape.parts, missing) {
+      sleeveBlocks(tape.sleeve, tape.parts, gone = emptySet())?.labelStripes(missing)
+    }
   Cassette(
     label = tape.displayName(),
     sleeveColor = tape.sleeve.color,
+    stripes = { stripes },
     view = CassetteView.Top,
     played = played,
     modifier =

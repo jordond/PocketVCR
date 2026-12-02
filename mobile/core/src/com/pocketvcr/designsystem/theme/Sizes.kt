@@ -115,7 +115,6 @@ internal data class Sizes(
   val packShowcase: Dp = 200.dp,
   val idleHardware: Dp = 260.dp,
   val sleeveSwatch: DpSize = DpSize(62.dp, 88.dp),
-  val sleeveBlockGap: Dp = 3.dp,
   val contentsRow: Dp = 64.dp,
   val contentsThumb: DpSize = DpSize(64.dp, 48.dp),
   val stripBlock: Dp = 82.dp,

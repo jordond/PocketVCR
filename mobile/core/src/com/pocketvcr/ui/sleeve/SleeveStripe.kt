@@ -93,7 +93,6 @@ internal fun InkBand(
           } else {
             Modifier.drawSleeveBlocks(
               blocks = blocks,
-              gap = Theme.sizes.sleeveBlockGap,
               paper = ink.body,
               edge = ink.frame,
               edgeWidth = Theme.borders.thin,
@@ -145,12 +144,11 @@ internal fun SleeveStripe(
           .height(Theme.spacing.sm)
           .drawSleeveBlocks(
             blocks = blocks,
-            gap = Theme.sizes.sleeveBlockGap,
             paper = Theme.colors.surface,
             edge = sleeveColor.fill,
             edgeWidth = Theme.borders.thin,
             missing = sleeveColor.fadedFill,
-          ) { drawRect(sleeveColor.fill) },
+          ) { block -> drawRect((block.color ?: sleeveColor).fill) },
       )
     }
     PlainBand(if (available) accent.fill else accent.fadedFill, Theme.spacing.sm / 2)

@@ -175,12 +175,11 @@ private fun CardBand(
         } else {
           Modifier.drawSleeveBlocks(
             blocks = blocks,
-            gap = Theme.sizes.sleeveBlockGap,
             paper = Theme.colors.surface,
             edge = sleeveColor.fill,
             edgeWidth = Theme.borders.thin,
             missing = sleeveColor.fadedFill,
-          ) { drawRect(sleeveColor.fill) }
+          ) { block -> drawRect((block.color ?: sleeveColor).fill) }
         },
       ),
   )
@@ -203,7 +202,7 @@ private class TapeCardProvider : PreviewParameterProvider<PreviewTapeCard> {
       PreviewTapeCard(
         name = "Road trip",
         sleeveColor = SleeveColor.InkSoft,
-        blocks = listOf(SleeveBlock.Ready, SleeveBlock.NotReady, SleeveBlock.Missing),
+        blocks = sampleSleeveBlocks(),
       ),
     )
 }

@@ -56,6 +56,7 @@ import com.pocketvcr.designsystem.theme.Ground
 import com.pocketvcr.designsystem.theme.SleeveColor
 import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.designsystem.theme.colors
+import com.pocketvcr.designsystem.theme.fadedFill
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.taping_headline
 import com.pocketvcr.ui.hardware.cassette.Cassette
@@ -67,6 +68,7 @@ import com.pocketvcr.ui.sleeve.PrintedSleeve
 import com.pocketvcr.ui.sleeve.SleeveLayout
 import com.pocketvcr.ui.sleeve.SleeveOrigin
 import com.pocketvcr.ui.sleeve.SleevePrint
+import com.pocketvcr.ui.sleeve.labelStripes
 import com.pocketvcr.ui.sleeve.rememberShelfGrid
 import com.pocketvcr.ui.sleeve.rememberSleeveMeasures
 import com.pocketvcr.ui.takeover.TakeoverMechanism
@@ -219,9 +221,12 @@ private fun TapingCassette(
       val wound = { choreography().wound(stage, progress()) }
       CassetteReels(wound = wound, supplyTurns = { TakeoverMechanism.windingTurns(wound()) })
     }
+  val missing = print.sleeveColor.fadedFill
+  val stripes = remember(print.blocks, missing) { print.blocks?.labelStripes(missing) }
   Cassette(
     label = print.name,
     sleeveColor = print.sleeveColor,
+    stripes = { stripes },
     reels = reels,
     elevation = Theme.elevation.lg,
     shadowColor = Ground.Takeover.colors.primary,

@@ -116,7 +116,13 @@ internal class TapeContentsModelTest : TapeContentsModelTestBase() {
       assertEquals(TapeContentsModel.BandEnd.Ready(2, 3), state.band)
       assertEquals(2, state.summary?.ready)
       assertEquals(0, state.summary?.notAdded)
-      assertEquals(SleeveBlock.NotReady, state.summary?.blocks?.first())
+      assertEquals(
+        SleeveBlock.State.NotReady,
+        state.summary
+          ?.blocks
+          ?.first()
+          ?.state,
+      )
     }
 
   @Test
