@@ -9,9 +9,9 @@ import com.pocketvcr.resources.intro_pick_title
 import com.pocketvcr.resources.intro_pop_sentence
 import com.pocketvcr.resources.intro_pop_ticker
 import com.pocketvcr.resources.intro_pop_title
-import com.pocketvcr.resources.intro_take_sentence
-import com.pocketvcr.resources.intro_take_ticker
-import com.pocketvcr.resources.intro_take_title
+import com.pocketvcr.resources.intro_vhs_sentence
+import com.pocketvcr.resources.intro_vhs_ticker
+import com.pocketvcr.resources.intro_vhs_title
 import org.jetbrains.compose.resources.StringResource
 
 internal enum class IntroGround {
@@ -41,10 +41,10 @@ internal enum class IntroCard(
     button = Res.string.intro_next,
     ground = IntroGround.Magenta,
   ),
-  MakeACopy(
-    title = Res.string.intro_take_title,
-    sentence = Res.string.intro_take_sentence,
-    ticker = Res.string.intro_take_ticker,
+  PureVhs(
+    title = Res.string.intro_vhs_title,
+    sentence = Res.string.intro_vhs_sentence,
+    ticker = Res.string.intro_vhs_ticker,
     button = Res.string.intro_lets_go,
     ground = IntroGround.Ink,
   ),

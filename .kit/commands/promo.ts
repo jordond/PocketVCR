@@ -30,7 +30,12 @@ const CUTS = {
 type CutName = keyof typeof CUTS
 const CUT_NAMES = Object.keys(CUTS) as CutName[]
 
-type Windows = Record<string, { from: number; to: number }>
+/**
+ * A clip's window, in seconds of its source. The source is the recording of the clip's name unless
+ * `source` names another file, from the repo's root, and `crop` (ffmpeg's w:h:x:y) keeps one part
+ * of the frame.
+ */
+type Windows = Record<string, { from: number; to: number; source?: string; crop?: string }>
 /**
  * The part of each Android recording the film plays, in seconds of the recording.
  */
@@ -49,6 +54,10 @@ const ANDROID_CLIPS: Windows = {
   'f-export': { from: 1.2, to: 10.2 },
   // Sleeves, then spines, then the grid.
   'g-shelf-views': { from: 0.3, to: 3.7 },
+  // The film's before and after. The before: media/puppy.mp4 as the phone has it.
+  puppy: { from: 0, to: 4.0, source: 'mobile/maestro/media/puppy.mp4' },
+  // The after: the same seconds on the television, from PLAY, cut out of the screen to its body.
+  'i-vhs': { from: 7.0, to: 11.0, crop: '1230:1030:44:653' },
 }
 /**
  * The same of each iOS recording. The two are recorded apart, so a moment is at another time in each.
@@ -257,8 +266,8 @@ async function cutClips(root: string, platform: Platform): Promise<{ cut: string
   await mkdir(path.join(root, clips), { recursive: true })
   const missing: string[] = []
   const cut: string[] = []
-  for (const [name, { from, to }] of Object.entries(windows)) {
-    const source = path.join(root, recordings, `${name}.mp4`)
+  for (const [name, { from, to, source: file, crop }] of Object.entries(windows)) {
+    const source = path.join(root, file ?? path.join(recordings, `${name}.mp4`))
     const out = path.join(root, clips, `${name}.mp4`)
     if (!(await Bun.file(source).exists())) {
       await rm(out, { force: true })
@@ -270,7 +279,7 @@ async function cutClips(root: string, platform: Platform): Promise<{ cut: string
         'ffmpeg',
         ...['-y', '-loglevel', 'error'],
         ...['-ss', String(from), '-t', String(to - from), '-i', source],
-        ...['-an', '-vf', `fps=60,scale=${width}:-2`],
+        ...['-an', '-vf', `${crop === undefined ? '' : `crop=${crop},`}fps=60,scale=${width}:-2`],
         ...['-c:v', 'libx264', '-g', '1', '-crf', '14', '-pix_fmt', 'yuv420p', '-movflags', '+faststart'],
         out,
       ],

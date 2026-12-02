@@ -168,6 +168,7 @@ export default defineConfig({
       'promo-f-export': { extends: 'promo-a-taping', tags: ['promo-f-export'] },
       'promo-g-shelf-views': { extends: 'promo-a-taping', tags: ['promo-g-shelf-views'] },
       'promo-h-fullscreen': { extends: 'promo-a-taping', tags: ['promo-h-fullscreen'] },
+      'promo-i-vhs': { extends: 'promo-a-taping', tags: ['promo-i-vhs'] },
     },
   },
   fixtures: {

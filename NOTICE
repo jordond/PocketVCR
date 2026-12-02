@@ -15,6 +15,10 @@ Sounds and music (mobile/core/composeResources/files/sounds/, brand/promo/music/
 - Recordings dedicated to the public domain under CC0 1.0, and one source carrying the Public Domain Mark 1.0.
   No attribution is required; docs/sounds.md and brand/promo/music/README.md credit each source.
 
+Footage (mobile/maestro/media/puppy.mp4)
+- "Dog At The Beach" from Pexels, under the Pexels License (https://www.pexels.com/license/), which needs no
+  attribution. The promo film's before and after plays it; mobile/maestro/README.md says where it came from.
+
 The apps built from this repository also contain:
 - Portions of this software are copyright (C) The FreeType Project (https://freetype.org). All rights
   reserved.

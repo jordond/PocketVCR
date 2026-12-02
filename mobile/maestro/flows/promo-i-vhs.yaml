@@ -1,0 +1,61 @@
+appId: com.pocketvcr
+tags:
+  - promo-i-vhs
+---
+# Promo clip i: the after of the film's before and after. media/puppy.mp4, a sharp modern clip, is
+# taped as in clip a, then its new sleeve is tapped and the clip plays on the television with the
+# VHS look. Recorded from the tap until a few seconds of PLAY. `kit promo record i`. The film plays
+# the television alone, cut out of the screen (.kit/commands/promo.ts), beside media/puppy.mp4.
+- addMedia:
+    - ../media/puppy.mp4
+- runFlow: ../subflows/own-everything.yaml
+- runFlow: ../subflows/launch-live.yaml
+- extendedWaitUntil:
+    visible: New
+    timeout: 10000
+- tapOn:
+    text: Add a video
+    waitToSettleTimeoutMs: 200
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: "8 sec, .*"
+    timeout: 15000
+- tapOn:
+    text: "8 sec, .*"
+    index: 0
+    waitToSettleTimeoutMs: 200
+    retryTapIfNoChange: false
+# The new sleeve's length is its own text on the shelf ("8 sec"), first among the sleeves.
+- extendedWaitUntil:
+    visible: Your tapes
+    timeout: 60000
+- extendedWaitUntil:
+    visible: 8 sec
+    timeout: 30000
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: pause
+      MS: 1500
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: start
+      CLIP: i-vhs
+- tapOn:
+    text: 8 sec
+    waitToSettleTimeoutMs: 200
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: "PLAY, .*"
+    timeout: 20000
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: pause
+      MS: 5000
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: stop
+      CLIP: i-vhs

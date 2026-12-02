@@ -45,7 +45,7 @@ import com.pocketvcr.feature.intro.ui.IntroCard
 import com.pocketvcr.feature.intro.ui.IntroGroundBox
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.intro_pick_sticker
-import com.pocketvcr.resources.intro_sticker
+import com.pocketvcr.resources.intro_vhs_sticker
 import com.pocketvcr.ui.taping.starPath
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -73,11 +73,11 @@ private const val BadgeRoom = 2.5f
 
 private const val WobbleDegrees = 8f
 private const val PickStickerTilt = -12f
-private const val CopyStickerTilt = 10f
+private const val VhsStickerTilt = 10f
 private const val BadgeArrivalScale = 0.6f
 private val PickStickerPlace = BiasAbsoluteAlignment(0.89f, -1f)
 private val PlayBadgePlace = BiasAbsoluteAlignment(0.92f, -0.96f)
-private val CopyStickerPlace = BiasAbsoluteAlignment(0.92f, 0.79f)
+private val VhsStickerPlace = BiasAbsoluteAlignment(0.92f, 0.79f)
 
 /**
  * Decoration, silent to a screen reader. [active] marks the card showing, which is when its badge arrives.
@@ -98,7 +98,7 @@ internal fun IntroStage(
       when (card) {
         IntroCard.PickVideo -> PickVideoIllustration(room)
         IntroCard.PopItIn -> PopItInIllustration(room)
-        IntroCard.MakeACopy -> MakeACopyIllustration(room)
+        IntroCard.PureVhs -> PureVhsIllustration(room)
       }
       Twinkles(look.stars, Modifier.matchParentSize())
       if (diameter >= Theme.sizes.sticker * BadgeRoom) Badge(card, active)
@@ -199,13 +199,13 @@ private fun BoxScope.Badge(
     IntroCard.PopItIn -> {
       PlayBadge(active, Modifier.align(PlayBadgePlace))
     }
-    IntroCard.MakeACopy -> {
+    IntroCard.PureVhs -> {
       WobblingSticker(
-        text = Res.string.intro_sticker,
+        text = Res.string.intro_vhs_sticker,
         color = Theme.colors.highlight,
-        tiltDegrees = CopyStickerTilt,
+        tiltDegrees = VhsStickerTilt,
         active = active,
-        modifier = Modifier.align(CopyStickerPlace),
+        modifier = Modifier.align(VhsStickerPlace),
       )
     }
   }

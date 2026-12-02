@@ -5,7 +5,7 @@
 // content. It uses a 348 grid (a 340 disc and its shadow) that scales to its card. The page's
 // script animates it while it is on screen. Without the script it shows its rest frame.
 
-export type Card = 'pick' | 'pop' | 'copy'
+export type Card = 'pick' | 'pop' | 'vhs'
 
 interface Props {
   card: Card
@@ -50,7 +50,7 @@ const looks: Record<Card, Look> = {
       { x: -0.5, y: -1.05, radius: 0.06, fill: '#ffd400', behind: 0.55 },
     ],
   },
-  copy: {
+  vhs: {
     disc: '#2ec4c9',
     rays: '#34346a',
     outline: '#f6efdc',
@@ -102,7 +102,7 @@ type Badge =
 const badge: Badge =
   card === 'pick'
     ? { kind: 'sticker', words: ['Any', 'video!'], tilt: -12, fill: '#d6006f', ink: '#ffffff', ring: '#1b1b3a', shadow: '#1b1b3a', ...place(Sticker, 0.89, -1) }
-    : card === 'copy'
+    : card === 'vhs'
       ? { kind: 'sticker', words: ['Share', 'it!'], tilt: 10, fill: '#ffd400', ink: '#1b1b3a', ring: '#f6efdc', shadow: '#0c0c22', ...place(Sticker, 0.92, 0.79) }
       : { kind: 'play', tilt: 0, ...place(Badge, 0.92, -0.96) }
 ---

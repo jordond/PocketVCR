@@ -301,7 +301,7 @@ internal fun PopItInIllustration(modifier: Modifier = Modifier) {
 }
 
 @Composable
-internal fun MakeACopyIllustration(modifier: Modifier = Modifier) {
+internal fun PureVhsIllustration(modifier: Modifier = Modifier) {
   val still = skipMotion()
   val cycle = rememberIntroLoop(FlightLoop, label = "IntroCopies")
   val bob = rememberIntroLoop(TelevisionBobLoop, label = "IntroTelevisionBob")
@@ -443,6 +443,6 @@ private fun PopItInIllustrationNarrowPreview() {
 
 @Preview(widthDp = PreviewSizes.PhoneWidth, heightDp = PreviewSizes.LandscapeHeight)
 @Composable
-private fun MakeACopyIllustrationPreview() {
-  IllustrationAtRest(Ground.Night) { MakeACopyIllustration(it) }
+private fun PureVhsIllustrationPreview() {
+  IllustrationAtRest(Ground.Night) { PureVhsIllustration(it) }
 }
