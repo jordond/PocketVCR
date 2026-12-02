@@ -27,7 +27,7 @@
     "@types/node": "^26.6.11",
     "playwright": "^1.65.1",
     "sharp": "^0.35.6",
-    "typescript": "^6.0.3",
+    "typescript": "^7.0.0",
     "vite-plus": "^1.8.0",
     "wrangler": "^4.170.0"
   }
