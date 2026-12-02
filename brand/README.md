@@ -57,7 +57,7 @@ The phones in the film play screen recordings. On a fresh checkout, record them 
 ```sh
 kit shots android                                      # the stills
 kit device boot android --device kit_pixel_10_pro_xl
-kit promo record                                       # clips a to h, Android
+kit promo record                                       # clips a to i, Android
 kit promo record --platform ios                        # clips a to g, for the App Store cut
 ```
 

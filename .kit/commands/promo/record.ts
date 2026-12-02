@@ -48,6 +48,7 @@ const CLIPS = [
   'f-export',
   'g-shelf-views',
   'h-fullscreen',
+  'i-vhs',
 ] as const
 type Clip = (typeof CLIPS)[number]
 const PLATFORMS = ['android', 'ios'] as const
@@ -556,7 +557,7 @@ export default defineCommand({
   group: 'Develop',
   args,
   examples: [
-    'kit promo record                  # every clip, a-taping to h-fullscreen, on Android',
+    'kit promo record                  # every clip, a-taping to i-vhs, on Android',
     'kit promo record a c              # some clips, by letter or by name',
     'kit promo record b --no-build',
     'kit promo record --platform ios a b c d e f g',

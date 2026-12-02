@@ -40,7 +40,7 @@ recordings/   the promo clips `kit promo record` wrote (not committed)
 | `store` | `store` | `PVCR_GUEST=1 kit qa <target> --suite qa-store`, by hand only |
 | `iap` | `iap` | `kit iap-shots`, by hand only: it runs the `shots-iap` suite as a guest and copies each file to `brand/iap/<id>.png`. One screenshot for each in-app product, named by its id, for App Review (`apple.reviewScreenshot` in `contract/products.json`): the card's page, Own the Store, each kind's category for its bundle, and each pack's page |
 | `mixtape` | `mixtape` | `kit qa <target> --suite qa-mixtape`, by hand only. Loads the `mixtape` fixture, launches, and waits for the sleeve of its one tape, "Camping trip", to read "3 videos", which it does only once the app has made the three copies. Nothing else is covered. Not run yet |
-| `promo-a-taping` … `promo-h-fullscreen` | the same as the file | `kit promo record`, by hand only: the promo film's screen recordings (brand/README.md). They launch without `IS_AUTOMATION` (`subflows/launch-live.yaml`), so the loops move, and tap through `subflows/record.js` from the machine, at fixed places on the 1344 by 2992 emulator |
+| `promo-a-taping` … `promo-i-vhs` | the same as the file | `kit promo record`, by hand only: the promo film's screen recordings (brand/README.md). They launch without `IS_AUTOMATION` (`subflows/launch-live.yaml`), so the loops move, and tap through `subflows/record.js` from the machine, at fixed places on the 1344 by 2992 emulator |
 
 `store` walks the store as a guest in a debug build and stops short of buying. The fixture is a
 member's, so the other flows meet no gate, and `PVCR_GUEST=1` turns it into a guest's. It has not
@@ -179,6 +179,10 @@ gallery again.
 
 `media/steps.mp4` is a copy of `mobile/fixtures/shelf/videos/steps.mp4`. Maestro only reads media from
 inside this directory, and the simulator cannot add a symbolic link.
+
+`media/puppy.mp4` is the promo film's before and after (`promo-i-vhs`): eight seconds of
+[Dog At The Beach](https://www.pexels.com/video/dog-at-the-beach-853936/) from Pexels, under the
+[Pexels licence](https://www.pexels.com/license/), cropped to 4:3 and cut to 960 by 720.
 
 ## No pixel comparison
 

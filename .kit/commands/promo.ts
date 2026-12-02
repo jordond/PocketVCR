@@ -54,11 +54,10 @@ const ANDROID_CLIPS: Windows = {
   'f-export': { from: 1.2, to: 10.2 },
   // Sleeves, then spines, then the grid.
   'g-shelf-views': { from: 0.3, to: 3.7 },
-  // The before of the before and after: Lake weekend's video as the phone has it, from its first frame.
-  'lake-original': { from: 0, to: 3.3, source: 'mobile/fixtures/shelf/videos/lake.mp4' },
-  // The after: the television alone, cut from the insert. The tracking settles, then PLAY over the
-  // same frames.
-  'tv-lake': { from: 6.0, to: 9.3, source: 'mobile/maestro/recordings/android/b-insert.mp4', crop: '1300:1150:22:620' },
+  // The film's before and after. The before: media/puppy.mp4 as the phone has it.
+  puppy: { from: 0, to: 4.0, source: 'mobile/maestro/media/puppy.mp4' },
+  // The after: the same seconds on the television, from PLAY, cut out of the screen to its body.
+  'i-vhs': { from: 7.0, to: 11.0, crop: '1230:1030:44:653' },
 }
 /**
  * The same of each iOS recording. The two are recorded apart, so a moment is at another time in each.

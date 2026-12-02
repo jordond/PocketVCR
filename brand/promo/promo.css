@@ -108,6 +108,9 @@ body {
 @keyframes up { from { translate: 0 70px; opacity: 0; } }
 @keyframes fade { from { opacity: 0; } }
 @keyframes rise { from { translate: 0 var(--h); } }
+/* A tape out of the phone's video and on toward the television. */
+.tapein { animation-name: tapein; animation-duration: 0.8s; }
+@keyframes tapein { from { translate: -60px -280px; scale: 0.5; opacity: 0; } 30% { opacity: 1; } }
 .d0 { --d: 0.15s; } .d1 { --d: 0.25s; } .d2 { --d: 0.35s; } .d3 { --d: 0.45s; } .d4 { --d: 0.55s; }
 .d5 { --d: 0.65s; } .d6 { --d: 0.75s; } .d7 { --d: 0.85s; } .d8 { --d: 0.95s; } .d9 { --d: 1.05s; }
 .d10 { --d: 1.15s; } .d11 { --d: 1.25s; } .d12 { --d: 1.35s; } .d13 { --d: 1.45s; } .d14 { --d: 1.55s; }
