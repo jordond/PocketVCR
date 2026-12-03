@@ -2,6 +2,9 @@ package com.pocketvcr
 
 import android.graphics.Color
 import android.os.Bundle
+import android.os.SystemClock
+import android.view.View
+import android.view.ViewTreeObserver
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -22,11 +25,33 @@ class MainActivity : ComponentActivity() {
     enableEdgeToEdge(statusBarStyle = darkIcons, navigationBarStyle = darkIcons)
     super.onCreate(savedInstanceState)
     val switches = intent.launchSwitches()
+    var ready = false
     setContent {
-      App(switches, Modifier.semantics { testTagsAsResourceId = true })
+      App(switches, Modifier.semantics { testTagsAsResourceId = true }, onLaunchReady = { ready = true })
     }
+    holdFirstDraw(until = { ready })
+  }
+
+  /**
+   * Keeps the splash screen up until [until] holds or [LaunchHoldMillis] pass, so the shelf opens with its
+   * tapes rather than reading them in front of the user.
+   */
+  private fun holdFirstDraw(until: () -> Boolean) {
+    val content = findViewById<View>(android.R.id.content)
+    val deadline = SystemClock.uptimeMillis() + LaunchHoldMillis
+    content.viewTreeObserver.addOnPreDrawListener(
+      object : ViewTreeObserver.OnPreDrawListener {
+        override fun onPreDraw(): Boolean {
+          if (!until() && SystemClock.uptimeMillis() < deadline) return false
+          content.viewTreeObserver.removeOnPreDrawListener(this)
+          return true
+        }
+      },
+    )
   }
 }
+
+private const val LaunchHoldMillis = 1_500L
 
 @Preview
 @Composable

@@ -25,7 +25,9 @@ import com.pocketvcr.designsystem.window.LocalWindowClass
 import com.pocketvcr.feature.membership.ui.gate.GateHost
 import com.pocketvcr.navigation.FeatureNavigation
 import com.pocketvcr.navigation.Route
+import com.pocketvcr.navigation.ShelfRoute
 import com.pocketvcr.navigation.chooseStartRoute
+import com.pocketvcr.ui.locals.LocalLaunchReady
 import com.pocketvcr.ui.locals.LocalPlayerOrigin
 import com.pocketvcr.ui.locals.LocalTapingSession
 import com.pocketvcr.ui.taping.TapingHost
@@ -77,6 +79,10 @@ private fun NavigationHost(
   LaunchedEffect(navigator, twoPane) { navigator.windowChanged(twoPane) }
   LaunchedEffect(navigator) { navigator.countScreenViews(analytics) }
   val screenOnTop = screenOf(backStack.lastOrNull() as? Route)
+  // The shelf says when its tapes are read. Any other first screen, such as the intro or a restored stack,
+  // has nothing to wait for.
+  val launchReady = LocalLaunchReady.current
+  LaunchedEffect(Unit) { if (backStack.lastOrNull() !is ShelfRoute) launchReady() }
 
   CompositionLocalProvider(
     LocalTapingSession provides navigator.taping,
