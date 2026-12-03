@@ -37,10 +37,10 @@ const STEPS: Step[] = [
   { id: 'ios-shots', what: 'iPhone stills', device: 'iphone', platform: 'ios', argv: ['shots', 'ios'] },
   {
     id: 'ios-clips',
-    what: 'iPhone promo clips a to g',
+    what: 'iPhone promo clips a to g and j',
     device: 'iphone',
     platform: 'ios',
-    argv: ['promo', 'record', '--platform', 'ios', 'a', 'b', 'c', 'd', 'e', 'f', 'g'],
+    argv: ['promo', 'record', '--platform', 'ios', 'a', 'b', 'c', 'd', 'f', 'g', 'j'],
   },
   { id: 'ipad-shots', what: 'iPad stills', device: 'ipad', platform: 'ios', argv: ['shots', 'ipad'] },
   // `kit iap-shots` boots its own simulator, pvcr-iphone.
@@ -48,7 +48,7 @@ const STEPS: Step[] = [
   { id: 'android-shots', what: 'Android stills', device: 'pixel', platform: 'android', argv: ['shots', 'android'] },
   {
     id: 'android-clips',
-    what: 'Android promo clips a to h',
+    what: 'Android promo clips a to j',
     device: 'pixel',
     platform: 'android',
     argv: ['promo', 'record'],
@@ -58,7 +58,7 @@ const STEPS: Step[] = [
     what: 'Foldable stills',
     device: 'fold',
     platform: 'android',
-    argv: ['shots', 'android', '--suite', 'shots-fold,shots-fold-wide,shots-fold-outer'],
+    argv: ['shots', 'android', '--suite', 'shots-fold,shots-fold-wide,shots-fold-mixtape,shots-fold-outer'],
   },
   { id: 'export', what: 'Store screenshots', argv: ['shots', 'export'] },
   { id: 'promo', what: 'Promo film, three cuts', argv: ['promo'] },

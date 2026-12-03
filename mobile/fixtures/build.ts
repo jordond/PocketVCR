@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// Builds tapes.db, settings.json and the two membership files of the `shelf`, `mixtape` and `full-shelf` fixtures. `kit fixture-db` runs it.
+// Builds tapes.db, settings.json and the two membership files of the `shelf`, `mixtape`, `full-shelf` and `showcase` fixtures. `kit fixture-db` runs it.
 //
 // The database is made from the newest Room schema in mobile/core/schemas, so it is the file Room would
 // have made itself. The rows are fixed: running this twice gives the same shelf.
@@ -66,6 +66,31 @@ const mixtapes: FixtureTape[] = [
     addedAt: '2026-11-05',
     lastPlayedAt: null,
   },
+]
+
+// The shelf of the store screenshots and the promo clip that show a tape of several videos: "Summer
+// holidays", six videos on one tape, first on the shelf, then five of the tapes of `shelf`. Birthday
+// party is left out, since its clip opens the tape and gives the label its picture. Each video is cut
+// from one of the six clips of `shelf`, which prepare.ts copies in when kit loads it. The road trip
+// starts at Hoover Dam, past its title card, and the birthday a second in, past its own. "Lake weekend" stays, since every flow's launch waits for it.
+const showcase: FixtureTape[] = [
+  {
+    id: 'tape-summer',
+    name: 'Summer holidays',
+    parts: [
+      { clip: 'birthday.mp4', from: 1000, to: 17000 },
+      { clip: 'lake.mp4', from: 4000, to: 18000 },
+      { clip: 'garden.mp4' },
+      { clip: 'roadtrip.mp4', from: 25000, to: 43000 },
+      { clip: 'steps.mp4' },
+      { clip: 'christmas.mp4', from: 2000, to: 14000 },
+    ],
+    sleeve: 'Yellow',
+    recordedAt: '2024-08-14',
+    addedAt: '2026-11-06',
+    lastPlayedAt: '2026-11-10',
+  },
+  ...tapes.filter((tape) => tape.id !== 'tape-birthday'),
 ]
 
 /** A day `back` days before 2026-11-26, as `YYYY-MM-DD`. */
@@ -271,4 +296,6 @@ function buildFixture(name: string, fixtureTapes: FixtureTape[], { labelled, vid
 buildFixture('shelf', tapes, { labelled: true })
 buildFixture('mixtape', mixtapes, { labelled: false })
 // No label pictures: the app makes each from its clip on the first launch. The tapes stand in the Shelf view.
+// No label pictures here either, and the clips are those of `shelf`.
+buildFixture('showcase', showcase, { labelled: false, videos: join(import.meta.dir, 'shelf', 'videos') })
 buildFixture('full-shelf', fullShelf, { labelled: false, videos: join(import.meta.dir, 'shelf', 'videos'), settings: { shelfView: 'Shelf' } })

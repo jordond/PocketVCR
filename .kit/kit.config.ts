@@ -139,8 +139,10 @@ export default defineConfig({
       qa: { stages: [['smoke'], ['empty']], fixture: 'shelf' },
       shots: { fixture: 'shelf' }, // defaults: tags ['screenshots'], statusBar, mobile/maestro/screenshots
       'shots-shelf': { extends: 'shots', tags: ['screenshots-shelf'], fixture: 'full-shelf' }, // the Shelf view, full
+      // A tape of several videos: its sleeve first on the shelf, On this tape and the player with the tape's strip.
+      'shots-mixtape': { extends: 'shots', tags: ['screenshots-mixtape'], fixture: 'showcase' },
       // Play's foldable screenshots, on one foldable emulator: unfolded upright, on its side, then folded
-      // for the outer screen. `kit shots android --suite shots-fold,shots-fold-wide,shots-fold-outer`, by hand only.
+      // for the outer screen. `kit shots android --suite shots-fold,shots-fold-wide,shots-fold-mixtape,shots-fold-outer,shots-fold-mixtape`, by hand only.
       'shots-fold': {
         extends: 'shots',
         tags: ['screenshots-fold'],
@@ -150,6 +152,8 @@ export default defineConfig({
       },
       'shots-fold-wide': { extends: 'shots-fold', tags: ['screenshots-fold-wide'], orientation: 'landscape' },
       'shots-fold-outer': { extends: 'shots-fold', tags: ['screenshots-fold-outer'], posture: 'folded' },
+      // On this tape on the unfolded emulator on its side, from the showcase fixture: a fourth suite of that run.
+      'shots-fold-mixtape': { extends: 'shots-fold-wide', tags: ['screenshots-fold-mixtape'], fixture: 'showcase' },
       'qa-picker': { tags: ['picker'], fixture: false },
       'qa-picker-several': { tags: ['picker-several'], fixture: false }, // three videos onto one tape, by hand only
       screens: { tags: ['screens'], fixture: 'shelf' }, // every screen, by hand only
@@ -165,11 +169,12 @@ export default defineConfig({
       'promo-b-insert': { extends: 'promo-a-taping', tags: ['promo-b-insert'] },
       'promo-c-search': { extends: 'promo-a-taping', tags: ['promo-c-search'] },
       'promo-d-picture': { extends: 'promo-a-taping', tags: ['promo-d-picture'] },
-      'promo-e-label': { extends: 'promo-a-taping', tags: ['promo-e-label'] },
       'promo-f-export': { extends: 'promo-a-taping', tags: ['promo-f-export'] },
       'promo-g-shelf-views': { extends: 'promo-a-taping', tags: ['promo-g-shelf-views'] },
       'promo-h-fullscreen': { extends: 'promo-a-taping', tags: ['promo-h-fullscreen'] },
       'promo-i-vhs': { extends: 'promo-a-taping', tags: ['promo-i-vhs'] },
+      // The clip of a tape of several videos, on the fixture that has one.
+      'promo-j-mixtape': { extends: 'promo-a-taping', tags: ['promo-j-mixtape'], fixture: 'showcase' },
     },
   },
   fixtures: {
@@ -189,12 +194,13 @@ export default defineConfig({
     // The store screenshots: `kit shots export` renders each page of brand/store at the iPhone 6.9 inch,
     // iPad 13 inch and Play phone sizes, around the raw shot `shot` names (brand/store/store.css).
     slides: [
-      { name: 'shelf', file: 'brand/store/01-shelf.html', shot: '01-shelf', background: '#ffd400' },
-      { name: 'shelf-full', file: 'brand/store/02-shelf-full.html', shot: '07-shelf-full', background: '#d6006f' },
-      { name: 'player', file: 'brand/store/03-player.html', shot: '02-player', background: '#ff5fa8' },
+      { name: 'shelf', file: 'brand/store/01-shelf.html', shot: '08-mixtape-shelf', background: '#ffd400' },
+      { name: 'mixtape', file: 'brand/store/02-mixtape.html', shot: '09-mixtape-contents', background: '#d6006f' },
+      { name: 'player', file: 'brand/store/03-player.html', shot: '10-mixtape-player', background: '#ff5fa8' },
       { name: 'search', file: 'brand/store/04-search.html', shot: '03-search', background: '#2ec4c9' },
       { name: 'picture', file: 'brand/store/05-picture.html', shot: '04-picture', background: '#ffd400' },
       { name: 'export', file: 'brand/store/06-export.html', shot: '06-export', background: '#ff7a1a' },
+      { name: 'shelf-full', file: 'brand/store/07-shelf-full.html', shot: '07-shelf-full', background: '#2ec4c9' },
     ],
     // Play's foldable set, from the shots-fold suites, written to images/foldableScreenshots. Play's
     // API takes none, so they are uploaded by hand in Play Console.
@@ -235,10 +241,18 @@ export default defineConfig({
           aspect: '10:16',
           background: '#ff7a1a',
         },
+        {
+          name: 'mixtape',
+          file: 'brand/store/fold/06-mixtape.html',
+          shot: 'fold-05-mixtape-wide',
+          aspect: '4:3',
+          background: '#1b1b3a',
+        },
       ],
     },
-    // `kit shots <target>` runs both, with one build: the second writes 07-shelf-full from the full-shelf fixture.
-    suites: ['shots', 'shots-shelf'],
+    // `kit shots <target>` runs all three, with one build: the second writes 07-shelf-full from the full-shelf
+    // fixture, and the third 08 to 10 from the showcase fixture.
+    suites: ['shots', 'shots-shelf', 'shots-mixtape'],
     fonts: [
       { family: 'Bungee', file: 'mobile/core/composeResources/font/bungee_regular.ttf', weight: '400' },
       { family: 'Rubik', file: 'mobile/core/composeResources/font/rubik.ttf', weight: '300 900' },

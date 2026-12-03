@@ -28,7 +28,7 @@ if (process.env.PVCR_GUEST === '1') {
 
 // A fixture that plays another's clips ships none of its own, so they are not in git twice: they are
 // copied into the staged copy here, before kit copies it to the device.
-const BorrowsVideos: Record<string, string> = { 'full-shelf': 'shelf' }
+const BorrowsVideos: Record<string, string> = { 'full-shelf': 'shelf', showcase: 'shelf' }
 const lender = BorrowsVideos[process.env.KIT_FIXTURE ?? '']
 if (lender !== undefined) {
   const root = process.env.KIT_ROOT

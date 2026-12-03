@@ -40,16 +40,14 @@ type Windows = Record<string, { from: number; to: number; source?: string; crop?
  * The part of each Android recording the film plays, in seconds of the recording.
  */
 const ANDROID_CLIPS: Windows = {
-  // "Shelve it" on yellow, the reel, the name written, the tape into its sleeve, the sleeve on the shelf.
-  'a-taping': { from: 3.0, to: 7.0 },
+  // The third of three videos picked, "Shelve it" on yellow, each wound on in its turn, the tape into its sleeve, the sleeve on the shelf.
+  'a-taping': { from: 4.0, to: 17.4 },
   // The sleeve tapped, the tape into the deck, the blue loading screen, PLAY over the picture.
   'b-insert': { from: 0.8, to: 7.0 },
   // Fast forward at 3x, held at 7x, back to 3x, then rewind.
   'c-search': { from: 0.8, to: 6.8 },
   // The sheet open on VHS, then Betamax, Hi8, CCTV, and the glass off and on.
   'd-picture': { from: 1.5, to: 7.0 },
-  // After the name is typed and the keyboard has gone: two tape colours, the Horror sleeve, a sticker.
-  'e-label': { from: 7.0, to: 12.2 },
   // Play and counter picked, Make a copy, the striped bar, Copy's ready. The share sheet after it is Android's, not the app's.
   'f-export': { from: 1.2, to: 10.2 },
   // Sleeves, then spines, then the grid.
@@ -58,28 +56,27 @@ const ANDROID_CLIPS: Windows = {
   puppy: { from: 0, to: 4.0, source: 'mobile/maestro/media/puppy.mp4' },
   // The after: the same seconds on the television, from PLAY, cut out of the screen to its body.
   'i-vhs': { from: 7.0, to: 11.0, crop: '1230:1030:44:653' },
+  // On this tape: the second of six videos picked, moved one later, then trimmed by its yellow start.
+  'j-mixtape': { from: 1.2, to: 10.8 },
 }
 /**
  * The same of each iOS recording. The two are recorded apart, so a moment is at another time in each.
  */
 const IOS_CLIPS: Windows = {
-  // The clip picked, the taping, the sleeve onto the shelf, "New".
-  'a-taping': { from: 1.8, to: 5.6 },
+  // The third of three videos picked, the taping of each in its turn, the sleeve onto the shelf, "New".
+  'a-taping': { from: 4.0, to: 18.2 },
   // The sleeve tapped, the tape into the deck, the loading screen, PLAY over the picture.
   'b-insert': { from: 0.5, to: 6.3 },
   // Fast forward at 3x, held at 7x, back to 3x, then rewind.
   'c-search': { from: 0.6, to: 7.0 },
   // The sheet open on VHS, then Betamax, Hi8, CCTV, and the glass off.
   'd-picture': { from: 2.6, to: 8.4 },
-  // After the name is typed: the tape colour from teal to ink, then the Horror sleeve. The typing is
-  // left out with the keyboard, and so is the edit menu iOS shows over the field until 8.5, when the
-  // tap on teal sends it away. It ends before the scroll to the stickers at 12.2, which slides the
-  // title under the status bar.
-  'e-label': { from: 8.6, to: 12.1 },
   // Play and counter picked, Make a copy, the striped bar, Copy's ready. The bar takes 11 seconds here.
   'f-export': { from: 1.2, to: 14.8 },
   // Sleeves, then spines, then the grid.
   'g-shelf-views': { from: 0.4, to: 3.8 },
+  // On this tape: the second of six videos picked, moved one later, then trimmed by its yellow start.
+  'j-mixtape': { from: 0.6, to: 9.4 },
 }
 
 /**

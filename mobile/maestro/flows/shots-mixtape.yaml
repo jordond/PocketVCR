@@ -1,0 +1,47 @@
+appId: com.pocketvcr
+tags:
+  - screenshots-mixtape
+---
+# The store screenshots of a tape of several videos, on the `showcase` fixture: "Summer holidays",
+# six videos, first on the shelf. `kit shots <target>` runs it after `shelf-full` (shots.suites in
+# kit.config.ts) and writes 08 to 10 beside the others.
+
+# 08 The shelf. The fixture stores the six videos not ready, so the sleeve reads "6 videos" only
+# once the app has made the copies.
+- runFlow: ../subflows/own-everything.yaml
+- runFlow: ../subflows/launch.yaml
+- extendedWaitUntil:
+    visible: "6 videos.*"
+    timeout: 300000
+- waitForAnimationToEnd
+- takeScreenshot: 08-mixtape-shelf
+
+# 09 On this tape, with the second video picked: the tape slides it under the head and its bar opens.
+# Every sleeve has a "More" button, and the first is the first tape's.
+- tapOn:
+    text: "More.*"
+    index: 0
+- tapOn: On this tape
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: "Video 2.*"
+- tapOn: "Video 2.*"
+- waitForAnimationToEnd
+- takeScreenshot: 09-mixtape-contents
+- tapOn: Back
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: Your tapes
+
+# 10 The player, once PLAY has cleared from the television: a tape of several starts on a blank
+# lead-in, so the shot waits for the first video's picture.
+- runFlow:
+    file: ../subflows/open-tape.yaml
+    env:
+      TAPE: "Summer holidays.*"
+- extendedWaitUntil:
+    notVisible: "PLAY, .*"
+    timeout: 10000
+- takeScreenshot: 10-mixtape-player

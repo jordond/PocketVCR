@@ -2,12 +2,17 @@ appId: com.pocketvcr
 tags:
   - promo-a-taping
 ---
-# Promo clip a: a video is taped. From the shelf, "Add a video", the clip in the app's video grid,
-# and the whole taping sequence, until the new sleeve is on the shelf with its "New" sticker.
-# `kit promo record a`. The grid reads the gallery, so the clip is put there first, as add-video
-# does; every run adds it again and the newest is taken. "Add a video" is tapped from the machine
-# (subflows/record.js), at 41%,93% (40.5%,90.8% on the iPhone), so the clip starts on the tap and
-# not seconds before it.
+# Promo clip a: three videos are taped onto one tape. From the shelf, "Add a video", Select, three
+# cells of the app's video grid, "Put 3 on one tape", and the whole taping sequence, each video wound
+# on in its turn, until the new sleeve is on the shelf with its "New" sticker and reads "3 videos".
+# `kit promo record a`. The grid reads the gallery, so the clip is put there three times first, as
+# tape-several does; every run adds them again and the newest are taken. "Add a video" is tapped from
+# the machine (subflows/record.js), at 41%,93% (40.5%,90.8% on the iPhone), so the clip starts on the
+# tap and not seconds before it. The grid is still, so the taps there are Maestro's own, by their words.
+- addMedia:
+    - ../media/steps.mp4
+- addMedia:
+    - ../media/steps.mp4
 - addMedia:
     - ../media/steps.mp4
 - runFlow: ../subflows/own-everything.yaml
@@ -32,27 +37,27 @@ tags:
     visible: "14 sec, .*"
     timeout: 15000
 - tapOn:
-    text: "14 sec, .*"
-    index: 0
+    text: Select
     waitToSettleTimeoutMs: 200
     retryTapIfNoChange: false
-- extendedWaitUntil:
-    visible: Your tapes
-    timeout: 30000
-# On iOS the shelf's title is in the tree while the taping screen is still over it, so the gate
-# there is the new sleeve with its sticker, and the sticker is given time to land.
-- runFlow:
-    when:
-      platform: iOS
+# A cell that is not picked says so, and stops saying so once it is: the first one left is always the next.
+- repeat:
+    times: 3
     commands:
-      - extendedWaitUntil:
-          visible: ".*14 sec, New"
-          timeout: 30000
-      - runScript:
-          file: ../subflows/record.js
-          env:
-            MARK: pause
-            MS: 1500
+      - tapOn:
+          text: "Not picked, 14 sec, .*"
+          index: 0
+          waitToSettleTimeoutMs: 200
+          retryTapIfNoChange: false
+- tapOn:
+    text: Put 3 on one tape
+    waitToSettleTimeoutMs: 200
+    retryTapIfNoChange: false
+# The shelf's title is in the tree while the taping screen is still over it, so the gate is the new
+# sleeve's count of videos, and the sticker is given time to land.
+- extendedWaitUntil:
+    visible: "3 videos.*"
+    timeout: 180000
 - runScript:
     file: ../subflows/record.js
     env:

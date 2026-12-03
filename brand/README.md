@@ -41,7 +41,7 @@ renders the slides around them. After a change to the words or the styles, `kit 
 is enough.
 
 For the foldable set, capture with
-`kit shots android --suite shots-fold,shots-fold-wide,shots-fold-outer` on the `pvcr_fold`
+`kit shots android --suite shots-fold,shots-fold-wide,shots-fold-mixtape,shots-fold-outer` on the `pvcr_fold`
 emulator. Play's API takes no foldable images, so upload `images/foldableScreenshots` by hand in
 Play Console.
 
@@ -57,11 +57,11 @@ The phones in the film play screen recordings. On a fresh checkout, record them 
 ```sh
 kit shots android                                      # the stills
 kit device boot android --device kit_pixel_10_pro_xl
-kit promo record                                       # clips a to i, Android
-kit promo record --platform ios                        # clips a to g, for the App Store cut
+kit promo record                                       # clips a to j, Android
+kit promo record --platform ios a b c d f g j          # the clips of the App Store cut
 ```
 
-`kit promo record b e` records clips b and e only. Each clip is a Maestro flow,
+`kit promo record b j` records clips b and j only. Each clip is a Maestro flow,
 `mobile/maestro/flows/promo-*.yaml`, and the recordings go to `mobile/maestro/recordings`, which
 git ignores. A phone with no recording shows its still.
 

@@ -8,9 +8,9 @@
  *
  * A page names its aspect with the class on <html>, so it lays out the same opened by hand. The raw
  * shots are what `kit shots android --suite
- * shots-fold,shots-fold-wide,shots-fold-outer` writes to
+ * shots-fold,shots-fold-wide,shots-fold-mixtape,shots-fold-outer` writes to
  * mobile/maestro/screenshots/android on the pvcr_fold emulator: the inner screen, near square, upright
- * (`fold-0[12]`) and on its side (`fold-0[34]`), and the outer screen (`outer-01`).
+ * (`fold-0[12]`) and on its side (`fold-0[345]`), and the outer screen (`outer-01`).
  *
  * The inner screen's device has a hinge: a faint line where the screen folds, across the middle
  * the short way on the upright shots and the long way on its side.

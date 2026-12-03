@@ -44,11 +44,11 @@ const CLIPS = [
   'b-insert',
   'c-search',
   'd-picture',
-  'e-label',
   'f-export',
   'g-shelf-views',
   'h-fullscreen',
   'i-vhs',
+  'j-mixtape',
 ] as const
 type Clip = (typeof CLIPS)[number]
 const PLATFORMS = ['android', 'ios'] as const

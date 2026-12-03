@@ -3,8 +3,8 @@
   "files": [
     "en-US/01_ipad-13_shelf.png",
     "en-US/01_iphone-6.9_shelf.png",
-    "en-US/02_ipad-13_shelf-full.png",
-    "en-US/02_iphone-6.9_shelf-full.png",
+    "en-US/02_ipad-13_mixtape.png",
+    "en-US/02_iphone-6.9_mixtape.png",
     "en-US/03_ipad-13_player.png",
     "en-US/03_iphone-6.9_player.png",
     "en-US/04_ipad-13_search.png",
@@ -12,6 +12,8 @@
     "en-US/05_ipad-13_picture.png",
     "en-US/05_iphone-6.9_picture.png",
     "en-US/06_ipad-13_export.png",
-    "en-US/06_iphone-6.9_export.png"
+    "en-US/06_iphone-6.9_export.png",
+    "en-US/07_ipad-13_shelf-full.png",
+    "en-US/07_iphone-6.9_shelf-full.png"
   ]
 }

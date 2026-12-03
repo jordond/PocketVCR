@@ -6,11 +6,13 @@
     "en-US/images/foldableScreenshots/03_player.png",
     "en-US/images/foldableScreenshots/04_search.png",
     "en-US/images/foldableScreenshots/05_outer.png",
+    "en-US/images/foldableScreenshots/06_mixtape.png",
     "en-US/images/phoneScreenshots/01_shelf.png",
-    "en-US/images/phoneScreenshots/02_shelf-full.png",
+    "en-US/images/phoneScreenshots/02_mixtape.png",
     "en-US/images/phoneScreenshots/03_player.png",
     "en-US/images/phoneScreenshots/04_search.png",
     "en-US/images/phoneScreenshots/05_picture.png",
-    "en-US/images/phoneScreenshots/06_export.png"
+    "en-US/images/phoneScreenshots/06_export.png",
+    "en-US/images/phoneScreenshots/07_shelf-full.png"
   ]
 }

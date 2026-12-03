@@ -12,7 +12,7 @@
  * pages is the iPhone shot, for opening a page by hand.
  *
  * The raw shots are what `kit shots <target>` writes to mobile/maestro/screenshots/<target>, with the
- * `shots` and `shots-shelf` suites.
+ * `shots`, `shots-shelf` and `shots-mixtape` suites.
  *
  * Set side by side, the slides' stripe bands make one zigzag: odd slides rise left to right (`.up`),
  * even ones fall (`.down`), and each meets its neighbour at 48% and 79.5% of the height (60% and
