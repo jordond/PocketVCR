@@ -199,6 +199,8 @@ internal fun PlayerScreen(
     if (loaded) state.deck.counter.toCounter() else stringResource(Res.string.deck_readout_empty),
   )
   val readout = remember { { counter } }
+  val counted by rememberUpdatedState(state.deck.counter)
+  val tapeAt = remember { { counted } }
   val mechanismReadout by rememberUpdatedState(
     state.deck.phase
       ?.step
@@ -307,6 +309,7 @@ internal fun PlayerScreen(
         pictures = state.list.pictures,
         running = state.deck.duration,
         playing = state.playingPart,
+        at = tapeAt,
       ),
     picture = { modifier -> TapePicture(model.picture, shownAspect, modifier, PictureScale.Fit) },
     dispatcher = dispatcher,
@@ -399,6 +402,7 @@ internal fun PlayerScreen(
     pictures = list.pictures,
     running = list.running,
     playing = list.playing,
+    at = list.at,
     zone = remember { TimeZone.currentSystemDefault() },
     onChoose = { dispatcher(PlayerAction.ChoosePart(it)) },
     onTrim = { dispatcher(PlayerAction.TrimPart(it)) },

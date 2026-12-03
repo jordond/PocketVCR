@@ -33,7 +33,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
@@ -42,7 +41,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.round
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.navigationevent.NavigationEventInfo
@@ -83,12 +81,9 @@ import com.pocketvcr.feature.library.ui.contents.components.ContentsPreview
 import com.pocketvcr.feature.library.ui.contents.components.ContentsStrip
 import com.pocketvcr.feature.library.ui.contents.components.ContentsTrimCard
 import com.pocketvcr.feature.library.ui.contents.components.ContentsTrimStrip
-import com.pocketvcr.feature.library.ui.contents.components.StripBlock
 import com.pocketvcr.feature.library.ui.contents.components.StripDrag
 import com.pocketvcr.feature.library.ui.contents.components.StripTrimLane
-import com.pocketvcr.feature.library.ui.contents.components.TapeOverview
 import com.pocketvcr.feature.library.ui.contents.components.TapeStrip
-import com.pocketvcr.feature.library.ui.contents.components.rememberTapeStripState
 import com.pocketvcr.feature.library.ui.contentsState
 import com.pocketvcr.navigation.AppNavigator
 import com.pocketvcr.navigation.PlayerEntry
@@ -117,6 +112,10 @@ import com.pocketvcr.resources.contents_undo
 import com.pocketvcr.resources.contents_videos
 import com.pocketvcr.resources.label_failed
 import com.pocketvcr.resources.label_picture_old
+import com.pocketvcr.ui.contents.strip.StripBlock
+import com.pocketvcr.ui.contents.strip.TapeOverview
+import com.pocketvcr.ui.contents.strip.bleed
+import com.pocketvcr.ui.contents.strip.rememberTapeStripState
 import com.pocketvcr.ui.copy.date
 import com.pocketvcr.ui.copy.tapeLength
 import com.pocketvcr.ui.copy.toTapeDate
@@ -592,19 +591,6 @@ private fun HeldBlock(
     )
   }
 }
-
-/**
- * Widens what it is on by [side] each way, into the padding of the column it stands in.
- */
-private fun Modifier.bleed(side: Dp): Modifier =
-  layout { measurable, constraints ->
-    val extra = side.roundToPx() * 2
-    val placed =
-      measurable.measure(
-        constraints.copy(minWidth = constraints.minWidth + extra, maxWidth = constraints.maxWidth + extra),
-      )
-    layout(placed.width - extra, placed.height) { placed.place(-side.roundToPx(), 0) }
-  }
 
 /**
  * Says how the strip works and how many more videos fit. [canAdd] is false when the bar at the foot already says why

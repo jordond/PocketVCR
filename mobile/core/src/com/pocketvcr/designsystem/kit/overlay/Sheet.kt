@@ -15,6 +15,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,6 +25,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.composeunstyled.DragIndication
+import com.composeunstyled.ModalBottomSheetState
 import com.composeunstyled.Scrim
 import com.composeunstyled.Sheet
 import com.composeunstyled.SheetDetent
@@ -52,11 +54,7 @@ internal fun Sheet(
   scrim: Boolean = true,
   content: @Composable ColumnScope.() -> Unit,
 ) {
-  val state =
-    rememberModalBottomSheetState(
-      initialDetent = SheetDetent.Hidden,
-      animationSpec = tween(Motion.Slow, easing = Motion.EaseOut),
-    )
+  val state = rememberUnsavedSheetState()
   LaunchedEffect(visible) {
     state.animateTo(if (visible) SheetDetent.FullyExpanded else SheetDetent.Hidden)
   }
@@ -112,6 +110,24 @@ internal fun Sheet(
       }
     }
   }
+}
+
+/**
+ * Keeps the sheet's place out of the saved state. A screen left while its sheet slides away would otherwise come
+ * back with the sheet up: under a back gesture, which shows that screen early, the sheet takes the gesture and the
+ * screen on top stays. [Sheet] is told when to show, so it has no place of its own to bring back.
+ */
+@Composable
+private fun rememberUnsavedSheetState(): ModalBottomSheetState {
+  var state: ModalBottomSheetState? = null
+  CompositionLocalProvider(LocalSaveableStateRegistry provides null) {
+    state =
+      rememberModalBottomSheetState(
+        initialDetent = SheetDetent.Hidden,
+        animationSpec = tween(Motion.Slow, easing = Motion.EaseOut),
+      )
+  }
+  return checkNotNull(state)
 }
 
 private class PreviewSheet(

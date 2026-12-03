@@ -1,61 +1,51 @@
 package com.pocketvcr.ui.contents
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.TapeLimits
-import com.pocketvcr.designsystem.kit.foundation.Separator
+import com.pocketvcr.designsystem.icons.Icons
+import com.pocketvcr.designsystem.kit.button.Button
+import com.pocketvcr.designsystem.kit.button.ButtonSize
+import com.pocketvcr.designsystem.kit.button.ButtonVariant
 import com.pocketvcr.designsystem.kit.overlay.Sheet
-import com.pocketvcr.designsystem.kit.text.Tag
 import com.pocketvcr.designsystem.kit.text.Text
+import com.pocketvcr.designsystem.motion.LocalReducedMotion
 import com.pocketvcr.designsystem.preview.LargeTextPreview
 import com.pocketvcr.designsystem.preview.PreviewSizes
 import com.pocketvcr.designsystem.preview.PreviewTheme
 import com.pocketvcr.designsystem.theme.Ground
 import com.pocketvcr.designsystem.theme.LocalColors
-import com.pocketvcr.designsystem.theme.LocalContentColor
 import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.designsystem.theme.colors
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.contents_action_trim
 import com.pocketvcr.resources.contents_count
 import com.pocketvcr.resources.contents_joined
-import com.pocketvcr.resources.contents_row_at
-import com.pocketvcr.resources.contents_sheet_choose
+import com.pocketvcr.resources.contents_order_of
 import com.pocketvcr.resources.contents_sheet_line
-import com.pocketvcr.resources.contents_sheet_not_ready
 import com.pocketvcr.resources.contents_sheet_playing
-import com.pocketvcr.resources.contents_sheet_skips
-import com.pocketvcr.resources.contents_sheet_stopped
-import com.pocketvcr.resources.contents_sheet_trim_description
-import com.pocketvcr.resources.contents_tag_uncopied
 import com.pocketvcr.resources.contents_title
-import com.pocketvcr.resources.player_list_later
-import com.pocketvcr.resources.player_list_unplayed
-import com.pocketvcr.resources.tape_missing
-import com.pocketvcr.ui.copy.clock
+import com.pocketvcr.ui.contents.strip.PlayingStrip
+import com.pocketvcr.ui.contents.strip.TapeOverview
+import com.pocketvcr.ui.contents.strip.bleed
+import com.pocketvcr.ui.contents.strip.rememberTapeStripState
 import com.pocketvcr.ui.copy.date
 import com.pocketvcr.ui.copy.tapeLength
 import com.pocketvcr.ui.copy.toTapeDate
-import com.pocketvcr.ui.sleeve.OrderMark
-import com.pocketvcr.ui.sleeve.PictureThumb
+import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration
@@ -63,8 +53,9 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 /**
- * Shows the tape's contents in the player, with no scrim. [onChoose] takes a [PartId], not an index, so it stays right
- * however many videos failed to be added. It has no handles and no dead controls: the order is changed from the shelf.
+ * Shows the tape's contents in the player, with no scrim: the tape as a strip to look along, with the place being
+ * played marked on it. [at] gives that place. [onChoose] takes a [PartId], not an index, so it stays right however
+ * many videos failed to be added. The order is changed from the shelf.
  */
 @Composable
 internal fun ContentsSheet(
@@ -73,6 +64,7 @@ internal fun ContentsSheet(
   pictures: Map<PartId, ImageBitmap>,
   running: Duration,
   playing: PartId?,
+  at: () -> Duration,
   zone: TimeZone,
   onChoose: (PartId) -> Unit,
   onTrim: (PartId) -> Unit,
@@ -81,7 +73,7 @@ internal fun ContentsSheet(
 ) {
   CompositionLocalProvider(LocalColors provides Ground.Night.colors) {
     Sheet(visible = visible, onDismiss = onDismiss, modifier = modifier, scrim = false) {
-      ContentsSheetBody(entries, pictures, running, playing, zone, onChoose, onTrim)
+      ContentsSheetBody(entries, pictures, running, playing, at, zone, onChoose, onTrim)
     }
   }
 }
@@ -92,6 +84,7 @@ internal fun ContentsSheetBody(
   pictures: Map<PartId, ImageBitmap>,
   running: Duration,
   playing: PartId?,
+  at: () -> Duration,
   zone: TimeZone,
   onChoose: (PartId) -> Unit,
   onTrim: (PartId) -> Unit,
@@ -99,12 +92,12 @@ internal fun ContentsSheetBody(
 ) {
   val shown = sheetEntries(entries)
   val videos = shown.size
-  Column(modifier.fillMaxWidth()) {
+  val strip = rememberTapeStripState()
+  val scope = rememberCoroutineScope()
+  val reduced = LocalReducedMotion.current
+  Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs)) {
     // The count goes under the title, not beside it: beside it the two touch on a narrow phone and the title wraps.
-    Column(
-      modifier = Modifier.fillMaxWidth().padding(horizontal = Theme.spacing.lg),
-      verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs),
-    ) {
+    Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs)) {
       Text(Res.string.contents_title, style = Theme.typography.title, maxLines = 1)
       Text(
         stringResource(
@@ -116,121 +109,61 @@ internal fun ContentsSheetBody(
         style = Theme.typography.caption,
       )
     }
-    Text(
-      Res.string.contents_sheet_line,
-      modifier = Modifier.padding(horizontal = Theme.spacing.lg, vertical = Theme.spacing.xs),
-      color = Theme.colors.contentMuted,
-      style = Theme.typography.caption,
-    )
-    shown.forEachIndexed { index, entry ->
-      Separator(thickness = Theme.borders.thin)
-      SheetRow(entry, index, pictures[entry.id], entry.id == playing, zone, onChoose, onTrim)
-    }
+    // The tape runs off both edges of the sheet.
+    PlayingStrip(shown, pictures, playing, at, strip, onChoose, Modifier.bleed(Theme.spacing.screenSide))
+    TapeOverview(shown, at(), strip.inView, { time, animate ->
+      scope.launch { strip.seek(time, animate = animate && !reduced) }
+    })
+    val index = shown.indexOfFirst { it.id == playing }
+    shown.getOrNull(index)?.let { now -> PlayingRow(now, index, videos, zone, onTrim) }
+    Text(Res.string.contents_sheet_line, color = Theme.colors.contentMuted, style = Theme.typography.caption)
   }
 }
 
 internal fun sheetEntries(entries: List<ContentsEntry>): List<ContentsEntry> =
   entries.filter { it.kind != RowKind.Failed }
 
+/**
+ * Names the video being played, with the one thing to do to it here.
+ */
 @Composable
-private fun SheetRow(
+private fun PlayingRow(
   entry: ContentsEntry,
   index: Int,
-  picture: ImageBitmap?,
-  playing: Boolean,
+  videos: Int,
   zone: TimeZone,
-  onChoose: (PartId) -> Unit,
   onTrim: (PartId) -> Unit,
 ) {
-  val colors = Theme.colors
-  val chooses = entry.plays
-  // Text takes the content colour and the Trim key its outline, so both must change on the highlight.
-  val onRow =
-    if (playing) {
-      colors.copy(content = colors.onHighlight, contentMuted = colors.onHighlight, outline = colors.onHighlight)
-    } else {
-      colors
+  Row(
+    horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Column(Modifier.weight(1f)) {
+      Text(
+        stringResource(Res.string.contents_order_of, entry.number ?: (index + 1), videos),
+        style = Theme.typography.label,
+        maxLines = 1,
+      )
+      val playing = stringResource(Res.string.contents_sheet_playing)
+      val length = stringResource(Res.string.contents_joined, entry.length.tapeLength(), playing)
+      Text(
+        entry.recordedAt?.let { stringResource(Res.string.contents_joined, it.toTapeDate(zone).date(), length) }
+          ?: length,
+        color = Theme.colors.contentMuted,
+        style = Theme.typography.caption,
+      )
     }
-  val choose = stringResource(Res.string.contents_sheet_choose, entry.number ?: (index + 1))
-  CompositionLocalProvider(LocalColors provides onRow, LocalContentColor provides onRow.content) {
-    Row(
-      modifier =
-        Modifier
-          .fillMaxWidth()
-          .then(if (playing) Modifier.background(colors.highlight) else Modifier)
-          .heightIn(min = Theme.sizes.contentsRow)
-          .padding(start = Theme.spacing.lg, end = Theme.spacing.sm),
-      horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      Row(
-        modifier =
-          Modifier
-            .weight(1f)
-            .heightIn(min = Theme.sizes.touchTarget)
-            .then(
-              if (chooses) {
-                Modifier.clickable(onClickLabel = choose, role = Role.Button) { onChoose(entry.id) }
-              } else {
-                Modifier
-              },
-            ).semantics(mergeDescendants = true) {},
-        horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        OrderMark(entry.markKind())
-        PictureThumb(picture.takeIf { entry.kind != RowKind.Gone })
-        Column(Modifier.weight(1f)) {
-          entry.recordedAt?.let { Text(it.toTapeDate(zone).date(), style = Theme.typography.label) }
-          Text(entry.sheetText(playing), color = Theme.colors.contentMuted, style = Theme.typography.caption)
-        }
-        if (entry.kind == RowKind.Gone) {
-          Tag(stringResource(Res.string.tape_missing), color = Theme.colors.danger, style = Theme.typography.caption)
-        }
-      }
-      if (entry.canTrim) {
-        RowAction(
-          text = stringResource(Res.string.contents_action_trim),
-          onClick = { onTrim(entry.id) },
-          description = stringResource(Res.string.contents_sheet_trim_description, entry.number ?: (index + 1)),
-        )
-      }
-    }
-  }
-}
-
-@Composable
-private fun ContentsEntry.sheetText(playing: Boolean): String =
-  when (sheetLine(playing)) {
-    SheetLine.Skips -> {
-      stringResource(Res.string.contents_sheet_skips)
-    }
-    SheetLine.Unplayed -> {
-      stringResource(Res.string.player_list_unplayed)
-    }
-    SheetLine.Later -> {
-      stringResource(Res.string.player_list_later)
-    }
-    SheetLine.Uncopied -> {
-      stringResource(Res.string.contents_tag_uncopied)
-    }
-    SheetLine.Stopped -> {
-      stringResource(Res.string.contents_sheet_stopped)
-    }
-    SheetLine.NotReady -> {
-      stringResource(Res.string.contents_sheet_not_ready)
-    }
-    SheetLine.Playing -> {
-      stringResource(Res.string.contents_sheet_playing)
-    }
-    SheetLine.Length -> {
-      stringResource(
-        Res.string.contents_joined,
-        length.clock(),
-        stringResource(Res.string.contents_row_at, start?.clock().orEmpty()),
+    if (entry.canTrim) {
+      Button(
+        text = Res.string.contents_action_trim,
+        onClick = { onTrim(entry.id) },
+        variant = ButtonVariant.Highlight,
+        size = ButtonSize.Small,
+        leadingIcon = Icons.Trim,
       )
     }
   }
+}
 
 private class PreviewContentsSheet(
   val entries: List<ContentsEntry>,
@@ -283,6 +216,7 @@ private fun ContentsSheetBodySample(sheet: PreviewContentsSheet) {
     pictures = emptyMap(),
     running = sheet.entries.fold(Duration.ZERO) { sum, entry -> sum + entry.length },
     playing = sheet.playing?.let { sheet.entries[it].id },
+    at = { Duration.ZERO },
     zone = TimeZone.UTC,
     onChoose = {},
     onTrim = {},

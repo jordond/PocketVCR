@@ -47,6 +47,11 @@ internal enum class ButtonVariant {
   Highlight,
   Outline,
   Danger,
+
+  /**
+   * Flat on the surface, with its outline and its words in the danger colour.
+   */
+  DangerOutline,
 }
 
 internal enum class ButtonSize {
@@ -80,21 +85,29 @@ internal fun Button(
   // An outline button is flat and clear on paper. On a colour ground it is given an elevation, and
   // with it the surface fill, so it stands off the colour as a raised icon button does.
   val lifted = variant == ButtonVariant.Outline && elevation > 0.dp
-  val raised = enabled && (variant != ButtonVariant.Outline || lifted)
+  val warns = variant == ButtonVariant.DangerOutline
+  val raised = enabled && !warns && (variant != ButtonVariant.Outline || lifted)
   val fill =
     when {
       !enabled -> colors.surface
       variant == ButtonVariant.Primary -> colors.primary
       variant == ButtonVariant.Highlight -> colors.highlight
       variant == ButtonVariant.Danger -> colors.danger
+      warns -> colors.surface
       pressed || lifted || hovered -> colors.surface
       else -> Color.Transparent
     }
-  val contentColor = if (enabled) colors.contentFor(fill) else colors.contentMuted
+  val contentColor =
+    when {
+      !enabled -> colors.contentMuted
+      warns -> colors.danger
+      else -> colors.contentFor(fill)
+    }
   val outline =
     when {
       !enabled -> colors.contentMuted
       focused -> colors.focusRing
+      warns -> colors.danger
       else -> colors.outline
     }
 

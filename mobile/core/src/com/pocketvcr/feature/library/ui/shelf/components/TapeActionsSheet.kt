@@ -2,14 +2,15 @@ package com.pocketvcr.feature.library.ui.shelf.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
@@ -24,6 +25,7 @@ import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.model.tape.wholeVideo
 import com.pocketvcr.designsystem.icons.Icons
 import com.pocketvcr.designsystem.kit.button.Button
+import com.pocketvcr.designsystem.kit.button.ButtonSize
 import com.pocketvcr.designsystem.kit.button.ButtonVariant
 import com.pocketvcr.designsystem.kit.overlay.AdaptiveSheet
 import com.pocketvcr.designsystem.kit.overlay.PanelAnchor
@@ -35,6 +37,7 @@ import com.pocketvcr.designsystem.preview.PreviewTheme
 import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.feature.library.ui.common.TapeSummary
 import com.pocketvcr.feature.library.ui.common.summary
+import com.pocketvcr.feature.library.ui.contents.components.BarAction
 import com.pocketvcr.feature.library.ui.shelf.ShelfAction
 import com.pocketvcr.feature.library.ui.shelf.TapeMenuItem
 import com.pocketvcr.feature.library.ui.shelf.menu
@@ -54,7 +57,6 @@ import com.pocketvcr.ui.copy.toTapeDate
 import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberRelay
 import kotlinx.datetime.TimeZone
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
@@ -94,66 +96,67 @@ internal fun TapeActionsSheet(
           style = Theme.typography.caption,
         )
       }
-      counts.menu().forEach { item -> MenuItem(item, current, dispatcher) }
-      Text(
-        Res.string.tape_action_remove_note,
-        color = Theme.colors.contentMuted,
-        style = Theme.typography.caption,
-      )
+      val menu = counts.menu()
+      val id = current.id
+      if (TapeMenuItem.Play in menu) {
+        Button(
+          text = Res.string.tape_action_play,
+          onClick = { dispatcher(ShelfAction.Play(id)) },
+          modifier = Modifier.fillMaxWidth(),
+          leadingIcon = Icons.Play,
+        )
+      }
+      val tiles = menu.filter { it != TapeMenuItem.Play && it != TapeMenuItem.Remove }
+      // Four tiles are two rows of two, and Trim as a fifth makes it three and two.
+      tiles.chunked(if (tiles.size > MostTilesInTwos) WideRow else NarrowRow).forEach { row ->
+        Row(horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs)) {
+          row.forEach { item -> MenuTile(item, id, dispatcher, Modifier.weight(1f)) }
+        }
+      }
+      if (TapeMenuItem.Remove in menu) {
+        Row(
+          horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Button(
+            text = Res.string.tape_action_remove,
+            onClick = { dispatcher(ShelfAction.Remove(id)) },
+            variant = ButtonVariant.DangerOutline,
+            size = ButtonSize.Small,
+          )
+          Text(
+            Res.string.tape_action_remove_note,
+            modifier = Modifier.weight(1f),
+            color = Theme.colors.contentMuted,
+            style = Theme.typography.caption,
+          )
+        }
+      }
     }
   }
 }
 
+private const val MostTilesInTwos = 4
+private const val NarrowRow = 2
+private const val WideRow = 3
+
 @Composable
-private fun MenuItem(
+private fun MenuTile(
   item: TapeMenuItem,
-  tape: Tape,
+  id: TapeId,
   dispatcher: Dispatcher<ShelfAction>,
+  modifier: Modifier = Modifier,
 ) {
-  val id = tape.id
-  when (item) {
-    TapeMenuItem.Play -> {
-      Button(
-        text = Res.string.tape_action_play,
-        onClick = { dispatcher(ShelfAction.Play(id)) },
-        modifier = Modifier.fillMaxWidth(),
-        leadingIcon = Icons.Play,
-      )
+  val (text, icon, action) =
+    when (item) {
+      TapeMenuItem.Trim -> Triple(Res.string.tape_action_trim, Icons.Trim, ShelfAction.Trim(id))
+      TapeMenuItem.AddVideos -> Triple(Res.string.tape_action_add_videos, Icons.Add, ShelfAction.AddVideos(id))
+      TapeMenuItem.OnThisTape -> Triple(Res.string.tape_action_contents, Icons.TapeList, ShelfAction.OpenContents(id))
+      TapeMenuItem.Edit -> Triple(Res.string.tape_action_edit, Icons.Rename, ShelfAction.Edit(id))
+      TapeMenuItem.Export -> Triple(Res.string.tape_action_export, Icons.Share, ShelfAction.Export(id))
+      TapeMenuItem.Play, TapeMenuItem.Remove -> return
     }
-    TapeMenuItem.Trim -> {
-      OutlineItem(Res.string.tape_action_trim) { dispatcher(ShelfAction.Trim(id)) }
-    }
-    TapeMenuItem.AddVideos -> {
-      OutlineItem(Res.string.tape_action_add_videos, Icons.Add) { dispatcher(ShelfAction.AddVideos(id)) }
-    }
-    TapeMenuItem.OnThisTape -> {
-      OutlineItem(Res.string.tape_action_contents, Icons.TapeList) { dispatcher(ShelfAction.OpenContents(id)) }
-    }
-    TapeMenuItem.Edit -> {
-      OutlineItem(Res.string.tape_action_edit, Icons.Rename) { dispatcher(ShelfAction.Edit(id)) }
-    }
-    TapeMenuItem.Export -> {
-      OutlineItem(Res.string.tape_action_export) { dispatcher(ShelfAction.Export(id)) }
-    }
-    TapeMenuItem.Remove -> {
-      OutlineItem(Res.string.tape_action_remove) { dispatcher(ShelfAction.Remove(id)) }
-    }
-  }
-}
-
-@Composable
-private fun OutlineItem(
-  text: StringResource,
-  icon: ImageVector? = null,
-  onClick: () -> Unit,
-) {
-  Button(
-    text = text,
-    onClick = onClick,
-    modifier = Modifier.fillMaxWidth(),
-    variant = ButtonVariant.Outline,
-    leadingIcon = icon,
-  )
+  BarAction(stringResource(text), icon, onClick = { dispatcher(action) }, modifier = modifier)
 }
 
 private fun previewTape(parts: Int): Tape {

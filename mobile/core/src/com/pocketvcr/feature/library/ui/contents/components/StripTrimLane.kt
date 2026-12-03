@@ -51,6 +51,9 @@ import com.pocketvcr.resources.contents_trim_lane
 import com.pocketvcr.resources.trim_tab_end_description
 import com.pocketvcr.resources.trim_tab_start_description
 import com.pocketvcr.ui.contents.ContentsEntry
+import com.pocketvcr.ui.contents.strip.NumberMark
+import com.pocketvcr.ui.contents.strip.StripBlock
+import com.pocketvcr.ui.contents.strip.stripTextScale
 import com.pocketvcr.ui.copy.clock
 import com.pocketvcr.ui.trim.TrimDraft
 import com.pocketvcr.ui.trim.TrimTab

@@ -1,4 +1,4 @@
-package com.pocketvcr.feature.library.ui.contents.components
+package com.pocketvcr.ui.contents.strip
 
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -21,16 +21,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.tooling.preview.Preview
-import com.pocketvcr.designsystem.preview.PreviewSizes
-import com.pocketvcr.designsystem.preview.PreviewTheme
-import com.pocketvcr.designsystem.theme.Ground
 import com.pocketvcr.designsystem.theme.Theme
-import com.pocketvcr.feature.library.ui.ContentsSample
-import com.pocketvcr.feature.library.ui.contentsState
 import com.pocketvcr.ui.contents.ContentsEntry
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * Shows the whole tape as one stripe, a piece for each video that plays in its colour and as long as its share of
@@ -112,32 +105,4 @@ internal fun TapeOverview(
         drawRect(colors.primary, Offset(left, -out), Size(marker.toPx(), size.height + out * 2))
       },
   )
-}
-
-@Preview(widthDp = PreviewSizes.PhoneWidth)
-@Composable
-private fun TapeOverviewPreview() {
-  PreviewTheme(ground = Ground.Aisle, fillWindow = false) {
-    TapeOverview(
-      rows = contentsState(ContentsSample.Several).rows,
-      playhead = 10.seconds,
-      inView = null,
-      onSeek = { _, _ -> },
-      modifier = Modifier.padding(Theme.spacing.lg),
-    )
-  }
-}
-
-@Preview(widthDp = PreviewSizes.PhoneWidth)
-@Composable
-private fun TapeOverviewWindowPreview() {
-  PreviewTheme(ground = Ground.Aisle, fillWindow = false) {
-    TapeOverview(
-      rows = contentsState(ContentsSample.Full).rows,
-      playhead = 40.seconds,
-      inView = 30.seconds..55.seconds,
-      onSeek = { _, _ -> },
-      modifier = Modifier.padding(Theme.spacing.lg),
-    )
-  }
 }
