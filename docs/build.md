@@ -574,7 +574,9 @@ three sizes.
 
 **The listing.** `mobile/fastlane/metadata/` holds the App Store text (`en-US/` and the category and
 copyright files) and `mobile/fastlane/metadata/android/en-US/` the Google Play text. There is one locale.
-`kit release metadata push <ios|android>` sends the text and the screenshots to the store. Only
+`kit release metadata push <ios|android>` sends the text and the screenshots to the store. The App Store
+takes them only on a version that is being prepared, and a prod release submits its version at once, so
+send the listing with the release: `kit release ios --track prod --notes "…" --listing`. Only
 `--dry-run` has been run: iOS listed 12 images and 8 text files, Android 6 images and 3 text files, before the seventh slide,
 with no problems. Nothing has been pushed to either store.
 
