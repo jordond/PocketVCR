@@ -1,0 +1,81 @@
+appId: com.pocketvcr
+tags:
+  - promo-j-mixtape
+---
+# Promo clip j: a tape of several videos, on the `showcase` fixture. On this tape for "Summer
+# holidays": the second video is picked and the tape slides to it, it is moved one later, then
+# trimmed in place by its yellow start.
+# `kit promo record j`. The fixture stores the six videos not ready, so the flow waits for the sleeve
+# to read "6 videos", which it does once the app has made the copies. Nothing on this screen loops
+# while the picture is paused, so the taps are Maestro's own, by their words, with a short wait: the
+# same flow on both platforms, with no places on the screen to keep.
+- runFlow: ../subflows/own-everything.yaml
+- runFlow: ../subflows/launch-live.yaml
+- extendedWaitUntil:
+    visible: "6 videos.*"
+    timeout: 300000
+- tapOn:
+    text: "More.*"
+    index: 0
+    waitToSettleTimeoutMs: 200
+- tapOn:
+    text: On this tape
+    waitToSettleTimeoutMs: 200
+- extendedWaitUntil:
+    visible: "Video 2.*"
+    timeout: 30000
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: pause
+      MS: 1500
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: start
+      CLIP: j-mixtape
+- tapOn:
+    text: "Video 2.*"
+    waitToSettleTimeoutMs: 200
+    retryTapIfNoChange: false
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: pause
+      MS: 900
+- tapOn:
+    text: Move later
+    waitToSettleTimeoutMs: 200
+    retryTapIfNoChange: false
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: pause
+      MS: 1000
+- tapOn:
+    text: Trim
+    waitToSettleTimeoutMs: 200
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: Fine trim
+    timeout: 30000
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: pause
+      MS: 500
+- swipe:
+    from:
+      text: "Start\\. .*"
+    direction: RIGHT
+    duration: 700
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: pause
+      MS: 1200
+- runScript:
+    file: ../subflows/record.js
+    env:
+      MARK: stop
+      CLIP: j-mixtape

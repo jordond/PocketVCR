@@ -1,0 +1,23 @@
+appId: com.pocketvcr
+tags:
+  - screenshots-fold-mixtape
+---
+# The foldable store screenshot of a tape of several videos: On this tape for "Summer holidays", on
+# the inner screen on its side, with the second video picked. The `showcase` fixture stores its six
+# videos not ready, so the sleeve reads "6 videos" only once the app has made the copies.
+- runFlow: ../subflows/own-everything.yaml
+- runFlow: ../subflows/launch.yaml
+- extendedWaitUntil:
+    visible: "6 videos.*"
+    timeout: 300000
+- tapOn:
+    text: "More.*"
+    index: 0
+- tapOn: On this tape
+- runFlow:
+    file: ../subflows/settle.yaml
+    env:
+      SETTLED: "Video 2.*"
+- tapOn: "Video 2.*"
+- waitForAnimationToEnd
+- takeScreenshot: fold-05-mixtape-wide

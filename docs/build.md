@@ -540,12 +540,13 @@ part of `kit qa`. `qa-picker-several` does the same with three copies of the cli
 It reads `mobile/maestro/media/steps.mp4`, which has to be a real copy of the fixture's clip and not a
 symbolic link.
 
-**The fixtures.** There are two.
+**The fixtures.** There are four.
 
 | Fixture | Holds | Loaded by |
 |---|---|---|
 | `shelf` | A Room database with six tapes of one video each, the settings and membership files, six clips of about 6 MB in total and six label pictures | `qa`, `shots`, `screens`, `qa-store` |
 | `full-shelf` | A Room database with 32 tapes in the Shelf view, playing the six clips of `shelf`, which `prepare.ts` copies in at load time, and no label pictures | `shots-shelf` |
+| `showcase` | A Room database with six tapes, the first a tape of six videos cut from the clips of `shelf`, which `prepare.ts` copies in at load time, and no label pictures | `shots-mixtape`, `shots-fold-mixtape`, `promo-j-mixtape` |
 | `mixtape` | A Room database with one tape of three videos, the third trimmed, the same settings and membership files, three clips and no label picture | `qa-mixtape` |
 
 The `fixtures` block of the config says where each file goes in the app's private storage on each
@@ -554,15 +555,16 @@ iOS form, and `mobile/fixtures/prepare.ts` rewrites it for Android on a copy at 
 fixture from iOS only. On Android the fixture needs a debug build, because kit copies it with
 `run-as`.
 
-**Screenshots.** `kit shots <target>` runs two suites with one build (`shots.suites`): `shots` writes six
-PNGs to `mobile/maestro/screenshots/<target>/` and `shots-shelf` a seventh, the Shelf view of the
-`full-shelf` fixture. `kit shots export` renders the six pages of `brand/store/` (`shots.slides`) around
-them in headless Chrome and writes 18 files:
+**Screenshots.** `kit shots <target>` runs three suites with one build (`shots.suites`): `shots` writes six
+PNGs to `mobile/maestro/screenshots/<target>/`, `shots-shelf` a seventh, the Shelf view of the
+`full-shelf` fixture, and `shots-mixtape` three more, of the tape of six videos in the `showcase` fixture.
+`kit shots export` renders the seven pages of `brand/store/` (`shots.slides`) around them in headless
+Chrome and writes 21 files:
 
 | Where | Files |
 |---|---|
-| `mobile/fastlane/screenshots/en-US/` | Six `iphone-6.9` at 1320 x 2868 and six `ipad-13` at 2064 x 2752 |
-| `mobile/fastlane/metadata/android/en-US/images/phoneScreenshots/` | Six at 1440 x 2560 |
+| `mobile/fastlane/screenshots/en-US/` | Seven `iphone-6.9` at 1320 x 2868 and seven `ipad-13` at 2064 x 2752 |
+| `mobile/fastlane/metadata/android/en-US/images/phoneScreenshots/` | Seven at 1440 x 2560 |
 
 Only the exported screenshots are committed. The raw ones in `mobile/maestro/screenshots/` are ignored
 by git, so run `kit shots <target>` for each of the three targets before `kit shots export`. After a
@@ -573,7 +575,7 @@ three sizes.
 **The listing.** `mobile/fastlane/metadata/` holds the App Store text (`en-US/` and the category and
 copyright files) and `mobile/fastlane/metadata/android/en-US/` the Google Play text. There is one locale.
 `kit release metadata push <ios|android>` sends the text and the screenshots to the store. Only
-`--dry-run` has been run: iOS lists 12 images and 8 text files, Android 6 images and 3 text files,
+`--dry-run` has been run: iOS listed 12 images and 8 text files, Android 6 images and 3 text files, before the seventh slide,
 with no problems. Nothing has been pushed to either store.
 
 **All of the store copy is a placeholder.** The app name, subtitle, headlines on the screenshots,

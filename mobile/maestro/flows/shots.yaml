@@ -2,8 +2,10 @@ appId: com.pocketvcr
 tags:
   - screenshots
 ---
-# The six store screenshots, in the order of the slides in brand/studio.json. The file names are
-# what the slides read, so a rename here needs the same rename there.
+# Six raw shots on the `shelf` fixture. The store slides read 03, 04 and 06 (shots.slides in
+# .kit/kit.config.ts), and the promo film and the App Store artwork read the rest as stills, so a
+# rename here needs the same rename there. The slides' shelf, On this tape and player are those of
+# shots-mixtape.yaml.
 
 # 01 The shelf
 - runFlow: ../subflows/own-everything.yaml

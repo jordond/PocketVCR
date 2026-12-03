@@ -5,10 +5,10 @@ the flows run against the debug build with nothing added to it. [kit](https://gi
 runs them:
 
 - **On-device QA**: `kit qa <ios|android>`
-- **Store screenshots**: `kit shots <ios|ipad|android>`, which runs `shots` and `shots-shelf`, then `kit shots export`
+- **Store screenshots**: `kit shots <ios|ipad|android>`, which runs `shots`, `shots-shelf` and `shots-mixtape`, then `kit shots export`
 
 Both build and install the app and load the `shelf` fixture (`mobile/fixtures/`) first, so every run
-starts from the same six tapes. `kit shots` also pins the status bar to 9:41.
+starts from the same six tapes. `shots-shelf`, `shots-mixtape` and the promo clip `j` load a fixture of their own. `kit shots` also pins the status bar to 9:41.
 
 Always pass `--device` with a simulator UDID or an adb serial (`kit device list`). Without it kit
 takes whatever simulator is running, which may be one somebody else is using.
@@ -31,9 +31,11 @@ recordings/   the promo clips `kit promo record` wrote (not committed)
 | `empty-shelf` | `empty` | `kit qa`, second stage |
 | `shots` | `screenshots` | `kit shots` |
 | `shelf-full` | `screenshots-shelf` | `kit shots`, after `shots` (`shots.suites`). Loads the `full-shelf` fixture and writes `07-shelf-full` beside the six of `shots` |
-| `shots-fold` | `screenshots-fold` | `kit shots android --suite shots-fold,shots-fold-wide,shots-fold-outer`, by hand only. On the `pvcr_fold` emulator, unfolded and stood up by kit: the inner screen upright, for Play's foldable slides (`shots.foldable`) |
+| `shots-mixtape` | `screenshots-mixtape` | `kit shots`, after `shelf-full` (`shots.suites`). Loads the `showcase` fixture, waits for the sleeve of "Summer holidays" to read "6 videos", which it does once the app has made the six copies, and writes `08-mixtape-shelf`, `09-mixtape-contents` (On this tape, the second video picked) and `10-mixtape-player` |
+| `shots-fold` | `screenshots-fold` | `kit shots android --suite shots-fold,shots-fold-wide,shots-fold-mixtape,shots-fold-outer`, by hand only. On the `pvcr_fold` emulator, unfolded and stood up by kit: the inner screen upright, for Play's foldable slides (`shots.foldable`) |
 | `shots-fold-wide` | `screenshots-fold-wide` | The second suite of that run: kit turns the unfolded emulator on its side by its sensor (Maestro's `setOrientation` is ignored there) |
-| `shots-fold-outer` | `screenshots-fold-outer` | The third suite of that run: kit folds the emulator and the flow takes the shelf on the outer screen |
+| `shots-fold-outer` | `screenshots-fold-outer` | The fourth suite of that run: kit folds the emulator and the flow takes the shelf on the outer screen |
+| `shots-fold-mixtape` | `screenshots-fold-mixtape` | The third suite of that run, on the `showcase` fixture: On this tape on the inner screen on its side, `fold-05-mixtape-wide` |
 | `add-video` | `picker` | `kit qa <target> --suite qa-picker`, by hand only |
 | `tape-several` | `picker-several` | `kit qa <target> --suite qa-picker-several`, by hand only. Puts the clip in the gallery three times, picks three cells with Select, tapes them onto one tape and waits for the count over the headline to read "3 on the tape", then for the sleeve to read "3 videos" |
 | `screens` | `screens` | `kit shots <target> --suite screens`, by hand only |
@@ -41,7 +43,7 @@ recordings/   the promo clips `kit promo record` wrote (not committed)
 | `store` | `store` | `PVCR_GUEST=1 kit qa <target> --suite qa-store`, by hand only |
 | `iap` | `iap` | `kit iap-shots`, by hand only: it runs the `shots-iap` suite as a guest and copies each file to `brand/iap/<id>.png`. One screenshot for each in-app product, named by its id, for App Review (`apple.reviewScreenshot` in `contract/products.json`): the card's page, Own the Store, each kind's category for its bundle, and each pack's page |
 | `mixtape` | `mixtape` | `kit qa <target> --suite qa-mixtape`, by hand only. Loads the `mixtape` fixture, launches, and waits for the sleeve of its one tape, "Camping trip", to read "3 videos", which it does only once the app has made the three copies. `mixtape-contents` has the same tag and runs in the same suite: it opens On this tape and, from the picked video's bar, moves a video later, takes one off and trims one in place, taking each back with its Undo, so the tape is left as it was |
-| `promo-a-taping` … `promo-i-vhs` | the same as the file | `kit promo record`, by hand only: the promo film's screen recordings (brand/README.md). They launch without `IS_AUTOMATION` (`subflows/launch-live.yaml`), so the loops move, and tap through `subflows/record.js` from the machine, at fixed places on the 1344 by 2992 emulator |
+| `promo-a-taping` … `promo-j-mixtape` | the same as the file | `kit promo record`, by hand only: the promo film's screen recordings (brand/README.md). They launch without `IS_AUTOMATION` (`subflows/launch-live.yaml`), so the loops move, and tap through `subflows/record.js` from the machine, at fixed places on the 1344 by 2992 emulator. `a` puts the clip in the gallery three times and tapes the three onto one tape. `j` loads the `showcase` fixture and taps by words, since On this tape is still while its picture is paused |
 
 `store` walks the store as a guest in a debug build and stops short of buying. The fixture is a
 member's, so the other flows meet no gate, and `PVCR_GUEST=1` turns it into a guest's. It has not

@@ -2,7 +2,7 @@
 
 A fixture is a set of files that [kit](https://github.com/jordond/kit) copies into the installed app
 before a Maestro run, so every run starts from the same shelf. The `fixtures` block in
-`.kit/kit.config.ts` says where each file goes on each platform. There are three: `shelf`, `full-shelf` and `mixtape`.
+`.kit/kit.config.ts` says where each file goes on each platform. There are four: `shelf`, `full-shelf`, `mixtape` and `showcase`.
 
 ## `shelf`
 
@@ -46,7 +46,7 @@ The rows are in `build.ts`. "Lake weekend" was played last and is first on the s
 tape was never played, so it shows the "New" sticker.
 
 ```sh
-kit shots ios   # runs shots, then shots-shelf
+kit shots ios   # runs shots, then shots-shelf, then shots-mixtape
 ```
 
 ## `mixtape`
@@ -83,13 +83,37 @@ anything.
 kit qa ios --suite qa-mixtape
 ```
 
+## `showcase`
+
+Six tapes, the first a tape of six videos, for the store screenshots and the promo clip of a tape of
+several videos. "Summer holidays" was played last, so it is first on the shelf. After it come five of the
+tapes of `shelf`: Birthday party is left out, since its clip opens the tape and gives the label its
+picture. Like `full-shelf` it commits no clips and no label pictures: `prepare.ts` copies `shelf/videos/`
+in, and the app makes each picture on the first launch.
+
+| Part | Clip | On the tape |
+|---|---|---|
+| 0 | `birthday.mp4` | 1 s to 17 s |
+| 1 | `lake.mp4` | 4 s to 18 s |
+| 2 | `garden.mp4` | Whole, 9 s |
+| 3 | `roadtrip.mp4` | 25 s to 43 s, Hoover Dam |
+| 4 | `steps.mp4` | Whole, 14 s |
+| 5 | `christmas.mp4` | 2 s to 14 s |
+
+Every part is stored not ready, as in `mixtape`, so a flow waits for the sleeve to read "6 videos"
+before it presses anything.
+
+```sh
+kit shots ios --suite shots-mixtape
+```
+
 ## Rebuilding it
 
 ```sh
 kit fixture-db   # runs bun mobile/fixtures/build.ts
 ```
 
-`build.ts` makes both fixtures' `tapes.db` from the newest schema in `mobile/core/schemas`, takes each video's length
+`build.ts` makes each fixture's `tapes.db` from the newest schema in `mobile/core/schemas`, takes each video's length
 and each tape's frame from its clip with `ffprobe`, and writes `settings.json` and the membership files. It gives the same rows every time. Run it
 again after a schema change or after a clip is replaced, then make the label pictures again. It stops
 if one of the `shelf` pictures is missing, since it stores a source for each.
