@@ -6,7 +6,7 @@ DEVELOPMENT_TEAM = 7YZ4RG7YHP
 // Equal to app-ios-version in libs.versions.toml: `kit version bump` rewrites both, and
 // `kit release ios` / `kit doctor` fail if they differ. Release builds get their build number from
 // App Store Connect (`kit release ios`), so CURRENT_PROJECT_VERSION is for local builds only.
-MARKETING_VERSION = 0.1.0
+MARKETING_VERSION = 0.2.0
 CURRENT_PROJECT_VERSION = 1
 
 // Lets an export ask for the GPU in the background on iOS 26. The App ID needs the
