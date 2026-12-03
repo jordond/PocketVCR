@@ -21,16 +21,21 @@ on:
         description: Release notes (empty = commits since the last tag; required for ios prod)
         type: string
         default: ''
+      listing:
+        description: prod only. Also send the store listing (text and screenshots) with the release
+        type: boolean
+        default: false
 
 jobs:
   distribute:
-    uses: jordond/kit/.github/workflows/mobile-distribute.yml@601cd7efcafd19b4b5316777c7e328cd45c88557 # v0.20.1
+    uses: jordond/kit/.github/workflows/mobile-distribute.yml@18cca391454d450672299ac599b38ffa83cb4d61 # v0.21.0
     permissions:
       contents: write
     with:
       platform: ${{ inputs.platform }}
       track: ${{ inputs.track }}
       notes: ${{ inputs.notes }}
+      listing: ${{ inputs.listing }}
       environment: release
       runs-on: ${{ inputs.platform == 'ios' && 'xcode-27' || '' }}
     secrets:
