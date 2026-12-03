@@ -1,11 +1,10 @@
-package com.pocketvcr.feature.library.ui.contents.components
+package com.pocketvcr.ui.contents.strip
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -19,9 +18,6 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.tooling.preview.PreviewParameter
-import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -29,14 +25,9 @@ import com.pocketvcr.designsystem.kit.feedback.ProgressBar
 import com.pocketvcr.designsystem.kit.foundation.dashedOutline
 import com.pocketvcr.designsystem.kit.text.Tag
 import com.pocketvcr.designsystem.kit.text.Text
-import com.pocketvcr.designsystem.preview.LargeTextPreview
-import com.pocketvcr.designsystem.preview.PreviewTheme
-import com.pocketvcr.designsystem.theme.Ground
 import com.pocketvcr.designsystem.theme.SleeveColor
 import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.designsystem.theme.offsetShadow
-import com.pocketvcr.feature.library.ui.ContentsSample
-import com.pocketvcr.feature.library.ui.contentsState
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.contents_block_gone
 import com.pocketvcr.resources.contents_block_left_off
@@ -235,49 +226,3 @@ private fun Modifier.tiledPicture(
       }
     }
   }
-
-// One block of each kind: plays, being made ready, gone, a copy that failed, stopped, left off.
-private class StripBlockProvider : PreviewParameterProvider<ContentsSample> {
-  override val values =
-    sequenceOf(
-      ContentsSample.Several,
-      ContentsSample.Preparing,
-      ContentsSample.Gone,
-      ContentsSample.Uncopied,
-      ContentsSample.Stopped,
-      ContentsSample.Failed,
-    )
-}
-
-@Composable
-private fun PreviewBlocks(sample: ContentsSample) {
-  Row(
-    modifier = Modifier.padding(Theme.spacing.md),
-    horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xxs),
-  ) {
-    contentsState(sample).rows.takeLast(4).forEach { entry ->
-      val width =
-        when (entry.kind) {
-          RowKind.Plays -> Theme.sizes.stripBlockPreparing
-          RowKind.Preparing -> Theme.sizes.stripBlockPreparing
-          else -> Theme.sizes.stripBlockNarrow
-        }
-      StripBlock(entry, picture = null, width = width * stripTextScale())
-    }
-    StripSlot(number = 2, width = Theme.sizes.stripBlockMin)
-  }
-}
-
-@Preview
-@Composable
-private fun StripBlockPreview(
-  @PreviewParameter(StripBlockProvider::class) sample: ContentsSample,
-) {
-  PreviewTheme(ground = Ground.Aisle, fillWindow = false) { PreviewBlocks(sample) }
-}
-
-@LargeTextPreview
-@Composable
-private fun StripBlockLargeTextPreview() {
-  PreviewTheme(ground = Ground.Aisle, fillWindow = false) { PreviewBlocks(ContentsSample.Preparing) }
-}

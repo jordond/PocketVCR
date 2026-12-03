@@ -145,7 +145,7 @@
     <string name="shelf_missing_remove">Remove tape</string>
     <string name="shelf_missing_keep">Keep</string>
     <string name="tape_action_export">Export</string>
-    <string name="tape_action_edit">Edit</string>
+    <string name="tape_action_edit">Edit label</string>
     <string name="tape_action_play">Play</string>
     <string name="tape_action_remove">Remove from shelf</string>
     <string name="tape_action_remove_note">Your original video is never deleted.</string>

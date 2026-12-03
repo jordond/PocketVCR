@@ -13,4 +13,5 @@ internal data class PlayerList(
   val pictures: Map<PartId, ImageBitmap>,
   val running: Duration,
   val playing: PartId?,
+  val at: () -> Duration,
 )

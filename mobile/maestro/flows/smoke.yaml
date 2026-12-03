@@ -132,7 +132,7 @@ tags:
 - runFlow:
     file: ../subflows/open-label-maker.yaml
     env:
-      CONTROL: Edit
+      CONTROL: Edit label
       NAME: Road trip
 - tapOn: Road trip
 - eraseText

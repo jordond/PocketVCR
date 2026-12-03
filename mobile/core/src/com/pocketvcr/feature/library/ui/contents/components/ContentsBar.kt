@@ -89,6 +89,7 @@ import com.pocketvcr.ui.contents.RowKind
 import com.pocketvcr.ui.contents.RowNote
 import com.pocketvcr.ui.contents.RowTag
 import com.pocketvcr.ui.contents.noteKinds
+import com.pocketvcr.ui.contents.strip.word
 import com.pocketvcr.ui.contents.tagKind
 import com.pocketvcr.ui.copy.clock
 import com.pocketvcr.ui.copy.date

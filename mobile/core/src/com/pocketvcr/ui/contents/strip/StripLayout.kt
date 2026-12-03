@@ -1,4 +1,4 @@
-package com.pocketvcr.feature.library.ui.contents.components
+package com.pocketvcr.ui.contents.strip
 
 import androidx.compose.runtime.Immutable
 import kotlin.time.Duration

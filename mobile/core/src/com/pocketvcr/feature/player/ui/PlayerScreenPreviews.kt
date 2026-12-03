@@ -147,6 +147,7 @@ private fun PreviewScreen(screen: PreviewPlayerScreen) {
         pictures = emptyMap(),
         running = Duration.ZERO,
         playing = null,
+        at = { Duration.ZERO },
       ),
     picture = { PreviewPlayerPicture(it) },
     dispatcher = {},
