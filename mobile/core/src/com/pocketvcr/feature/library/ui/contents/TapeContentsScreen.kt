@@ -69,18 +69,8 @@ import com.pocketvcr.designsystem.preview.WindowPreviews
 import com.pocketvcr.designsystem.theme.Ground
 import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.feature.library.ui.ContentsSample
-import com.pocketvcr.feature.library.ui.contents.components.ContentsAddVideos
-import com.pocketvcr.feature.library.ui.contents.components.ContentsDropStrip
-import com.pocketvcr.feature.library.ui.contents.components.ContentsDropTarget
-import com.pocketvcr.feature.library.ui.contents.components.ContentsPickedCard
-import com.pocketvcr.feature.library.ui.contents.components.ContentsPickedStrip
-import com.pocketvcr.feature.library.ui.contents.components.ContentsPictureCard
 import com.pocketvcr.feature.library.ui.contents.components.ContentsPicturePreview
-import com.pocketvcr.feature.library.ui.contents.components.ContentsPictureStrip
 import com.pocketvcr.feature.library.ui.contents.components.ContentsPreview
-import com.pocketvcr.feature.library.ui.contents.components.ContentsStrip
-import com.pocketvcr.feature.library.ui.contents.components.ContentsTrimCard
-import com.pocketvcr.feature.library.ui.contents.components.ContentsTrimStrip
 import com.pocketvcr.feature.library.ui.contents.components.StripDrag
 import com.pocketvcr.feature.library.ui.contents.components.StripTrimLane
 import com.pocketvcr.feature.library.ui.contents.components.TapeStrip
@@ -375,6 +365,16 @@ internal fun TapeContentsScreen(
     }
   }
 
+  val shape =
+    tape
+      ?.look
+      ?.shape
+      ?.crop
+      ?.aspect
+  val cutOf: (PartId) -> PictureCut = { id ->
+    tape?.parts?.firstOrNull { it.id == id }?.let(PictureCut::of)
+      ?: PictureCut()
+  }
   val preview: @Composable (Modifier) -> Unit = { place ->
     if (lane != null) {
       ContentsPreview(
@@ -382,6 +382,8 @@ internal fun TapeContentsScreen(
         at = lane.place,
         onPlay = { dispatcher(TapeContentsAction.Play(lane.part)) },
         modifier = place,
+        shape = shape,
+        cut = cutOf(lane.part),
         trimming = true,
       )
     } else if (pictureEntry != null) {
@@ -390,12 +392,7 @@ internal fun TapeContentsScreen(
         picture = state.still?.takeIf { it.part == id && playing?.id == id }?.picture ?: state.pictures[id],
         number = pictureEntry.number ?: 1,
         at = playhead,
-        shape =
-          tape
-            ?.look
-            ?.shape
-            ?.crop
-            ?.aspect,
+        shape = shape,
         cut = pictureCut,
         onSettle = { dispatcher(TapeContentsAction.Zoom(id, pictureCut.value)) },
         modifier = place,
@@ -406,6 +403,8 @@ internal fun TapeContentsScreen(
         at = playhead,
         onPlay = playing?.let { { dispatcher(TapeContentsAction.Play(it.id)) } },
         modifier = place,
+        shape = shape,
+        cut = playing?.let { cutOf(it.id) } ?: PictureCut(),
       )
     }
   }
@@ -450,6 +449,28 @@ internal fun TapeContentsScreen(
     }
   }
 
+  val foot =
+    when {
+      lane != null && laneEntry != null -> {
+        ContentsFoot.Trim(laneEntry, lane)
+      }
+      holding -> {
+        ContentsFoot.Drop
+      }
+      pictureEntry != null -> {
+        ContentsFoot.Picture(pictureEntry, pictureTurn)
+      }
+      pickedEntry != null -> {
+        ContentsFoot.Picked(pickedEntry, pickedIndex, state.videos, numbered, state.pictures[pickedEntry.id])
+      }
+      else -> {
+        ContentsFoot.Add(note)
+      }
+    }
+  val footBar: @Composable (Boolean) -> Unit = { wide ->
+    ContentsFootBar(foot, wide, drag, pictureCut, zone, done, openPicture, closePicture, dispatcher)
+  }
+
   GroundSurface(Ground.Aisle, modifier = modifier.fillMaxSize()) {
     BoxWithConstraints(Modifier.fillMaxSize().safePadding(WindowInsetsSides.Horizontal)) {
       val wide = maxWidth >= Theme.sizes.contentsBeside
@@ -485,33 +506,7 @@ internal fun TapeContentsScreen(
                 if (tape != null) timeline(Modifier)
                 RoomUnderMessages(snackbars, hostHeight)
               }
-              when {
-                lane != null && laneEntry != null -> {
-                  ContentsTrimCard(laneEntry, lane, dispatcher)
-                }
-                holding -> {
-                  ContentsDropTarget(drag)
-                }
-                pictureEntry != null -> {
-                  ContentsPictureCard(pictureEntry, pictureTurn, pictureCut, closePicture, dispatcher)
-                }
-                pickedEntry != null -> {
-                  ContentsPickedCard(
-                    pickedEntry,
-                    pickedIndex,
-                    state.videos,
-                    numbered,
-                    state.pictures[pickedEntry.id],
-                    zone,
-                    done,
-                    openPicture,
-                    dispatcher,
-                  )
-                }
-                else -> {
-                  ContentsAddVideos(note, dispatcher)
-                }
-              }
+              footBar(true)
             }
             SnackbarHost(snackbars, host.align(Alignment.BottomCenter).consumeWindowInsets(statusBar))
           }
@@ -537,33 +532,7 @@ internal fun TapeContentsScreen(
             }
             SnackbarHost(snackbars, host.align(Alignment.BottomCenter).consumeWindowInsets(WindowInsets.safeDrawing))
           }
-          when {
-            lane != null && laneEntry != null -> {
-              ContentsTrimStrip(laneEntry, lane, dispatcher)
-            }
-            holding -> {
-              ContentsDropStrip(drag)
-            }
-            pictureEntry != null -> {
-              ContentsPictureStrip(pictureEntry, pictureTurn, pictureCut, closePicture, dispatcher)
-            }
-            pickedEntry != null -> {
-              ContentsPickedStrip(
-                pickedEntry,
-                pickedIndex,
-                state.videos,
-                numbered,
-                state.pictures[pickedEntry.id],
-                zone,
-                done,
-                openPicture,
-                dispatcher,
-              )
-            }
-            else -> {
-              ContentsStrip(note, dispatcher)
-            }
-          }
+          footBar(false)
         }
       }
       HeldBlock(drag, state.pictures)

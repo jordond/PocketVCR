@@ -106,7 +106,15 @@ internal class DefaultPartPictures(
         write = {
           val spec = StillSpec(heightPx = PartPictureNames.HeightPx)
           val clip = turnedClip(source, part.turn)
-          frames.still(clip, part.labelMoment, MediaSink.of(aside.path), spec) is StillResult.Success
+          when (val result = frames.still(clip, part.labelMoment, MediaSink.of(aside.path), spec)) {
+            is StillResult.Success -> {
+              true
+            }
+            is StillResult.Failure -> {
+              Log.w { "Could not make the picture of ${part.id.value}: ${result.error}" }
+              false
+            }
+          }
         },
         place = {
           aside.atomicMove(file)

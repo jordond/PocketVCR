@@ -107,7 +107,7 @@ internal fun ContentsPicturePreview(
   }
 }
 
-private fun DrawScope.drawCut(
+internal fun DrawScope.drawCut(
   picture: ImageBitmap,
   cut: PictureCut,
   shape: Float,
