@@ -62,14 +62,8 @@ internal class ExportLayouts(
     watermark: Boolean,
     leader: Boolean,
   ): LayoutOutcome {
-    val media =
-      if (leader) {
-        leaderBars.mediaFor(
-          look,
-        ) ?: return LayoutOutcome.Failed(MediaError.Unknown(NoLeader))
-      } else {
-        null
-      }
+    val media = if (leader) leaderBars.mediaFor(look) else null
+    if (leader && media == null) return LayoutOutcome.Failed(MediaError.Unknown(NoLeader))
     val whole = parts.wholeVideo(from)
     if (whole != null) {
       val video = whole.part.video
