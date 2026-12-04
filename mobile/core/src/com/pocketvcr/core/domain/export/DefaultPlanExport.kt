@@ -11,6 +11,7 @@ import com.pocketvcr.core.model.export.ExportQuality
 import com.pocketvcr.core.model.export.ExportRequest
 import com.pocketvcr.core.model.export.ExportTape
 import com.pocketvcr.core.model.export.OnScreenText
+import com.pocketvcr.core.model.export.TapeLeader
 import com.pocketvcr.core.model.export.exportFileName
 import com.pocketvcr.core.model.export.exportFrom
 import com.pocketvcr.core.model.look.VhsLook
@@ -48,6 +49,7 @@ internal class DefaultPlanExport(
   override suspend fun qualities(
     tape: Tape,
     included: List<TapePart>,
+    leader: Boolean,
   ): List<ExportQuality> {
     val look = tape.look ?: settings.settings.value.defaultLook()
     val from = tape.exportFrom()
@@ -55,7 +57,13 @@ internal class DefaultPlanExport(
     val laid = inputs.found(included, from)
     val height = exporter.frameHeight(laid, tape.frame, from, look) ?: return ExportQuality.UpTo1080
     val fits = ExportQuality.UpTo1080.filter { it.heightPx <= height }.ifEmpty { listOf(ExportQuality.entries.first()) }
-    return if (height >= FourK.heightPx && writes4K(laid, tape, from, look)) fits + FourK else fits
+    return if (height >= FourK.heightPx &&
+      writes4K(laid, tape, from, look, leader && TapeLeader.applies(look))
+    ) {
+      fits + FourK
+    } else {
+      fits
+    }
   }
 
   /**
@@ -70,11 +78,12 @@ internal class DefaultPlanExport(
     tape: Tape,
     from: ExportFrom,
     look: VhsLook,
+    leader: Boolean,
   ): Boolean {
     if (!membership.storeOpen && !membership.standing.value.isMember) return false
     val shortSide = exporter.wholeVideoShortSide(laid, from) ?: return false
     if (shortSide < FourK.heightPx) return false
-    val written = exporter.writtenHeight(laid, tape.frame, from, look, FourK) ?: return false
+    val written = exporter.writtenHeight(laid, tape.frame, from, look, FourK, leader) ?: return false
     return written in FourK.heightPx - EncoderAlignmentPx..FourK.heightPx
   }
 
@@ -84,13 +93,14 @@ internal class DefaultPlanExport(
     look: VhsLook,
     quality: ExportQuality,
     text: OnScreenText,
+    leader: Boolean,
   ): Flow<ExportEstimate> =
     flow {
       val from = tape.exportFrom()
       val laid = inputs.found(included, from)
       val estimate = ExportEstimate(laid.map { it.part })
       emit(estimate)
-      val bytes = exporter.estimate(laid, tape.frame, from, look, quality, text)
+      val bytes = exporter.estimate(laid, tape.frame, from, look, quality, text, leader && TapeLeader.applies(look))
       emit(estimate.copy(bytes = bytes, freeBytes = freeSpace.bytes()))
     }
 
@@ -101,6 +111,7 @@ internal class DefaultPlanExport(
     quality: ExportQuality,
     text: OnScreenText,
     watermark: Boolean,
+    leader: Boolean,
   ): ExportRequest? {
     if (included.isEmpty()) return null
     return ExportRequest(
@@ -114,6 +125,7 @@ internal class DefaultPlanExport(
       quality = quality,
       text = text,
       watermark = watermark,
+      leader = leader && TapeLeader.applies(look),
     )
   }
 }

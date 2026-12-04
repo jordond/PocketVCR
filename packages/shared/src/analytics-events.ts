@@ -207,7 +207,12 @@ export const EventProps = {
     fullscreen: z.boolean(),
     remote: z.boolean(),
   }),
-  export_started: z.strictObject({ quality: Quality, text: z.boolean(), watermark: z.boolean() }),
+  export_started: z.strictObject({
+    quality: Quality,
+    text: z.boolean(),
+    watermark: z.boolean(),
+    leader: z.boolean().optional(),
+  }),
   export_finished: z.strictObject({
     outcome: z.enum(['done', 'failed', 'cancelled']),
     quality: Quality,
@@ -217,6 +222,7 @@ export const EventProps = {
     duration: Duration,
     elapsed: Duration,
     background: z.boolean(),
+    leader: z.boolean().optional(),
     error: z.enum(FailureKinds).optional(),
   }),
   copy_saved: none,

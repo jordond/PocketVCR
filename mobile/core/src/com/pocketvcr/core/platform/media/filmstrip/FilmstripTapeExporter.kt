@@ -57,6 +57,7 @@ internal class FilmstripTapeExporter(
     quality: ExportQuality,
     text: OnScreenText,
     watermark: Boolean,
+    leader: Boolean,
     output: VideoRef,
   ): Flow<ExportProgress> =
     flow {
@@ -70,7 +71,7 @@ internal class FilmstripTapeExporter(
           running.lock()
         }
         try {
-          write(parts, frame, from, look, quality, text, watermark, output)
+          write(parts, frame, from, look, quality, text, watermark, leader, output)
         } finally {
           running.unlock()
         }
@@ -87,10 +88,11 @@ internal class FilmstripTapeExporter(
     quality: ExportQuality,
     text: OnScreenText,
     watermark: Boolean,
+    leader: Boolean,
     output: VideoRef,
   ) {
     val composition =
-      when (val laid = layouts.compose(parts, frame, from, look, text, watermark)) {
+      when (val laid = layouts.compose(parts, frame, from, look, text, watermark, leader)) {
         is LayoutOutcome.Composed -> laid.composition
         is LayoutOutcome.Failed -> return emit(ExportProgress.Failed(laid.error))
       }
@@ -143,7 +145,8 @@ internal class FilmstripTapeExporter(
     look: VhsLook,
     quality: ExportQuality,
     text: OnScreenText,
-  ): Long? = planned(parts, frame, from, look, quality, text)?.estimate?.outputSizeBytesMax
+    leader: Boolean,
+  ): Long? = planned(parts, frame, from, look, quality, text, leader)?.estimate?.outputSizeBytesMax
 
   override suspend fun frameHeight(
     parts: List<PartToPlay>,
@@ -164,8 +167,9 @@ internal class FilmstripTapeExporter(
     from: ExportFrom,
     look: VhsLook,
     quality: ExportQuality,
+    leader: Boolean,
   ): Int? =
-    planned(parts, frame, from, look, quality, OnScreenText.Off)
+    planned(parts, frame, from, look, quality, OnScreenText.Off, leader)
       ?.output
       ?.size
       ?.height
@@ -178,8 +182,9 @@ internal class FilmstripTapeExporter(
     look: VhsLook,
     quality: ExportQuality,
     text: OnScreenText,
+    leader: Boolean,
   ): ExportPlan? {
-    val laid = layouts.compose(parts, frame, from, look, text, watermark = false) as? LayoutOutcome.Composed
+    val laid = layouts.compose(parts, frame, from, look, text, watermark = false, leader) as? LayoutOutcome.Composed
     return when (val verdict = filmstrip.plan(laid?.composition ?: return null, exportSpec(quality.heightPx))) {
       is Verdict.Capable -> verdict.plan
       is Verdict.Degraded -> verdict.plan

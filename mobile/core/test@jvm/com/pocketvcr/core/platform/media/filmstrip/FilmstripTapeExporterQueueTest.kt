@@ -60,6 +60,7 @@ class FilmstripTapeExporterQueueTest {
       ExportQuality.P480,
       OnScreenText.Off,
       false,
+      false,
       VideoRef.File("out.mp4"),
     )
 

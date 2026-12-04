@@ -23,6 +23,10 @@ internal sealed interface ExportAction {
     val text: TextChoice,
   ) : ExportAction
 
+  data class SetLeader(
+    val on: Boolean,
+  ) : ExportAction
+
   /**
    * A guest tapped the row that says their copy has the watermark.
    */

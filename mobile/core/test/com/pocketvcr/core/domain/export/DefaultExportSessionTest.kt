@@ -1,6 +1,8 @@
 package com.pocketvcr.core.domain.export
 
 import com.pocketvcr.core.data.analytics.FakeAnalytics
+import com.pocketvcr.core.model.analytics.AnalyticsEvent
+import com.pocketvcr.core.model.analytics.DurationBucket
 import com.pocketvcr.core.model.background.StoppedBy
 import com.pocketvcr.core.model.crash.FailureTrigger
 import com.pocketvcr.core.model.crash.MediaFailure
@@ -62,6 +64,7 @@ private val Request =
     quality = ExportQuality.P720,
     text = OnScreenText.Off,
     watermark = false,
+    leader = false,
   )
 private val Output: VideoRef = VideoRef.File("holiday.mp4")
 
@@ -99,6 +102,43 @@ class DefaultExportSessionTest {
       session()
 
       assertEquals(1, files.sweeps)
+    }
+
+  @Test
+  fun start_withTheLeader_asksForItAndCountsItsSeconds() =
+    test {
+      exporter.script = listOf(ExportProgress.Started, ExportProgress.Finished(Output))
+      val session = session()
+      val leader =
+        Request.copy(
+          parts = listOf(wholeVideo(PartId("part"), VideoRef.File("holiday.mov"), 29.seconds)),
+          leader = true,
+        )
+
+      session.start(leader)
+      runCurrent()
+
+      assertEquals(true, exporter.requests.single().leader)
+      assertEquals(false, exporter.requests.single().watermark)
+      assertEquals(true, analytics.all<AnalyticsEvent.ExportStarted>().single().leader)
+      val finished = analytics.all<AnalyticsEvent.ExportFinished>().single()
+      assertEquals(true, finished.leader)
+      assertEquals(DurationBucket.UnderTwoMinutes, finished.duration)
+    }
+
+  @Test
+  fun start_withoutTheLeader_countsTheVideosAlone() =
+    test {
+      exporter.script = listOf(ExportProgress.Started, ExportProgress.Finished(Output))
+      val session = session()
+
+      session.start(Request.copy(parts = listOf(wholeVideo(PartId("part"), VideoRef.File("holiday.mov"), 29.seconds))))
+      runCurrent()
+
+      assertEquals(false, exporter.requests.single().leader)
+      val finished = analytics.all<AnalyticsEvent.ExportFinished>().single()
+      assertEquals(false, finished.leader)
+      assertEquals(DurationBucket.UnderHalfMinute, finished.duration)
     }
 
   @Test
@@ -446,6 +486,7 @@ private object ThrowingExporter : TapeExporter {
     quality: ExportQuality,
     text: OnScreenText,
     watermark: Boolean,
+    leader: Boolean,
     output: VideoRef,
   ): Flow<ExportProgress> = flow { throw IllegalStateException("encoder") }
 
@@ -462,6 +503,7 @@ private object ThrowingExporter : TapeExporter {
     look: VhsLook,
     quality: ExportQuality,
     text: OnScreenText,
+    leader: Boolean,
   ): Long? = null
 
   override suspend fun frameHeight(
@@ -482,5 +524,6 @@ private object ThrowingExporter : TapeExporter {
     from: ExportFrom,
     look: VhsLook,
     quality: ExportQuality,
+    leader: Boolean,
   ): Int? = null
 }

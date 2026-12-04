@@ -134,6 +134,7 @@ internal sealed interface AnalyticsEvent {
     val quality: CopyQuality,
     val onScreenText: Boolean,
     val watermark: Boolean,
+    val leader: Boolean,
   ) : AnalyticsEvent {
     override val name get() = "export_started"
     override val props
@@ -142,6 +143,7 @@ internal sealed interface AnalyticsEvent {
           put("quality", quality.wire)
           put("text", onScreenText)
           put("watermark", watermark)
+          put("leader", leader)
         }
   }
 
@@ -154,6 +156,7 @@ internal sealed interface AnalyticsEvent {
     val duration: DurationBucket,
     val elapsed: DurationBucket,
     val wentToBackground: Boolean,
+    val leader: Boolean,
     val error: FailureKind? = null,
   ) : AnalyticsEvent {
     override val name get() = "export_finished"
@@ -168,6 +171,7 @@ internal sealed interface AnalyticsEvent {
           put("duration", duration.wire)
           put("elapsed", elapsed.wire)
           put("background", wentToBackground)
+          put("leader", leader)
           error?.let { put("error", it.wire) }
         }
   }

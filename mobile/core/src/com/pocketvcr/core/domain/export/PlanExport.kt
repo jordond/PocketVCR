@@ -24,6 +24,7 @@ internal interface PlanExport {
   suspend fun qualities(
     tape: Tape,
     included: List<TapePart>,
+    leader: Boolean,
   ): List<ExportQuality>
 
   /**
@@ -36,6 +37,7 @@ internal interface PlanExport {
     look: VhsLook,
     quality: ExportQuality,
     text: OnScreenText,
+    leader: Boolean,
   ): Flow<ExportEstimate>
 
   /**
@@ -48,5 +50,6 @@ internal interface PlanExport {
     quality: ExportQuality,
     text: OnScreenText,
     watermark: Boolean,
+    leader: Boolean,
   ): ExportRequest?
 }

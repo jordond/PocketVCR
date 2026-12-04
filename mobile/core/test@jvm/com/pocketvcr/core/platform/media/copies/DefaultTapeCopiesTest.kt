@@ -81,6 +81,7 @@ private class WritingExporter : TapeExporter {
     quality: ExportQuality,
     text: OnScreenText,
     watermark: Boolean,
+    leader: Boolean,
     output: VideoRef,
   ): Flow<ExportProgress> = error("not an export")
 
@@ -91,6 +92,7 @@ private class WritingExporter : TapeExporter {
     look: VhsLook,
     quality: ExportQuality,
     text: OnScreenText,
+    leader: Boolean,
   ): Long? = null
 
   override suspend fun frameHeight(
@@ -111,6 +113,7 @@ private class WritingExporter : TapeExporter {
     from: ExportFrom,
     look: VhsLook,
     quality: ExportQuality,
+    leader: Boolean,
   ): Int? = null
 }
 

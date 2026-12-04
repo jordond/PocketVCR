@@ -166,6 +166,7 @@ private fun OptionsContent(
         Text(oneQuality.label())
       }
     }
+    step.leader?.let { on -> LeaderRow(on) { dispatcher(ExportAction.SetLeader(it)) } }
     if (step.askAboutWatermark) {
       OptionRow(Res.string.export_watermark, onClick = dispatcher.rememberRelay(ExportAction.AskAboutWatermark)) {
         Row(

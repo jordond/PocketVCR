@@ -152,6 +152,9 @@ internal fun ExportScreen(
         is ExportAction.SetOnScreenText -> {
           model.setText(action.text)
         }
+        is ExportAction.SetLeader -> {
+          model.setLeader(action.on)
+        }
         ExportAction.AskAboutWatermark -> {
           model.askAboutWatermark()
         }
