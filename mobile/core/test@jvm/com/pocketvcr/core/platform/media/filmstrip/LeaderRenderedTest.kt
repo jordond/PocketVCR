@@ -194,10 +194,7 @@ class LeaderRenderedTest {
       for (shape in PictureShape.entries) {
         val first = firstFrame(listOf(widePart, tallPart), PictureRatio(16, 9), ExportFrom.Copies, shape, format)
         first.assertLeaderToTheEdges(format, "$format tape in $shape")
-        // filmstrip 0.8.1 draws Camcorder under every overlay in its scope, so the bars hide CH 03 until 0.8.2.
-        if (format != TapeFormat.Broadcast) {
-          assertTrue(first.showsLabel(format), "$format tape in $shape shows its label")
-        }
+        assertTrue(first.showsLabel(format), "$format tape in $shape shows its label")
       }
     }
   }

@@ -186,8 +186,8 @@ internal class CompositionFactory {
   /**
    * Lays [look]'s leader with none of a part's effects: no shape cut, zoom or date stamp. The bars are centred at the
    * frame's width, and the frame cuts off what is past its top and bottom. The format's label is part of the
-   * recording, unless [text] already draws it over the whole copy. The grade and the tape run over it all, as the
-   * look is laid at composition scope.
+   * recording, drawn over the bars, unless [text] already draws it over the whole copy. The grade and the tape run
+   * over it all, as the look is laid at composition scope.
    */
   private fun CompositionBuilder.leader(
     look: VhsLook,
@@ -201,7 +201,7 @@ internal class CompositionFactory {
           val bars = requireNotNull(media.bars) { "a leader with bars needs their picture" }
           add(ImageOverlay(ImageSource.ofBytes(bars), OverlayPosition.At(Anchor.Center), scale = 1f))
         }
-        if (text != OnScreenText.PlayAndCounter) add(Camcorder(look.format.leaderText()))
+        if (text != OnScreenText.PlayAndCounter) add(Camcorder(look.format.leaderText(), aboveOverlays = true))
       }
     }
   }

@@ -36,7 +36,7 @@ import kotlin.time.Instant
 
 private val Recorded = Instant.parse("2020-05-05T10:00:00Z")
 private val Added = Instant.parse("2024-01-01T08:00:00Z")
-private val Play = Camcorder(listOf(OsdElement.Transport(TransportMode.Play)))
+private val Play = Camcorder(listOf(OsdElement.Transport(TransportMode.Play)), aboveOverlays = true)
 private val BarsPng = byteArrayOf(1, 2, 3)
 private val Media = LeaderMedia(bars = BarsPng)
 
@@ -91,10 +91,14 @@ class CompositionLeaderTest {
     val want =
       mapOf(
         TapeFormat.Vhs to Pair(TapeLeader.Blue, listOf<Any>(Play)),
-        TapeFormat.Betamax to Pair(TapeLeader.Black, listOf<Any>(Camcorder(TapeFormat.Betamax.leaderText()))),
-        TapeFormat.Hi8 to Pair(TapeLeader.Black, listOf<Any>(Camcorder(TapeFormat.Hi8.leaderText()))),
-        TapeFormat.Cctv to Pair(TapeLeader.Black, listOf<Any>(Camcorder(TapeFormat.Cctv.leaderText()))),
-        TapeFormat.Broadcast to Pair(TapeLeader.Black, listOf(bars, Camcorder(TapeFormat.Broadcast.leaderText()))),
+        TapeFormat.Betamax to
+          Pair(TapeLeader.Black, listOf<Any>(Camcorder(TapeFormat.Betamax.leaderText(), aboveOverlays = true))),
+        TapeFormat.Hi8 to
+          Pair(TapeLeader.Black, listOf<Any>(Camcorder(TapeFormat.Hi8.leaderText(), aboveOverlays = true))),
+        TapeFormat.Cctv to
+          Pair(TapeLeader.Black, listOf<Any>(Camcorder(TapeFormat.Cctv.leaderText(), aboveOverlays = true))),
+        TapeFormat.Broadcast to
+          Pair(TapeLeader.Black, listOf(bars, Camcorder(TapeFormat.Broadcast.leaderText(), aboveOverlays = true))),
       )
 
     TapeFormat.entries.forEach { format ->
