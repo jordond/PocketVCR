@@ -58,6 +58,7 @@ internal class ExportLayouts(
     look: VhsLook,
     text: OnScreenText,
     watermark: Boolean,
+    leader: Boolean,
   ): LayoutOutcome {
     val whole = parts.wholeVideo(from)
     if (whole != null) {
@@ -65,13 +66,14 @@ internal class ExportLayouts(
       val source = sources.resolve(video) ?: return LayoutOutcome.Failed(MediaError.Unreadable)
       val overlay = if (watermark) watermarks.overlay(video, look, whole.part.turn) else null
       if (watermark && overlay == null) return LayoutOutcome.Failed(MediaError.Unknown(NoWatermark))
-      return LayoutOutcome.Composed(compositions.create(source, look, text, overlay, whole.part))
+      return LayoutOutcome.Composed(compositions.create(source, look, text, overlay, whole.part, leader))
     }
     val layout = layout()
     layout.load(parts, frame)?.let { return LayoutOutcome.Failed(it) }
     val overlay = if (watermark) watermarks.overlay(frame, look) else null
     if (watermark && overlay == null) return LayoutOutcome.Failed(MediaError.Unknown(NoWatermark))
-    val composition = layout.composeForExport(look, text, overlay) ?: return LayoutOutcome.Failed(MediaError.Unreadable)
+    val composition =
+      layout.composeForExport(look, text, overlay, leader) ?: return LayoutOutcome.Failed(MediaError.Unreadable)
     return LayoutOutcome.Composed(composition)
   }
 

@@ -71,7 +71,7 @@ class DefaultPlanExportTest {
     runTest {
       exporter.frameHeight = 720
 
-      assertEquals(listOf(ExportQuality.P480, ExportQuality.P720), plan.qualities(made, made.parts))
+      assertEquals(listOf(ExportQuality.P480, ExportQuality.P720), plan.qualities(made, made.parts, leader = false))
     }
 
   @Test
@@ -80,7 +80,7 @@ class DefaultPlanExportTest {
       exporter.holds4K()
       exporter.frameHeight = null
 
-      assertEquals(UpTo1080, plan.qualities(whole, whole.parts))
+      assertEquals(UpTo1080, plan.qualities(whole, whole.parts, leader = false))
     }
 
   @Test
@@ -88,7 +88,7 @@ class DefaultPlanExportTest {
     runTest {
       exporter.frameHeight = 100
 
-      assertEquals(listOf(ExportQuality.entries.first()), plan.qualities(made, made.parts))
+      assertEquals(listOf(ExportQuality.entries.first()), plan.qualities(made, made.parts, leader = false))
     }
 
   @Test
@@ -96,7 +96,7 @@ class DefaultPlanExportTest {
     runTest {
       exporter.holds4K()
 
-      assertEquals(UpTo1080, plan.qualities(whole, emptyList()))
+      assertEquals(UpTo1080, plan.qualities(whole, emptyList(), leader = false))
     }
 
   @Test
@@ -104,7 +104,7 @@ class DefaultPlanExportTest {
     runTest {
       exporter.holds4K()
 
-      assertEquals(ExportQuality.entries, plan.qualities(whole, whole.parts))
+      assertEquals(ExportQuality.entries, plan.qualities(whole, whole.parts, leader = false))
       assertEquals(listOf(ExportQuality.P2160), exporter.heightsAsked)
     }
 
@@ -116,7 +116,7 @@ class DefaultPlanExportTest {
       exporter.wholeVideoShortSide = 2160
       exporter.writtenHeight = 2160 - 16
 
-      assertEquals(ExportQuality.entries, plan.qualities(whole, whole.parts))
+      assertEquals(ExportQuality.entries, plan.qualities(whole, whole.parts, leader = false))
     }
 
   @Test
@@ -127,7 +127,7 @@ class DefaultPlanExportTest {
       exporter.wholeVideoShortSide = null
       exporter.writtenHeight = 2160
 
-      assertEquals(UpTo1080, plan.qualities(made, made.parts))
+      assertEquals(UpTo1080, plan.qualities(made, made.parts, leader = false))
       assertTrue(exporter.heightsAsked.isEmpty())
     }
 
@@ -138,7 +138,7 @@ class DefaultPlanExportTest {
       exporter.wholeVideoShortSide = 1440
       exporter.writtenHeight = 2160
 
-      assertEquals(UpTo1080, plan.qualities(whole, whole.parts))
+      assertEquals(UpTo1080, plan.qualities(whole, whole.parts, leader = false))
       assertTrue(exporter.heightsAsked.isEmpty())
     }
 
@@ -149,7 +149,7 @@ class DefaultPlanExportTest {
       exporter.holds4K()
       exporter.frameHeight = 1215
 
-      assertEquals(UpTo1080, plan.qualities(whole, whole.parts))
+      assertEquals(UpTo1080, plan.qualities(whole, whole.parts, leader = false))
       assertTrue(exporter.heightsAsked.isEmpty())
     }
 
@@ -159,7 +159,7 @@ class DefaultPlanExportTest {
       exporter.holds4K()
       exporter.writtenHeight = 1080
 
-      assertEquals(UpTo1080, plan.qualities(whole, whole.parts))
+      assertEquals(UpTo1080, plan.qualities(whole, whole.parts, leader = false))
     }
 
   @Test
@@ -168,7 +168,7 @@ class DefaultPlanExportTest {
       exporter.holds4K()
       exporter.writtenHeight = null
 
-      assertEquals(UpTo1080, plan.qualities(whole, whole.parts))
+      assertEquals(UpTo1080, plan.qualities(whole, whole.parts, leader = false))
     }
 
   @Test
@@ -177,7 +177,7 @@ class DefaultPlanExportTest {
       exporter.holds4K()
       val closed = planWith(FakeMembershipRepository(storeOpen = false))
 
-      assertEquals(UpTo1080, closed.qualities(whole, whole.parts))
+      assertEquals(UpTo1080, closed.qualities(whole, whole.parts, leader = false))
       assertTrue(exporter.heightsAsked.isEmpty())
     }
 
@@ -187,7 +187,7 @@ class DefaultPlanExportTest {
       exporter.holds4K()
       val closed = planWith(FakeMembershipRepository(Standing(hasCard = true), storeOpen = false))
 
-      assertEquals(ExportQuality.entries, closed.qualities(whole, whole.parts))
+      assertEquals(ExportQuality.entries, closed.qualities(whole, whole.parts, leader = false))
     }
 
   @Test
@@ -196,7 +196,16 @@ class DefaultPlanExportTest {
       exporter.estimate = 500L
       free = 1_000L
 
-      val estimates = plan.estimate(made, made.parts, VhsLook(), ExportQuality.P720, OnScreenText.Off).toList()
+      val estimates =
+        plan
+          .estimate(
+            made,
+            made.parts,
+            VhsLook(),
+            ExportQuality.P720,
+            OnScreenText.Off,
+            leader = true,
+          ).toList()
 
       assertEquals(
         listOf(ExportEstimate(made.parts), ExportEstimate(made.parts, bytes = 500L, freeBytes = 1_000L)),
@@ -217,6 +226,7 @@ class DefaultPlanExportTest {
           ExportQuality.P720,
           OnScreenText.PlayAndCounter,
           watermark = true,
+          leader = true,
         )
 
       assertEquals(made.parts.take(1), request?.parts)
@@ -225,11 +235,22 @@ class DefaultPlanExportTest {
       assertEquals(ExportQuality.P720, request?.quality)
       assertEquals(OnScreenText.PlayAndCounter, request?.text)
       assertEquals(true, request?.watermark)
+      assertEquals(true, request?.leader)
     }
 
   @Test
   fun request_noVideos_isNull() =
     runTest {
-      assertNull(plan.request(made, emptyList(), VhsLook(), ExportQuality.P720, OnScreenText.Off, watermark = false))
+      assertNull(
+        plan.request(
+          made,
+          emptyList(),
+          VhsLook(),
+          ExportQuality.P720,
+          OnScreenText.Off,
+          watermark = false,
+          leader = false,
+        ),
+      )
     }
 }

@@ -86,6 +86,9 @@ internal class ExportModel(
   private var laidOut: List<TapePart>? = null
   private var shaping: Job? = null
 
+  // Whether [shaping] is a shape's: its qualities, estimate and previews are all still to be read.
+  private var reshaping = false
+
   // The quality the customer picked, which a shape that cannot offer it does not make them lose.
   private var chosenQuality: ExportQuality? = null
 
@@ -99,6 +102,7 @@ internal class ExportModel(
         confirmCancel = state.confirmCancel && export is ExportState.Running,
         // The quality on the options can change under a copy, by a join or a refund, and is the default on a reopen.
         madeAt = if (export == ExportState.Idle) null else session.request?.quality ?: state.madeAt,
+        madeWithLeader = if (export == ExportState.Idle) false else session.request?.leader ?: state.madeWithLeader,
       )
     }
     viewModelScope.launch { membership.standing.collect(::follow) }
@@ -148,8 +152,15 @@ internal class ExportModel(
       }
       val look = tape.look ?: settings.settings.value.defaultLook()
       val asked = session.request?.takeIf { it.tape == id && session.state.value != ExportState.Idle }
+      // The defaults stand in until the stored settings are read, and the switch may have been turned off.
+      val leader = asked?.leader ?: settings.stored().tapeLeader
       updateState {
-        it.copy(look = look, shape = asked?.look?.shape ?: it.shape, text = asked?.text?.toChoice() ?: it.text)
+        it.copy(
+          look = look,
+          shape = asked?.look?.shape ?: it.shape,
+          text = asked?.text?.toChoice() ?: it.text,
+          leader = leader,
+        )
       }
       settle(tape, asked?.quality)
       // The label maker renames the tape while this screen is under it.
@@ -178,7 +189,7 @@ internal class ExportModel(
     included: List<TapePart>,
     wanted: (State) -> ExportQuality?,
   ) {
-    val offered = plan.qualities(tape.copy(look = state.value.copyLook), included)
+    val offered = plan.qualities(tape.copy(look = state.value.copyLook), included, state.value.leaderSent)
     updateState {
       val kept = wanted(it)?.takeIf { quality -> quality in offered && it.standing.allows(quality) }
       it.copy(offered = offered, quality = kept ?: offered.defaultFor(it.standing) ?: offered.last())
@@ -263,14 +274,23 @@ internal class ExportModel(
     val tape = before.tape ?: return
     if (before.step !is ExportStep.Options || shape == before.copyLook?.shape) return
     updateState { it.copy(shape = shape) }
-    // A pick made before the last one's qualities are read takes its place, so they are never those of an older shape.
+    reshape(tape, before.included)
+  }
+
+  // A pick made before the last one's qualities are read takes its place, so they are never those of an older shape.
+  private fun reshape(
+    tape: Tape,
+    included: List<TapePart>,
+  ) {
     shaping?.cancel()
+    reshaping = true
     shaping =
       viewModelScope.launch {
         // The quality that was chosen comes back when a shape offers it again, and with none chosen the default does.
-        offer(tape, before.included) { chosenQuality }
+        offer(tape, included) { chosenQuality }
         optionsPreview.estimate()
         optionsPreview.renderPreviews()
+        reshaping = false
       }
   }
 
@@ -302,6 +322,25 @@ internal class ExportModel(
     optionsPreview.estimate()
   }
 
+  /** Remembers the switch for the next copy. The qualities are read again, as the 4K check composes the leader too. */
+  fun setLeader(on: Boolean) {
+    val before = state.value
+    val tape = before.tape ?: return
+    if (before.step !is ExportStep.Options || !before.leaderOffered || on == before.leader) return
+    updateState { it.copy(leader = on) }
+    viewModelScope.launch { settings.update { it.copy(tapeLeader = on) } }
+    // A shape picked a moment ago is read again with the switch, previews and all.
+    if (reshaping) return reshape(tape, before.included)
+    optionsPreview.estimate()
+    shaping?.cancel()
+    shaping =
+      viewModelScope.launch {
+        val quality = state.value.quality
+        offer(tape, before.included) { chosenQuality ?: it.quality }
+        if (state.value.quality != quality) optionsPreview.estimate()
+      }
+  }
+
   fun start() {
     if ((state.value.step as? ExportStep.Options)?.canStart != true) return
     // A new copy of the same name takes the last one's place, and is not in the gallery.
@@ -328,7 +367,15 @@ internal class ExportModel(
     val state = state.value
     val tape = state.tape ?: return null
     val look = state.copyLook ?: return null
-    return plan.request(tape, state.included, look, state.quality, state.onScreenText(tape), state.standing.watermarked)
+    return plan.request(
+      tape,
+      state.included,
+      look,
+      state.quality,
+      state.onScreenText(tape),
+      state.standing.watermarked,
+      state.leaderSent,
+    )
   }
 
   private fun State.onScreenText(tape: Tape): OnScreenText = text.toOnScreenText(tape)
@@ -344,6 +391,8 @@ internal class ExportModel(
     val offered: List<ExportQuality> = emptyList(),
     val quality: ExportQuality = ExportQuality.P1080,
     val text: TextChoice = TextChoice.Off,
+    /** The switch: as stored, or as a running copy was asked for. Sent only where the format has a leader. */
+    val leader: Boolean = true,
     val previews: Map<TextChoice, ImageBitmap> = emptyMap(),
     val plainPreview: ImageBitmap? = null,
     val estimate: Long? = null,
@@ -361,6 +410,8 @@ internal class ExportModel(
      * The quality the running or finished copy was asked for. Null with no copy.
      */
     val madeAt: ExportQuality? = null,
+    /** Whether the running or finished copy was asked for with the leader. */
+    val madeWithLeader: Boolean = false,
     val offer: PlacementShown? = null,
     val prices: StorePrices? = null,
     /**
@@ -435,7 +486,7 @@ internal class ExportModel(
             )
           }
           export is ExportState.Finished && export.tape == mine -> {
-            val length = (laid ?: included).runtime()
+            val length = copyLength(laid ?: included, madeWithLeader)
             ExportStep.Done(
               output = export.output,
               name = export.name,
@@ -459,7 +510,7 @@ internal class ExportModel(
               aspect = aspect,
               own = own,
               output = outputSize(quality, aspect),
-              length = (laid ?: included).runtime(),
+              length = copyLength(laid ?: included, leaderSent),
               offered = choosable,
               locked = locked,
               askAboutWatermark = askAboutWatermark,
@@ -470,6 +521,7 @@ internal class ExportModel(
               anotherTapeExporting = export is ExportState.Running,
               contents = contents,
               allGone = tape != null && tape.parts.all { it.id in missing },
+              leader = leaderShown,
             )
           }
         }

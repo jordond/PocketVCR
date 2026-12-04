@@ -2,6 +2,7 @@ package com.pocketvcr.core.platform.media.filmstrip
 
 import androidx.compose.ui.unit.IntSize
 import com.pocketvcr.core.model.export.OnScreenText
+import com.pocketvcr.core.model.export.TapeLeader
 import com.pocketvcr.core.model.look.PictureRatio
 import com.pocketvcr.core.model.look.PictureShape
 import com.pocketvcr.core.model.look.TallTube
@@ -17,6 +18,7 @@ import com.pocketvcr.core.platform.media.ProbeOutcome
 import com.pocketvcr.core.platform.media.VideoProber
 import com.pocketvcr.core.platform.motion.FakeReducedMotion
 import com.pocketvcr.testing.playable
+import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.effects.filters.vhs.Tracking
 import dev.jordond.filmstrip.effects.filters.vhs.Vhs
@@ -418,7 +420,7 @@ class TapeLayoutTest {
       layout.compose(VhsLook())
       layout.setScreenCrop(TallTube)
 
-      val copy = checkNotNull(layout.composeForExport(VhsLook(), OnScreenText.Off, watermark = null))
+      val copy = checkNotNull(layout.composeForExport(VhsLook(), OnScreenText.Off, watermark = null, leader = false))
 
       assertTrue(copy.clips.all { clip -> clip.effects.none { it is Crop || it is CropRect } })
       assertEquals(
@@ -429,5 +431,19 @@ class TapeLayoutTest {
           .heightPx,
       )
       assertEquals(1080, layout.frameHeight(VhsLook()))
+    }
+
+  @OptIn(ExperimentalFilmstripApi::class)
+  @Test
+  fun compose_forThePlayer_hasNoLeaderAndACopyWithOneDoes() =
+    runTest {
+      load(listOf(part("a").copy(displaySize = IntSize(1920, 1080)), part("b")))
+
+      val played = checkNotNull(layout.compose(VhsLook()))
+      val copy = checkNotNull(layout.composeForExport(VhsLook(), OnScreenText.Off, watermark = null, leader = true))
+
+      assertTrue(played.clips.none { it.source is MediaSource.Solid })
+      assertIs<MediaSource.Solid>(copy.clips.first().source)
+      assertEquals(played.duration?.plus(TapeLeader.Length), copy.duration)
     }
 }

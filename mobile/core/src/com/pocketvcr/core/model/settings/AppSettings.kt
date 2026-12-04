@@ -38,6 +38,8 @@ internal data class AppSettings(
   val usageCountsNoticeShown: Boolean = false,
   // A debug build counts nothing unless this is on.
   val usageCountsInDebugBuilds: Boolean = false,
+  // A VHS copy starts with the deck's blue screen.
+  val tapeLeader: Boolean = true,
 ) {
   /**
    * Gives the chosen set, which stays after a refund until another is chosen. With none chosen, plays the

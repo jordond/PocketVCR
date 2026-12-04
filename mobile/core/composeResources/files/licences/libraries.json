@@ -252,7 +252,7 @@
     {
       "id": "filmstrip",
       "name": "Filmstrip",
-      "version": "0.8.0",
+      "version": "0.8.1",
       "licence": "MIT",
       "licenceName": "MIT License",
       "text": "mit-filmstrip.txt",

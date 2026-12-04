@@ -29,7 +29,7 @@ internal class FilmstripExportPreviewer(
     at: Duration,
     heightPx: Int,
   ): ThumbnailOutcome =
-    when (val laid = layouts.compose(parts, frame, from, look, text, watermark)) {
+    when (val laid = layouts.compose(parts, frame, from, look, text, watermark, leader = false)) {
       is LayoutOutcome.Composed -> frames.frame(laid.composition, at, heightPx).toThumbnailOutcome()
       is LayoutOutcome.Failed -> ThumbnailOutcome.Failed(laid.error)
     }

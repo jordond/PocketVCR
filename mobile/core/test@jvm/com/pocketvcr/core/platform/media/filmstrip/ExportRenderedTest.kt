@@ -102,6 +102,7 @@ class ExportRenderedTest {
     text: OnScreenText = OnScreenText.Off,
     from: ExportFrom = ExportFrom.Copies,
     watermark: Boolean = false,
+    leader: Boolean = false,
   ): MediaSource {
     val output = File.createTempFile("pocketvcr-export", ".mp4").also { it.deleteOnExit() }
     val progress =
@@ -115,6 +116,7 @@ class ExportRenderedTest {
             ExportQuality.P480,
             text,
             watermark,
+            leader,
             VideoRef.File(output.absolutePath),
           ).toList()
       }
@@ -211,6 +213,7 @@ class ExportRenderedTest {
             ExportQuality.P480,
             OnScreenText.Off,
             false,
+            false,
             VideoRef.File(output.path),
           ).toList()
       }
@@ -237,6 +240,7 @@ class ExportRenderedTest {
             look,
             OnScreenText.Off,
             watermark = false,
+            leader = false,
           ) as LayoutOutcome.Composed
         ).composition
       val player = TapeLayout(factory, resolver, prober, { null }, Reduced).also { it.load(parts, frame) }
@@ -335,6 +339,7 @@ class ExportRenderedTest {
           look,
           text,
           watermark,
+          leader = false,
         )
       } as LayoutOutcome.Composed
     val before = factory.create(source, look, text, overlay)
@@ -389,6 +394,7 @@ class ExportRenderedTest {
           look,
           OnScreenText.DateStamp(tapes),
           watermark = false,
+          leader = false,
         )
       } as LayoutOutcome.Composed
 

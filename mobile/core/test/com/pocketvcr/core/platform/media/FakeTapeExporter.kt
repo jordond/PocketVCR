@@ -25,6 +25,7 @@ internal class FakeTapeExporter(
     val text: OnScreenText,
     val output: VideoRef,
     val watermark: Boolean = false,
+    val leader: Boolean = false,
   ) {
     val video: VideoRef get() = parts.first().part.video
   }
@@ -36,6 +37,7 @@ internal class FakeTapeExporter(
     val look: VhsLook,
     val quality: ExportQuality,
     val text: OnScreenText,
+    val leader: Boolean = false,
   )
 
   data class CopyRequest(
@@ -61,9 +63,10 @@ internal class FakeTapeExporter(
     quality: ExportQuality,
     text: OnScreenText,
     watermark: Boolean,
+    leader: Boolean,
     output: VideoRef,
   ): Flow<ExportProgress> {
-    requests += Request(parts, frame, from, look, quality, text, output, watermark)
+    requests += Request(parts, frame, from, look, quality, text, output, watermark, leader)
     return live ?: script.asFlow()
   }
 
@@ -83,8 +86,9 @@ internal class FakeTapeExporter(
     look: VhsLook,
     quality: ExportQuality,
     text: OnScreenText,
+    leader: Boolean,
   ): Long? {
-    estimates += EstimateRequest(parts, frame, from, look, quality, text)
+    estimates += EstimateRequest(parts, frame, from, look, quality, text, leader)
     return estimate
   }
 
@@ -112,6 +116,7 @@ internal class FakeTapeExporter(
    */
   var writtenHeight: Int? = null
   val heightsAsked = mutableListOf<ExportQuality>()
+  val leadersAsked = mutableListOf<Boolean>()
 
   override suspend fun writtenHeight(
     parts: List<PartToPlay>,
@@ -119,8 +124,10 @@ internal class FakeTapeExporter(
     from: ExportFrom,
     look: VhsLook,
     quality: ExportQuality,
+    leader: Boolean,
   ): Int? {
     heightsAsked += quality
+    leadersAsked += leader
     return writtenHeight
   }
 

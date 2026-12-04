@@ -42,8 +42,9 @@ internal interface TapeExporter {
    * the export, and a second export while one runs fails with [MediaError.Busy].
    *
    * Lays [parts] from [from]'s files as the player does, in [frame], with [watermark] over everything and
-   * the join always whole. While a copy is being made it sends [ExportProgress.Waiting] and begins once
-   * that copy is done. A part that cannot be read fails the export before any file is written.
+   * the join always whole, after the tape leader when [leader] is on. While a copy is being made it sends
+   * [ExportProgress.Waiting] and begins once that copy is done. A part that cannot be read fails the export
+   * before any file is written.
    */
   fun export(
     parts: List<PartToPlay>,
@@ -53,6 +54,7 @@ internal interface TapeExporter {
     quality: ExportQuality,
     text: OnScreenText,
     watermark: Boolean,
+    leader: Boolean,
     output: VideoRef,
   ): Flow<ExportProgress>
 
@@ -77,6 +79,7 @@ internal interface TapeExporter {
     look: VhsLook,
     quality: ExportQuality,
     text: OnScreenText,
+    leader: Boolean,
   ): Long?
 
   /**
@@ -110,5 +113,6 @@ internal interface TapeExporter {
     from: ExportFrom,
     look: VhsLook,
     quality: ExportQuality,
+    leader: Boolean,
   ): Int?
 }

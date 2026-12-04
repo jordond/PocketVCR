@@ -1,7 +1,10 @@
+@file:OptIn(ExperimentalFilmstripApi::class)
+
 package com.pocketvcr.core.platform.media.filmstrip
 
 import androidx.compose.ui.unit.IntSize
 import com.pocketvcr.core.model.export.OnScreenText
+import com.pocketvcr.core.model.export.TapeLeader
 import com.pocketvcr.core.model.look.PictureRatio
 import com.pocketvcr.core.model.look.VhsLook
 import com.pocketvcr.core.model.tape.CropCentre
@@ -11,10 +14,14 @@ import com.pocketvcr.core.model.tape.TapePart
 import com.pocketvcr.core.model.tape.play.ShapeCut
 import com.pocketvcr.core.model.tape.play.shapeCut
 import com.pocketvcr.core.platform.media.ClipSpan
+import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.CompositionBuilder
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effect.EffectSpec
+import dev.jordond.filmstrip.effects.filters.camcorder.Camcorder
+import dev.jordond.filmstrip.effects.filters.camcorder.OsdElement
+import dev.jordond.filmstrip.effects.filters.camcorder.TransportMode
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
 import dev.jordond.filmstrip.media.MediaSource
 import dev.zacsweers.metro.Inject
@@ -62,6 +69,9 @@ internal class CompositionFactory {
    *
    * [screenCrop] is the ZOOM ratio, given only by playback. It replaces the look's shape, cut from the
    * video itself, so the two never nest. A tape [shapeCut] cannot cut to it plays without it.
+   *
+   * [leader] puts the tape leader before the first part, which then rolls in as the later parts do. Only a
+   * copy asks for it: the player never does.
    */
   fun create(
     parts: List<ResolvedPart>,
@@ -71,6 +81,7 @@ internal class CompositionFactory {
     watermark: ImageOverlay? = null,
     rollJoin: Boolean = true,
     screenCrop: PictureRatio? = null,
+    leader: Boolean = false,
   ): Composition {
     val sizes = parts.map { it.shown }
     val zoomed = parts.any { it.part.zoomed }
@@ -78,9 +89,10 @@ internal class CompositionFactory {
     val frameSize = frame?.let { frameSizeOf(parts, it, ratio) }
     val cut = Cutting(ratio, shapeCut(ratio, sizes, zoomed))
     return compositionOf {
-      var start = Duration.ZERO
+      if (leader) leader(text)
+      var start = if (leader) TapeLeader.Length else Duration.ZERO
       parts.forEachIndexed { index, playing ->
-        lay(playing, start, joined = index > 0, look, text, rollJoin, cut)
+        lay(playing, start, joined = index > 0 || leader, look, text, rollJoin, cut)
         start += playing.part.length
       }
       applyLook(look, frame, frameSize, text, watermark, ratio)
@@ -104,6 +116,9 @@ internal class CompositionFactory {
 
   /**
    * A date stamp shows [part]'s own date: the tape's is another video's once that one is taken off.
+   *
+   * With [leader], the leader comes first and [part], which it needs, rolls in after it as a tape's first part does.
+   * Without it, the video is one clip as it always was.
    */
   fun create(
     source: MediaSource,
@@ -111,6 +126,27 @@ internal class CompositionFactory {
     text: OnScreenText = OnScreenText.Off,
     watermark: ImageOverlay? = null,
     part: TapePart? = null,
+    leader: Boolean = false,
+  ): Composition {
+    require(!leader || part != null) { "a leader needs the part it comes before" }
+    return if (leader && part != null) {
+      compositionOf {
+        leader(text)
+        val cut = Cutting(look.shape.crop, ShapeCut.ByAspect)
+        lay(ResolvedPart(part, source), TapeLeader.Length, joined = true, look, text, rollJoin = true, cut)
+        applyLook(look, frame = null, frameSize = null, text, watermark, look.shape.crop)
+      }
+    } else {
+      whole(source, look, text, watermark, part)
+    }
+  }
+
+  private fun whole(
+    source: MediaSource,
+    look: VhsLook,
+    text: OnScreenText,
+    watermark: ImageOverlay?,
+    part: TapePart?,
   ): Composition =
     compositionOf {
       clip(
@@ -145,6 +181,18 @@ internal class CompositionFactory {
     }
 
   fun plain(source: MediaSource): Composition = compositionOf { clip(source) }
+
+  /**
+   * Lays the deck's blue screen with none of a part's effects: no shape cut, zoom or date stamp. PLAY is part of
+   * the recording, unless [text] already draws it over the whole copy.
+   */
+  private fun CompositionBuilder.leader(text: OnScreenText) {
+    solid(TapeLeader.Color, TapeLeader.Length) {
+      if (text != OnScreenText.PlayAndCounter) {
+        effects { add(Camcorder(listOf(OsdElement.Transport(TransportMode.Play)))) }
+      }
+    }
+  }
 
   private fun CompositionBuilder.applyLook(
     look: VhsLook,

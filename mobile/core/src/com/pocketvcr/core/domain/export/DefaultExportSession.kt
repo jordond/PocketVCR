@@ -13,6 +13,7 @@ import com.pocketvcr.core.model.export.ExportInputsOutcome
 import com.pocketvcr.core.model.export.ExportRequest
 import com.pocketvcr.core.model.export.ExportState
 import com.pocketvcr.core.model.export.OnScreenText
+import com.pocketvcr.core.model.export.TapeLeader
 import com.pocketvcr.core.model.media.MediaError
 import com.pocketvcr.core.model.tape.runtime
 import com.pocketvcr.core.model.tape.video.VideoRef
@@ -172,6 +173,7 @@ internal class DefaultExportSession(
         request.quality,
         request.text,
         request.watermark,
+        request.leader,
         output,
       ).collect { progress ->
         currentCoroutineContext().ensureActive()
@@ -245,7 +247,12 @@ internal class DefaultExportSession(
   private fun count(request: ExportRequest) {
     counted?.watch?.cancel()
     analytics.track(
-      AnalyticsEvent.ExportStarted(request.quality.counted, request.text != OnScreenText.Off, request.watermark),
+      AnalyticsEvent.ExportStarted(
+        request.quality.counted,
+        request.text != OnScreenText.Off,
+        request.watermark,
+        request.countedLeader,
+      ),
     )
     val watch = scope.launch { foreground.inFront.collect { if (!it) counted?.wentBehind = true } }
     counted = Counted(request, timeSource.markNow(), watch)
@@ -267,9 +274,10 @@ internal class DefaultExportSession(
         onScreenText = request.text != OnScreenText.Off,
         watermark = request.watermark,
         videos = CountBucket.of(request.parts.size),
-        duration = DurationBucket.of(request.parts.runtime()),
+        duration = DurationBucket.of(TapeLeader.lengthOf(request.parts.runtime(), request.leader)),
         elapsed = DurationBucket.of(ended.since.elapsedNow()),
         wentToBackground = ended.wentBehind,
+        leader = request.countedLeader,
         error = error?.counted,
       ),
     )
@@ -298,3 +306,7 @@ internal class DefaultExportSession(
       ?.takeIf(String::isNotEmpty)
       ?: asked
 }
+
+// The switch where the format has a leader, and nothing where it has none.
+private val ExportRequest.countedLeader: Boolean?
+  get() = leader.takeIf { TapeLeader.applies(look) }
