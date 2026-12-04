@@ -13,6 +13,7 @@ import com.pocketvcr.core.model.export.ExportRequest
 import com.pocketvcr.core.model.export.ExportState
 import com.pocketvcr.core.model.export.OnScreenText
 import com.pocketvcr.core.model.look.PictureRatio
+import com.pocketvcr.core.model.look.TapeFormat
 import com.pocketvcr.core.model.look.VhsLook
 import com.pocketvcr.core.model.media.MediaError
 import com.pocketvcr.core.model.tape.DefaultTapeFrame
@@ -45,6 +46,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -139,6 +141,20 @@ class DefaultExportSessionTest {
       val finished = analytics.all<AnalyticsEvent.ExportFinished>().single()
       assertEquals(false, finished.leader)
       assertEquals(DurationBucket.UnderHalfMinute, finished.duration)
+    }
+
+  @Test
+  fun start_ofAFormatWithNoLeader_countsNoLeader() =
+    test {
+      exporter.script = listOf(ExportProgress.Started, ExportProgress.Finished(Output))
+      val session = session()
+
+      session.start(Request.copy(look = VhsLook(format = TapeFormat.Betamax)))
+      runCurrent()
+
+      assertNull(analytics.all<AnalyticsEvent.ExportStarted>().single().leader)
+      assertNull(analytics.all<AnalyticsEvent.ExportFinished>().single().leader)
+      assertTrue(analytics.events.none { "leader" in it.props })
     }
 
   @Test

@@ -283,6 +283,21 @@ describe('GET /v1/admin/analytics/:metricId', () => {
     expect(row(body, 'glass')).toEqual({ devices: 0, events: 0 })
   })
 
+  test('features.exportOptions counts the copies started with each option, the leader among them', async () => {
+    await seed(
+      { name: 'export_started', install: 'a', props: { quality: '1080', text: true, watermark: false, leader: true } },
+      { name: 'export_started', install: 'a', props: { quality: '1080', text: false, watermark: false, leader: true } },
+      { name: 'export_started', install: 'b', props: { quality: '720', text: false, watermark: true, leader: false } },
+      { name: 'export_started', install: 'c', props: { quality: '720', text: false, watermark: true } },
+    )
+
+    const body = await metric<AnalyticsBreakdownBody>('features.exportOptions')
+
+    expect(row(body, 'leader')).toEqual({ devices: 1, events: 2 })
+    expect(row(body, 'watermark')).toEqual({ devices: 2, events: 2 })
+    expect(row(body, 'text')).toEqual({ devices: 1, events: 1 })
+  })
+
   test('revenue.experiments counts the installs in each arm from the arms on app_opened', async () => {
     const opened = (install: string, arms: object): Seed => ({
       name: 'app_opened',
