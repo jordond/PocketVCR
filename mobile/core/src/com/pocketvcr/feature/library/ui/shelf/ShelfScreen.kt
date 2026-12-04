@@ -1,6 +1,8 @@
 package com.pocketvcr.feature.library.ui.shelf
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -8,12 +10,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.pocketvcr.core.model.analytics.StoreDoor
@@ -30,6 +34,7 @@ import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarHostState
 import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarProvider
 import com.pocketvcr.designsystem.motion.LocalReducedMotion
 import com.pocketvcr.designsystem.theme.Ground
+import com.pocketvcr.designsystem.theme.Motion
 import com.pocketvcr.designsystem.window.LocalWindowClass
 import com.pocketvcr.feature.library.ui.common.summary
 import com.pocketvcr.feature.library.ui.shelf.components.EmptyShelf
@@ -49,6 +54,7 @@ import com.pocketvcr.navigation.AppNavigator
 import com.pocketvcr.navigation.toStoreTarget
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.shelf_loading
+import com.pocketvcr.ui.locals.LocalLaunchReady
 import com.pocketvcr.ui.locals.LocalPlayerOrigin
 import com.pocketvcr.ui.locals.LocalTapingSession
 import dev.stateholder.dispatcher.Dispatcher
@@ -76,6 +82,9 @@ internal fun ShelfScreen(
   val playerOrigin = LocalPlayerOrigin.current
   var tapped by remember { mutableStateOf<TappedSleeve?>(null) }
 
+  val launchReady = LocalLaunchReady.current
+  val read = state.content != ShelfContent.Blank
+  LaunchedEffect(read) { if (read) launchReady() }
   RemovedOffers(state.removed, state.removedAgain, snackbars, model::restore)
   LaunchedEffect(state.flyer?.promo) { model.flyerShown() }
   LifecycleResumeEffect(model) {
@@ -263,6 +272,7 @@ internal fun ShelfScreen(
       state.tapes.firstOrNull { it.id == spine.tape }?.let { spine to it }
     }
   val anchor = rememberPanelAnchor()
+  val shown by rememberShown(content != ShelfContent.Blank)
   GroundSurface(Ground.Aisle, modifier = modifier.fillMaxSize()) {
     // The grid runs under the gesture bar and pads its own foot; anything else keeps clear of it.
     Column(Modifier.fillMaxSize().safePadding(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)) {
@@ -273,10 +283,19 @@ internal fun ShelfScreen(
         guestCount = guestCount.takeIf { large && sorted != null },
         dispatcher = dispatcher,
       )
-      if (switchable && !large) SortControl(sorted, view, guestCount.takeIf { sorted != null }, dispatcher)
+      if (switchable && !large) {
+        SortControl(
+          sorted,
+          view,
+          guestCount.takeIf { sorted != null },
+          dispatcher,
+          Modifier.graphicsLayer { alpha = shown },
+        )
+      }
       Box(
         Modifier
           .weight(1f)
+          .graphicsLayer { alpha = shown }
           .fillMaxWidth()
           .then(if (content == ShelfContent.Tapes) Modifier else Modifier.safePadding(WindowInsetsSides.Bottom)),
         contentAlignment = Alignment.Center,
@@ -352,4 +371,17 @@ internal fun ShelfScreen(
     TapeActionsSheet(actionsFor, actionsFor?.let { state.summaries[it.id] }, zone, anchor, dispatcher)
     MissingDialog(state.asking, state.askingOutside, dispatcher)
   }
+}
+
+/**
+ * Fades the shelf's body in once its tapes are read, so they do not pop in under the header. A shelf that
+ * is read already when it opens shows at once.
+ */
+@Composable
+private fun rememberShown(read: Boolean): State<Float> {
+  val shown = remember { Animatable(if (read) 1f else 0f) }
+  LaunchedEffect(read) {
+    if (read) shown.animateTo(1f, tween(Motion.Base, easing = Motion.EaseOut))
+  }
+  return shown.asState()
 }

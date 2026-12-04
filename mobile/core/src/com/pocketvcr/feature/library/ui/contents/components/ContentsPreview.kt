@@ -1,16 +1,17 @@
 package com.pocketvcr.feature.library.ui.contents.components
 
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -22,6 +23,7 @@ import com.pocketvcr.designsystem.preview.PreviewSizes
 import com.pocketvcr.designsystem.preview.PreviewTheme
 import com.pocketvcr.designsystem.theme.Ground
 import com.pocketvcr.designsystem.theme.Theme
+import com.pocketvcr.feature.library.ui.contents.PictureCut
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.contents_osd_trim
 import com.pocketvcr.resources.contents_play_here
@@ -38,8 +40,9 @@ private const val PreviewRatio = 3f / 2f
 
 /**
  * Shows the tape paused at the playhead: the picture of the video that plays there, with the time on the tape.
- * [onPlay] is null when no video plays there, and the button goes dead. While [trimming], the picture is the video's
- * at the end being held and [at] is the time in that video.
+ * The picture is cut to [shape] (width over height) or, with none, to its own shape, as close as [cut] says, as
+ * it plays. [onPlay] is null when no video plays there, and the button goes dead. While [trimming], the picture is
+ * the video's at the end being held and [at] is the time in that video.
  */
 @Composable
 internal fun ContentsPreview(
@@ -47,6 +50,8 @@ internal fun ContentsPreview(
   at: Duration,
   onPlay: (() -> Unit)?,
   modifier: Modifier = Modifier,
+  shape: Float? = null,
+  cut: PictureCut = PictureCut(),
   trimming: Boolean = false,
 ) {
   val time = at.clock()
@@ -61,7 +66,14 @@ internal fun ContentsPreview(
       elevation = Theme.elevation.md,
     ) {
       if (picture != null) {
-        Image(bitmap = picture, contentDescription = null, contentScale = ContentScale.Crop)
+        val shown = shape ?: (picture.width.toFloat() / picture.height)
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+          Canvas(
+            Modifier
+              .aspectRatio(shown, matchHeightConstraintsFirst = shown < PreviewRatio)
+              .clipToBounds(),
+          ) { drawCut(picture, cut, shown) }
+        }
       }
       OsdOverlay(
         modifier = Modifier.clearAndSetSemantics { },

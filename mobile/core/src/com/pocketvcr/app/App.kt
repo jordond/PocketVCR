@@ -6,6 +6,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -21,6 +22,7 @@ import com.pocketvcr.navigation.Route
 import com.pocketvcr.navigation.ShelfRoute
 import com.pocketvcr.ui.hardware.LocalHardwareSet
 import com.pocketvcr.ui.hardware.hardware
+import com.pocketvcr.ui.locals.LocalLaunchReady
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
 import org.jetbrains.compose.reload.DevelopmentEntryPoint
 
@@ -31,11 +33,15 @@ fun App() {
   App(LaunchSwitches())
 }
 
+/**
+ * Calls [onLaunchReady] once, when the first screen has its content to show.
+ */
 @Composable
 fun App(
   switches: LaunchSwitches,
   modifier: Modifier = Modifier,
-) = AppRoot(switches, modifier)
+  onLaunchReady: () -> Unit = {},
+) = AppRoot(switches, modifier, onLaunchReady = onLaunchReady)
 
 /**
  * Opens on [startRoute] unless [featuresChooseStart] lets a feature choose first, as the intro does on a first
@@ -49,6 +55,7 @@ internal fun AppRoot(
   startRoute: Route = ShelfRoute,
   featuresChooseStart: Boolean = true,
   frame: AppFrame = NoFrame,
+  onLaunchReady: () -> Unit = {},
 ) {
   val graph = remember { appGraph() }
   val navigations = remember(graph) { graph.navigations.toList() }
@@ -69,6 +76,7 @@ internal fun AppRoot(
     LocalReducedMotion provides reducedMotion,
     LocalMotionFrozen provides switches.automation,
     LocalHardwareSet provides settings.deckStyle.hardware,
+    LocalLaunchReady provides onceReady(onLaunchReady),
   ) {
     MotionClockProvider {
       Theme(window = rememberWindowClass()) {
@@ -80,6 +88,20 @@ internal fun AppRoot(
           frame = frame,
           analytics = graph.analytics,
         )
+      }
+    }
+  }
+}
+
+@Composable
+private fun onceReady(onLaunchReady: () -> Unit): () -> Unit {
+  val latest by rememberUpdatedState(onLaunchReady)
+  return remember {
+    var called = false
+    {
+      if (!called) {
+        called = true
+        latest()
       }
     }
   }
