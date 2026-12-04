@@ -47,7 +47,16 @@ class FilmstripTapeExporterQueueTest {
     FakeVideoProber(playable(4.seconds, IntSize(160, 90)))
   private val filmstrip = RenderedMedia.filmstrip
   private val layouts =
-    ExportLayouts(compositions, resolver, prober, filmstrip, WatermarkOverlays({ null }, prober), { null })
+    ExportLayouts(
+      compositions,
+      resolver,
+      prober,
+      filmstrip,
+      WatermarkOverlays({
+        null
+      }, prober),
+      LeaderFiles({ null }, { null }),
+    )
   private val exporter = FilmstripTapeExporter(filmstrip, compositions, resolver, layouts)
 
   private val parts = listOf(PartToPlay.original(wholeVideo(PartId("p"), Free, 4.seconds)))

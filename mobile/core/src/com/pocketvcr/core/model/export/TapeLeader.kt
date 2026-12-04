@@ -6,7 +6,8 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * Starts a copy as a tape of its format starts, before the first video rolls in: a VHS deck's blue screen, black for
- * Betamax, Hi8 and CCTV, colour bars for Broadcast. Each shows the format's own label.
+ * Betamax, Hi8 and CCTV, colour bars for Broadcast. Each shows the format's own label. A deck's formats, VHS and
+ * Betamax, open on the clunk of PLAY engaging.
  */
 internal object TapeLeader {
   val Length: Duration = 2.seconds
@@ -23,8 +24,9 @@ internal object TapeLeader {
    */
   fun of(format: TapeFormat): Leader =
     when (format) {
-      TapeFormat.Vhs -> Leader(Blue)
-      TapeFormat.Betamax, TapeFormat.Hi8, TapeFormat.Cctv -> Leader(Black)
+      TapeFormat.Vhs -> Leader(Blue, clunk = true)
+      TapeFormat.Betamax -> Leader(Black, clunk = true)
+      TapeFormat.Hi8, TapeFormat.Cctv -> Leader(Black)
       TapeFormat.Broadcast -> Leader(Black, bars = true)
     }
 
@@ -38,9 +40,11 @@ internal object TapeLeader {
 }
 
 /**
- * Holds what a format's leader shows: [color] as packed ARGB, and colour bars over it when [bars] is set.
+ * Holds what a format's leader shows: [color] as packed ARGB, and colour bars over it when [bars] is set. [clunk] puts
+ * the deck's PLAY clunk at its start.
  */
 internal data class Leader(
   val color: Int,
   val bars: Boolean = false,
+  val clunk: Boolean = false,
 )

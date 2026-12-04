@@ -37,7 +37,7 @@ internal class ExportLayouts(
   private val prober: VideoProber,
   private val filmstrip: Filmstrip,
   private val watermarks: WatermarkOverlays,
-  private val leaderBars: LeaderBars,
+  private val leaderFiles: LeaderFiles,
 ) {
   private fun layout(): TapeLayout =
     TapeLayout(compositions, sources, prober, FilmstripSourceSizer(filmstrip), NoReducedMotion)
@@ -62,7 +62,7 @@ internal class ExportLayouts(
     watermark: Boolean,
     leader: Boolean,
   ): LayoutOutcome {
-    val media = if (leader) leaderBars.mediaFor(look) else null
+    val media = if (leader) leaderFiles.mediaFor(look) else null
     if (leader && media == null) return LayoutOutcome.Failed(MediaError.Unknown(NoLeader))
     val whole = parts.wholeVideo(from)
     if (whole != null) {
