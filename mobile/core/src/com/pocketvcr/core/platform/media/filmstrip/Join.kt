@@ -1,5 +1,6 @@
 package com.pocketvcr.core.platform.media.filmstrip
 
+import com.pocketvcr.core.model.export.TapeLeader
 import com.pocketvcr.core.model.tape.FrameGrid
 import com.pocketvcr.core.model.tape.TapeLimits
 import dev.jordond.filmstrip.effect.EffectSpec
@@ -53,4 +54,18 @@ internal object Join {
     val settle = TapeSettle(from = JoinIntensity, over = length, easing = Easing.EaseIn)
     return listOf(Vhs(intensity = 0f, tape = TapeSpeed.EP, seed = seed, tracking = tracking, settle = settle))
   }
+
+  /**
+   * Snows the whole of the leader's last [TapeLeader.SnowLength] and clears it by its end, as the join's band settles,
+   * so the first video rolls in from a deck that has just found the picture.
+   */
+  fun snow(seed: Int): Vhs =
+    Vhs(
+      intensity = 0f,
+      tape = TapeSpeed.EP,
+      seed = seed,
+      tracking = Tracking.Off,
+      settle = TapeSettle(from = JoinIntensity, over = TapeLeader.SnowLength, easing = Easing.EaseIn),
+      snow = 1f,
+    )
 }

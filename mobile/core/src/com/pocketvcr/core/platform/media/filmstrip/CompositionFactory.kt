@@ -190,6 +190,8 @@ internal class CompositionFactory {
    * recording, drawn over the bars, unless [text] already draws it over the whole copy. The grade and the tape run
    * over it all, as the look is laid at composition scope. A deck's clunk plays from the start on a track of its own,
    * mixed under the tape's sound, and is shorter than the leader, so it never sets the copy's length.
+   *
+   * The leader ends on [TapeLeader.SnowLength] of its colour with no label or bars, under full snow that clears.
    */
   private fun CompositionBuilder.leader(
     look: VhsLook,
@@ -197,7 +199,7 @@ internal class CompositionFactory {
     media: LeaderMedia,
   ) {
     val leader = TapeLeader.of(look.format)
-    solid(leader.color, TapeLeader.Length) {
+    solid(leader.color, TapeLeader.Length - TapeLeader.SnowLength) {
       effects {
         if (leader.bars) {
           val bars = requireNotNull(media.bars) { "a leader with bars needs their picture" }
@@ -205,6 +207,10 @@ internal class CompositionFactory {
         }
         if (text != OnScreenText.PlayAndCounter) add(Camcorder(look.format.leaderText(), aboveOverlays = true))
       }
+    }
+    // No bars under the snow: an overlay draws over the tape look of its scope, so it would hide the snow.
+    solid(leader.color, TapeLeader.SnowLength) {
+      effects { add(Join.snow(look.seed)) }
     }
     if (leader.clunk) {
       val clunk = requireNotNull(media.clunk) { "a leader with a clunk needs its sound" }
