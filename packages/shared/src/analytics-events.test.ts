@@ -108,6 +108,15 @@ describe('an event', () => {
     expect(readEvent({ ...event, ts: now + EventLimits.maxAheadMs + 1 }, now)).toBeNull()
   })
 
+  test('of a copy takes every quality the app counts, and no other', () => {
+    const started = everyEvent.events.find((sent) => sent.name === 'export_started')
+    expect(started).toBeDefined()
+    for (const quality of ['480', '720', '1080', '2160']) {
+      expect(readEvent({ ...started, props: { ...started?.props, quality } }, now)).not.toBeNull()
+    }
+    expect(readEvent({ ...started, props: { ...started?.props, quality: '4320' } }, now)).toBeNull()
+  })
+
   test("named after an object's own key is not an event", () => {
     expect(readEvent({ ...event, name: 'constructor', props: {} }, now)).toBeNull()
     expect(readEvent({ ...event, name: '__proto__', props: {} }, now)).toBeNull()

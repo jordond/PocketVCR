@@ -94,7 +94,12 @@ internal class ExportModel(
 
   init {
     session.state.mergeState { state, export ->
-      state.copy(export = export, confirmCancel = state.confirmCancel && export is ExportState.Running)
+      state.copy(
+        export = export,
+        confirmCancel = state.confirmCancel && export is ExportState.Running,
+        // The quality on the options can change under a copy, by a join or a refund, and is the default on a reopen.
+        madeAt = if (export == ExportState.Idle) null else session.request?.quality ?: state.madeAt,
+      )
     }
     viewModelScope.launch { membership.standing.collect(::follow) }
     viewModelScope.launch {
@@ -111,18 +116,23 @@ internal class ExportModel(
 
   /**
    * The standing can change while the screen is open, by a purchase from the members-only sheet.
-   * The locks follow it, the quality that was wanted is taken, and the previews are made again
-   * with or without the watermark.
+   * The locks follow it, the quality that was wanted is taken and kept as the customer's pick, and
+   * the previews are made again with or without the watermark.
    */
   private fun follow(standing: Standing) {
     val before = state.value
     if (before.standing == standing) return
+    val taken = before.wanted.quality?.takeIf { it in before.choosable && standing.allows(it) }
+    // A shape picked later asks for the chosen quality again, and without this it would fall back to the default.
+    if (taken != null) chosenQuality = taken
+    // A refund takes the pick with it, or the next shape would bring a locked quality back for a guest.
+    if (chosenQuality?.let(standing::allows) == false) chosenQuality = null
     val quality =
-      before.wanted?.takeIf { it in before.choosable && standing.allows(it) }
+      taken
         ?: before.quality.takeIf(standing::allows)
-        ?: before.offered.lastOrNull(standing::allows)
+        ?: before.offered.defaultFor(standing)
         ?: before.quality
-    updateState { it.copy(standing = standing, quality = quality, wanted = null) }
+    updateState { it.copy(standing = standing, quality = quality, wanted = Wanted()) }
     if (before.tape == null) return
     if (quality != before.quality) optionsPreview.estimate()
     if (standing.watermarked != before.standing.watermarked) optionsPreview.renderPreviews()
@@ -170,8 +180,8 @@ internal class ExportModel(
   ) {
     val offered = plan.qualities(tape.copy(look = state.value.copyLook), included)
     updateState {
-      val kept = wanted(it)?.takeIf { quality -> quality in offered }
-      it.copy(offered = offered, quality = kept ?: offered.lastOrNull(it.standing::allows) ?: offered.last())
+      val kept = wanted(it)?.takeIf { quality -> quality in offered && it.standing.allows(quality) }
+      it.copy(offered = offered, quality = kept ?: offered.defaultFor(it.standing) ?: offered.last())
     }
   }
 
@@ -236,12 +246,12 @@ internal class ExportModel(
   fun setQuality(quality: ExportQuality) {
     if (quality !in state.value.choosable) return
     if (quality in state.value.locked) {
-      updateState { it.copy(wanted = quality) }
+      updateState { it.copy(wanted = it.wanted.copy(quality = quality)) }
       gates.request(Gate.Quality)
       return
     }
     chosenQuality = quality
-    updateState { it.copy(quality = quality, wanted = null) }
+    updateState { it.copy(quality = quality, wanted = it.wanted.copy(quality = null)) }
     optionsPreview.estimate()
   }
 
@@ -257,7 +267,7 @@ internal class ExportModel(
     shaping?.cancel()
     shaping =
       viewModelScope.launch {
-        // The quality that was chosen comes back when a shape offers it again, and with none chosen the largest does.
+        // The quality that was chosen comes back when a shape offers it again, and with none chosen the default does.
         offer(tape, before.included) { chosenQuality }
         optionsPreview.estimate()
         optionsPreview.renderPreviews()
@@ -346,10 +356,11 @@ internal class ExportModel(
      * The [included] parts as the estimate laid them, each fitted to its video as it is now. Null until it has.
      */
     val laid: List<TapePart>? = null,
+    val wanted: Wanted = Wanted(),
     /**
-     * Quality a guest tapped but could not have. It is selected if they then get the card.
+     * The quality the running or finished copy was asked for. Null with no copy.
      */
-    val wanted: ExportQuality? = null,
+    val madeAt: ExportQuality? = null,
     val offer: PlacementShown? = null,
     val prices: StorePrices? = null,
     /**
@@ -428,14 +439,14 @@ internal class ExportModel(
             ExportStep.Done(
               output = export.output,
               name = export.name,
-              choices = choices.copy(bytes = export.bytes ?: estimate),
+              choices = choices.copy(quality = madeAt ?: quality, bytes = export.bytes ?: estimate),
               offer = copyOffer,
               picture = picture,
               aspect = aspect,
               length = length,
               saved = savedOutput == export.output,
               // The estimate is the most a copy could take, so only the size it came out at is held against it.
-              storyLimit = StoryLimit.of(length, export.bytes),
+              storyLimit = StoryLimit.of(length, export.bytes, (madeAt ?: quality).heightPx),
             )
           }
           export is ExportState.Failed && export.tape == mine -> {

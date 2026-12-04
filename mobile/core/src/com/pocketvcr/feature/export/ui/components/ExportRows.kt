@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
+import com.pocketvcr.core.model.export.ExportQuality
 import com.pocketvcr.designsystem.kit.button.Button
 import com.pocketvcr.designsystem.kit.foundation.Separator
 import com.pocketvcr.designsystem.kit.text.Tag
@@ -27,6 +28,7 @@ import com.pocketvcr.feature.export.ui.TextChoice
 import com.pocketvcr.feature.export.ui.previewChoices
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.export_quality
+import com.pocketvcr.resources.export_quality_4k
 import com.pocketvcr.resources.export_quality_option
 import com.pocketvcr.resources.export_size
 import com.pocketvcr.resources.export_size_gigabytes
@@ -45,6 +47,16 @@ private const val BytesPerMegabyte = 1_000_000L
 private const val MegabytesPerGigabyte = 1_000L
 private const val TenthsPerWhole = 10L
 
+/**
+ * Names 2160 the way a phone's camera does. The other qualities are named by their height.
+ */
+@Composable
+internal fun ExportQuality.label(): String =
+  when (this) {
+    ExportQuality.P2160 -> stringResource(Res.string.export_quality_4k)
+    else -> stringResource(Res.string.export_quality_option, heightPx)
+  }
+
 @Composable
 internal fun ChoiceRows(
   choices: ExportChoices,
@@ -53,7 +65,7 @@ internal fun ChoiceRows(
   Column(modifier) {
     OptionRow(Res.string.picture_shape) { Text(stringResource(choices.shape.label)) }
     OptionRow(Res.string.export_quality) {
-      Text(stringResource(Res.string.export_quality_option, choices.quality.heightPx))
+      Text(choices.quality.label())
     }
     OptionRow(Res.string.export_text) { Text(stringResource(choices.text.label())) }
     OptionRow(Res.string.export_size) { Text(sizeText(choices.bytes)) }
@@ -73,7 +85,7 @@ internal fun ChoiceChips(
     verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
   ) {
     Chip(stringResource(choices.shape.label))
-    Chip(stringResource(Res.string.export_quality_option, choices.quality.heightPx))
+    Chip(choices.quality.label())
     Chip(stringResource(choices.text.label()))
     choices.bytes?.let { Chip(sizeText(it)) }
   }

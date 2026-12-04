@@ -108,6 +108,7 @@ class ExportModelOfferTest : ModelTest() {
           FreeSpace {
             null
           },
+          membership,
         ),
         DefaultPreviewExport(inputs, FakeExportPreviewer(), FakeVideoThumbnailer()),
         DefaultReadDisplay(config, display, membership, clock),

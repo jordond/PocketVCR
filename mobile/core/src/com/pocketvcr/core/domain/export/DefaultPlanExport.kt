@@ -1,10 +1,12 @@
 package com.pocketvcr.core.domain.export
 
+import com.pocketvcr.core.data.membership.MembershipRepository
 import com.pocketvcr.core.data.settings.SettingsRepository
 import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.core.domain.tape.play.SettleFrame
 import com.pocketvcr.core.domain.tape.play.TapeAvailability
 import com.pocketvcr.core.model.export.ExportEstimate
+import com.pocketvcr.core.model.export.ExportFrom
 import com.pocketvcr.core.model.export.ExportQuality
 import com.pocketvcr.core.model.export.ExportRequest
 import com.pocketvcr.core.model.export.ExportTape
@@ -14,12 +16,18 @@ import com.pocketvcr.core.model.export.exportFrom
 import com.pocketvcr.core.model.look.VhsLook
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapePart
+import com.pocketvcr.core.model.tape.play.PartToPlay
 import com.pocketvcr.core.platform.media.TapeExporter
 import com.pocketvcr.core.platform.storage.FreeSpace
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+
+private val FourK = ExportQuality.P2160
+
+// Allows a height this far under 2160, since an encoder rounds a height down to its own alignment.
+private const val EncoderAlignmentPx = 16
 
 @ContributesBinding(AppScope::class)
 @Inject
@@ -30,6 +38,7 @@ internal class DefaultPlanExport(
   private val inputs: ExportInputs,
   private val exporter: TapeExporter,
   private val freeSpace: FreeSpace,
+  private val membership: MembershipRepository,
 ) : PlanExport {
   override suspend fun settle(stored: Tape): ExportTape {
     val tape = settleFrame(stored)
@@ -42,12 +51,31 @@ internal class DefaultPlanExport(
   ): List<ExportQuality> {
     val look = tape.look ?: settings.settings.value.defaultLook()
     val from = tape.exportFrom()
-    val height =
-      included
-        .takeIf { it.isNotEmpty() }
-        ?.let { exporter.frameHeight(inputs.found(it, from), tape.frame, from, look) }
-        ?: return ExportQuality.entries
-    return ExportQuality.entries.filter { it.heightPx <= height }.ifEmpty { listOf(ExportQuality.entries.first()) }
+    if (included.isEmpty()) return ExportQuality.UpTo1080
+    val laid = inputs.found(included, from)
+    val height = exporter.frameHeight(laid, tape.frame, from, look) ?: return ExportQuality.UpTo1080
+    val fits = ExportQuality.UpTo1080.filter { it.heightPx <= height }.ifEmpty { listOf(ExportQuality.entries.first()) }
+    return if (height >= FourK.heightPx && writes4K(laid, tape, from, look)) fits + FourK else fits
+  }
+
+  /**
+   * Says whether a copy can be 4K: it is made from one whole video whose shorter side is 4K's, and this device's
+   * encoder writes it that tall. A frame's height alone says neither: a tape of tall screen recordings has a frame
+   * over 2160 tall laid from copies 1080 wide, and a portrait 1440p video is 2560 tall.
+   *
+   * The encoder is asked only once the video is known to be 4K, and never where the customer cannot have the card.
+   */
+  private suspend fun writes4K(
+    laid: List<PartToPlay>,
+    tape: Tape,
+    from: ExportFrom,
+    look: VhsLook,
+  ): Boolean {
+    if (!membership.storeOpen && !membership.standing.value.isMember) return false
+    val shortSide = exporter.wholeVideoShortSide(laid, from) ?: return false
+    if (shortSide < FourK.heightPx) return false
+    val written = exporter.writtenHeight(laid, tape.frame, from, look, FourK) ?: return false
+    return written in FourK.heightPx - EncoderAlignmentPx..FourK.heightPx
   }
 
   override fun estimate(

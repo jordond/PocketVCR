@@ -87,7 +87,15 @@ class ExportModelPartsTest : ModelTest() {
       settings,
       session,
       membership,
-      DefaultPlanExport(settleFrame, DefaultTapeAvailability(access), settings, inputs, exporter, FreeSpace { null }),
+      DefaultPlanExport(
+        settleFrame,
+        DefaultTapeAvailability(access),
+        settings,
+        inputs,
+        exporter,
+        FreeSpace { null },
+        membership,
+      ),
       DefaultPreviewExport(inputs, previewer, FakeVideoThumbnailer()),
       DefaultReadDisplay(FakeRemoteConfigRepository(), FakeStoreDisplayRepository(), membership, Clock.System),
       FakeReviewPrompter(),
@@ -430,11 +438,11 @@ class ExportModelPartsTest : ModelTest() {
     }
 
   @Test
-  fun offered_whenTheFramesHeightIsNotKnown_areAllOfThem() =
+  fun offered_whenTheFramesHeightIsNotKnown_areAllUpTo1080() =
     test {
       exporter.frameHeight = null
 
-      assertEquals(ExportQuality.entries, open(shelve(First, Second)).options().offered)
+      assertEquals(ExportQuality.UpTo1080, open(shelve(First, Second)).options().offered)
     }
 
   @Test

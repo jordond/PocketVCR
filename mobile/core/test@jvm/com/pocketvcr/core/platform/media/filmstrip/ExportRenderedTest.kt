@@ -355,6 +355,10 @@ class ExportRenderedTest {
       render(now, 0).let { it.width to it.height },
       "size of $label",
     )
+    // The height the qualities are offered up to is the one written, give or take the encoder's even rounding.
+    val offered = runBlocking { layouts.frameHeight(listOf(whole), frame, ExportFrom.Originals, look) }
+    val expected = minOf(checkNotNull(offered), ExportQuality.P480.heightPx)
+    assertTrue(abs(render(now, 0).height - expected) <= 2, "$label is ${render(now, 0).height} tall, offered $expected")
   }
 
   @Test

@@ -5,6 +5,8 @@ import com.pocketvcr.core.model.config.StoreTarget
 import com.pocketvcr.core.model.export.ExportQuality
 import com.pocketvcr.core.model.export.OnScreenText
 import com.pocketvcr.core.model.look.PictureShape
+import com.pocketvcr.core.model.membership.Standing
+import com.pocketvcr.core.model.membership.allows
 import com.pocketvcr.core.model.store.DisplayPrice
 import com.pocketvcr.core.model.tape.Tape
 import kotlin.math.roundToInt
@@ -60,6 +62,22 @@ internal fun outputSize(
   quality: ExportQuality,
   aspect: Float,
 ): OutputSize = OutputSize(width = (quality.heightPx * aspect / 2f).roundToInt() * 2, height = quality.heightPx)
+
+/**
+ * Holds what a guest tapped at a gate but could not have, one value for each gate that keeps one. Each is taken
+ * if they then get the card.
+ */
+@Immutable
+internal data class Wanted(
+  val quality: ExportQuality? = null,
+)
+
+/**
+ * Picks the largest quality [standing] allows at or under 1080p. 4K is never picked for a member: its copy is
+ * about four times the size and slower to make, so it is theirs to choose.
+ */
+internal fun List<ExportQuality>.defaultFor(standing: Standing): ExportQuality? =
+  lastOrNull { standing.allows(it) && it in ExportQuality.UpTo1080 } ?: lastOrNull(standing::allows)
 
 @Immutable
 internal data class ExportChoices(

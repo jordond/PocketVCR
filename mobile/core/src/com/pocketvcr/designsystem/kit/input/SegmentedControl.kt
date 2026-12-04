@@ -265,7 +265,7 @@ private class SegmentedControlProvider : PreviewParameterProvider<PreviewSegment
     sequenceOf(
       PreviewSegmentedControl(),
       PreviewSegmentedControl(enabled = false),
-      PreviewSegmentedControl(options = listOf("480p", "720p", "1080p"), locked = true),
+      PreviewSegmentedControl(options = listOf("480p", "720p", "1080p", "4K"), locked = true),
       PreviewSegmentedControl(options = listOf("Newest first", "Oldest first", "By name")),
       PreviewSegmentedControl(icons = true),
       PreviewSegmentedControl(ground = Ground.Night),

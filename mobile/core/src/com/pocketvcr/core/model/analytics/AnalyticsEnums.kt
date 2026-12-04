@@ -56,6 +56,7 @@ internal enum class CopyQuality(
   P480("480"),
   P720("720"),
   P1080("1080"),
+  P2160("2160"),
 }
 
 internal val ExportQuality.counted: CopyQuality
@@ -64,6 +65,7 @@ internal val ExportQuality.counted: CopyQuality
       ExportQuality.P480 -> CopyQuality.P480
       ExportQuality.P720 -> CopyQuality.P720
       ExportQuality.P1080 -> CopyQuality.P1080
+      ExportQuality.P2160 -> CopyQuality.P2160
     }
 
 internal enum class ExportOutcome(

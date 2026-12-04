@@ -99,6 +99,19 @@ private class WritingExporter : TapeExporter {
     from: ExportFrom,
     look: VhsLook,
   ): Int? = null
+
+  override suspend fun wholeVideoShortSide(
+    parts: List<PartToPlay>,
+    from: ExportFrom,
+  ): Int? = null
+
+  override suspend fun writtenHeight(
+    parts: List<PartToPlay>,
+    frame: PictureRatio,
+    from: ExportFrom,
+    look: VhsLook,
+    quality: ExportQuality,
+  ): Int? = null
 }
 
 class DefaultTapeCopiesTest {

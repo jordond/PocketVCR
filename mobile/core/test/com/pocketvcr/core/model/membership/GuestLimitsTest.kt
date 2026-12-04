@@ -45,7 +45,7 @@ class GuestLimitsTest {
   @Test
   fun allowsQuality_guest_isEverythingUpToTheLimit() {
     assertEquals(
-      listOf(ExportQuality.P480, ExportQuality.P720),
+      listOf(ExportQuality.P480, ExportQuality.P720, ExportQuality.P1080),
       ExportQuality.entries.filter { guest.allows(it) },
     )
   }

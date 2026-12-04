@@ -53,6 +53,38 @@ class FrameSizeTest {
   }
 
   @Test
+  fun frameSize_aTapeOfTallScreenRecordings_isOver2160TallAndOnly1080Wide() {
+    // The cap is on the short side, so the frame's height says nothing about 4K.
+    val size = frameSizeOf(PictureRatio(1179, 2556), listOf(IntSize(1179, 2556)), cropped = false)
+
+    assertEquals(IntSize(1080, 2340), size)
+  }
+
+  @Test
+  fun cutHeight_withNoCrop_isTheVideosOwnAndNeverCapped() {
+    assertEquals(2160, cutHeight(IntSize(3840, 2160), crop = null))
+    assertEquals(3840, cutHeight(IntSize(2160, 3840), crop = null))
+  }
+
+  @Test
+  fun cutHeight_aCropFromTheSides_keepsTheHeight() {
+    assertEquals(2160, cutHeight(IntSize(3840, 2160), PictureRatio(4, 3)))
+    assertEquals(2160, cutHeight(IntSize(3840, 2160), PictureRatio(1, 1)))
+    assertEquals(2160, cutHeight(IntSize(3840, 2160), PictureRatio(9, 16)))
+    assertEquals(2160, cutHeight(IntSize(3840, 2160), PictureRatio(16, 9)))
+  }
+
+  @Test
+  fun cutHeight_aPortraitVideoWithEachCroppingShape_isWhatItsWidthLeaves() {
+    val portrait = IntSize(2160, 3840)
+
+    assertEquals(1215, cutHeight(portrait, PictureRatio(16, 9)))
+    assertEquals(1620, cutHeight(portrait, PictureRatio(4, 3)))
+    assertEquals(2160, cutHeight(portrait, PictureRatio(1, 1)))
+    assertEquals(3840, cutHeight(portrait, PictureRatio(9, 16)))
+  }
+
+  @Test
   fun frameSize_noSizes_isUnknown() {
     assertNull(frameSizeOf(wide, emptyList(), cropped = false))
     assertNull(frameSizeOf(wide, listOf(IntSize(0, 0)), cropped = false))

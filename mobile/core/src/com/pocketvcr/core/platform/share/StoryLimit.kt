@@ -6,27 +6,32 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * Says why Instagram would not take a video as a story's background. Meta's "Sharing to Stories" page gives a
- * background video up to 20 seconds and 1080p, in H.264, and asks for under 50 MB. Every copy is H.264 and no taller
- * than 1080p.
+ * background video up to 20 seconds and 1080p, in H.264, and asks for under 50 MB. Every copy is H.264, and only a 4K
+ * copy is taller than 1080p.
  */
 internal enum class StoryLimit {
   TooLong,
   TooLarge,
+  TooSharp,
   ;
 
   companion object {
     val LongestStory: Duration = 20.seconds
     const val LargestStoryBytes: Long = 50_000_000L
+    const val TallestStoryPx: Int = 1080
 
     /**
-     * Null for a copy a story takes. A size that is not known is not held against it.
+     * Null for a copy a story takes. A size that is not known is not held against it. [heightPx] is the quality the
+     * copy was made at.
      */
     fun of(
       length: Duration,
       bytes: Long?,
+      heightPx: Int,
     ): StoryLimit? =
       when {
         length > LongestStory -> TooLong
+        heightPx > TallestStoryPx -> TooSharp
         bytes != null && bytes > LargestStoryBytes -> TooLarge
         else -> null
       }

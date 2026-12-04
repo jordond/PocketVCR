@@ -40,6 +40,7 @@ import com.pocketvcr.resources.export_saved_camera_roll
 import com.pocketvcr.resources.export_saved_gallery
 import com.pocketvcr.resources.export_story_too_large
 import com.pocketvcr.resources.export_story_too_long
+import com.pocketvcr.resources.export_story_too_sharp
 import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberRelay
 import org.jetbrains.compose.resources.StringResource
@@ -161,6 +162,9 @@ private fun StoryButton(
             Res.string.export_story_too_large,
             (StoryLimit.LargestStoryBytes / BytesPerMegabyte).toInt(),
           )
+        }
+        StoryLimit.TooSharp -> {
+          stringResource(Res.string.export_story_too_sharp, StoryLimit.TallestStoryPx)
         }
         null -> {
           null

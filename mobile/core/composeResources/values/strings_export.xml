@@ -4,6 +4,7 @@
     <string name="export_title_done">Copy's ready</string>
     <string name="export_quality">Quality</string>
     <string name="export_quality_option">%1$dp</string>
+    <string name="export_quality_4k">4K</string>
     <string name="export_text">On-screen text</string>
     <string name="export_text_none">None</string>
     <string name="export_text_play">Play and counter</string>
@@ -44,10 +45,11 @@
     <string name="export_save_story">Add to your story</string>
     <string name="export_story_too_long">A story takes a video up to %1$d seconds long.</string>
     <string name="export_story_too_large">A story takes a video up to %1$d MB.</string>
+    <string name="export_story_too_sharp">A story takes a video up to %1$dp.</string>
     <string name="export_download">Download</string>
     <string name="export_close">Back to the tape</string>
     <string name="export_offer_card_title">Lose the watermark</string>
-    <string name="export_offer_card_line">Membership card: 1080p, unlimited shelf</string>
+    <string name="export_offer_card_line">Membership card: unlimited shelf, 4K</string>
     <string name="export_saved_gallery">Saved to your gallery</string>
     <string name="export_saved_camera_roll">Saved to your camera roll</string>
     <string name="export_saved_file">Saved to a file</string>

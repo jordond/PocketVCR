@@ -45,3 +45,17 @@ private fun heightNeeded(
     (size.width.toLong() * frame.height + frame.width - 1) / frame.width
   }
 }
+
+/**
+ * Gives the height a video shown at [shown] keeps once it is cut to [crop] by aspect: its own when the cut takes
+ * from its sides or there is none, and what its width leaves when the cut takes from its top and bottom. Never
+ * capped at a copy's short side, since one whole video is exported from its original.
+ */
+internal fun cutHeight(
+  shown: IntSize,
+  crop: PictureRatio?,
+): Int {
+  if (crop == null) return shown.height
+  val widerThanCrop = shown.width.toLong() * crop.height >= shown.height.toLong() * crop.width
+  return if (widerThanCrop) shown.height else (shown.width.toLong() * crop.height / crop.width).toInt()
+}

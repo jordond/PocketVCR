@@ -80,12 +80,35 @@ internal interface TapeExporter {
   ): Long?
 
   /**
-   * As tall as the tallest video needs in the tape's frame, so no quality above it adds anything.
+   * As tall as the tallest video needs in the tape's frame, so no quality above it adds anything. For one whole
+   * video, the height [look]'s shape leaves it.
    */
   suspend fun frameHeight(
     parts: List<PartToPlay>,
     frame: PictureRatio,
     from: ExportFrom,
     look: VhsLook,
+  ): Int?
+
+  /**
+   * Gives the shorter side of the one whole, unzoomed video a copy is made from. Null for anything else: a tape of
+   * several, a trimmed or a zoomed video is laid in a frame no larger than 1080 on its short side, however tall
+   * that frame is.
+   */
+  suspend fun wholeVideoShortSide(
+    parts: List<PartToPlay>,
+    from: ExportFrom,
+  ): Int?
+
+  /**
+   * Gives the height this device's encoder would write a copy at [quality], or null when it cannot be told. An
+   * encoder that cannot write [quality]'s height writes less, and rounds any height to its own alignment.
+   */
+  suspend fun writtenHeight(
+    parts: List<PartToPlay>,
+    frame: PictureRatio,
+    from: ExportFrom,
+    look: VhsLook,
+    quality: ExportQuality,
   ): Int?
 }
