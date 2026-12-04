@@ -871,18 +871,77 @@ class ExportModelTest : ModelTest() {
       // 4K cannot be had here, so the encoder is never asked about it.
       assertTrue(exporter.heightsAsked.isEmpty())
 
-      // Nothing can be bought, so neither a locked quality nor the watermark opens a gate.
+      // Nothing can be bought, so neither a quality that is not shown nor the watermark opens a gate.
       val events = collected(model.events)
+      val requested = collected(gates.requests.map(::listOf))
       model.setQuality(ExportQuality.P2160)
       model.askAboutWatermark()
       runCurrent()
       assertTrue(events.isEmpty())
+      assertTrue(requested.isEmpty())
       assertEquals(GuestLimits.MaxQuality, model.options().quality)
 
       // The copy itself still has the watermark.
       model.start()
       runCurrent()
       assertTrue(session.started.single().watermark)
+    }
+
+  @Test
+  fun aRefund_whereTheStoreIsClosed_hidesTheQualityOnlyAMemberHas() =
+    test {
+      membership = FakeMembershipRepository(Standing(hasCard = true), storeOpen = false)
+      exporter.holds4K()
+      val model = model()
+      assertEquals(ExportQuality.entries, model.options().offered)
+      model.setQuality(ExportQuality.P2160)
+      runCurrent()
+
+      guest()
+      runCurrent()
+
+      assertEquals(ExportQuality.UpTo1080, model.options().offered)
+      assertTrue(model.options().locked.isEmpty())
+      assertEquals(ExportQuality.P1080, model.options().quality)
+    }
+
+  @Test
+  fun aRefund_thenAShape_doesNotBringTheLockedQualityBack() =
+    test {
+      exporter.holds4K()
+      val model = model()
+      model.setQuality(ExportQuality.P2160)
+      runCurrent()
+      guest()
+      runCurrent()
+
+      model.setShape(PictureShape.FourByThree)
+      runCurrent()
+
+      assertEquals(ExportQuality.P1080, model.options().quality)
+      assertEquals(setOf(ExportQuality.P2160), model.options().locked)
+      model.start()
+      runCurrent()
+      assertEquals(ExportQuality.P1080, session.started.single().quality)
+    }
+
+  @Test
+  fun aFinished4KCopy_afterARefund_isStillCalled4KAndKeptFromAStory() =
+    test {
+      exporter.holds4K()
+      val model = model(repository.addVideo(Video, 10.seconds).id)
+      model.setQuality(ExportQuality.P2160)
+      runCurrent()
+      model.start()
+      runCurrent()
+      finish(model)
+
+      guest()
+      runCurrent()
+
+      val done = assertIs<ExportStep.Done>(model.state.value.step)
+      assertEquals(ExportQuality.P2160, done.choices.quality)
+      assertEquals(StoryLimit.TooSharp, done.storyLimit)
     }
 
   @Test

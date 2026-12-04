@@ -26,7 +26,7 @@ import kotlinx.coroutines.flow.flow
 
 private val FourK = ExportQuality.P2160
 
-// The most an encoder rounds a height down by to reach its own alignment.
+// Allows a height this far under 2160, since an encoder rounds a height down to its own alignment.
 private const val EncoderAlignmentPx = 16
 
 @ContributesBinding(AppScope::class)

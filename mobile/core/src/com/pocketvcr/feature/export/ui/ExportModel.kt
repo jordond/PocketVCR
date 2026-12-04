@@ -94,7 +94,12 @@ internal class ExportModel(
 
   init {
     session.state.mergeState { state, export ->
-      state.copy(export = export, confirmCancel = state.confirmCancel && export is ExportState.Running)
+      state.copy(
+        export = export,
+        confirmCancel = state.confirmCancel && export is ExportState.Running,
+        // The quality on the options can change under a copy, by a join or a refund, and is the default on a reopen.
+        madeAt = if (export == ExportState.Idle) null else session.request?.quality ?: state.madeAt,
+      )
     }
     viewModelScope.launch { membership.standing.collect(::follow) }
     viewModelScope.launch {
@@ -120,6 +125,8 @@ internal class ExportModel(
     val taken = before.wanted.quality?.takeIf { it in before.choosable && standing.allows(it) }
     // A shape picked later asks for the chosen quality again, and without this it would fall back to the default.
     if (taken != null) chosenQuality = taken
+    // A refund takes the pick with it, or the next shape would bring a locked quality back for a guest.
+    if (chosenQuality?.let(standing::allows) == false) chosenQuality = null
     val quality =
       taken
         ?: before.quality.takeIf(standing::allows)
@@ -173,7 +180,7 @@ internal class ExportModel(
   ) {
     val offered = plan.qualities(tape.copy(look = state.value.copyLook), included)
     updateState {
-      val kept = wanted(it)?.takeIf { quality -> quality in offered }
+      val kept = wanted(it)?.takeIf { quality -> quality in offered && it.standing.allows(quality) }
       it.copy(offered = offered, quality = kept ?: offered.defaultFor(it.standing) ?: offered.last())
     }
   }
@@ -326,15 +333,6 @@ internal class ExportModel(
 
   private fun State.onScreenText(tape: Tape): OnScreenText = text.toOnScreenText(tape)
 
-  /**
-   * Holds what a guest tapped at a gate but could not have, one value for each gate that keeps one. Each is taken
-   * if they then get the card.
-   */
-  @Immutable
-  internal data class Wanted(
-    val quality: ExportQuality? = null,
-  )
-
   @Immutable
   internal data class State(
     val tape: Tape? = null,
@@ -359,6 +357,10 @@ internal class ExportModel(
      */
     val laid: List<TapePart>? = null,
     val wanted: Wanted = Wanted(),
+    /**
+     * The quality the running or finished copy was asked for. Null with no copy.
+     */
+    val madeAt: ExportQuality? = null,
     val offer: PlacementShown? = null,
     val prices: StorePrices? = null,
     /**
@@ -437,14 +439,14 @@ internal class ExportModel(
             ExportStep.Done(
               output = export.output,
               name = export.name,
-              choices = choices.copy(bytes = export.bytes ?: estimate),
+              choices = choices.copy(quality = madeAt ?: quality, bytes = export.bytes ?: estimate),
               offer = copyOffer,
               picture = picture,
               aspect = aspect,
               length = length,
               saved = savedOutput == export.output,
               // The estimate is the most a copy could take, so only the size it came out at is held against it.
-              storyLimit = StoryLimit.of(length, export.bytes, quality.heightPx),
+              storyLimit = StoryLimit.of(length, export.bytes, (madeAt ?: quality).heightPx),
             )
           }
           export is ExportState.Failed && export.tape == mine -> {
@@ -472,15 +474,6 @@ internal class ExportModel(
           }
         }
       }
-  }
-
-  private companion object {
-    /**
-     * Picks the largest quality this standing allows at or under 1080p. 4K is never picked for a member: its copy is
-     * about four times the size and slower to make, so it is theirs to choose.
-     */
-    fun List<ExportQuality>.defaultFor(standing: Standing): ExportQuality? =
-      lastOrNull { standing.allows(it) && it in ExportQuality.UpTo1080 } ?: lastOrNull(standing::allows)
   }
 
   internal sealed interface Event {

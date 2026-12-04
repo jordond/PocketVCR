@@ -92,8 +92,8 @@ internal interface TapeExporter {
 
   /**
    * Gives the shorter side of the one whole, unzoomed video a copy is made from. Null for anything else: a tape of
-   * several, a trimmed or a zoomed video is laid from copies no larger than 1080 on their short side, however tall
-   * their frame.
+   * several, a trimmed or a zoomed video is laid in a frame no larger than 1080 on its short side, however tall
+   * that frame is.
    */
   suspend fun wholeVideoShortSide(
     parts: List<PartToPlay>,

@@ -98,7 +98,7 @@ internal class FakeTapeExporter(
   ): Int? = frameHeight
 
   /**
-   * Null as for a tape laid in a frame, until a test makes the copy one of a whole video.
+   * Stays null, as for a tape laid in a frame, until a test makes the copy one of a whole video.
    */
   var wholeVideoShortSide: Int? = null
 
@@ -108,7 +108,7 @@ internal class FakeTapeExporter(
   ): Int? = wholeVideoShortSide
 
   /**
-   * The height the encoder writes whatever quality is asked for. Null for an encoder that cannot be asked.
+   * Sets the height the encoder writes whatever quality is asked for. Null for an encoder that cannot be asked.
    */
   var writtenHeight: Int? = null
   val heightsAsked = mutableListOf<ExportQuality>()

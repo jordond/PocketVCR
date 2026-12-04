@@ -27,7 +27,7 @@ private val Landscape4K = IntSize(3840, 2160)
 private val Portrait4K = IntSize(2160, 3840)
 
 /**
- * What decides whether a copy can be 4K: the height its frame keeps and the shorter side of the video it is made from.
+ * Covers what decides whether a copy can be 4K: the height its frame keeps and the shorter side of its video.
  */
 class ExportLayoutsTest {
   private val compositions = CompositionFactory()

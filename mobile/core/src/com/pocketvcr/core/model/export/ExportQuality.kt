@@ -2,7 +2,7 @@ package com.pocketvcr.core.model.export
 
 /**
  * Orders the qualities from the smallest, which callers rely on. [P2160] is offered only for a copy of one whole 4K
- * video: every other copy is laid from files no larger than 1080 on their short side.
+ * video: every other copy is offered 1080 at most.
  */
 internal enum class ExportQuality(
   val heightPx: Int,
