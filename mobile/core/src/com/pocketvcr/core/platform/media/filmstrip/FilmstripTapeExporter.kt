@@ -16,6 +16,7 @@ import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.export.ExportPlan
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
@@ -142,26 +143,7 @@ internal class FilmstripTapeExporter(
     look: VhsLook,
     quality: ExportQuality,
     text: OnScreenText,
-  ): Long? {
-    val composition =
-      (
-        layouts.compose(
-          parts,
-          frame,
-          from,
-          look,
-          text,
-          watermark = false,
-        ) as? LayoutOutcome.Composed
-      )?.composition
-    val plan =
-      when (val verdict = filmstrip.plan(composition ?: return null, exportSpec(quality.heightPx))) {
-        is Verdict.Capable -> verdict.plan
-        is Verdict.Degraded -> verdict.plan
-        is Verdict.Incapable -> return null
-      }
-    return plan.estimate.outputSizeBytesMax
-  }
+  ): Long? = planned(parts, frame, from, look, quality, text)?.estimate?.outputSizeBytesMax
 
   override suspend fun frameHeight(
     parts: List<PartToPlay>,
@@ -169,6 +151,41 @@ internal class FilmstripTapeExporter(
     from: ExportFrom,
     look: VhsLook,
   ): Int? = layouts.frameHeight(parts, frame, from, look)
+
+  override suspend fun wholeVideoShortSide(
+    parts: List<PartToPlay>,
+    from: ExportFrom,
+  ): Int? = layouts.wholeVideoShortSide(parts, from)
+
+  // On-screen text is drawn inside the frame and never changes its size.
+  override suspend fun writtenHeight(
+    parts: List<PartToPlay>,
+    frame: PictureRatio,
+    from: ExportFrom,
+    look: VhsLook,
+    quality: ExportQuality,
+  ): Int? =
+    planned(parts, frame, from, look, quality, OnScreenText.Off)
+      ?.output
+      ?.size
+      ?.height
+
+  // A degraded plan is still the one the export follows: filmstrip clamps the frame and writes it.
+  private suspend fun planned(
+    parts: List<PartToPlay>,
+    frame: PictureRatio,
+    from: ExportFrom,
+    look: VhsLook,
+    quality: ExportQuality,
+    text: OnScreenText,
+  ): ExportPlan? {
+    val laid = layouts.compose(parts, frame, from, look, text, watermark = false) as? LayoutOutcome.Composed
+    return when (val verdict = filmstrip.plan(laid?.composition ?: return null, exportSpec(quality.heightPx))) {
+      is Verdict.Capable -> verdict.plan
+      is Verdict.Degraded -> verdict.plan
+      is Verdict.Incapable -> null
+    }
+  }
 }
 
 // `ExportSpec` has no way to ask for 48 kHz or stereo, so the audio is the source's.

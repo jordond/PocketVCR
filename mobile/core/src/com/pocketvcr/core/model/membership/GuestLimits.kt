@@ -5,7 +5,7 @@ import com.pocketvcr.core.model.export.ExportQuality
 
 internal object GuestLimits {
   const val ShelfVideos = 6
-  val MaxQuality = ExportQuality.P720
+  val MaxQuality = ExportQuality.P1080
   val Icon = AppIcon.Rental
 }
 

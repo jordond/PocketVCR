@@ -96,4 +96,40 @@ internal class FakeTapeExporter(
     from: ExportFrom,
     look: VhsLook,
   ): Int? = frameHeight
+
+  /**
+   * Null as for a tape laid in a frame, until a test makes the copy one of a whole video.
+   */
+  var wholeVideoShortSide: Int? = null
+
+  override suspend fun wholeVideoShortSide(
+    parts: List<PartToPlay>,
+    from: ExportFrom,
+  ): Int? = wholeVideoShortSide
+
+  /**
+   * The height the encoder writes whatever quality is asked for. Null for an encoder that cannot be asked.
+   */
+  var writtenHeight: Int? = null
+  val heightsAsked = mutableListOf<ExportQuality>()
+
+  override suspend fun writtenHeight(
+    parts: List<PartToPlay>,
+    frame: PictureRatio,
+    from: ExportFrom,
+    look: VhsLook,
+    quality: ExportQuality,
+  ): Int? {
+    heightsAsked += quality
+    return writtenHeight
+  }
+
+  /**
+   * Makes every copy one of a whole landscape 4K video, on a device whose encoder writes 4K.
+   */
+  fun holds4K() {
+    frameHeight = ExportQuality.P2160.heightPx
+    wholeVideoShortSide = ExportQuality.P2160.heightPx
+    writtenHeight = ExportQuality.P2160.heightPx
+  }
 }

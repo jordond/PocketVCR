@@ -18,7 +18,8 @@ internal interface PlanExport {
   suspend fun settle(stored: Tape): ExportTape
 
   /**
-   * Up to the height of the tape's frame. All of them when that cannot be told.
+   * Up to the height of the tape's frame, and up to 1080p when that cannot be told. 4K is among them only for one
+   * whole, unzoomed 4K video on a device whose encoder writes 4K, and never where the customer cannot have the card.
    */
   suspend fun qualities(
     tape: Tape,

@@ -60,7 +60,6 @@ import com.pocketvcr.resources.export_progress_minutes_left
 import com.pocketvcr.resources.export_progress_percent
 import com.pocketvcr.resources.export_progress_seconds_left
 import com.pocketvcr.resources.export_quality
-import com.pocketvcr.resources.export_quality_option
 import com.pocketvcr.resources.export_size_short
 import com.pocketvcr.resources.export_start
 import com.pocketvcr.resources.export_text
@@ -157,14 +156,14 @@ private fun OptionsContent(
         onLockedClick = { dispatcher(ExportAction.SetQuality(it)) },
         lockedDescription = { stringResource(Res.string.segment_members_only, it) },
         trailing = { if (it in step.locked) MemberChip() },
-        label = { stringResource(Res.string.export_quality_option, it.heightPx) },
+        label = { it.label() },
       )
     }
   }
   Column {
     if (oneQuality != null) {
       OptionRow(Res.string.export_quality) {
-        Text(stringResource(Res.string.export_quality_option, oneQuality.heightPx))
+        Text(oneQuality.label())
       }
     }
     if (step.askAboutWatermark) {
@@ -301,7 +300,7 @@ private class StepProvider : PreviewParameterProvider<ExportStep> {
       // A guest where the store is closed: one quality, no lock, no watermark row.
       previewOptions(offered = ExportQuality.entries.take(1)),
       previewOptions(enoughSpace = false),
-      previewOptions(locked = setOf(ExportQuality.P1080)),
+      previewOptions(locked = setOf(ExportQuality.P2160)),
       previewOptions(anotherTapeExporting = true),
       previewOptions(contents = ExportContents(videos = 4, of = 5, length = 10.minutes)),
       previewOptions(shape = PictureShape.Square),
@@ -360,6 +359,7 @@ private class DoneProvider : PreviewParameterProvider<PreviewDone> {
       PreviewDone(withStory, GalleryName.CameraRoll, offer = offer),
       PreviewDone(withStory, storyLimit = StoryLimit.TooLong),
       PreviewDone(withStory, storyLimit = StoryLimit.TooLarge),
+      PreviewDone(withStory, storyLimit = StoryLimit.TooSharp),
       PreviewDone(phone, offer = offer),
       PreviewDone(phone),
       PreviewDone(phone, GalleryName.CameraRoll),

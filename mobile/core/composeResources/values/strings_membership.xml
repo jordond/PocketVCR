@@ -10,7 +10,7 @@
     <string name="store_own_guest">Unlock everything in the store.</string>
     <string name="store_own_member">Get everything you do not have yet, and every pack to come.</string>
     <string name="store_card_name">Membership card</string>
-    <string name="store_card_line">Unlimited shelf, 1080p, no watermark</string>
+    <string name="store_card_line">Unlimited shelf, no watermark, 4K</string>
     <string name="store_card_yours">Yours</string>
     <string name="store_card_on_hold">On hold</string>
     <string name="store_card_not_sold">Not sold here</string>
@@ -42,7 +42,7 @@
     <string name="card_tagline_member">You are a member. Everything below is yours.</string>
     <string name="card_since">%1$s %2$d</string>
     <string name="card_perk_shelf">A shelf with no limit</string>
-    <string name="card_perk_quality">1080p copies</string>
+    <string name="card_perk_quality">4K copies of 4K videos</string>
     <string name="card_perk_watermark">No watermark on copies</string>
     <string name="card_perk_icons">Six app icons</string>
     <string name="card_perks_title">With the card</string>
@@ -59,13 +59,13 @@
     <string name="gate_tag_closed">Closed</string>
     <string name="gate_closed_title">The store is closed</string>
     <string name="gate_closed_body">%1$s The card is sold in the phone app. Nothing is for sale here.</string>
-    <string name="gate_card_line">Unlimited shelf, 1080p copies with no watermark, six icons.</string>
+    <string name="gate_card_line">Unlimited shelf, no watermark, 4K, six icons.</string>
     <string name="gate_not_now">Not now</string>
     <string name="gate_ok">OK</string>
     <string name="gate_shelf_title">The shelf is full</string>
     <string name="gate_shelf_body">A guest's shelf holds %1$d videos. Every video on every tape counts, and a video on two tapes counts twice. Take one off to make room, or get the card and keep them all.</string>
-    <string name="gate_quality_title">1080p is for members</string>
-    <string name="gate_quality_body">Guests copy at %1$dp. Members copy at 1080p, with no watermark.</string>
+    <string name="gate_quality_title">4K is for members</string>
+    <string name="gate_quality_body">Guests copy at up to %1$dp. Members copy a 4K video at 4K.</string>
     <string name="gate_watermark_title">No watermark for members</string>
     <string name="gate_watermark_body">Every guest copy has a small PocketVCR watermark in a corner. A member's copies have none.</string>
     <string name="gate_icons_title">Five more icons</string>
@@ -74,7 +74,7 @@
     <string name="purchase_joined_tag">Membership card</string>
     <string name="purchase_joined_sticker">Paid in full</string>
     <string name="purchase_joined_title">You're a member</string>
-    <string name="purchase_joined_body">Your shelf has no limit, your copies are 1080p with no watermark, and the six icons are yours. Thanks for keeping the shop open.</string>
+    <string name="purchase_joined_body">Your shelf has no limit and your copies have no watermark. 4K and the six icons are yours. Thanks for keeping the shop open.</string>
     <string name="purchase_carry_on">Carry on</string>
     <string name="purchase_close">Close</string>
     <string name="purchase_try_again">Try again</string>

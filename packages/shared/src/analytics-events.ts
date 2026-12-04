@@ -138,7 +138,7 @@ const Token = z
   .max(24)
 const Count = z.enum(CountBuckets)
 const Duration = z.enum(DurationBuckets)
-const Quality = z.enum(['480', '720', '1080'])
+const Quality = z.enum(['480', '720', '1080', '2160'])
 /**
  * Small whole number, such as how many times a key was pressed in one sitting.
  */

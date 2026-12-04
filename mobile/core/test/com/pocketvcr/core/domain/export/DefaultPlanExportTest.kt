@@ -1,5 +1,6 @@
 package com.pocketvcr.core.domain.export
 
+import com.pocketvcr.core.data.membership.FakeMembershipRepository
 import com.pocketvcr.core.data.settings.FakeSettingsRepository
 import com.pocketvcr.core.data.tape.FakeTapeRepository
 import com.pocketvcr.core.domain.tape.play.DefaultSettleFrame
@@ -8,6 +9,7 @@ import com.pocketvcr.core.model.export.ExportEstimate
 import com.pocketvcr.core.model.export.ExportQuality
 import com.pocketvcr.core.model.export.OnScreenText
 import com.pocketvcr.core.model.look.VhsLook
+import com.pocketvcr.core.model.membership.Standing
 import com.pocketvcr.core.model.tape.tape
 import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.media.FakeTapeExporter
@@ -20,10 +22,12 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 
 private val First = VideoRef.File("first.mp4")
 private val Second = VideoRef.File("second.mp4")
+private val UpTo1080 = listOf(ExportQuality.P480, ExportQuality.P720, ExportQuality.P1080)
 
 class DefaultPlanExportTest {
   private val repository = FakeTapeRepository()
@@ -31,7 +35,10 @@ class DefaultPlanExportTest {
   private val exporter = FakeTapeExporter()
   private val inputs = FakeExportInputs()
   private var free: Long? = null
-  private val plan =
+  private val membership = FakeMembershipRepository()
+  private val plan = planWith(membership)
+
+  private fun planWith(membership: FakeMembershipRepository) =
     DefaultPlanExport(
       DefaultSettleFrame(repository, FakeVideoProber(), FakeVideoDownloads()),
       DefaultTapeAvailability(access),
@@ -39,8 +46,11 @@ class DefaultPlanExportTest {
       inputs,
       exporter,
       FreeSpace { free },
+      membership,
     )
+
   private val made = tape(First, Second, length = 3.minutes)
+  private val whole = tape(First, length = 3.minutes)
 
   @Test
   fun settle_aVideoIsGone_saysWhichPart() =
@@ -65,11 +75,12 @@ class DefaultPlanExportTest {
     }
 
   @Test
-  fun qualities_frameHeightUnknown_offersEveryQuality() =
+  fun qualities_frameHeightUnknown_offersUpTo1080() =
     runTest {
+      exporter.holds4K()
       exporter.frameHeight = null
 
-      assertEquals(ExportQuality.entries, plan.qualities(made, made.parts))
+      assertEquals(UpTo1080, plan.qualities(whole, whole.parts))
     }
 
   @Test
@@ -81,11 +92,102 @@ class DefaultPlanExportTest {
     }
 
   @Test
-  fun qualities_noVideos_offersEveryQuality() =
+  fun qualities_noVideos_offersUpTo1080() =
     runTest {
-      exporter.frameHeight = 720
+      exporter.holds4K()
 
-      assertEquals(ExportQuality.entries, plan.qualities(made, emptyList()))
+      assertEquals(UpTo1080, plan.qualities(whole, emptyList()))
+    }
+
+  @Test
+  fun qualities_oneWholeLandscape4KVideo_offers4K() =
+    runTest {
+      exporter.holds4K()
+
+      assertEquals(ExportQuality.entries, plan.qualities(whole, whole.parts))
+      assertEquals(listOf(ExportQuality.P2160), exporter.heightsAsked)
+    }
+
+  @Test
+  fun qualities_oneWholePortrait4KVideo_offers4K() =
+    runTest {
+      // 2160 by 3840: 4K is its 2160 of the 3840 height, and an encoder may round that down to its alignment.
+      exporter.frameHeight = 3840
+      exporter.wholeVideoShortSide = 2160
+      exporter.writtenHeight = 2160 - 16
+
+      assertEquals(ExportQuality.entries, plan.qualities(whole, whole.parts))
+    }
+
+  @Test
+  fun qualities_aTapeOfTallVideosWithAFrameOver2160Tall_offers1080AtMost() =
+    runTest {
+      // Screen recordings at about 9:19.5 give a frame 2340 tall, laid from copies 1080 wide.
+      exporter.frameHeight = 2340
+      exporter.wholeVideoShortSide = null
+      exporter.writtenHeight = 2160
+
+      assertEquals(UpTo1080, plan.qualities(made, made.parts))
+      assertTrue(exporter.heightsAsked.isEmpty())
+    }
+
+  @Test
+  fun qualities_oneWholePortrait1440pVideo_offers1080AtMost() =
+    runTest {
+      exporter.frameHeight = 2560
+      exporter.wholeVideoShortSide = 1440
+      exporter.writtenHeight = 2160
+
+      assertEquals(UpTo1080, plan.qualities(whole, whole.parts))
+      assertTrue(exporter.heightsAsked.isEmpty())
+    }
+
+  @Test
+  fun qualities_a4KVideoCutUnder2160Tall_offers1080AtMost() =
+    runTest {
+      // A portrait 4K video cut to 16:9 keeps 1215 of its height.
+      exporter.holds4K()
+      exporter.frameHeight = 1215
+
+      assertEquals(UpTo1080, plan.qualities(whole, whole.parts))
+      assertTrue(exporter.heightsAsked.isEmpty())
+    }
+
+  @Test
+  fun qualities_anEncoderThatWritesLessThan4K_offers1080AtMost() =
+    runTest {
+      exporter.holds4K()
+      exporter.writtenHeight = 1080
+
+      assertEquals(UpTo1080, plan.qualities(whole, whole.parts))
+    }
+
+  @Test
+  fun qualities_anEncoderThatCannotBeAsked_offers1080AtMost() =
+    runTest {
+      exporter.holds4K()
+      exporter.writtenHeight = null
+
+      assertEquals(UpTo1080, plan.qualities(whole, whole.parts))
+    }
+
+  @Test
+  fun qualities_forAGuestWhereTheStoreIsClosed_neverAsksTheEncoder() =
+    runTest {
+      exporter.holds4K()
+      val closed = planWith(FakeMembershipRepository(storeOpen = false))
+
+      assertEquals(UpTo1080, closed.qualities(whole, whole.parts))
+      assertTrue(exporter.heightsAsked.isEmpty())
+    }
+
+  @Test
+  fun qualities_forAMemberWhereTheStoreIsClosed_offers4K() =
+    runTest {
+      exporter.holds4K()
+      val closed = planWith(FakeMembershipRepository(Standing(hasCard = true), storeOpen = false))
+
+      assertEquals(ExportQuality.entries, closed.qualities(whole, whole.parts))
     }
 
   @Test

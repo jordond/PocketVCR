@@ -1,5 +1,6 @@
 package com.pocketvcr.core.platform.media.filmstrip
 
+import androidx.compose.ui.unit.IntSize
 import com.pocketvcr.core.model.export.ExportFrom
 import com.pocketvcr.core.model.export.OnScreenText
 import com.pocketvcr.core.model.look.PictureRatio
@@ -74,6 +75,10 @@ internal class ExportLayouts(
     return LayoutOutcome.Composed(composition)
   }
 
+  /**
+   * Gives the height one whole video keeps once it is cut to [look]'s shape, with no cap, and a tape's frame height
+   * for anything else.
+   */
   suspend fun frameHeight(
     parts: List<PartToPlay>,
     frame: PictureRatio,
@@ -81,15 +86,20 @@ internal class ExportLayouts(
     look: VhsLook,
   ): Int? {
     val whole = parts.wholeVideo(from)
-    if (whole != null) {
-      return prober
-        .infoOrNull(whole.part.video)
-        ?.displaySize
-        ?.let(whole.part.turn::of)
-        ?.height
-    }
+    if (whole != null) return whole.shown()?.let { cutHeight(it, look.shape.crop) }
     val layout = layout()
     if (layout.load(parts, frame) != null) return null
     return layout.frameHeight(look)
   }
+
+  /**
+   * Gives the shorter side of the one whole video a copy is made from. Null for a tape laid in a frame, whose copies
+   * are capped, and for a video of no known size.
+   */
+  suspend fun wholeVideoShortSide(
+    parts: List<PartToPlay>,
+    from: ExportFrom,
+  ): Int? = parts.wholeVideo(from)?.shown()?.let { minOf(it.width, it.height) }
+
+  private suspend fun PartToPlay.shown(): IntSize? = prober.infoOrNull(part.video)?.displaySize?.let(part.turn::of)
 }
