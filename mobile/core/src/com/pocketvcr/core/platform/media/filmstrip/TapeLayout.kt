@@ -118,7 +118,7 @@ internal class TapeLayout(
     look: VhsLook,
     text: OnScreenText,
     watermark: ImageOverlay?,
-    leader: Boolean,
+    leader: LeaderMedia?,
   ): Composition? =
     frame?.takeIf { parts.isNotEmpty() }?.let {
       compositions.create(parts, it, look, text, watermark, rollJoin = true, leader = leader)

@@ -6,6 +6,7 @@ import com.pocketvcr.core.model.export.OnScreenText
 import com.pocketvcr.core.model.export.TapeLeader
 import com.pocketvcr.core.model.look.PictureRatio
 import com.pocketvcr.core.model.look.PictureShape
+import com.pocketvcr.core.model.look.TapeFormat
 import com.pocketvcr.core.model.look.VhsLook
 import com.pocketvcr.core.model.tape.FrameGrid
 import com.pocketvcr.core.model.tape.PartId
@@ -18,9 +19,14 @@ import dev.jordond.filmstrip.effects.filters.camcorder.Camcorder
 import dev.jordond.filmstrip.effects.filters.camcorder.OsdElement
 import dev.jordond.filmstrip.effects.filters.camcorder.TransportMode
 import dev.jordond.filmstrip.effects.filters.vhs.Vhs
+import dev.jordond.filmstrip.effects.overlay.ImageOverlay
+import dev.jordond.filmstrip.effects.overlay.OverlayPosition
+import dev.jordond.filmstrip.geometry.Anchor
+import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -31,6 +37,8 @@ import kotlin.time.Instant
 private val Recorded = Instant.parse("2020-05-05T10:00:00Z")
 private val Added = Instant.parse("2024-01-01T08:00:00Z")
 private val Play = Camcorder(listOf(OsdElement.Transport(TransportMode.Play)))
+private val BarsPng = byteArrayOf(1, 2, 3)
+private val Media = LeaderMedia(bars = BarsPng)
 
 class CompositionLeaderTest {
   private val factory = CompositionFactory()
@@ -46,10 +54,22 @@ class CompositionLeaderTest {
 
   private fun Clip.stamp(): Camcorder = effects.filterIsInstance<Camcorder>().single()
 
-  private fun assertLeader(clip: Clip) {
+  private fun assertLeader(
+    clip: Clip,
+    color: Int = TapeLeader.Blue,
+  ) {
     val solid = assertIs<MediaSource.Solid>(clip.source)
-    assertEquals(TapeLeader.Color, solid.color)
+    assertEquals(color, solid.color)
     assertEquals(TapeLeader.Length, solid.duration)
+  }
+
+  private fun tapeLeader(
+    format: TapeFormat,
+    text: OnScreenText = OnScreenText.DateStamp(Added),
+  ): Clip {
+    val look = VhsLook(shape = PictureShape.Square, format = format)
+    val parts = listOf(resolved(part("a")), resolved(part("b")))
+    return factory.create(parts, PictureRatio(16, 9), look, text, leader = Media).clips.first()
   }
 
   @Test
@@ -57,12 +77,57 @@ class CompositionLeaderTest {
     val look = VhsLook(shape = PictureShape.Square)
     val parts = listOf(resolved(part("a")), resolved(part("b")))
 
-    val composition = factory.create(parts, PictureRatio(16, 9), look, OnScreenText.DateStamp(Added), leader = true)
+    val composition = factory.create(parts, PictureRatio(16, 9), look, OnScreenText.DateStamp(Added), leader = Media)
 
     val leader = composition.clips.first()
     assertLeader(leader)
     assertEquals(listOf<Any>(Play), leader.effects)
     assertEquals(parts.map { it.part }.runtime() + TapeLeader.Length, composition.duration)
+  }
+
+  @Test
+  fun create_tapeWithLeader_laysEachFormatsLeaderWithItsLabel() {
+    val bars = ImageOverlay(ImageSource.ofBytes(BarsPng), OverlayPosition.At(Anchor.Center), scale = 1f)
+    val want =
+      mapOf(
+        TapeFormat.Vhs to Pair(TapeLeader.Blue, listOf<Any>(Play)),
+        TapeFormat.Betamax to Pair(TapeLeader.Black, listOf<Any>(Camcorder(TapeFormat.Betamax.leaderText()))),
+        TapeFormat.Hi8 to Pair(TapeLeader.Black, listOf<Any>(Camcorder(TapeFormat.Hi8.leaderText()))),
+        TapeFormat.Cctv to Pair(TapeLeader.Black, listOf<Any>(Camcorder(TapeFormat.Cctv.leaderText()))),
+        TapeFormat.Broadcast to Pair(TapeLeader.Black, listOf(bars, Camcorder(TapeFormat.Broadcast.leaderText()))),
+      )
+
+    TapeFormat.entries.forEach { format ->
+      val (color, effects) = want.getValue(format)
+      val leader = tapeLeader(format)
+      assertLeader(leader, color)
+      assertEquals(effects, leader.effects, "$format")
+    }
+  }
+
+  @Test
+  fun create_tapeWithLeaderAndPlayAndCounter_leavesTheLabelOffForEveryFormat() {
+    TapeFormat.entries.forEach { format ->
+      val labels = tapeLeader(format, OnScreenText.PlayAndCounter).effects.filterIsInstance<Camcorder>()
+      assertTrue(labels.isEmpty(), "$format")
+    }
+  }
+
+  @Test
+  fun create_broadcastLeaderWithoutItsBars_isRefused() {
+    val look = VhsLook(format = TapeFormat.Broadcast)
+
+    assertFailsWith<IllegalArgumentException> {
+      factory.create(listOf(resolved(part("a"))), null, look, leader = LeaderMedia())
+    }
+  }
+
+  @Test
+  fun create_tapeForThePlayer_hasNoLeaderInAnyFormat() {
+    TapeFormat.entries.forEach { format ->
+      val composition = factory.create(listOf(resolved(part("a"))), PictureRatio(16, 9), VhsLook(format = format))
+      assertTrue(composition.clips.none { it.source is MediaSource.Solid }, "$format")
+    }
   }
 
   @Test
@@ -73,7 +138,7 @@ class CompositionLeaderTest {
         PictureRatio(16, 9),
         VhsLook(),
         OnScreenText.PlayAndCounter,
-        leader = true,
+        leader = Media,
       )
 
     assertTrue(
@@ -86,7 +151,7 @@ class CompositionLeaderTest {
 
   @Test
   fun create_tapeWithLeader_rollsTheFirstVideoInAsALaterPart() {
-    val composition = factory.create(listOf(resolved(part("a"))), null, VhsLook(), leader = true)
+    val composition = factory.create(listOf(resolved(part("a"))), null, VhsLook(), leader = Media)
 
     assertEquals(3, composition.clips.size)
     val head = composition.clips[1]
@@ -105,7 +170,7 @@ class CompositionLeaderTest {
         null,
         VhsLook(),
         OnScreenText.DateStamp(Added),
-        leader = true,
+        leader = Media,
       )
 
     // The stamp runs on the composition's clock, which reads the leader's two seconds when the video begins.
@@ -128,7 +193,7 @@ class CompositionLeaderTest {
   fun create_oneVideoWithLeader_laysTheBlueThenAHeadAndTheRest() {
     val video = part("a", recordedAt = Recorded)
 
-    val composition = factory.create(source, VhsLook(), OnScreenText.DateStamp(Added), part = video, leader = true)
+    val composition = factory.create(source, VhsLook(), OnScreenText.DateStamp(Added), part = video, leader = Media)
 
     assertEquals(3, composition.clips.size)
     assertLeader(composition.clips[0])
@@ -152,7 +217,7 @@ class CompositionLeaderTest {
     val look = VhsLook(shape = PictureShape.Square)
 
     val without = factory.create(source, look, OnScreenText.DateStamp(Added), part = video)
-    val off = factory.create(source, look, OnScreenText.DateStamp(Added), part = video, leader = false)
+    val off = factory.create(source, look, OnScreenText.DateStamp(Added), part = video, leader = null)
 
     val clip = without.clips.single()
     assertEquals(source, clip.source)
@@ -167,7 +232,7 @@ class CompositionLeaderTest {
     val look = VhsLook(shape = PictureShape.Square)
     val video = part("a")
 
-    val with = factory.create(source, look, part = video, leader = true)
+    val with = factory.create(source, look, part = video, leader = Media)
     val without = factory.create(source, look, part = video)
 
     assertEquals(without.effects, with.effects)

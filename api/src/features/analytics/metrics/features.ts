@@ -8,6 +8,7 @@ export const featuresMetrics: Record<Extract<AnalyticsMetricId, `features.${stri
     flags(context, 'look_saved', ['tracking', 'wear', 'speed', 'shape', 'glass', 'format', 'reset']),
   'features.label': (context) => flags(context, 'label_saved', ['title', 'sleeve', 'artwork', 'date']),
   'features.exportQuality': (context) => breakdown(context, ['export_started'], prop('quality')),
+  'features.exportFormat': (context) => breakdown(context, ['export_started'], prop('format')),
   'features.exportOptions': (context) => flags(context, 'export_started', ['text', 'watermark', 'leader']),
   'features.edits': (context) => breakdown(context, ['tape_edited'], prop('action')),
   'features.settings': (context) =>

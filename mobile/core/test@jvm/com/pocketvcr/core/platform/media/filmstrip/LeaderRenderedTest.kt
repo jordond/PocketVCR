@@ -6,6 +6,7 @@ import com.pocketvcr.core.model.export.OnScreenText
 import com.pocketvcr.core.model.export.TapeLeader
 import com.pocketvcr.core.model.look.PictureRatio
 import com.pocketvcr.core.model.look.PictureShape
+import com.pocketvcr.core.model.look.TapeFormat
 import com.pocketvcr.core.model.look.VhsLook
 import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.TapePart
@@ -16,30 +17,64 @@ import com.pocketvcr.testing.playable
 import dev.jordond.filmstrip.media.MediaSource
 import kotlinx.coroutines.runBlocking
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
-// The leader is graded and worn as the tape is, so its blue may move this far on any channel.
-private const val BlueTolerance = 48
+// The leader is graded and worn as the tape is, so its colour may move this far on any channel.
+private const val ColorTolerance = 48
 
 // Under this, a column of the frame is a bar.
 private const val BarLuma = 24.0
 
-// PLAY is drawn in white, far brighter than the blue.
-private const val PlayLuma = 180.0
+// Each label is drawn in white. The CCTV vignette darkens its corner, so this is well under white.
+private const val LabelLuma = 120.0
 
 // The columns either side of where the picture meets a bar, which filtering blends.
 private const val Seam = 2
 
-// PLAY sits in the top left, this far across and down as a share of the frame's height. The rest of the frame, to
-// its very edges, is the leader's blue.
-private const val PlayWidth = 0.4
-private const val PlayHeight = 0.2
+// The columns either side of where one colour bar meets the next. The bars are scaled to the clip's frame and again
+// to the copy's, so their edges blend wider than the picture's.
+private const val BarSeam = 4
+
+// The label sits in a top corner, this far across and down as a share of the frame's height. The rest of the frame,
+// to its very edges, is the leader.
+private const val LabelWidth = 0.4
+private const val LabelHeight = 0.2
+
+// Broadcast's grade, as LookEffects lays it: Saturation(1.35) on Rec. 709 luma, then Contrast(1.1) about mid grey,
+// multiplied out before one clamp.
+private const val BroadcastSaturation = 1.35
+private const val BroadcastContrast = 1.1
+
+private val Bars =
+  listOf(
+    Triple(191, 191, 191),
+    Triple(191, 191, 0),
+    Triple(0, 191, 191),
+    Triple(0, 191, 0),
+    Triple(191, 0, 191),
+    Triple(191, 0, 0),
+    Triple(0, 0, 191),
+  )
+
+private fun rgbOf(color: Int) = Triple(color shr 16 and 0xFF, color shr 8 and 0xFF, color and 0xFF)
+
+private fun broadcastGraded(bar: Triple<Int, Int, Int>): Triple<Int, Int, Int> {
+  val (r, g, b) = bar.toList().map { it / 255.0 }
+  val luma = 0.2126 * r + 0.7152 * g + 0.0722 * b
+  val graded =
+    listOf(r, g, b).map { v ->
+      val saturated = luma + (v - luma) * BroadcastSaturation
+      (((saturated - 0.5) * BroadcastContrast + 0.5).coerceIn(0.0, 1.0) * 255).roundToInt()
+    }
+  return Triple(graded[0], graded[1], graded[2])
+}
 
 /**
- * Renders a copy's first frame, which is the leader's: blue as far as the first video's picture reaches, which is every
- * edge once the copy is cut to a shape.
+ * Renders a copy's first frame, which is the leader's: its colour, or Broadcast's bars, as far as the first video's
+ * picture reaches, which is every edge once the copy is cut to a shape.
  */
 class LeaderRenderedTest {
   private val factory = CompositionFactory()
@@ -51,7 +86,14 @@ class LeaderRenderedTest {
     get() = mapOf("wide" to wide, "tall" to tall)
   private val resolver = VideoSourceResolver { video -> (video as? VideoRef.File)?.let { files[it.path] } }
   private val layouts =
-    ExportLayouts(factory, resolver, prober, RenderedMedia.filmstrip, WatermarkOverlays({ null }, prober))
+    ExportLayouts(
+      factory,
+      resolver,
+      prober,
+      RenderedMedia.filmstrip,
+      WatermarkOverlays({ null }, prober),
+      ResourceLeaderBars(),
+    )
 
   private fun part(
     name: String,
@@ -77,6 +119,7 @@ class LeaderRenderedTest {
     frame: PictureRatio,
     from: ExportFrom,
     shape: PictureShape,
+    format: TapeFormat = TapeFormat.Vhs,
   ): RenderedFrame {
     val laid =
       runBlocking {
@@ -84,7 +127,7 @@ class LeaderRenderedTest {
           parts,
           frame,
           from,
-          look.copy(shape = shape),
+          look.copy(shape = shape, format = format),
           OnScreenText.Off,
           watermark = false,
           leader = true,
@@ -95,47 +138,78 @@ class LeaderRenderedTest {
 
   private fun RenderedFrame.isBlack(x: Int) = (0 until height).all { y -> luma(x, y) < BarLuma }
 
-  // PLAY is sized by the frame's height, so a narrow frame gives it more of its width.
-  private fun RenderedFrame.underPlay(
+  // The label is sized by the frame's height, so a narrow frame gives it more of its width. CH 03 is top right.
+  private fun RenderedFrame.underLabel(
     x: Int,
     y: Int,
-  ) = x < height * PlayWidth && y < height * PlayHeight
-
-  private fun RenderedFrame.showsPlay(): Boolean =
-    (0 until height).any { y -> (0 until width).any { x -> underPlay(x, y) && luma(x, y) > PlayLuma } }
-
-  private fun RenderedFrame.isBlue(
-    x: Int,
-    y: Int,
+    format: TapeFormat,
   ): Boolean {
-    val at = (y * width + x) * 4
-    val want = listOf(TapeLeader.Color shr 16 and 0xFF, TapeLeader.Color shr 8 and 0xFF, TapeLeader.Color and 0xFF)
-    return want.indices.all { abs(channel(at + it) - want[it]) <= BlueTolerance }
+    val across = if (format == TapeFormat.Broadcast) width - 1 - x else x
+    return across < height * LabelWidth && y < height * LabelHeight
   }
 
-  private fun RenderedFrame.assertBlueToTheEdges(label: String) {
+  private fun RenderedFrame.showsLabel(format: TapeFormat): Boolean =
+    (0 until height).any { y -> (0 until width).any { x -> underLabel(x, y, format) && luma(x, y) > LabelLuma } }
+
+  private fun RenderedFrame.isNear(
+    x: Int,
+    y: Int,
+    want: Triple<Int, Int, Int>,
+  ): Boolean {
+    val at = (y * width + x) * 4
+    return want.toList().withIndex().all { (i, c) -> abs(channel(at + i) - c) <= ColorTolerance }
+  }
+
+  /**
+   * Gives the colour [format]'s leader has at column [x], or null on a seam between two bars.
+   */
+  private fun RenderedFrame.leaderAt(
+    x: Int,
+    format: TapeFormat,
+  ): Triple<Int, Int, Int>? {
+    if (format != TapeFormat.Broadcast) return rgbOf(TapeLeader.of(format).color)
+    val bar = x * Bars.size / width
+    val seams = (1 until Bars.size).map { it * width / Bars.size }
+    if (seams.any { abs(it - x) <= BarSeam }) return null
+    return broadcastGraded(Bars[bar])
+  }
+
+  private fun RenderedFrame.assertLeaderToTheEdges(
+    format: TapeFormat,
+    label: String,
+  ) {
     val outside =
-      (0 until height).flatMap { y -> (0 until width).map { x -> x to y } }.filterNot { (x, y) -> underPlay(x, y) }
-    val notBlue = outside.count { (x, y) -> !isBlue(x, y) }
-    assertTrue(notBlue == 0, "$label: $notBlue of ${outside.size} pixels are not the leader's blue (${width}x$height)")
+      (0 until height)
+        .flatMap { y -> (0 until width).map { x -> x to y } }
+        .filterNot { (x, y) -> underLabel(x, y, format) }
+        .mapNotNull { (x, y) -> leaderAt(x, format)?.let { Triple(x, y, it) } }
+    val off = outside.count { (x, y, want) -> !isNear(x, y, want) }
+    assertTrue(off == 0, "$label: $off of ${outside.size} pixels are not the $format leader (${width}x$height)")
   }
 
   @Test
-  fun aTape_inEveryShape_startsBlueToTheEdges() {
+  fun aTape_inEveryFormatAndShape_startsWithTheLeaderToTheEdges() {
     if (!RenderedMedia.ready()) return
-    for (shape in PictureShape.entries) {
-      val first = firstFrame(listOf(widePart, tallPart), PictureRatio(16, 9), ExportFrom.Copies, shape)
-      first.assertBlueToTheEdges("tape in $shape")
-      assertTrue(first.showsPlay(), "tape in $shape says PLAY")
+    for (format in TapeFormat.entries) {
+      for (shape in PictureShape.entries) {
+        val first = firstFrame(listOf(widePart, tallPart), PictureRatio(16, 9), ExportFrom.Copies, shape, format)
+        first.assertLeaderToTheEdges(format, "$format tape in $shape")
+        // filmstrip 0.8.1 draws Camcorder under every overlay in its scope, so the bars hide CH 03 until 0.8.2.
+        if (format != TapeFormat.Broadcast) {
+          assertTrue(first.showsLabel(format), "$format tape in $shape shows its label")
+        }
+      }
     }
   }
 
   @Test
-  fun aTape_whoseFirstVideoIsNotItsShape_startsBlueToTheEdgesOnceCut() {
+  fun aTape_whoseFirstVideoIsNotItsShape_startsWithTheLeaderToTheEdgesOnceCut() {
     if (!RenderedMedia.ready()) return
-    for (shape in PictureShape.entries - PictureShape.Original) {
-      firstFrame(listOf(tallPart, widePart), PictureRatio(16, 9), ExportFrom.Copies, shape)
-        .assertBlueToTheEdges("tall first in a wide tape, $shape")
+    for (format in TapeFormat.entries) {
+      for (shape in PictureShape.entries - PictureShape.Original) {
+        firstFrame(listOf(tallPart, widePart), PictureRatio(16, 9), ExportFrom.Copies, shape, format)
+          .assertLeaderToTheEdges(format, "$format, tall first in a wide tape, $shape")
+      }
     }
   }
 
@@ -152,25 +226,28 @@ class LeaderRenderedTest {
     val pictureWidth = leader.height * ClipHeight / ClipWidth
     val left = (leader.width - pictureWidth) / 2
     val picture = left until left + pictureWidth
+    val blue = rgbOf(TapeLeader.Blue)
     for (x in 0 until leader.width) {
       when {
         x < picture.first - Seam || x > picture.last + Seam -> {
           assertTrue(leader.isBlack(x), "column $x is a bar, as it is under the video")
         }
         x in picture.first + Seam..picture.last - Seam -> {
-          val blue = (0 until leader.height).filterNot { y -> leader.underPlay(x - left, y) }
-          assertTrue(blue.all { y -> leader.isBlue(x, y) }, "column $x is the video's and is blue")
+          val inside = (0 until leader.height).filterNot { y -> leader.underLabel(x - left, y, TapeFormat.Vhs) }
+          assertTrue(inside.all { y -> leader.isNear(x, y, blue) }, "column $x is the video's and is blue")
         }
       }
     }
   }
 
   @Test
-  fun oneWholeVideo_inEveryShape_startsBlueToTheEdges() {
+  fun oneWholeVideo_inEveryFormatAndShape_startsWithTheLeaderToTheEdges() {
     if (!RenderedMedia.ready()) return
-    for (shape in PictureShape.entries) {
-      firstFrame(listOf(widePart), PictureRatio(16, 9), ExportFrom.Originals, shape)
-        .assertBlueToTheEdges("one video in $shape")
+    for (format in TapeFormat.entries) {
+      for (shape in PictureShape.entries) {
+        firstFrame(listOf(widePart), PictureRatio(16, 9), ExportFrom.Originals, shape, format)
+          .assertLeaderToTheEdges(format, "$format, one video in $shape")
+      }
     }
   }
 }

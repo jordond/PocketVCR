@@ -117,7 +117,8 @@
         "quality": "720",
         "text": true,
         "watermark": true,
-        "leader": true
+        "leader": true,
+        "format": "vhs"
       }
     },
     {
@@ -136,6 +137,7 @@
         "elapsed": "<2m",
         "background": true,
         "leader": true,
+        "format": "betamax",
         "error": "no_space"
       }
     },
@@ -154,7 +156,8 @@
         "duration": "<30s",
         "elapsed": "<30s",
         "background": false,
-        "leader": false
+        "leader": false,
+        "format": "broadcast"
       }
     },
     {

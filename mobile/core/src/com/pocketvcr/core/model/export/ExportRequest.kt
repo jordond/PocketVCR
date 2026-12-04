@@ -26,6 +26,5 @@ internal data class ExportRequest(
   val quality: ExportQuality,
   val text: OnScreenText,
   val watermark: Boolean,
-  // On only where the look has one: see TapeLeader.applies.
   val leader: Boolean,
 )

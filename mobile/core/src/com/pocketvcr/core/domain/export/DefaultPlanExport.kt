@@ -11,7 +11,6 @@ import com.pocketvcr.core.model.export.ExportQuality
 import com.pocketvcr.core.model.export.ExportRequest
 import com.pocketvcr.core.model.export.ExportTape
 import com.pocketvcr.core.model.export.OnScreenText
-import com.pocketvcr.core.model.export.TapeLeader
 import com.pocketvcr.core.model.export.exportFileName
 import com.pocketvcr.core.model.export.exportFrom
 import com.pocketvcr.core.model.look.VhsLook
@@ -58,7 +57,7 @@ internal class DefaultPlanExport(
     val height = exporter.frameHeight(laid, tape.frame, from, look) ?: return ExportQuality.UpTo1080
     val fits = ExportQuality.UpTo1080.filter { it.heightPx <= height }.ifEmpty { listOf(ExportQuality.entries.first()) }
     return if (height >= FourK.heightPx &&
-      writes4K(laid, tape, from, look, leader && TapeLeader.applies(look))
+      writes4K(laid, tape, from, look, leader)
     ) {
       fits + FourK
     } else {
@@ -100,7 +99,7 @@ internal class DefaultPlanExport(
       val laid = inputs.found(included, from)
       val estimate = ExportEstimate(laid.map { it.part })
       emit(estimate)
-      val bytes = exporter.estimate(laid, tape.frame, from, look, quality, text, leader && TapeLeader.applies(look))
+      val bytes = exporter.estimate(laid, tape.frame, from, look, quality, text, leader)
       emit(estimate.copy(bytes = bytes, freeBytes = freeSpace.bytes()))
     }
 
@@ -125,7 +124,7 @@ internal class DefaultPlanExport(
       quality = quality,
       text = text,
       watermark = watermark,
-      leader = leader && TapeLeader.applies(look),
+      leader = leader,
     )
   }
 }

@@ -73,7 +73,14 @@ class ExportRenderedTest {
         )
       }.toByteArray()
   private val layouts =
-    ExportLayouts(factory, resolver, prober, RenderedMedia.filmstrip, WatermarkOverlays({ watermarkPng }, prober))
+    ExportLayouts(
+      factory,
+      resolver,
+      prober,
+      RenderedMedia.filmstrip,
+      WatermarkOverlays({ watermarkPng }, prober),
+      { null },
+    )
   private val exporter = FilmstripTapeExporter(RenderedMedia.filmstrip, factory, resolver, layouts)
 
   private val extra = mutableMapOf<String, MediaSource>()

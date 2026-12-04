@@ -251,7 +251,8 @@ internal class DefaultExportSession(
         request.quality.counted,
         request.text != OnScreenText.Off,
         request.watermark,
-        request.countedLeader,
+        request.leader,
+        request.look.format.counted,
       ),
     )
     val watch = scope.launch { foreground.inFront.collect { if (!it) counted?.wentBehind = true } }
@@ -277,7 +278,8 @@ internal class DefaultExportSession(
         duration = DurationBucket.of(TapeLeader.lengthOf(request.parts.runtime(), request.leader)),
         elapsed = DurationBucket.of(ended.since.elapsedNow()),
         wentToBackground = ended.wentBehind,
-        leader = request.countedLeader,
+        leader = request.leader,
+        format = request.look.format.counted,
         error = error?.counted,
       ),
     )
@@ -306,7 +308,3 @@ internal class DefaultExportSession(
       ?.takeIf(String::isNotEmpty)
       ?: asked
 }
-
-// The switch where the format has a leader, and nothing where it has none.
-private val ExportRequest.countedLeader: Boolean?
-  get() = leader.takeIf { TapeLeader.applies(look) }

@@ -10,7 +10,7 @@
     <string name="export_text_play">Play and counter</string>
     <string name="export_text_date">Date stamp</string>
     <string name="export_leader">Tape leader</string>
-    <string name="export_leader_note">A blue screen before the first video.</string>
+    <string name="export_leader_note">A tape's opening before the first video.</string>
     <string name="export_preview">Preview</string>
     <string name="export_rename">Rename the tape</string>
     <string name="export_output">%1$d × %2$d · about %3$s</string>
