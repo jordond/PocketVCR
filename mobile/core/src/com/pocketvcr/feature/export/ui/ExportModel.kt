@@ -55,6 +55,7 @@ import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -83,6 +84,7 @@ internal class ExportModel(
   private val reviews: ReviewPrompter,
   private val analytics: Analytics,
   private val gates: GateRequests,
+  private val appScope: CoroutineScope,
 ) : UiStateViewModel<ExportModel.State, ExportModel.Event>(
     State(standing = membership.standing.value, storeOpen = membership.storeOpen),
   ) {
@@ -100,6 +102,9 @@ internal class ExportModel(
   private var chosenQuality: ExportQuality? = null
 
   private var remembering: Job? = null
+
+  // Whether the clock was ever set, so a date filled in from this tape is not remembered for the next one.
+  private var clockSet = false
 
   // Whether a part is ready is not what a copy is made of, and a copy made for the export itself must not redo the estimate.
   private fun asLaid(part: TapePart) = part.copy(ready = true)
@@ -171,6 +176,7 @@ internal class ExportModel(
       val stored = settings.stored()
       val leader = asked?.leader ?: stored.tapeLeader
       val own = (asked?.text as? OnScreenText.Own)?.text ?: stored.ownText
+      clockSet = own?.at != null
       updateState {
         it.copy(
           look = look,
@@ -347,12 +353,15 @@ internal class ExportModel(
     optionsPreview.estimate()
   }
 
-  fun setOwnTitle(title: String) = editOwn { it.copy(title = OwnTitle.typing(title)) }
+  fun setOwnTitle(title: String) = editOwn { it.copy(title = OwnTitle.typing(title).ifEmpty { null }) }
 
   fun stepOwnClock(
     field: ClockField,
     by: Int,
-  ) = editOwn { own -> own.copy(at = own.at?.step(field, by)) }
+  ) = editOwn { own ->
+    clockSet = true
+    own.copy(at = own.at?.step(field, by))
+  }
 
   fun setOwnShowsDate(on: Boolean) = editOwn { it.copy(showsDate = on) }
 
@@ -368,10 +377,12 @@ internal class ExportModel(
     updateState { it.copy(ownText = own) }
     optionsPreview.renderOwn()
     remembering?.cancel()
+    val kept = own.copy(at = own.at.takeIf { clockSet })
+    // Outlives the screen, so an edit made just before leaving is still remembered.
     remembering =
-      viewModelScope.launch {
+      appScope.launch {
         delay(OwnTextSettle)
-        settings.update { it.copy(ownText = own) }
+        settings.update { it.copy(ownText = kept) }
       }
   }
 

@@ -22,6 +22,7 @@
     <string name="export_own_year">Year</string>
     <string name="export_own_hour">Hour</string>
     <string name="export_own_minute">Minute</string>
+    <string name="export_own_part">%1$s %2$s</string>
     <string name="export_own_half">Morning or afternoon</string>
     <string name="export_own_half_short">AM / PM</string>
     <string name="export_own_set">Set %1$s</string>

@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -36,12 +35,12 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.pocketvcr.core.model.export.ClockField
 import com.pocketvcr.designsystem.icons.Icons
 import com.pocketvcr.designsystem.kit.button.Button
@@ -55,6 +54,7 @@ import com.pocketvcr.designsystem.preview.LargeTextPreview
 import com.pocketvcr.designsystem.preview.PreviewSizes
 import com.pocketvcr.designsystem.preview.PreviewTheme
 import com.pocketvcr.designsystem.theme.Ground
+import com.pocketvcr.designsystem.theme.Motion
 import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.designsystem.theme.offsetShadow
 import com.pocketvcr.resources.Res
@@ -70,6 +70,7 @@ import com.pocketvcr.resources.export_own_hour
 import com.pocketvcr.resources.export_own_later
 import com.pocketvcr.resources.export_own_minute
 import com.pocketvcr.resources.export_own_month
+import com.pocketvcr.resources.export_own_part
 import com.pocketvcr.resources.export_own_set
 import com.pocketvcr.resources.export_own_year
 import com.pocketvcr.ui.hardware.CamcorderSet
@@ -84,16 +85,9 @@ import org.jetbrains.compose.resources.stringResource
 private const val HoursOnDial = 12
 private const val Noon = 12
 private const val MonthLetters = 3
-private const val FlashMillis = 1000
 private const val FlashLitShare = 0.5f
 private const val FlashDimAlpha = 0.12f
-private const val HoldMillis = 900L
 private const val Decade = 10
-private val ReadoutSize = 23.sp
-private val DisplayCorner = 6.dp
-private val UnderlineHeight = 3.dp
-private val StepKeySize = 64.dp
-private val StepNameWidth = 96.dp
 
 /**
  * Sets the clock as a VCR's is: tap a part of the deck's display to pick it, then step it with the keys under it.
@@ -111,7 +105,7 @@ internal fun DeckClock(
   LaunchedEffect(steps) {
     if (steps == 0) return@LaunchedEffect
     held.value = true
-    delay(HoldMillis)
+    delay(Motion.ClockHold.toLong())
     held.value = false
   }
   val step: (ClockField, Int) -> Unit = { field, by ->
@@ -119,6 +113,8 @@ internal fun DeckClock(
     onStep(field, by)
   }
   val name = stringResource(selected.label)
+  val reading = stringResource(Res.string.export_own_part, name, at.shown(selected))
+  val keyState = Modifier.semantics { stateDescription = reading }
 
   Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -135,12 +131,13 @@ internal fun DeckClock(
         icon = Icons.Minus,
         contentDescription = stringResource(Res.string.export_own_earlier, name),
         onClick = { step(selected, -1) },
+        modifier = keyState,
         elevation = Theme.elevation.md,
-        size = StepKeySize,
+        size = Theme.sizes.clockStepKey,
       )
       Text(
         stringResource(selected.shortLabel),
-        modifier = Modifier.widthIn(min = StepNameWidth),
+        modifier = Modifier.widthIn(min = Theme.sizes.clockStepName),
         color = Theme.colors.highlight,
         style = Theme.typography.button,
         textAlign = TextAlign.Center,
@@ -149,21 +146,28 @@ internal fun DeckClock(
         icon = Icons.Plus,
         contentDescription = stringResource(Res.string.export_own_later, name),
         onClick = { step(selected, 1) },
+        modifier = keyState,
         elevation = Theme.elevation.md,
-        size = StepKeySize,
+        size = Theme.sizes.clockStepKey,
       )
     }
     PairOrStack(gap = Theme.spacing.sm) {
       Button(
         text = Res.string.export_own_decade_back,
-        onClick = { step(ClockField.Year, -Decade) },
+        onClick = {
+          selected = ClockField.Year
+          step(ClockField.Year, -Decade)
+        },
         variant = ButtonVariant.Outline,
         size = ButtonSize.Small,
         fullWidth = true,
       )
       Button(
         text = Res.string.export_own_decade_on,
-        onClick = { step(ClockField.Year, Decade) },
+        onClick = {
+          selected = ClockField.Year
+          step(ClockField.Year, Decade)
+        },
         variant = ButtonVariant.Outline,
         size = ButtonSize.Small,
         fullWidth = true,
@@ -215,9 +219,11 @@ private fun ClockDisplay(
   val deck = LocalHardwareSet.current.deck
   val frame = Theme.shapes.sm
   val still = skipMotion()
-  val flash = if (still) null else rememberLoopPhase(FlashMillis, "clockFlash")
+  val flash = if (still) null else rememberLoopPhase(Motion.BlinkLoop, "clockFlash")
   val lit: () -> Boolean = { flash == null || held.value || flash.value < FlashLitShare }
-  val style = Theme.typography.readout.copy(fontSize = ReadoutSize, lineHeight = ReadoutSize, color = deck.displayGlow)
+  val style =
+    Theme.typography.deck.clock
+      .copy(color = deck.displayGlow)
   val caption = stringResource(Res.string.export_own_set, stringResource(selected.shortLabel)).uppercase()
 
   Column(
@@ -235,7 +241,7 @@ private fun ClockDisplay(
       modifier =
         Modifier
           .fillMaxWidth()
-          .background(deck.displayGround, RoundedCornerShape(DisplayCorner))
+          .background(deck.displayGround, Theme.shapes.xs)
           .padding(horizontal = Theme.spacing.xs, vertical = Theme.spacing.xxs),
       horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm, Alignment.CenterHorizontally),
     ) {
@@ -272,7 +278,8 @@ private fun ClockPart(
   glow: Color,
   onSelect: (ClockField) -> Unit,
 ) {
-  val name = stringResource(field.label)
+  val underline = Theme.borders.regular
+  val description = stringResource(Res.string.export_own_part, stringResource(field.label), value)
   Box(
     modifier =
       Modifier
@@ -281,17 +288,17 @@ private fun ClockPart(
         .clearAndSetSemantics {
           role = Role.Button
           selected = isSelected
-          contentDescription = "$name $value"
+          contentDescription = description
         }.then(
           if (isSelected) {
             Modifier.drawBehind {
-              val line = UnderlineHeight.toPx()
+              val line = underline.toPx()
               drawRect(glow, Offset(0f, size.height - line), Size(size.width, line))
             }
           } else {
             Modifier
           },
-        ).padding(horizontal = Theme.spacing.xxs, vertical = UnderlineHeight + Theme.spacing.xxs),
+        ).padding(horizontal = Theme.spacing.xxs, vertical = underline + Theme.spacing.xxs),
     contentAlignment = Alignment.BottomCenter,
   ) {
     Text(

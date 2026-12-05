@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.selection.TextSelectionColors
@@ -30,12 +32,12 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.dp
 import com.composeunstyled.TextInput
 import com.composeunstyled.UnstyledTextField
 import com.pocketvcr.core.model.export.OwnTitle
@@ -51,11 +53,9 @@ import com.pocketvcr.resources.export_own_title_count
 import com.pocketvcr.resources.export_own_title_hint
 import com.pocketvcr.ui.hardware.HardwareColors
 import dev.stateholder.dispatcher.Dispatcher
+import kotlinx.coroutines.flow.drop
 import org.jetbrains.compose.resources.stringResource
 
-private val TitleSize = 26.dp
-private val CountSize = 18.dp
-private val ShadowOffset = 2.dp
 private const val SelectionAlpha = 0.4f
 private const val HintAlpha = 0.5f
 
@@ -73,17 +73,9 @@ internal fun ScreenTitleField(
 ) {
   val field = rememberTextFieldState(title)
   val fits by rememberUpdatedState(capacity)
+  val cleaning = remember { TitleCleaning { fits } }
   LaunchedEffect(field) {
-    var kept = field.text.toString()
-    snapshotFlow { field.text.toString() }.collect { text ->
-      val cleaned = OwnTitle.typing(text).take(maxOf(fits, kept.length))
-      if (cleaned != text) {
-        field.edit { replace(0, length, cleaned) }
-      } else {
-        kept = text
-        dispatcher(ExportAction.SetOwnTitle(text))
-      }
-    }
+    snapshotFlow { field.text.toString() }.drop(1).collect { dispatcher(ExportAction.SetOwnTitle(it)) }
   }
 
   val interactionSource = remember { MutableInteractionSource() }
@@ -93,14 +85,31 @@ internal fun ScreenTitleField(
   val label = stringResource(Res.string.export_own_title)
   // On-screen text is sized by the picture, so it keeps its size under large text.
   val density = LocalDensity.current
+  val shadowOffset = with(density) { Theme.sizes.osdShadow.toPx() }
   val osd =
     Theme.typography.osd.copy(
       color = HardwareColors.osd,
       lineHeight = TextUnit.Unspecified,
-      shadow = Shadow(HardwareColors.osdShadow, with(density) { Offset(ShadowOffset.toPx(), ShadowOffset.toPx()) }),
+      shadow = Shadow(HardwareColors.osdShadow, Offset(shadowOffset, shadowOffset)),
     )
-  val titleStyle = osd.copy(fontSize = with(density) { TitleSize.toPx().toSp() })
-  val countStyle = osd.copy(fontSize = with(density) { CountSize.toPx().toSp() })
+  val titleStyle =
+    osd.copy(
+      fontSize =
+        with(density) {
+          Theme.sizes.osdTitle
+            .toPx()
+            .toSp()
+        },
+    )
+  val countStyle =
+    osd.copy(
+      fontSize =
+        with(density) {
+          Theme.sizes.osdCount
+            .toPx()
+            .toSp()
+        },
+    )
   val length = field.text.length
   val count = stringResource(Res.string.export_own_title_count, length, capacity)
 
@@ -119,6 +128,7 @@ internal fun ScreenTitleField(
       textStyle = titleStyle,
       textColor = HardwareColors.osd,
       lineLimits = TextFieldLineLimits.SingleLine,
+      inputTransformation = cleaning,
       keyboardOptions =
         KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false),
       interactionSource = interactionSource,
@@ -154,6 +164,33 @@ internal fun ScreenTitleField(
           style = countStyle,
           maxLines = 1,
         )
+      }
+    }
+  }
+}
+
+/**
+ * Cleans the text as it is typed and keeps the cursor after what was typed. Stops a title from growing past what
+ * fits, but leaves alone one that fit before the picture got narrower: the copy cuts that. A paste at the end is cut
+ * to fit; anything else that would not fit is refused.
+ */
+private class TitleCleaning(
+  private val capacity: () -> Int,
+) : InputTransformation {
+  override fun TextFieldBuffer.transformInput() {
+    val typed = asCharSequence().toString()
+    val cleaned = OwnTitle.typing(typed)
+    val limit = maxOf(capacity(), originalText.length)
+    val atEnd = selection.collapsed && selection.end == length
+    when {
+      cleaned.length > limit && !atEnd -> {
+        revertAllChanges()
+      }
+      cleaned != typed || cleaned.length > limit -> {
+        val kept = cleaned.take(limit)
+        val cursor = OwnTitle.typing(typed.take(selection.end)).length.coerceAtMost(kept.length)
+        replace(0, length, kept)
+        selection = TextRange(cursor)
       }
     }
   }

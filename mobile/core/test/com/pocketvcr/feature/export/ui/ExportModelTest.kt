@@ -100,6 +100,7 @@ class ExportModelTest : ModelTest() {
       reviews,
       analytics,
       gates,
+      appScope,
     )
 
   private suspend fun TestScope.model(tape: TapeId? = null): ExportModel {
@@ -1265,5 +1266,31 @@ class ExportModelTest : ModelTest() {
           ?.at
           ?.year,
       )
+    }
+
+  @Test
+  fun ownText_titleOnly_leavesTheClockUnsetForTheNextTape() =
+    test {
+      val model = model()
+      model.setText(TextChoice.Own)
+      model.setOwnTitle("beach")
+      advanceTimeBy(1.seconds)
+      runCurrent()
+
+      val stored = assertNotNull(settings.settings.value.ownText)
+      assertEquals("BEACH", stored.title)
+      assertNull(stored.at)
+    }
+
+  @Test
+  fun ownText_emptyTitle_isNoEdit() =
+    test {
+      val model = model()
+      model.setText(TextChoice.Own)
+      model.setOwnTitle("")
+      advanceTimeBy(1.seconds)
+      runCurrent()
+
+      assertNull(settings.settings.value.ownText)
     }
 }
