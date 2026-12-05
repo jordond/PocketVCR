@@ -101,6 +101,7 @@ class ExportModelPartsTest : ModelTest() {
       FakeReviewPrompter(),
       NoAnalytics,
       gates,
+      appScope,
     ).also {
       runCurrent()
     }

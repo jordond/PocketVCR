@@ -115,6 +115,7 @@ class ExportModelOfferTest : ModelTest() {
         FakeReviewPrompter(),
         analytics,
         gates,
+        appScope,
       )
     runCurrent()
     meanwhile()

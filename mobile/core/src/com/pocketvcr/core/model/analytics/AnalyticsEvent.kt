@@ -135,6 +135,7 @@ internal sealed interface AnalyticsEvent {
     val onScreenText: Boolean,
     val watermark: Boolean,
     val leader: Boolean,
+    val ownText: Boolean,
     val format: FormatKind,
   ) : AnalyticsEvent {
     override val name get() = "export_started"
@@ -145,6 +146,7 @@ internal sealed interface AnalyticsEvent {
           put("text", onScreenText)
           put("watermark", watermark)
           put("leader", leader)
+          put("own_text", ownText)
           put("format", format.wire)
         }
   }
@@ -159,6 +161,7 @@ internal sealed interface AnalyticsEvent {
     val elapsed: DurationBucket,
     val wentToBackground: Boolean,
     val leader: Boolean,
+    val ownText: Boolean,
     val format: FormatKind,
     val error: FailureKind? = null,
   ) : AnalyticsEvent {
@@ -175,6 +178,7 @@ internal sealed interface AnalyticsEvent {
           put("elapsed", elapsed.wire)
           put("background", wentToBackground)
           put("leader", leader)
+          put("own_text", ownText)
           put("format", format.wire)
           error?.let { put("error", it.wire) }
         }

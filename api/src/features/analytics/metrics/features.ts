@@ -9,7 +9,7 @@ export const featuresMetrics: Record<Extract<AnalyticsMetricId, `features.${stri
   'features.label': (context) => flags(context, 'label_saved', ['title', 'sleeve', 'artwork', 'date']),
   'features.exportQuality': (context) => breakdown(context, ['export_started'], prop('quality')),
   'features.exportFormat': (context) => breakdown(context, ['export_started'], prop('format')),
-  'features.exportOptions': (context) => flags(context, 'export_started', ['text', 'watermark', 'leader']),
+  'features.exportOptions': (context) => flags(context, 'export_started', ['text', 'watermark', 'leader', 'own_text']),
   'features.edits': (context) => breakdown(context, ['tape_edited'], prop('action')),
   'features.settings': (context) =>
     breakdown(context, ['setting_changed'], sql`${prop('key')} || ' = ' || ${prop('value')}`),

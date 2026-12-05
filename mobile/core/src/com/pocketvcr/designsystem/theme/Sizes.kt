@@ -185,6 +185,11 @@ internal data class Sizes(
   val baseboard: Dp = 10.dp,
   val carpetMin: Dp = 140.dp,
   val carpetRepeat: DpSize = DpSize(78.dp, 64.dp),
+  val clockStepKey: Dp = 64.dp,
+  val clockStepName: Dp = 96.dp,
+  val osdTitle: Dp = 26.dp,
+  val osdCount: Dp = 18.dp,
+  val osdShadow: Dp = 2.dp,
 )
 
 internal val DefaultSizes = Sizes()

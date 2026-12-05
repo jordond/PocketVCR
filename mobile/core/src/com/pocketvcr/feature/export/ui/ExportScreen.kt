@@ -152,6 +152,15 @@ internal fun ExportScreen(
         is ExportAction.SetOnScreenText -> {
           model.setText(action.text)
         }
+        is ExportAction.SetOwnTitle -> {
+          model.setOwnTitle(action.title)
+        }
+        is ExportAction.StepOwnClock -> {
+          model.stepOwnClock(action.field, action.by)
+        }
+        is ExportAction.SetOwnShowsDate -> {
+          model.setOwnShowsDate(action.on)
+        }
         is ExportAction.SetLeader -> {
           model.setLeader(action.on)
         }
@@ -412,6 +421,7 @@ private class ExportStepProvider : PreviewParameterProvider<ExportStep> {
       previewOptions(contents = ExportContents(videos = 4, of = 5, length = 10.minutes)),
       previewOptions(shape = PictureShape.FourByThree),
       previewOptions(shape = PictureShape.Vertical),
+      previewOptions(text = TextChoice.Own),
       ExportStep.Progress(
         fraction = 0.42f,
         remaining = 3.minutes,

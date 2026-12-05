@@ -2,6 +2,7 @@ package com.pocketvcr.core.model.settings
 
 import androidx.compose.runtime.Immutable
 import com.pocketvcr.core.model.deck.DeckSettings
+import com.pocketvcr.core.model.export.OwnText
 import com.pocketvcr.core.model.look.TapeSpeed
 import com.pocketvcr.core.model.look.VhsLook
 import com.pocketvcr.core.model.store.Pack
@@ -40,6 +41,8 @@ internal data class AppSettings(
   val usageCountsInDebugBuilds: Boolean = false,
   // A VHS copy starts with the deck's blue screen.
   val tapeLeader: Boolean = true,
+  // The last own text a member set, offered again on the next copy.
+  val ownText: OwnText? = null,
 ) {
   /**
    * Gives the chosen set, which stays after a refund until another is chosen. With none chosen, plays the

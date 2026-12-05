@@ -4,6 +4,7 @@ package com.pocketvcr.core.platform.media.filmstrip
 
 import androidx.compose.ui.unit.IntSize
 import com.pocketvcr.core.model.export.OnScreenText
+import com.pocketvcr.core.model.export.OwnTitle
 import com.pocketvcr.core.model.export.TapeLeader
 import com.pocketvcr.core.model.look.PictureRatio
 import com.pocketvcr.core.model.look.VhsLook
@@ -93,8 +94,9 @@ internal class CompositionFactory {
     return compositionOf {
       if (leader != null) leader(look, text, leader)
       var start = if (leader != null) TapeLeader.Length else Duration.ZERO
+      val back = if (leader != null) TapeLeader.Length else Duration.ZERO
       parts.forEachIndexed { index, playing ->
-        lay(playing, start, joined = index > 0 || leader != null, look, text, rollJoin, cut)
+        lay(playing, start, joined = index > 0 || leader != null, look, text, rollJoin, cut, back)
         start += playing.part.length
       }
       applyLook(look, frame, frameSize, text, watermark, ratio)
@@ -135,7 +137,16 @@ internal class CompositionFactory {
       compositionOf {
         leader(look, text, leader)
         val cut = Cutting(look.shape.crop, ShapeCut.ByAspect)
-        lay(ResolvedPart(part, source), TapeLeader.Length, joined = true, look, text, rollJoin = true, cut)
+        lay(
+          ResolvedPart(part, source),
+          TapeLeader.Length,
+          joined = true,
+          look,
+          text,
+          rollJoin = true,
+          cut,
+          TapeLeader.Length,
+        )
         applyLook(look, frame = null, frameSize = null, text, watermark, look.shape.crop)
       }
     } else {
@@ -163,6 +174,7 @@ internal class CompositionFactory {
               start = Duration.ZERO,
               size = null,
               Cutting(look.shape.crop, ShapeCut.ByAspect),
+              back = Duration.ZERO,
             ),
           )
         }
@@ -242,6 +254,7 @@ internal class CompositionFactory {
     text: OnScreenText,
     rollJoin: Boolean,
     cut: Cutting,
+    back: Duration,
   ) {
     val part = playing.part
     val from = part.from ?: Duration.ZERO
@@ -254,14 +267,14 @@ internal class CompositionFactory {
         trim(from, restFrom)
         fadeIn(Join.Dip)
         effects {
-          addAll(clipEffects(look, text, part, start, playing.shown, cut))
+          addAll(clipEffects(look, text, part, start, playing.shown, cut, back))
           addAll(Join.look(headFrames, look.seed, rollJoin))
         }
       }
     }
     clip(playing.source) {
       trim(restFrom, end)
-      effects { addAll(clipEffects(look, text, part, start, playing.shown, cut)) }
+      effects { addAll(clipEffects(look, text, part, start, playing.shown, cut, back)) }
     }
   }
 
@@ -272,10 +285,31 @@ internal class CompositionFactory {
     start: Duration,
     size: IntSize?,
     cut: Cutting,
+    back: Duration,
   ): List<EffectSpec> =
     part?.turn?.toEffects().orEmpty() +
       (zoomed(part, size, cut) ?: shaped(part, size, cut)) +
-      if (text is OnScreenText.DateStamp) listOf(look.dateStamp(origin(text, part, start))) else emptyList()
+      when (text) {
+        is OnScreenText.DateStamp -> listOf(look.dateStamp(origin(text, part, start)))
+        is OnScreenText.Own -> listOfNotNull(look.ownStamp(text.text, clipAspect(part, size, cut), back))
+        OnScreenText.Off, OnScreenText.PlayAndCounter -> emptyList()
+      }
+
+  /**
+   * Gives the clip's width over its height after its cut, which is what a clip-scope stamp lays its text out in: the
+   * cut's ratio where one is cut, and the video's own shape where none is. A video of no known size counts as a
+   * portrait one, the narrowest there is.
+   */
+  private fun clipAspect(
+    part: TapePart?,
+    size: IntSize?,
+    cut: Cutting,
+  ): Float {
+    val ratio = cut.ratio
+    if (ratio != null && cut.how != ShapeCut.None) return ratio.aspect
+    val shown = size ?: part?.pictureSize ?: return OwnTitle.narrowest(emptyList(), crop = null)
+    return shown.width.toFloat() / shown.height
+  }
 
   private fun shaped(
     part: TapePart?,

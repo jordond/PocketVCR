@@ -7,8 +7,10 @@ import com.pocketvcr.core.model.membership.watermarked
 import com.pocketvcr.feature.export.ui.ExportModel.State
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Makes the size estimate and the previews of the file the options would make. Each is made again from the Model's
@@ -24,6 +26,10 @@ internal class ExportOptionsPreview(
   private var estimating: Job? = null
   private var previewing: Job? = null
 
+  // The own text's render whose picture is on screen, and the one waiting to replace it.
+  private var ownShown: Job? = null
+  private var ownWaiting: Job? = null
+
   /**
    * Every choice is rendered when the screen opens, so the preview follows the choice at once.
    */
@@ -32,15 +38,22 @@ internal class ExportOptionsPreview(
     val look = state.value.copyLook ?: return
     val included = state.value.included
     previewing?.cancel()
+    cancelOwn()
     updateState { it.copy(previews = emptyMap(), plainPreview = null) }
     previewing =
       scope.launch {
         val first = state.value.text
-        val texts = (listOf(first) + TextChoice.entries.filter { it != first }).map { it.toOnScreenText(tape) }
+        val own = state.value.ownText
+        val offered = state.value.texts
+        val texts = (listOf(first) + offered.filter { it != first }).map { it.toOnScreenText(tape, own) }
         previews.previews(tape, included, look, texts, state.value.standing.watermarked).collect { preview ->
           when (preview) {
             is ExportPreview.Framed -> {
-              updateState { it.copy(previews = it.previews + (preview.text.toChoice() to preview.image)) }
+              val choice = preview.text.toChoice()
+              // An edit made while this render ran has a newer own text picture already.
+              if (choice != TextChoice.Own || ownShown == null) {
+                updateState { it.copy(previews = it.previews + (choice to preview.image)) }
+              }
             }
             is ExportPreview.Plain -> {
               updateState { it.copy(plainPreview = preview.image) }
@@ -48,6 +61,38 @@ internal class ExportOptionsPreview(
           }
         }
       }
+  }
+
+  /**
+   * Renders the own text's preview again after [Settle] with no further edit. Replaces the picture on screen before
+   * cancelling the render that made it: a cancelled render closes its pictures.
+   */
+  fun renderOwn() {
+    val tape = state.value.tape ?: return
+    val look = state.value.copyLook ?: return
+    val included = state.value.included
+    ownWaiting?.cancel()
+    ownWaiting =
+      scope.launch {
+        delay(Settle)
+        val text = TextChoice.Own.toOnScreenText(tape, state.value.ownText)
+        val mine = coroutineContext[Job]
+        previews.previews(tape, included, look, listOf(text), state.value.standing.watermarked).collect { preview ->
+          if (preview !is ExportPreview.Framed) return@collect
+          updateState { it.copy(previews = it.previews + (TextChoice.Own to preview.image)) }
+          val before = ownShown
+          ownShown = mine
+          ownWaiting = null
+          before?.cancel()
+        }
+      }
+  }
+
+  private fun cancelOwn() {
+    ownWaiting?.cancel()
+    ownShown?.cancel()
+    ownWaiting = null
+    ownShown = null
   }
 
   fun estimate() {
@@ -60,10 +105,12 @@ internal class ExportOptionsPreview(
     if (included.isEmpty()) return
     estimating =
       scope.launch {
-        val text = state.text.toOnScreenText(tape)
+        val text = state.text.toOnScreenText(tape, state.ownText)
         plan.estimate(tape, included, look, state.quality, text, state.leader).collect { estimate ->
           updateState { it.copy(laid = estimate.laid, estimate = estimate.bytes, freeBytes = estimate.freeBytes) }
         }
       }
   }
 }
+
+private val Settle = 300.milliseconds

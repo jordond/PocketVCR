@@ -1,6 +1,7 @@
 package com.pocketvcr.feature.export.ui
 
 import androidx.compose.runtime.Immutable
+import com.pocketvcr.core.model.export.ClockField
 import com.pocketvcr.core.model.export.ExportQuality
 import com.pocketvcr.core.model.look.PictureShape
 import com.pocketvcr.core.platform.export.SaveDestination
@@ -21,6 +22,19 @@ internal sealed interface ExportAction {
 
   data class SetOnScreenText(
     val text: TextChoice,
+  ) : ExportAction
+
+  data class SetOwnTitle(
+    val title: String,
+  ) : ExportAction
+
+  data class StepOwnClock(
+    val field: ClockField,
+    val by: Int,
+  ) : ExportAction
+
+  data class SetOwnShowsDate(
+    val on: Boolean,
   ) : ExportAction
 
   data class SetLeader(
