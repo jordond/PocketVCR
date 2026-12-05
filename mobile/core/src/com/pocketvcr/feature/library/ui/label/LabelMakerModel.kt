@@ -8,11 +8,13 @@ import com.pocketvcr.core.data.analytics.Analytics
 import com.pocketvcr.core.data.membership.MembershipRepository
 import com.pocketvcr.core.data.tape.TapeRepository
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.membership.GateRequests
 import com.pocketvcr.core.domain.store.selling
 import com.pocketvcr.core.domain.tape.play.TapeAvailability
 import com.pocketvcr.core.domain.tape.sleeve.TapeLabels
 import com.pocketvcr.core.ktx.launchReporting
 import com.pocketvcr.core.model.analytics.AnalyticsEvent
+import com.pocketvcr.core.model.membership.Gate
 import com.pocketvcr.core.model.membership.Standing
 import com.pocketvcr.core.model.store.Pack
 import com.pocketvcr.core.model.store.PackChoice
@@ -43,8 +45,14 @@ internal class LabelMakerModel(
   private val labels: TapeLabels,
   private val availability: TapeAvailability,
   private val analytics: Analytics,
+  private val gates: GateRequests,
 ) : UiStateViewModel<LabelMakerModel.State, LabelMakerModel.Event>(
-    State(standing = membership.standing.value, selling = membership.selling, prices = membership.knownPrices.value),
+    State(
+      standing = membership.standing.value,
+      selling = membership.selling,
+      storeOpen = membership.storeOpen,
+      prices = membership.knownPrices.value,
+    ),
   ) {
   init {
     membership.standing.mergeState { state, standing -> state.copy(standing = standing) }
@@ -96,11 +104,16 @@ internal class LabelMakerModel(
   }
 
   /**
-   * Does not put a style that is not owned on the tape: its pack's page is where it is seen.
+   * Does not put a style that is not owned on the tape: its pack's page is where it is seen, or the members'
+   * gate for a members' style.
    */
   fun setStyle(style: SleeveStyle) {
     val choice = state.value.styles.firstOrNull { it.value == style } ?: return
-    if (choice.usable) updateState { it.copy(style = style) } else emit(Event.OpenPack(style.pack))
+    when {
+      choice.usable -> updateState { it.copy(style = style) }
+      choice.membersOnly -> gates.request(Gate.MembersPack)
+      else -> emit(Event.OpenPack(style.pack))
+    }
   }
 
   /**
@@ -163,7 +176,7 @@ internal class LabelMakerModel(
     updateState { it.copy(saving = true) }
     viewModelScope.launchReporting(Log, "Could not keep the label", onFailure = { emit(Event.Failed) }) {
       try {
-        repository.relabel(tape.id, name, sleeve, style, stickers)
+        repository.relabel(tape.id, name, sleeve, style, tape.case, stickers)
         // Records which parts of the label changed, never their text.
         analytics.track(
           AnalyticsEvent.LabelSaved(
@@ -197,10 +210,11 @@ internal class LabelMakerModel(
     val remaking: Boolean = false,
     val standing: Standing = Standing(),
     val selling: Set<Pack> = emptySet(),
+    val storeOpen: Boolean = false,
     val prices: StorePrices? = null,
   ) {
     val styles: List<PackChoice<SleeveStyle>> =
-      packChoices(SleeveStyle.entries, SleeveStyle::pack, tape?.sleeveStyle, standing.ownership, selling, prices)
+      packChoices(SleeveStyle.entries, SleeveStyle::pack, tape?.sleeveStyle, standing, storeOpen, selling, prices)
 
     val tray: List<LabelSticker> =
       LabelSticker.entries.filter { standing.owns(it.style.pack) || it in tape?.stickers.orEmpty() }

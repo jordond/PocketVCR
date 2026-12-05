@@ -72,5 +72,10 @@
     <string name="internal_copy_diagnostics">Copy diagnostics</string>
     <string name="internal_settings_reset">Settings are back to their defaults.</string>
     <string name="internal_first_launch_replays">The intro opens on the next start.</string>
+    <string name="internal_case_every_tape">Put every tape in the case</string>
+    <string name="internal_case_every_tape_note">Every tape on the shelf goes in the members' clamshell, member or not.</string>
+    <string name="internal_sleeve_every_tape">Put every tape in its sleeve</string>
+    <string name="internal_tapes_cased">Every tape is in the case.</string>
+    <string name="internal_tapes_sleeved">Every tape is in its sleeve.</string>
     <string name="internal_diagnostics_copied">Diagnostics copied.</string>
 </resources>

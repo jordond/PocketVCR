@@ -48,4 +48,15 @@ class StoreOffersTest {
     assertFalse(stocked.sellsAny(PackKind.Decks, Ownership(packs = setOf(Pack.Combo))))
     assertFalse(stocked.sellsAny(PackKind.Formats, Ownership()))
   }
+
+  @Test
+  fun offers_withTheMembersPacksStocked_neitherSellNorCountThem() {
+    val stocked = Included + setOf(Pack.Combo, Pack.MembersDeck, Pack.MembersCase, Pack.Betamax, Pack.Hi8)
+
+    assertEquals(listOf(Pack.Combo), stocked.sold(PackKind.Decks))
+    assertEquals(emptyList(), stocked.sold(PackKind.Sleeves))
+    assertFalse(stocked.offersTheStore())
+    assertFalse(stocked.offersBundle(PackKind.Decks, Ownership()))
+    assertFalse(stocked.sellsAny(PackKind.Sleeves, Ownership()))
+  }
 }

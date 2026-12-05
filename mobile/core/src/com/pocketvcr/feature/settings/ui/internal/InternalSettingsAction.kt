@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import com.pocketvcr.core.model.membership.ItemHolding
 import com.pocketvcr.core.model.membership.StandingPreset
 import com.pocketvcr.core.model.store.StoreItem
+import com.pocketvcr.core.model.tape.TapeCase
 
 @Immutable
 internal sealed interface InternalSettingsAction {
@@ -49,6 +50,13 @@ internal sealed interface InternalSettingsAction {
   data object ResetSettings : InternalSettingsAction
 
   data object ReplayFirstLaunch : InternalSettingsAction
+
+  /**
+   * Puts every tape on the shelf in [case], with no gate, so the case can be seen before a guest can pick it.
+   */
+  data class PutEveryTapeIn(
+    val case: TapeCase,
+  ) : InternalSettingsAction
 
   data object CopyDiagnostics : InternalSettingsAction
 

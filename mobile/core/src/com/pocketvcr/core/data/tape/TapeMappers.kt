@@ -14,6 +14,7 @@ import com.pocketvcr.core.model.tape.NoZoom
 import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.Tape
+import com.pocketvcr.core.model.tape.TapeCase
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.TapePart
 import com.pocketvcr.core.model.tape.sleeve.LabelSticker
@@ -48,6 +49,7 @@ internal fun Tape.toEntity(): TapeEntity =
     sleeve = sleeve.name,
     recordedAt = recordedAt?.toEpochMilliseconds(),
     sleeveStyle = sleeveStyle.name,
+    tapeCase = case.name,
     stickers = stickers.toStored(),
     labelPart = labelOrigin?.part?.value,
     labelFromMs = labelOrigin?.from?.inWholeMilliseconds,
@@ -131,6 +133,7 @@ internal fun TapeWithParts.toTape(): Tape? {
     lastPlayedAt = tape.lastPlayedAt?.let(Instant::fromEpochMilliseconds),
     sleeveStyle =
       tape.sleeveStyle?.let { stored -> SleeveStyle.entries.firstOrNull { it.name == stored } } ?: SleeveStyle.Plain,
+    case = tape.tapeCase?.let { stored -> TapeCase.entries.firstOrNull { it.name == stored } } ?: TapeCase.Sleeve,
     stickers = stickersOf(tape.stickers),
     labelOrigin =
       if (tape.labelPart != null && tape.labelFromMs != null) {

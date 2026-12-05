@@ -14,6 +14,7 @@ import com.pocketvcr.core.data.membership.MembershipRepository
 import com.pocketvcr.core.data.membership.StandingOverride
 import com.pocketvcr.core.data.settings.CrashReportsRepository
 import com.pocketvcr.core.data.settings.SettingsRepository
+import com.pocketvcr.core.data.tape.TapeRepository
 import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.core.ktx.nullOnFailure
 import com.pocketvcr.core.model.analytics.AnalyticsStatus
@@ -24,6 +25,7 @@ import com.pocketvcr.core.model.membership.StandingPreset
 import com.pocketvcr.core.model.membership.with
 import com.pocketvcr.core.model.settings.AppSettings
 import com.pocketvcr.core.model.store.StoreItem
+import com.pocketvcr.core.model.tape.TapeCase
 import com.pocketvcr.core.platform.app.AppInfo
 import com.pocketvcr.core.platform.billing.BillingEnvironment
 import com.pocketvcr.core.platform.billing.BillingEnvironmentChoice
@@ -33,6 +35,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
@@ -61,6 +64,7 @@ internal class InternalSettingsModel(
   private val billingEnvironment: BillingEnvironmentChoice,
   private val crashReports: CrashReportsRepository,
   private val usageCounts: UsageCounts,
+  private val tapes: TapeRepository,
 ) : UiStateViewModel<InternalSettingsModel.State, InternalSettingsModel.Event>(
     State(
       standing = membership.standing.value,
@@ -202,6 +206,15 @@ internal class InternalSettingsModel(
     }
   }
 
+  fun putEveryTapeIn(case: TapeCase) {
+    viewModelScope.launch {
+      tapes.tapes.first().forEach { tape ->
+        tapes.relabel(tape.id, tape.name, tape.sleeve, tape.sleeveStyle, case, tape.stickers)
+      }
+      emit(Event.Done(if (case == TapeCase.Clamshell) Notice.TapesCased else Notice.TapesSleeved))
+    }
+  }
+
   fun copyInstallId() {
     val read = state.value.server?.installId as? InstallIdRead.Read ?: return
     emit(Event.Copy(read.id.value, Notice.InstallIdCopied))
@@ -274,6 +287,8 @@ internal class InternalSettingsModel(
   internal enum class Notice {
     SettingsReset,
     FirstLaunchReplays,
+    TapesCased,
+    TapesSleeved,
     FlyersForgotten,
     ServerNotAnAddress,
     TestEventSent,

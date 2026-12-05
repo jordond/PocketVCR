@@ -35,6 +35,10 @@ import com.pocketvcr.resources.pack_hi8_line
 import com.pocketvcr.resources.pack_hi8_name
 import com.pocketvcr.resources.pack_horror_sleeves_line
 import com.pocketvcr.resources.pack_horror_sleeves_name
+import com.pocketvcr.resources.pack_members_case_line
+import com.pocketvcr.resources.pack_members_case_name
+import com.pocketvcr.resources.pack_members_deck_line
+import com.pocketvcr.resources.pack_members_deck_name
 import com.pocketvcr.resources.pack_plain_sleeves_line
 import com.pocketvcr.resources.pack_plain_sleeves_name
 import com.pocketvcr.resources.pack_rec_room_line
@@ -65,6 +69,7 @@ internal val Pack.title: StringResource
       Pack.Combo -> Res.string.pack_combo_name
       Pack.Camcorder -> Res.string.pack_camcorder_name
       Pack.EditBay -> Res.string.pack_edit_bay_name
+      Pack.MembersDeck -> Res.string.pack_members_deck_name
       Pack.Vhs -> Res.string.pack_vhs_name
       Pack.Betamax -> Res.string.pack_betamax_name
       Pack.Hi8 -> Res.string.pack_hi8_name
@@ -75,6 +80,7 @@ internal val Pack.title: StringResource
       Pack.ActionSleeves -> Res.string.pack_action_sleeves_name
       Pack.WorkoutSleeves -> Res.string.pack_workout_sleeves_name
       Pack.WeddingSleeves -> Res.string.pack_wedding_sleeves_name
+      Pack.MembersCase -> Res.string.pack_members_case_name
       Pack.RentalSounds -> Res.string.pack_rental_sounds_name
       Pack.TopLoaderSounds -> Res.string.pack_top_loader_sounds_name
       Pack.ComboSounds -> Res.string.pack_combo_sounds_name
@@ -90,6 +96,7 @@ internal val Pack.line: StringResource
       Pack.Combo -> Res.string.pack_combo_line
       Pack.Camcorder -> Res.string.pack_camcorder_line
       Pack.EditBay -> Res.string.pack_edit_bay_line
+      Pack.MembersDeck -> Res.string.pack_members_deck_line
       Pack.Vhs -> Res.string.pack_vhs_line
       Pack.Betamax -> Res.string.pack_betamax_line
       Pack.Hi8 -> Res.string.pack_hi8_line
@@ -100,6 +107,7 @@ internal val Pack.line: StringResource
       Pack.ActionSleeves -> Res.string.pack_action_sleeves_line
       Pack.WorkoutSleeves -> Res.string.pack_workout_sleeves_line
       Pack.WeddingSleeves -> Res.string.pack_wedding_sleeves_line
+      Pack.MembersCase -> Res.string.pack_members_case_line
       Pack.RentalSounds -> Res.string.pack_rental_sounds_line
       Pack.TopLoaderSounds -> Res.string.pack_top_loader_sounds_line
       Pack.ComboSounds -> Res.string.pack_combo_sounds_line

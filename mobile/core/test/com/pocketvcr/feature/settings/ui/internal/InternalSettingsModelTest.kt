@@ -10,6 +10,8 @@ import com.pocketvcr.core.data.membership.FakeMembershipRepository
 import com.pocketvcr.core.data.membership.FakeStandingOverride
 import com.pocketvcr.core.data.settings.CrashReportsRepository
 import com.pocketvcr.core.data.settings.FakeSettingsRepository
+import com.pocketvcr.core.data.tape.FakeTapeRepository
+import com.pocketvcr.core.data.tape.addVideo
 import com.pocketvcr.core.model.analytics.AnalyticsStatus
 import com.pocketvcr.core.model.app.AppPlatform
 import com.pocketvcr.core.model.app.AppVersion
@@ -20,6 +22,8 @@ import com.pocketvcr.core.model.settings.AppSettings
 import com.pocketvcr.core.model.settings.DeckStyle
 import com.pocketvcr.core.model.store.Pack
 import com.pocketvcr.core.model.store.StoreItem
+import com.pocketvcr.core.model.tape.TapeCase
+import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.app.FakeAppInfo
 import com.pocketvcr.core.platform.billing.BillingEnvironment
 import com.pocketvcr.core.platform.billing.FakeBillingEnvironmentChoice
@@ -38,6 +42,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 
 private val Zone = TimeZone.UTC
 private val Today = LocalDate(2026, 11, 15)
@@ -101,6 +106,8 @@ class InternalSettingsModelTest : ModelTest() {
       assertFalse(model().state.value.debugBuild)
     }
 
+  private val tapes = FakeTapeRepository()
+
   private fun TestScope.model() =
     InternalSettingsModel(
       settings,
@@ -117,7 +124,24 @@ class InternalSettingsModelTest : ModelTest() {
       billingEnvironment,
       CrashReportsRepository(crashReports),
       usageCounts,
+      tapes,
     ).also { runCurrent() }
+
+  @Test
+  fun putEveryTapeIn_theCase_casesEveryTapeAndKeepsItsLabel() =
+    test {
+      val tape = tapes.addVideo(VideoRef.Kept("kept"), 1.minutes)
+      tapes.rename(tape.id, "Holiday")
+      val model = model()
+
+      model.putEveryTapeIn(TapeCase.Clamshell)
+      runCurrent()
+
+      val stored = tapes.current.single()
+      assertEquals(TapeCase.Clamshell, stored.case)
+      assertEquals("Holiday", stored.name)
+      assertEquals(tape.sleeve, stored.sleeve)
+    }
 
   @Test
   fun setTestStore_off_choosesThePlatformsStore() =

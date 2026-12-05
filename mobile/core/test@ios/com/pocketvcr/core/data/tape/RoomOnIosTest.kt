@@ -3,6 +3,7 @@ package com.pocketvcr.core.data.tape
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.pocketvcr.core.data.tape.db.TapeDatabase
+import com.pocketvcr.core.model.tape.TapeCase
 import com.pocketvcr.core.model.tape.sleeve.SleeveStyle
 import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.media.copies.FakeTapeCopies
@@ -42,7 +43,7 @@ class RoomOnIosTest {
         )
 
       val tape = repository.addVideo(VideoRef.Uri("file:///tape.mov"), 2.minutes)
-      repository.relabel(tape.id, "Renamed", tape.sleeve, SleeveStyle.Plain, emptyList())
+      repository.relabel(tape.id, "Renamed", tape.sleeve, SleeveStyle.Plain, TapeCase.Sleeve, emptyList())
 
       assertEquals(listOf<String?>("Renamed"), repository.tapes.first().map { it.name })
       database.close()

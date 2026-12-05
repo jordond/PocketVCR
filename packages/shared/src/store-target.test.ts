@@ -7,11 +7,22 @@ describe('the catalog', () => {
     expect(catalog.kinds).toEqual([...PackKinds])
   })
 
-  test('has one included pack of each kind, and a product for every other', () => {
+  test("has one included pack of each kind, and a product for every pack but those and the members' ones", () => {
     for (const kind of PackKinds) {
       expect(catalog.packs.filter((pack) => pack.kind === kind && pack.included)).toHaveLength(1)
     }
-    for (const pack of catalog.packs) expect(pack.product === null).toBe(pack.included)
+    for (const pack of catalog.packs) {
+      expect(pack.product === null).toBe(pack.included || pack.members)
+      expect(pack.included && pack.members).toBe(false)
+    }
+  })
+
+  test("sells no members' pack", () => {
+    expect(catalog.packs.filter((pack) => pack.members).map((pack) => pack.name)).toEqual([
+      'MembersDeck',
+      'MembersCase',
+    ])
+    expect(soldPacks.some((pack) => pack.members)).toBe(false)
   })
 
   test('sells sixteen packs, and its other items are all targets', () => {
@@ -50,8 +61,8 @@ describe('parseTarget', () => {
     }
   })
 
-  test('is null for a pack that comes with the app', () => {
-    for (const pack of catalog.packs.filter((included) => included.included)) {
+  test('is null for a pack that comes with the app or with the card', () => {
+    for (const pack of catalog.packs.filter((unsold) => unsold.included || unsold.members)) {
       expect(parseTarget(`pack:${pack.name}`)).toBeNull()
     }
   })

@@ -14,6 +14,7 @@ import com.pocketvcr.core.domain.deck.FakeDeckFeedback
 import com.pocketvcr.core.domain.deck.InsertTape
 import com.pocketvcr.core.domain.export.FakeExportActivity
 import com.pocketvcr.core.domain.export.FakeExportSession
+import com.pocketvcr.core.domain.membership.GateRequests
 import com.pocketvcr.core.domain.tape.play.DefaultResolvePlayback
 import com.pocketvcr.core.domain.tape.play.DefaultSettleFrame
 import com.pocketvcr.core.domain.tape.play.DefaultTapeAvailability
@@ -108,6 +109,7 @@ abstract class PlayerModelTestBase : ModelTest() {
   internal val clock = TestTimeSource()
   internal val crashReporter = FakeCrashReporter()
   internal val analytics = FakeAnalytics()
+  internal val gates = GateRequests()
 
   internal fun TestScope.newModel(
     tape: TapeId,
@@ -143,6 +145,7 @@ abstract class PlayerModelTestBase : ModelTest() {
       appInfo = FakeAppInfo(platform = if (opensOnLogo) AppPlatform.Web else AppPlatform.Android),
       analytics = PlayerAnalytics(analytics, clock),
       markPlayed = MarkPlayed(repository),
+      gates = gates,
     )
 
   /**

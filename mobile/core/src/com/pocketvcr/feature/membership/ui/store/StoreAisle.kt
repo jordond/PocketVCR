@@ -95,7 +95,7 @@ private class StoreAisleProvider : PreviewParameterProvider<PreviewStoreAisle> {
 @Composable
 private fun StoreAisleOf(aisle: PreviewStoreAisle) {
   PreviewTheme(Ground.Till, fillWindow = false) {
-    val sold = if (aisle.empty) emptyList() else Pack.of(aisle.kind).filterNot { it.included }
+    val sold = if (aisle.empty) emptyList() else Pack.of(aisle.kind).filter { it.sold }
     StoreAisle(
       kind = aisle.kind,
       packs = sold,

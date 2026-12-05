@@ -172,7 +172,7 @@ class AnalyticsContractTest {
       ),
       ScreenKind.entries.map { it.wire },
     )
-    assertEquals(listOf("shelf", "quality", "watermark", "icons"), GateKind.entries.map { it.wire })
+    assertEquals(listOf("shelf", "quality", "watermark", "icons", "members_pack"), GateKind.entries.map { it.wire })
     assertEquals(listOf("480", "720", "1080", "2160"), CopyQuality.entries.map { it.wire })
     assertEquals(
       listOf("settings", "shelf_count", "foot_button", "flyer", "done_offer", "snackbar", "chooser"),

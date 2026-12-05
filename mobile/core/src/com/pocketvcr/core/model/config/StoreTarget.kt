@@ -41,7 +41,7 @@ internal sealed interface StoreTarget {
     val pack: Pack,
   ) : StoreTarget {
     init {
-      require(!pack.included) { "$pack comes with the app and is not sold" }
+      require(pack.sold) { "$pack is not sold" }
     }
 
     override val text: String get() = PackPrefix + pack.name
@@ -73,7 +73,7 @@ internal sealed interface StoreTarget {
 
     private fun kindOf(key: String): PackKind? = PackKind.entries.firstOrNull { it.key == key }
 
-    private fun packOf(name: String): Pack? = Pack.entries.firstOrNull { it.name == name && !it.included }
+    private fun packOf(name: String): Pack? = Pack.entries.firstOrNull { it.name == name && it.sold }
   }
 }
 

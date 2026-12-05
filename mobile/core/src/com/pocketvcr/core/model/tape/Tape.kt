@@ -23,6 +23,7 @@ internal data class Tape(
   val look: VhsLook? = null,
   val lastPlayedAt: Instant? = null,
   val sleeveStyle: SleeveStyle = SleeveStyle.Plain,
+  val case: TapeCase = TapeCase.Sleeve,
   // At most `LabelSticker.MostOnATape`, in the order they were stuck on.
   val stickers: List<LabelSticker> = emptyList(),
   val labelOrigin: LabelOrigin? = null,

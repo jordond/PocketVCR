@@ -28,7 +28,7 @@ class CatalogContractTest {
   @Test
   fun catalog_storeItemsPacks_areTheSoldOnes() {
     assertEquals(
-      Pack.entries.filterNot { it.included },
+      Pack.entries.filter { it.sold },
       StoreItem.all.filterIsInstance<StoreItem.OfPack>().map { it.pack },
     )
   }
@@ -46,6 +46,7 @@ private fun catalog(): JsonElement =
           put("name", pack.name)
           put("kind", pack.kind.targetKey)
           put("included", pack.included)
+          put("members", pack.members)
           put("available", pack.available)
           put("product", pack.product?.value)
         }

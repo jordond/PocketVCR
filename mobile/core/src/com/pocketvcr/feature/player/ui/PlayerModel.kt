@@ -13,6 +13,7 @@ import com.pocketvcr.core.domain.deck.DeckSessionFactory
 import com.pocketvcr.core.domain.deck.InsertTape
 import com.pocketvcr.core.domain.export.ExportSession
 import com.pocketvcr.core.domain.look.SeedGenerator
+import com.pocketvcr.core.domain.membership.GateRequests
 import com.pocketvcr.core.domain.store.selling
 import com.pocketvcr.core.domain.tape.play.MarkPlayed
 import com.pocketvcr.core.domain.tape.prepare.PrepareParts
@@ -88,6 +89,7 @@ internal class PlayerModel(
   appInfo: AppInfo,
   private val analytics: PlayerAnalytics,
   private val markPlayed: MarkPlayed,
+  gates: GateRequests,
 ) : UiStateViewModel<PlayerModel.State, PlayerModel.Event>(
     State(
       look = settings.settings.value.defaultLook(),
@@ -101,6 +103,7 @@ internal class PlayerModel(
         PlayerStoreState(
           standing = membership.standing.value,
           selling = membership.selling,
+          storeOpen = membership.storeOpen,
           deck = settings.settings.value.deckStyle,
         ),
     ),
@@ -155,6 +158,7 @@ internal class PlayerModel(
       membership = membership,
       analytics = analytics,
       openPack = { leaveFor(Event.OpenPack(it)) },
+      gates = gates,
     )
   private val insertion =
     PlayerInsert(
