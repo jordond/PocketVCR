@@ -63,7 +63,7 @@ class CompositionLeaderTest {
   ) {
     val solid = assertIs<MediaSource.Solid>(clip.source)
     assertEquals(color, solid.color)
-    assertEquals(TapeLeader.Length, solid.duration)
+    assertEquals(TapeLeader.Length - TapeLeader.SnowLength, solid.duration)
   }
 
   private fun tapeLeader(
@@ -181,6 +181,36 @@ class CompositionLeaderTest {
   }
 
   @Test
+  fun create_tapeWithLeader_endsOnSnowWithNoLabelInEveryFormat() {
+    TapeFormat.entries.forEach { format ->
+      val look = VhsLook(format = format, seed = 11)
+      val composition = factory.create(listOf(resolved(part("a"))), null, look, leader = Media)
+
+      val (picture, snow) = composition.clips.take(2)
+      val pictureSolid = assertIs<MediaSource.Solid>(picture.source)
+      val snowSolid = assertIs<MediaSource.Solid>(snow.source)
+      assertEquals(TapeLeader.Length, pictureSolid.duration + snowSolid.duration, "$format")
+      assertEquals(TapeLeader.SnowLength, snowSolid.duration, "$format")
+      assertEquals(pictureSolid.color, snowSolid.color, "$format")
+      val vhs = assertIs<Vhs>(snow.effects.single(), "$format")
+      assertEquals(1f, vhs.snow, "$format")
+      assertEquals(0f, vhs.intensity, "$format")
+      assertEquals(1f, vhs.settle?.from, "$format")
+      assertEquals(TapeLeader.SnowLength, vhs.settle?.over, "$format")
+      assertEquals(look.seed, vhs.seed, "$format")
+    }
+  }
+
+  @Test
+  fun create_tapeWithLeader_startsTheFirstVideoAtTheLeadersLength() {
+    val composition = factory.create(listOf(resolved(part("a"))), null, VhsLook(), leader = Media)
+
+    val before = composition.clips.take(2).sumOf { assertIs<MediaSource.Solid>(it.source).duration.inWholeMilliseconds }
+    assertEquals(TapeLeader.Length.inWholeMilliseconds, before)
+    assertEquals(Join.Dip, composition.clips[2].fadeIn)
+  }
+
+  @Test
   fun create_tapeWithLeaderAndPlayAndCounter_drawsPlayOnlyOnce() {
     val composition =
       factory.create(
@@ -203,9 +233,9 @@ class CompositionLeaderTest {
   fun create_tapeWithLeader_rollsTheFirstVideoInAsALaterPart() {
     val composition = factory.create(listOf(resolved(part("a"))), null, VhsLook(), leader = Media)
 
-    assertEquals(3, composition.clips.size)
-    val head = composition.clips[1]
-    val rest = composition.clips[2]
+    assertEquals(4, composition.clips.size)
+    val head = composition.clips[2]
+    val rest = composition.clips[3]
     assertEquals(Join.Dip, head.fadeIn)
     assertEquals(FrameGrid.frames(Join.HeadFrames.toLong()), head.trim?.endExclusive)
     assertTrue(head.effects.any { it is Vhs })
@@ -225,8 +255,8 @@ class CompositionLeaderTest {
 
     // The stamp runs on the composition's clock, which reads the leader's two seconds when the video begins.
     val expected = VhsLook().dateStamp(Recorded - TapeLeader.Length).recordedAt
-    assertEquals(expected, composition.clips[1].stamp().recordedAt)
     assertEquals(expected, composition.clips[2].stamp().recordedAt)
+    assertEquals(expected, composition.clips[3].stamp().recordedAt)
   }
 
   @Test
@@ -245,10 +275,10 @@ class CompositionLeaderTest {
 
     val composition = factory.create(source, VhsLook(), OnScreenText.DateStamp(Added), part = video, leader = Media)
 
-    assertEquals(3, composition.clips.size)
+    assertEquals(4, composition.clips.size)
     assertLeader(composition.clips[0])
-    val head = composition.clips[1]
-    val rest = composition.clips[2]
+    val head = composition.clips[2]
+    val rest = composition.clips[3]
     assertEquals(source, head.source)
     assertEquals(source, rest.source)
     assertEquals(Duration.ZERO, head.trim?.start)
@@ -287,6 +317,6 @@ class CompositionLeaderTest {
 
     assertEquals(without.effects, with.effects)
     assertEquals(without.audioEffects, with.audioEffects)
-    assertEquals(without.clips.single().effects, with.clips[2].effects)
+    assertEquals(without.clips.single().effects, with.clips[3].effects)
   }
 }

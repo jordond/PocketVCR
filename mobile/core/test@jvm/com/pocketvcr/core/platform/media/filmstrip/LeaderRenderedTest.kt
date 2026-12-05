@@ -18,6 +18,7 @@ import dev.jordond.filmstrip.media.MediaSource
 import kotlinx.coroutines.runBlocking
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
@@ -47,6 +48,17 @@ private const val LabelHeight = 0.2
 // multiplied out before one clamp.
 private const val BroadcastSaturation = 1.35
 private const val BroadcastContrast = 1.1
+
+// The snow starts this many frames in (1.6 s at 30 fps).
+private const val SnowFrame = 48
+
+// Snow is noise: across a strip of the frame its luma spreads at least this far, with no more than this much colour.
+// The grade runs over the snow, and Hi8's warms grey snow to about 24; the blue and the bars it replaces are over 150.
+private const val SnowLumaSpread = 20.0
+private const val SnowChroma = 48.0
+
+// The four strips along the edges each are this share of the frame.
+private const val EdgeShare = 0.15
 
 private val Bars =
   listOf(
@@ -120,6 +132,7 @@ class LeaderRenderedTest {
     from: ExportFrom,
     shape: PictureShape,
     format: TapeFormat = TapeFormat.Vhs,
+    slot: Int = 0,
   ): RenderedFrame {
     val laid =
       runBlocking {
@@ -133,7 +146,7 @@ class LeaderRenderedTest {
           leader = true,
         )
       } as LayoutOutcome.Composed
-    return RenderedMedia.render(laid.composition, slot = 0)
+    return RenderedMedia.render(laid.composition, slot)
   }
 
   private fun RenderedFrame.isBlack(x: Int) = (0 until height).all { y -> luma(x, y) < BarLuma }
@@ -245,6 +258,55 @@ class LeaderRenderedTest {
         firstFrame(listOf(widePart), PictureRatio(16, 9), ExportFrom.Originals, shape, format)
           .assertLeaderToTheEdges(format, "$format, one video in $shape")
       }
+    }
+  }
+
+  private fun RenderedFrame.strips(): Map<String, List<Pair<Int, Int>>> {
+    val across = (width * EdgeShare).toInt()
+    val down = (height * EdgeShare).toInt()
+
+    fun area(
+      xs: IntRange,
+      ys: IntRange,
+    ) = ys.flatMap { y -> xs.map { x -> x to y } }
+    return mapOf(
+      "left" to area(0 until across, 0 until height),
+      "right" to area(width - across until width, 0 until height),
+      "top" to area(0 until width, 0 until down),
+      "bottom" to area(0 until width, height - down until height),
+    )
+  }
+
+  private fun RenderedFrame.chroma(
+    x: Int,
+    y: Int,
+  ): Int {
+    val at = (y * width + x) * 4
+    val rgb = (0..2).map { channel(at + it) }
+    return rgb.max() - rgb.min()
+  }
+
+  private fun RenderedFrame.assertSnowToTheEdges(label: String) {
+    for ((edge, pixels) in strips()) {
+      val lumas = pixels.map { (x, y) -> luma(x, y) }
+      val mean = lumas.average()
+      val spread = sqrt(lumas.sumOf { (it - mean) * (it - mean) } / lumas.size)
+      val chroma = pixels.map { (x, y) -> chroma(x, y) }.average()
+      assertTrue(spread > SnowLumaSpread, "$label: the $edge edge is noise (luma spread $spread)")
+      assertTrue(chroma < SnowChroma, "$label: the $edge edge has no colour (chroma $chroma)")
+    }
+  }
+
+  @Test
+  fun aTape_inEveryFormat_endsItsLeaderOnSnowAfterItsPicture() {
+    if (!RenderedMedia.ready()) return
+    for (format in TapeFormat.entries) {
+      val parts = listOf(widePart, tallPart)
+      val frame = PictureRatio(16, 9)
+      firstFrame(parts, frame, ExportFrom.Copies, PictureShape.Widescreen, format, SnowFrame - 1)
+        .assertLeaderToTheEdges(format, "$format, the frame before the snow")
+      firstFrame(parts, frame, ExportFrom.Copies, PictureShape.Widescreen, format, SnowFrame + 1)
+        .assertSnowToTheEdges("$format, early in the snow")
     }
   }
 }
