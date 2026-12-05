@@ -79,7 +79,7 @@ class ExportRenderedTest {
       prober,
       RenderedMedia.filmstrip,
       WatermarkOverlays({ watermarkPng }, prober),
-      { null },
+      LeaderFiles({ null }, { null }),
     )
   private val exporter = FilmstripTapeExporter(RenderedMedia.filmstrip, factory, resolver, layouts)
 

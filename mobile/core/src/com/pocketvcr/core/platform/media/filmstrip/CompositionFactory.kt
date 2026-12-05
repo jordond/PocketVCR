@@ -17,6 +17,7 @@ import com.pocketvcr.core.platform.media.ClipSpan
 import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.CompositionBuilder
+import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effects.filters.camcorder.Camcorder
@@ -187,7 +188,8 @@ internal class CompositionFactory {
    * Lays [look]'s leader with none of a part's effects: no shape cut, zoom or date stamp. The bars are centred at the
    * frame's width, and the frame cuts off what is past its top and bottom. The format's label is part of the
    * recording, drawn over the bars, unless [text] already draws it over the whole copy. The grade and the tape run
-   * over it all, as the look is laid at composition scope.
+   * over it all, as the look is laid at composition scope. A deck's clunk plays from the start on a track of its own,
+   * mixed under the tape's sound, and is shorter than the leader, so it never sets the copy's length.
    */
   private fun CompositionBuilder.leader(
     look: VhsLook,
@@ -202,6 +204,14 @@ internal class CompositionFactory {
           add(ImageOverlay(ImageSource.ofBytes(bars), OverlayPosition.At(Anchor.Center), scale = 1f))
         }
         if (text != OnScreenText.PlayAndCounter) add(Camcorder(look.format.leaderText(), aboveOverlays = true))
+      }
+    }
+    if (leader.clunk) {
+      val clunk = requireNotNull(media.clunk) { "a leader with a clunk needs its sound" }
+      // No hint: filmstrip names the bytes .wav from their RIFF header.
+      track(TrackContent.Audio) {
+        startAt(Duration.ZERO)
+        clip(MediaSource.ofBytes(clunk))
       }
     }
   }

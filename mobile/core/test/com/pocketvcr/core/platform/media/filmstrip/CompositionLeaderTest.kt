@@ -15,6 +15,8 @@ import com.pocketvcr.core.model.tape.runtime
 import com.pocketvcr.core.model.tape.video.VideoRef
 import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.effects.filters.camcorder.Camcorder
 import dev.jordond.filmstrip.effects.filters.camcorder.OsdElement
 import dev.jordond.filmstrip.effects.filters.camcorder.TransportMode
@@ -38,7 +40,8 @@ private val Recorded = Instant.parse("2020-05-05T10:00:00Z")
 private val Added = Instant.parse("2024-01-01T08:00:00Z")
 private val Play = Camcorder(listOf(OsdElement.Transport(TransportMode.Play)), aboveOverlays = true)
 private val BarsPng = byteArrayOf(1, 2, 3)
-private val Media = LeaderMedia(bars = BarsPng)
+private val ClunkWav = byteArrayOf(4, 5, 6)
+private val Media = LeaderMedia(bars = BarsPng, clunk = ClunkWav)
 
 class CompositionLeaderTest {
   private val factory = CompositionFactory()
@@ -82,7 +85,7 @@ class CompositionLeaderTest {
     val leader = composition.clips.first()
     assertLeader(leader)
     assertEquals(listOf<Any>(Play), leader.effects)
-    assertEquals(parts.map { it.part }.runtime() + TapeLeader.Length, composition.duration)
+    assertEquals(parts.map { it.part }.runtime() + TapeLeader.Length, composition.pictureLength())
   }
 
   @Test
@@ -114,6 +117,49 @@ class CompositionLeaderTest {
     TapeFormat.entries.forEach { format ->
       val labels = tapeLeader(format, OnScreenText.PlayAndCounter).effects.filterIsInstance<Camcorder>()
       assertTrue(labels.isEmpty(), "$format")
+    }
+  }
+
+  private fun Composition.extraTracks() = tracks.drop(1)
+
+  // The clunk's bytes have no length until filmstrip reads them, so the composition's own length is unknown here.
+  private fun Composition.pictureLength() = tracks.first().duration
+
+  @Test
+  fun create_tapeWithLeader_opensOnTheClunkForADecksFormatsOnly() {
+    val clunked = setOf(TapeFormat.Vhs, TapeFormat.Betamax)
+
+    TapeFormat.entries.forEach { format ->
+      val look = VhsLook(format = format)
+      val tape = factory.create(listOf(resolved(part("a"))), PictureRatio(16, 9), look, leader = Media)
+      val one = factory.create(source, look, part = part("a"), leader = Media)
+      for (composition in listOf(tape, one)) {
+        val tracks = composition.extraTracks()
+        if (format in clunked) {
+          val track = tracks.single()
+          assertEquals(TrackContent.Audio, track.content, "$format")
+          assertEquals(Duration.ZERO, track.start, "$format")
+          assertEquals(listOf<MediaSource>(MediaSource.ofBytes(ClunkWav)), track.clips.map { it.source }, "$format")
+        } else {
+          assertTrue(tracks.isEmpty(), "$format")
+        }
+      }
+    }
+  }
+
+  @Test
+  fun create_withoutLeaderOrForThePlayer_hasNoClunk() {
+    TapeFormat.entries.forEach { format ->
+      val look = VhsLook(format = format)
+      assertTrue(factory.create(listOf(resolved(part("a"))), PictureRatio(16, 9), look).extraTracks().isEmpty())
+      assertTrue(factory.create(source, look, part = part("a")).extraTracks().isEmpty())
+    }
+  }
+
+  @Test
+  fun create_vhsLeaderWithoutItsClunk_isRefused() {
+    assertFailsWith<IllegalArgumentException> {
+      factory.create(listOf(resolved(part("a"))), null, VhsLook(), leader = LeaderMedia())
     }
   }
 
@@ -212,7 +258,7 @@ class CompositionLeaderTest {
     val expected = VhsLook().dateStamp(Recorded - TapeLeader.Length).recordedAt
     assertEquals(expected, head.stamp().recordedAt)
     assertEquals(expected, rest.stamp().recordedAt)
-    assertEquals(video.length + TapeLeader.Length, composition.duration)
+    assertEquals(video.length + TapeLeader.Length, composition.pictureLength())
   }
 
   @Test

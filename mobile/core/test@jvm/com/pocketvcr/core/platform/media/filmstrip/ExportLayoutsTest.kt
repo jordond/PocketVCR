@@ -43,7 +43,7 @@ class ExportLayoutsTest {
       prober,
       RenderedMedia.filmstrip,
       WatermarkOverlays({ null }, prober),
-      { null },
+      LeaderFiles({ null }, { null }),
     )
 
   private fun whole(
@@ -159,7 +159,25 @@ class ExportLayoutsTest {
   }
 
   @Test
-  fun compose_aBlackLeader_needsNoFile() {
+  fun compose_aVhsLeaderWhoseClunkCannotBeRead_fails() {
+    val laid =
+      runBlocking {
+        layouts.compose(
+          whole(Landscape4K),
+          PictureRatio(16, 9),
+          ExportFrom.Originals,
+          VhsLook(),
+          OnScreenText.Off,
+          watermark = false,
+          leader = true,
+        )
+      }
+
+    assertIs<LayoutOutcome.Failed>(laid)
+  }
+
+  @Test
+  fun compose_aSilentBlackLeader_needsNoFile() {
     val laid =
       runBlocking {
         layouts.compose(

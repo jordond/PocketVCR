@@ -17,11 +17,16 @@ private val Log = Logger.withTag("LeaderMedia")
 
 private const val BarsFile = "files/leader/bars.png"
 
+// The Rental's clunk, whatever sound set the deck plays, so a copy sounds the same to whoever receives it.
+private const val ClunkFile = "files/sounds/play_engage.wav"
+
 /**
- * Holds the bundled files a copy's leader is laid from: [bars] where the format's leader shows colour bars.
+ * Holds the bundled files a copy's leader is laid from: [bars] where the format's leader shows colour bars, and
+ * [clunk] where it opens on the deck's PLAY clunk.
  */
 internal class LeaderMedia(
   val bars: ByteArray? = null,
+  val clunk: ByteArray? = null,
 )
 
 /**
@@ -31,24 +36,62 @@ internal fun interface LeaderBars {
   suspend fun bytes(): ByteArray?
 }
 
-@SingleIn(AppScope::class)
-@ContributesBinding(AppScope::class)
-@Inject
-internal class ResourceLeaderBars : LeaderBars {
+/**
+ * Reads the PLAY clunk once. Null when it cannot be read, and then a copy that needs it is not made.
+ */
+internal fun interface LeaderClunk {
+  suspend fun bytes(): ByteArray?
+}
+
+/**
+ * Reads [file] from the app's resources on first use and keeps it.
+ */
+private class BundledFile(
+  private val file: String,
+) {
   private val reading = Mutex()
   private var read: ByteArray? = null
 
   @OptIn(ExperimentalResourceApi::class)
-  override suspend fun bytes(): ByteArray? =
+  suspend fun bytes(): ByteArray? =
     reading.withLock {
-      read ?: nullOnFailure(Log, "The leader's bars could not be read") { Res.readBytes(BarsFile).also { read = it } }
+      read ?: nullOnFailure(Log, "$file could not be read") { Res.readBytes(file).also { read = it } }
     }
 }
 
+@SingleIn(AppScope::class)
+@ContributesBinding(AppScope::class)
+@Inject
+internal class ResourceLeaderBars : LeaderBars {
+  private val file = BundledFile(BarsFile)
+
+  override suspend fun bytes(): ByteArray? = file.bytes()
+}
+
+@SingleIn(AppScope::class)
+@ContributesBinding(AppScope::class)
+@Inject
+internal class ResourceLeaderClunk : LeaderClunk {
+  private val file = BundledFile(ClunkFile)
+
+  override suspend fun bytes(): ByteArray? = file.bytes()
+}
+
 /**
- * Gives the files [look]'s leader needs, read only where it needs them. Null when one cannot be read.
+ * Reads the files a copy's leader is laid from, only those [look]'s format needs.
  */
-internal suspend fun LeaderBars.mediaFor(look: VhsLook): LeaderMedia? {
-  if (!TapeLeader.of(look.format).bars) return LeaderMedia()
-  return bytes()?.let { LeaderMedia(bars = it) }
+@Inject
+internal class LeaderFiles(
+  private val bars: LeaderBars,
+  private val clunk: LeaderClunk,
+) {
+  /**
+   * Null when a file [look]'s leader needs cannot be read.
+   */
+  suspend fun mediaFor(look: VhsLook): LeaderMedia? {
+    val leader = TapeLeader.of(look.format)
+    val barsBytes = if (leader.bars) bars.bytes() ?: return null else null
+    val clunkBytes = if (leader.clunk) clunk.bytes() ?: return null else null
+    return LeaderMedia(barsBytes, clunkBytes)
+  }
 }

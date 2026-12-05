@@ -9,6 +9,7 @@ import com.pocketvcr.core.platform.media.filmstrip.DirectVideoSourceResolver
 import com.pocketvcr.core.platform.media.filmstrip.ExportLayouts
 import com.pocketvcr.core.platform.media.filmstrip.FilmstripTapeExporter
 import com.pocketvcr.core.platform.media.filmstrip.FilmstripVideoProber
+import com.pocketvcr.core.platform.media.filmstrip.LeaderFiles
 import com.pocketvcr.core.platform.media.filmstrip.WatermarkOverlays
 import com.pocketvcr.core.platform.storage.SystemDirectories
 import com.pocketvcr.core.platform.video.FakeVideoIdentity
@@ -110,7 +111,7 @@ class DefaultTapeCopiesOnIosTest {
             prober,
             filmstrip,
             WatermarkOverlays({ null }, prober),
-            { null },
+            LeaderFiles({ null }, { null }),
           ),
         )
       val copies =

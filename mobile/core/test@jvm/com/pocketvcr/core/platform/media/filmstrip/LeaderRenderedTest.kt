@@ -92,7 +92,7 @@ class LeaderRenderedTest {
       prober,
       RenderedMedia.filmstrip,
       WatermarkOverlays({ null }, prober),
-      ResourceLeaderBars(),
+      LeaderFiles(ResourceLeaderBars(), ResourceLeaderClunk()),
     )
 
   private fun part(

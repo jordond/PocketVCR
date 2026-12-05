@@ -441,10 +441,17 @@ class TapeLayoutTest {
 
       val played = checkNotNull(layout.compose(VhsLook()))
       val copy =
-        checkNotNull(layout.composeForExport(VhsLook(), OnScreenText.Off, watermark = null, leader = LeaderMedia()))
+        checkNotNull(
+          layout.composeForExport(
+            VhsLook(),
+            OnScreenText.Off,
+            watermark = null,
+            leader = LeaderMedia(clunk = byteArrayOf(1)),
+          ),
+        )
 
       assertTrue(played.clips.none { it.source is MediaSource.Solid })
       assertIs<MediaSource.Solid>(copy.clips.first().source)
-      assertEquals(played.duration?.plus(TapeLeader.Length), copy.duration)
+      assertEquals(played.duration?.plus(TapeLeader.Length), copy.tracks.first().duration)
     }
 }

@@ -62,6 +62,14 @@ script cuts the sound packs too (see "Sound packs" below).
 
 All 14 files come to about 830 KB.
 
+## In copies
+
+`play_engage` is also written into copies, approved by ear for that on 2026-12-04. A VHS or Betamax copy with the tape leader opens on it at 0 s, mixed under
+the tape's sound (`TapeAudio`), so it carries the copy's band limit, wow and hiss. The Rental's file is used whatever
+sound set the deck plays, so a copy sounds the same to whoever receives it. Hi8, CCTV and Broadcast copies have none,
+and neither do the player and the previews. The WAV goes to filmstrip as bytes with no hint, which names it `.wav`
+from its header. `CompositionFactory.leader()` lays it.
+
 ## To check by ear
 
 - Whether a 400 ms body sounds like a loop. A longer body hides the repeat and stops later.
