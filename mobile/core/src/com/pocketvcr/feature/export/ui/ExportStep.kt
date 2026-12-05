@@ -52,9 +52,9 @@ internal sealed interface ExportStep {
     val contents: ExportContents? = null,
     val allGone: Boolean = false,
     /**
-     * Whether the copy starts with the tape leader. Null for a format that has none, where the switch is left out.
+     * Whether the copy starts with the tape leader.
      */
-    val leader: Boolean? = null,
+    val leader: Boolean = true,
   ) : ExportStep {
     val canStart: Boolean
       get() = !anotherTapeExporting && enoughSpace != false && !allGone

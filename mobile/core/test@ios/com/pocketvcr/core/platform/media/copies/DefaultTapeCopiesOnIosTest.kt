@@ -110,6 +110,7 @@ class DefaultTapeCopiesOnIosTest {
             prober,
             filmstrip,
             WatermarkOverlays({ null }, prober),
+            { null },
           ),
         )
       val copies =

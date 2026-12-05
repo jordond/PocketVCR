@@ -77,6 +77,7 @@ export const MetricWords: Record<AnalyticsMetricId, { title: string; note?: stri
   'features.look': { title: 'Picture controls moved' },
   'features.label': { title: 'Label parts changed' },
   'features.exportQuality': { title: 'Copy quality' },
+  'features.exportFormat': { title: 'Copy format' },
   'features.exportOptions': { title: 'Copy options' },
   'features.edits': { title: 'Tape edits' },
   'features.settings': { title: 'Settings changed' },

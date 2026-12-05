@@ -2,8 +2,10 @@ package com.pocketvcr.core.platform.media.filmstrip
 
 import androidx.compose.ui.unit.IntSize
 import com.pocketvcr.core.model.export.ExportFrom
+import com.pocketvcr.core.model.export.OnScreenText
 import com.pocketvcr.core.model.look.PictureRatio
 import com.pocketvcr.core.model.look.PictureShape
+import com.pocketvcr.core.model.look.TapeFormat
 import com.pocketvcr.core.model.look.VhsLook
 import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.PictureTurn
@@ -17,6 +19,7 @@ import dev.jordond.filmstrip.media.MediaSource
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
@@ -34,7 +37,14 @@ class ExportLayoutsTest {
   private val prober = FakeVideoProber()
   private val resolver = VideoSourceResolver { video -> MediaSource.of("/videos/${(video as VideoRef.File).path}") }
   private val layouts =
-    ExportLayouts(compositions, resolver, prober, RenderedMedia.filmstrip, WatermarkOverlays({ null }, prober))
+    ExportLayouts(
+      compositions,
+      resolver,
+      prober,
+      RenderedMedia.filmstrip,
+      WatermarkOverlays({ null }, prober),
+      { null },
+    )
 
   private fun whole(
     size: IntSize,
@@ -128,5 +138,41 @@ class ExportLayoutsTest {
 
     assertTrue(tall != null && tall > 2160, "the frame is $tall tall")
     assertNull(shortSide(parts, ExportFrom.Copies))
+  }
+
+  @Test
+  fun compose_aBroadcastLeaderWhoseBarsCannotBeRead_fails() {
+    val laid =
+      runBlocking {
+        layouts.compose(
+          whole(Landscape4K),
+          PictureRatio(16, 9),
+          ExportFrom.Originals,
+          VhsLook(format = TapeFormat.Broadcast),
+          OnScreenText.Off,
+          watermark = false,
+          leader = true,
+        )
+      }
+
+    assertIs<LayoutOutcome.Failed>(laid)
+  }
+
+  @Test
+  fun compose_aBlackLeader_needsNoFile() {
+    val laid =
+      runBlocking {
+        layouts.compose(
+          whole(Landscape4K),
+          PictureRatio(16, 9),
+          ExportFrom.Originals,
+          VhsLook(format = TapeFormat.Cctv),
+          OnScreenText.Off,
+          watermark = false,
+          leader = true,
+        )
+      }
+
+    assertIs<LayoutOutcome.Composed>(laid)
   }
 }

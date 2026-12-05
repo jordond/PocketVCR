@@ -52,7 +52,13 @@ class AnalyticsContractTest {
         fullscreenUsed = true,
         remoteOpened = false,
       ),
-      AnalyticsEvent.ExportStarted(CopyQuality.P720, onScreenText = true, watermark = true, leader = true),
+      AnalyticsEvent.ExportStarted(
+        CopyQuality.P720,
+        onScreenText = true,
+        watermark = true,
+        leader = true,
+        FormatKind.Vhs,
+      ),
       AnalyticsEvent.ExportFinished(
         outcome = ExportOutcome.Failed,
         quality = CopyQuality.P720,
@@ -63,6 +69,7 @@ class AnalyticsContractTest {
         elapsed = DurationBucket.UnderTwoMinutes,
         wentToBackground = true,
         leader = true,
+        format = FormatKind.Betamax,
         error = FailureKind.NoSpace,
       ),
       AnalyticsEvent.ExportFinished(
@@ -75,6 +82,7 @@ class AnalyticsContractTest {
         elapsed = DurationBucket.UnderHalfMinute,
         wentToBackground = false,
         leader = false,
+        format = FormatKind.Broadcast,
       ),
       AnalyticsEvent.CopySaved,
       AnalyticsEvent.CopyShared,

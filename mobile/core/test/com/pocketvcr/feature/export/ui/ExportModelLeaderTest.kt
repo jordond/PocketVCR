@@ -150,20 +150,20 @@ class ExportModelLeaderTest : ModelTest() {
     }
 
   @Test
-  fun leader_onAnotherFormat_isNotShownNorSent() =
+  fun leader_onEveryFormat_isShownAndSent() =
     test {
-      val model = model(length = 10.seconds, format = TapeFormat.Betamax)
+      TapeFormat.entries.forEach { format ->
+        val model = model(length = 10.seconds, format = format)
 
-      model.setLeader(false)
-      runCurrent()
-
-      assertNull(model.options().leader)
-      assertEquals(10.seconds, model.options().length)
-      assertTrue(settings.settings.value.tapeLeader)
-      assertTrue(exporter.estimates.none { it.leader })
-      model.start()
-      runCurrent()
-      assertFalse(session.started.single().leader)
+        assertEquals(true, model.options().leader, "$format")
+        assertEquals(10.seconds + TapeLeader.Length, model.options().length, "$format")
+        assertTrue(exporter.estimates.last().leader, "$format")
+        model.setLeader(false)
+        runCurrent()
+        assertEquals(false, model.options().leader, "$format")
+        assertFalse(exporter.estimates.last().leader, "$format")
+        settings.update { it.copy(tapeLeader = true) }
+      }
     }
 
   @Test
@@ -221,7 +221,7 @@ class ExportModelLeaderTest : ModelTest() {
 
   @Test
   fun leader_isTheDecksBlue() {
-    assertEquals(HardwareColors.blueScreen, Color(TapeLeader.Color))
+    assertEquals(HardwareColors.blueScreen, Color(TapeLeader.Blue))
   }
 
   @Test

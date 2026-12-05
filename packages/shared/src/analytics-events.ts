@@ -106,6 +106,11 @@ export const StoreDoors = [
  * Kinds of failure for a tape or a copy. Mirrors the app's `MediaError` by kind.
  * Sentry keeps the detail.
  */
+/**
+ * Lists the tape formats a copy can be made in, so a copy's leader can be read per format.
+ */
+export const TapeFormats = ['vhs', 'betamax', 'hi8', 'cctv', 'broadcast'] as const
+
 export const FailureKinds = ['unreadable', 'unsupported', 'no_space', 'interrupted', 'busy', 'unknown'] as const
 
 /**
@@ -212,6 +217,7 @@ export const EventProps = {
     text: z.boolean(),
     watermark: z.boolean(),
     leader: z.boolean().optional(),
+    format: z.enum(TapeFormats).optional(),
   }),
   export_finished: z.strictObject({
     outcome: z.enum(['done', 'failed', 'cancelled']),
@@ -223,6 +229,7 @@ export const EventProps = {
     elapsed: Duration,
     background: z.boolean(),
     leader: z.boolean().optional(),
+    format: z.enum(TapeFormats).optional(),
     error: z.enum(FailureKinds).optional(),
   }),
   copy_saved: none,

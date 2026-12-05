@@ -46,7 +46,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -144,17 +143,24 @@ class DefaultExportSessionTest {
     }
 
   @Test
-  fun start_ofAFormatWithNoLeader_countsNoLeader() =
+  fun start_ofEveryFormat_countsTheLeaderAndTheFormat() =
     test {
-      exporter.script = listOf(ExportProgress.Started, ExportProgress.Finished(Output))
       val session = session()
+      val wire = mutableListOf<String>()
 
-      session.start(Request.copy(look = VhsLook(format = TapeFormat.Betamax)))
-      runCurrent()
+      TapeFormat.entries.forEach { format ->
+        exporter.script = listOf(ExportProgress.Started, ExportProgress.Finished(Output))
+        session.start(Request.copy(look = VhsLook(format = format), leader = true))
+        runCurrent()
+        val started = analytics.all<AnalyticsEvent.ExportStarted>().last()
+        val finished = analytics.all<AnalyticsEvent.ExportFinished>().last()
+        assertEquals(true, started.leader)
+        assertEquals(true, finished.leader)
+        assertEquals(started.format, finished.format)
+        wire += started.format.wire
+      }
 
-      assertNull(analytics.all<AnalyticsEvent.ExportStarted>().single().leader)
-      assertNull(analytics.all<AnalyticsEvent.ExportFinished>().single().leader)
-      assertTrue(analytics.events.none { "leader" in it.props })
+      assertEquals(listOf("vhs", "betamax", "hi8", "cctv", "broadcast"), wire)
     }
 
   @Test

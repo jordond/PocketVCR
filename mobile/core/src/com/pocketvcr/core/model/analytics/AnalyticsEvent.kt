@@ -134,8 +134,8 @@ internal sealed interface AnalyticsEvent {
     val quality: CopyQuality,
     val onScreenText: Boolean,
     val watermark: Boolean,
-    // Null for a format that has no leader, so false is only ever the switch turned off.
-    val leader: Boolean?,
+    val leader: Boolean,
+    val format: FormatKind,
   ) : AnalyticsEvent {
     override val name get() = "export_started"
     override val props
@@ -144,7 +144,8 @@ internal sealed interface AnalyticsEvent {
           put("quality", quality.wire)
           put("text", onScreenText)
           put("watermark", watermark)
-          leader?.let { put("leader", it) }
+          put("leader", leader)
+          put("format", format.wire)
         }
   }
 
@@ -157,8 +158,8 @@ internal sealed interface AnalyticsEvent {
     val duration: DurationBucket,
     val elapsed: DurationBucket,
     val wentToBackground: Boolean,
-    // Null for a format that has no leader, so false is only ever the switch turned off.
-    val leader: Boolean?,
+    val leader: Boolean,
+    val format: FormatKind,
     val error: FailureKind? = null,
   ) : AnalyticsEvent {
     override val name get() = "export_finished"
@@ -173,7 +174,8 @@ internal sealed interface AnalyticsEvent {
           put("duration", duration.wire)
           put("elapsed", elapsed.wire)
           put("background", wentToBackground)
-          leader?.let { put("leader", it) }
+          put("leader", leader)
+          put("format", format.wire)
           error?.let { put("error", it.wire) }
         }
   }

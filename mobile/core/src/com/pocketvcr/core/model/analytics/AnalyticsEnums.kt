@@ -2,6 +2,7 @@ package com.pocketvcr.core.model.analytics
 
 import com.pocketvcr.core.model.config.StoreTarget
 import com.pocketvcr.core.model.export.ExportQuality
+import com.pocketvcr.core.model.look.TapeFormat
 import com.pocketvcr.core.model.media.MediaError
 import com.pocketvcr.core.model.membership.Gate
 import com.pocketvcr.core.model.store.BillingFailure
@@ -58,6 +59,26 @@ internal enum class CopyQuality(
   P1080("1080"),
   P2160("2160"),
 }
+
+internal enum class FormatKind(
+  val wire: String,
+) {
+  Vhs("vhs"),
+  Betamax("betamax"),
+  Hi8("hi8"),
+  Cctv("cctv"),
+  Broadcast("broadcast"),
+}
+
+internal val TapeFormat.counted: FormatKind
+  get() =
+    when (this) {
+      TapeFormat.Vhs -> FormatKind.Vhs
+      TapeFormat.Betamax -> FormatKind.Betamax
+      TapeFormat.Hi8 -> FormatKind.Hi8
+      TapeFormat.Cctv -> FormatKind.Cctv
+      TapeFormat.Broadcast -> FormatKind.Broadcast
+    }
 
 internal val ExportQuality.counted: CopyQuality
   get() =

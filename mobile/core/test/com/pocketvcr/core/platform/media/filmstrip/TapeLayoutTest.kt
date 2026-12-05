@@ -420,7 +420,7 @@ class TapeLayoutTest {
       layout.compose(VhsLook())
       layout.setScreenCrop(TallTube)
 
-      val copy = checkNotNull(layout.composeForExport(VhsLook(), OnScreenText.Off, watermark = null, leader = false))
+      val copy = checkNotNull(layout.composeForExport(VhsLook(), OnScreenText.Off, watermark = null, leader = null))
 
       assertTrue(copy.clips.all { clip -> clip.effects.none { it is Crop || it is CropRect } })
       assertEquals(
@@ -440,7 +440,8 @@ class TapeLayoutTest {
       load(listOf(part("a").copy(displaySize = IntSize(1920, 1080)), part("b")))
 
       val played = checkNotNull(layout.compose(VhsLook()))
-      val copy = checkNotNull(layout.composeForExport(VhsLook(), OnScreenText.Off, watermark = null, leader = true))
+      val copy =
+        checkNotNull(layout.composeForExport(VhsLook(), OnScreenText.Off, watermark = null, leader = LeaderMedia()))
 
       assertTrue(played.clips.none { it.source is MediaSource.Solid })
       assertIs<MediaSource.Solid>(copy.clips.first().source)

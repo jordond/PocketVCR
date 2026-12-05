@@ -627,6 +627,7 @@ describe('the metrics pinned to their numbers', () => {
     ['funnels.exportOutcomes', 'export_finished', 'outcome'],
     ['funnels.doors', 'store_opened', 'door'],
     ['features.exportQuality', 'export_started', 'quality'],
+    ['features.exportFormat', 'export_started', 'format'],
     ['features.edits', 'tape_edited', 'action'],
     ['features.deckStyles', 'deck_style_changed', 'value'],
     ['features.soundSets', 'sound_set_changed', 'value'],

@@ -25,7 +25,7 @@ internal fun previewOptions(
   contents: ExportContents? = null,
   offered: List<ExportQuality> = if (locked.isEmpty()) ExportQuality.UpTo1080 else ExportQuality.entries,
   shape: PictureShape = PictureShape.Original,
-  leader: Boolean? = true,
+  leader: Boolean = true,
 ): ExportStep.Options {
   val quality = if (locked.isEmpty()) offered.last() else ExportQuality.P1080
   val aspect = shape.crop?.aspect ?: PreviewOwnAspect

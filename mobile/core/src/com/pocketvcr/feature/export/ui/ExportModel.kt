@@ -189,7 +189,7 @@ internal class ExportModel(
     included: List<TapePart>,
     wanted: (State) -> ExportQuality?,
   ) {
-    val offered = plan.qualities(tape.copy(look = state.value.copyLook), included, state.value.leaderSent)
+    val offered = plan.qualities(tape.copy(look = state.value.copyLook), included, state.value.leader)
     updateState {
       val kept = wanted(it)?.takeIf { quality -> quality in offered && it.standing.allows(quality) }
       it.copy(offered = offered, quality = kept ?: offered.defaultFor(it.standing) ?: offered.last())
@@ -326,7 +326,7 @@ internal class ExportModel(
   fun setLeader(on: Boolean) {
     val before = state.value
     val tape = before.tape ?: return
-    if (before.step !is ExportStep.Options || !before.leaderOffered || on == before.leader) return
+    if (before.step !is ExportStep.Options || on == before.leader) return
     updateState { it.copy(leader = on) }
     viewModelScope.launch { settings.update { it.copy(tapeLeader = on) } }
     // A shape picked a moment ago is read again with the switch, previews and all.
@@ -374,7 +374,7 @@ internal class ExportModel(
       state.quality,
       state.onScreenText(tape),
       state.standing.watermarked,
-      state.leaderSent,
+      state.leader,
     )
   }
 
@@ -510,7 +510,7 @@ internal class ExportModel(
               aspect = aspect,
               own = own,
               output = outputSize(quality, aspect),
-              length = copyLength(laid ?: included, leaderSent),
+              length = copyLength(laid ?: included, leader),
               offered = choosable,
               locked = locked,
               askAboutWatermark = askAboutWatermark,
@@ -521,7 +521,7 @@ internal class ExportModel(
               anotherTapeExporting = export is ExportState.Running,
               contents = contents,
               allGone = tape != null && tape.parts.all { it.id in missing },
-              leader = leaderShown,
+              leader = leader,
             )
           }
         }

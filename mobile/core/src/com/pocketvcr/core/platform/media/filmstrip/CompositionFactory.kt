@@ -20,9 +20,10 @@ import dev.jordond.filmstrip.edit.CompositionBuilder
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effects.filters.camcorder.Camcorder
-import dev.jordond.filmstrip.effects.filters.camcorder.OsdElement
-import dev.jordond.filmstrip.effects.filters.camcorder.TransportMode
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
+import dev.jordond.filmstrip.effects.overlay.OverlayPosition
+import dev.jordond.filmstrip.geometry.Anchor
+import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import dev.zacsweers.metro.Inject
 import kotlin.jvm.JvmInline
@@ -70,8 +71,8 @@ internal class CompositionFactory {
    * [screenCrop] is the ZOOM ratio, given only by playback. It replaces the look's shape, cut from the
    * video itself, so the two never nest. A tape [shapeCut] cannot cut to it plays without it.
    *
-   * [leader] puts the tape leader before the first part, which then rolls in as the later parts do. Only a
-   * copy asks for it: the player never does.
+   * [leader] puts the format's tape leader, laid from its files, before the first part, which then rolls in as the
+   * later parts do. Only a copy asks for it: the player never does.
    */
   fun create(
     parts: List<ResolvedPart>,
@@ -81,7 +82,7 @@ internal class CompositionFactory {
     watermark: ImageOverlay? = null,
     rollJoin: Boolean = true,
     screenCrop: PictureRatio? = null,
-    leader: Boolean = false,
+    leader: LeaderMedia? = null,
   ): Composition {
     val sizes = parts.map { it.shown }
     val zoomed = parts.any { it.part.zoomed }
@@ -89,10 +90,10 @@ internal class CompositionFactory {
     val frameSize = frame?.let { frameSizeOf(parts, it, ratio) }
     val cut = Cutting(ratio, shapeCut(ratio, sizes, zoomed))
     return compositionOf {
-      if (leader) leader(text)
-      var start = if (leader) TapeLeader.Length else Duration.ZERO
+      if (leader != null) leader(look, text, leader)
+      var start = if (leader != null) TapeLeader.Length else Duration.ZERO
       parts.forEachIndexed { index, playing ->
-        lay(playing, start, joined = index > 0 || leader, look, text, rollJoin, cut)
+        lay(playing, start, joined = index > 0 || leader != null, look, text, rollJoin, cut)
         start += playing.part.length
       }
       applyLook(look, frame, frameSize, text, watermark, ratio)
@@ -126,12 +127,12 @@ internal class CompositionFactory {
     text: OnScreenText = OnScreenText.Off,
     watermark: ImageOverlay? = null,
     part: TapePart? = null,
-    leader: Boolean = false,
+    leader: LeaderMedia? = null,
   ): Composition {
-    require(!leader || part != null) { "a leader needs the part it comes before" }
-    return if (leader && part != null) {
+    require(leader == null || part != null) { "a leader needs the part it comes before" }
+    return if (leader != null && part != null) {
       compositionOf {
-        leader(text)
+        leader(look, text, leader)
         val cut = Cutting(look.shape.crop, ShapeCut.ByAspect)
         lay(ResolvedPart(part, source), TapeLeader.Length, joined = true, look, text, rollJoin = true, cut)
         applyLook(look, frame = null, frameSize = null, text, watermark, look.shape.crop)
@@ -183,13 +184,24 @@ internal class CompositionFactory {
   fun plain(source: MediaSource): Composition = compositionOf { clip(source) }
 
   /**
-   * Lays the deck's blue screen with none of a part's effects: no shape cut, zoom or date stamp. PLAY is part of
-   * the recording, unless [text] already draws it over the whole copy.
+   * Lays [look]'s leader with none of a part's effects: no shape cut, zoom or date stamp. The bars are centred at the
+   * frame's width, and the frame cuts off what is past its top and bottom. The format's label is part of the
+   * recording, drawn over the bars, unless [text] already draws it over the whole copy. The grade and the tape run
+   * over it all, as the look is laid at composition scope.
    */
-  private fun CompositionBuilder.leader(text: OnScreenText) {
-    solid(TapeLeader.Color, TapeLeader.Length) {
-      if (text != OnScreenText.PlayAndCounter) {
-        effects { add(Camcorder(listOf(OsdElement.Transport(TransportMode.Play)))) }
+  private fun CompositionBuilder.leader(
+    look: VhsLook,
+    text: OnScreenText,
+    media: LeaderMedia,
+  ) {
+    val leader = TapeLeader.of(look.format)
+    solid(leader.color, TapeLeader.Length) {
+      effects {
+        if (leader.bars) {
+          val bars = requireNotNull(media.bars) { "a leader with bars needs their picture" }
+          add(ImageOverlay(ImageSource.ofBytes(bars), OverlayPosition.At(Anchor.Center), scale = 1f))
+        }
+        if (text != OnScreenText.PlayAndCounter) add(Camcorder(look.format.leaderText(), aboveOverlays = true))
       }
     }
   }

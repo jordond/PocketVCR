@@ -61,7 +61,7 @@ internal class ExportOptionsPreview(
     estimating =
       scope.launch {
         val text = state.text.toOnScreenText(tape)
-        plan.estimate(tape, included, look, state.quality, text, state.leaderSent).collect { estimate ->
+        plan.estimate(tape, included, look, state.quality, text, state.leader).collect { estimate ->
           updateState { it.copy(laid = estimate.laid, estimate = estimate.bytes, freeBytes = estimate.freeBytes) }
         }
       }

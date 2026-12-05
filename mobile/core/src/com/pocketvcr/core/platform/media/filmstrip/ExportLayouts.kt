@@ -15,6 +15,7 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.zacsweers.metro.Inject
 
 private const val NoWatermark = "the watermark could not be read"
+private const val NoLeader = "the leader's files could not be read"
 
 internal sealed interface LayoutOutcome {
   data class Composed(
@@ -36,6 +37,7 @@ internal class ExportLayouts(
   private val prober: VideoProber,
   private val filmstrip: Filmstrip,
   private val watermarks: WatermarkOverlays,
+  private val leaderBars: LeaderBars,
 ) {
   private fun layout(): TapeLayout =
     TapeLayout(compositions, sources, prober, FilmstripSourceSizer(filmstrip), NoReducedMotion)
@@ -60,20 +62,22 @@ internal class ExportLayouts(
     watermark: Boolean,
     leader: Boolean,
   ): LayoutOutcome {
+    val media = if (leader) leaderBars.mediaFor(look) else null
+    if (leader && media == null) return LayoutOutcome.Failed(MediaError.Unknown(NoLeader))
     val whole = parts.wholeVideo(from)
     if (whole != null) {
       val video = whole.part.video
       val source = sources.resolve(video) ?: return LayoutOutcome.Failed(MediaError.Unreadable)
       val overlay = if (watermark) watermarks.overlay(video, look, whole.part.turn) else null
       if (watermark && overlay == null) return LayoutOutcome.Failed(MediaError.Unknown(NoWatermark))
-      return LayoutOutcome.Composed(compositions.create(source, look, text, overlay, whole.part, leader))
+      return LayoutOutcome.Composed(compositions.create(source, look, text, overlay, whole.part, media))
     }
     val layout = layout()
     layout.load(parts, frame)?.let { return LayoutOutcome.Failed(it) }
     val overlay = if (watermark) watermarks.overlay(frame, look) else null
     if (watermark && overlay == null) return LayoutOutcome.Failed(MediaError.Unknown(NoWatermark))
     val composition =
-      layout.composeForExport(look, text, overlay, leader) ?: return LayoutOutcome.Failed(MediaError.Unreadable)
+      layout.composeForExport(look, text, overlay, media) ?: return LayoutOutcome.Failed(MediaError.Unreadable)
     return LayoutOutcome.Composed(composition)
   }
 

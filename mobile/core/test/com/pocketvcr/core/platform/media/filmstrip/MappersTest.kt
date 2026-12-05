@@ -275,6 +275,22 @@ class MappersTest {
   }
 
   @Test
+  fun leaderText_isEachFormatsOwnLabel() {
+    assertEquals(listOf(OsdElement.Transport(TransportMode.Play)), TapeFormat.Vhs.leaderText())
+    assertEquals(listOf(OsdElement.Label("BETA", OsdCorner.TopLeft)), TapeFormat.Betamax.leaderText())
+    assertEquals(listOf(OsdElement.Rec()), TapeFormat.Hi8.leaderText())
+    assertEquals(listOf(OsdElement.Label("CAM 01", OsdCorner.TopLeft)), TapeFormat.Cctv.leaderText())
+    assertEquals(listOf(OsdElement.Label("CH 03", OsdCorner.TopRight)), TapeFormat.Broadcast.leaderText())
+  }
+
+  @Test
+  fun leaderText_isPartOfTheOwnTextForEveryFormat() {
+    TapeFormat.entries.forEach { format ->
+      assertTrue(ownText(format).containsAll(format.leaderText()), "$format")
+    }
+  }
+
+  @Test
   fun dateStamp_securityTape_isYearFirstIn24Hours() {
     fun stamp(format: TapeFormat) = VhsLook(format = format).dateStamp(Instant.fromEpochMilliseconds(0)).elements
 

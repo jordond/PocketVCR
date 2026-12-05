@@ -70,6 +70,7 @@ export const AnalyticsMetrics = {
   'features.look': { page: 'features', kind: 'breakdown', source: 'd1' },
   'features.label': { page: 'features', kind: 'breakdown', source: 'd1' },
   'features.exportQuality': { page: 'features', kind: 'breakdown', source: 'd1' },
+  'features.exportFormat': { page: 'features', kind: 'breakdown', source: 'd1' },
   'features.exportOptions': { page: 'features', kind: 'breakdown', source: 'd1' },
   'features.edits': { page: 'features', kind: 'breakdown', source: 'd1' },
   'features.settings': { page: 'features', kind: 'breakdown', source: 'd1' },

@@ -118,27 +118,27 @@ private const val BetaLabel = "BETA"
 private const val LiveLabel = "LIVE"
 private const val ChannelLabel = "CH 03"
 
-// Replaces the deck's PLAY and counter.
+// Replaces the deck's PLAY and counter. Starts from the leader's label, so the two never disagree.
 private fun TapeFormat.ownText(): List<OsdElement> =
   when (this) {
-    TapeFormat.Vhs -> {
-      listOf(OsdElement.Transport(TransportMode.Play), OsdElement.Counter())
-    }
-    TapeFormat.Betamax -> {
-      listOf(OsdElement.Label(BetaLabel, OsdCorner.TopLeft), OsdElement.Counter())
-    }
-    TapeFormat.Hi8 -> {
-      listOf(OsdElement.Rec(), OsdElement.Counter())
-    }
-    TapeFormat.Cctv -> {
-      listOf(OsdElement.Label(CameraLabel, OsdCorner.TopLeft), OsdElement.Counter(withFrames = true))
-    }
-    TapeFormat.Broadcast -> {
-      listOf(
-        OsdElement.Label(LiveLabel, OsdCorner.TopLeft),
-        OsdElement.Label(ChannelLabel, OsdCorner.TopRight),
-      )
-    }
+    TapeFormat.Vhs -> leaderText() + OsdElement.Counter()
+    TapeFormat.Betamax -> leaderText() + OsdElement.Counter()
+    TapeFormat.Hi8 -> leaderText() + OsdElement.Counter()
+    TapeFormat.Cctv -> leaderText() + OsdElement.Counter(withFrames = true)
+    TapeFormat.Broadcast -> listOf(OsdElement.Label(LiveLabel, OsdCorner.TopLeft)) + leaderText()
+  }
+
+/**
+ * Gives the label a tape of this format shows before its picture. Broadcast leaves out LIVE, which belongs to a
+ * programme, not to the bars before it.
+ */
+internal fun TapeFormat.leaderText(): List<OsdElement> =
+  when (this) {
+    TapeFormat.Vhs -> listOf(OsdElement.Transport(TransportMode.Play))
+    TapeFormat.Betamax -> listOf(OsdElement.Label(BetaLabel, OsdCorner.TopLeft))
+    TapeFormat.Hi8 -> listOf(OsdElement.Rec())
+    TapeFormat.Cctv -> listOf(OsdElement.Label(CameraLabel, OsdCorner.TopLeft))
+    TapeFormat.Broadcast -> listOf(OsdElement.Label(ChannelLabel, OsdCorner.TopRight))
   }
 
 /**
