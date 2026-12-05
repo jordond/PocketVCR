@@ -192,6 +192,15 @@ internal object Icons {
     }
   }
 
+  val Lock: ImageVector by lazy {
+    icon("Lock") {
+      polygon(7f, 10f, 7f, 4f, 9f, 2f, 15f, 2f, 17f, 4f, 17f, 10f, 14f, 10f, 14f, 5f, 10f, 5f, 10f, 10f)
+      rect(4f, 10f, 20f, 22f)
+      // The keyhole is wound the other way, so it is a hole.
+      polygon(11f, 14f, 11f, 18f, 13f, 18f, 13f, 14f)
+    }
+  }
+
   val Store: ImageVector by lazy {
     icon("Store") {
       // The handle's opening is wound the other way, so it is a hole.

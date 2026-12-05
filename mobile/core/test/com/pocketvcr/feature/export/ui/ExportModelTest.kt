@@ -817,7 +817,7 @@ class ExportModelTest : ModelTest() {
       exporter.holds4K()
       val model = model()
       val events = collected(model.events)
-      val requested = collected(gates.requests.map(::listOf))
+      val requested = collected(gates.requests.map { listOf(it.gate) })
       val estimates = exporter.estimates.size
 
       model.setQuality(ExportQuality.P2160)
@@ -835,7 +835,7 @@ class ExportModelTest : ModelTest() {
       guest()
       val model = model()
       val events = collected(model.events)
-      val requested = collected(gates.requests.map(::listOf))
+      val requested = collected(gates.requests.map { listOf(it.gate) })
 
       model.askAboutWatermark()
       runCurrent()
@@ -875,7 +875,7 @@ class ExportModelTest : ModelTest() {
 
       // Nothing can be bought, so neither a quality that is not shown nor the watermark opens a gate.
       val events = collected(model.events)
-      val requested = collected(gates.requests.map(::listOf))
+      val requested = collected(gates.requests.map { listOf(it.gate) })
       model.setQuality(ExportQuality.P2160)
       model.askAboutWatermark()
       runCurrent()
@@ -1112,7 +1112,7 @@ class ExportModelTest : ModelTest() {
     test {
       guest()
       val model = model()
-      val requested = collected(gates.requests.map(::listOf))
+      val requested = collected(gates.requests.map { listOf(it.gate) })
 
       model.setText(TextChoice.Own)
       runCurrent()

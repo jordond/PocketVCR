@@ -601,7 +601,7 @@ internal class VideoGridModelTest : VideoGridTestBase(standing = Standing(), onD
   fun openGate_requestsTheSheetForThatGate() =
     test {
       val model = model()
-      val requested = collected(gates.requests.map(::listOf))
+      val requested = collected(gates.requests.map { listOf(it.gate) })
 
       model.openGate(Gate.Shelf)
       runCurrent()

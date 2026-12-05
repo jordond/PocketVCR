@@ -278,6 +278,7 @@ internal fun PulledTape(
         blocks = print.blocks,
         secondLineDanger = print.secondLineDanger,
         durationDanger = print.durationDanger,
+        case = print.case,
         available = available,
         onLongClick = openActions,
         onMoreClick = openActions,

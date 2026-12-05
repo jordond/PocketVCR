@@ -443,7 +443,7 @@ internal class TapeContentsModelTest : TapeContentsModelTestBase() {
   fun openGate_requestsTheSheetForThatGate() =
     test {
       val model = open(shelve(1))
-      val requested = collected(gates.requests.map(::listOf))
+      val requested = collected(gates.requests.map { listOf(it.gate) })
 
       model.openGate(Gate.Shelf)
       runCurrent()

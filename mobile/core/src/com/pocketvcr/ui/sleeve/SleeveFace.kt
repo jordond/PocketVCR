@@ -19,13 +19,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.pocketvcr.core.model.tape.sleeve.LabelSticker
 import com.pocketvcr.core.model.tape.sleeve.SleeveStyle
 import com.pocketvcr.designsystem.icons.Icons
@@ -105,12 +111,13 @@ internal fun SleeveFace(
   thumbnail: (@Composable () -> Unit)?,
   modifier: Modifier = Modifier,
   onWindowBounds: ((Rect) -> Unit)? = null,
+  shape: Shape = rememberSleeveShape(),
+  spine: Dp = 0.dp,
 ) {
   val colors = Theme.colors
   val ink = remember(style, sleeveColor) { style.ink(sleeveColor) }
   val content = ink?.ink ?: colors.content
   val muted = ink?.mute ?: colors.contentMuted
-  val shape = rememberSleeveShape()
   val probe = remember { BoundsProbe() }
   val inset = Theme.borders.regular + Theme.spacing.xs
   val gap = Theme.spacing.xxs
@@ -133,6 +140,15 @@ internal fun SleeveFace(
               },
             ).clip(shape)
             .background(ink?.body ?: colors.surface)
+            .then(
+              if (spine >
+                0.dp
+              ) {
+                Modifier.drawBehind { drawWrappedSpine(spine.toPx(), colors.outline) }
+              } else {
+                Modifier
+              },
+            ).padding(start = spine)
             .padding(vertical = inset),
         verticalArrangement = remember(gap) { TagAtBottom(gap) },
       ) {
@@ -247,9 +263,28 @@ private fun Titles(
   }
 }
 
+/**
+ * Shades the strip of print that wraps round a case's spine, and draws the fold between it and the front.
+ */
+private fun DrawScope.drawWrappedSpine(
+  width: Float,
+  fold: Color,
+) {
+  drawRect(SpineShade, size = Size(width, size.height))
+  drawRect(SpineGlint, topLeft = Offset(width * SpineGlintAt, 0f), size = Size(width * SpineGlintWidth, size.height))
+  val line = width * SpineFoldWidth
+  drawRect(fold, topLeft = Offset(width - line, 0f), size = Size(line, size.height))
+}
+
+private val SpineShade = Color.Black.copy(alpha = 0.14f)
+private val SpineGlint = Color.White.copy(alpha = 0.18f)
+private const val SpineGlintAt = 4f / 15f
+private const val SpineGlintWidth = 3f / 15f
+private const val SpineFoldWidth = 2f / 15f
+
 // Without onClick it is only drawn, and is not announced.
 @Composable
-private fun BoxScope.MoreButton(
+internal fun BoxScope.MoreButton(
   onClick: (() -> Unit)?,
   modifier: Modifier = Modifier,
 ) {

@@ -4,9 +4,13 @@ import com.pocketvcr.core.data.analytics.NoAnalytics
 import com.pocketvcr.core.data.membership.FakeMembershipRepository
 import com.pocketvcr.core.data.tape.FakeTapeRepository
 import com.pocketvcr.core.data.tape.addVideo
+import com.pocketvcr.core.domain.membership.GateAnswer
+import com.pocketvcr.core.domain.membership.GateAside
+import com.pocketvcr.core.domain.membership.GateRequest
 import com.pocketvcr.core.domain.membership.GateRequests
 import com.pocketvcr.core.domain.tape.play.DefaultTapeAvailability
 import com.pocketvcr.core.domain.tape.sleeve.FakeTapeLabels
+import com.pocketvcr.core.model.membership.Gate
 import com.pocketvcr.core.model.membership.Standing
 import com.pocketvcr.core.model.store.DisplayPrice
 import com.pocketvcr.core.model.store.Ownership
@@ -25,6 +29,7 @@ import com.pocketvcr.core.platform.video.FakeVideoAccess
 import com.pocketvcr.feature.library.ui.label.LabelMakerModel.Event
 import com.pocketvcr.testing.ModelTest
 import com.pocketvcr.testing.collected
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
@@ -468,5 +473,184 @@ class LabelMakerModelTest : ModelTest() {
       runCurrent()
 
       assertEquals(emptyList(), labels.updated)
+    }
+
+  private fun storedCase(tape: Tape) = stored(tape).case
+
+  private val member = Standing(hasCard = true)
+
+  // Stands in for the gate's sheet: holds each request the model makes.
+  private fun TestScope.sheet(): List<GateRequest> = collected(gates.requests.map { listOf(it) })
+
+  @Test
+  fun setCase_aGuestPicksTheCase_previewsItLockedAndStoresNothing() =
+    test {
+      val tape = tape("Lake")
+      val model = model(tape)
+      val asked = sheet()
+
+      model.setCase(TapeCase.Clamshell)
+
+      assertEquals(TapeCase.Clamshell, model.state.value.case)
+      assertTrue(model.state.value.caseLocked)
+      assertTrue(model.state.value.changed)
+      assertEquals(emptyList(), asked)
+      assertEquals(TapeCase.Sleeve, storedCase(tape))
+    }
+
+  @Test
+  fun save_aGuestInTheCase_asksTheMembersGateAndStoresNothing() =
+    test {
+      val tape = tape("Lake")
+      val model = model(tape)
+      val events = collected(model.events)
+      val asked = sheet()
+
+      model.setCase(TapeCase.Clamshell)
+      model.setName("Lake weekend")
+      model.save()
+      runCurrent()
+
+      assertEquals(listOf(Gate.MembersPack), asked.map { it.gate })
+      assertEquals(GateAside.SaveInSleeve, asked.single().aside)
+      assertEquals("Lake", storedName(tape))
+      assertEquals(TapeCase.Sleeve, storedCase(tape))
+      assertEquals(emptyList(), events)
+    }
+
+  @Test
+  fun useTheDate_aGuestInTheCase_asksTheMembersGateAndStoresNothing() =
+    test {
+      val tape = tape("Lake")
+      val model = model(tape)
+      val asked = sheet()
+
+      model.setCase(TapeCase.Clamshell)
+      model.useTheDate()
+      runCurrent()
+
+      assertEquals(listOf(Gate.MembersPack), asked.map { it.gate })
+      assertEquals("Lake", storedName(tape))
+    }
+
+  @Test
+  fun saveInTheSleeve_fromTheGate_storesTheLabelInTheSleeveAndCloses() =
+    test {
+      val tape = tape("Lake")
+      val model = model(tape)
+      val events = collected(model.events)
+      val asked = sheet()
+
+      model.setCase(TapeCase.Clamshell)
+      model.setName("Lake weekend")
+      model.save()
+      runCurrent()
+      asked.single().answer(GateAnswer.Aside)
+      runCurrent()
+
+      assertEquals("Lake weekend", storedName(tape))
+      assertEquals(TapeCase.Sleeve, storedCase(tape))
+      assertEquals(TapeCase.Sleeve, model.state.value.case)
+      assertEquals(listOf<Event>(Event.Saved), events)
+    }
+
+  @Test
+  fun keepTryingItOn_fromTheGate_storesNothingAndKeepsTheCase() =
+    test {
+      val tape = tape("Lake")
+      val model = model(tape)
+      val events = collected(model.events)
+      val asked = sheet()
+
+      model.setCase(TapeCase.Clamshell)
+      model.save()
+      runCurrent()
+      asked.single().answer(GateAnswer.Closed)
+      runCurrent()
+
+      assertEquals(TapeCase.Sleeve, storedCase(tape))
+      assertEquals(TapeCase.Clamshell, model.state.value.case)
+      assertEquals(emptyList(), events)
+    }
+
+  @Test
+  fun cardBought_fromTheGate_storesTheLabelInTheCaseAndStaysOpen() =
+    test {
+      val tape = tape("Lake")
+      val model = model(tape)
+      val events = collected(model.events)
+      val asked = sheet()
+
+      model.setCase(TapeCase.Clamshell)
+      model.setName("Lake weekend")
+      model.save()
+      runCurrent()
+      membership.standing.value = member
+      asked.single().answer(GateAnswer.Joined)
+      runCurrent()
+
+      assertEquals("Lake weekend", storedName(tape))
+      assertEquals(TapeCase.Clamshell, storedCase(tape))
+      assertFalse(model.state.value.caseLocked)
+      assertFalse(model.state.value.changed)
+      assertEquals(emptyList(), events)
+    }
+
+  @Test
+  fun save_aMemberInTheCase_storesItWithNoGate() =
+    test {
+      membership.standing.value = member
+      val tape = tape("Lake")
+      val model = model(tape)
+      val events = collected(model.events)
+      val asked = sheet()
+
+      model.setCase(TapeCase.Clamshell)
+      assertFalse(model.state.value.caseLocked)
+      model.save()
+      runCurrent()
+
+      assertEquals(emptyList(), asked)
+      assertEquals(TapeCase.Clamshell, storedCase(tape))
+      assertEquals(listOf<Event>(Event.Saved), events)
+    }
+
+  @Test
+  fun save_afterARefund_keepsTheCaseTheTapeWears() =
+    test {
+      val tape = tape("Lake")
+      repository.relabel(tape.id, "Lake", tape.sleeve, SleeveStyle.Plain, TapeCase.Clamshell, emptyList())
+      val model = model(tape)
+      val asked = sheet()
+
+      assertEquals(TapeCase.Clamshell, model.state.value.case)
+      assertFalse(model.state.value.caseLocked)
+      assertTrue(model.state.value.showsCase)
+
+      model.setName("Lake weekend")
+      model.save()
+      runCurrent()
+
+      assertEquals(emptyList(), asked)
+      assertEquals("Lake weekend", storedName(tape))
+      assertEquals(TapeCase.Clamshell, storedCase(tape))
+    }
+
+  @Test
+  fun showsCase_toAGuestWhereTheStoreIsClosed_isHidden() =
+    test {
+      membership = FakeMembershipRepository(storeOpen = false)
+      val model = model(tape())
+
+      assertFalse(model.state.value.showsCase)
+    }
+
+  @Test
+  fun showsCase_toAMemberWhereTheStoreIsClosed_isShown() =
+    test {
+      membership = FakeMembershipRepository(member, storeOpen = false)
+      val model = model(tape())
+
+      assertTrue(model.state.value.showsCase)
     }
 }

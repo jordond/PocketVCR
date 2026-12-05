@@ -8,6 +8,8 @@ import com.pocketvcr.core.data.analytics.Analytics
 import com.pocketvcr.core.data.membership.MembershipRepository
 import com.pocketvcr.core.data.tape.TapeRepository
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.membership.GateAnswer
+import com.pocketvcr.core.domain.membership.GateAside
 import com.pocketvcr.core.domain.membership.GateRequests
 import com.pocketvcr.core.domain.store.selling
 import com.pocketvcr.core.domain.tape.play.TapeAvailability
@@ -21,6 +23,7 @@ import com.pocketvcr.core.model.store.PackChoice
 import com.pocketvcr.core.model.store.StorePrices
 import com.pocketvcr.core.model.store.packChoices
 import com.pocketvcr.core.model.tape.Tape
+import com.pocketvcr.core.model.tape.TapeCase
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.labelOutdated
 import com.pocketvcr.core.model.tape.sleeve.LabelSticker
@@ -33,6 +36,7 @@ import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 private val Log = Logger.withTag("LabelMakerModel")
@@ -76,6 +80,7 @@ internal class LabelMakerModel(
                 name = tape.name.orEmpty(),
                 sleeve = tape.sleeve,
                 style = tape.sleeveStyle,
+                case = tape.case,
                 stickers = tape.stickers,
                 pictureRow = outdated,
                 pictureOutdated = outdated,
@@ -114,6 +119,14 @@ internal class LabelMakerModel(
       choice.membersOnly -> gates.request(Gate.MembersPack)
       else -> emit(Event.OpenPack(style.pack))
     }
+  }
+
+  /**
+   * Changes only the preview: a guest can try the members' case on, and saving it is what meets the gate.
+   */
+  fun setCase(case: TapeCase) {
+    if (state.value.tape == null) return
+    updateState { it.copy(case = case) }
   }
 
   /**
@@ -157,7 +170,7 @@ internal class LabelMakerModel(
 
   fun save() {
     if (state.value.changed) {
-      store(
+      keep(
         state.value.name
           .trim()
           .ifEmpty { null },
@@ -165,28 +178,67 @@ internal class LabelMakerModel(
     }
   }
 
-  fun useTheDate() = store(null)
+  fun useTheDate() = keep(null)
 
-  private fun store(name: String?) {
+  private var asking: Job? = null
+
+  /**
+   * Stores nothing while the members' case is only tried on: the gate's sheet opens, and the label is stored as it
+   * closes, in the case once the card is bought or in the sleeve if asked to. A purchase leaves the screen open,
+   * since the card's welcome runs over it.
+   */
+  private fun keep(name: String?) {
+    if (!state.value.caseLocked) {
+      store(name)
+      return
+    }
+    if (state.value.saving) return
+    asking?.cancel()
+    asking =
+      viewModelScope.launch {
+        when (gates.ask(Gate.MembersPack, GateAside.SaveInSleeve)) {
+          GateAnswer.Joined -> {
+            store(name, close = false)
+          }
+          GateAnswer.Aside -> {
+            updateState { it.copy(case = TapeCase.Sleeve) }
+            store(name)
+          }
+          // The guest goes on trying it on.
+          GateAnswer.Closed -> {}
+        }
+      }
+  }
+
+  private fun store(
+    name: String?,
+    close: Boolean = true,
+  ) {
     val tape = state.value.tape ?: return
     val sleeve = state.value.sleeve
     val style = state.value.style
+    val case = state.value.case
     val stickers = state.value.stickers
     if (state.value.saving) return
     updateState { it.copy(saving = true) }
     viewModelScope.launchReporting(Log, "Could not keep the label", onFailure = { emit(Event.Failed) }) {
       try {
-        repository.relabel(tape.id, name, sleeve, style, tape.case, stickers)
+        repository.relabel(tape.id, name, sleeve, style, case, stickers)
         // Records which parts of the label changed, never their text.
         analytics.track(
           AnalyticsEvent.LabelSaved(
             title = name != null && name != tape.name,
             sleeve = sleeve != tape.sleeve,
-            artwork = style != tape.sleeveStyle || stickers != tape.stickers,
+            artwork = style != tape.sleeveStyle || stickers != tape.stickers || case != tape.case,
             date = name == null && tape.name != null,
           ),
         )
-        emit(Event.Saved)
+        if (close) {
+          emit(Event.Saved)
+        } else {
+          val kept = tape.copy(name = name, sleeve = sleeve, sleeveStyle = style, case = case, stickers = stickers)
+          updateState { it.copy(tape = kept, name = name.orEmpty()) }
+        }
       } finally {
         updateState { it.copy(saving = false) }
       }
@@ -199,6 +251,7 @@ internal class LabelMakerModel(
     val name: String = "",
     val sleeve: Sleeve = Sleeve.Magenta,
     val style: SleeveStyle = SleeveStyle.Plain,
+    val case: TapeCase = TapeCase.Sleeve,
     val stickers: List<LabelSticker> = emptyList(),
     val saving: Boolean = false,
     // Shown for the whole visit if the picture was outdated when it began.
@@ -222,6 +275,18 @@ internal class LabelMakerModel(
     val loaded: Boolean
       get() = tape != null
 
+    /**
+     * Is true while a guest tries the members' case on. A tape that already wears it keeps it, as a refund leaves it.
+     */
+    val caseLocked: Boolean
+      get() = case == TapeCase.Clamshell && tape?.case != TapeCase.Clamshell && !standing.owns(Pack.MembersCase)
+
+    /**
+     * Offers the case where the card can be bought, to a member, and on a tape that already wears it.
+     */
+    val showsCase: Boolean
+      get() = storeOpen || standing.owns(Pack.MembersCase) || tape?.case == TapeCase.Clamshell
+
     val changed: Boolean
       get() =
         tape != null &&
@@ -229,6 +294,7 @@ internal class LabelMakerModel(
             name.trim() != tape.name.orEmpty() ||
               sleeve != tape.sleeve ||
               style != tape.sleeveStyle ||
+              case != tape.case ||
               stickers != tape.stickers
           )
 

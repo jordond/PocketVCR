@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
+import com.pocketvcr.core.model.tape.TapeCase
 import com.pocketvcr.core.model.tape.sleeve.LabelSticker
 import com.pocketvcr.core.model.tape.sleeve.SleeveStyle
 import com.pocketvcr.designsystem.theme.SleeveColor
@@ -92,6 +93,7 @@ internal data class SleevePrint(
   val blocks: List<SleeveBlock>? = null,
   val secondLineDanger: Boolean = false,
   val durationDanger: Boolean = false,
+  val case: TapeCase = TapeCase.Sleeve,
 )
 
 internal enum class OriginKind {

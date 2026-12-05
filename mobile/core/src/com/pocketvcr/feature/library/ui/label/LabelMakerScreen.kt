@@ -5,10 +5,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
@@ -23,24 +26,30 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
 import com.pocketvcr.core.model.membership.Standing
 import com.pocketvcr.core.model.store.DisplayPrice
 import com.pocketvcr.core.model.store.Ownership
+import com.pocketvcr.core.model.store.Pack
 import com.pocketvcr.core.model.store.StorePrices
 import com.pocketvcr.core.model.store.item
 import com.pocketvcr.core.model.tape.DefaultTapeFrame
 import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.Tape
+import com.pocketvcr.core.model.tape.TapeCase
 import com.pocketvcr.core.model.tape.TapeId
+import com.pocketvcr.core.model.tape.runtime
 import com.pocketvcr.core.model.tape.sleeve.LabelSticker
 import com.pocketvcr.core.model.tape.sleeve.Sleeve
 import com.pocketvcr.core.model.tape.sleeve.SleeveStyle
 import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.model.tape.wholeVideo
 import com.pocketvcr.core.platform.display.PaleSystemBarIconsEffect
+import com.pocketvcr.designsystem.icons.Icons
 import com.pocketvcr.designsystem.kit.button.Button
 import com.pocketvcr.designsystem.kit.button.ButtonSize
 import com.pocketvcr.designsystem.kit.button.ButtonVariant
@@ -57,22 +66,30 @@ import com.pocketvcr.designsystem.preview.WindowPreviews
 import com.pocketvcr.designsystem.theme.Ground
 import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.designsystem.window.LocalWindowClass
+import com.pocketvcr.feature.library.ui.label.components.CaseNote
+import com.pocketvcr.feature.library.ui.label.components.CasePicker
 import com.pocketvcr.feature.library.ui.label.components.LabelForm
 import com.pocketvcr.feature.library.ui.label.components.LabelPictureRow
 import com.pocketvcr.feature.library.ui.label.components.StickerTray
 import com.pocketvcr.feature.library.ui.label.components.StylePicker
 import com.pocketvcr.navigation.AppNavigator
 import com.pocketvcr.resources.Res
+import com.pocketvcr.resources.label_case_trying
 import com.pocketvcr.resources.label_failed
 import com.pocketvcr.resources.label_stick_it_on
 import com.pocketvcr.resources.label_tag
 import com.pocketvcr.resources.label_title
 import com.pocketvcr.resources.label_use_the_date
+import com.pocketvcr.resources.picture_members_only
 import com.pocketvcr.ui.copy.date
+import com.pocketvcr.ui.copy.tapeLength
 import com.pocketvcr.ui.copy.toTapeDate
 import com.pocketvcr.ui.hardware.cassette.Cassette
 import com.pocketvcr.ui.hardware.cassette.CassetteView
 import com.pocketvcr.ui.print.BackButton
+import com.pocketvcr.ui.sleeve.ClamshellAspectRatio
+import com.pocketvcr.ui.sleeve.ClamshellCase
+import com.pocketvcr.ui.sleeve.SleeveMore
 import com.pocketvcr.ui.sleeve.color
 import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberDispatcher
@@ -113,6 +130,8 @@ internal fun LabelMakerScreen(
         is LabelMakerAction.SetName -> model.setName(action.name)
         is LabelMakerAction.SetSleeve -> model.setSleeve(action.sleeve)
         is LabelMakerAction.SetStyle -> model.setStyle(action.style)
+        is LabelMakerAction.SetCase -> model.setCase(action.case)
+        LabelMakerAction.GetTheCard -> navigator.toCard()
         is LabelMakerAction.ToggleSticker -> model.toggleSticker(action.sticker)
         LabelMakerAction.StickItOn -> model.save()
         LabelMakerAction.UseTheDate -> model.useTheDate()
@@ -151,6 +170,10 @@ internal fun LabelMakerScreen(
   val form: @Composable () -> Unit = {
     if (tape != null && shot != null) {
       LabelForm(tape, name, shot, sleeve, dispatcher)
+      if (state.showsCase) {
+        CasePicker(case = state.case, guest = !state.standing.owns(Pack.MembersCase), dispatcher = dispatcher)
+        if (state.caseLocked) CaseNote(storeOpen = state.storeOpen, dispatcher = dispatcher)
+      }
       if (state.pictureRow) LabelPictureRow(state.picture, state.pictureOutdated, state.remaking, dispatcher)
       // The plain style alone is no choice, so the row shows once there is another to pick or to buy.
       if (state.styles.size > 1) {
@@ -158,7 +181,7 @@ internal fun LabelMakerScreen(
       }
       if (state.tray.isNotEmpty()) StickerTray(stickers = state.stickers, tray = state.tray, dispatcher = dispatcher)
     }
-    LabelButtons(state.canSave, state.canUseTheDate, dispatcher)
+    LabelButtons(state.canSave, state.canUseTheDate, state.caseLocked, dispatcher)
   }
   GroundSurface(Ground.Night, modifier = modifier.fillMaxSize()) {
     if (window.twoPane) {
@@ -174,8 +197,8 @@ internal fun LabelMakerScreen(
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(Theme.sizes.paneSpacer)) {
           Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
             // The keyboard covers neither pane's top, so the cassette keeps its face.
-            if (tape != null) {
-              LabelCassette(label, sleeve, spine = false, Modifier.widthIn(max = Theme.sizes.labelCassetteMax))
+            if (tape != null && shot != null) {
+              LabelPreview(state, label, shot, spine = false, Modifier.widthIn(max = Theme.sizes.labelCassetteMax))
             }
           }
           Column(
@@ -204,7 +227,7 @@ internal fun LabelMakerScreen(
       ) {
         LabelHeader(dispatcher)
         ScreenTitle(Res.string.label_title)
-        if (tape != null) LabelCassette(label, sleeve, spine = keyboardOpen)
+        if (tape != null && shot != null) LabelPreview(state, label, shot, spine = keyboardOpen)
         form()
       }
     }
@@ -221,6 +244,55 @@ private fun LabelHeader(dispatcher: Dispatcher<LabelMakerAction>) {
     Tag(Res.string.label_tag)
   }
 }
+
+/**
+ * Shows the tape in the members' case while it is picked, tagged as tried on for a guest, and the cassette otherwise.
+ */
+@Composable
+private fun LabelPreview(
+  state: LabelMakerModel.State,
+  label: String,
+  shot: String,
+  spine: Boolean,
+  modifier: Modifier = Modifier,
+) {
+  if (state.case != TapeCase.Clamshell || spine) {
+    LabelCassette(label, state.sleeve, spine, modifier)
+    return
+  }
+  Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+    Box {
+      ClamshellCase(
+        name = label,
+        secondLine = shot,
+        duration =
+          state.tape
+            ?.parts
+            ?.runtime()
+            ?.tapeLength()
+            .orEmpty(),
+        sleeveColor = state.sleeve.color,
+        modifier =
+          Modifier
+            .padding(end = Theme.elevation.md, bottom = Theme.elevation.md)
+            .height(Theme.sizes.labelCase)
+            .aspectRatio(ClamshellAspectRatio),
+        more = SleeveMore.None,
+        style = state.style,
+        stickers = state.stickers,
+      )
+      if (state.caseLocked) {
+        Tag(
+          Res.string.label_case_trying,
+          modifier = Modifier.align(Alignment.TopStart).offset(x = -Theme.spacing.lg, y = -Theme.spacing.xs),
+          tiltDegrees = TryingTagTiltDegrees,
+        )
+      }
+    }
+  }
+}
+
+private const val TryingTagTiltDegrees = -6f
 
 // Only the spine is left while the keyboard is open on a phone.
 @Composable
@@ -256,16 +328,22 @@ private fun LabelCassette(
 private fun LabelButtons(
   canSave: Boolean,
   canUseTheDate: Boolean,
+  locked: Boolean,
   dispatcher: Dispatcher<LabelMakerAction>,
 ) {
+  val lockedSave = stringResource(Res.string.picture_members_only)
   Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
     Button(
       text = Res.string.label_stick_it_on,
       onClick = dispatcher.rememberRelay(LabelMakerAction.StickItOn),
-      modifier = Modifier.fillMaxWidth(),
+      modifier =
+        Modifier
+          .fillMaxWidth()
+          .then(if (locked) Modifier.semantics { stateDescription = lockedSave } else Modifier),
       variant = ButtonVariant.Highlight,
       size = ButtonSize.Large,
       enabled = canSave,
+      leadingIcon = if (locked) Icons.Lock else null,
     )
     Button(
       text = Res.string.label_use_the_date,
@@ -288,6 +366,8 @@ private fun previewLabel(
   style: SleeveStyle = SleeveStyle.Plain,
   stickers: List<LabelSticker> = emptyList(),
   pictureOutdated: Boolean = false,
+  case: TapeCase = TapeCase.Sleeve,
+  member: Boolean = false,
 ): LabelMakerModel.State {
   val tape =
     Tape(
@@ -308,7 +388,10 @@ private fun previewLabel(
     stickers = stickers,
     pictureRow = pictureOutdated,
     pictureOutdated = pictureOutdated,
-    standing = Standing(ownership = Ownership(packs = setOf(SleeveStyle.Horror.pack))),
+    case = case,
+    standing =
+      Standing(hasCard = member, ownership = Ownership(packs = setOf(SleeveStyle.Horror.pack))),
+    storeOpen = true,
     selling = SleeveStyle.entries.mapTo(mutableSetOf()) { it.pack },
     prices = StorePrices(forSale.mapNotNull { it.item }.associateWith { DisplayPrice("$0.99") }),
   )
@@ -337,6 +420,10 @@ private class LabelMakerProvider : PreviewParameterProvider<PreviewLabel> {
           style = SleeveStyle.Horror,
           stickers = listOf(LabelSticker.LightsOff),
         ),
+      ),
+      PreviewLabel(previewLabel(name = "Lake weekend", sleeve = Sleeve.Teal, case = TapeCase.Clamshell)),
+      PreviewLabel(
+        previewLabel(name = "Lake weekend", sleeve = Sleeve.Teal, case = TapeCase.Clamshell, member = true),
       ),
     )
 }

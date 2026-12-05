@@ -16,6 +16,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Constraints
+import com.pocketvcr.core.model.tape.TapeCase
 import com.pocketvcr.core.model.tape.sleeve.LabelSticker
 import com.pocketvcr.core.model.tape.sleeve.SleeveStyle
 import com.pocketvcr.designsystem.kit.foundation.pressIntoShadow
@@ -52,6 +53,9 @@ private val NoPull = { 0f }
  * Without [thumbnail] the window shows blank scan lines, also while the picture loads. A tape that is not [available]
  * has an empty, colourless sleeve with "Missing" in place of the duration, and still reports taps. The more button
  * shows only when [onMoreClick] is given. [pull] runs from 0 to 1 and is read while drawing.
+ *
+ * A [case] of [TapeCase.Clamshell] draws the members' case ([ClamshellCase]) in the same cell, as tall as the sleeve,
+ * and the tape is hidden, so [pull] moves nothing.
  */
 @Composable
 internal fun TapeSleeve(
@@ -72,8 +76,31 @@ internal fun TapeSleeve(
   blocks: List<SleeveBlock>? = null,
   secondLineDanger: Boolean = false,
   durationDanger: Boolean = false,
+  case: TapeCase = TapeCase.Sleeve,
   thumbnail: (@Composable () -> Unit)? = null,
 ) {
+  if (case == TapeCase.Clamshell) {
+    CasedTape(
+      name = name,
+      secondLine = secondLine,
+      duration = duration,
+      sleeveColor = sleeveColor,
+      onClick = onClick,
+      modifier = modifier,
+      available = available,
+      sticker = sticker,
+      onLongClick = onLongClick,
+      onMoreClick = onMoreClick,
+      moreModifier = moreModifier,
+      style = style,
+      stickers = stickers,
+      blocks = blocks,
+      secondLineDanger = secondLineDanger,
+      durationDanger = durationDanger,
+      thumbnail = thumbnail,
+    )
+    return
+  }
   val interactionSource = remember { MutableInteractionSource() }
   val focused by interactionSource.collectIsFocusedAsState()
   val press = rememberPressProgress(interactionSource)
@@ -152,6 +179,81 @@ internal fun TapeSleeve(
   }
 }
 
+/**
+ * Draws the tape in the members' case, as tall as the sleeve and centred in its cell, with the tape hidden.
+ */
+@Composable
+private fun CasedTape(
+  name: String,
+  secondLine: String,
+  duration: String,
+  sleeveColor: SleeveColor,
+  onClick: () -> Unit,
+  modifier: Modifier,
+  available: Boolean,
+  sticker: String?,
+  onLongClick: (() -> Unit)?,
+  onMoreClick: (() -> Unit)?,
+  moreModifier: Modifier,
+  style: SleeveStyle,
+  stickers: List<LabelSticker>,
+  blocks: List<SleeveBlock>?,
+  secondLineDanger: Boolean,
+  durationDanger: Boolean,
+  thumbnail: (@Composable () -> Unit)?,
+) {
+  val interactionSource = remember { MutableInteractionSource() }
+  val focused by interactionSource.collectIsFocusedAsState()
+  val press = rememberPressProgress(interactionSource)
+  val measures = rememberSleeveMeasures()
+
+  Layout(
+    content = {
+      ClamshellCase(
+        name = name,
+        secondLine = secondLine,
+        duration = duration,
+        sleeveColor = sleeveColor,
+        available = available,
+        focused = focused,
+        sticker = sticker,
+        more = if (onMoreClick != null) SleeveMore.Button(onMoreClick, moreModifier) else SleeveMore.None,
+        style = style,
+        stickers = stickers,
+        blocks = blocks,
+        secondLineDanger = secondLineDanger,
+        durationDanger = durationDanger,
+        elevation = Theme.elevation.none,
+        thumbnail = thumbnail,
+        modifier =
+          Modifier.pressIntoShadow(
+            progress = press,
+            elevation = Theme.elevation.md,
+            shape = rememberClamshellShape(),
+            shadowColor = Theme.colors.primary,
+            cast = ShadowCast.Diagonal,
+          ),
+      )
+    },
+    modifier =
+      modifier.pressablePrint(
+        interactionSource = interactionSource,
+        onClick = onClick,
+        onLongClick = onLongClick,
+        onLongClickLabel = stringResource(Res.string.tape_actions),
+      ),
+  ) { measurables, constraints ->
+    val width = if (constraints.hasBoundedWidth) constraints.maxWidth else constraints.minWidth
+    val layout = SleeveLayout.of(width.toFloat(), measures)
+    val height = layout.sleeve.height
+    val caseWidth = height * ClamshellAspectRatio
+    val case = measurables.single().measure(Constraints.fixed(caseWidth.roundToInt(), height.roundToInt()))
+    layout(width, layout.cell.height.roundToInt()) {
+      case.place(((width - caseWidth) / 2f).roundToInt(), 0)
+    }
+  }
+}
+
 private class PreviewTapeSleeve(
   val name: String,
   val sleeveColor: SleeveColor,
@@ -162,6 +264,7 @@ private class PreviewTapeSleeve(
   val style: SleeveStyle = SleeveStyle.Plain,
   val blocks: List<SleeveBlock>? = null,
   val danger: Boolean = false,
+  val case: TapeCase = TapeCase.Sleeve,
 )
 
 private class TapeSleeveProvider : PreviewParameterProvider<PreviewTapeSleeve> {
@@ -183,6 +286,20 @@ private class TapeSleeveProvider : PreviewParameterProvider<PreviewTapeSleeve> {
         blocks = sampleSleeveBlocks(),
         danger = true,
       ),
+      PreviewTapeSleeve(name = "Lake weekend", sleeveColor = SleeveColor.Teal, case = TapeCase.Clamshell),
+      PreviewTapeSleeve(
+        name = "Road trip",
+        sleeveColor = SleeveColor.Magenta,
+        sticker = "New",
+        style = SleeveStyle.Horror,
+        case = TapeCase.Clamshell,
+      ),
+      PreviewTapeSleeve(
+        name = "Mar 2, 2023",
+        sleeveColor = SleeveColor.Magenta,
+        available = false,
+        case = TapeCase.Clamshell,
+      ),
     )
 }
 
@@ -203,6 +320,7 @@ private fun TapeSleeveSample(sleeve: PreviewTapeSleeve) {
     blocks = sleeve.blocks,
     secondLineDanger = sleeve.danger,
     durationDanger = sleeve.danger,
+    case = sleeve.case,
     thumbnail = if (sleeve.picture) ({ BlueScreen() }) else null,
   )
 }
@@ -215,10 +333,18 @@ private fun TapeSleevePreview(
   PreviewTheme(ground = Ground.Aisle, fillWindow = false) { TapeSleeveSample(sleeve) }
 }
 
+private class TapeSleeveCaseProvider : PreviewParameterProvider<TapeCase> {
+  override val values = TapeCase.entries.asSequence()
+}
+
 @LargeTextPreview
 @Composable
-private fun TapeSleeveLargeTextPreview() {
+private fun TapeSleeveLargeTextPreview(
+  @PreviewParameter(TapeSleeveCaseProvider::class) case: TapeCase,
+) {
   PreviewTheme(ground = Ground.Aisle, fillWindow = false) {
-    TapeSleeveSample(PreviewTapeSleeve(name = "Grandma and grandpa anniversary", sleeveColor = SleeveColor.InkSoft))
+    TapeSleeveSample(
+      PreviewTapeSleeve(name = "Grandma and grandpa anniversary", sleeveColor = SleeveColor.InkSoft, case = case),
+    )
   }
 }
