@@ -1087,6 +1087,18 @@ class ExportModelTest : ModelTest() {
     }
 
   @Test
+  fun previews_forAGuestWhereTheStoreIsClosed_leaveOwnTextOut() =
+    test {
+      membership = FakeMembershipRepository(Standing(), storeOpen = false)
+      previewer.draws = true
+
+      model()
+
+      assertTrue(previewer.requests.isNotEmpty())
+      assertTrue(previewer.requests.none { it.text is OnScreenText.Own })
+    }
+
+  @Test
   fun texts_forAMember_listOwnTextOpen() =
     test {
       val options = model().options()

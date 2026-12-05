@@ -44,7 +44,8 @@ internal class ExportOptionsPreview(
       scope.launch {
         val first = state.value.text
         val own = state.value.ownText
-        val texts = (listOf(first) + TextChoice.entries.filter { it != first }).map { it.toOnScreenText(tape, own) }
+        val offered = state.value.texts
+        val texts = (listOf(first) + offered.filter { it != first }).map { it.toOnScreenText(tape, own) }
         previews.previews(tape, included, look, texts, state.value.standing.watermarked).collect { preview ->
           when (preview) {
             is ExportPreview.Framed -> {
