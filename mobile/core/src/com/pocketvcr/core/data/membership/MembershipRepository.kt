@@ -28,7 +28,7 @@ internal interface MembershipRepository {
   val appUserId: AppUserId?
 
   /**
-   * Gives the packs the store lists: the included ones, and the sold ones whose content is built.
+   * Gives every pack whose content is built. Only the sold ones among them are offered.
    */
   val stocked: Set<Pack>
 

@@ -105,7 +105,7 @@ class PackTest {
   }
 
   @Test
-  fun available_isEveryPackButTheMembersOnes() {
-    assertTrue(Pack.entries.filterNot { it.members }.all { it.available })
+  fun available_isEveryPack() {
+    assertTrue(Pack.entries.all { it.available })
   }
 }

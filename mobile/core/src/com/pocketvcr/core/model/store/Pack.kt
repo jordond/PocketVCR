@@ -21,7 +21,7 @@ internal enum class Pack(
   Combo(PackKind.Decks, Sold(ProductId("deck_combo"))),
   Camcorder(PackKind.Decks, Sold(ProductId("deck_camcorder"))),
   EditBay(PackKind.Decks, Sold(ProductId("deck_edit_bay"))),
-  MembersDeck(PackKind.Decks, Members, available = false),
+  MembersDeck(PackKind.Decks, Members),
 
   Vhs(PackKind.Formats, Included),
   Betamax(PackKind.Formats, Sold(ProductId("format_betamax"))),
@@ -34,7 +34,7 @@ internal enum class Pack(
   ActionSleeves(PackKind.Sleeves, Sold(ProductId("sleeves_action"))),
   WorkoutSleeves(PackKind.Sleeves, Sold(ProductId("sleeves_workout"))),
   WeddingSleeves(PackKind.Sleeves, Sold(ProductId("sleeves_wedding"))),
-  MembersCase(PackKind.Sleeves, Members, available = false),
+  MembersCase(PackKind.Sleeves, Members),
 
   RentalSounds(PackKind.Sounds, Included),
   TopLoaderSounds(PackKind.Sounds, Sold(ProductId("sounds_top_loader")), deck = RecRoom),

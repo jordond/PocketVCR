@@ -75,10 +75,10 @@ internal class DeckStyleModel(
     val choice = state.value.decks.firstOrNull { it.value == deck } ?: return
     analytics.track(AnalyticsEvent.DeckStyleChanged(token(deck.name), owned = choice.usable))
     when {
-      choice.membersOnly -> return gates.request(Gate.MembersPack)
-      !choice.usable -> return emit(Event.OpenPack(deck.pack))
+      choice.usable -> viewModelScope.launch { settings.update { it.copy(deckStyle = deck) } }
+      choice.membersOnly -> gates.request(Gate.MembersPack)
+      else -> emit(Event.OpenPack(deck.pack))
     }
-    viewModelScope.launch { settings.update { it.copy(deckStyle = deck) } }
   }
 
   /**
