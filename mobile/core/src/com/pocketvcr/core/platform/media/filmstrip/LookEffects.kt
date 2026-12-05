@@ -2,6 +2,8 @@ package com.pocketvcr.core.platform.media.filmstrip
 
 import androidx.compose.ui.unit.IntSize
 import com.pocketvcr.core.model.export.OnScreenText
+import com.pocketvcr.core.model.export.OwnText
+import com.pocketvcr.core.model.export.OwnTitle
 import com.pocketvcr.core.model.look.PictureRatio
 import com.pocketvcr.core.model.look.TapeFormat
 import com.pocketvcr.core.model.look.TapeSpeed
@@ -30,10 +32,14 @@ import dev.jordond.filmstrip.effects.overlay.ImageOverlay
 import dev.jordond.filmstrip.effects.spatial.Vignette
 import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Fit
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.number
+import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlin.math.abs
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import dev.jordond.filmstrip.effects.filters.vhs.TapeSpeed as FilmstripTapeSpeed
 
@@ -147,19 +153,53 @@ internal fun TapeFormat.leaderText(): List<OsdElement> =
 internal fun VhsLook.dateStamp(
   origin: Instant,
   zone: TimeZone = TimeZone.currentSystemDefault(),
-): Camcorder {
-  val local = origin.toLocalDateTime(zone)
-  val elements =
-    if (format == TapeFormat.Cctv) {
-      listOf(OsdElement.Date(DateStyle.YearMonthDay), OsdElement.Clock(ClockStyle.TwentyFourHour))
-    } else {
-      listOf(OsdElement.Date(), OsdElement.Clock())
+): Camcorder = Camcorder(elements = format.dateAndClock(), recordedAt = origin.toLocalDateTime(zone).recorded())
+
+/**
+ * Stamps a member's own title at the top left and their own date at the bottom left, fitting the title to a clip of
+ * [clipAspect]. Sets the clock [back] by the time before the clip's composition starts the first video, so the
+ * chosen moment is the first video's first frame. Null when there is nothing to draw. Never throws: a title the font
+ * cannot draw is left out, since the error report would carry its text.
+ */
+internal fun VhsLook.ownStamp(
+  text: OwnText,
+  clipAspect: Float,
+  back: Duration = Duration.ZERO,
+): Camcorder? {
+  val title =
+    OwnTitle.fitted(text.title, clipAspect)?.let {
+      runCatching { OsdElement.Label(it, OsdCorner.TopLeft) }.getOrNull()
     }
-  return Camcorder(
-    elements = elements,
-    recordedAt = RecordedAt(local.year, local.month.number, local.day, local.hour, local.minute, local.second),
+  val date = text.date
+  val elements = listOfNotNull(title) + if (date != null) format.dateAndClock() else emptyList()
+  if (elements.isEmpty()) return null
+  if (date == null) return Camcorder(elements)
+  // A LocalDateTime has no arithmetic of its own. Through UTC no time zone shifts the chosen time.
+  val recordedAt = (date.toInstant(TimeZone.UTC) - back.inWholeSeconds.seconds).toLocalDateTime(TimeZone.UTC)
+  return Camcorder(elements = elements, recordedAt = recordedAt.recorded())
+}
+
+private fun TapeFormat.dateAndClock(): List<OsdElement> =
+  if (this == TapeFormat.Cctv) {
+    listOf(OsdElement.Date(DateStyle.YearMonthDay), OsdElement.Clock(ClockStyle.TwentyFourHour))
+  } else {
+    listOf(OsdElement.Date(), OsdElement.Clock())
+  }
+
+private fun LocalDateTime.recorded(): RecordedAt {
+  val clamped = coerceIn(MinRecorded, MaxRecorded)
+  return RecordedAt(
+    clamped.year,
+    clamped.month.number,
+    clamped.day,
+    clamped.hour,
+    clamped.minute,
+    clamped.second,
   )
 }
+
+private val MinRecorded = LocalDateTime(1, 1, 1, 0, 0)
+private val MaxRecorded = LocalDateTime(9999, 12, 31, 23, 59, 59)
 
 internal fun VhsLook.toAudioEffects(): List<AudioEffectSpec> {
   val strength = lerp(MinTapeSound, 1f, wear)

@@ -17,6 +17,7 @@ import com.pocketvcr.core.domain.review.FakeReviewPrompter
 import com.pocketvcr.core.domain.tape.play.DefaultSettleFrame
 import com.pocketvcr.core.domain.tape.play.DefaultTapeAvailability
 import com.pocketvcr.core.model.analytics.AnalyticsEvent
+import com.pocketvcr.core.model.export.ClockField
 import com.pocketvcr.core.model.export.ExportQuality
 import com.pocketvcr.core.model.export.ExportState
 import com.pocketvcr.core.model.export.OnScreenText
@@ -46,6 +47,7 @@ import com.pocketvcr.testing.ModelTest
 import com.pocketvcr.testing.collected
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -75,10 +77,10 @@ class ExportModelTest : ModelTest() {
   private var free: Long? = null
   private val reviews = FakeReviewPrompter()
   private val analytics = FakeAnalytics()
+  private val settings = FakeSettingsRepository()
 
-  private fun build(tape: TapeId): ExportModel {
-    val settings = FakeSettingsRepository()
-    return ExportModel(
+  private fun build(tape: TapeId): ExportModel =
+    ExportModel(
       tape,
       repository,
       settings,
@@ -99,7 +101,6 @@ class ExportModelTest : ModelTest() {
       analytics,
       gates,
     )
-  }
 
   private suspend fun TestScope.model(tape: TapeId? = null): ExportModel {
     val id = tape ?: repository.addVideo(Video, 3.minutes).id
@@ -1060,5 +1061,209 @@ class ExportModelTest : ModelTest() {
 
       assertEquals(GuestLimits.MaxQuality, model.options().quality)
       assertEquals(setOf(ExportQuality.P2160), model.options().locked)
+    }
+
+  @Test
+  fun texts_forAGuestWhereTheStoreIsOpen_listOwnTextLocked() =
+    test {
+      guest()
+
+      val options = model().options()
+
+      assertEquals(TextChoice.entries, options.texts)
+      assertEquals(setOf(TextChoice.Own), options.lockedTexts)
+    }
+
+  @Test
+  fun texts_forAGuestWhereTheStoreIsClosed_leaveOwnTextOut() =
+    test {
+      membership = FakeMembershipRepository(Standing(), storeOpen = false)
+
+      val options = model().options()
+
+      assertFalse(TextChoice.Own in options.texts)
+      assertTrue(options.lockedTexts.isEmpty())
+    }
+
+  @Test
+  fun texts_forAMember_listOwnTextOpen() =
+    test {
+      val options = model().options()
+
+      assertEquals(TextChoice.entries, options.texts)
+      assertTrue(options.lockedTexts.isEmpty())
+    }
+
+  @Test
+  fun setText_ownByAGuest_opensTheGateAndKeepsTheChoice() =
+    test {
+      guest()
+      val model = model()
+      val requested = collected(gates.requests.map(::listOf))
+
+      model.setText(TextChoice.Own)
+      runCurrent()
+
+      assertEquals(listOf(Gate.Text), requested)
+      assertEquals(TextChoice.Off, model.options().text)
+    }
+
+  @Test
+  fun joining_fromTheOwnTextGate_takesOwnText() =
+    test {
+      guest()
+      val model = model()
+      model.setText(TextChoice.Own)
+      runCurrent()
+
+      membership.standing.value = Standing(hasCard = true)
+      runCurrent()
+
+      assertEquals(TextChoice.Own, model.options().text)
+    }
+
+  @Test
+  fun aRefund_withOwnTextPicked_dropsItAndTheCopyHasNone() =
+    test {
+      val model = model()
+      model.setText(TextChoice.Own)
+      model.setOwnTitle("summer '94")
+      runCurrent()
+
+      guest()
+      runCurrent()
+      model.start()
+      runCurrent()
+
+      assertEquals(TextChoice.Off, model.state.value.text)
+      assertEquals(OnScreenText.Off, session.started.single().text)
+    }
+
+  @Test
+  fun start_ownTextForAMember_asksForTheTitleAndTheDate() =
+    test {
+      val model = model()
+      model.setText(TextChoice.Own)
+      model.setOwnTitle("summer '94")
+      model.stepOwnClock(ClockField.Year, -1)
+      runCurrent()
+
+      model.start()
+      runCurrent()
+
+      val own = assertIs<OnScreenText.Own>(session.started.single().text).text
+      assertEquals("SUMMER '94", own.title)
+      val start = repository.current.single().ownTextStart()
+      assertEquals(start.year - 1, own.at?.year)
+    }
+
+  @Test
+  fun start_ownTextWithNothingToDraw_asksForNone() =
+    test {
+      val model = model()
+      model.setText(TextChoice.Own)
+      model.setOwnShowsDate(false)
+      runCurrent()
+
+      model.start()
+      runCurrent()
+
+      assertEquals(OnScreenText.Off, session.started.single().text)
+    }
+
+  @Test
+  fun ownText_isRememberedForTheNextCopy() =
+    test {
+      val first = model()
+      first.setText(TextChoice.Own)
+      first.setOwnTitle("beach")
+      first.setOwnShowsDate(false)
+      advanceTimeBy(1.seconds)
+      runCurrent()
+
+      assertEquals(
+        "BEACH",
+        settings.settings.value.ownText
+          ?.title,
+      )
+      val next = model().options().ownText
+      assertEquals("BEACH", next.title)
+      assertFalse(next.showsDate)
+    }
+
+  @Test
+  fun ownText_neverSet_startsAtTheFirstVideosDate() =
+    test {
+      val options = model().options()
+
+      assertEquals(repository.current.single().ownTextStart(), options.ownText.at)
+    }
+
+  @Test
+  fun ownText_edits_renderItsPreviewOnceTheyStopAndLeaveTheEstimate() =
+    test {
+      previewer.draws = true
+      val model = model()
+      model.setText(TextChoice.Own)
+      runCurrent()
+      val rendered = previewer.requests.size
+      val estimates = exporter.estimates.size
+
+      model.setOwnTitle("s")
+      model.setOwnTitle("su")
+      model.setOwnTitle("sum")
+      runCurrent()
+      assertEquals(rendered, previewer.requests.size)
+      advanceTimeBy(1.seconds)
+      runCurrent()
+
+      val again = previewer.requests.drop(rendered)
+      assertEquals(1, again.size)
+      assertEquals("SUM", assertIs<OnScreenText.Own>(again.single().text).text.title)
+      assertEquals(estimates, exporter.estimates.size)
+    }
+
+  @Test
+  fun ownCapacity_followsTheShape() =
+    test {
+      val model = model()
+
+      model.setShape(PictureShape.Square)
+      runCurrent()
+
+      assertEquals(21, model.options().ownCapacity)
+    }
+
+  @Test
+  fun ownClock_decadeBack_savesOnceTheEditsStopAndRendersOnce() =
+    test {
+      previewer.draws = true
+      val model = model()
+      model.setText(TextChoice.Own)
+      model.stepOwnClock(ClockField.Year, 30)
+      advanceTimeBy(1.seconds)
+      runCurrent()
+      val rendered = previewer.requests.size
+      val year =
+        model
+          .options()
+          .ownText.at!!
+          .year
+
+      model.stepOwnClock(ClockField.Year, -10)
+      runCurrent()
+      assertEquals(rendered, previewer.requests.size)
+      advanceTimeBy(1.seconds)
+      runCurrent()
+
+      val again = previewer.requests.drop(rendered)
+      assertEquals(1, again.size)
+      assertEquals(year - 10, assertIs<OnScreenText.Own>(again.single().text).text.at?.year)
+      assertEquals(
+        year - 10,
+        settings.settings.value.ownText
+          ?.at
+          ?.year,
+      )
     }
 }

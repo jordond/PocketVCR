@@ -40,6 +40,7 @@ import com.pocketvcr.resources.export_size_unknown
 import com.pocketvcr.resources.export_text
 import com.pocketvcr.resources.export_text_date
 import com.pocketvcr.resources.export_text_none
+import com.pocketvcr.resources.export_text_own
 import com.pocketvcr.resources.export_text_play
 import com.pocketvcr.resources.picture_shape
 import com.pocketvcr.ui.copy.label
@@ -104,6 +105,7 @@ internal fun TextChoice.label(): StringResource =
     TextChoice.Off -> Res.string.export_text_none
     TextChoice.PlayAndCounter -> Res.string.export_text_play
     TextChoice.DateStamp -> Res.string.export_text_date
+    TextChoice.Own -> Res.string.export_text_own
   }
 
 @Composable

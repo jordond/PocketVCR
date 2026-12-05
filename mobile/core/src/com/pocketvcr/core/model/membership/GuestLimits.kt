@@ -14,6 +14,7 @@ internal enum class Gate {
   Quality,
   Watermark,
   Icons,
+  Text,
 }
 
 /**
@@ -42,3 +43,5 @@ internal fun Standing.allows(quality: ExportQuality): Boolean =
 internal fun Standing.allows(icon: AppIcon): Boolean = isMember || icon == GuestLimits.Icon
 
 internal val Standing.watermarked: Boolean get() = !isMember
+
+internal val Standing.allowsOwnText: Boolean get() = isMember

@@ -22,16 +22,21 @@ import com.pocketvcr.core.model.config.PromoId
 import com.pocketvcr.core.model.config.StoreTarget
 import com.pocketvcr.core.model.config.item
 import com.pocketvcr.core.model.config.shown
+import com.pocketvcr.core.model.export.ClockField
 import com.pocketvcr.core.model.export.ExportQuality
 import com.pocketvcr.core.model.export.ExportRequest
 import com.pocketvcr.core.model.export.ExportState
 import com.pocketvcr.core.model.export.OnScreenText
+import com.pocketvcr.core.model.export.OwnText
+import com.pocketvcr.core.model.export.OwnTitle
+import com.pocketvcr.core.model.export.step
 import com.pocketvcr.core.model.look.PictureShape
 import com.pocketvcr.core.model.look.VhsLook
 import com.pocketvcr.core.model.look.WideTube
 import com.pocketvcr.core.model.membership.Gate
 import com.pocketvcr.core.model.membership.Standing
 import com.pocketvcr.core.model.membership.allows
+import com.pocketvcr.core.model.membership.allowsOwnText
 import com.pocketvcr.core.model.membership.watermarked
 import com.pocketvcr.core.model.store.StorePrices
 import com.pocketvcr.core.model.tape.PartId
@@ -51,11 +56,13 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 // A save is reading the finished file, which must stay until it reports, and the screen may be left meanwhile.
 private enum class SaveStage { None, Saving, LeftWhileSaving }
@@ -91,6 +98,8 @@ internal class ExportModel(
 
   // The quality the customer picked, which a shape that cannot offer it does not make them lose.
   private var chosenQuality: ExportQuality? = null
+
+  private var remembering: Job? = null
 
   // Whether a part is ready is not what a copy is made of, and a copy made for the export itself must not redo the estimate.
   private fun asLaid(part: TapePart) = part.copy(ready = true)
@@ -136,9 +145,15 @@ internal class ExportModel(
         ?: before.quality.takeIf(standing::allows)
         ?: before.offered.defaultFor(standing)
         ?: before.quality
-    updateState { it.copy(standing = standing, quality = quality, wanted = Wanted()) }
+    val text =
+      when {
+        before.wanted.ownText && standing.allowsOwnText -> TextChoice.Own
+        before.text == TextChoice.Own && !standing.allowsOwnText -> TextChoice.Off
+        else -> before.text
+      }
+    updateState { it.copy(standing = standing, quality = quality, text = text, wanted = Wanted()) }
     if (before.tape == null) return
-    if (quality != before.quality) optionsPreview.estimate()
+    if (quality != before.quality || text != before.text) optionsPreview.estimate()
     if (standing.watermarked != before.standing.watermarked) optionsPreview.renderPreviews()
   }
 
@@ -153,13 +168,16 @@ internal class ExportModel(
       val look = tape.look ?: settings.settings.value.defaultLook()
       val asked = session.request?.takeIf { it.tape == id && session.state.value != ExportState.Idle }
       // The defaults stand in until the stored settings are read, and the switch may have been turned off.
-      val leader = asked?.leader ?: settings.stored().tapeLeader
+      val stored = settings.stored()
+      val leader = asked?.leader ?: stored.tapeLeader
+      val own = (asked?.text as? OnScreenText.Own)?.text ?: stored.ownText
       updateState {
         it.copy(
           look = look,
           shape = asked?.look?.shape ?: it.shape,
           text = asked?.text?.toChoice() ?: it.text,
           leader = leader,
+          ownText = own.orStartOf(tape),
         )
       }
       settle(tape, asked?.quality)
@@ -318,8 +336,43 @@ internal class ExportModel(
   }
 
   fun setText(text: TextChoice) {
-    updateState { it.copy(text = text) }
+    val before = state.value
+    if (text !in before.texts) return
+    if (text in before.lockedTexts) {
+      updateState { it.copy(wanted = it.wanted.copy(ownText = true)) }
+      gates.request(Gate.Text)
+      return
+    }
+    updateState { it.copy(text = text, wanted = it.wanted.copy(ownText = false)) }
     optionsPreview.estimate()
+  }
+
+  fun setOwnTitle(title: String) = editOwn { it.copy(title = OwnTitle.typing(title)) }
+
+  fun stepOwnClock(
+    field: ClockField,
+    by: Int,
+  ) = editOwn { own -> own.copy(at = own.at?.step(field, by)) }
+
+  fun setOwnShowsDate(on: Boolean) = editOwn { it.copy(showsDate = on) }
+
+  /**
+   * Remembers the own text for the next copy and renders its preview again once the edits stop. Text never changes
+   * a copy's size, so the estimate is left alone.
+   */
+  private fun editOwn(edit: (OwnText) -> OwnText) {
+    val before = state.value
+    if (before.step !is ExportStep.Options || !before.standing.allowsOwnText) return
+    val own = edit(before.ownText)
+    if (own == before.ownText) return
+    updateState { it.copy(ownText = own) }
+    optionsPreview.renderOwn()
+    remembering?.cancel()
+    remembering =
+      viewModelScope.launch {
+        delay(OwnTextSettle)
+        settings.update { it.copy(ownText = own) }
+      }
   }
 
   /** Remembers the switch for the next copy. The qualities are read again, as the 4K check composes the leader too. */
@@ -378,7 +431,13 @@ internal class ExportModel(
     )
   }
 
-  private fun State.onScreenText(tape: Tape): OnScreenText = text.toOnScreenText(tape)
+  // A customer who is not a member never gets own text, whatever the screen holds, as the watermark is decided here.
+  private fun State.onScreenText(tape: Tape): OnScreenText =
+    if (text == TextChoice.Own && (!standing.allowsOwnText || ownText.drawsNothing)) {
+      OnScreenText.Off
+    } else {
+      text.toOnScreenText(tape, ownText)
+    }
 
   @Immutable
   internal data class State(
@@ -391,6 +450,10 @@ internal class ExportModel(
     val offered: List<ExportQuality> = emptyList(),
     val quality: ExportQuality = ExportQuality.P1080,
     val text: TextChoice = TextChoice.Off,
+    /**
+     * The title and date for [TextChoice.Own], as last set. The date is filled in once the tape is read.
+     */
+    val ownText: OwnText = OwnText(),
     /** The switch: as stored, or as a running copy was asked for. Sent only where the format has a leader. */
     val leader: Boolean = true,
     val previews: Map<TextChoice, ImageBitmap> = emptyMap(),
@@ -458,6 +521,22 @@ internal class ExportModel(
     val locked: Set<ExportQuality>
       get() = choosable.filterNotTo(mutableSetOf(), standing::allows)
 
+    /**
+     * The on-screen text choices shown. Own text is locked for a guest where the store is open, and left out where
+     * it is closed, since the card cannot be had.
+     */
+    val texts: List<TextChoice>
+      get() = TextChoice.entries.filter { it != TextChoice.Own || storeOpen || standing.allowsOwnText }
+
+    val lockedTexts: Set<TextChoice>
+      get() = if (standing.allowsOwnText) emptySet() else texts.filterTo(mutableSetOf()) { it == TextChoice.Own }
+
+    /**
+     * Counts the title's characters that fit the narrowest picture it is drawn on.
+     */
+    val ownCapacity: Int
+      get() = OwnTitle.capacity(OwnTitle.narrowest(laid ?: included, copyLook?.shape?.crop))
+
     val askAboutWatermark: Boolean
       get() = storeOpen && standing.watermarked
 
@@ -513,6 +592,10 @@ internal class ExportModel(
               length = copyLength(laid ?: included, leader),
               offered = choosable,
               locked = locked,
+              texts = texts,
+              lockedTexts = lockedTexts,
+              ownText = ownText,
+              ownCapacity = ownCapacity,
               askAboutWatermark = askAboutWatermark,
               text = text,
               preview = picture,
@@ -549,6 +632,10 @@ internal class ExportModel(
     data class OpenOffer(
       val target: StoreTarget,
     ) : Event
+  }
+
+  private companion object {
+    val OwnTextSettle = 300.milliseconds
   }
 
   @AssistedFactory

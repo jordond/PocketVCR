@@ -3,6 +3,7 @@ package com.pocketvcr.feature.export.ui
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
 import com.pocketvcr.core.model.export.ExportQuality
+import com.pocketvcr.core.model.export.OwnText
 import com.pocketvcr.core.model.look.PictureShape
 import com.pocketvcr.core.model.look.WideTube
 import com.pocketvcr.core.model.media.MediaError
@@ -36,6 +37,13 @@ internal sealed interface ExportStep {
      */
     val askAboutWatermark: Boolean,
     val text: TextChoice,
+    val texts: List<TextChoice> = TextChoice.entries,
+    val lockedTexts: Set<TextChoice> = emptySet(),
+    val ownText: OwnText = OwnText(),
+    /**
+     * Counts the title's characters that fit the narrowest picture it is drawn on.
+     */
+    val ownCapacity: Int = 0,
     /**
      * The video's thumbnail when the copy's picture cannot be rendered. Null until one arrives.
      */
