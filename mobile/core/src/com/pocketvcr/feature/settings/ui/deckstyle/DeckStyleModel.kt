@@ -7,10 +7,12 @@ import com.pocketvcr.core.data.analytics.Analytics
 import com.pocketvcr.core.data.membership.MembershipRepository
 import com.pocketvcr.core.data.settings.SettingsRepository
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.membership.GateRequests
 import com.pocketvcr.core.domain.store.loadPrices
 import com.pocketvcr.core.domain.store.selling
 import com.pocketvcr.core.model.analytics.AnalyticsEvent
 import com.pocketvcr.core.model.analytics.token
+import com.pocketvcr.core.model.membership.Gate
 import com.pocketvcr.core.model.membership.Standing
 import com.pocketvcr.core.model.settings.DeckStyle
 import com.pocketvcr.core.model.settings.SoundSet
@@ -40,12 +42,14 @@ internal class DeckStyleModel(
   membership: MembershipRepository,
   private val effects: SoundEffects,
   private val analytics: Analytics,
+  private val gates: GateRequests,
 ) : UiStateViewModel<DeckStyleModel.State, DeckStyleModel.Event>(
     State(
       deck = settings.settings.value.deckStyle,
       sounds = settings.settings.value.soundSet,
       standing = membership.standing.value,
       selling = membership.selling,
+      storeOpen = membership.storeOpen,
       prices = membership.knownPrices.value,
       canHear = effects.available,
     ),
@@ -64,16 +68,17 @@ internal class DeckStyleModel(
   }
 
   /**
-   * A deck that is not owned is not put in use: its pack's page is where it is seen.
+   * A deck that is not owned is not put in use: its pack's page is where it is seen, or the members' gate for
+   * a members' deck.
    */
   fun setDeck(deck: DeckStyle) {
     val choice = state.value.decks.firstOrNull { it.value == deck } ?: return
     analytics.track(AnalyticsEvent.DeckStyleChanged(token(deck.name), owned = choice.usable))
-    if (!choice.usable) {
-      emit(Event.OpenPack(deck.pack))
-      return
+    when {
+      choice.usable -> viewModelScope.launch { settings.update { it.copy(deckStyle = deck) } }
+      choice.membersOnly -> gates.request(Gate.MembersPack)
+      else -> emit(Event.OpenPack(deck.pack))
     }
-    viewModelScope.launch { settings.update { it.copy(deckStyle = deck) } }
   }
 
   /**
@@ -140,6 +145,7 @@ internal class DeckStyleModel(
     val sounds: SoundSet?,
     val standing: Standing,
     val selling: Set<Pack> = emptySet(),
+    val storeOpen: Boolean = false,
     val prices: StorePrices? = null,
     /**
      * False where nothing can sound, so no line offers to be heard.
@@ -153,11 +159,11 @@ internal class DeckStyleModel(
      * The one in use stays usable after a refund, until another is picked.
      */
     val decks: List<PackChoice<DeckStyle>> =
-      packChoices(DeckStyle.entries, DeckStyle::pack, deck, standing.ownership, selling, prices)
+      packChoices(DeckStyle.entries, DeckStyle::pack, deck, standing, storeOpen, selling, prices)
 
     val soundOptions: List<SoundOption> =
       listOf(SoundOption(set = null)) +
-        packChoices(SoundSet.entries, SoundSet::pack, sounds, standing.ownership, selling, prices)
+        packChoices(SoundSet.entries, SoundSet::pack, sounds, standing, storeOpen, selling, prices)
           .map { SoundOption(it.value, it.usable, it.price) }
 
     val soundOption: SoundOption?

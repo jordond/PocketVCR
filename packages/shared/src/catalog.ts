@@ -24,11 +24,15 @@ export const CatalogPack = z.object({
    */
   included: z.boolean(),
   /**
+   * Comes with the membership card, so it is never sold on its own and no target can name it.
+   */
+  members: z.boolean(),
+  /**
    * False until the pack's content is built. The store lists and counts only what is available.
    */
   available: z.boolean(),
   /**
-   * Store product id, null for a pack that comes with the app.
+   * Store product id, null for a pack that comes with the app or with the card.
    */
   product: z.string().min(1).nullable(),
 })
@@ -53,6 +57,6 @@ export type Catalog = z.infer<typeof Catalog>
 export const catalog: Catalog = Catalog.parse(catalogJson)
 
 /**
- * Lists the packs a target may name: every pack not included with the app.
+ * Lists the packs a target may name: every pack that comes neither with the app nor with the card.
  */
-export const soldPacks: readonly CatalogPack[] = catalog.packs.filter((pack) => !pack.included)
+export const soldPacks: readonly CatalogPack[] = catalog.packs.filter((pack) => !pack.included && !pack.members)

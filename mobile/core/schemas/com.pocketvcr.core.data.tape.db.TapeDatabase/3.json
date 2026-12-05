@@ -1,0 +1,245 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 3,
+    "identityHash": "5d64bfa7d302950cf4ded6be5d0eb954",
+    "entities": [
+      {
+        "tableName": "tape",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `name` TEXT, `frame` TEXT NOT NULL, `addedAt` INTEGER NOT NULL, `look` TEXT, `lastPlayedAt` INTEGER, `sleeve` TEXT, `recordedAt` INTEGER, `sleeveStyle` TEXT, `stickers` TEXT, `labelPart` TEXT, `labelFromMs` INTEGER, `frameProvisional` INTEGER NOT NULL, `labelTurns` INTEGER NOT NULL DEFAULT 0, `labelMirrored` INTEGER NOT NULL DEFAULT 0, `tapeCase` TEXT, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "frame",
+            "columnName": "frame",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "addedAt",
+            "columnName": "addedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "look",
+            "columnName": "look",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "lastPlayedAt",
+            "columnName": "lastPlayedAt",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "sleeve",
+            "columnName": "sleeve",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "recordedAt",
+            "columnName": "recordedAt",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "sleeveStyle",
+            "columnName": "sleeveStyle",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "stickers",
+            "columnName": "stickers",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "labelPart",
+            "columnName": "labelPart",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "labelFromMs",
+            "columnName": "labelFromMs",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "frameProvisional",
+            "columnName": "frameProvisional",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "labelTurns",
+            "columnName": "labelTurns",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "labelMirrored",
+            "columnName": "labelMirrored",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "tapeCase",
+            "columnName": "tapeCase",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "tape_part",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `tapeId` TEXT NOT NULL, `position` INTEGER NOT NULL, `video` TEXT NOT NULL, `sourceLengthMillis` INTEGER NOT NULL, `fromMillis` INTEGER, `toMillis` INTEGER, `recordedAt` INTEGER, `ready` INTEGER NOT NULL, `widthPx` INTEGER, `heightPx` INTEGER, `cropAt` REAL NOT NULL DEFAULT 0.5, `turns` INTEGER NOT NULL DEFAULT 0, `mirrored` INTEGER NOT NULL DEFAULT 0, `zoom` REAL NOT NULL DEFAULT 1.0, `cropAcross` REAL NOT NULL DEFAULT 0.5, PRIMARY KEY(`id`), FOREIGN KEY(`tapeId`) REFERENCES `tape`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tapeId",
+            "columnName": "tapeId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "position",
+            "columnName": "position",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "video",
+            "columnName": "video",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceLengthMillis",
+            "columnName": "sourceLengthMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fromMillis",
+            "columnName": "fromMillis",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "toMillis",
+            "columnName": "toMillis",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "recordedAt",
+            "columnName": "recordedAt",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "ready",
+            "columnName": "ready",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "widthPx",
+            "columnName": "widthPx",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "heightPx",
+            "columnName": "heightPx",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "cropAt",
+            "columnName": "cropAt",
+            "affinity": "REAL",
+            "notNull": true,
+            "defaultValue": "0.5"
+          },
+          {
+            "fieldPath": "turns",
+            "columnName": "turns",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "mirrored",
+            "columnName": "mirrored",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "zoom",
+            "columnName": "zoom",
+            "affinity": "REAL",
+            "notNull": true,
+            "defaultValue": "1.0"
+          },
+          {
+            "fieldPath": "cropAcross",
+            "columnName": "cropAcross",
+            "affinity": "REAL",
+            "notNull": true,
+            "defaultValue": "0.5"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_tape_part_tapeId",
+            "unique": false,
+            "columnNames": [
+              "tapeId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_tape_part_tapeId` ON `${TABLE_NAME}` (`tapeId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "tape",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "tapeId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '5d64bfa7d302950cf4ded6be5d0eb954')"
+    ]
+  }
+}

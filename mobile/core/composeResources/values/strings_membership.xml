@@ -73,6 +73,8 @@
     <string name="gate_icons_body">Guests keep the Rental icon. Members pick from all six.</string>
     <string name="gate_text_title">Your own text is for members</string>
     <string name="gate_text_body">Members stamp a copy with any date and time, and a title of their own.</string>
+    <string name="gate_members_pack_title">Members only</string>
+    <string name="gate_members_pack_body">The members' case and the Gold deck come with the card. They are not sold on their own.</string>
 
     <string name="purchase_joined_tag">Membership card</string>
     <string name="purchase_joined_sticker">Paid in full</string>

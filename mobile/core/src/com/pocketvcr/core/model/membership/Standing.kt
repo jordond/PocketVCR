@@ -33,7 +33,10 @@ internal data class Standing(
         addAll(ownership.items)
       }
 
-  fun owns(pack: Pack): Boolean = ownership.owns(pack)
+  /**
+   * Gives a members' pack to whoever has the card, Own the Store included, and to no one else.
+   */
+  fun owns(pack: Pack): Boolean = if (pack.members) isMember else ownership.owns(pack)
 
   fun has(item: StoreItem): Boolean =
     when (item) {

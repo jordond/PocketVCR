@@ -10,14 +10,13 @@ package com.pocketvcr.core.model.store
  */
 internal fun Set<Pack>.sold(vararg kinds: PackKind): List<Pack> =
   Pack.entries.filter {
-    it in this && !it.included &&
-      it.kind in kinds
+    it in this && it.sold && it.kind in kinds
   }
 
 /**
  * Offers Own the Store once enough packs are listed for it to be a deal.
  */
-internal fun Set<Pack>.offersTheStore(): Boolean = count { !it.included } >= Pack.FewestForOwnTheStore
+internal fun Set<Pack>.offersTheStore(): Boolean = count { it.sold } >= Pack.FewestForOwnTheStore
 
 /**
  * Offers a kind's bundle while more than one pack of the kind is sold and the customer lacks one of them.

@@ -38,7 +38,7 @@ internal object StoreDisplayPresets {
     stocked: Set<Pack>,
     standing: Standing,
   ): RemoteConfig {
-    val sold = stocked.filter { !it.included }
+    val sold = stocked.filter { it.sold }
     val pack = sold.firstOrNull { !standing.owns(it) } ?: sold.firstOrNull()
     val promos =
       listOfNotNull(

@@ -12,6 +12,7 @@ import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.RemovedPart
 import com.pocketvcr.core.model.tape.RemovedTape
 import com.pocketvcr.core.model.tape.Tape
+import com.pocketvcr.core.model.tape.TapeCase
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.TapePart
 import com.pocketvcr.core.model.tape.TapeRestoreOutcome
@@ -125,8 +126,9 @@ internal class UnkeptTapeRepository : TapeRepository {
     name: String?,
     sleeve: Sleeve,
     style: SleeveStyle,
+    case: TapeCase,
     stickers: List<LabelSticker>,
-  ) = change(id) { it.copy(name = name, sleeve = sleeve, sleeveStyle = style, stickers = stickers) }
+  ) = change(id) { it.copy(name = name, sleeve = sleeve, sleeveStyle = style, case = case, stickers = stickers) }
 
   override suspend fun setLabelOrigin(
     id: TapeId,

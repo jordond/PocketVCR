@@ -3,13 +3,16 @@ package com.pocketvcr.feature.player.ui
 import com.pocketvcr.core.data.membership.MembershipRepository
 import com.pocketvcr.core.data.settings.SettingsRepository
 import com.pocketvcr.core.domain.deck.Deck
+import com.pocketvcr.core.domain.membership.GateRequests
 import com.pocketvcr.core.domain.store.loadPrices
 import com.pocketvcr.core.model.look.PictureShape
 import com.pocketvcr.core.model.look.TapeFormat
 import com.pocketvcr.core.model.look.TapeSpeed
 import com.pocketvcr.core.model.look.VhsLook
+import com.pocketvcr.core.model.membership.Gate
 import com.pocketvcr.core.model.settings.DeckStyle
 import com.pocketvcr.core.model.store.Pack
+import com.pocketvcr.core.model.store.PackChoice
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -37,6 +40,7 @@ internal class PlayerLookControls(
   private val membership: MembershipRepository,
   private val analytics: PlayerAnalytics,
   private val openPack: (Pack) -> Unit,
+  private val gates: GateRequests,
 ) {
   private var trackingTimer: Job? = null
   private var speedTimer: Job? = null
@@ -85,16 +89,12 @@ internal class PlayerLookControls(
   fun setFormat(format: TapeFormat) {
     analytics.formatMoved()
     val choice = state.value.formats.firstOrNull { it.value == format } ?: return
-    if (choice.usable) {
-      changeLook { it.copy(format = format) }
-    } else {
-      pictureControls(false)
-      openPack(format.pack)
-    }
+    if (choice.usable) changeLook { it.copy(format = format) } else leaveFor(choice, format.pack)
   }
 
   /**
-   * Changes the deck for every tape, as the settings do. A deck that is not owned opens its pack's page.
+   * Changes the deck for every tape, as the settings do. A deck that is not owned opens its pack's page, or the
+   * members' gate for a members' deck.
    */
   fun setDeck(deck: DeckStyle) {
     val choice = state.value.decks.firstOrNull { it.value == deck } ?: return
@@ -102,9 +102,16 @@ internal class PlayerLookControls(
     if (choice.usable) {
       scope.launch { settings.update { it.copy(deckStyle = deck) } }
     } else {
-      pictureControls(false)
-      openPack(deck.pack)
+      leaveFor(choice, deck.pack)
     }
+  }
+
+  private fun leaveFor(
+    choice: PackChoice<*>,
+    pack: Pack,
+  ) {
+    pictureControls(false)
+    if (choice.membersOnly) gates.request(Gate.MembersPack) else openPack(pack)
   }
 
   fun setTvGlass(on: Boolean) {

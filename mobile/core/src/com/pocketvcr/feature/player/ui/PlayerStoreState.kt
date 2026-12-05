@@ -10,6 +10,7 @@ import com.pocketvcr.core.model.store.StorePrices
 internal data class PlayerStoreState(
   val standing: Standing = Standing(),
   val selling: Set<Pack> = emptySet(),
+  val storeOpen: Boolean = false,
   val prices: StorePrices? = null,
   val deck: DeckStyle = DeckStyle.Rental,
 )

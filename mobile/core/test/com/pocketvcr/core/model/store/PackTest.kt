@@ -1,5 +1,6 @@
 package com.pocketvcr.core.model.store
 
+import com.pocketvcr.core.model.membership.Standing
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -9,13 +10,34 @@ import kotlin.test.assertTrue
 
 class PackTest {
   @Test
-  fun of_everyKind_isOneIncludedPackThenFourSold() {
+  fun of_everyKind_isOneIncludedPackThenFourSoldThenTheMembersOnes() {
     PackKind.entries.forEach { kind ->
       val packs = Pack.of(kind)
-      assertEquals(5, packs.size, "$kind")
       assertTrue(packs.first().included, "$kind")
-      assertTrue(packs.drop(1).none { it.included }, "$kind")
+      assertEquals(4, packs.drop(1).takeWhile { it.sold }.size, "$kind")
+      assertTrue(packs.drop(5).all { it.members }, "$kind")
     }
+  }
+
+  @Test
+  fun members_isTheCaseAndTheGoldDeck() {
+    assertEquals(listOf(Pack.MembersDeck, Pack.MembersCase), Pack.entries.filter { it.members })
+    assertTrue(Pack.entries.none { it.members && (it.included || it.sold || it.product != null) })
+  }
+
+  @Test
+  fun item_ofAMembersPack_isNotSold() {
+    assertNull(Pack.MembersCase.item)
+    assertFailsWith<IllegalArgumentException> { StoreItem.OfPack(Pack.MembersDeck) }
+    assertTrue(StoreItem.all.none { it is StoreItem.OfPack && it.pack.members })
+  }
+
+  @Test
+  fun owns_aMembersPack_isNeverAnOwnershipsToGive() {
+    val everything = Ownership(packs = Pack.entries.toSet(), ownsTheStore = true, bundles = PackKind.entries.toSet())
+    assertFalse(everything.owns(Pack.MembersDeck))
+    assertFalse(everything.owns(Pack.MembersCase))
+    assertTrue(everything.items.none { it is StoreItem.OfPack && it.pack.members })
   }
 
   @Test
@@ -73,7 +95,7 @@ class PackTest {
 
   @Test
   fun owns_withTheStoreOwned_isTrueForEveryPack() {
-    assertTrue(Pack.entries.all(Ownership(ownsTheStore = true)::owns))
+    assertTrue(Pack.entries.all(Standing(ownership = Ownership(ownsTheStore = true))::owns))
   }
 
   @Test

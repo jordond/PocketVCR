@@ -22,6 +22,7 @@ import com.pocketvcr.core.model.store.Pack
 import com.pocketvcr.core.model.store.PackKind
 import com.pocketvcr.core.model.store.StoreItem
 import com.pocketvcr.core.model.store.item
+import com.pocketvcr.core.model.tape.TapeCase
 import com.pocketvcr.core.platform.billing.BillingEnvironment
 import com.pocketvcr.designsystem.kit.button.Button
 import com.pocketvcr.designsystem.kit.button.ButtonSize
@@ -46,6 +47,8 @@ import com.pocketvcr.feature.settings.ui.previewCardHolder
 import com.pocketvcr.feature.settings.ui.rememberClipboardWriter
 import com.pocketvcr.navigation.AppNavigator
 import com.pocketvcr.resources.Res
+import com.pocketvcr.resources.internal_case_every_tape
+import com.pocketvcr.resources.internal_case_every_tape_note
 import com.pocketvcr.resources.internal_copy_diagnostics
 import com.pocketvcr.resources.internal_crash_reports_off
 import com.pocketvcr.resources.internal_diagnostics_copied
@@ -67,6 +70,9 @@ import com.pocketvcr.resources.internal_reset_settings
 import com.pocketvcr.resources.internal_reset_settings_note
 import com.pocketvcr.resources.internal_server_not_an_address
 import com.pocketvcr.resources.internal_settings_reset
+import com.pocketvcr.resources.internal_sleeve_every_tape
+import com.pocketvcr.resources.internal_tapes_cased
+import com.pocketvcr.resources.internal_tapes_sleeved
 import com.pocketvcr.resources.internal_test_event_sent
 import com.pocketvcr.resources.internal_test_store
 import com.pocketvcr.resources.internal_test_store_note
@@ -142,6 +148,9 @@ internal fun InternalSettingsScreen(
         InternalSettingsAction.ReplayFirstLaunch -> {
           model.replayFirstLaunch()
         }
+        is InternalSettingsAction.PutEveryTapeIn -> {
+          model.putEveryTapeIn(action.case)
+        }
         InternalSettingsAction.CopyDiagnostics -> {
           model.copyDiagnostics()
         }
@@ -186,6 +195,8 @@ private val InternalSettingsModel.Notice.message: StringResource
     when (this) {
       InternalSettingsModel.Notice.SettingsReset -> Res.string.internal_settings_reset
       InternalSettingsModel.Notice.FirstLaunchReplays -> Res.string.internal_first_launch_replays
+      InternalSettingsModel.Notice.TapesCased -> Res.string.internal_tapes_cased
+      InternalSettingsModel.Notice.TapesSleeved -> Res.string.internal_tapes_sleeved
       InternalSettingsModel.Notice.FlyersForgotten -> Res.string.internal_flyers_forgotten
       InternalSettingsModel.Notice.ServerNotAnAddress -> Res.string.internal_server_not_an_address
       InternalSettingsModel.Notice.TestEventSent -> Res.string.internal_test_event_sent
@@ -282,6 +293,19 @@ internal fun InternalSettingsScreen(
           note = Res.string.internal_replay_first_launch_note,
         )
         Separator()
+        if (debugBuild) {
+          ActionRow(
+            label = Res.string.internal_case_every_tape,
+            onClick = dispatcher.rememberRelay(InternalSettingsAction.PutEveryTapeIn(TapeCase.Clamshell)),
+            note = Res.string.internal_case_every_tape_note,
+          )
+          Separator()
+          ActionRow(
+            label = Res.string.internal_sleeve_every_tape,
+            onClick = dispatcher.rememberRelay(InternalSettingsAction.PutEveryTapeIn(TapeCase.Sleeve)),
+          )
+          Separator()
+        }
         ActionRow(
           label = Res.string.internal_copy_diagnostics,
           onClick = dispatcher.rememberRelay(InternalSettingsAction.CopyDiagnostics),

@@ -7,6 +7,8 @@ import com.pocketvcr.feature.membership.domain.PurchaseNotice
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.gate_icons_body
 import com.pocketvcr.resources.gate_icons_title
+import com.pocketvcr.resources.gate_members_pack_body
+import com.pocketvcr.resources.gate_members_pack_title
 import com.pocketvcr.resources.gate_quality_body
 import com.pocketvcr.resources.gate_quality_title
 import com.pocketvcr.resources.gate_shelf_body
@@ -36,6 +38,7 @@ internal val Gate.title: StringResource
       Gate.Watermark -> Res.string.gate_watermark_title
       Gate.Icons -> Res.string.gate_icons_title
       Gate.Text -> Res.string.gate_text_title
+      Gate.MembersPack -> Res.string.gate_members_pack_title
     }
 
 @Composable
@@ -46,6 +49,7 @@ internal fun Gate.body(): String =
     Gate.Watermark -> stringResource(Res.string.gate_watermark_body)
     Gate.Icons -> stringResource(Res.string.gate_icons_body)
     Gate.Text -> stringResource(Res.string.gate_text_body)
+    Gate.MembersPack -> stringResource(Res.string.gate_members_pack_body)
   }
 
 internal val PurchaseNotice.title: StringResource

@@ -21,6 +21,7 @@ import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.RemovedPart
 import com.pocketvcr.core.model.tape.RemovedTape
 import com.pocketvcr.core.model.tape.Tape
+import com.pocketvcr.core.model.tape.TapeCase
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.TapeLimits
 import com.pocketvcr.core.model.tape.TapePart
@@ -249,8 +250,9 @@ internal class RoomTapeRepository(
     name: String?,
     sleeve: Sleeve,
     style: SleeveStyle,
+    case: TapeCase,
     stickers: List<LabelSticker>,
-  ) = dao.relabel(id.value, name, sleeve.name, style.name, stickers.toStored())
+  ) = dao.relabel(id.value, name, sleeve.name, style.name, case.name, stickers.toStored())
 
   override suspend fun setLabelOrigin(
     id: TapeId,

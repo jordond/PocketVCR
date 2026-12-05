@@ -20,6 +20,8 @@ import com.pocketvcr.resources.pack_edit_bay_about
 import com.pocketvcr.resources.pack_edit_bay_sounds_about
 import com.pocketvcr.resources.pack_hi8_about
 import com.pocketvcr.resources.pack_horror_sleeves_about
+import com.pocketvcr.resources.pack_members_case_about
+import com.pocketvcr.resources.pack_members_deck_about
 import com.pocketvcr.resources.pack_owned_decks
 import com.pocketvcr.resources.pack_owned_formats
 import com.pocketvcr.resources.pack_owned_sleeves
@@ -91,6 +93,7 @@ internal val Pack.about: StringResource
       Pack.Combo -> Res.string.pack_combo_about
       Pack.Camcorder -> Res.string.pack_camcorder_about
       Pack.EditBay -> Res.string.pack_edit_bay_about
+      Pack.MembersDeck -> Res.string.pack_members_deck_about
       Pack.Vhs -> Res.string.pack_vhs_about
       Pack.Betamax -> Res.string.pack_betamax_about
       Pack.Hi8 -> Res.string.pack_hi8_about
@@ -101,6 +104,7 @@ internal val Pack.about: StringResource
       Pack.ActionSleeves -> Res.string.pack_action_sleeves_about
       Pack.WorkoutSleeves -> Res.string.pack_workout_sleeves_about
       Pack.WeddingSleeves -> Res.string.pack_wedding_sleeves_about
+      Pack.MembersCase -> Res.string.pack_members_case_about
       Pack.RentalSounds -> Res.string.pack_rental_sounds_about
       Pack.TopLoaderSounds -> Res.string.pack_top_loader_sounds_about
       Pack.ComboSounds -> Res.string.pack_combo_sounds_about

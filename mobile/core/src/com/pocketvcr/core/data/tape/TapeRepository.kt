@@ -12,6 +12,7 @@ import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.RemovedPart
 import com.pocketvcr.core.model.tape.RemovedTape
 import com.pocketvcr.core.model.tape.Tape
+import com.pocketvcr.core.model.tape.TapeCase
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.TapeLimits
 import com.pocketvcr.core.model.tape.TapePart
@@ -171,14 +172,15 @@ internal interface TapeRepository {
   )
 
   /**
-   * Writes the name, the sleeve and the stickers in one write. A null [name] puts the tape back to its
-   * date.
+   * Writes the name, the sleeve, the case and the stickers in one write. A null [name] puts the tape back to
+   * its date.
    */
   suspend fun relabel(
     id: TapeId,
     name: String?,
     sleeve: Sleeve,
     style: SleeveStyle,
+    case: TapeCase,
     stickers: List<LabelSticker>,
   )
 

@@ -10,6 +10,7 @@ import com.pocketvcr.core.data.membership.FakeMembershipRepository
 import com.pocketvcr.core.data.membership.FakeStandingOverride
 import com.pocketvcr.core.data.settings.CrashReportsRepository
 import com.pocketvcr.core.data.settings.FakeSettingsRepository
+import com.pocketvcr.core.data.tape.FakeTapeRepository
 import com.pocketvcr.core.model.app.ServerAddress
 import com.pocketvcr.core.model.config.ConfigSync
 import com.pocketvcr.core.model.config.DisplayFacts
@@ -69,6 +70,7 @@ class InternalSettingsStoreDisplayTest : ModelTest() {
       FakeBillingEnvironmentChoice(),
       CrashReportsRepository(FakeCrashReports()),
       FakeUsageCounts(),
+      FakeTapeRepository(),
     ).also { runCurrent() }
 
   private fun RemoteConfig?.shown(
