@@ -20,4 +20,12 @@ internal sealed interface OnScreenText {
   data class DateStamp(
     val undated: Instant,
   ) : OnScreenText
+
+  /**
+   * Stamps a member's own title at the top left and their own date and time at the bottom left, as part of the
+   * recording. One clock runs from the first video's first frame through the whole copy.
+   */
+  data class Own(
+    val text: OwnText,
+  ) : OnScreenText
 }

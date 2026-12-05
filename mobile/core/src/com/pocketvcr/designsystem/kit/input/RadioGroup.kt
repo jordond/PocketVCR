@@ -18,6 +18,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
@@ -34,7 +36,9 @@ import com.pocketvcr.designsystem.theme.Ground
 import com.pocketvcr.designsystem.theme.Theme
 
 /**
- * [trailing] sits outside the option, so tapping it does not pick it.
+ * [trailing] sits outside the option, so tapping it does not pick it. An option in [locked] keeps its place but is
+ * muted and cannot be picked: a tap on it goes to [onLockedClick], and it is announced as [lockedDescription] gives
+ * for its label.
  */
 @Composable
 internal fun <T> RadioGroup(
@@ -45,6 +49,9 @@ internal fun <T> RadioGroup(
   enabled: Boolean = true,
   contentDescription: String? = null,
   divided: Boolean = false,
+  locked: Set<T> = emptySet(),
+  onLockedClick: (T) -> Unit = {},
+  lockedDescription: @Composable (String) -> String = { it },
   trailing: (@Composable (T) -> Unit)? = null,
   label: @Composable (T) -> String,
 ) {
@@ -53,13 +60,15 @@ internal fun <T> RadioGroup(
 
   UnstyledRadioGroup(
     value = value,
-    onValueChange = onValueChange,
+    onValueChange = { if (it in locked) onLockedClick(it) else onValueChange(it) },
     modifier = modifier,
     accessibilityLabel = contentDescription,
   ) {
     Column {
       options.forEachIndexed { index, option ->
         key(option) {
+          val active = enabled && option !in locked
+          val said = if (option in locked) lockedDescription(label(option)) else null
           if (divided && index > 0) Separator()
           Row(
             modifier = if (divided) Modifier.fillMaxWidth() else Modifier,
@@ -74,7 +83,18 @@ internal fun <T> RadioGroup(
               enabled = enabled,
             ) {
               Row(
-                modifier = Modifier.heightIn(min = Theme.sizes.touchTarget),
+                modifier =
+                  Modifier
+                    .heightIn(min = Theme.sizes.touchTarget)
+                    .then(
+                      if (said !=
+                        null
+                      ) {
+                        Modifier.clearAndSetSemantics { this.contentDescription = said }
+                      } else {
+                        Modifier
+                      },
+                    ),
                 horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
               ) {
@@ -85,7 +105,7 @@ internal fun <T> RadioGroup(
                       .background(colors.surface, shape)
                       .border(
                         Theme.borders.regular,
-                        if (enabled) colors.outline else colors.contentMuted,
+                        if (active) colors.outline else colors.contentMuted,
                         shape,
                       ),
                   contentAlignment = Alignment.Center,
@@ -95,7 +115,7 @@ internal fun <T> RadioGroup(
                       Modifier
                         .size(Theme.sizes.radioDot)
                         .background(
-                          if (enabled) colors.primary else colors.contentMuted,
+                          if (active) colors.primary else colors.contentMuted,
                           shape,
                         ),
                     )
@@ -103,7 +123,7 @@ internal fun <T> RadioGroup(
                 }
                 Text(
                   label(option),
-                  color = if (enabled) colors.content else colors.contentMuted,
+                  color = if (active) colors.content else colors.contentMuted,
                 )
               }
             }
@@ -133,6 +153,7 @@ private class PreviewRadioGroup(
   val divided: Boolean = false,
   val trailing: Boolean = false,
   val longLabel: Boolean = false,
+  val locked: Boolean = false,
   val ground: Ground = Ground.Paper,
 )
 
@@ -143,6 +164,7 @@ private class RadioGroupProvider : PreviewParameterProvider<PreviewRadioGroup> {
       PreviewRadioGroup(enabled = false),
       PreviewRadioGroup(divided = true, trailing = true),
       PreviewRadioGroup(longLabel = true),
+      PreviewRadioGroup(locked = true, trailing = true),
       PreviewRadioGroup(ground = Ground.Night),
       PreviewRadioGroup(divided = true, ground = Ground.Counter),
     )
@@ -160,6 +182,7 @@ private fun RadioGroupPreview(
           "None",
           "Play and counter",
           if (group.longLabel) "The date and time each video was recorded" else "Date stamp",
+          "Your own",
         )
       }
     var value by remember { mutableStateOf(options[1]) }
@@ -169,6 +192,7 @@ private fun RadioGroupPreview(
       options = options,
       enabled = group.enabled,
       divided = group.divided,
+      locked = if (group.locked) setOf(options.last()) else emptySet(),
       trailing =
         if (group.trailing) {
           { Icon(Icons.Chevron, size = Theme.sizes.iconSmall) }

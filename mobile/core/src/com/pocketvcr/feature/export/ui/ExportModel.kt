@@ -20,29 +20,29 @@ import com.pocketvcr.core.model.config.Placement
 import com.pocketvcr.core.model.config.PlacementShown
 import com.pocketvcr.core.model.config.PromoId
 import com.pocketvcr.core.model.config.StoreTarget
-import com.pocketvcr.core.model.config.item
 import com.pocketvcr.core.model.config.shown
+import com.pocketvcr.core.model.export.ClockField
 import com.pocketvcr.core.model.export.ExportQuality
 import com.pocketvcr.core.model.export.ExportRequest
 import com.pocketvcr.core.model.export.ExportState
 import com.pocketvcr.core.model.export.OnScreenText
+import com.pocketvcr.core.model.export.OwnText
+import com.pocketvcr.core.model.export.step
 import com.pocketvcr.core.model.look.PictureShape
 import com.pocketvcr.core.model.look.VhsLook
-import com.pocketvcr.core.model.look.WideTube
 import com.pocketvcr.core.model.membership.Gate
 import com.pocketvcr.core.model.membership.Standing
 import com.pocketvcr.core.model.membership.allows
+import com.pocketvcr.core.model.membership.allowsOwnText
 import com.pocketvcr.core.model.membership.watermarked
 import com.pocketvcr.core.model.store.StorePrices
 import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.TapePart
-import com.pocketvcr.core.model.tape.runtime
 import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.export.SaveDestination
 import com.pocketvcr.core.platform.export.SaveOutcome
-import com.pocketvcr.core.platform.share.StoryLimit
 import dev.stateholder.extensions.viewmodel.UiStateViewModel
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -50,18 +50,13 @@ import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-
-// A save is reading the finished file, which must stay until it reports, and the screen may be left meanwhile.
-private enum class SaveStage { None, Saving, LeftWhileSaving }
-
-// Destinations where a saved copy counts as kept. Nothing says what a share, a story or a browser's download became.
-private val KeptDestinations = setOf(SaveDestination.Gallery, SaveDestination.File)
 
 @AssistedInject
 internal class ExportModel(
@@ -76,12 +71,14 @@ internal class ExportModel(
   private val reviews: ReviewPrompter,
   private val analytics: Analytics,
   private val gates: GateRequests,
+  private val appScope: CoroutineScope,
 ) : UiStateViewModel<ExportModel.State, ExportModel.Event>(
     State(standing = membership.standing.value, storeOpen = membership.storeOpen),
   ) {
-  private var saving = SaveStage.None
   private var promoCounted: PromoId? = null
   private val optionsPreview = ExportOptionsPreview(plan, previews, viewModelScope, state, ::updateState)
+  private val ownEditor = ExportOwnText(settings, appScope, optionsPreview, state, ::updateState)
+  private val saving = ExportSaving(session, reviews, analytics, state, ::updateState, ::emit)
 
   private var laidOut: List<TapePart>? = null
   private var shaping: Job? = null
@@ -136,9 +133,15 @@ internal class ExportModel(
         ?: before.quality.takeIf(standing::allows)
         ?: before.offered.defaultFor(standing)
         ?: before.quality
-    updateState { it.copy(standing = standing, quality = quality, wanted = Wanted()) }
+    val text =
+      when {
+        before.wanted.ownText && standing.allowsOwnText -> TextChoice.Own
+        before.text == TextChoice.Own && !standing.allowsOwnText -> TextChoice.Off
+        else -> before.text
+      }
+    updateState { it.copy(standing = standing, quality = quality, text = text, wanted = Wanted()) }
     if (before.tape == null) return
-    if (quality != before.quality) optionsPreview.estimate()
+    if (quality != before.quality || text != before.text) optionsPreview.estimate()
     if (standing.watermarked != before.standing.watermarked) optionsPreview.renderPreviews()
   }
 
@@ -153,13 +156,17 @@ internal class ExportModel(
       val look = tape.look ?: settings.settings.value.defaultLook()
       val asked = session.request?.takeIf { it.tape == id && session.state.value != ExportState.Idle }
       // The defaults stand in until the stored settings are read, and the switch may have been turned off.
-      val leader = asked?.leader ?: settings.stored().tapeLeader
+      val stored = settings.stored()
+      val leader = asked?.leader ?: stored.tapeLeader
+      val own = (asked?.text as? OnScreenText.Own)?.text ?: stored.ownText
+      ownEditor.opened(own)
       updateState {
         it.copy(
           look = look,
           shape = asked?.look?.shape ?: it.shape,
           text = asked?.text?.toChoice() ?: it.text,
           leader = leader,
+          ownText = own.orStartOf(tape),
         )
       }
       settle(tape, asked?.quality)
@@ -210,49 +217,14 @@ internal class ExportModel(
 
   fun confirmCancel() = session.cancel()
 
-  /**
-   * The screen does the platform's save: it gets the file in [Event.Save] and must report what came of it to [saved],
-   * which is what lets a file left mid-save be discarded.
-   */
-  fun save(destination: SaveDestination) {
-    val done = state.value.step as? ExportStep.Done ?: return
-    if (destination == SaveDestination.Story && done.storyLimit != null) return
-    saving = SaveStage.Saving
-    emit(Event.Save(done.output, done.name, destination))
-  }
+  fun save(destination: SaveDestination) = saving.save(destination)
 
   fun saved(
     destination: SaveDestination,
     result: SaveOutcome,
-  ) {
-    val left = saving == SaveStage.LeftWhileSaving
-    saving = SaveStage.None
-    if (result == SaveOutcome.Saved) {
-      if (destination == SaveDestination.Gallery) updateState { it.copy(savedOutput = it.finishedOutput) }
-      analytics.track(
-        when (destination) {
-          SaveDestination.Share -> AnalyticsEvent.CopyShared
-          SaveDestination.Story -> AnalyticsEvent.CopyStoried
-          SaveDestination.Gallery, SaveDestination.File, SaveDestination.Download -> AnalyticsEvent.CopySaved
-        },
-      )
-      if (destination in KeptDestinations) reviews.onCopySaved(onScreen = !left)
-    }
-    emit(Event.Saved(destination, result))
-    if (left) session.discard()
-  }
+  ) = saving.saved(destination, result)
 
-  /**
-   * Leaving mid-export only leaves: the export goes on. A save may still be reading the file
-   * then, so it is discarded when that save reports, or by the next export or the launch sweep.
-   */
-  fun back() {
-    if (state.value.step.holdsAFile) {
-      if (saving == SaveStage.Saving) saving = SaveStage.LeftWhileSaving else session.discard()
-    }
-    reviews.onExportClosed()
-    emit(Event.Close)
-  }
+  fun back() = saving.back()
 
   fun setQuality(quality: ExportQuality) {
     if (quality !in state.value.choosable) return
@@ -318,9 +290,25 @@ internal class ExportModel(
   }
 
   fun setText(text: TextChoice) {
-    updateState { it.copy(text = text) }
+    val before = state.value
+    if (text !in before.texts) return
+    if (text in before.lockedTexts) {
+      updateState { it.copy(wanted = it.wanted.copy(ownText = true)) }
+      gates.request(Gate.Text)
+      return
+    }
+    updateState { it.copy(text = text, wanted = it.wanted.copy(ownText = false)) }
     optionsPreview.estimate()
   }
+
+  fun setOwnTitle(title: String) = ownEditor.setTitle(title)
+
+  fun stepOwnClock(
+    field: ClockField,
+    by: Int,
+  ) = ownEditor.stepClock(field, by)
+
+  fun setOwnShowsDate(on: Boolean) = ownEditor.setShowsDate(on)
 
   /** Remembers the switch for the next copy. The qualities are read again, as the 4K check composes the leader too. */
   fun setLeader(on: Boolean) {
@@ -378,7 +366,13 @@ internal class ExportModel(
     )
   }
 
-  private fun State.onScreenText(tape: Tape): OnScreenText = text.toOnScreenText(tape)
+  // A customer who is not a member never gets own text, whatever the screen holds, as the watermark is decided here.
+  private fun State.onScreenText(tape: Tape): OnScreenText =
+    if (text == TextChoice.Own && (!standing.allowsOwnText || ownText.drawsNothing)) {
+      OnScreenText.Off
+    } else {
+      text.toOnScreenText(tape, ownText)
+    }
 
   @Immutable
   internal data class State(
@@ -391,6 +385,10 @@ internal class ExportModel(
     val offered: List<ExportQuality> = emptyList(),
     val quality: ExportQuality = ExportQuality.P1080,
     val text: TextChoice = TextChoice.Off,
+    /**
+     * The title and date for [TextChoice.Own], as last set. The date is filled in once the tape is read.
+     */
+    val ownText: OwnText = OwnText(),
     /** The switch: as stored, or as a running copy was asked for. Sent only where the format has a leader. */
     val leader: Boolean = true,
     val previews: Map<TextChoice, ImageBitmap> = emptyMap(),
@@ -423,110 +421,7 @@ internal class ExportModel(
      * The copy that is in the gallery. A copy made after it is another file, and is not.
      */
     val savedOutput: VideoRef? = null,
-  ) {
-    val finishedOutput: VideoRef?
-      get() = (export as? ExportState.Finished)?.output
-
-    val included: List<TapePart>
-      get() = tape?.parts?.filter { it.id !in missing }.orEmpty()
-
-    /**
-     * The tape's look in the shape picked for this copy.
-     */
-    val copyLook: VhsLook?
-      get() = look?.let { look -> shape?.let { look.copy(shape = it) } ?: look }
-
-    private val contents: ExportContents?
-      get() =
-        tape?.parts?.takeIf { it.size > 1 }?.let { all ->
-          ExportContents(included.size, all.size, (laid ?: included).runtime())
-        }
-
-    private val copyOffer: CopyOffer?
-      get() =
-        offer?.let { shown ->
-          CopyOffer(shown.target, shown.target.item?.let { prices?.get(it) }, standing.isMember)
-        }
-
-    /**
-     * The qualities shown: every offered one where the store is open, the card's among them locked.
-     * Where it is closed, only those this standing allows, since the card cannot be had.
-     */
-    val choosable: List<ExportQuality>
-      get() = if (storeOpen) offered else offered.filter(standing::allows).ifEmpty { offered.take(1) }
-
-    val locked: Set<ExportQuality>
-      get() = choosable.filterNotTo(mutableSetOf(), standing::allows)
-
-    val askAboutWatermark: Boolean
-      get() = storeOpen && standing.watermarked
-
-    val promoted: PromoId?
-      get() = (offer as? PlacementShown.Promoted)?.promo?.takeIf { step is ExportStep.Done }
-
-    val step: ExportStep
-      get() {
-        val mine = tape?.id
-        val picked = copyLook?.shape ?: PictureShape.Original
-        val choices = ExportChoices(picked, quality, text, estimate)
-        val picture = previews[text] ?: plainPreview
-        // The shape that leaves the picture alone gives the tape's frame, which is its first video's.
-        val own = tape?.frame?.aspect ?: WideTube.aspect
-        val aspect = picked.crop?.aspect ?: own
-        return when {
-          export is ExportState.Running && export.tape == mine -> {
-            ExportStep.Progress(
-              fraction = export.fraction,
-              remaining = export.remaining,
-              confirmCancel = confirmCancel,
-              waiting = export.waiting,
-              choices = choices,
-              picture = picture,
-              aspect = aspect,
-            )
-          }
-          export is ExportState.Finished && export.tape == mine -> {
-            val length = copyLength(laid ?: included, madeWithLeader)
-            ExportStep.Done(
-              output = export.output,
-              name = export.name,
-              choices = choices.copy(quality = madeAt ?: quality, bytes = export.bytes ?: estimate),
-              offer = copyOffer,
-              picture = picture,
-              aspect = aspect,
-              length = length,
-              saved = savedOutput == export.output,
-              // The estimate is the most a copy could take, so only the size it came out at is held against it.
-              storyLimit = StoryLimit.of(length, export.bytes, (madeAt ?: quality).heightPx),
-            )
-          }
-          export is ExportState.Failed && export.tape == mine -> {
-            ExportStep.Failed(export.error)
-          }
-          else -> {
-            ExportStep.Options(
-              quality = quality,
-              shape = picked,
-              aspect = aspect,
-              own = own,
-              output = outputSize(quality, aspect),
-              length = copyLength(laid ?: included, leader),
-              offered = choosable,
-              locked = locked,
-              askAboutWatermark = askAboutWatermark,
-              text = text,
-              preview = picture,
-              estimateBytes = estimate,
-              enoughSpace = if (estimate != null && freeBytes != null) estimate <= freeBytes else null,
-              anotherTapeExporting = export is ExportState.Running,
-              contents = contents,
-              allGone = tape != null && tape.parts.all { it.id in missing },
-              leader = leader,
-            )
-          }
-        }
-      }
-  }
+  )
 
   internal sealed interface Event {
     data object Close : Event

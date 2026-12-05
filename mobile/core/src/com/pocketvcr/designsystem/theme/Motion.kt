@@ -13,6 +13,7 @@ internal object Motion {
   const val StripeLoop: Int = 700
   const val PushLoop: Int = 600
   const val BlinkLoop: Int = 1000
+  const val ClockHold: Int = 900
 
   const val ScreenSlide: Int = 300
   const val ScreenRise: Int = 420

@@ -118,6 +118,7 @@
         "text": true,
         "watermark": true,
         "leader": true,
+        "own_text": true,
         "format": "vhs"
       }
     },
@@ -137,6 +138,7 @@
         "elapsed": "<2m",
         "background": true,
         "leader": true,
+        "own_text": true,
         "format": "betamax",
         "error": "no_space"
       }
@@ -157,6 +159,7 @@
         "elapsed": "<30s",
         "background": false,
         "leader": false,
+        "own_text": false,
         "format": "broadcast"
       }
     },

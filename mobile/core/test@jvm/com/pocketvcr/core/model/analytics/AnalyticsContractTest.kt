@@ -57,6 +57,7 @@ class AnalyticsContractTest {
         onScreenText = true,
         watermark = true,
         leader = true,
+        ownText = true,
         FormatKind.Vhs,
       ),
       AnalyticsEvent.ExportFinished(
@@ -69,6 +70,7 @@ class AnalyticsContractTest {
         elapsed = DurationBucket.UnderTwoMinutes,
         wentToBackground = true,
         leader = true,
+        ownText = true,
         format = FormatKind.Betamax,
         error = FailureKind.NoSpace,
       ),
@@ -82,6 +84,7 @@ class AnalyticsContractTest {
         elapsed = DurationBucket.UnderHalfMinute,
         wentToBackground = false,
         leader = false,
+        ownText = false,
         format = FormatKind.Broadcast,
       ),
       AnalyticsEvent.CopySaved,
@@ -172,7 +175,7 @@ class AnalyticsContractTest {
       ),
       ScreenKind.entries.map { it.wire },
     )
-    assertEquals(listOf("shelf", "quality", "watermark", "icons"), GateKind.entries.map { it.wire })
+    assertEquals(listOf("shelf", "quality", "watermark", "icons", "text"), GateKind.entries.map { it.wire })
     assertEquals(listOf("480", "720", "1080", "2160"), CopyQuality.entries.map { it.wire })
     assertEquals(
       listOf("settings", "shelf_count", "foot_button", "flyer", "done_offer", "snackbar", "chooser"),
