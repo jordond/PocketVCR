@@ -95,7 +95,7 @@ private class StoreTargetArtProvider : PreviewParameterProvider<StoreTarget> {
       StoreTarget.OwnTheStore,
       StoreTarget.Category(PackKind.Decks),
       StoreTarget.Bundle(PackKind.Sleeves),
-      StoreTarget.OfPack(Pack.entries.first { !it.included }),
+      StoreTarget.OfPack(Pack.entries.first { it.sold }),
     )
 }
 

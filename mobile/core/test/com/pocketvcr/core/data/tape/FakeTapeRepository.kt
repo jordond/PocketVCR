@@ -12,6 +12,7 @@ import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.RemovedPart
 import com.pocketvcr.core.model.tape.RemovedTape
 import com.pocketvcr.core.model.tape.Tape
+import com.pocketvcr.core.model.tape.TapeCase
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.TapeLimits
 import com.pocketvcr.core.model.tape.TapePart
@@ -269,10 +270,11 @@ internal class FakeTapeRepository(
     name: String?,
     sleeve: Sleeve,
     style: SleeveStyle,
+    case: TapeCase,
     stickers: List<LabelSticker>,
   ) {
     relabelFailure?.let { throw it }
-    change(id) { it.copy(name = name, sleeve = sleeve, sleeveStyle = style, stickers = stickers) }
+    change(id) { it.copy(name = name, sleeve = sleeve, sleeveStyle = style, case = case, stickers = stickers) }
   }
 
   var relabelFailure: Throwable? = null

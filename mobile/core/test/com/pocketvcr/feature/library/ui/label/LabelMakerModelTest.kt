@@ -4,6 +4,7 @@ import com.pocketvcr.core.data.analytics.NoAnalytics
 import com.pocketvcr.core.data.membership.FakeMembershipRepository
 import com.pocketvcr.core.data.tape.FakeTapeRepository
 import com.pocketvcr.core.data.tape.addVideo
+import com.pocketvcr.core.domain.membership.GateRequests
 import com.pocketvcr.core.domain.tape.play.DefaultTapeAvailability
 import com.pocketvcr.core.domain.tape.sleeve.FakeTapeLabels
 import com.pocketvcr.core.model.membership.Standing
@@ -14,6 +15,7 @@ import com.pocketvcr.core.model.store.StoreItem
 import com.pocketvcr.core.model.tape.LabelOrigin
 import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.Tape
+import com.pocketvcr.core.model.tape.TapeCase
 import com.pocketvcr.core.model.tape.sleeve.LabelSticker
 import com.pocketvcr.core.model.tape.sleeve.Sleeve
 import com.pocketvcr.core.model.tape.sleeve.SleeveStyle
@@ -45,9 +47,10 @@ class LabelMakerModelTest : ModelTest() {
 
   private val labels = FakeTapeLabels()
   private val access = FakeVideoAccess()
+  private val gates = GateRequests()
 
   private fun TestScope.model(tape: Tape): LabelMakerModel =
-    LabelMakerModel(tape.id, repository, membership, labels, DefaultTapeAvailability(access), NoAnalytics)
+    LabelMakerModel(tape.id, repository, membership, labels, DefaultTapeAvailability(access), NoAnalytics, gates)
       .also { runCurrent() }
 
   private fun storedName(tape: Tape) = repository.current.first { it.id == tape.id }.name
@@ -318,7 +321,7 @@ class LabelMakerModelTest : ModelTest() {
   fun styles_afterARefund_keepTheStyleInUseUntilItIsChanged() =
     test {
       val tape = tape()
-      repository.relabel(tape.id, null, tape.sleeve, SleeveStyle.Horror, listOf(LabelSticker.Scary))
+      repository.relabel(tape.id, null, tape.sleeve, SleeveStyle.Horror, TapeCase.Sleeve, listOf(LabelSticker.Scary))
       val model = model(tape)
 
       assertTrue(

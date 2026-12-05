@@ -15,6 +15,9 @@
     <string name="pack_edit_bay_name">The Edit Bay</string>
     <string name="pack_edit_bay_line">1989. Studio monitor, jog wheel</string>
     <string name="pack_edit_bay_about">1989. A studio monitor over an editing deck with a jog wheel and meters.</string>
+    <string name="pack_members_deck_name">Gold card</string>
+    <string name="pack_members_deck_line">Brushed gold, loads from the side</string>
+    <string name="pack_members_deck_about">The Rental in brushed gold with an amber display. The tape slides in from the side behind a smoked window.</string>
     <string name="pack_vhs_name">VHS</string>
     <string name="pack_vhs_line">The house format</string>
     <string name="pack_vhs_about">This shop was built on VHS.</string>
@@ -45,6 +48,9 @@
     <string name="pack_wedding_sleeves_name">Wedding</string>
     <string name="pack_wedding_sleeves_line">4 sleeves, 6 stickers</string>
     <string name="pack_wedding_sleeves_about">Four sleeves and six label stickers for the tapes you only get one take of.</string>
+    <string name="pack_members_case_name">Members' case</string>
+    <string name="pack_members_case_line">A plastic clamshell for any tape</string>
+    <string name="pack_members_case_about">A plastic clamshell any tape can wear in place of its sleeve. The insert prints the tape's style and stickers.</string>
     <string name="pack_rental_sounds_name">The Rental</string>
     <string name="pack_rental_sounds_line">You have been hearing this deck</string>
     <string name="pack_rental_sounds_about">The front-loader's clunks and motors, as they have always been.</string>

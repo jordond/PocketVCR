@@ -14,6 +14,9 @@ internal enum class Gate {
   Quality,
   Watermark,
   Icons,
+
+  // A members' pack: the case or the Gold deck.
+  MembersPack,
 }
 
 /**

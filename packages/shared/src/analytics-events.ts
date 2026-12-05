@@ -90,7 +90,7 @@ export const Screens = [
 /**
  * Places where a guest hits a limit. Mirrors the app's `Gate`.
  */
-export const Gates = ['shelf', 'quality', 'watermark', 'icons'] as const
+export const Gates = ['shelf', 'quality', 'watermark', 'icons', 'members_pack'] as const
 
 export const StoreDoors = [
   'settings',

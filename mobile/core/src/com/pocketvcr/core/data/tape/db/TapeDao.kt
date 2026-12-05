@@ -274,13 +274,15 @@ internal interface TapeDao {
   }
 
   @Query(
-    "UPDATE tape SET name = :name, sleeve = :sleeve, sleeveStyle = :sleeveStyle, stickers = :stickers WHERE id = :id",
+    "UPDATE tape SET name = :name, sleeve = :sleeve, sleeveStyle = :sleeveStyle, tapeCase = :tapeCase, " +
+      "stickers = :stickers WHERE id = :id",
   )
   suspend fun relabel(
     id: String,
     name: String?,
     sleeve: String,
     sleeveStyle: String,
+    tapeCase: String,
     stickers: String?,
   )
 

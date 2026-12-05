@@ -16,6 +16,7 @@ import com.pocketvcr.core.model.tape.NewPart
 import com.pocketvcr.core.model.tape.NoZoom
 import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.Tape
+import com.pocketvcr.core.model.tape.TapeCase
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.TapeRestoreOutcome
 import com.pocketvcr.core.model.tape.add.TapeReuse
@@ -117,7 +118,7 @@ class RoomTapeRepositoryTest {
     runTest {
       val tape = repository.addVideo(VideoRef.File("1"), Length)
 
-      repository.relabel(tape.id, "Wedding", Sleeve.InkSoft, SleeveStyle.Plain, emptyList())
+      repository.relabel(tape.id, "Wedding", Sleeve.InkSoft, SleeveStyle.Plain, TapeCase.Sleeve, emptyList())
 
       assertEquals(listOf(tape.copy(name = "Wedding", sleeve = Sleeve.InkSoft)), repository.tapes.first())
     }
@@ -138,7 +139,7 @@ class RoomTapeRepositoryTest {
     runTest {
       val older = repository.addVideo(VideoRef.File("1"), Length)
       val newer = repository.addVideo(VideoRef.File("2"), Length)
-      repository.relabel(older.id, "Wedding", older.sleeve, SleeveStyle.Plain, emptyList())
+      repository.relabel(older.id, "Wedding", older.sleeve, SleeveStyle.Plain, TapeCase.Sleeve, emptyList())
       val named = older.copy(name = "Wedding")
       repository.remove(older.id)
 
@@ -224,9 +225,9 @@ class RoomTapeRepositoryTest {
   fun relabel_withNullName_putsTheTapeBackToItsDate() =
     runTest {
       val tape = repository.addVideo(VideoRef.File("1"), Length)
-      repository.relabel(tape.id, "Wedding", tape.sleeve, SleeveStyle.Plain, emptyList())
+      repository.relabel(tape.id, "Wedding", tape.sleeve, SleeveStyle.Plain, TapeCase.Sleeve, emptyList())
 
-      repository.relabel(tape.id, null, tape.sleeve, SleeveStyle.Plain, emptyList())
+      repository.relabel(tape.id, null, tape.sleeve, SleeveStyle.Plain, TapeCase.Sleeve, emptyList())
 
       assertNull(repository.tape(tape.id).first()!!.name)
     }
@@ -236,7 +237,7 @@ class RoomTapeRepositoryTest {
     runTest {
       val kept = repository.addVideo(VideoRef.File("1"), Length)
       val removed = repository.addVideo(VideoRef.File("1"), Length, reuse = TapeReuse.Never)
-      repository.relabel(removed.id, "Other", removed.sleeve, SleeveStyle.Plain, emptyList())
+      repository.relabel(removed.id, "Other", removed.sleeve, SleeveStyle.Plain, TapeCase.Sleeve, emptyList())
       val named = removed.copy(name = "Other")
       repository.remove(removed.id)
 
@@ -449,7 +450,7 @@ class RoomTapeRepositoryTest {
       val tape = repository.addVideo(VideoRef.File("1"), Length)
       val other = repository.addVideo(VideoRef.File("2"), Length)
 
-      repository.relabel(tape.id, tape.name, Sleeve.InkSoft, SleeveStyle.Plain, emptyList())
+      repository.relabel(tape.id, tape.name, Sleeve.InkSoft, SleeveStyle.Plain, TapeCase.Sleeve, emptyList())
 
       assertEquals(Sleeve.InkSoft, repository.tape(tape.id).first()?.sleeve)
       assertEquals(other.sleeve, repository.tape(other.id).first()?.sleeve)
@@ -511,7 +512,7 @@ class RoomTapeRepositoryTest {
       val tape = repository.addVideo(VideoRef.File("1"), Length)
       val stickers = listOf(LabelSticker.JustMarried, LabelSticker.FirstDance)
 
-      repository.relabel(tape.id, "Wedding", tape.sleeve, SleeveStyle.Wedding, stickers)
+      repository.relabel(tape.id, "Wedding", tape.sleeve, SleeveStyle.Wedding, TapeCase.Sleeve, stickers)
 
       assertEquals(
         listOf(tape.copy(name = "Wedding", sleeveStyle = SleeveStyle.Wedding, stickers = stickers)),
@@ -528,6 +529,37 @@ class RoomTapeRepositoryTest {
 
     assertEquals(SleeveStyle.Plain, tape?.sleeveStyle)
     assertEquals(listOf(LabelSticker.Scary, LabelSticker.Boom), tape?.stickers)
+  }
+
+  @Test
+  fun relabel_inTheClamshell_storesTheCaseAndKeepsTheStyle() =
+    runTest {
+      val tape = repository.addVideo(VideoRef.File("1"), Length)
+
+      repository.relabel(tape.id, null, tape.sleeve, SleeveStyle.Horror, TapeCase.Clamshell, emptyList())
+
+      val back = repository.tapes.first().single()
+      assertEquals(TapeCase.Clamshell, back.case)
+      assertEquals(SleeveStyle.Horror, back.sleeveStyle)
+    }
+
+  @Test
+  fun toTape_withNoCaseOrOneThatIsNoLongerOne_isInTheSleeve() {
+    val base = entity("some-tape", look = null)
+
+    assertEquals(TapeCase.Sleeve, base.toTape()?.case)
+    assertEquals(TapeCase.Sleeve, base.copy(tape = base.tape.copy(tapeCase = "Jewel")).toTape()?.case)
+  }
+
+  @Test
+  fun toEntity_aTapeInTheClamshell_comesBackInIt() {
+    val tape =
+      newTape(NewPart(VideoRef.File("1"), Length, Start), DefaultTapeFrame, SteppingClock(), Sleeve.Yellow)
+        .copy(case = TapeCase.Clamshell)
+
+    val back = TapeWithParts(tape.toEntity(), tape.toPartEntities()).toTape()
+
+    assertEquals(TapeCase.Clamshell, back?.case)
   }
 
   private fun entity(

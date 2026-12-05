@@ -129,6 +129,7 @@ internal enum class GateKind(
   Quality("quality"),
   Watermark("watermark"),
   Icons("icons"),
+  MembersPack("members_pack"),
 }
 
 internal val Gate.counted: GateKind
@@ -138,6 +139,7 @@ internal val Gate.counted: GateKind
       Gate.Quality -> GateKind.Quality
       Gate.Watermark -> GateKind.Watermark
       Gate.Icons -> GateKind.Icons
+      Gate.MembersPack -> GateKind.MembersPack
     }
 
 internal enum class GateOutcome(

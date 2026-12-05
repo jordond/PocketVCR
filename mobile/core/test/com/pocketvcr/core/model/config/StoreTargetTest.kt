@@ -11,7 +11,7 @@ class StoreTargetTest {
   private val every: List<StoreTarget> =
     listOf(StoreTarget.Store, StoreTarget.Card, StoreTarget.OwnTheStore) +
       PackKind.entries.flatMap { listOf(StoreTarget.Category(it), StoreTarget.Bundle(it)) } +
-      Pack.entries.filterNot { it.included }.map { StoreTarget.OfPack(it) }
+      Pack.entries.filter { it.sold }.map { StoreTarget.OfPack(it) }
 
   @Test
   fun parse_everyForm_roundTrips() {
@@ -38,6 +38,12 @@ class StoreTargetTest {
   fun parse_anIncludedPack_isNull() {
     assertNull(StoreTarget.parse("pack:Rental"))
     assertNull(StoreTarget.parse("pack:PlainSleeves"))
+  }
+
+  @Test
+  fun parse_aMembersPack_isNull() {
+    assertNull(StoreTarget.parse("pack:MembersCase"))
+    assertNull(StoreTarget.parse("pack:MembersDeck"))
   }
 
   @Test

@@ -3,6 +3,7 @@ package com.pocketvcr.feature.settings.ui.deckstyle
 import com.pocketvcr.core.data.analytics.NoAnalytics
 import com.pocketvcr.core.data.membership.FakeMembershipRepository
 import com.pocketvcr.core.data.settings.FakeSettingsRepository
+import com.pocketvcr.core.domain.membership.GateRequests
 import com.pocketvcr.core.model.membership.Standing
 import com.pocketvcr.core.model.settings.AppSettings
 import com.pocketvcr.core.model.settings.DeckStyle
@@ -28,8 +29,9 @@ class DeckStyleModelTest : ModelTest() {
   private var membership = FakeMembershipRepository()
 
   private val sounds = FakeSoundEffects()
+  private val gates = GateRequests()
 
-  private fun TestScope.model() = DeckStyleModel(settings, membership, sounds, NoAnalytics).also { runCurrent() }
+  private fun TestScope.model() = DeckStyleModel(settings, membership, sounds, NoAnalytics, gates).also { runCurrent() }
 
   @Test
   fun decks_toAGuest_areTheRentalAndTheSoldOnesWithTheirPrices() =

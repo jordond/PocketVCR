@@ -7,6 +7,7 @@ import com.pocketvcr.core.data.tape.db.TapeDatabase
 import com.pocketvcr.core.model.tape.CropCentre
 import com.pocketvcr.core.model.tape.NoZoom
 import com.pocketvcr.core.model.tape.PictureTurn
+import com.pocketvcr.core.model.tape.TapeCase
 import com.pocketvcr.core.model.tape.video.VideoRef
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -75,8 +76,11 @@ class TapeDatabaseMigrationTest {
     }
   }
 
-  private suspend fun opensWithItsTape(indexed: Boolean) {
-    create(version = 1, indexed = indexed)
+  private suspend fun opensWithItsTape(
+    version: Int = 1,
+    indexed: Boolean = true,
+  ) {
+    create(version = version, indexed = indexed)
     val database =
       Room
         .databaseBuilder<TapeDatabase>(name = file.path)
@@ -92,6 +96,7 @@ class TapeDatabaseMigrationTest {
       assertEquals(NoZoom, tape.parts.single().zoom)
       assertEquals(CropCentre, tape.parts.single().cropAcross)
       assertEquals(PictureTurn.None, tape.labelOrigin?.turn)
+      assertEquals(TapeCase.Sleeve, tape.case)
     } finally {
       database.close()
     }
@@ -102,4 +107,7 @@ class TapeDatabaseMigrationTest {
 
   @Test
   fun open_aVersion1DatabaseThatLostItsIndex_makesTheIndexAgain() = runTest { opensWithItsTape(indexed = false) }
+
+  @Test
+  fun open_aVersion2Database_keepsItsTapesInTheSleeve() = runTest { opensWithItsTape(version = 2) }
 }

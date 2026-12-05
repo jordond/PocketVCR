@@ -38,7 +38,7 @@ internal sealed interface StoreItem {
     val pack: Pack,
   ) : StoreItem {
     init {
-      require(!pack.included) { "$pack comes with the app and is not sold" }
+      require(pack.sold) { "$pack is not sold" }
     }
 
     override val product: ProductId get() = checkNotNull(pack.product)
@@ -47,8 +47,8 @@ internal sealed interface StoreItem {
   companion object {
     val all: List<StoreItem> =
       listOf<StoreItem>(Card, OwnTheStore) + PackKind.entries.map(::Bundle) +
-        Pack.entries.filterNot { it.included }.map(::OfPack)
+        Pack.entries.filter { it.sold }.map(::OfPack)
   }
 }
 
-internal val Pack.item: StoreItem? get() = if (included) null else StoreItem.OfPack(this)
+internal val Pack.item: StoreItem? get() = if (sold) StoreItem.OfPack(this) else null
