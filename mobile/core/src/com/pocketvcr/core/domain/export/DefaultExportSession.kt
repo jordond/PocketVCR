@@ -252,6 +252,7 @@ internal class DefaultExportSession(
         request.text != OnScreenText.Off,
         request.watermark,
         request.leader,
+        request.text is OnScreenText.Own,
         request.look.format.counted,
       ),
     )
@@ -279,6 +280,7 @@ internal class DefaultExportSession(
         elapsed = DurationBucket.of(ended.since.elapsedNow()),
         wentToBackground = ended.wentBehind,
         leader = request.leader,
+        ownText = request.text is OnScreenText.Own,
         format = request.look.format.counted,
         error = error?.counted,
       ),

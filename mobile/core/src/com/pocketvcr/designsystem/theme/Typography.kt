@@ -107,6 +107,7 @@ internal fun provideTypography(): Typography {
           statusTabbed = mono(11, 13),
           readoutTabbed = mono(16, 17),
           readoutLarge = mono(32, 34),
+          clock = mono(23, 24),
           timecode = mono(15, 17),
         ),
     )

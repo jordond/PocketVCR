@@ -90,7 +90,7 @@ export const Screens = [
 /**
  * Places where a guest hits a limit. Mirrors the app's `Gate`.
  */
-export const Gates = ['shelf', 'quality', 'watermark', 'icons'] as const
+export const Gates = ['shelf', 'quality', 'watermark', 'icons', 'text'] as const
 
 export const StoreDoors = [
   'settings',
@@ -217,6 +217,7 @@ export const EventProps = {
     text: z.boolean(),
     watermark: z.boolean(),
     leader: z.boolean().optional(),
+    own_text: z.boolean().optional(),
     format: z.enum(TapeFormats).optional(),
   }),
   export_finished: z.strictObject({
@@ -229,6 +230,7 @@ export const EventProps = {
     elapsed: Duration,
     background: z.boolean(),
     leader: z.boolean().optional(),
+    own_text: z.boolean().optional(),
     format: z.enum(TapeFormats).optional(),
     error: z.enum(FailureKinds).optional(),
   }),

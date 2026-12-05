@@ -1,5 +1,6 @@
 package com.pocketvcr.testing
 
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestResult
@@ -16,6 +17,9 @@ import kotlin.test.BeforeTest
  */
 abstract class ModelTest {
   protected val dispatcher = StandardTestDispatcher()
+
+  // Stands in for the app's scope, on the same scheduler as the test.
+  protected val appScope = CoroutineScope(dispatcher)
 
   @BeforeTest
   fun setUpMain() = Dispatchers.setMain(dispatcher)

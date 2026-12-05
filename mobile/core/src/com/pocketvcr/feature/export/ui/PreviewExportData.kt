@@ -1,6 +1,8 @@
 package com.pocketvcr.feature.export.ui
 
 import com.pocketvcr.core.model.export.ExportQuality
+import com.pocketvcr.core.model.export.OwnText
+import com.pocketvcr.core.model.export.OwnTitle
 import com.pocketvcr.core.model.look.PictureShape
 import com.pocketvcr.core.model.tape.DefaultTapeFrame
 import com.pocketvcr.core.model.tape.PartId
@@ -10,6 +12,7 @@ import com.pocketvcr.core.model.tape.sleeve.Sleeve
 import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.model.tape.wholeVideo
 import com.pocketvcr.core.platform.share.StoryLimit
+import kotlinx.datetime.LocalDateTime
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
@@ -26,6 +29,7 @@ internal fun previewOptions(
   offered: List<ExportQuality> = if (locked.isEmpty()) ExportQuality.UpTo1080 else ExportQuality.entries,
   shape: PictureShape = PictureShape.Original,
   leader: Boolean = true,
+  text: TextChoice = TextChoice.PlayAndCounter,
 ): ExportStep.Options {
   val quality = if (locked.isEmpty()) offered.last() else ExportQuality.P1080
   val aspect = shape.crop?.aspect ?: PreviewOwnAspect
@@ -39,7 +43,10 @@ internal fun previewOptions(
     offered = offered,
     locked = locked,
     askAboutWatermark = locked.isNotEmpty(),
-    text = TextChoice.PlayAndCounter,
+    text = text,
+    lockedTexts = if (locked.isEmpty()) emptySet() else setOf(TextChoice.Own),
+    ownText = OwnText(title = "SUMMER '94", at = LocalDateTime(1994, 6, 14, 15, 32)),
+    ownCapacity = OwnTitle.capacity(aspect),
     preview = null,
     estimateBytes = 412_000_000L,
     enoughSpace = enoughSpace,

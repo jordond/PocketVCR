@@ -81,6 +81,7 @@ class ExportModelLeaderTest : ModelTest() {
       FakeReviewPrompter(),
       FakeAnalytics(),
       GateRequests(),
+      appScope,
     )
 
   private suspend fun TestScope.model(

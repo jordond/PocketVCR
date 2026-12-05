@@ -134,14 +134,19 @@ private fun OptionsContent(
     RadioGroup(
       value = step.text,
       onValueChange = { dispatcher(ExportAction.SetOnScreenText(it)) },
-      options = TextChoice.entries,
+      options = step.texts,
       modifier = Modifier.fillMaxWidth(),
       contentDescription = stringResource(Res.string.export_text),
+      locked = step.lockedTexts,
+      onLockedClick = { dispatcher(ExportAction.SetOnScreenText(it)) },
+      lockedDescription = { stringResource(Res.string.segment_members_only, it) },
+      trailing = { if (it in step.lockedTexts) MemberChip() },
       label = { stringResource(it.label()) },
     )
-    if (step.contents != null) {
+    if (step.contents != null && step.text == TextChoice.DateStamp) {
       Text(Res.string.export_dates, color = Theme.colors.contentMuted, style = Theme.typography.caption)
     }
+    if (step.text == TextChoice.Own) OwnTextControls(step.ownText, step.ownCapacity, dispatcher)
   }
   // With one quality to have, as where the store is closed, it is a line, not a control.
   val oneQuality = step.offered.singleOrNull()
@@ -306,6 +311,7 @@ private class StepProvider : PreviewParameterProvider<ExportStep> {
       previewOptions(contents = ExportContents(videos = 4, of = 5, length = 10.minutes)),
       previewOptions(shape = PictureShape.Square),
       previewOptions(shape = PictureShape.Vertical),
+      previewOptions(shape = PictureShape.Vertical, text = TextChoice.Own),
       ExportStep.Progress(
         fraction = 0f,
         remaining = null,

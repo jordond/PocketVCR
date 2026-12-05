@@ -9,5 +9,6 @@ internal data class DeckTypography(
   val statusTabbed: TextStyle,
   val readoutTabbed: TextStyle,
   val readoutLarge: TextStyle,
+  val clock: TextStyle,
   val timecode: TextStyle,
 )
