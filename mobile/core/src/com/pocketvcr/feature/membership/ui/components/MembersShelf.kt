@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -29,6 +30,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import com.pocketvcr.core.model.settings.DeckStyle
 import com.pocketvcr.core.model.tape.Tape
@@ -133,11 +135,13 @@ internal fun MembersShelfBlock(
         verticalAlignment = Alignment.CenterVertically,
       ) {
         val height = Theme.sizes.sleeveSample
-        when {
-          print != null -> TapeCase(print, height)
-          // Kept, empty, while the tape is looked up, so nothing moves when it comes.
-          sample.pending -> Box(Modifier.size(height * ClamshellAspectRatio, height))
-          else -> StandInCase(height)
+        PrintedAtOneSize {
+          when {
+            print != null -> TapeCase(print, height)
+            // Kept, empty, while the tape is looked up, so nothing moves when it comes.
+            sample.pending -> Box(Modifier.size(height * ClamshellAspectRatio, height))
+            else -> StandInCase(height)
+          }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs)) {
           Text(Res.string.card_members_case, style = Theme.typography.cardTitle)
@@ -151,10 +155,17 @@ internal fun MembersShelfBlock(
           }
         }
       }
-      GoldDeck(
-        tape = print?.let { DeckTape(label = it.name, sleeveColor = it.sleeveColor) },
-        modifier = Modifier.align(Alignment.CenterHorizontally).widthIn(max = Theme.sizes.idleHardware).fillMaxWidth(),
-      )
+      PrintedAtOneSize {
+        GoldDeck(
+          tape = print?.let { DeckTape(label = it.name, sleeveColor = it.sleeveColor) },
+          modifier =
+            Modifier
+              .align(
+                Alignment.CenterHorizontally,
+              ).widthIn(max = Theme.sizes.idleHardware)
+              .fillMaxWidth(),
+        )
+      }
       Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs)) {
         Text(Res.string.card_members_deck, style = Theme.typography.cardTitle)
         Text(Res.string.pack_members_deck_about, color = Theme.colors.contentMuted, style = Theme.typography.caption)
@@ -188,7 +199,7 @@ private fun DisplayCase(
         horizontalArrangement = Arrangement.spacedBy(Theme.spacing.md),
         verticalAlignment = Alignment.Bottom,
       ) {
-        content()
+        PrintedAtOneSize(content)
       }
     }
     Box(
@@ -198,6 +209,17 @@ private fun DisplayCase(
         .background(Theme.colors.shadow),
     )
   }
+}
+
+/**
+ * Draws [content]'s print at the size the drawing was made for, whatever the system's text size. The drawings here
+ * say nothing to a screen reader and their print is part of the picture, so larger text would only crowd it; the
+ * words around them still follow the text size.
+ */
+@Composable
+private fun PrintedAtOneSize(content: @Composable () -> Unit) {
+  val density = LocalDensity.current
+  CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 1f), content = content)
 }
 
 /**
