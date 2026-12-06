@@ -18,10 +18,6 @@ export default defineConfig({
       kind: 'astro',
       dir: 'site',
       paths: ['brand/app-icons', 'brand/og.html'],
-      // The kind's default lint is `astro check` alone. The script runs it and then `vp lint`.
-      lint: 'bun run lint',
-      format: 'bun run format',
-      test: 'bun run test',
     },
     // The Worker behind api.pocketvcr.com. Its packages install in api/, as the
     // site's do in site/: there is no root package.json (docs/build.md, "Files").
@@ -29,13 +25,6 @@ export default defineConfig({
       kind: 'worker',
       dir: 'api',
       paths: ['packages/shared', 'contract'],
-      lint: 'bun run lint',
-      format: 'bun run format',
-      typecheck: 'bun run typecheck',
-      test: 'bun run test',
-      // `wrangler dev` with the dev registry the dashboard's `vp dev` also uses, so its API binding
-      // finds this Worker: wrangler and the Cloudflare Vite plugin default to different ones.
-      dev: 'bun run dev',
     },
     // The dashboard at admin.pocketvcr.com: a Vite SPA on a Worker of its own, which
     // proxies to the api's /v1/admin/* over a service binding. Its packages install in admin/.
@@ -43,21 +32,13 @@ export default defineConfig({
       kind: 'vite',
       dir: 'admin',
       paths: ['packages/shared', 'mobile/core/composeResources/font'],
-      lint: 'bun run lint',
-      format: 'bun run format',
-      typecheck: 'bun run typecheck',
-      test: 'bun run test',
     },
     // The code api/ and admin/ share. Each takes it as a link: dependency.
     shared: {
-      kind: 'custom',
+      kind: 'package',
       dir: 'packages/shared',
       // The catalog and the config fixtures it reads and writes.
       paths: ['contract'],
-      lint: 'bun run lint',
-      format: 'bun run format',
-      typecheck: 'bun run typecheck',
-      test: 'bun run test',
     },
   },
   // What each key is for is in .env.example. admin/.dev.vars also opens the dashboard's dev bypass:

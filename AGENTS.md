@@ -14,7 +14,7 @@ This repo is driven by [kit](https://github.com/jordond/kit). Build, test and li
 | Run a target | `kit dev <target>` |
 | Anything else in `./kotlin` | `kit kotlin <args>` |
 
-- Targets: `app` (kotlin), `site` (astro), `api` (worker), `admin` (vite), `shared` (custom). Name them to narrow a run: `kit test app`.
+- Targets: `app` (kotlin), `site` (astro), `api` (worker), `admin` (vite), `shared` (package). Name them to narrow a run: `kit test app`.
 - Modules: `android`, `core`, `desktop`, `ios`, `web`, `buildconfig`, `licences`.
 - `-m` and `-p` repeat (`-m core -m data -p jvm`). Platforms are named as the build tool names them: `jvm`, `android`, `iosSimulatorArm64`, `wasmJs`.
 - Arguments after `--` go to the underlying tool: `kit test -- <tool arguments>`.

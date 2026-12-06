@@ -12,6 +12,7 @@ xcuserdata
 node_modules/
 site/dist/
 site/.astro/
+/.wrangler/
 site/.wrangler/
 site/comment.md
 site/test-results/
