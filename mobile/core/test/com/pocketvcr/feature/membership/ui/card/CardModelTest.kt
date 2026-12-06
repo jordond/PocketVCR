@@ -2,8 +2,12 @@ package com.pocketvcr.feature.membership.ui.card
 
 import com.pocketvcr.core.data.analytics.NoAnalytics
 import com.pocketvcr.core.data.membership.FakeMembershipRepository
+import com.pocketvcr.core.data.tape.FakeTapeRepository
+import com.pocketvcr.core.data.tape.addVideo
 import com.pocketvcr.core.domain.config.FakeSeeStore
 import com.pocketvcr.core.domain.review.FakeReviewPrompter
+import com.pocketvcr.core.domain.tape.play.DefaultSettleFrame
+import com.pocketvcr.core.domain.tape.sleeve.FakeTapeLabels
 import com.pocketvcr.core.model.membership.RestoreOutcome
 import com.pocketvcr.core.model.membership.Standing
 import com.pocketvcr.core.model.store.BillingFailure
@@ -11,6 +15,9 @@ import com.pocketvcr.core.model.store.BillingPurchaseOutcome
 import com.pocketvcr.core.model.store.DisplayPrice
 import com.pocketvcr.core.model.store.StoreItem
 import com.pocketvcr.core.model.store.StorePrices
+import com.pocketvcr.core.model.tape.video.VideoRef
+import com.pocketvcr.core.platform.media.FakeVideoProber
+import com.pocketvcr.core.platform.video.FakeVideoDownloads
 import com.pocketvcr.feature.membership.domain.PurchaseController
 import com.pocketvcr.feature.membership.domain.PurchaseNotice
 import com.pocketvcr.feature.membership.domain.PurchaseState
@@ -24,7 +31,9 @@ import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 
 private val Price = DisplayPrice("$4.99")
 
@@ -32,11 +41,17 @@ class CardModelTest : ModelTest() {
   private val repository = FakeMembershipRepository(prices = FakeMembershipRepository.cardAt(Price))
 
   private val seeStore = FakeSeeStore()
+  private val tapes = FakeTapeRepository()
+  private val pictures = FakeTapeLabels()
+  private val settleFrame = DefaultSettleFrame(tapes, FakeVideoProber(), FakeVideoDownloads())
 
-  private fun model() =
+  private fun model(repository: FakeMembershipRepository = this.repository) =
     CardModel(
       repository,
       SaleController(repository, PurchaseController(repository, NoAnalytics, FakeReviewPrompter())),
+      tapes,
+      pictures,
+      settleFrame,
       seeStore,
     )
 
@@ -59,13 +74,7 @@ class CardModelTest : ModelTest() {
   @Test
   fun offer_pricesKnownBefore_isThePriceFromTheFirstFrame() =
     test {
-      val repository = FakeMembershipRepository(knownPrices = FakeMembershipRepository.cardAt(Price))
-      val model =
-        CardModel(
-          repository,
-          SaleController(repository, PurchaseController(repository, NoAnalytics, FakeReviewPrompter())),
-          seeStore,
-        )
+      val model = model(FakeMembershipRepository(knownPrices = FakeMembershipRepository.cardAt(Price)))
 
       assertEquals(ItemOffer.Buy(Price), model.state.value.offer)
     }
@@ -259,5 +268,36 @@ class CardModelTest : ModelTest() {
       runCurrent()
 
       assertEquals(0, repository.restores)
+    }
+
+  @Test
+  fun sample_withTapesOnTheShelf_isTheNewestAndItsPicture() =
+    test {
+      tapes.addVideo(VideoRef.Kept("older"), 1.minutes)
+      val newest = tapes.addVideo(VideoRef.Kept("newest"), 2.minutes)
+
+      val sample = loaded().state.value.sample
+
+      assertEquals(newest.id, sample.tape?.id)
+      assertFalse(sample.pending)
+      assertEquals(listOf(newest.id), pictures.made)
+    }
+
+  @Test
+  fun sample_onAnEmptyShelf_isTheStandIn() =
+    test {
+      val sample = loaded().state.value.sample
+
+      assertNull(sample.tape)
+      assertFalse(sample.pending)
+    }
+
+  @Test
+  fun sample_beforeTheShelfIsRead_keepsItsPlace() =
+    test {
+      assertTrue(
+        model()
+          .state.value.sample.pending,
+      )
     }
 }

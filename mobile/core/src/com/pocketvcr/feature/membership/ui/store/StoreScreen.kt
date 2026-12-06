@@ -49,6 +49,7 @@ import com.pocketvcr.designsystem.theme.Ground
 import com.pocketvcr.designsystem.theme.SleeveColor
 import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.feature.membership.ui.components.ItemTag
+import com.pocketvcr.feature.membership.ui.components.MembersShelf
 import com.pocketvcr.feature.membership.ui.itemStanding
 import com.pocketvcr.feature.membership.ui.packCount
 import com.pocketvcr.feature.membership.ui.previewMember
@@ -123,6 +124,7 @@ internal fun StoreScreen(
       prices = state.prices,
       stocked = state.stocked,
       restore = state.restore,
+      membersShelf = state.membersShelf,
       dispatcher = dispatcher,
     )
   }
@@ -134,6 +136,7 @@ internal fun StoreScreen(
   prices: PricesState,
   stocked: Set<Pack>,
   restore: RestoreState,
+  membersShelf: MembersTag?,
   dispatcher: Dispatcher<StoreAction>,
   modifier: Modifier = Modifier,
 ) {
@@ -228,6 +231,12 @@ internal fun StoreScreen(
               MembershipCard(since = standing.memberSince.takeIf { standing.isMember }?.memberSinceText())
             }
           }
+          if (membersShelf != null) {
+            MembersShelf(
+              owned = membersShelf == MembersTag.Yours,
+              onClick = dispatcher.rememberRelay(StoreAction.OpenCard),
+            )
+          }
           PackKind.entries.forEach { kind ->
             val sold = stocked.sold(kind)
             StoreAisle(
@@ -268,6 +277,7 @@ private class PreviewStoreScreen(
   val standing: Standing = Standing(),
   val prices: PricesState = PricesState.Loaded(previewPrices()),
   val restore: RestoreState = RestoreState(),
+  val open: Boolean = true,
 )
 
 private class StoreScreenProvider : PreviewParameterProvider<PreviewStoreScreen> {
@@ -284,6 +294,7 @@ private class StoreScreenProvider : PreviewParameterProvider<PreviewStoreScreen>
       PreviewStoreScreen(restore = RestoreState(restoring = true)),
       PreviewStoreScreen(restore = RestoreState(notice = RestoreNotice.NothingToRestore)),
       PreviewStoreScreen(restore = RestoreState(notice = RestoreNotice.Failed(BillingFailure.Network))),
+      PreviewStoreScreen(standing = previewMember(), open = false),
     )
 }
 
@@ -295,6 +306,7 @@ private fun StoreScreenOf(store: PreviewStoreScreen) {
       prices = store.prices,
       stocked = Pack.entries.toSet(),
       restore = store.restore,
+      membersShelf = membersTag(store.open, store.standing),
       dispatcher = {},
     )
   }

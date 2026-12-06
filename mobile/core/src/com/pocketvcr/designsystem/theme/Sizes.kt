@@ -115,6 +115,7 @@ internal data class Sizes(
   val cardRow: Dp = 96.dp,
   val packShowcase: Dp = 200.dp,
   val idleHardware: Dp = 260.dp,
+  val membersShelfDeck: Dp = 160.dp,
   val sleeveSwatch: DpSize = DpSize(62.dp, 88.dp),
   val contentsRow: Dp = 64.dp,
   val contentsThumb: DpSize = DpSize(64.dp, 48.dp),
