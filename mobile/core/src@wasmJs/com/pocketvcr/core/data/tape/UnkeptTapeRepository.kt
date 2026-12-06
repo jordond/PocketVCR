@@ -51,7 +51,8 @@ internal class UnkeptTapeRepository : TapeRepository {
     first: NewPart,
     frame: PictureRatio?,
     reuse: TapeReuse,
-  ): Tape = newTape(first, frame, Clock.System, Sleeve.next(0)).also { deck.value = it }
+    case: TapeCase,
+  ): Tape = newTape(first, frame, Clock.System, Sleeve.next(0), case).also { deck.value = it }
 
   override suspend fun addParts(
     tape: TapeId,
