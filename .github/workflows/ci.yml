@@ -70,11 +70,9 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up kit
-        uses: jordond/kit/.github/actions/setup@6737283dc142d6eb94a2a4d953493c2596ac0ce8 # v0.23.0
+        uses: jordond/kit/.github/actions/setup@80a4957be596368452d73d199c028a1dd2990bb7 # v0.24.0
         with:
           mise: true
-      - name: Install the site's packages
-        run: bun install --cwd site --frozen-lockfile
       - name: Check the site
         run: kit check site
       - name: Test the site
@@ -93,11 +91,9 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up kit
-        uses: jordond/kit/.github/actions/setup@6737283dc142d6eb94a2a4d953493c2596ac0ce8 # v0.23.0
+        uses: jordond/kit/.github/actions/setup@80a4957be596368452d73d199c028a1dd2990bb7 # v0.24.0
         with:
           mise: true
-      - name: Install the site's packages
-        run: bun install --frozen-lockfile
       - name: Build the site
         run: kit build site
       - name: Resolve the Playwright version
@@ -159,13 +155,9 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up kit
-        uses: jordond/kit/.github/actions/setup@6737283dc142d6eb94a2a4d953493c2596ac0ce8 # v0.23.0
+        uses: jordond/kit/.github/actions/setup@80a4957be596368452d73d199c028a1dd2990bb7 # v0.24.0
         with:
           mise: true
-      - name: Install the shared package
-        run: bun install --cwd packages/shared --frozen-lockfile
-      - name: Install the api's packages
-        run: bun install --cwd api --frozen-lockfile
       - name: Check the api and the shared package
         run: kit check api shared
       - name: Test the api and the shared package
@@ -182,13 +174,9 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up kit
-        uses: jordond/kit/.github/actions/setup@6737283dc142d6eb94a2a4d953493c2596ac0ce8 # v0.23.0
+        uses: jordond/kit/.github/actions/setup@80a4957be596368452d73d199c028a1dd2990bb7 # v0.24.0
         with:
           mise: true
-      - name: Install the shared package
-        run: bun install --cwd packages/shared --frozen-lockfile
-      - name: Install the dashboard's packages
-        run: bun install --cwd admin --frozen-lockfile
       - name: Check the dashboard
         run: kit check admin
       - name: Test the dashboard
@@ -205,7 +193,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up kit
-        uses: jordond/kit/.github/actions/setup@6737283dc142d6eb94a2a4d953493c2596ac0ce8 # v0.23.0
+        uses: jordond/kit/.github/actions/setup@80a4957be596368452d73d199c028a1dd2990bb7 # v0.24.0
         with:
           mise: true
       - name: Install kit's packages
@@ -228,7 +216,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up kit
-        uses: jordond/kit/.github/actions/setup@6737283dc142d6eb94a2a4d953493c2596ac0ce8 # v0.23.0
+        uses: jordond/kit/.github/actions/setup@80a4957be596368452d73d199c028a1dd2990bb7 # v0.24.0
         with:
           mise: true
       - name: Lint the app
@@ -245,7 +233,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up kit
-        uses: jordond/kit/.github/actions/setup@6737283dc142d6eb94a2a4d953493c2596ac0ce8 # v0.23.0
+        uses: jordond/kit/.github/actions/setup@80a4957be596368452d73d199c028a1dd2990bb7 # v0.24.0
       - name: Cache the Kotlin toolchain
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
@@ -273,7 +261,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up kit
-        uses: jordond/kit/.github/actions/setup@6737283dc142d6eb94a2a4d953493c2596ac0ce8 # v0.23.0
+        uses: jordond/kit/.github/actions/setup@80a4957be596368452d73d199c028a1dd2990bb7 # v0.24.0
       - name: Cache the Kotlin toolchain
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
@@ -308,7 +296,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up kit
-        uses: jordond/kit/.github/actions/setup@6737283dc142d6eb94a2a4d953493c2596ac0ce8 # v0.23.0
+        uses: jordond/kit/.github/actions/setup@80a4957be596368452d73d199c028a1dd2990bb7 # v0.24.0
       - name: Cache the Kotlin toolchain
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
