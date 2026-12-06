@@ -47,7 +47,7 @@ class StoreModelTest : ModelTest() {
   private val remoteConfig = FakeRemoteConfigRepository()
   private val storeDisplay = FakeStoreDisplayRepository()
 
-  private fun model() =
+  private fun model(repository: FakeMembershipRepository = this.repository) =
     StoreModel(
       repository,
       RestoreController(repository, NoAnalytics),
@@ -243,5 +243,34 @@ class StoreModelTest : ModelTest() {
       runCurrent()
 
       assertEquals(setOf(Pack.EditBay, Pack.EditBaySounds), model.state.value.inUse)
+    }
+
+  @Test
+  fun membersShelf_whileTheStoreIsOpen_isTaggedWithTheCard() =
+    test {
+      assertEquals(MembersTag.WithTheCard, loaded().state.value.membersShelf)
+    }
+
+  @Test
+  fun membersShelf_forAMember_isTaggedYours() =
+    test {
+      val model = loaded()
+
+      repository.standing.value = Standing(hasCard = true)
+      runCurrent()
+
+      assertEquals(MembersTag.Yours, model.state.value.membersShelf)
+    }
+
+  @Test
+  fun membersShelf_whereTheStoreIsClosed_isHidden() =
+    test {
+      val closed = FakeMembershipRepository(Standing(hasCard = true), storeOpen = false)
+
+      assertNull(
+        model(closed)
+          .also { runCurrent() }
+          .state.value.membersShelf,
+      )
     }
 }

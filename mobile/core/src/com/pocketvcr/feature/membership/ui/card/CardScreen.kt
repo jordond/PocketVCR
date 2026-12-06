@@ -36,14 +36,17 @@ import com.pocketvcr.feature.membership.ui.BuyingBackHandler
 import com.pocketvcr.feature.membership.ui.ItemOffer
 import com.pocketvcr.feature.membership.ui.SaleAction
 import com.pocketvcr.feature.membership.ui.SaleCopy
+import com.pocketvcr.feature.membership.ui.components.MembersShelfBlock
 import com.pocketvcr.feature.membership.ui.components.SalePage
 import com.pocketvcr.feature.membership.ui.offerOf
+import com.pocketvcr.feature.membership.ui.pack.PackSample
 import com.pocketvcr.feature.membership.ui.previewMember
 import com.pocketvcr.feature.membership.ui.previewPrice
 import com.pocketvcr.navigation.AppNavigator
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.card_launch_price
 import com.pocketvcr.resources.card_perk_icons
+import com.pocketvcr.resources.card_perk_pack
 import com.pocketvcr.resources.card_perk_quality
 import com.pocketvcr.resources.card_perk_shelf
 import com.pocketvcr.resources.card_perk_text
@@ -77,6 +80,7 @@ private val Perks =
     Res.string.card_perk_watermark,
     Res.string.card_perk_text,
     Res.string.card_perk_icons,
+    Res.string.card_perk_pack,
   )
 
 @Composable
@@ -109,6 +113,7 @@ internal fun CardScreen(
     offer = state.offer,
     purchase = state.sale.purchase,
     checkingHold = state.sale.checkingHold,
+    sample = state.sample,
     dispatcher = dispatcher,
   )
 }
@@ -119,6 +124,7 @@ internal fun CardScreen(
   offer: ItemOffer,
   purchase: PurchaseState,
   checkingHold: Boolean,
+  sample: PackSample,
   dispatcher: Dispatcher<SaleAction>,
   modifier: Modifier = Modifier,
 ) {
@@ -167,6 +173,7 @@ internal fun CardScreen(
         }
       }
     }
+    MembersShelfBlock(sample, Modifier.padding(end = Theme.elevation.md))
   }
 }
 
@@ -233,6 +240,7 @@ private fun CardScreenOf(card: PreviewCardScreen) {
       offer = offerOf(StoreItem.Card, card.standing, card.prices, card.purchase),
       purchase = card.purchase,
       checkingHold = false,
+      sample = PackSample(),
       dispatcher = {},
     )
   }

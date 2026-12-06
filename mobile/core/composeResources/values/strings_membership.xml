@@ -22,6 +22,10 @@
     <string name="store_restore">Restore purchases</string>
     <string name="store_open">Open</string>
     <string name="store_counter">At the counter</string>
+    <string name="store_members_shelf">Members' shelf</string>
+    <string name="store_members_line">Behind the counter, for card holders. Not sold on their own.</string>
+    <string name="store_members_tag">With the card</string>
+    <string name="store_members_description">The members' case, shut, and the Gold deck</string>
     <string name="store_sticker">Be kind, rewind</string>
 
     <string name="shelf_guest_count">%1$d of %2$d videos</string>
@@ -46,6 +50,9 @@
     <string name="card_perk_watermark">No watermark on copies</string>
     <string name="card_perk_text">Your own date and title on copies</string>
     <string name="card_perk_icons">Six app icons</string>
+    <string name="card_perk_pack">The members' case and the Gold deck</string>
+    <string name="card_members_case">The case</string>
+    <string name="card_members_deck">The Gold deck</string>
     <string name="card_perks_title">With the card</string>
     <string name="card_launch_price">Launch price</string>
     <string name="card_buy">Get the card · %1$s</string>

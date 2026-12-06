@@ -33,7 +33,7 @@ internal class StoreModel(
   settings: SettingsRepository,
   seeStore: SeeStore,
 ) : UiStateViewModel<StoreModel.State, StoreModel.Event>(
-    State(repository.standing.value, repository.stocked, settings.settings.value),
+    State(repository.standing.value, repository.stocked, repository.storeOpen, settings.settings.value),
   ) {
   private var loading: Job? = null
 
@@ -67,6 +67,7 @@ internal class StoreModel(
   internal data class State(
     val standing: Standing,
     val stocked: Set<Pack>,
+    val storeOpen: Boolean,
     val settings: AppSettings = AppSettings(),
     val prices: PricesState = PricesState.Loading,
     val restore: RestoreState = RestoreState(),
@@ -76,9 +77,30 @@ internal class StoreModel(
      */
     val inUse: Set<Pack>
       get() = setOf(settings.deckStyle.pack, settings.sounds(standing::owns).pack)
+
+    val membersShelf: MembersTag?
+      get() = membersTag(storeOpen, standing)
   }
 
   internal sealed interface Event {
     data object Restored : Event
   }
 }
+
+internal enum class MembersTag {
+  WithTheCard,
+  Yours,
+}
+
+/**
+ * Tags the members' shelf, or gives null where the store is closed, which hides it.
+ */
+internal fun membersTag(
+  storeOpen: Boolean,
+  standing: Standing,
+): MembersTag? =
+  when {
+    !storeOpen -> null
+    standing.owns(Pack.MembersCase) -> MembersTag.Yours
+    else -> MembersTag.WithTheCard
+  }
