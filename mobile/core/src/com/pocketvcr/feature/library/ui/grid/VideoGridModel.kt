@@ -40,6 +40,9 @@ import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 
@@ -136,7 +139,13 @@ internal class VideoGridModel(
       shelfCounted.complete(Unit)
     }
     viewModelScope.launch {
-      combine(membership.standing, settings.settings, ::Pair).collect { (standing, stored) ->
+      // The settings hold their defaults until they are read, which would draw a sleeve for a member's case.
+      val read =
+        flow {
+          emit(settings.stored())
+          emitAll(settings.settings.drop(1))
+        }
+      combine(membership.standing, read, ::Pair).collect { (standing, stored) ->
         updateState { it.copy(member = standing.isMember, nextCase = stored.newTapeCase(standing::owns)) }
       }
     }

@@ -628,6 +628,41 @@ class LabelMakerModelTest : ModelTest() {
     }
 
   @Test
+  fun save_whenTheSettingsCannotBeWritten_storesTheLabelAndCloses() =
+    test {
+      membership.standing.value = member
+      settings.failing = true
+      val tape = tape("Lake")
+      val model = model(tape)
+      val events = collected(model.events)
+
+      model.setCase(TapeCase.Clamshell)
+      model.save()
+      runCurrent()
+
+      assertEquals(TapeCase.Clamshell, storedCase(tape))
+      assertEquals(listOf<Event>(Event.Saved), events)
+      assertFalse(model.state.value.saving)
+    }
+
+  @Test
+  fun save_aMemberRelabellingATapeInItsOwnCase_keepsTheRememberedCase() =
+    test {
+      membership.standing.value = member
+      settings.settings.value = settings.settings.value.copy(lastCase = TapeCase.Clamshell)
+      val tape = tape("Lake")
+      val model = model(tape)
+
+      model.setName("Lake weekend")
+      model.save()
+      runCurrent()
+
+      assertEquals("Lake weekend", storedName(tape))
+      assertEquals(TapeCase.Sleeve, storedCase(tape))
+      assertEquals(TapeCase.Clamshell, settings.settings.value.lastCase)
+    }
+
+  @Test
   fun save_afterARefund_keepsTheCaseTheTapeWears() =
     test {
       val tape = tape("Lake")

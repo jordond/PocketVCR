@@ -226,7 +226,7 @@ internal class LabelMakerModel(
     viewModelScope.launchReporting(Log, "Could not keep the label", onFailure = { emit(Event.Failed) }) {
       try {
         repository.relabel(tape.id, name, sleeve, style, case, stickers)
-        settings.update { it.savedIn(case, membership.standing.value::owns) }
+        if (case != tape.case) remember(case)
         // Records which parts of the label changed, never their text.
         analytics.track(
           AnalyticsEvent.LabelSaved(
@@ -245,6 +245,13 @@ internal class LabelMakerModel(
       } finally {
         updateState { it.copy(saving = false) }
       }
+    }
+  }
+
+  // Kept apart from the save: the label is stored whether or not the settings take the case.
+  private fun remember(case: TapeCase) {
+    viewModelScope.launchReporting(Log, "Could not remember the case") {
+      settings.update { it.savedIn(case, membership.standing.value::owns) }
     }
   }
 

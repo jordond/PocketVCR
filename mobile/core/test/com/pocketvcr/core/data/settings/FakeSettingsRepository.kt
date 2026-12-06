@@ -17,5 +17,11 @@ internal class FakeSettingsRepository(
 
   override suspend fun stored(): AppSettings = unread ?: settings.value
 
-  override suspend fun update(block: (AppSettings) -> AppSettings) = settings.update(block)
+  /** Makes [update] throw, as a write to a full disk does. */
+  var failing = false
+
+  override suspend fun update(block: (AppSettings) -> AppSettings) {
+    check(!failing) { "Could not write the settings" }
+    settings.update(block)
+  }
 }
