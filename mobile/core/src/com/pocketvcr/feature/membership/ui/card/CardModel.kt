@@ -15,12 +15,12 @@ import com.pocketvcr.feature.membership.ui.ItemOffer
 import com.pocketvcr.feature.membership.ui.SaleController
 import com.pocketvcr.feature.membership.ui.SaleState
 import com.pocketvcr.feature.membership.ui.pack.PackSample
+import com.pocketvcr.feature.membership.ui.pack.newestForSample
 import dev.stateholder.extensions.viewmodel.UiStateViewModel
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 @Inject
@@ -44,21 +44,21 @@ internal class CardModel(
   }
 
   /**
-   * Prints the members' case on the newest tape, in that tape's frame once its first video's shape is known.
+   * Prints the members' case on the newest tape, as a sleeve pack's page does.
    */
   private fun showSample() {
     viewModelScope.launch {
-      val newest = tapes.tapes.first().firstOrNull()
-      if (newest == null) {
-        updateState { it.copy(sample = PackSample()) }
+      val tape = tapes.newestForSample(settleFrame)
+      if (tape == null) {
+        showSample(PackSample())
         return@launch
       }
-      val tape = settleFrame(newest)
-      updateState { it.copy(sample = PackSample(tape, pending = true)) }
-      val picture = labels.picture(tape)
-      updateState { it.copy(sample = PackSample(tape, picture)) }
+      showSample(PackSample(tape, pending = true))
+      showSample(PackSample(tape, labels.picture(tape)))
     }
   }
+
+  private fun showSample(sample: PackSample) = updateState { it.copy(sample = sample) }
 
   fun loadPrices() {
     viewModelScope.launch { sale.loadPrices() }

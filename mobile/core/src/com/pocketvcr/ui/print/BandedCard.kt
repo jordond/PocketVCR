@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -26,6 +27,7 @@ import com.pocketvcr.designsystem.kit.button.Icon
 import com.pocketvcr.designsystem.kit.foundation.ProvideGround
 import com.pocketvcr.designsystem.kit.foundation.Separator
 import com.pocketvcr.designsystem.kit.foundation.Surface
+import com.pocketvcr.designsystem.kit.foundation.pressableShadow
 import com.pocketvcr.designsystem.kit.text.FittedText
 import com.pocketvcr.designsystem.kit.text.Text
 import com.pocketvcr.designsystem.preview.LargeTextPreview
@@ -60,25 +62,28 @@ internal fun BandedCard(
 
 /**
  * Draws a card on the night ground: an ink band with a yellow heading over a magenta stripe, an ink body and a
- * magenta shadow, for what is kept behind the counter.
+ * magenta shadow, for what is kept behind the counter. With [press] the card moves into its shadow as it is
+ * pressed.
  */
 @Composable
 internal fun InkBandedCard(
   heading: String,
   modifier: Modifier = Modifier,
   icon: ImageVector? = null,
+  press: State<Float>? = null,
   content: @Composable ColumnScope.() -> Unit,
 ) {
   ProvideGround(Ground.Night) {
+    val shape = Theme.shapes.sm
     Surface(
-      modifier.fillMaxWidth(),
+      modifier.fillMaxWidth().pressableShadow(press, Theme.elevation.md, shape, Palette.magenta),
+      shape = shape,
       color = Theme.colors.ground,
       borderColor = Theme.colors.shadow,
-      elevation = Theme.elevation.md,
-      shadowColor = Palette.magenta,
     ) {
       Column {
-        BandTop(heading, InkBand, icon, trailing = null, Theme.sizes.groupBand)
+        // A pressable card is one button: a heading inside it would stop heading navigation on the button.
+        BandTop(heading, InkBand, icon, trailing = null, Theme.sizes.groupBand, asHeading = press == null)
         content()
       }
     }
@@ -120,6 +125,7 @@ private fun BandTop(
   icon: ImageVector?,
   trailing: String?,
   height: Dp,
+  asHeading: Boolean = true,
 ) {
   Row(
     modifier =
@@ -136,7 +142,7 @@ private fun BandTop(
     Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
       FittedText(
         text = heading,
-        modifier = Modifier.semantics { heading() },
+        modifier = if (asHeading) Modifier.semantics { heading() } else Modifier,
         color = color.content,
         style = Theme.typography.cardTitle,
         textAlign = TextAlign.Start,

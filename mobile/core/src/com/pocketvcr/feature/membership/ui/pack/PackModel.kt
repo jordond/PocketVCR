@@ -30,7 +30,6 @@ import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 @AssistedInject
@@ -61,13 +60,11 @@ internal class PackModel(
 
   private fun showSampleOf(pack: Pack) {
     viewModelScope.launch {
-      // The sample is drawn in the tape's frame, which is its first video's shape once that is known.
-      val newest = tapes.tapes.first().firstOrNull()
-      if (newest == null) {
+      val tape = tapes.newestForSample(settleFrame)
+      if (tape == null) {
         showSample(PackSample())
         return@launch
       }
-      val tape = settleFrame(newest)
       val pictured = pack.kind == PackKind.Sleeves || pack.kind == PackKind.Formats
       showSample(PackSample(tape, pending = pictured))
       when (pack.kind) {
