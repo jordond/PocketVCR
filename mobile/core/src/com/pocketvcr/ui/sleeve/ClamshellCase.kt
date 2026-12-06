@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -50,10 +51,12 @@ import com.pocketvcr.designsystem.theme.SleeveColor
 import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.designsystem.theme.colors
 import com.pocketvcr.designsystem.theme.offsetShadow
+import com.pocketvcr.ui.drawing.centeredRect
 import com.pocketvcr.ui.hardware.HardwareColors
 import com.pocketvcr.ui.hardware.cassette.Cassette
 import com.pocketvcr.ui.hardware.cassette.CassetteView
 import com.pocketvcr.ui.hardware.television.BlueScreen
+import kotlin.math.roundToInt
 
 // Measures from the design, in units of a case 176 wide and 272 tall.
 private const val Wide = 176f
@@ -103,6 +106,7 @@ internal fun ClamshellCase(
   secondLineDanger: Boolean = false,
   durationDanger: Boolean = false,
   elevation: Dp = Theme.elevation.md,
+  onWindowBounds: ((Rect) -> Unit)? = null,
   thumbnail: (@Composable () -> Unit)? = null,
 ) {
   // The case and its print keep their colours on any ground.
@@ -117,6 +121,7 @@ internal fun ClamshellCase(
       val margin = maxHeight * InsertMargin
       val end = maxWidth * InsertEnd
       val outline = Theme.borders.regular
+      val marginPx = with(LocalDensity.current) { margin.toPx() }
       Latch(unit, outline)
       Box(
         Modifier
@@ -141,6 +146,8 @@ internal fun ClamshellCase(
           thumbnail = thumbnail,
           shape = remember { RoundedCornerShape(topEnd = InsertCorner * 100f, bottomEnd = InsertCorner * 100f) },
           spine = spine,
+          // From the insert's top left, so moved down by the margin above it to read from the case's.
+          onWindowBounds = onWindowBounds?.let { report -> { window -> report(window.translate(0f, marginPx)) } },
           modifier =
             Modifier
               .fillMaxSize()
@@ -175,13 +182,15 @@ internal fun ClamshellCase(
 }
 
 /**
- * Draws a [print] in the shut case, as the label maker and the takeover show it.
+ * Draws a [print] in the shut case, as the label maker and the takeover show it. [onWindowBounds] gets the picture
+ * window in pixels from the case's top left, whatever the case is scaled by.
  */
 @Composable
 internal fun ClamshellCase(
   print: SleevePrint,
   modifier: Modifier = Modifier,
   elevation: Dp = Theme.elevation.md,
+  onWindowBounds: ((Rect) -> Unit)? = null,
   thumbnail: (@Composable () -> Unit)? = null,
 ) {
   ClamshellCase(
@@ -197,6 +206,7 @@ internal fun ClamshellCase(
     secondLineDanger = print.secondLineDanger,
     durationDanger = print.durationDanger,
     elevation = elevation,
+    onWindowBounds = onWindowBounds,
     thumbnail = thumbnail,
   )
 }
@@ -205,7 +215,17 @@ internal fun ClamshellCase(
  * Gives the shut case's outline, for a shadow drawn round it.
  */
 @Composable
-internal fun rememberClamshellShape(): Shape = remember { RoundedCornerShape(CornerSize(CornerPercent)) }
+internal fun rememberClamshellShape(): Shape = remember { RoundedCornerShape(CornerSize(CornerPercent.roundToInt())) }
+
+/**
+ * Gives the open tray's outline, square on its hinge side, for a shadow drawn round [ClamshellTray].
+ */
+@Composable
+internal fun rememberClamshellTrayShape(): Shape =
+  remember {
+    val corner = CornerSize(CornerPercent.roundToInt())
+    RoundedCornerShape(topStart = CornerSize(0), topEnd = corner, bottomEnd = corner, bottomStart = CornerSize(0))
+  }
 
 /**
  * Draws the case open flat: the inside of the lid, the spine and the tray, with the tape on end on its hub posts.
@@ -249,6 +269,14 @@ internal fun ClamshellOpen(
 }
 
 private val CassetteAspect = CassetteView.Top.aspectRatio
+
+/**
+ * Gives where the tape stands on end in the open tray of a [case] the size of the shut one, centred on its posts.
+ */
+internal fun clamshellTape(case: Rect): Rect {
+  val long = case.height * TapeInTray
+  return centeredRect(case.center, long / CassetteAspect, long)
+}
 
 /**
  * Draws the inside of the lid alone: plain moulding, hinged on its right.

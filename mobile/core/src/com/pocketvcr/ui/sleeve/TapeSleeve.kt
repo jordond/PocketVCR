@@ -245,11 +245,10 @@ private fun CasedTape(
   ) { measurables, constraints ->
     val width = if (constraints.hasBoundedWidth) constraints.maxWidth else constraints.minWidth
     val layout = SleeveLayout.of(width.toFloat(), measures)
-    val height = layout.sleeve.height
-    val caseWidth = height * ClamshellAspectRatio
-    val case = measurables.single().measure(Constraints.fixed(caseWidth.roundToInt(), height.roundToInt()))
+    val box = layout.case
+    val case = measurables.single().measure(Constraints.fixed(box.width.roundToInt(), box.height.roundToInt()))
     layout(width, layout.cell.height.roundToInt()) {
-      case.place(((width - caseWidth) / 2f).roundToInt(), 0)
+      case.place(box.left.roundToInt(), box.top.roundToInt())
     }
   }
 }

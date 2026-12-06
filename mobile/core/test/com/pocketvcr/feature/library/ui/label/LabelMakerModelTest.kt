@@ -2,6 +2,7 @@ package com.pocketvcr.feature.library.ui.label
 
 import com.pocketvcr.core.data.analytics.NoAnalytics
 import com.pocketvcr.core.data.membership.FakeMembershipRepository
+import com.pocketvcr.core.data.settings.FakeSettingsRepository
 import com.pocketvcr.core.data.tape.FakeTapeRepository
 import com.pocketvcr.core.data.tape.addVideo
 import com.pocketvcr.core.domain.membership.GateAnswer
@@ -53,10 +54,19 @@ class LabelMakerModelTest : ModelTest() {
   private val labels = FakeTapeLabels()
   private val access = FakeVideoAccess()
   private val gates = GateRequests()
+  private val settings = FakeSettingsRepository()
 
   private fun TestScope.model(tape: Tape): LabelMakerModel =
-    LabelMakerModel(tape.id, repository, membership, labels, DefaultTapeAvailability(access), NoAnalytics, gates)
-      .also { runCurrent() }
+    LabelMakerModel(
+      tape.id,
+      repository,
+      membership,
+      labels,
+      DefaultTapeAvailability(access),
+      NoAnalytics,
+      gates,
+      settings,
+    ).also { runCurrent() }
 
   private fun storedName(tape: Tape) = repository.current.first { it.id == tape.id }.name
 
@@ -551,6 +561,7 @@ class LabelMakerModelTest : ModelTest() {
       assertEquals("Lake weekend", storedName(tape))
       assertEquals(TapeCase.Sleeve, storedCase(tape))
       assertEquals(TapeCase.Sleeve, model.state.value.case)
+      assertEquals(TapeCase.Sleeve, settings.settings.value.lastCase)
       assertEquals(listOf<Event>(Event.Saved), events)
     }
 
@@ -612,6 +623,7 @@ class LabelMakerModelTest : ModelTest() {
 
       assertEquals(emptyList(), asked)
       assertEquals(TapeCase.Clamshell, storedCase(tape))
+      assertEquals(TapeCase.Clamshell, settings.settings.value.lastCase)
       assertEquals(listOf<Event>(Event.Saved), events)
     }
 
@@ -634,6 +646,8 @@ class LabelMakerModelTest : ModelTest() {
       assertEquals(emptyList(), asked)
       assertEquals("Lake weekend", storedName(tape))
       assertEquals(TapeCase.Clamshell, storedCase(tape))
+      // A guest's save is never remembered for new tapes.
+      assertEquals(TapeCase.Sleeve, settings.settings.value.lastCase)
     }
 
   @Test

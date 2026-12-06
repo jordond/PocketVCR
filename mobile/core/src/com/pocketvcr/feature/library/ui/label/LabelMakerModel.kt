@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import com.pocketvcr.core.data.analytics.Analytics
 import com.pocketvcr.core.data.membership.MembershipRepository
+import com.pocketvcr.core.data.settings.SettingsRepository
 import com.pocketvcr.core.data.tape.TapeRepository
 import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.core.domain.membership.GateAnswer
@@ -50,6 +51,7 @@ internal class LabelMakerModel(
   private val availability: TapeAvailability,
   private val analytics: Analytics,
   private val gates: GateRequests,
+  private val settings: SettingsRepository,
 ) : UiStateViewModel<LabelMakerModel.State, LabelMakerModel.Event>(
     State(
       standing = membership.standing.value,
@@ -224,6 +226,7 @@ internal class LabelMakerModel(
     viewModelScope.launchReporting(Log, "Could not keep the label", onFailure = { emit(Event.Failed) }) {
       try {
         repository.relabel(tape.id, name, sleeve, style, case, stickers)
+        settings.update { it.savedIn(case, membership.standing.value::owns) }
         // Records which parts of the label changed, never their text.
         analytics.track(
           AnalyticsEvent.LabelSaved(

@@ -5,6 +5,7 @@ import com.pocketvcr.core.model.look.PictureShape
 import com.pocketvcr.core.model.look.TapeSpeed
 import com.pocketvcr.core.model.look.VhsLook
 import com.pocketvcr.core.model.store.Pack
+import com.pocketvcr.core.model.tape.TapeCase
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -122,5 +123,38 @@ class AppSettingsTest {
 
     assertEquals(DeckStyle.Rental, settings.deckStyle)
     assertEquals(null, settings.soundSet)
+  }
+
+  @Test
+  fun savedIn_member_keepsTheCaseForTheNextTape() {
+    val member = { _: Pack -> true }
+    val settings = AppSettings().savedIn(TapeCase.Clamshell, member)
+
+    assertEquals(TapeCase.Clamshell, settings.lastCase)
+    assertEquals(TapeCase.Clamshell, settings.newTapeCase(member))
+    assertEquals(TapeCase.Sleeve, settings.savedIn(TapeCase.Sleeve, member).newTapeCase(member))
+  }
+
+  @Test
+  fun savedIn_guest_changesNothing() {
+    val guest = { _: Pack -> false }
+
+    assertEquals(AppSettings(), AppSettings().savedIn(TapeCase.Clamshell, guest))
+  }
+
+  @Test
+  fun newTapeCase_guestWithACaseKeptFromBefore_givesASleeve() {
+    val settings = AppSettings(lastCase = TapeCase.Clamshell)
+
+    assertEquals(TapeCase.Sleeve, settings.newTapeCase { false })
+    assertEquals(TapeCase.Sleeve, AppSettings().newTapeCase { true })
+  }
+
+  @Test
+  fun lastCase_readsBackFromStoredSettings() {
+    val json = Json.encodeToString(AppSettings.serializer(), AppSettings(lastCase = TapeCase.Clamshell))
+
+    assertEquals(TapeCase.Clamshell, Json.decodeFromString(AppSettings.serializer(), json).lastCase)
+    assertEquals(TapeCase.Sleeve, Json.decodeFromString(AppSettings.serializer(), "{}").lastCase)
   }
 }

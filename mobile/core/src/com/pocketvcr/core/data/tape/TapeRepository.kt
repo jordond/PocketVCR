@@ -41,13 +41,14 @@ internal interface TapeRepository {
   /**
    * Gives the tape already on the shelf when [first] is the only video on it, unless [reuse] is
    * [TapeReuse.Never]. A new tape holds that one video, ready, in [frame], and takes the next [Sleeve]
-   * in rotation. A null [frame] means the video's shape is not known: the tape takes [DefaultTapeFrame]
+   * in rotation, in [case]. A null [frame] means the video's shape is not known: the tape takes [DefaultTapeFrame]
    * provisionally, and the shape of its first video once [setDisplaySize] finds one.
    */
   suspend fun add(
     first: NewPart,
     frame: PictureRatio? = null,
     reuse: TapeReuse = TapeReuse.Reuse,
+    case: TapeCase = TapeCase.Sleeve,
   ): Tape
 
   /**

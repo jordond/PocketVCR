@@ -3,11 +3,13 @@ package com.pocketvcr.ui.takeover
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.lerp
+import com.pocketvcr.core.model.tape.TapeCase
 import com.pocketvcr.designsystem.theme.Motion
 import com.pocketvcr.ui.hardware.WellCover
 import com.pocketvcr.ui.sequence.SpringCurve
 import com.pocketvcr.ui.sequence.easeBoth
 import com.pocketvcr.ui.sequence.easeIn
+import com.pocketvcr.ui.sequence.easeOut
 import com.pocketvcr.ui.sequence.mix
 import com.pocketvcr.ui.sequence.segment
 import kotlin.math.PI
@@ -24,6 +26,24 @@ private const val DropEnd = 0.78f
 private const val SettleEnd = 0.9f
 private const val SettleDip = 0.015f
 private const val HoverScale = 0.9f / 0.802f
+
+// The members' case plays the board's pull-out over the time the sleeve's runs to the end of the glide: the lid
+// swings open, the tape lifts off its posts, and the glide that turns it flat runs from there. The case drops away
+// as the tape leaves it.
+private const val CaseLidEnd = 0.3f * GlideEnd
+private const val CaseLiftStart = 0.28f * GlideEnd
+private const val CaseLiftEnd = 0.55f * GlideEnd
+private const val CaseDropStart = 0.62f * GlideEnd
+private const val CaseDropEnd = 0.9f * GlideEnd
+private const val CaseLiftScale = 1.08f
+
+// A share of the case's height.
+private const val CaseLiftRise = 36f / 272f
+
+/**
+ * Turns the members' case's lid this far open, in degrees, which lays it nearly flat beside the tray.
+ */
+internal const val CaseLidOpen = 170f
 
 // Shares of the cassette's place: a flap's waits below by height, a shutter's to the left by width.
 private const val FlapBelow = 0.9f
@@ -77,6 +97,19 @@ internal data class SleeveFrame(
   val offsetY: Float,
   /**
    * Means part of the cassette is still in the sleeve, which is drawn over it.
+   */
+  val covers: Boolean,
+)
+
+@Immutable
+internal data class CaseFrame(
+  /**
+   * Runs from 0, shut, to [CaseLidOpen].
+   */
+  val lidAngle: Float,
+  val offsetY: Float,
+  /**
+   * Means the tape still sits on the tray's posts, and the lid is drawn over it.
    */
   val covers: Boolean,
 )
@@ -257,19 +290,40 @@ internal class TakeoverChoreography(
 
   /**
    * Gives null where no sleeve is drawn: everywhere but the start of Seating, and always with [reducedMotion] or no
-   * origin.
+   * origin, or for a tape in the members' case.
    */
   fun sleeve(
     stage: TakeoverStage,
     progress: Float,
   ): SleeveFrame? {
-    val origin = geometry.sleeve ?: return null
+    val origin = geometry.sleeve?.takeIf { it.case == TapeCase.Sleeve } ?: return null
     if (reducedMotion || stage.forward != TakeoverStage.Seating) return null
     val q = stage.forwardProgress(progress)
     if (q >= SleeveDropEnd) return null
     val drop = Motion.EaseIn.transform(segment(q, GlideStart, SleeveDropEnd))
     val fall = (geometry.container.height - origin.sleeve.top).coerceAtLeast(0f)
     return SleeveFrame(offsetY = drop * fall, covers = q < GlideStart)
+  }
+
+  /**
+   * Gives null where no case is drawn: everywhere but the start of Seating, and always with [reducedMotion], no
+   * origin, or a tape in a sleeve.
+   */
+  fun case(
+    stage: TakeoverStage,
+    progress: Float,
+  ): CaseFrame? {
+    val origin = geometry.sleeve?.takeIf { it.case == TapeCase.Clamshell } ?: return null
+    if (reducedMotion || stage.forward != TakeoverStage.Seating) return null
+    val q = stage.forwardProgress(progress)
+    if (q >= CaseDropEnd) return null
+    val drop = Motion.EaseIn.transform(segment(q, CaseDropStart, CaseDropEnd))
+    val fall = (geometry.container.height - origin.sleeve.top).coerceAtLeast(0f)
+    return CaseFrame(
+      lidAngle = CaseLidOpen * easeOut(segment(q, 0f, CaseLidEnd)),
+      offsetY = drop * fall,
+      covers = q < CaseLiftStart,
+    )
   }
 
   // A carriage lies carriageRise above the well, and the deck brings it down as the lid shuts.
@@ -314,26 +368,59 @@ internal class TakeoverChoreography(
       val alpha = minOf(segment(q, 0f, ReducedCassetteFadeIn), 1f - segment(q, ReducedFadeOutStart, 1f))
       return CassetteFrame(geometry.restPose(), alpha, lift = 1f, seated = false)
     }
-    val start = geometry.shelfPose()
     val landed = landedPose()
     val way = wayIn(q, landed)
-    val pull = Motion.EaseOut.transform(segment(q, 0f, GlideStart))
-    val glide = Motion.EaseOut.transform(segment(q, GlideStart, GlideEnd))
+    val out = if (geometry.sleeve?.case == TapeCase.Clamshell) liftedOff(q) else pulledOut(q)
+    val glide = Motion.EaseOut.transform(segment(q, out.glideStart, GlideEnd))
     val settle = if (way.dips) sin(PI.toFloat() * segment(q, DropEnd, SettleEnd)) else 0f
-    val waiting = lerp(start.center + geometry.pullOut * pull, way.from.center, glide)
+    val waiting = lerp(out.held.center, way.from.center, glide)
     return CassetteFrame(
       pose =
         CassettePose(
           center = lerp(waiting, landed.center, way.travel),
           scale =
-            mix(mix(start.scale, way.from.scale, glide), landed.scale, way.travel) - landed.scale * SettleDip * settle,
-          rotation = mix(start.rotation, 0f, glide),
+            mix(mix(out.held.scale, way.from.scale, glide), landed.scale, way.travel) -
+              landed.scale * SettleDip * settle,
+          rotation = mix(out.held.rotation, 0f, glide),
         ),
       alpha = 1f,
-      lift = (if (geometry.sleeve != null) pull else 1f) * (1f - way.travel.coerceIn(0f, 1f)),
+      lift = out.lift * (1f - way.travel.coerceIn(0f, 1f)),
       seated = q >= SettleEnd,
     )
   }
+
+  // Slides the cassette out of the sleeve's open end, or waits below the screen with no sleeve.
+  private fun pulledOut(q: Float): HeldOut {
+    val start = geometry.shelfPose()
+    val pull = Motion.EaseOut.transform(segment(q, 0f, GlideStart))
+    return HeldOut(
+      held = start.copy(center = start.center + geometry.pullOut * pull),
+      lift = if (geometry.sleeve != null) pull else 1f,
+      glideStart = GlideStart,
+    )
+  }
+
+  // Lifts the tape off the open tray's posts, a little larger as it comes up.
+  private fun liftedOff(q: Float): HeldOut {
+    val start = geometry.shelfPose()
+    val up = Motion.EaseOut.transform(segment(q, CaseLiftStart, CaseLiftEnd))
+    val rise = (geometry.sleeve?.sleeve?.height ?: 0f) * CaseLiftRise
+    return HeldOut(
+      held =
+        start.copy(
+          center = start.center - Offset(0f, rise * up),
+          scale = start.scale * mix(1f, CaseLiftScale, up),
+        ),
+      lift = up,
+      glideStart = CaseLiftEnd,
+    )
+  }
+
+  private class HeldOut(
+    val held: CassettePose,
+    val lift: Float,
+    val glideStart: Float,
+  )
 
   private class WayIn(
     val from: CassettePose,

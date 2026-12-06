@@ -46,6 +46,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.toSize
+import androidx.compose.ui.zIndex
+import com.pocketvcr.core.model.tape.TapeCase
 import com.pocketvcr.designsystem.kit.foundation.ProvideGround
 import com.pocketvcr.designsystem.kit.text.Tag
 import com.pocketvcr.designsystem.kit.text.Text
@@ -64,10 +66,12 @@ import com.pocketvcr.ui.hardware.cassette.CassetteReels
 import com.pocketvcr.ui.sequence.OverlayFrame
 import com.pocketvcr.ui.sequence.fixedSize
 import com.pocketvcr.ui.sequence.fixedWidth
+import com.pocketvcr.ui.sleeve.OpenTray
 import com.pocketvcr.ui.sleeve.PrintedSleeve
 import com.pocketvcr.ui.sleeve.SleeveLayout
 import com.pocketvcr.ui.sleeve.SleeveOrigin
 import com.pocketvcr.ui.sleeve.SleevePrint
+import com.pocketvcr.ui.sleeve.SwingingLid
 import com.pocketvcr.ui.sleeve.labelStripes
 import com.pocketvcr.ui.sleeve.rememberShelfGrid
 import com.pocketvcr.ui.sleeve.rememberSleeveMeasures
@@ -122,7 +126,7 @@ internal fun TapeTaping(
   val grid = rememberShelfGrid()
   val cassetteMax = with(LocalDensity.current) { Theme.sizes.takeoverCassetteMax.toPx() }
   val choreography by
-    remember(cell, landing, reducedMotion, measures, grid, cassetteMax, beats != null) {
+    remember(cell, landing, reducedMotion, measures, grid, cassetteMax, beats != null, print.case) {
       derivedStateOf {
         val container = frame.value.size
         TapingChoreography(
@@ -136,6 +140,7 @@ internal fun TapeTaping(
             stageTop = if (headlineBottom > 0f) headlineBottom + headlineGap else 0f,
             cassetteMax = cassetteMax,
             raised = beats != null,
+            cased = print.case == TapeCase.Clamshell,
           ),
           reducedMotion,
           gathers = beats != null,
@@ -159,8 +164,16 @@ internal fun TapeTaping(
         .background(Ground.Takeover.colors.ground),
     )
     if (stage != TapingStage.Landed || choreography.fadesOnShelf) {
-      TapingCassette(stage, progress, print, beats) { choreography }
-      TapingSleeve(stage, progress, print, { window = it }) { choreography }
+      if (print.case == TapeCase.Clamshell) {
+        // In a box of their own, so the lid's place over the tape puts it over nothing else.
+        Box(Modifier.fillMaxSize()) {
+          TapingCase(stage, progress, print, { window = it }) { choreography }
+          TapingCassette(stage, progress, print, beats) { choreography }
+        }
+      } else {
+        TapingCassette(stage, progress, print, beats) { choreography }
+        TapingSleeve(stage, progress, print, { window = it }) { choreography }
+      }
     }
     if (stage <= TapingStage.Sleeving) {
       val flightFrame = {
@@ -296,6 +309,41 @@ private fun TapingSleeve(
   }
 }
 
+/**
+ * Draws the members' case in two layers about the cassette, which is drawn after it: the tray under the tape, and the
+ * lid under it while open and over it from a quarter turn to shut. Placed as [TapingSleeve] is.
+ */
+@Composable
+private fun TapingCase(
+  stage: TapingStage,
+  progress: () -> Float,
+  print: SleevePrint,
+  onWindowBounds: (Rect) -> Unit,
+  choreography: () -> TapingChoreography,
+) {
+  val covers by remember(stage, progress) { derivedStateOf { choreography().lid(stage, progress())?.covers ?: true } }
+  val placed =
+    Modifier
+      .clearAndSetSemantics {}
+      .fixedSize { choreography().geometry.box.size }
+      .graphicsLayer {
+        val case = choreography().sleeve(stage, progress())
+        transformOrigin = TransformOrigin(0f, 0f)
+        translationX = case.topLeft.x
+        translationY = case.topLeft.y
+        scaleX = case.scale
+        scaleY = case.scale
+        alpha = case.alpha
+      }
+  OpenTray(placed)
+  SwingingLid(
+    print = print,
+    angle = { choreography().lid(stage, progress())?.angle ?: 0f },
+    modifier = placed.zIndex(if (covers) 1f else 0f),
+    onWindowBounds = onWindowBounds,
+  )
+}
+
 @Composable
 private fun TapingDecor(
   stage: TapingStage,
@@ -360,6 +408,7 @@ private class PreviewTapeTaping(
   val stage: TapingStage,
   val progress: Float,
   val reducedMotion: Boolean = false,
+  val case: TapeCase = TapeCase.Sleeve,
 )
 
 private class TapeTapingProvider : PreviewParameterProvider<PreviewTapeTaping> {
@@ -375,6 +424,8 @@ private class TapeTapingProvider : PreviewParameterProvider<PreviewTapeTaping> {
       PreviewTapeTaping(TapingStage.Shelving, progress = 0.5f),
       PreviewTapeTaping(TapingStage.Shelving, progress = 1f),
       PreviewTapeTaping(TapingStage.Rolling, progress = 1f, reducedMotion = true),
+      PreviewTapeTaping(TapingStage.Sleeving, progress = 0.4f, case = TapeCase.Clamshell),
+      PreviewTapeTaping(TapingStage.Sleeving, progress = 0.85f, case = TapeCase.Clamshell),
     )
 }
 
@@ -383,7 +434,15 @@ private fun TapeTapingSample(taping: PreviewTapeTaping) {
   BoxWithConstraints(Modifier.fillMaxSize()) {
     val measures = rememberSleeveMeasures()
     val grid = rememberShelfGrid()
-    val print = SleevePrint("Aug 14, 2024", "Wednesday evening", "2 min", SleeveColor.Magenta, picture = null)
+    val print =
+      SleevePrint(
+        "Aug 14, 2024",
+        "Wednesday evening",
+        "2 min",
+        SleeveColor.Magenta,
+        picture = null,
+        case = taping.case,
+      )
     val landing =
       with(LocalDensity.current) {
         SleeveLayout

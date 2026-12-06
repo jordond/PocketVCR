@@ -71,7 +71,13 @@ internal abstract class ShelfModelTestBase : ModelTest() {
   internal val analytics = FakeAnalytics()
   internal val gates = GateRequests()
   internal val addTape =
-    DefaultAddTape(repository, NewPartReader(prober, reader, FakeVideoDownloads()), FakeVideoIdentity(), membership)
+    DefaultAddTape(
+      repository,
+      NewPartReader(prober, reader, FakeVideoDownloads()),
+      FakeVideoIdentity(),
+      membership,
+      settings,
+    )
 
   internal fun TestScope.model(
     membership: MembershipRepository = this@ShelfModelTestBase.membership,

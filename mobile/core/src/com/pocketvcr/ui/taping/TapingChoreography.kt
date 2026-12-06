@@ -9,9 +9,12 @@ import com.pocketvcr.designsystem.theme.Motion
 import com.pocketvcr.ui.drawing.centeredRect
 import com.pocketvcr.ui.sequence.SpringCurve
 import com.pocketvcr.ui.sequence.easeBoth
+import com.pocketvcr.ui.sequence.easeIn
+import com.pocketvcr.ui.sequence.easeOut
 import com.pocketvcr.ui.sequence.mix
 import com.pocketvcr.ui.sequence.segment
 import com.pocketvcr.ui.sleeve.OriginKind
+import com.pocketvcr.ui.takeover.CaseLidOpen
 import com.pocketvcr.ui.takeover.CassetteFrame
 import com.pocketvcr.ui.takeover.CassettePose
 
@@ -65,6 +68,18 @@ private const val SlideLength = 350f
 
 private val StarStarts = floatArrayOf(1250f, 1450f)
 
+// The members' case fills the sleeving step: it opens as the tape swings in over the tray and turns on end, the tape
+// drops onto the posts, and the lid shuts over it.
+internal const val CaseSwingLength = 500f
+internal const val CaseDropLength = 150f
+internal const val CaseShutLength = 300f
+private const val CaseOpenLength = 250f
+private val CaseSwingEnd = SleevingStart + CaseSwingLength
+private val CaseDropEnd = CaseSwingEnd + CaseDropLength
+
+// The lid is edge on at a quarter turn: from there to shut it is drawn over the tape.
+private const val LidEdgeOn = 90f
+
 internal const val TapingStarCount = 2
 
 /**
@@ -78,11 +93,26 @@ internal data class CardFrame(
   val alpha: Float,
 )
 
+/**
+ * Places the sleeve, or the members' case when the geometry is cased.
+ */
 @Immutable
 internal data class TapingSleeveFrame(
   val topLeft: Offset,
   val scale: Float,
   val alpha: Float,
+)
+
+@Immutable
+internal data class TapingLidFrame(
+  /**
+   * Runs from 0, shut, to [CaseLidOpen].
+   */
+  val angle: Float,
+  /**
+   * Means the lid is drawn over the tape, from a quarter turn open to shut.
+   */
+  val covers: Boolean,
 )
 
 /**
@@ -129,22 +159,26 @@ internal class TapingChoreography(
   fun sleeve(
     stage: TapingStage,
     progress: Float,
+  ): TapingSleeveFrame = sleeveAt(stage, millis(stage, progress))
+
+  private fun sleeveAt(
+    stage: TapingStage,
+    t: Float,
   ): TapingSleeveFrame {
-    val t = millis(stage, progress)
     if (reducedMotion) {
-      return TapingSleeveFrame(geometry.centred, StageSleeveScale, stillAlpha(t))
+      return TapingSleeveFrame(geometry.centred, geometry.stageScale, stillAlpha(t))
     }
     if (gathers && t < ShelvingStart) {
       val stepped = easeBoth(segment(t, SleevingStart, SleevingStart + TurnLength))
       return TapingSleeveFrame(
         topLeft = lerp(geometry.centred, geometry.aside, stepped),
-        scale = StageSleeveScale,
+        scale = geometry.stageScale,
         alpha = segment(t, SleevingStart, SleevingStart + SleeveInLength),
       )
     }
     return when {
       t < SleevingStart -> {
-        val scale = StageSleeveScale * mix(ArrivalScale, 1f, sleevePop.at(segment(t, SleevePopStart, RollingStart)))
+        val scale = geometry.stageScale * mix(ArrivalScale, 1f, sleevePop.at(segment(t, SleevePopStart, RollingStart)))
         TapingSleeveFrame(
           topLeft = geometry.sleeveTopLeft(geometry.stageCenter, scale),
           scale = scale,
@@ -153,18 +187,45 @@ internal class TapingChoreography(
       }
       t < ShelvingStart -> {
         val stepped = easeBoth(segment(t, SleevingStart, SleevingStart + TurnLength))
-        TapingSleeveFrame(lerp(geometry.centred, geometry.aside, stepped), StageSleeveScale, alpha = 1f)
+        TapingSleeveFrame(lerp(geometry.centred, geometry.aside, stepped), geometry.stageScale, alpha = 1f)
       }
       else -> {
         val shelved = shelved(t)
         val landing = geometry.landing
         TapingSleeveFrame(
           topLeft = if (landing != null) lerp(geometry.aside, landing.sleeve.topLeft, shelved) else geometry.aside,
-          scale = if (landing != null) mix(StageSleeveScale, geometry.landingScale, shelved) else StageSleeveScale,
+          scale =
+            if (landing !=
+              null
+            ) {
+              mix(geometry.stageScale, geometry.landingScale, shelved)
+            } else {
+              geometry.stageScale
+            },
           alpha = landedAlpha(stage, t),
         )
       }
     }
+  }
+
+  /**
+   * Gives null when the tape comes in a sleeve. The case is shut until the sleeving step, and shut again by its end.
+   */
+  fun lid(
+    stage: TapingStage,
+    progress: Float,
+  ): TapingLidFrame? {
+    if (!geometry.cased) return null
+    val t = millis(stage, progress)
+    val angle =
+      if (reducedMotion || t < SleevingStart || t >= ShelvingStart) {
+        0f
+      } else {
+        val opened = easeOut(segment(t, SleevingStart, SleevingStart + CaseOpenLength))
+        val shut = easeIn(segment(t, CaseDropEnd, CaseDropEnd + CaseShutLength))
+        CaseLidOpen * opened * (1f - shut)
+      }
+    return TapingLidFrame(angle, covers = angle <= LidEdgeOn)
   }
 
   fun cassette(
@@ -174,6 +235,7 @@ internal class TapingChoreography(
     val t = millis(stage, progress)
     val rest = geometry.restPose
     if (reducedMotion) return CassetteFrame(rest, stillAlpha(t), lift = 1f, seated = false)
+    if (geometry.cased && t >= SleevingStart) return casedCassette(stage, t)
     val turnEnd = SleevingStart + TurnLength
     return when {
       t < SleevingStart -> {
@@ -186,7 +248,7 @@ internal class TapingChoreography(
         )
       }
       t < turnEnd -> {
-        val pulled = geometry.sleevedPose(geometry.aside, StageSleeveScale, pull = 1f)
+        val pulled = geometry.sleevedPose(geometry.aside, geometry.stageScale, pull = 1f)
         val turn = segment(t, SleevingStart, turnEnd)
         val eased = easeBoth(turn)
         CassetteFrame(
@@ -207,11 +269,11 @@ internal class TapingChoreography(
       }
       t < ShelvingStart -> {
         val pull = 1f - easeBoth(segment(t, turnEnd, turnEnd + SlideLength))
-        val pose = geometry.sleevedPose(geometry.aside, StageSleeveScale, pull)
+        val pose = geometry.sleevedPose(geometry.aside, geometry.stageScale, pull)
         CassetteFrame(pose, alpha = 1f, lift = pull, seated = false)
       }
       else -> {
-        val sleeved = geometry.sleevedPose(geometry.aside, StageSleeveScale, pull = 0f)
+        val sleeved = geometry.sleevedPose(geometry.aside, geometry.stageScale, pull = 0f)
         val landed = geometry.landingPose
         val shelved = shelved(t)
         CassetteFrame(
@@ -233,6 +295,46 @@ internal class TapingChoreography(
     }
   }
 
+  // Swings the tape in over the open tray, turning it on end, and drops it onto the posts. It goes to the shelf in the
+  // shut case.
+  private fun casedCassette(
+    stage: TapingStage,
+    t: Float,
+  ): CassetteFrame {
+    val rest = geometry.restPose
+    val case = sleeveAt(stage, t)
+    if (t >= ShelvingStart) {
+      return CassetteFrame(
+        geometry.casedPose(case.topLeft, case.scale),
+        alpha = landedAlpha(stage, t),
+        lift = 0f,
+        seated = false,
+      )
+    }
+    if (t >= CaseSwingEnd) {
+      val raised = 1f - easeBoth(segment(t, CaseSwingEnd, CaseDropEnd))
+      return CassetteFrame(geometry.casedPose(case.topLeft, case.scale, raised), 1f, lift = raised, seated = false)
+    }
+    val held = geometry.casedPose(geometry.aside, geometry.stageScale, raised = 1f)
+    val swing = segment(t, SleevingStart, CaseSwingEnd)
+    val eased = easeBoth(swing)
+    return CassetteFrame(
+      pose =
+        CassettePose(
+          center =
+            Offset(
+              x = mix(rest.center.x, held.center.x, Motion.EaseOut.transform(swing)),
+              y = mix(rest.center.y, held.center.y, eased),
+            ),
+          scale = mix(rest.scale, held.scale, eased),
+          rotation = mix(rest.rotation, held.rotation, eased),
+        ),
+      alpha = 1f,
+      lift = 1f,
+      seated = false,
+    )
+  }
+
   /**
    * Flies the picture from its cell to the sleeve's window, or grows it from the window's middle with no cell. Once the
    * sleeve is printed its own window shows the picture, and this one is gone.
@@ -250,7 +352,7 @@ internal class TapingChoreography(
     return if (cell != null) {
       PictureFrame(lerp(cell, window, flown), 1f)
     } else {
-      val printed = geometry.windowAt(geometry.centred, StageSleeveScale)
+      val printed = geometry.windowAt(geometry.centred, geometry.stageScale)
       val seed = centeredRect(printed.center, printed.width * ArrivalScale, printed.height * ArrivalScale)
       PictureFrame(lerp(seed, window, flown), segment(t, 0f, PictureLiftEnd))
     }
@@ -264,7 +366,7 @@ internal class TapingChoreography(
     from: Rect,
     progress: Float,
   ): PictureFrame {
-    val window = geometry.windowAt(geometry.centred, StageSleeveScale)
+    val window = geometry.windowAt(geometry.centred, geometry.stageScale)
     val landed = progress.coerceIn(0f, 1f)
     if (reducedMotion) return PictureFrame(window, 1f - landed)
     return PictureFrame(lerp(from, window, Motion.EaseOut.transform(landed)), 1f - landed)

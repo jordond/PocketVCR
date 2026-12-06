@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import com.pocketvcr.core.data.library.LibraryVideos
 import com.pocketvcr.core.data.membership.MembershipRepository
+import com.pocketvcr.core.data.settings.SettingsRepository
 import com.pocketvcr.core.data.tape.ShelfNotices
 import com.pocketvcr.core.data.tape.TapeRepository
 import com.pocketvcr.core.data.tape.VideoMatch
@@ -21,6 +22,7 @@ import com.pocketvcr.core.model.library.DeviceVideoId
 import com.pocketvcr.core.model.library.LibraryAccess
 import com.pocketvcr.core.model.library.PagePhase
 import com.pocketvcr.core.model.membership.Gate
+import com.pocketvcr.core.model.tape.TapeCase
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.add.TapeReuse
 import com.pocketvcr.core.model.tape.sleeve.Sleeve
@@ -37,6 +39,7 @@ import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 
@@ -62,6 +65,7 @@ internal class VideoGridModel(
   private val membership: MembershipRepository,
   labels: TapeLabels,
   private val gates: GateRequests,
+  settings: SettingsRepository,
 ) : UiStateViewModel<VideoGridModel.State, VideoGridModel.Event>(
     State(access = pager.paged.value.access, member = membership.standing.value.isMember),
   ) {
@@ -132,8 +136,8 @@ internal class VideoGridModel(
       shelfCounted.complete(Unit)
     }
     viewModelScope.launch {
-      membership.standing.collect { standing ->
-        updateState { it.copy(member = standing.isMember) }
+      combine(membership.standing, settings.settings, ::Pair).collect { (standing, stored) ->
+        updateState { it.copy(member = standing.isMember, nextCase = stored.newTapeCase(standing::owns)) }
       }
     }
     viewModelScope.launch {
@@ -322,6 +326,8 @@ internal class VideoGridModel(
     val adding: Boolean = false,
     val opening: DeviceVideoId? = null,
     val nextSleeve: Sleeve = Sleeve.next(0),
+    // What a new tape comes in, as AddTape gives it.
+    val nextCase: TapeCase = TapeCase.Sleeve,
     val selecting: Boolean = false,
     // In the order they will play.
     val picked: List<DeviceVideoId> = emptyList(),
