@@ -62,6 +62,12 @@ private const val DoorFrame = 3f
 private const val LatchWidth = 2.5f
 private const val LatchHeight = 30f / 182f
 
+// A side load's gate stands on the well's left edge and lifts from its foot, leaving this much of it showing.
+private const val GateWidth = 14f / 326f
+private const val GateRaised = 0.12f
+private const val SideGlareCenter = 210f / 326f
+private const val SideGlareWidth = 5f / 326f
+
 // The centre and the width of each glint, in shares of the well's width.
 private val LidGlints = listOf(77f / 326f to 34f / 326f, 110.5f / 326f to 9f / 326f)
 private const val LidGlintCenterY = 100f / 181f
@@ -192,7 +198,37 @@ private fun DrawScope.drawCover(
         }
       }
     }
+    WellCover.Side -> {
+      drawSideWindow(shut, skin.bevel, frame)
+    }
   }
+}
+
+// The window stays put: the tape slides in behind it from the left, under the gate, which drops as the lid shuts.
+private fun DrawScope.drawSideWindow(
+  shut: Float,
+  gateColor: Color,
+  frame: Float,
+) {
+  drawGlass(HardwareColors.lidSmoke)
+  clipRect {
+    val middle = Offset(SideGlareCenter * size.width, LidGlintCenterY * size.height)
+    val reach = LidGlintReach * size.width
+    drawLine(
+      color = HardwareColors.glare,
+      start = middle - reach,
+      end = middle + reach,
+      strokeWidth = SideGlareWidth * size.width,
+    )
+  }
+  val gate = Size(GateWidth * size.width, size.height * (GateRaised + (1f - GateRaised) * shut))
+  drawRect(gateColor, size = gate)
+  drawRect(
+    HardwareColors.shellOutline,
+    topLeft = Offset(frame / 2, frame / 2),
+    size = Size(gate.width - frame, gate.height - frame),
+    style = Stroke(frame),
+  )
 }
 
 private fun DrawScope.drawCamcorderDoor(

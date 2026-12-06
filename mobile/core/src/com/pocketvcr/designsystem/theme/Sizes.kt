@@ -40,6 +40,7 @@ internal data class Sizes(
   val formMaxWidth: Dp = 560.dp,
   val readingMaxWidth: Dp = 640.dp,
   val labelCassetteMax: Dp = 560.dp,
+  val labelCase: Dp = 236.dp,
   val exportHeroWidth: Dp = 640.dp,
   val exportHeroHeight: Dp = 540.dp,
   val exportCopyHeight: Dp = 500.dp,

@@ -6,13 +6,17 @@ import com.pocketvcr.core.model.look.PictureShape
 import com.pocketvcr.core.model.look.TapeFormat
 import com.pocketvcr.core.model.look.TapeSpeed
 import com.pocketvcr.core.model.look.VhsLook
+import com.pocketvcr.core.model.membership.Gate
 import com.pocketvcr.core.model.membership.Standing
 import com.pocketvcr.core.model.settings.AppSettings
+import com.pocketvcr.core.model.settings.DeckStyle
 import com.pocketvcr.core.model.store.DisplayPrice
 import com.pocketvcr.core.model.store.Ownership
 import com.pocketvcr.core.model.store.Pack
 import com.pocketvcr.core.model.store.StoreItem
+import com.pocketvcr.testing.collected
 import com.pocketvcr.ui.hardware.remote.RemoteSteps
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
@@ -345,6 +349,47 @@ class PlayerModelLookTest : PlayerModelTestBase() {
       assertEquals(listOf<PlayerModel.Event>(PlayerModel.Event.OpenPack(Pack.Cctv)), model.events.value.toList())
       assertEquals(TapeFormat.Vhs, model.state.value.look.format)
       assertFalse(model.state.value.chrome.pictureControls)
+    }
+
+  @Test
+  fun setDeck_theGoldCard_asAGuest_opensTheMembersGateClosesTheControlsAndKeepsTheDeck() =
+    test {
+      membership.standing.value = Standing()
+      val model = model()
+      val asked = collected(gates.requests.map { listOf(it.gate) })
+      model.pictureControls(true)
+
+      assertTrue(
+        model.state.value.decks
+          .single { it.value == DeckStyle.GoldCard }
+          .membersOnly,
+      )
+      model.setDeck(DeckStyle.GoldCard)
+      runCurrent()
+
+      assertEquals(listOf(Gate.MembersPack), asked)
+      assertTrue(model.events.value.isEmpty())
+      assertEquals(DeckStyle.Rental, settings.settings.value.deckStyle)
+      assertFalse(model.state.value.chrome.pictureControls)
+    }
+
+  @Test
+  fun setDeck_theGoldCard_asAMember_putsItInUse() =
+    test {
+      membership.standing.value = Standing(hasCard = true)
+      val model = model()
+      val asked = collected(gates.requests.map { listOf(it.gate) })
+
+      assertTrue(
+        model.state.value.decks
+          .single { it.value == DeckStyle.GoldCard }
+          .usable,
+      )
+      model.setDeck(DeckStyle.GoldCard)
+      runCurrent()
+
+      assertEquals(DeckStyle.GoldCard, settings.settings.value.deckStyle)
+      assertTrue(asked.isEmpty())
     }
 
   @Test

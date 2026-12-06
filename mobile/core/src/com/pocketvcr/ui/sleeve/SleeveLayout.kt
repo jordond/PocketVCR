@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
+import com.pocketvcr.core.model.tape.TapeCase
 import com.pocketvcr.core.model.tape.sleeve.LabelSticker
 import com.pocketvcr.core.model.tape.sleeve.SleeveStyle
 import com.pocketvcr.designsystem.theme.SleeveColor
@@ -49,12 +50,31 @@ internal data class SleeveLayout(
   fun cassetteAt(pull: Float): Rect = cassette.translate(hidden * pull.coerceIn(0f, 1f), 0f)
 
   /**
-   * Places this sleeve as the takeover's start. [position] is the cell's top left in the root.
+   * Gives the members' case shut in the cell: as tall as the sleeve, and centred across the cell.
+   */
+  val case: Rect
+    get() {
+      val width = sleeve.height * ClamshellAspectRatio
+      return Rect(Offset((cell.width - width) / 2f, sleeve.top), Size(width, sleeve.height))
+    }
+
+  /**
+   * Gives what [print] comes in: the sleeve, or the case for a tape in [TapeCase.Clamshell].
+   */
+  fun box(print: SleevePrint): Rect = if (print.case == TapeCase.Clamshell) case else sleeve
+
+  /**
+   * Places this sleeve, or the case [print] comes in, as the takeover's start. [position] is the cell's top left in
+   * the root.
    */
   fun origin(
     position: Offset,
     print: SleevePrint,
-  ): SleeveOrigin = SleeveOrigin(sleeve.translate(position), cassette.translate(position), print)
+  ): SleeveOrigin =
+    when (print.case) {
+      TapeCase.Sleeve -> SleeveOrigin(sleeve.translate(position), cassette.translate(position), print)
+      TapeCase.Clamshell -> SleeveOrigin(case.translate(position), clamshellTape(case).translate(position), print)
+    }
 
   companion object {
     fun of(
@@ -92,6 +112,7 @@ internal data class SleevePrint(
   val blocks: List<SleeveBlock>? = null,
   val secondLineDanger: Boolean = false,
   val durationDanger: Boolean = false,
+  val case: TapeCase = TapeCase.Sleeve,
 )
 
 internal enum class OriginKind {
@@ -104,7 +125,8 @@ internal enum class OriginKind {
 }
 
 /**
- * Holds the sleeve and the cassette in root coordinates.
+ * Holds the sleeve and the cassette in root coordinates. For a tape in [TapeCase.Clamshell], [sleeve] is the shut
+ * case and [cassette] the tape on end in its tray.
  */
 @Immutable
 internal data class SleeveOrigin(
@@ -113,6 +135,9 @@ internal data class SleeveOrigin(
   val print: SleevePrint,
   val kind: OriginKind = OriginKind.Sleeve,
 ) {
+  val case: TapeCase
+    get() = print.case
+
   fun translate(offset: Offset): SleeveOrigin =
     copy(sleeve = sleeve.translate(offset), cassette = cassette.translate(offset))
 
@@ -124,7 +149,8 @@ internal data class SleeveOrigin(
     ): SleeveOrigin {
       val width = minOf(bounds.width, bounds.height / SleeveHeightForWidth).coerceAtLeast(0f)
       val layout = SleeveLayout.of(width / SleeveWidthInCell, measures)
-      val topLeft = bounds.center - Offset(layout.sleeve.width, layout.sleeve.height) / 2f
+      val box = layout.box(print)
+      val topLeft = bounds.center - Offset(box.width, box.height) / 2f - box.topLeft
       return layout.origin(topLeft, print).copy(kind = OriginKind.Fitted)
     }
   }

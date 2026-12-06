@@ -27,10 +27,29 @@ class HardwareSetTest {
 
     assertEquals(DeckStyle.entries.size, sets.toSet().size)
     assertEquals(
-      listOf(WellCover.Lid, WellCover.Carriage, WellCover.Flap, WellCover.Door, WellCover.Shutter),
+      listOf(WellCover.Lid, WellCover.Carriage, WellCover.Flap, WellCover.Door, WellCover.Shutter, WellCover.Side),
       sets.map { it.deck.cover },
     )
-    assertEquals(DeckStyle.entries.size, sets.map { it.television.body }.toSet().size)
+    val sold = DeckStyle.entries.filter { !it.pack.members }
+    assertEquals(sold.size, sold.map { it.hardware.television.body }.toSet().size)
+  }
+
+  @Test
+  fun hardware_ofTheGoldCard_isTheRentalInGold() {
+    val gold = DeckStyle.GoldCard.hardware
+
+    assertEquals(HardwareColors.goldFace, gold.deck.face)
+    assertEquals(HardwareColors.goldEdge, gold.deck.bevel)
+    assertEquals(HardwareColors.goldEdge, gold.deck.wellFrame)
+    assertEquals(HardwareColors.goldDisplayGround, gold.deck.displayGround)
+    assertEquals(HardwareColors.goldGlow, gold.deck.displayGlow)
+    assertEquals(HardwareColors.goldKey, gold.deck.keys.cap)
+    assertEquals(HardwareColors.goldPrint, gold.deck.print)
+    assertEquals(rental.deck.counter, gold.deck.counter)
+    assertEquals(rental.deck.strip, gold.deck.strip)
+    assertEquals(rental.deck.keys.shape, gold.deck.keys.shape)
+    assertEquals(rental.television, gold.television)
+    assertEquals(rental.remote, gold.remote)
   }
 
   @Test
@@ -84,14 +103,21 @@ class HardwareSetTest {
   }
 
   @Test
-  fun hardware_ofEveryDeck_tipsItsTelevisionItsOwnWay() {
+  fun hardware_ofEveryDeck_tipsItsTelevisionItsOwnWay_andTheGoldCardAsTheRental() {
     val tips = DeckStyle.entries.map { it.hardware.television.tip }
 
     assertEquals(
-      listOf(TipMotion.Wobble, TipMotion.Topple, TipMotion.Swivel, TipMotion.Twist, TipMotion.Ratchet),
+      listOf(
+        TipMotion.Wobble,
+        TipMotion.Topple,
+        TipMotion.Swivel,
+        TipMotion.Twist,
+        TipMotion.Ratchet,
+        TipMotion.Wobble,
+      ),
       tips,
     )
-    assertEquals(listOf(400, 650, 400, 500, 640), tips.map { it.millis })
+    assertEquals(listOf(400, 650, 400, 500, 640, 400), tips.map { it.millis })
     tips.forEach { tip ->
       assertEquals(0f, tip.easing.transform(0f))
       assertEquals(1f, tip.easing.transform(1f))

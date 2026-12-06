@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -17,6 +16,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import com.pocketvcr.core.model.tape.sleeve.LabelSticker
 import com.pocketvcr.designsystem.kit.foundation.OutlineOverlay
@@ -25,6 +26,7 @@ import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.designsystem.theme.colors
 import com.pocketvcr.designsystem.theme.fadedFill
 import com.pocketvcr.ui.hardware.cassette.accent
+import kotlin.math.roundToInt
 
 private const val StickerOnSleeveScale = 0.8f
 private const val FirstStickerTilt = -8f
@@ -41,7 +43,7 @@ internal fun SleeveThumbnail(
   modifier: Modifier = Modifier,
 ) {
   val filter = if (available) ink?.picture else MissingPicture
-  Box(modifier.fillMaxWidth().aspectRatio(ThumbnailAspectRatio)) {
+  Box(modifier.window()) {
     Box(
       modifier =
         Modifier
@@ -71,6 +73,19 @@ internal fun SleeveThumbnail(
     }
   }
 }
+
+/**
+ * Takes the full width and a 4:3 height, or the height given where that is shorter: the picture is cropped rather
+ * than the lines under it.
+ */
+private fun Modifier.window(): Modifier =
+  layout { measurable, constraints ->
+    val width = if (constraints.hasBoundedWidth) constraints.maxWidth else constraints.minWidth
+    val full = (width / ThumbnailAspectRatio).roundToInt()
+    val height = if (constraints.hasBoundedHeight) minOf(full, constraints.maxHeight) else full
+    val window = measurable.measure(Constraints.fixed(width, height))
+    layout(width, height) { window.place(0, 0) }
+  }
 
 @Composable
 internal fun InkBand(

@@ -6,6 +6,7 @@ import com.pocketvcr.core.model.export.OwnText
 import com.pocketvcr.core.model.look.TapeSpeed
 import com.pocketvcr.core.model.look.VhsLook
 import com.pocketvcr.core.model.store.Pack
+import com.pocketvcr.core.model.tape.TapeCase
 import com.pocketvcr.core.model.tape.shelf.ShelfOrder
 import com.pocketvcr.core.model.tape.shelf.ShelfView
 import kotlinx.serialization.Serializable
@@ -43,7 +44,25 @@ internal data class AppSettings(
   val tapeLeader: Boolean = true,
   // The last own text a member set, offered again on the next copy.
   val ownText: OwnText? = null,
+  // The case a member last saved a label in. A guest's saves never change it.
+  val lastCase: TapeCase = TapeCase.Sleeve,
 ) {
+  /**
+   * Gives the case a new tape comes in: the last one a member saved, while [owns] has its pack, and a sleeve
+   * otherwise.
+   */
+  fun newTapeCase(owns: (Pack) -> Boolean): TapeCase =
+    lastCase.takeIf { case -> case.pack?.let(owns) ?: true } ?: TapeCase.Sleeve
+
+  /**
+   * Remembers [case] for the next new tape when [owns] has the members' case, and leaves the settings as they are
+   * for a guest.
+   */
+  fun savedIn(
+    case: TapeCase,
+    owns: (Pack) -> Boolean,
+  ): AppSettings = if (owns(Pack.MembersCase)) copy(lastCase = case) else this
+
   /**
    * Gives the chosen set, which stays after a refund until another is chosen. With none chosen, plays the
    * deck's own sounds where [owns] has their pack, and the Rental's otherwise.

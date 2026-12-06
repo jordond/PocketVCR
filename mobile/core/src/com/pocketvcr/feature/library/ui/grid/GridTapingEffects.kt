@@ -37,8 +37,8 @@ internal fun GridTapingEffects(
   // From the Model, so the sleeve is right also when no cell is on the screen to say it.
   val sleevePrint =
     targetPrint
-      ?: sleeve?.first?.let { videoPrint(it, zone, state.nextSleeve.color, sleeve.picture) }
-      ?: pickerPrint(state.nextSleeve, zone)
+      ?: sleeve?.first?.let { videoPrint(it, zone, state.nextSleeve.color, sleeve.picture).copy(case = state.nextCase) }
+      ?: pickerPrint(state.nextSleeve, zone).copy(case = state.nextCase)
   LaunchedEffect(state.taping) { state.taping?.let(tapingSession::progress) }
   val dialogEndsTaping = state.overLimit?.endsTaping == true
   LaunchedEffect(dialogEndsTaping) { if (dialogEndsTaping) tapingSession.clear() }
@@ -64,7 +64,9 @@ internal fun GridTapingEffects(
     tapingSession.picture(picture)
   }
   LaunchedEffect(state.opening) {
-    if (state.opening != null) pending.take().firstOrNull()?.let { tapingSession.begin(it.print, it.bounds) }
+    if (state.opening != null) {
+      pending.take().firstOrNull()?.let { tapingSession.begin(it.print.copy(case = state.nextCase), it.bounds) }
+    }
   }
 }
 

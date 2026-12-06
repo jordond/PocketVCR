@@ -10,6 +10,9 @@ internal enum class WellCover {
   Flap,
   Door,
   Shutter,
+
+  // A smoked window the tape slides in behind from the left, through a gate that lifts.
+  Side,
 }
 
 internal enum class CounterStyle {

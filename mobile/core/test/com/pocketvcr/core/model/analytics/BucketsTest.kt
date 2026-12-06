@@ -1,5 +1,6 @@
 package com.pocketvcr.core.model.analytics
 
+import com.pocketvcr.core.model.settings.DeckStyle
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.minutes
@@ -51,6 +52,7 @@ class BucketsTest {
   @Test
   fun token_ofAnEnumName_isLowercaseWithUnderscores() {
     assertEquals("rec_room", token("RecRoom"))
+    assertEquals("gold_card", token(DeckStyle.GoldCard.name))
     assertEquals("sp", token("SP"))
     assertEquals("p1080", token("P1080"))
     assertEquals("recently_played", token("RecentlyPlayed"))

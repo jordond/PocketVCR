@@ -28,4 +28,5 @@ internal val DeckStyle.sounds: SoundSet
       DeckStyle.Combo -> SoundSet.Combo
       DeckStyle.Camcorder -> SoundSet.Camcorder
       DeckStyle.EditBay -> SoundSet.EditBay
+      DeckStyle.GoldCard -> SoundSet.Rental
     }

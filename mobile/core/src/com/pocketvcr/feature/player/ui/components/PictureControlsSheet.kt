@@ -51,6 +51,7 @@ import com.pocketvcr.resources.picture_reset
 import com.pocketvcr.resources.picture_shape
 import com.pocketvcr.resources.picture_title
 import com.pocketvcr.resources.picture_tv_glass
+import com.pocketvcr.resources.segment_members_only
 import com.pocketvcr.ui.copy.label
 import com.pocketvcr.ui.copy.title
 import com.pocketvcr.ui.sleeve.PackSwatch
@@ -148,12 +149,14 @@ private fun <T> PackPicker(
           description =
             when {
               choice.usable -> name
+              choice.membersOnly -> stringResource(Res.string.segment_members_only, name)
               choice.price != null -> stringResource(Res.string.picture_format_priced, name, choice.price.formatted)
               else -> stringResource(Res.string.picture_format_unpriced, name)
             },
           selected = choice.value == value,
           onClick = { onPick(choice.value) },
           price = choice.price?.formatted,
+          membersOnly = choice.membersOnly,
         ) {
           PackThumb(packOf(choice.value), Modifier.size(Theme.sizes.storeThumb))
         }
@@ -215,7 +218,10 @@ private fun PreviewSheet(look: VhsLook) {
     format = look.format,
     formats = previewFormats(),
     deck = DeckStyle.Rental,
-    decks = DeckStyle.entries.map { PackChoice(it, usable = it <= DeckStyle.RecRoom) },
+    decks =
+      DeckStyle.entries.map {
+        PackChoice(it, usable = it <= DeckStyle.RecRoom, membersOnly = it.pack.members)
+      },
     anchor = rememberPanelAnchor(),
     dispatcher = {},
   )

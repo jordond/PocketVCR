@@ -27,6 +27,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.zIndex
+import com.pocketvcr.core.model.tape.TapeCase
 import com.pocketvcr.designsystem.kit.foundation.ProvideGround
 import com.pocketvcr.designsystem.preview.LargeTextPreview
 import com.pocketvcr.designsystem.preview.PreviewTheme
@@ -49,11 +50,13 @@ import com.pocketvcr.ui.hardware.deck.deckWellInset
 import com.pocketvcr.ui.sequence.OverlayFrame
 import com.pocketvcr.ui.sequence.fixedSize
 import com.pocketvcr.ui.sequence.fixedWidth
+import com.pocketvcr.ui.sleeve.OpenTray
 import com.pocketvcr.ui.sleeve.OriginKind
 import com.pocketvcr.ui.sleeve.PrintedSleeve
 import com.pocketvcr.ui.sleeve.SleeveLayout
 import com.pocketvcr.ui.sleeve.SleeveOrigin
 import com.pocketvcr.ui.sleeve.SleevePrint
+import com.pocketvcr.ui.sleeve.SwingingLid
 import com.pocketvcr.ui.sleeve.rememberSleeveMeasures
 import org.jetbrains.compose.resources.stringResource
 
@@ -110,6 +113,7 @@ internal fun TapeTakeover(
   val currentOnSkip by rememberUpdatedState(onSkip)
   val seated by remember(stage, progress) { derivedStateOf { choreography.cassette(stage, progress()).seated } }
   val sleeveCovers by remember(stage, progress) { derivedStateOf { choreography.sleeve(stage, progress())?.covers } }
+  val caseCovers by remember(stage, progress) { derivedStateOf { choreography.case(stage, progress())?.covers } }
 
   Box(
     modifier =
@@ -130,6 +134,9 @@ internal fun TapeTakeover(
     TakeoverDeck(stage, progress, tape, seated, deckStatus, deckKeys, { choreography }, { placeInDeck = it })
     sleeveCovers?.let { covers ->
       if (origin?.kind == OriginKind.Sleeve) TakeoverSleeve(stage, progress, origin.print, covers) { choreography }
+    }
+    caseCovers?.let { covers ->
+      if (origin?.kind == OriginKind.Sleeve) TakeoverCase(stage, progress, origin.print, covers) { choreography }
     }
     if (!seated) {
       TakeoverCassette(stage, progress, tape, wound) { choreography }
@@ -248,6 +255,36 @@ private fun TakeoverSleeve(
   }
 }
 
+/**
+ * Draws the members' case in two layers about the cassette: the tray under it, and the lid over it while it
+ * [covers] the tape.
+ */
+@Composable
+private fun TakeoverCase(
+  stage: TakeoverStage,
+  progress: () -> Float,
+  print: SleevePrint,
+  covers: Boolean,
+  choreography: () -> TakeoverChoreography,
+) {
+  val placed =
+    Modifier
+      .clearAndSetSemantics {}
+      .fixedSize { (choreography().geometry.sleeve?.sleeve ?: Rect.Zero).size }
+      .graphicsLayer {
+        val current = choreography()
+        val case = current.geometry.sleeve?.sleeve ?: return@graphicsLayer
+        translationX = case.left
+        translationY = case.top + (current.case(stage, progress())?.offsetY ?: 0f)
+      }
+  OpenTray(placed)
+  SwingingLid(
+    print = print,
+    angle = { choreography().case(stage, progress())?.lidAngle ?: 0f },
+    modifier = placed.zIndex(if (covers) 1f else 0f),
+  )
+}
+
 @Composable
 private fun TakeoverCassette(
   stage: TakeoverStage,
@@ -289,6 +326,7 @@ private class PreviewTapeTakeover(
   val progress: Float,
   val reducedMotion: Boolean = false,
   val fromSleeve: Boolean = false,
+  val case: TapeCase = TapeCase.Sleeve,
 )
 
 private class TapeTakeoverProvider : PreviewParameterProvider<PreviewTapeTakeover> {
@@ -300,6 +338,8 @@ private class TapeTakeoverProvider : PreviewParameterProvider<PreviewTapeTakeove
       PreviewTapeTakeover(TakeoverStage.Seating, progress = 0.1f, fromSleeve = true),
       PreviewTapeTakeover(TakeoverStage.Seating, progress = 0.22f, fromSleeve = true),
       PreviewTapeTakeover(TakeoverStage.Unseating, progress = 0.95f, fromSleeve = true),
+      PreviewTapeTakeover(TakeoverStage.Seating, progress = 0.04f, fromSleeve = true, case = TapeCase.Clamshell),
+      PreviewTapeTakeover(TakeoverStage.Seating, progress = 0.25f, fromSleeve = true, case = TapeCase.Clamshell),
       PreviewTapeTakeover(TakeoverStage.Threading, progress = 0.5f),
       PreviewTapeTakeover(TakeoverStage.Unthreading, progress = 0.5f),
       PreviewTapeTakeover(TakeoverStage.Unseating, progress = 0.5f),
@@ -311,7 +351,8 @@ private class TapeTakeoverProvider : PreviewParameterProvider<PreviewTapeTakeove
 private fun TapeTakeoverSample(takeover: PreviewTapeTakeover) {
   val measures = rememberSleeveMeasures()
   val cell = with(LocalDensity.current) { Offset(Theme.spacing.screenSide.toPx(), Theme.sizes.remoteWidth.toPx()) }
-  val print = SleevePrint("Summer 1994", "Jul 16, 1994", "12 min", SleeveColor.Teal, picture = null)
+  val print =
+    SleevePrint("Summer 1994", "Jul 16, 1994", "12 min", SleeveColor.Teal, picture = null, case = takeover.case)
   TapeTakeover(
     stage = takeover.stage,
     progress = { takeover.progress },

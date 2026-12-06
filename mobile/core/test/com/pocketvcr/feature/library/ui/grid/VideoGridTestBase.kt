@@ -2,6 +2,7 @@ package com.pocketvcr.feature.library.ui.grid
 
 import com.pocketvcr.core.data.library.LibraryVideos
 import com.pocketvcr.core.data.membership.FakeMembershipRepository
+import com.pocketvcr.core.data.settings.FakeSettingsRepository
 import com.pocketvcr.core.data.tape.FakeShelfNotices
 import com.pocketvcr.core.data.tape.FakeTapeRepository
 import com.pocketvcr.core.data.tape.TapeRepository
@@ -73,6 +74,7 @@ internal abstract class VideoGridTestBase(
   protected val thumbnails = FakeDeviceThumbnails()
   protected val labels = FakeTapeLabels()
   protected val gates = GateRequests()
+  protected val settings = FakeSettingsRepository()
   protected val addTape = StoringAddTape(repository)
   protected val addParts =
     DefaultAddParts(repository, NewPartReader(prober, FakeRecordedDateReader(), downloads), identity, membership)
@@ -115,6 +117,7 @@ internal abstract class VideoGridTestBase(
       membership,
       labels,
       gates,
+      settings,
     ).also { if (settled) runCurrent() }
 
   protected fun TestScope.eventsOf(model: VideoGridModel): List<Event> {
