@@ -80,7 +80,7 @@ internal fun SleeveThumbnail(
  */
 private fun Modifier.window(): Modifier =
   layout { measurable, constraints ->
-    val width = constraints.maxWidth
+    val width = if (constraints.hasBoundedWidth) constraints.maxWidth else constraints.minWidth
     val full = (width / ThumbnailAspectRatio).roundToInt()
     val height = if (constraints.hasBoundedHeight) minOf(full, constraints.maxHeight) else full
     val window = measurable.measure(Constraints.fixed(width, height))

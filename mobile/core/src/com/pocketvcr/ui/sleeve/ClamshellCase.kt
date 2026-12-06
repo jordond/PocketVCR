@@ -48,6 +48,7 @@ import com.pocketvcr.designsystem.preview.PreviewTheme
 import com.pocketvcr.designsystem.theme.Ground
 import com.pocketvcr.designsystem.theme.SleeveColor
 import com.pocketvcr.designsystem.theme.Theme
+import com.pocketvcr.designsystem.theme.colors
 import com.pocketvcr.designsystem.theme.offsetShadow
 import com.pocketvcr.ui.hardware.HardwareColors
 import com.pocketvcr.ui.hardware.cassette.Cassette
@@ -218,7 +219,7 @@ internal fun ClamshellOpen(
   style: SleeveStyle = SleeveStyle.Plain,
 ) {
   val band = remember(style, sleeveColor) { style.ink(sleeveColor)?.body ?: sleeveColor.fill }
-  val outline = Theme.colors.outline
+  val outline = Ground.Paper.colors.outline
   val border = Theme.borders.regular
   BoxWithConstraints(modifier.aspectRatio(ClamshellAspectRatio * (2f + SpineWide))) {
     val caseWidth = maxWidth / (2f + SpineWide)
@@ -254,7 +255,8 @@ private val CassetteAspect = CassetteView.Top.aspectRatio
  */
 @Composable
 internal fun ClamshellLid(modifier: Modifier = Modifier) {
-  val outline = Theme.colors.outline
+  // The case keeps its colours on any ground.
+  val outline = Ground.Paper.colors.outline
   val border = Theme.borders.regular
   Box(
     modifier.drawBehind {
@@ -291,7 +293,7 @@ internal fun ClamshellTray(
   modifier: Modifier = Modifier,
   content: @Composable BoxWithConstraintsScope.() -> Unit = {},
 ) {
-  val outline = Theme.colors.outline
+  val outline = Ground.Paper.colors.outline
   val border = Theme.borders.regular
   BoxWithConstraints(
     modifier.drawBehind {
@@ -320,7 +322,7 @@ private fun Latch(
   outline: Dp,
 ) {
   val shape = remember(unit) { RoundedCornerShape(topEnd = unit * 7f, bottomEnd = unit * 7f) }
-  BoxWithConstraints(Modifier.fillMaxSize()) {
+  Box(Modifier.fillMaxSize()) {
     val height = unit * 40f
     Box(
       Modifier
