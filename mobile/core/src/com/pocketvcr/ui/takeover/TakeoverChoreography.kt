@@ -45,7 +45,8 @@ private const val CaseLiftRise = 36f / 272f
  */
 internal const val CaseLidOpen = 170f
 
-// Shares of the cassette's place: a flap's waits below by height, a shutter's to the left by width.
+// Shares of the cassette's place: a flap's waits below by height, a shutter's to the left by width. A side load's
+// waits flat, at its seated size, just past the deck's left edge, and slides the whole way in.
 private const val FlapBelow = 0.9f
 private const val ShutterAside = 0.4f
 
@@ -356,6 +357,13 @@ internal class TakeoverChoreography(
       WellCover.Shutter -> {
         WayIn(
           over.copy(center = over.center - Offset(geometry.place.width * ShutterAside, 0f)),
+          ShutterSlide.at(time),
+          dips = false,
+        )
+      }
+      WellCover.Side -> {
+        WayIn(
+          landed.copy(center = Offset(geometry.deck.left - geometry.place.width / 2f, landed.center.y)),
           ShutterSlide.at(time),
           dips = false,
         )

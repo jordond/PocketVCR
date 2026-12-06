@@ -110,6 +110,14 @@ class AppSettingsTest {
   }
 
   @Test
+  fun sounds_matchingTheGoldCard_areTheRentals() {
+    val settings = AppSettings(deckStyle = DeckStyle.GoldCard)
+
+    assertEquals(SoundSet.Rental, DeckStyle.GoldCard.sounds)
+    assertEquals(SoundSet.Rental, settings.sounds { false })
+  }
+
+  @Test
   fun sounds_thatWereChosen_areTheOnesWhateverTheDeckAndAfterARefund() {
     val settings = AppSettings(deckStyle = DeckStyle.Combo, soundSet = SoundSet.EditBay)
 

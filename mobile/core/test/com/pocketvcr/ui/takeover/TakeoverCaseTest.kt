@@ -166,6 +166,29 @@ class TakeoverCaseTest {
   }
 
   @Test
+  fun aCasedTape_handsOffAtGlideEndFlatAndJoinsTheSideLoad() {
+    val c = choreography(Cased, cover = WellCover.Side)
+    val handOff = c.cassette(TakeoverStage.Seating, GlideEnd).pose
+    val seated = c.geometry.seatedPose()
+
+    assertEquals(0f, handOff.rotation, Tolerance)
+    assertEquals(seated.scale, handOff.scale, Tolerance)
+    assertEquals(seated.center.y, handOff.center.y, Tolerance)
+    assertTrue(handOff.center.x < DeckBounds.left)
+    assertNull(c.case(TakeoverStage.Seating, GlideEnd))
+    // The glide eases to a stop at the join, and the slide picks up from rest.
+    val glide = Fine.filter { it in 0.59f..GlideEnd }.map { c.cassette(TakeoverStage.Seating, it).pose.center }
+    glide.zipWithNext().forEach { (a, b) -> assertTrue((b - a).getDistance() < 2f, "$a to $b") }
+    val slide =
+      (0..2).map {
+        c
+          .cassette(TakeoverStage.Seating, GlideEnd + it / 400f)
+          .pose.center.x
+      }
+    assertTrue(slide[1] - slide[0] <= slide[2] - slide[1], "$slide")
+  }
+
+  @Test
   fun deckHalf_isUnchangedFrameForFrame() {
     for (cover in WellCover.entries) {
       val cased = choreography(Cased, cover = cover)

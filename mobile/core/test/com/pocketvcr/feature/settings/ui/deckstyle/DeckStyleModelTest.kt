@@ -4,6 +4,7 @@ import com.pocketvcr.core.data.analytics.NoAnalytics
 import com.pocketvcr.core.data.membership.FakeMembershipRepository
 import com.pocketvcr.core.data.settings.FakeSettingsRepository
 import com.pocketvcr.core.domain.membership.GateRequests
+import com.pocketvcr.core.model.membership.Gate
 import com.pocketvcr.core.model.membership.Standing
 import com.pocketvcr.core.model.settings.AppSettings
 import com.pocketvcr.core.model.settings.DeckStyle
@@ -17,6 +18,7 @@ import com.pocketvcr.core.platform.sound.SoundCall
 import com.pocketvcr.core.platform.sound.SoundDemo
 import com.pocketvcr.testing.ModelTest
 import com.pocketvcr.testing.collected
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
@@ -41,7 +43,8 @@ class DeckStyleModelTest : ModelTest() {
       val decks = model().state.value.decks
 
       assertEquals(DeckStyle.entries.toList(), decks.map { it.value })
-      assertEquals(listOf(true, false, false, false, false), decks.map { it.usable })
+      assertEquals(listOf(true, false, false, false, false, false), decks.map { it.usable })
+      assertEquals(listOf(DeckStyle.GoldCard), decks.filter { it.membersOnly }.map { it.value })
       assertEquals(DisplayPrice("$1.99"), decks.first { it.value == DeckStyle.Combo }.price)
     }
 
@@ -116,6 +119,52 @@ class DeckStyleModelTest : ModelTest() {
 
       assertEquals(listOf<DeckStyleModel.Event>(DeckStyleModel.Event.OpenPack(Pack.Camcorder)), events)
       assertEquals(DeckStyle.Rental, settings.settings.value.deckStyle)
+    }
+
+  @Test
+  fun setDeck_theGoldCard_asAGuest_opensTheMembersGateAndKeepsTheDeck() =
+    test {
+      val model = model()
+      val events = collected(model.events)
+      val asked = collected(gates.requests.map { listOf(it.gate) })
+
+      model.setDeck(DeckStyle.GoldCard)
+      runCurrent()
+
+      assertEquals(listOf(Gate.MembersPack), asked)
+      assertTrue(events.isEmpty())
+      assertEquals(DeckStyle.Rental, settings.settings.value.deckStyle)
+    }
+
+  @Test
+  fun setDeck_theGoldCard_asAMember_storesIt() =
+    test {
+      membership.standing.value = Standing(hasCard = true)
+      val model = model()
+      val asked = collected(gates.requests.map { listOf(it.gate) })
+
+      assertTrue(
+        model.state.value.decks
+          .single { it.value == DeckStyle.GoldCard }
+          .usable,
+      )
+      model.setDeck(DeckStyle.GoldCard)
+      runCurrent()
+
+      assertEquals(DeckStyle.GoldCard, settings.settings.value.deckStyle)
+      assertTrue(asked.isEmpty())
+    }
+
+  @Test
+  fun decks_whereTheStoreIsClosed_leaveOutTheGoldCardForAGuest() =
+    test {
+      membership = FakeMembershipRepository(storeOpen = false)
+
+      assertTrue(
+        model()
+          .state.value.decks
+          .none { it.value == DeckStyle.GoldCard },
+      )
     }
 
   @Test

@@ -354,6 +354,8 @@ private class PreviewVcrDeck(
   val list: DeckList? = null,
   val clockUnset: Boolean = false,
   val style: DeckStyle = DeckStyle.Rental,
+  // Shut with a tape in and open without, unless given.
+  val lid: Float? = null,
 )
 
 private fun previewDeckTape() = DeckTape(label = "Summer 1994", sleeveColor = SleeveColor.Teal, played = { 0.4f })
@@ -423,7 +425,13 @@ private class VcrDeckProvider : PreviewParameterProvider<PreviewVcrDeck> {
       DeckStyle.entries
         .asSequence()
         .drop(1)
-        .map { previewPlaying(it) }
+        .map { previewPlaying(it) } +
+      sequenceOf(
+        // The Gold card's gate lifted, empty and with a tape sliding in.
+        PreviewVcrDeck(readout = "-:--:--", style = DeckStyle.GoldCard),
+        PreviewVcrDeck(readout = "-:--:--", tape = previewDeckTape(), style = DeckStyle.GoldCard, lid = 0f),
+        PreviewVcrDeck(readout = "-:--:--", tape = previewDeckTape(), style = DeckStyle.GoldCard, lid = 0.5f),
+      )
 }
 
 @Preview(widthDp = PreviewSizes.PhoneWidth)
@@ -454,7 +462,7 @@ private fun PreviewVcrDeckView(deck: PreviewVcrDeck) {
     VcrDeck(
       readout = deck.readout,
       tape = deck.tape,
-      lid = { if (deck.tape == null) 0f else 1f },
+      lid = { deck.lid ?: if (deck.tape == null) 0f else 1f },
       elevation = Theme.elevation.sm,
       status = deck.status,
       keys = deck.keys,
