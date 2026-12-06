@@ -1,5 +1,5 @@
 {
-  "$schema": "https://cdn.jsdelivr.net/npm/@jordond/kit@0.21/schemas/iap.schema.json",
+  "$schema": "https://cdn.jsdelivr.net/npm/@jordond/kit@0.22/schemas/iap.schema.json",
   "locale": "en-US",
   "products": [
     {
