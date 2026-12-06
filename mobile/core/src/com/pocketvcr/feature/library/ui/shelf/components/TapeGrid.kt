@@ -191,6 +191,7 @@ private fun ShelfSleeve(
     blocks = print.blocks,
     secondLineDanger = print.secondLineDanger,
     durationDanger = print.durationDanger,
+    case = print.case,
     onClick = { if (!concealed) dispatcher(ShelfAction.Play(tape.id, place.origin(measures, print))) },
     onLongClick = openActions,
     onMoreClick = openActions,
@@ -228,6 +229,7 @@ internal fun shelfPrint(
     blocks = summary.blocks,
     secondLineDanger = summary.secondLineDanger,
     durationDanger = notAdded > 0,
+    case = tape.case,
   )
 }
 

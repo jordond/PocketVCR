@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
@@ -58,9 +59,11 @@ import com.pocketvcr.resources.deck_sounds_priced
 import com.pocketvcr.resources.deck_sounds_stop
 import com.pocketvcr.resources.deck_sounds_title
 import com.pocketvcr.resources.deck_sounds_unpriced
+import com.pocketvcr.resources.picture_members_only
 import com.pocketvcr.resources.store_packs_decks
 import com.pocketvcr.ui.copy.line
 import com.pocketvcr.ui.copy.title
+import com.pocketvcr.ui.membership.MemberChip
 import com.pocketvcr.ui.print.BackButton
 import com.pocketvcr.ui.print.BandedCard
 import com.pocketvcr.ui.print.ColourBar
@@ -180,7 +183,8 @@ internal fun DeckStyleScreen(
   }
 }
 
-// One that is not owned ends in a chevron after its price, since it leads to the store.
+// One that is not owned ends in a chevron after its price, or after the member chip for a members' deck a guest lacks,
+// since it leads to the store or the members' gate.
 @Composable
 private fun DeckRow(
   choice: PackChoice<DeckStyle>,
@@ -188,14 +192,17 @@ private fun DeckRow(
   onClick: () -> Unit,
 ) {
   val pack = choice.value.pack
+  val membersOnly = stringResource(Res.string.picture_members_only)
   Row(
     modifier =
       Modifier
         .fillMaxWidth()
         .background(if (inUse) Theme.colors.ground else Theme.colors.surface)
         .clickable(role = Role.Button, onClick = onClick)
-        .semantics { selected = inUse }
-        .padding(horizontal = Theme.spacing.sm, vertical = Theme.spacing.xs),
+        .semantics {
+          selected = inUse
+          if (choice.membersOnly) stateDescription = membersOnly
+        }.padding(horizontal = Theme.spacing.sm, vertical = Theme.spacing.xs),
     horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
     verticalAlignment = Alignment.CenterVertically,
   ) {
@@ -213,6 +220,7 @@ private fun DeckRow(
     when {
       inUse -> Tag(Res.string.deck_chooser_in_use, tiltDegrees = InUseTilt, outline = Theme.colors.shadow)
       choice.price != null -> PriceTag(choice.price.formatted)
+      choice.membersOnly -> MemberChip()
     }
     if (!choice.usable) Icon(Icons.Chevron, size = Theme.sizes.iconSmall)
   }
@@ -268,10 +276,12 @@ private fun DeckStyleScreenOf(preview: PreviewDeckStyleScreen) {
       decks =
         DeckStyle.entries.map { style ->
           val owned = preview.allOwned || style <= DeckStyle.Combo
+          val members = !owned && style.pack.members
           PackChoice(
             value = style,
             usable = owned,
-            price = previewPackPrice().takeIf { !owned },
+            price = previewPackPrice().takeIf { !owned && !members },
+            membersOnly = members,
           )
         },
       sounds = DeckStyleModel.SoundOption(set = preview.sounds),

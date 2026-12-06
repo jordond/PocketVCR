@@ -39,6 +39,8 @@ internal fun GateHost(
     onBuy = model::buy,
     onClose = model::close,
     onNotNow = model::notNow,
+    aside = state.aside,
+    onAside = model::aside,
   )
   PurchaseNoticeDialog(purchase = state.sale.purchase, onClose = model::dismissNotice, onRetry = model::buyAgain)
 }

@@ -232,7 +232,7 @@ class AppIconModelTest : ModelTest() {
       membership.standing.value = Standing()
       val model = model()
       val events = collected(model.events)
-      val requested = collected(gates.requests.map(::listOf))
+      val requested = collected(gates.requests.map { listOf(it.gate) })
       model.select(AppIcon.Stripes)
 
       model.apply()
@@ -251,7 +251,7 @@ class AppIconModelTest : ModelTest() {
       exports.current.value = running()
       val model = model()
       val events = collected(model.events)
-      val requested = collected(gates.requests.map(::listOf))
+      val requested = collected(gates.requests.map { listOf(it.gate) })
       model.select(AppIcon.Stripes)
 
       model.apply()

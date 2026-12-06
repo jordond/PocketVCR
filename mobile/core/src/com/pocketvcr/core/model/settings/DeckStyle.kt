@@ -15,4 +15,5 @@ internal enum class DeckStyle(
   Combo(Pack.Combo),
   Camcorder(Pack.Camcorder),
   EditBay(Pack.EditBay),
+  GoldCard(Pack.MembersDeck),
 }

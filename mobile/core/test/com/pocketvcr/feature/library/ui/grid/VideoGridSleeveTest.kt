@@ -1,5 +1,7 @@
 package com.pocketvcr.feature.library.ui.grid
 
+import com.pocketvcr.core.model.settings.AppSettings
+import com.pocketvcr.core.model.tape.TapeCase
 import com.pocketvcr.core.model.tape.sleeve.Sleeve
 import com.pocketvcr.core.platform.media.BlankImageBitmap
 import com.pocketvcr.ui.sleeve.SleevePrint
@@ -120,4 +122,26 @@ internal class VideoGridSleeveTest : VideoGridTestBase() {
   private companion object {
     const val CellPx = 240
   }
+
+  @Test
+  fun nextCase_beforeTheSettingsAreRead_isTheCaseTheMemberLastSaved() =
+    test {
+      settings.unread = AppSettings(lastCase = TapeCase.Clamshell)
+
+      val model = model()
+
+      assertEquals(TapeCase.Clamshell, model.state.value.nextCase)
+    }
+
+  @Test
+  fun nextCase_settingsChangedAfterTheyWereRead_followsThem() =
+    test {
+      settings.settings.value = AppSettings(lastCase = TapeCase.Clamshell)
+      val model = model()
+
+      settings.update { it.copy(lastCase = TapeCase.Sleeve) }
+      runCurrent()
+
+      assertEquals(TapeCase.Sleeve, model.state.value.nextCase)
+    }
 }

@@ -2,13 +2,16 @@ package com.pocketvcr.core.domain.tape.add
 
 import androidx.compose.ui.unit.IntSize
 import com.pocketvcr.core.data.membership.FakeMembershipRepository
+import com.pocketvcr.core.data.settings.FakeSettingsRepository
 import com.pocketvcr.core.data.tape.FakeTapeRepository
 import com.pocketvcr.core.data.tape.addVideo
 import com.pocketvcr.core.model.look.PictureRatio
 import com.pocketvcr.core.model.media.MediaError
 import com.pocketvcr.core.model.membership.GuestLimits
 import com.pocketvcr.core.model.membership.Standing
+import com.pocketvcr.core.model.settings.AppSettings
 import com.pocketvcr.core.model.tape.DefaultTapeFrame
+import com.pocketvcr.core.model.tape.TapeCase
 import com.pocketvcr.core.model.tape.add.AddTapeOutcome
 import com.pocketvcr.core.model.tape.add.TapeReuse
 import com.pocketvcr.core.model.tape.runtime
@@ -41,7 +44,26 @@ class DefaultAddTapeTest {
   private val identity = FakeVideoIdentity()
   private val downloads = FakeVideoDownloads()
   private val membership = FakeMembershipRepository()
-  private val addTape = DefaultAddTape(repository, NewPartReader(prober, reader, downloads), identity, membership)
+  private val settings = FakeSettingsRepository()
+  private val addTape =
+    DefaultAddTape(repository, NewPartReader(prober, reader, downloads), identity, membership, settings)
+
+  @Test
+  fun addTape_memberLastSavedACase_comesInTheCase() =
+    runTest {
+      membership.standing.value = Standing(hasCard = true)
+      settings.settings.value = AppSettings(lastCase = TapeCase.Clamshell)
+
+      assertEquals(TapeCase.Clamshell, assertIs<AddTapeOutcome.Added>(addTape(video)).tape.case)
+    }
+
+  @Test
+  fun addTape_guestWithACaseKeptFromBefore_comesInASleeve() =
+    runTest {
+      settings.settings.value = AppSettings(lastCase = TapeCase.Clamshell)
+
+      assertEquals(TapeCase.Sleeve, assertIs<AddTapeOutcome.Added>(addTape(video)).tape.case)
+    }
 
   private suspend fun fillAGuestsShelf() =
     repeat(GuestLimits.ShelfVideos) { repository.addVideo(VideoRef.File("tape-$it.mp4"), length, recordedAt = null) }

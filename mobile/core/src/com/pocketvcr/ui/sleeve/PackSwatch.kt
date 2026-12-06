@@ -26,12 +26,14 @@ import com.pocketvcr.designsystem.preview.PreviewTheme
 import com.pocketvcr.designsystem.theme.Ground
 import com.pocketvcr.designsystem.theme.SleeveColor
 import com.pocketvcr.designsystem.theme.Theme
+import com.pocketvcr.ui.membership.MemberChip
 import com.pocketvcr.ui.store.StandingTag
 
 private const val PriceTilt = 6f
 
 /**
- * Shows the price of a pack that is not owned, and still reports the tap, which opens the pack's page.
+ * Shows the price of a pack that is not owned, or the member chip on a members' one a guest lacks, and still reports
+ * the tap, which opens the pack's page or the members' gate.
  */
 @Composable
 internal fun PackSwatch(
@@ -41,6 +43,7 @@ internal fun PackSwatch(
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
   price: String? = null,
+  membersOnly: Boolean = false,
   content: @Composable () -> Unit,
 ) {
   Column(
@@ -69,6 +72,13 @@ internal fun PackSwatch(
               .clearAndSetSemantics {},
         )
       }
+      if (membersOnly) {
+        MemberChip(
+          Modifier
+            .align(Alignment.TopEnd)
+            .offset(x = Theme.spacing.xs, y = -Theme.spacing.xs),
+        )
+      }
     }
     Text(name, modifier = Modifier.clearAndSetSemantics {}, style = Theme.typography.caption, maxLines = 1)
   }
@@ -78,6 +88,7 @@ private class PreviewPackSwatch(
   val selected: Boolean,
   val price: String? = null,
   val name: String = "Horror",
+  val membersOnly: Boolean = false,
 )
 
 private class PackSwatchProvider : PreviewParameterProvider<PreviewPackSwatch> {
@@ -87,6 +98,7 @@ private class PackSwatchProvider : PreviewParameterProvider<PreviewPackSwatch> {
       PreviewPackSwatch(selected = true),
       PreviewPackSwatch(selected = false, price = "USD 0.99"),
       PreviewPackSwatch(selected = true, price = "USD 0.99", name = "Saturday morning cartoons"),
+      PreviewPackSwatch(selected = false, name = "Gold card", membersOnly = true),
     )
 }
 
@@ -99,6 +111,7 @@ private fun PackSwatchSample(swatch: PreviewPackSwatch) {
     onClick = {},
     modifier = Modifier.padding(Theme.spacing.md),
     price = swatch.price,
+    membersOnly = swatch.membersOnly,
   ) {
     Box(Modifier.size(Theme.sizes.sleeveSwatch).background(SleeveColor.Magenta.fill))
   }

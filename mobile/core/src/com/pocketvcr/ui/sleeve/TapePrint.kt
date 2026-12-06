@@ -26,5 +26,6 @@ internal fun tapePrint(
     picture = picture,
     style = tape.sleeveStyle,
     stickers = tape.stickers,
+    case = tape.case,
   )
 }

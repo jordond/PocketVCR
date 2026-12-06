@@ -44,4 +44,5 @@ internal val DeckStyle.hardware: HardwareSet
       DeckStyle.Combo -> ComboSet
       DeckStyle.Camcorder -> CamcorderSet
       DeckStyle.EditBay -> EditBaySet
+      DeckStyle.GoldCard -> GoldCardSet
     }

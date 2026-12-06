@@ -309,6 +309,74 @@ class TakeoverChoreographyTest {
   }
 
   @Test
+  fun seating_fromTheSide_waitsFlatPastTheDecksLeftEdgeAndSlidesInAtItsSeatedSize() {
+    val c = choreography(origin = Origin, cover = WellCover.Side)
+    val seated = c.geometry.seatedPose()
+
+    val waiting = c.cassette(TakeoverStage.Seating, GlideEnd).pose
+    assertEquals(0f, waiting.rotation)
+    assertEquals(seated.center.y, waiting.center.y, Tolerance)
+    assertEquals(seated.scale, waiting.scale, Tolerance)
+    assertEquals(c.geometry.deck.left, c.bounds(waiting).right, Tolerance)
+
+    val slide = (0..100).map { GlideEnd + (DropEnd - GlideEnd) * it / 100f }
+    slide.forEach { at ->
+      val pose = c.cassette(TakeoverStage.Seating, at).pose
+      assertEquals(seated.center.y, pose.center.y, Tolerance, "$at")
+      assertEquals(seated.scale, pose.scale, Tolerance, "$at")
+    }
+    assertTrue(
+      c
+        .cassette(TakeoverStage.Seating, 0.66f)
+        .pose.center.x > waiting.center.x,
+    )
+    assertPoseEquals(seated, c.cassette(TakeoverStage.Seating, SettleEnd).pose)
+  }
+
+  @Test
+  fun seating_fromTheSide_holdsTheGateOpenFromTheSlidesStartToTheSeat() {
+    val c = choreography(origin = Origin, cover = WellCover.Side)
+
+    Samples.filter { it < SettleEnd }.forEach { at ->
+      assertEquals(0f, c.deck(TakeoverStage.Seating, at).lid, "$at")
+      assertEquals(0f, c.deck(TakeoverStage.Unseating, 1f - at).lid, "$at")
+    }
+    assertFalse(c.cassette(TakeoverStage.Seating, SettleEnd - 0.01f).seated)
+    assertTrue(c.cassette(TakeoverStage.Seating, SettleEnd).seated)
+    assertEquals(1f, c.deck(TakeoverStage.Seating, 1f).lid, Tolerance)
+  }
+
+  @Test
+  fun seating_fromTheSide_matchesTheOtherCoversDeckFromTheSeatOn() {
+    val side = choreography(origin = Origin, cover = WellCover.Side)
+    WellCover.entries.filter { it != WellCover.Carriage }.forEach { cover ->
+      val other = choreography(origin = Origin, cover = cover)
+      TakeoverStage.entries.forEach { stage ->
+        Samples.forEach { at ->
+          assertEquals(other.deck(stage, at), side.deck(stage, at), "$cover $stage $at")
+          assertEquals(other.washAlpha(stage, at), side.washAlpha(stage, at), "$cover $stage $at")
+          val forward = if (stage.reversed) 1f - at else at
+          if (stage.forward == TakeoverStage.Threading || forward >= SettleEnd) {
+            assertEquals(other.cassette(stage, at), side.cassette(stage, at), "$cover $stage $at")
+          }
+        }
+      }
+    }
+  }
+
+  @Test
+  fun seating_fromTheSide_withReducedMotion_crossFadesAsTheOthers() {
+    val side = choreography(reduced = true, origin = Origin, cover = WellCover.Side)
+    val lid = choreography(reduced = true, origin = Origin)
+    TakeoverStage.entries.forEach { stage ->
+      Samples.forEach { at ->
+        assertEquals(lid.cassette(stage, at), side.cassette(stage, at), "$stage $at")
+        assertEquals(lid.deck(stage, at), side.deck(stage, at), "$stage $at")
+      }
+    }
+  }
+
+  @Test
   fun unseating_everyCover_isSeatingBackwards() {
     WellCover.entries.forEach { cover ->
       val c = choreography(cover = cover)

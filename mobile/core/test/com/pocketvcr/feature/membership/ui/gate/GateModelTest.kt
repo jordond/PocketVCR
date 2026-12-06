@@ -2,6 +2,8 @@ package com.pocketvcr.feature.membership.ui.gate
 
 import com.pocketvcr.core.data.analytics.FakeAnalytics
 import com.pocketvcr.core.data.membership.FakeMembershipRepository
+import com.pocketvcr.core.domain.membership.GateAnswer
+import com.pocketvcr.core.domain.membership.GateAside
 import com.pocketvcr.core.domain.membership.GateRequests
 import com.pocketvcr.core.domain.review.FakeReviewPrompter
 import com.pocketvcr.core.model.analytics.AnalyticsEvent
@@ -22,6 +24,8 @@ import com.pocketvcr.feature.membership.ui.SaleController
 import com.pocketvcr.testing.ModelTest
 import com.pocketvcr.testing.collected
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -267,5 +271,103 @@ class GateModelTest : ModelTest() {
         ),
         analytics.events,
       )
+    }
+
+  private fun TestScope.asking(model: GateModel): Deferred<GateAnswer> {
+    val answer = async { gates.ask(Gate.MembersPack, GateAside.SaveInSleeve) }
+    runCurrent()
+    assertEquals(Gate.MembersPack, model.state.value.gate)
+    assertEquals(GateAside.SaveInSleeve, model.state.value.aside)
+    return answer
+  }
+
+  @Test
+  fun aside_takenFromTheSheet_closesItCountsANotNowAndAnswersAside() =
+    test {
+      val model = model()
+      val answer = asking(model)
+
+      model.aside()
+      runCurrent()
+
+      assertNull(model.state.value.gate)
+      assertEquals(GateAnswer.Aside, answer.await())
+      assertEquals(
+        AnalyticsEvent.GateClosed(GateKind.MembersPack, GateOutcome.NotNow),
+        analytics.events.filterIsInstance<AnalyticsEvent.GateClosed>().single(),
+      )
+    }
+
+  @Test
+  fun aside_onASheetWithoutOne_doesNothing() =
+    test {
+      val model = opened(Gate.MembersPack)
+
+      model.aside()
+
+      assertEquals(Gate.MembersPack, model.state.value.gate)
+    }
+
+  @Test
+  fun close_ofAnAskedSheet_answersClosed() =
+    test {
+      val model = model()
+      val answer = asking(model)
+
+      model.notNow()
+      runCurrent()
+
+      assertEquals(GateAnswer.Closed, answer.await())
+    }
+
+  @Test
+  fun buy_fromAnAskedSheet_answersJoined() =
+    test {
+      val model = model()
+      val answer = asking(model)
+
+      model.buy()
+      runCurrent()
+
+      assertEquals(GateAnswer.Joined, answer.await())
+    }
+
+  @Test
+  fun standing_aCardArrivesWhileAskedSheetIsOpen_answersJoined() =
+    test {
+      val model = model()
+      val answer = asking(model)
+
+      repository.arrive()
+      runCurrent()
+
+      assertEquals(GateAnswer.Joined, answer.await())
+    }
+
+  @Test
+  fun open_anotherGateOverAnAskedSheet_answersTheFirstClosed() =
+    test {
+      val model = model()
+      val answer = asking(model)
+
+      gates.request(Gate.Shelf)
+      runCurrent()
+
+      assertEquals(GateAnswer.Closed, answer.await())
+      assertEquals(Gate.Shelf, model.state.value.gate)
+      assertNull(model.state.value.aside)
+    }
+
+  @Test
+  fun ask_byAMember_answersJoinedWithNoSheet() =
+    test {
+      repository.arrive()
+      val model = model()
+
+      val answer = async { gates.ask(Gate.MembersPack, GateAside.SaveInSleeve) }
+      runCurrent()
+
+      assertNull(model.state.value.gate)
+      assertEquals(GateAnswer.Joined, answer.await())
     }
 }

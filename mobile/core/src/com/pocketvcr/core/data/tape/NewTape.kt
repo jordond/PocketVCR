@@ -5,6 +5,7 @@ import com.pocketvcr.core.model.tape.DefaultTapeFrame
 import com.pocketvcr.core.model.tape.NewPart
 import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.Tape
+import com.pocketvcr.core.model.tape.TapeCase
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.TapePart
 import com.pocketvcr.core.model.tape.sleeve.Sleeve
@@ -17,6 +18,7 @@ internal fun newTape(
   frame: PictureRatio?,
   clock: Clock,
   sleeve: Sleeve,
+  case: TapeCase = TapeCase.Sleeve,
 ): Tape =
   Tape(
     id = newTapeId(),
@@ -25,6 +27,7 @@ internal fun newTape(
     frame = frame ?: DefaultTapeFrame,
     addedAt = clock.now(),
     sleeve = sleeve,
+    case = case,
     recordedAt = first.recordedAt,
     frameProvisional = frame == null,
   )

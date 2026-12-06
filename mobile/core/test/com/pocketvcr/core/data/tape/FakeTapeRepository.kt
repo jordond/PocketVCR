@@ -67,6 +67,7 @@ internal class FakeTapeRepository(
     first: NewPart,
     frame: PictureRatio?,
     reuse: TapeReuse,
+    case: TapeCase,
   ): Tape {
     val video = first.video
     if (reuse == TapeReuse.Reuse && video !is VideoRef.Kept) {
@@ -83,6 +84,7 @@ internal class FakeTapeRepository(
         frame = frame ?: DefaultTapeFrame,
         addedAt = start + added.seconds,
         sleeve = Sleeve.next(stored.value.size),
+        case = case,
         recordedAt = first.recordedAt,
         frameProvisional = frame == null,
       )

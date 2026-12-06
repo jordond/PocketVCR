@@ -90,12 +90,13 @@ internal class RoomTapeRepository(
     first: NewPart,
     frame: PictureRatio?,
     reuse: TapeReuse,
+    case: TapeCase,
   ): Tape =
     // Under the lock, so a discard does not forget the video between its keep and its row.
     editing.withLock {
       if (reuse == TapeReuse.Reuse) shelved(first.video)?.let { return@withLock it }
       access.keep(first.video)
-      val tape = newTape(first, frame, clock, Sleeve.next(dao.count()))
+      val tape = newTape(first, frame, clock, Sleeve.next(dao.count()), case)
       dao.upsert(tape.toEntity(), tape.toPartEntities())
       tape
     }

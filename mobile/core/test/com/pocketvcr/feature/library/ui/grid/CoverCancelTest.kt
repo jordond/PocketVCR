@@ -111,7 +111,13 @@ internal class CoverCancelTest : VideoGridTestBase() {
   private fun TestScope.shelf(queue: PrepareParts): ShelfModel {
     val shelveVideo =
       FakeShelveVideo(
-        DefaultAddTape(repository, NewPartReader(prober, FakeRecordedDateReader(), downloads), identity, membership),
+        DefaultAddTape(
+          repository,
+          NewPartReader(prober, FakeRecordedDateReader(), downloads),
+          identity,
+          membership,
+          FakeSettingsRepository(),
+        ),
       )
     val watch = DefaultLibraryWatch(fake)
     val readDisplay =

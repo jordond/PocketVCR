@@ -8,5 +8,14 @@
     <string name="label_made">Shot %1$s · %2$s · %3$s</string>
     <string name="label_stick_it_on">Save</string>
     <string name="label_use_the_date">Use the date instead</string>
+    <string name="label_case">Case</string>
+    <string name="label_case_sleeve">Sleeve</string>
+    <string name="label_case_clamshell">Case</string>
+    <string name="label_case_members_only">Members only. Try it on here.</string>
+    <string name="label_case_trying">Trying on</string>
+    <string name="label_case_note_title">Members' case</string>
+    <string name="label_case_note_body">Try it on as long as you like. It stays on the tape once you have the card.</string>
+    <string name="label_case_get_card">Get the card</string>
+    <string name="label_case_back">Back to sleeve</string>
     <string name="label_failed">The label didn't stick. Try again.</string>
 </resources>

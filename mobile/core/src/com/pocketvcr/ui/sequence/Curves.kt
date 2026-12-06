@@ -26,6 +26,11 @@ internal fun mix(
 
 internal fun easeIn(fraction: Float): Float = fraction * fraction * fraction
 
+/**
+ * Mirrors [easeIn]: fast from the start, slowing to a stop.
+ */
+internal fun easeOut(fraction: Float): Float = 1f - easeIn(1f - fraction)
+
 internal fun easeBoth(fraction: Float): Float =
   if (fraction < 0.5f) {
     4f * fraction * fraction * fraction

@@ -6,6 +6,9 @@ import androidx.lifecycle.viewModelScope
 import com.pocketvcr.core.data.analytics.Analytics
 import com.pocketvcr.core.data.membership.MembershipRepository
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.membership.GateAnswer
+import com.pocketvcr.core.domain.membership.GateAside
+import com.pocketvcr.core.domain.membership.GateRequest
 import com.pocketvcr.core.domain.membership.GateRequests
 import com.pocketvcr.core.model.analytics.AnalyticsEvent
 import com.pocketvcr.core.model.analytics.GateOutcome
@@ -41,8 +44,21 @@ internal class GateModel(
     repository.standing.mergeState { state, standing ->
       state.copy(standing = standing, gate = state.gate.takeUnless { standing.isMember })
     }
+    viewModelScope.launch {
+      repository.standing.collect { if (it.isMember) answer(GateAnswer.Joined) }
+    }
     sale.state.mergeState { state, sale -> state.copy(sale = sale) }
     viewModelScope.launch { gates.requests.collect(::open) }
+  }
+
+  /**
+   * Holds the open sheet's request, so the screen that asked hears how the sheet closed.
+   */
+  private var asked: GateRequest? = null
+
+  private fun answer(answer: GateAnswer) {
+    asked?.answer(answer)
+    asked = null
   }
 
   /**
@@ -55,12 +71,18 @@ internal class GateModel(
     screenOnTop = screen
   }
 
-  private fun open(gate: Gate) {
-    if (state.value.standing.isMember) return
+  private fun open(request: GateRequest) {
+    if (state.value.standing.isMember) {
+      request.answer(GateAnswer.Joined)
+      return
+    }
+    val gate = request.gate
     if (state.value.gate != gate) {
       analytics.track(AnalyticsEvent.GateShown(gate.counted, screenOnTop ?: ScreenKind.Shelf))
     }
-    updateState { it.copy(gate = gate) }
+    answer(GateAnswer.Closed)
+    asked = request
+    updateState { it.copy(gate = gate, aside = request.aside) }
     if (state.value.storeOpen && !sale.pricesAnswered) viewModelScope.launch { sale.loadPrices() }
   }
 
@@ -72,9 +94,19 @@ internal class GateModel(
 
   fun notNow() = closeAs(GateOutcome.NotNow)
 
+  /**
+   * Takes the sheet's second way out, which is counted as a not now.
+   */
+  fun aside() {
+    if (state.value.gate == null || asked?.aside == null) return
+    answer(GateAnswer.Aside)
+    closeAs(GateOutcome.NotNow)
+  }
+
   private fun closeAs(outcome: GateOutcome) {
     state.value.gate?.let { analytics.track(AnalyticsEvent.GateClosed(it.counted, outcome)) }
     updateState { it.copy(gate = null) }
+    answer(GateAnswer.Closed)
   }
 
   fun buy() {
@@ -92,6 +124,7 @@ internal class GateModel(
   private fun joined() {
     state.value.gate?.let { analytics.track(AnalyticsEvent.GateClosed(it.counted, GateOutcome.Bought)) }
     updateState { it.copy(gate = null) }
+    answer(GateAnswer.Joined)
     emit(Event.Joined)
   }
 
@@ -103,6 +136,11 @@ internal class GateModel(
      * Null while the sheet is closed.
      */
     val gate: Gate? = null,
+    /**
+     * Gives the open sheet's second way out, if the screen that asked has one. Kept after the sheet closes, so the
+     * sheet keeps its words while it slides away.
+     */
+    val aside: GateAside? = null,
     val sale: SaleState = SaleState(),
   ) {
     val offer: ItemOffer = sale.offer(StoreItem.Card, standing)
