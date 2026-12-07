@@ -76,7 +76,8 @@ export default defineConfig({
     // CF_ACCESS_TEAM_DOMAIN is no secret, but a Worker secret outlives every deploy and is never in
     // the repo. A Worker without it refuses every request.
     workerSecrets: {
-      api: ['INTERNAL_API_SECRET', 'REVENUECAT_API_KEY'],
+      // The api runs without REVENUECAT_API_KEY: the dashboard's revenue charts say they are not connected.
+      api: ['INTERNAL_API_SECRET', { name: 'REVENUECAT_API_KEY', optional: true }],
       admin: ['INTERNAL_API_SECRET', 'CF_ACCESS_TEAM_DOMAIN'],
     },
     // Every workflow job that reads a secret runs in an environment, so none is kept at repo level.
