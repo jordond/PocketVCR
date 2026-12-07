@@ -13,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
-import com.pocketvcr.core.model.export.ExportQuality
 import com.pocketvcr.designsystem.kit.button.Button
 import com.pocketvcr.designsystem.kit.foundation.Separator
 import com.pocketvcr.designsystem.kit.text.Tag
@@ -28,10 +27,6 @@ import com.pocketvcr.feature.export.ui.TextChoice
 import com.pocketvcr.feature.export.ui.previewChoices
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.export_quality
-import com.pocketvcr.resources.export_quality_4k
-import com.pocketvcr.resources.export_quality_high
-import com.pocketvcr.resources.export_quality_low
-import com.pocketvcr.resources.export_quality_medium
 import com.pocketvcr.resources.export_size
 import com.pocketvcr.resources.export_size_gigabytes
 import com.pocketvcr.resources.export_size_megabytes
@@ -49,21 +44,6 @@ import org.jetbrains.compose.resources.stringResource
 private const val BytesPerMegabyte = 1_000_000L
 private const val MegabytesPerGigabyte = 1_000L
 private const val TenthsPerWhole = 10L
-
-/**
- * Names 2160 the way a phone's camera does. The other qualities are named in plain words, as the copy's size in
- * pixels is under the preview.
- */
-@Composable
-internal fun ExportQuality.label(): String =
-  stringResource(
-    when (this) {
-      ExportQuality.P480 -> Res.string.export_quality_low
-      ExportQuality.P720 -> Res.string.export_quality_medium
-      ExportQuality.P1080 -> Res.string.export_quality_high
-      ExportQuality.P2160 -> Res.string.export_quality_4k
-    },
-  )
 
 @Composable
 internal fun ChoiceRows(

@@ -80,7 +80,8 @@ internal class ExportModel(
   ) {
   private var promoCounted: PromoId? = null
   private val optionsPreview = ExportOptionsPreview(plan, previews, viewModelScope, state, ::updateState)
-  private val previewPlayer = ExportPreviewPlayer(previews, players, viewModelScope, state, ::updateState)
+  private val previewPlayer =
+    ExportPreviewPlayer(previews, players, viewModelScope, state, ::updateState) { emit(Event.PreviewFailed) }
   private val ownEditor = ExportOwnText(settings, appScope, optionsPreview, state, ::updateState)
   private val saving = ExportSaving(session, reviews, analytics, state, ::updateState, ::emit)
 
@@ -477,6 +478,8 @@ internal class ExportModel(
 
   internal sealed interface Event {
     data object Close : Event
+
+    data object PreviewFailed : Event
 
     data class Rename(
       val tape: TapeId,

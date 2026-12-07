@@ -2,8 +2,11 @@ package com.pocketvcr.feature.export.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import com.pocketvcr.designsystem.icons.Icons
 import com.pocketvcr.designsystem.kit.button.Icon
@@ -32,9 +36,14 @@ import com.pocketvcr.resources.segment_members_only
 import com.pocketvcr.ui.membership.MemberChip
 import org.jetbrains.compose.resources.stringResource
 
+// The font scale from which a name no longer fits a cell of four in a row.
+private const val LargeText = 1.3f
+private const val CellsInARow = 4
+private const val CellsInARowLargeText = 2
+
 /**
- * Draws each on-screen text as an icon over its name, in one row. A choice in [locked] is muted and wears the
- * member's chip: a tap on it goes to [onLockedClick].
+ * Draws each on-screen text as an icon over its name, in one row, or two to a row with large text. A choice in
+ * [locked] is muted and wears the member's chip: a tap on it goes to [onLockedClick].
  */
 @Composable
 internal fun TextPicker(
@@ -45,28 +54,51 @@ internal fun TextPicker(
   locked: Set<TextChoice> = emptySet(),
   onLockedClick: (TextChoice) -> Unit = {},
 ) {
-  Row(
-    modifier = modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup(),
-    horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
+  val inARow = if (LocalDensity.current.fontScale >= LargeText) CellsInARowLargeText else CellsInARow
+  Column(
+    modifier = modifier.fillMaxWidth().selectableGroup(),
+    verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
   ) {
-    options.forEach { choice ->
-      val guarded = choice in locked
-      val name = stringResource(choice.label())
-      Box(Modifier.weight(1f).fillMaxHeight()) {
-        PickCell(
-          label = name,
-          picked = choice == value,
-          onClick = { if (guarded) onLockedClick(choice) else onValueChange(choice) },
-          modifier = Modifier.fillMaxSize(),
-          muted = guarded,
-          said = if (guarded) stringResource(Res.string.segment_members_only, name) else null,
-          maxLines = 2,
-        ) { content ->
-          Icon(choice.icon(), tint = content, size = Theme.sizes.iconSmall)
+    options.chunked(inARow).forEach { row ->
+      Row(
+        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
+      ) {
+        row.forEach { choice ->
+          TextCell(
+            choice = choice,
+            picked = choice == value,
+            guarded = choice in locked,
+            onClick = { if (choice in locked) onLockedClick(choice) else onValueChange(choice) },
+          )
         }
-        if (guarded) MemberChip(Modifier.align(Alignment.TopEnd).padding(Theme.spacing.xxs))
+        repeat(inARow - row.size) { Spacer(Modifier.weight(1f)) }
       }
     }
+  }
+}
+
+@Composable
+private fun RowScope.TextCell(
+  choice: TextChoice,
+  picked: Boolean,
+  guarded: Boolean,
+  onClick: () -> Unit,
+) {
+  val name = stringResource(choice.label())
+  Box(Modifier.weight(1f).fillMaxHeight()) {
+    PickCell(
+      label = name,
+      picked = picked,
+      onClick = onClick,
+      modifier = Modifier.fillMaxSize(),
+      muted = guarded,
+      said = if (guarded) stringResource(Res.string.segment_members_only, name) else null,
+      maxLines = 2,
+    ) { content ->
+      Icon(choice.icon(), tint = content, size = Theme.sizes.iconSmall)
+    }
+    if (guarded) MemberChip(Modifier.align(Alignment.TopEnd).padding(Theme.spacing.xxs))
   }
 }
 

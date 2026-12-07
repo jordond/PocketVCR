@@ -9,6 +9,8 @@ import com.pocketvcr.core.model.store.Pack
 import com.pocketvcr.core.model.tape.TapeCase
 import com.pocketvcr.core.model.tape.shelf.ShelfOrder
 import com.pocketvcr.core.model.tape.shelf.ShelfView
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 /**
@@ -16,6 +18,7 @@ import kotlinx.serialization.Serializable
  */
 @Immutable
 @Serializable
+@OptIn(ExperimentalSerializationApi::class)
 internal data class AppSettings(
   val autoPlay: Boolean = true,
   val autoRewind: Boolean = true,
@@ -40,7 +43,10 @@ internal data class AppSettings(
   val usageCountsNoticeShown: Boolean = false,
   // A debug build counts nothing unless this is on.
   val usageCountsInDebugBuilds: Boolean = false,
-  // A VHS copy starts with the deck's blue screen. Off until it is asked for.
+  // A VHS copy starts with the deck's blue screen. Off until it is asked for. Always written, so a choice that
+  // matches the default is still a choice if the default changes: it was on, and the change read every unwritten
+  // one as off.
+  @EncodeDefault(EncodeDefault.Mode.ALWAYS)
   val tapeLeader: Boolean = false,
   // The last own text a member set, offered again on the next copy.
   val ownText: OwnText? = null,

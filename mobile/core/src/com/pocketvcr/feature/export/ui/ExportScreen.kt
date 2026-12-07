@@ -77,6 +77,7 @@ import com.pocketvcr.navigation.AppNavigator
 import com.pocketvcr.navigation.toStoreTarget
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.export_downloaded
+import com.pocketvcr.resources.export_preview_failed
 import com.pocketvcr.resources.export_rename
 import com.pocketvcr.resources.export_save_cancelled
 import com.pocketvcr.resources.export_save_failed
@@ -134,6 +135,9 @@ internal fun ExportScreen(
       }
       is ExportModel.Event.Saved -> {
         saveMessage(event.destination, event.result)?.let { snackbars.show(SnackbarMessage(getString(it))) }
+      }
+      ExportModel.Event.PreviewFailed -> {
+        snackbars.show(SnackbarMessage(getString(Res.string.export_preview_failed)))
       }
       is ExportModel.Event.OpenOffer -> {
         navigator.toStoreTarget(event.target)

@@ -25,6 +25,7 @@ internal class ExportPreviewPlayer(
   private val scope: CoroutineScope,
   private val state: StateFlow<State>,
   private val updateState: ((State) -> State) -> Unit,
+  private val onFailed: () -> Unit,
 ) {
   val player: TapePlayer = players.create(scope)
   private var starting: Job? = null
@@ -36,6 +37,7 @@ internal class ExportPreviewPlayer(
     scope.launch {
       player.events.collect { event ->
         if (event is TapePlayerEvent.Ended || event is TapePlayerEvent.Failed) stop()
+        if (event is TapePlayerEvent.Failed) onFailed()
       }
     }
   }
@@ -62,7 +64,10 @@ internal class ExportPreviewPlayer(
           previews.load(player, tape, current.included, look, text, current.standing.watermarked, current.leader)
         if (error == null) player.play()
         updateState { it.copy(previewPlaying = error == null) }
-        if (error != null) return@launch
+        if (error != null) {
+          onFailed()
+          return@launch
+        }
         player.position(Tick).first { it > Duration.ZERO }
         updateState { it.copy(previewShown = true) }
       }

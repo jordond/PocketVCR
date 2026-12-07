@@ -37,6 +37,7 @@
     <string name="export_preview">Preview</string>
     <string name="export_preview_play">Play the preview</string>
     <string name="export_preview_stop">Stop the preview</string>
+    <string name="export_preview_failed">The preview can't be played</string>
     <string name="export_rename">Rename the tape</string>
     <string name="export_output">%1$d × %2$d · about %3$s</string>
     <string name="export_output_unknown">%1$d × %2$d</string>
@@ -72,7 +73,7 @@
     <string name="export_save_story">Add to your story</string>
     <string name="export_story_too_long">A story takes a video up to %1$d seconds long.</string>
     <string name="export_story_too_large">A story takes a video up to %1$d MB.</string>
-    <string name="export_story_too_sharp">A story takes a video up to %1$dp.</string>
+    <string name="export_story_too_sharp">A story can't take a 4K video.</string>
     <string name="export_download">Download</string>
     <string name="export_close">Back to the tape</string>
     <string name="export_offer_card_title">Lose the watermark</string>

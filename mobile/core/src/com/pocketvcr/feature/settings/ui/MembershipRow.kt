@@ -32,6 +32,7 @@ import com.pocketvcr.resources.settings_membership_member
 import com.pocketvcr.resources.settings_membership_member_undated
 import com.pocketvcr.resources.store_guest
 import com.pocketvcr.resources.store_member
+import com.pocketvcr.ui.copy.label
 import com.pocketvcr.ui.copy.memberSinceText
 import com.pocketvcr.ui.membership.MembershipCard
 import com.pocketvcr.ui.store.StandingTag
@@ -63,7 +64,7 @@ internal fun MembershipRow(
               stringResource(
                 Res.string.settings_membership_guest,
                 GuestLimits.ShelfVideos,
-                GuestLimits.MaxQuality.heightPx,
+                GuestLimits.MaxQuality.label(),
               )
             }
             since != null -> {

@@ -232,15 +232,17 @@ class ExportModelTest : ModelTest() {
     }
 
   @Test
-  fun togglePreview_whenTheCopyCannotBeLoaded_staysOnTheStill() =
+  fun togglePreview_whenTheCopyCannotBeLoaded_staysOnTheStillAndSaysSo() =
     test {
       player.loadError = MediaError.Unreadable
       val model = model()
+      val events = collected(model.events)
 
       model.togglePreview()
       runCurrent()
 
       assertFalse(model.options().previewPlaying)
+      assertEquals(listOf<Event>(Event.PreviewFailed), events)
     }
 
   @Test

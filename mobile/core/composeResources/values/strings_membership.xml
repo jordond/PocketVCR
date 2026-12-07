@@ -35,7 +35,7 @@
     <string name="app_icon_get_card">Get the card to use this icon</string>
     <string name="settings_group_store">The store</string>
     <string name="settings_membership">Membership card</string>
-    <string name="settings_membership_guest">You are a guest: %1$d videos on the shelf, %2$dp copies with a watermark.</string>
+    <string name="settings_membership_guest">You are a guest: %1$d videos on the shelf, copies up to %2$s quality with a watermark.</string>
     <string name="settings_membership_member">Member since %1$s</string>
     <string name="settings_membership_member_undated">Member</string>
     <string name="settings_restore">Restore purchases</string>
@@ -72,7 +72,7 @@
     <string name="gate_shelf_title">The shelf is full</string>
     <string name="gate_shelf_body">A guest's shelf holds %1$d videos. Every video on every tape counts, and a video on two tapes counts twice. Take one off to make room, or get the card and keep them all.</string>
     <string name="gate_quality_title">4K is for members</string>
-    <string name="gate_quality_body">Guests copy at up to %1$dp. Members copy a 4K video at 4K.</string>
+    <string name="gate_quality_body">Guests copy at up to %1$s quality. Members copy a 4K video at 4K.</string>
     <string name="gate_watermark_title">Remove the watermark</string>
     <string name="gate_watermark_body">Your copy will have a small PocketVCR watermark in the corner. Get the card to remove it.</string>
     <string name="gate_icons_title">Five more icons</string>
