@@ -13,7 +13,31 @@ export default defineConfig({
     keys: { ios: 'app-ios-version', android: 'app-android-version' },
   },
   targets: {
-    app: { kind: 'kotlin', dir: '.', dev: './kotlin run -m desktop' },
+    // The app's files: a change to one runs the app's jobs in ci.yml (`kit affected app`), and a
+    // change to no target's files (a README, docs, another workflow) does not.
+    app: {
+      kind: 'kotlin',
+      dir: '.',
+      dev: './kotlin run -m desktop',
+      paths: [
+        'mobile',
+        'tools',
+        'contract',
+        'templates',
+        'libs.versions.toml',
+        'project.yaml',
+        'kotlin',
+        'kotlin.bat',
+        'mise.toml',
+        '.editorconfig',
+        '.kit/kit.config.ts',
+        '.kit/package.json',
+        '.kit/bun.lock',
+        '.github/workflows/ci.yml',
+        '.github/scripts/ci-*',
+      ],
+      affected: { unclaimed: false },
+    },
     site: {
       kind: 'astro',
       dir: 'site',

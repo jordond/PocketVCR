@@ -63,16 +63,12 @@ jobs:
       - name: Upload the preview
         id: upload
         run: |
-          bunx wrangler versions upload \
-            --preview-alias "pr-${PR_NUMBER}" \
-            --tag "pr-${PR_NUMBER}" \
-            --message "PR #${PR_NUMBER} @ ${HEAD_SHA::7}"
-          url=$(jq -er 'select(.type == "version-upload") | .preview_alias_url' "$WRANGLER_OUTPUT_FILE_PATH")
+          url=$(kit deploy site --preview --no-build --alias "pr-${PR_NUMBER}" --json \
+            -- --tag "pr-${PR_NUMBER}" --message "PR #${PR_NUMBER} @ ${HEAD_SHA::7}" | jq -er .url)
           echo "url=$url" >> "$GITHUB_OUTPUT"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-output.json
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
 

@@ -44,22 +44,26 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      app: ${{ steps.app.outputs.app }}
+      app: ${{ steps.always.outputs.app || steps.kit.outputs.app }}
     steps:
-      - name: Check out the scripts
+      - name: Run the app's jobs
+        id: always
+        if: github.event_name == 'workflow_dispatch' && inputs.app != 'changed'
+        run: echo "app=true" >> "$GITHUB_OUTPUT"
+      - name: Check out
+        if: steps.always.outcome == 'skipped'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-          sparse-checkout: .github/scripts
+      - name: Set up kit
+        if: steps.always.outcome == 'skipped'
+        uses: jordond/kit/.github/actions/setup@2fad5655667aa4adef22a31a3202d8a07a2ea776 # v0.25.0
       - name: Check whether the change touches the app
-        id: app
+        id: kit
+        if: steps.always.outcome == 'skipped'
         env:
           GH_TOKEN: ${{ github.token }}
-          EVENT: ${{ github.event_name }}
-          APP_INPUT: ${{ inputs.app }}
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.event.repository.default_branch }}
-          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: .github/scripts/ci-changes.sh
+        run: kit affected app --github-output
 
   site:
     runs-on: ubuntu-latest

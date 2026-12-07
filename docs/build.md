@@ -403,8 +403,8 @@ cancelling the run.
 
 On 2026-11-26 the `test` job took 32 minutes. The app's jobs in `ci.yml` (`app-lint`,
 `app-compile`, `app-compile-ios`, `app-test`) therefore run only when the `changes` job finds one of
-the app's files in the change, from GitHub's compare of the two commits
-(`.github/scripts/ci-changes.sh`). A pull request is linted, tested for the JVM and Android, and
+the app's files (the `app` target's `paths` in `.kit/kit.config.ts`) in the change, from GitHub's
+compare of the two commits (`kit affected app`). A pull request is linted, tested for the JVM and Android, and
 built for the JVM, Android and wasmJs. A push to main is linted and built for those and for iOS,
 with no tests, since what was merged was tested in its pull request. A break only iOS has
 therefore shows on main, after the merge. Renovate's pull requests are built for iOS too, since
