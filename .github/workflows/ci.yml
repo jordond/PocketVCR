@@ -200,8 +200,6 @@ jobs:
         uses: jordond/kit/.github/actions/setup@e7d8d4fe91e7df63d1ec40d02f47448eae6e8bc2 # v0.26.0
         with:
           mise: true
-      - name: Install kit's packages
-        run: bun install --cwd .kit --frozen-lockfile
       - name: Install the shared package
         run: bun install --cwd packages/shared --frozen-lockfile
       - name: Check kit's commands
