@@ -57,7 +57,7 @@ jobs:
           persist-credentials: false
       - name: Set up kit
         if: steps.always.outcome == 'skipped'
-        uses: jordond/kit/.github/actions/setup@2fad5655667aa4adef22a31a3202d8a07a2ea776 # v0.25.0
+        uses: jordond/kit/.github/actions/setup@e7d8d4fe91e7df63d1ec40d02f47448eae6e8bc2 # v0.26.0
       - name: Check whether the change touches the app
         id: kit
         if: steps.always.outcome == 'skipped'
@@ -74,7 +74,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up kit
-        uses: jordond/kit/.github/actions/setup@2fad5655667aa4adef22a31a3202d8a07a2ea776 # v0.25.0
+        uses: jordond/kit/.github/actions/setup@e7d8d4fe91e7df63d1ec40d02f47448eae6e8bc2 # v0.26.0
         with:
           mise: true
       - name: Check the site
@@ -95,7 +95,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up kit
-        uses: jordond/kit/.github/actions/setup@2fad5655667aa4adef22a31a3202d8a07a2ea776 # v0.25.0
+        uses: jordond/kit/.github/actions/setup@e7d8d4fe91e7df63d1ec40d02f47448eae6e8bc2 # v0.26.0
         with:
           mise: true
       - name: Build the site
@@ -159,7 +159,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up kit
-        uses: jordond/kit/.github/actions/setup@2fad5655667aa4adef22a31a3202d8a07a2ea776 # v0.25.0
+        uses: jordond/kit/.github/actions/setup@e7d8d4fe91e7df63d1ec40d02f47448eae6e8bc2 # v0.26.0
         with:
           mise: true
       - name: Check the api and the shared package
@@ -178,7 +178,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up kit
-        uses: jordond/kit/.github/actions/setup@2fad5655667aa4adef22a31a3202d8a07a2ea776 # v0.25.0
+        uses: jordond/kit/.github/actions/setup@e7d8d4fe91e7df63d1ec40d02f47448eae6e8bc2 # v0.26.0
         with:
           mise: true
       - name: Check the dashboard
@@ -197,7 +197,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up kit
-        uses: jordond/kit/.github/actions/setup@2fad5655667aa4adef22a31a3202d8a07a2ea776 # v0.25.0
+        uses: jordond/kit/.github/actions/setup@e7d8d4fe91e7df63d1ec40d02f47448eae6e8bc2 # v0.26.0
         with:
           mise: true
       - name: Install kit's packages
@@ -220,7 +220,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up kit
-        uses: jordond/kit/.github/actions/setup@2fad5655667aa4adef22a31a3202d8a07a2ea776 # v0.25.0
+        uses: jordond/kit/.github/actions/setup@e7d8d4fe91e7df63d1ec40d02f47448eae6e8bc2 # v0.26.0
         with:
           mise: true
       - name: Lint the app
@@ -237,7 +237,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up kit
-        uses: jordond/kit/.github/actions/setup@2fad5655667aa4adef22a31a3202d8a07a2ea776 # v0.25.0
+        uses: jordond/kit/.github/actions/setup@e7d8d4fe91e7df63d1ec40d02f47448eae6e8bc2 # v0.26.0
       - name: Cache the Kotlin toolchain
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
@@ -265,7 +265,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up kit
-        uses: jordond/kit/.github/actions/setup@2fad5655667aa4adef22a31a3202d8a07a2ea776 # v0.25.0
+        uses: jordond/kit/.github/actions/setup@e7d8d4fe91e7df63d1ec40d02f47448eae6e8bc2 # v0.26.0
       - name: Cache the Kotlin toolchain
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
@@ -300,7 +300,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up kit
-        uses: jordond/kit/.github/actions/setup@2fad5655667aa4adef22a31a3202d8a07a2ea776 # v0.25.0
+        uses: jordond/kit/.github/actions/setup@e7d8d4fe91e7df63d1ec40d02f47448eae6e8bc2 # v0.26.0
       - name: Cache the Kotlin toolchain
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
