@@ -5,14 +5,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -50,6 +49,8 @@ import com.pocketvcr.core.platform.export.rememberExportDestination
 import com.pocketvcr.designsystem.icons.Icons
 import com.pocketvcr.designsystem.kit.button.Icon
 import com.pocketvcr.designsystem.kit.foundation.GroundSurface
+import com.pocketvcr.designsystem.kit.layout.safePadding
+import com.pocketvcr.designsystem.kit.layout.scrollUnderBars
 import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarHostState
 import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarMessage
 import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarProvider
@@ -270,20 +271,13 @@ internal fun ExportScreen(
   val played = remember { { (currentStep as? ExportStep.Progress)?.fraction ?: 0f } }
   val window = LocalWindowClass.current
   GroundSurface(Ground.Night, modifier = modifier.fillMaxSize()) {
-    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-      Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.md),
-        horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        BackButton(onClick = dispatcher.rememberRelay(ExportAction.Back), elevation = Theme.elevation.none)
-        Column(Modifier.weight(1f)) {
-          ScreenTitle(step.title(), style = Theme.typography.title)
-          if (step is ExportStep.Options) TapeLine(tape, step, dispatcher)
-        }
-      }
+    // The keyboard is padded inside the scroll, so it lifts neither the button nor the layout.
+    Column(Modifier.fillMaxSize().safePadding(WindowInsetsSides.Bottom)) {
       if (window.twoPane && step !is ExportStep.Failed) {
-        ExportPanes(tape, step, destinations, played, dispatcher, Modifier.weight(1f))
+        Column(Modifier.weight(1f).safePadding(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)) {
+          ExportHeader(tape, step, dispatcher, Modifier.padding(horizontal = Theme.spacing.screenSide))
+          ExportPanes(tape, step, destinations, played, dispatcher, Modifier.weight(1f))
+        }
       } else {
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
           // A large window's hero is larger, so in one that is not tall it gives up height to keep what is under it in view.
@@ -301,12 +295,13 @@ internal fun ExportScreen(
             modifier =
               Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                // The hero's tag stands over its top edge, inside the scroll's clip.
-                .padding(start = Theme.spacing.screenSide, top = Theme.spacing.md, end = Theme.spacing.screenSide),
+                .scrollUnderBars(rememberScrollState())
+                .padding(horizontal = Theme.spacing.screenSide),
             verticalArrangement = Arrangement.spacedBy(Theme.spacing.xl),
             horizontalAlignment = Alignment.CenterHorizontally,
           ) {
+            // The header scrolls away with the options, which leaves them the whole window.
+            ExportHeader(tape, step, dispatcher)
             when (step) {
               // Their hero is the copy's picture, which the step's content shows.
               is ExportStep.Options, is ExportStep.Done -> {}
@@ -343,6 +338,7 @@ internal fun ExportScreen(
               .align(Alignment.CenterHorizontally)
               .widthIn(max = if (window.large) Theme.sizes.dialogMaxWidth else Dp.Unspecified)
               .fillMaxWidth()
+              .safePadding(WindowInsetsSides.Horizontal)
               .padding(Theme.spacing.screenSide),
         )
       }
@@ -352,6 +348,26 @@ internal fun ExportScreen(
       failure = (step as? ExportStep.Failed)?.error,
       dispatcher = dispatcher,
     )
+  }
+}
+
+@Composable
+private fun ExportHeader(
+  tape: Tape,
+  step: ExportStep,
+  dispatcher: Dispatcher<ExportAction>,
+  modifier: Modifier = Modifier,
+) {
+  Row(
+    modifier = modifier.fillMaxWidth().padding(vertical = Theme.spacing.md),
+    horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    BackButton(onClick = dispatcher.rememberRelay(ExportAction.Back), elevation = Theme.elevation.none)
+    Column(Modifier.weight(1f)) {
+      ScreenTitle(step.title(), style = Theme.typography.title)
+      if (step is ExportStep.Options) TapeLine(tape, step, dispatcher)
+    }
   }
 }
 

@@ -31,7 +31,7 @@
     <string name="shelf_guest_count">%1$d of %2$d videos</string>
     <string name="shelf_guest_count_description">%1$s. Guests keep %2$d. See the membership card.</string>
     <string name="export_watermark">Watermark</string>
-    <string name="export_watermark_on">On every guest copy</string>
+    <string name="export_watermark_on">Remove with a membership</string>
     <string name="picture_members_only">Members only</string>
     <string name="app_icon_get_card">Get the card to use this icon</string>
     <string name="settings_group_store">The store</string>

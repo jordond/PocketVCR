@@ -3,7 +3,9 @@
     <string name="export_title_recording">Making a copy</string>
     <string name="export_title_done">Copy's ready</string>
     <string name="export_quality">Quality</string>
-    <string name="export_quality_option">%1$dp</string>
+    <string name="export_quality_low">Low</string>
+    <string name="export_quality_medium">Medium</string>
+    <string name="export_quality_high">High</string>
     <string name="export_quality_4k">4K</string>
     <string name="export_text">On-screen text</string>
     <string name="export_text_none">None</string>
@@ -31,7 +33,7 @@
     <string name="export_own_later">%1$s, later</string>
     <string name="export_own_earlier">%1$s, earlier</string>
     <string name="export_leader">Tape leader</string>
-    <string name="export_leader_note">A tape's opening before the first video.</string>
+    <string name="export_leader_note">Starts the copy like a real tape: a couple of seconds of blank screen and static.</string>
     <string name="export_preview">Preview</string>
     <string name="export_rename">Rename the tape</string>
     <string name="export_output">%1$d × %2$d · about %3$s</string>

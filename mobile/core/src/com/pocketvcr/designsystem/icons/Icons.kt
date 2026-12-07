@@ -362,6 +362,25 @@ internal object Icons {
     }
   }
 
+  // A calendar page. Its face is wound the other way, so it is a hole in a solid tile.
+  val Date: ImageVector by lazy {
+    icon("Date") {
+      rect(7f, 2f, 9f, 5f)
+      rect(15f, 2f, 17f, 5f)
+      rect(3f, 5f, 21f, 21f)
+      polygon(5f, 10f, 5f, 19f, 19f, 19f, 19f, 10f)
+      rect(8f, 13f, 11f, 16f)
+    }
+  }
+
+  // An empty screen with a line struck through it.
+  val TextOff: ImageVector by lazy {
+    icon("TextOff") {
+      tubeFrame()
+      polygon(5f, 19.5f, 17.6f, 3f, 19f, 4.5f, 6.4f, 21f)
+    }
+  }
+
   val Minus: ImageVector by lazy {
     icon("Minus") { rect(4f, 10f, 20f, 14f) }
   }

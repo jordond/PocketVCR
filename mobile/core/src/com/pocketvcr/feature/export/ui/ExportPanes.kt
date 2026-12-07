@@ -3,6 +3,7 @@ package com.pocketvcr.feature.export.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -10,12 +11,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.platform.export.SaveDestination
+import com.pocketvcr.designsystem.kit.layout.scrollUnderBars
 import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.feature.export.ui.components.CopyCaption
 import com.pocketvcr.feature.export.ui.components.CopyFrame
@@ -104,7 +105,7 @@ internal fun ExportPanes(
           Modifier
             .weight(1f)
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
+            .scrollUnderBars(rememberScrollState(), WindowInsetsSides.Bottom)
             .padding(vertical = Theme.spacing.md),
         hero = false,
       )

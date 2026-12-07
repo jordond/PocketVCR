@@ -32,7 +32,9 @@ import com.pocketvcr.resources.export_leader
 import com.pocketvcr.resources.export_leader_note
 import com.pocketvcr.resources.export_quality
 import com.pocketvcr.resources.export_quality_4k
-import com.pocketvcr.resources.export_quality_option
+import com.pocketvcr.resources.export_quality_high
+import com.pocketvcr.resources.export_quality_low
+import com.pocketvcr.resources.export_quality_medium
 import com.pocketvcr.resources.export_size
 import com.pocketvcr.resources.export_size_gigabytes
 import com.pocketvcr.resources.export_size_megabytes
@@ -52,14 +54,19 @@ private const val MegabytesPerGigabyte = 1_000L
 private const val TenthsPerWhole = 10L
 
 /**
- * Names 2160 the way a phone's camera does. The other qualities are named by their height.
+ * Names 2160 the way a phone's camera does. The other qualities are named in plain words, as the copy's size in
+ * pixels is under the preview.
  */
 @Composable
 internal fun ExportQuality.label(): String =
-  when (this) {
-    ExportQuality.P2160 -> stringResource(Res.string.export_quality_4k)
-    else -> stringResource(Res.string.export_quality_option, heightPx)
-  }
+  stringResource(
+    when (this) {
+      ExportQuality.P480 -> Res.string.export_quality_low
+      ExportQuality.P720 -> Res.string.export_quality_medium
+      ExportQuality.P1080 -> Res.string.export_quality_high
+      ExportQuality.P2160 -> Res.string.export_quality_4k
+    },
+  )
 
 @Composable
 internal fun ChoiceRows(

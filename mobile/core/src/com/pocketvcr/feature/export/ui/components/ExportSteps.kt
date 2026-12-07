@@ -28,7 +28,6 @@ import com.pocketvcr.designsystem.kit.button.Button
 import com.pocketvcr.designsystem.kit.button.ButtonSize
 import com.pocketvcr.designsystem.kit.button.ButtonVariant
 import com.pocketvcr.designsystem.kit.feedback.ProgressBar
-import com.pocketvcr.designsystem.kit.input.RadioGroup
 import com.pocketvcr.designsystem.kit.input.SegmentedControl
 import com.pocketvcr.designsystem.kit.text.Text
 import com.pocketvcr.designsystem.motion.LocalMotionFrozen
@@ -63,8 +62,6 @@ import com.pocketvcr.resources.export_quality
 import com.pocketvcr.resources.export_size_short
 import com.pocketvcr.resources.export_start
 import com.pocketvcr.resources.export_text
-import com.pocketvcr.resources.export_videos
-import com.pocketvcr.resources.export_videos_value
 import com.pocketvcr.resources.export_waiting
 import com.pocketvcr.resources.export_watermark
 import com.pocketvcr.resources.export_watermark_on
@@ -131,17 +128,12 @@ private fun OptionsContent(
     )
   }
   ChoiceLine(Res.string.export_text) {
-    RadioGroup(
+    TextPicker(
       value = step.text,
       onValueChange = { dispatcher(ExportAction.SetOnScreenText(it)) },
       options = step.texts,
-      modifier = Modifier.fillMaxWidth(),
-      contentDescription = stringResource(Res.string.export_text),
       locked = step.lockedTexts,
       onLockedClick = { dispatcher(ExportAction.SetOnScreenText(it)) },
-      lockedDescription = { stringResource(Res.string.segment_members_only, it) },
-      trailing = { if (it in step.lockedTexts) MemberChip() },
-      label = { stringResource(it.label()) },
     )
     if (step.contents != null && step.text == TextChoice.DateStamp) {
       Text(Res.string.export_dates, color = Theme.colors.contentMuted, style = Theme.typography.caption)
@@ -181,11 +173,6 @@ private fun OptionsContent(
           Text(Res.string.export_watermark_on)
           MemberChip()
         }
-      }
-    }
-    step.contents?.let { contents ->
-      OptionRow(Res.string.export_videos) {
-        Text(stringResource(Res.string.export_videos_value, contents.videos))
       }
     }
   }
