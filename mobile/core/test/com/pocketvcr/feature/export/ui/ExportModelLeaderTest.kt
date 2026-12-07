@@ -28,8 +28,10 @@ import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.media.FakeExportPreviewer
 import com.pocketvcr.core.platform.media.FakeTapeExporter
+import com.pocketvcr.core.platform.media.FakeTapePlayer
 import com.pocketvcr.core.platform.media.FakeVideoProber
 import com.pocketvcr.core.platform.media.FakeVideoThumbnailer
+import com.pocketvcr.core.platform.media.TapePlayerFactory
 import com.pocketvcr.core.platform.share.StoryLimit
 import com.pocketvcr.core.platform.storage.FreeSpace
 import com.pocketvcr.core.platform.video.FakeVideoAccess
@@ -77,6 +79,7 @@ class ExportModelLeaderTest : ModelTest() {
         membership,
       ),
       DefaultPreviewExport(inputs, FakeExportPreviewer(), FakeVideoThumbnailer()),
+      TapePlayerFactory { FakeTapePlayer() },
       DefaultReadDisplay(FakeRemoteConfigRepository(), FakeStoreDisplayRepository(), membership, Clock.System),
       FakeReviewPrompter(),
       FakeAnalytics(),
@@ -110,8 +113,23 @@ class ExportModelLeaderTest : ModelTest() {
   }
 
   @Test
-  fun leader_byDefault_isOnAndSent() =
+  fun leader_byDefault_isOffAndNotSent() =
     test {
+      val model = model()
+
+      assertEquals(false, model.options().leader)
+      assertTrue(exporter.estimates.isNotEmpty())
+      assertTrue(exporter.estimates.none { it.leader })
+      model.start()
+      runCurrent()
+      assertFalse(session.started.single().leader)
+    }
+
+  @Test
+  fun leader_turnedOnBefore_isOnFromTheFirstEstimateAndSent() =
+    test {
+      settings.unread = AppSettings(tapeLeader = true)
+
       val model = model()
 
       assertEquals(true, model.options().leader)
@@ -123,20 +141,9 @@ class ExportModelLeaderTest : ModelTest() {
     }
 
   @Test
-  fun leader_turnedOffBefore_isOffFromTheFirstEstimate() =
-    test {
-      settings.unread = AppSettings(tapeLeader = false)
-
-      val model = model()
-
-      assertEquals(false, model.options().leader)
-      assertTrue(exporter.estimates.isNotEmpty())
-      assertTrue(exporter.estimates.none { it.leader })
-    }
-
-  @Test
   fun setLeader_off_isStoredEstimatedAndSent() =
     test {
+      settings.update { it.copy(tapeLeader = true) }
       val model = model()
 
       model.setLeader(false)
@@ -153,6 +160,7 @@ class ExportModelLeaderTest : ModelTest() {
   @Test
   fun leader_onEveryFormat_isShownAndSent() =
     test {
+      settings.update { it.copy(tapeLeader = true) }
       TapeFormat.entries.forEach { format ->
         val model = model(length = 10.seconds, format = format)
 
@@ -170,6 +178,7 @@ class ExportModelLeaderTest : ModelTest() {
   @Test
   fun length_withTheLeader_countsItsSecondsAndTheStoryLimit() =
     test {
+      settings.update { it.copy(tapeLeader = true) }
       val model = model(length = 19.seconds)
 
       assertEquals(19.seconds + TapeLeader.Length, model.options().length)
@@ -214,6 +223,7 @@ class ExportModelLeaderTest : ModelTest() {
   fun qualities_forA4KVideo_askTheEncoderWithTheLeader() =
     test {
       exporter.holds4K()
+      settings.update { it.copy(tapeLeader = true) }
 
       model(length = 10.seconds)
 

@@ -27,6 +27,7 @@ import com.pocketvcr.resources.purchase_store_body
 import com.pocketvcr.resources.purchase_store_title
 import com.pocketvcr.resources.purchase_unavailable_body
 import com.pocketvcr.resources.purchase_unavailable_title
+import com.pocketvcr.ui.copy.label
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -45,7 +46,7 @@ internal val Gate.title: StringResource
 internal fun Gate.body(): String =
   when (this) {
     Gate.Shelf -> stringResource(Res.string.gate_shelf_body, GuestLimits.ShelfVideos)
-    Gate.Quality -> stringResource(Res.string.gate_quality_body, GuestLimits.MaxQuality.heightPx)
+    Gate.Quality -> stringResource(Res.string.gate_quality_body, GuestLimits.MaxQuality.label())
     Gate.Watermark -> stringResource(Res.string.gate_watermark_body)
     Gate.Icons -> stringResource(Res.string.gate_icons_body)
     Gate.Text -> stringResource(Res.string.gate_text_body)

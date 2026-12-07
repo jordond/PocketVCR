@@ -3,6 +3,7 @@ package com.pocketvcr.feature.export.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -10,12 +11,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.platform.export.SaveDestination
+import com.pocketvcr.designsystem.kit.layout.scrollUnderBars
 import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.feature.export.ui.components.CopyCaption
 import com.pocketvcr.feature.export.ui.components.CopyFrame
@@ -25,6 +26,7 @@ import com.pocketvcr.feature.export.ui.components.StepButton
 import com.pocketvcr.ui.hardware.deck.TapeToTape
 import com.pocketvcr.ui.sleeve.color
 import dev.stateholder.dispatcher.Dispatcher
+import dev.stateholder.dispatcher.rememberRelay
 
 /**
  * Lays the step out in two panes: its hero in the first, with the copy's caption under it once the copy is done, and
@@ -38,6 +40,7 @@ internal fun ExportPanes(
   played: () -> Float,
   dispatcher: Dispatcher<ExportAction>,
   modifier: Modifier = Modifier,
+  video: @Composable (Modifier) -> Unit = {},
 ) {
   Row(
     modifier = modifier.fillMaxWidth().padding(horizontal = Theme.spacing.screenSide),
@@ -58,6 +61,10 @@ internal fun ExportPanes(
               .weight(1f, fill = false)
               .widthIn(max = Theme.sizes.exportHeroWidth)
               .heightIn(max = Theme.sizes.exportHeroHeight),
+            playing = step.previewPlaying,
+            shown = step.previewShown,
+            onToggle = dispatcher.rememberRelay(ExportAction.TogglePreview),
+            video = video,
           )
         }
         // While the copy is made, the tape plays in one cassette and records in the other.
@@ -104,7 +111,7 @@ internal fun ExportPanes(
           Modifier
             .weight(1f)
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
+            .scrollUnderBars(rememberScrollState(), WindowInsetsSides.Bottom)
             .padding(vertical = Theme.spacing.md),
         hero = false,
       )

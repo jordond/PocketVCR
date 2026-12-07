@@ -5,6 +5,7 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,12 +21,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import com.pocketvcr.core.model.look.PictureShape
+import com.pocketvcr.designsystem.icons.Icons
+import com.pocketvcr.designsystem.kit.button.RoundButton
 import com.pocketvcr.designsystem.kit.foundation.OutlineOverlay
 import com.pocketvcr.designsystem.kit.text.Sticker
 import com.pocketvcr.designsystem.kit.text.StickerSize
@@ -42,6 +48,8 @@ import com.pocketvcr.designsystem.theme.offsetShadow
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.export_fresh_copy
 import com.pocketvcr.resources.export_preview
+import com.pocketvcr.resources.export_preview_play
+import com.pocketvcr.resources.export_preview_stop
 import com.pocketvcr.ui.copy.tapeLength
 import com.pocketvcr.ui.hardware.HardwareColors
 import com.pocketvcr.ui.hardware.television.BlueScreen
@@ -57,19 +65,50 @@ private const val StickerTiltDegrees = 8f
  * Shows the copy's picture in a frame of its shape, [aspect], as large as fits the room it is given. A new shape
  * is grown into, with the last picture cut to it until the new one is rendered. The blue screen stands in until the
  * first is. The tag keeps the preview from being taken for the player.
+ *
+ * With [onToggle], a button in the middle of the picture plays the copy, and [video] is shown in the picture's place
+ * while it is [playing]. A tap on the playing picture stops it: a button would cover it, and the text in its corners.
+ * The picture stays over the video until the video is [shown].
  */
 @Composable
 internal fun ExportPreviewPane(
   picture: ImageBitmap?,
   aspect: Float,
   modifier: Modifier = Modifier,
+  playing: Boolean = false,
+  shown: Boolean = false,
+  onToggle: (() -> Unit)? = null,
+  video: @Composable (Modifier) -> Unit = {},
 ) {
-  PictureFrame(picture, aspect, modifier) {
+  PictureFrame(picture, aspect, modifier, video.takeIf { playing }, covered = !shown) {
     Tag(
       text = Res.string.export_preview,
       modifier = Modifier.align(Alignment.TopStart).offset(x = -Theme.spacing.xxs, y = -Theme.spacing.xs),
       tiltDegrees = TagTiltDegrees,
     )
+    if (onToggle != null && (playing || picture != null)) {
+      if (playing) {
+        val stop = stringResource(Res.string.export_preview_stop)
+        Box(
+          Modifier
+            .matchParentSize()
+            .clickable(role = Role.Button, onClick = onToggle)
+            .semantics { contentDescription = stop },
+        )
+      } else {
+        RoundButton(
+          icon = Icons.Play,
+          contentDescription = stringResource(Res.string.export_preview_play),
+          onClick = onToggle,
+          // The frame leaves room for its shadow, so the middle of the picture is that much back from the box's.
+          modifier =
+            Modifier
+              .align(Alignment.Center)
+              .offset(x = -Theme.elevation.lg / 2, y = -Theme.elevation.lg / 2),
+          fill = Theme.colors.highlight,
+        )
+      }
+    }
   }
 }
 
@@ -83,7 +122,7 @@ internal fun CopyFrame(
   length: Duration,
   modifier: Modifier = Modifier,
 ) {
-  PictureFrame(picture, aspect, modifier) {
+  PictureFrame(picture, aspect, modifier, video = null, covered = false) {
     Tag(
       text = length.tapeLength(),
       modifier = Modifier.align(Alignment.BottomEnd).padding(Theme.spacing.sm),
@@ -98,12 +137,15 @@ internal fun CopyFrame(
   }
 }
 
-// [marks] are laid over the frame and may hang past it.
+// [marks] are laid over the frame and may hang past it. [video] takes the picture's place while it is given, under
+// the picture while it is [covered].
 @Composable
 private fun PictureFrame(
   picture: ImageBitmap?,
   aspect: Float,
-  modifier: Modifier = Modifier,
+  modifier: Modifier,
+  video: (@Composable (Modifier) -> Unit)?,
+  covered: Boolean,
   marks: @Composable BoxScope.() -> Unit,
 ) {
   val shape = Theme.shapes.sm
@@ -127,15 +169,18 @@ private fun PictureFrame(
         .clip(shape)
         .background(HardwareColors.slot),
     ) {
-      if (shown == null) {
-        BlueScreen(Modifier.fillMaxSize())
-      } else {
-        Image(
-          bitmap = shown,
-          contentDescription = null,
-          modifier = Modifier.fillMaxSize(),
-          contentScale = ContentScale.Crop,
-        )
+      if (video != null) video(Modifier.fillMaxSize())
+      if (video == null || covered) {
+        if (shown == null) {
+          BlueScreen(Modifier.fillMaxSize())
+        } else {
+          Image(
+            bitmap = shown,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop,
+          )
+        }
       }
       OutlineOverlay(shape)
     }
@@ -152,9 +197,13 @@ internal fun ExportPreviewStage(
   aspect: Float,
   modifier: Modifier = Modifier,
   height: Dp = Theme.sizes.exportStage,
+  playing: Boolean = false,
+  shown: Boolean = false,
+  onToggle: (() -> Unit)? = null,
+  video: @Composable (Modifier) -> Unit = {},
 ) {
   Box(modifier.fillMaxWidth().height(height), contentAlignment = Alignment.Center) {
-    ExportPreviewPane(picture, aspect)
+    ExportPreviewPane(picture, aspect, playing = playing, shown = shown, onToggle = onToggle, video = video)
   }
 }
 

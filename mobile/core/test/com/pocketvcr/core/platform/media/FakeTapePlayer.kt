@@ -1,5 +1,7 @@
 package com.pocketvcr.core.platform.media
 
+import com.pocketvcr.core.model.export.ExportFrom
+import com.pocketvcr.core.model.export.OnScreenText
 import com.pocketvcr.core.model.look.PictureRatio
 import com.pocketvcr.core.model.look.VhsLook
 import com.pocketvcr.core.model.media.MediaError
@@ -113,6 +115,22 @@ internal class FakeTapePlayer(
     mutablePosition.value = Duration.ZERO
     mutableState.value = TapePlayerState(phase = TapePlayerPhase.Ready, duration = duration)
     return null
+  }
+
+  var copies = 0
+    private set
+
+  override suspend fun loadCopy(
+    parts: List<PartToPlay>,
+    frame: PictureRatio,
+    from: ExportFrom,
+    look: VhsLook,
+    text: OnScreenText,
+    watermark: Boolean,
+    leader: Boolean,
+  ): MediaError? {
+    copies++
+    return load(parts, frame, look)
   }
 
   override suspend fun setLook(look: VhsLook): MediaError? {

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
@@ -28,7 +27,6 @@ import com.pocketvcr.designsystem.kit.button.Button
 import com.pocketvcr.designsystem.kit.button.ButtonSize
 import com.pocketvcr.designsystem.kit.button.ButtonVariant
 import com.pocketvcr.designsystem.kit.feedback.ProgressBar
-import com.pocketvcr.designsystem.kit.input.RadioGroup
 import com.pocketvcr.designsystem.kit.input.SegmentedControl
 import com.pocketvcr.designsystem.kit.text.Text
 import com.pocketvcr.designsystem.motion.LocalMotionFrozen
@@ -51,6 +49,7 @@ import com.pocketvcr.resources.export_busy
 import com.pocketvcr.resources.export_cancel
 import com.pocketvcr.resources.export_close
 import com.pocketvcr.resources.export_dates
+import com.pocketvcr.resources.export_extras
 import com.pocketvcr.resources.export_leave_note
 import com.pocketvcr.resources.export_missing
 import com.pocketvcr.resources.export_output
@@ -63,14 +62,11 @@ import com.pocketvcr.resources.export_quality
 import com.pocketvcr.resources.export_size_short
 import com.pocketvcr.resources.export_start
 import com.pocketvcr.resources.export_text
-import com.pocketvcr.resources.export_videos
-import com.pocketvcr.resources.export_videos_value
 import com.pocketvcr.resources.export_waiting
-import com.pocketvcr.resources.export_watermark
-import com.pocketvcr.resources.export_watermark_on
 import com.pocketvcr.resources.picture_shape
 import com.pocketvcr.resources.segment_members_only
 import com.pocketvcr.ui.TestTags
+import com.pocketvcr.ui.copy.label
 import com.pocketvcr.ui.membership.MemberChip
 import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberRelay
@@ -88,7 +84,7 @@ private const val SecondsPerMinute = 60L
  * Without [hero] the options leave out the preview, the progress lists the choices as rows, and the done step leaves
  * out the copy's frame and its caption, for a layout that shows the hero somewhere else. [tapeName] is the caption's,
  * and [stage] is the height of the room the hero is given.
- * [gallery] is the platform's name for the gallery.
+ * [gallery] is the platform's name for the gallery. [video] is the copy's playing picture, for the preview.
  */
 @Composable
 internal fun ExportStepContent(
@@ -100,10 +96,11 @@ internal fun ExportStepContent(
   hero: Boolean = true,
   stage: Dp = Theme.sizes.exportStage,
   gallery: GalleryName = galleryName,
+  video: @Composable (Modifier) -> Unit = {},
 ) {
   Column(modifier, verticalArrangement = Arrangement.spacedBy(Theme.spacing.lg)) {
     when (step) {
-      is ExportStep.Options -> OptionsContent(step, hero, stage, dispatcher)
+      is ExportStep.Options -> OptionsContent(step, hero, stage, dispatcher, video)
       is ExportStep.Progress -> ProgressContent(step, rows = !hero)
       is ExportStep.Done -> DoneContent(step, destinations, tapeName, hero, gallery, dispatcher, stage)
       is ExportStep.Failed -> Unit
@@ -117,9 +114,20 @@ private fun OptionsContent(
   hero: Boolean,
   stage: Dp,
   dispatcher: Dispatcher<ExportAction>,
+  video: @Composable (Modifier) -> Unit,
 ) {
   Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs)) {
-    if (hero) ExportPreviewStage(step.preview, step.aspect, height = stage)
+    if (hero) {
+      ExportPreviewStage(
+        picture = step.preview,
+        aspect = step.aspect,
+        height = stage,
+        playing = step.previewPlaying,
+        shown = step.previewShown,
+        onToggle = dispatcher.rememberRelay(ExportAction.TogglePreview),
+        video = video,
+      )
+    }
     OutputLine(step)
   }
   ChoiceLine(Res.string.picture_shape) {
@@ -131,17 +139,12 @@ private fun OptionsContent(
     )
   }
   ChoiceLine(Res.string.export_text) {
-    RadioGroup(
+    TextPicker(
       value = step.text,
       onValueChange = { dispatcher(ExportAction.SetOnScreenText(it)) },
       options = step.texts,
-      modifier = Modifier.fillMaxWidth(),
-      contentDescription = stringResource(Res.string.export_text),
       locked = step.lockedTexts,
       onLockedClick = { dispatcher(ExportAction.SetOnScreenText(it)) },
-      lockedDescription = { stringResource(Res.string.segment_members_only, it) },
-      trailing = { if (it in step.lockedTexts) MemberChip() },
-      label = { stringResource(it.label()) },
     )
     if (step.contents != null && step.text == TextChoice.DateStamp) {
       Text(Res.string.export_dates, color = Theme.colors.contentMuted, style = Theme.typography.caption)
@@ -165,29 +168,19 @@ private fun OptionsContent(
       )
     }
   }
-  Column {
-    if (oneQuality != null) {
+  if (oneQuality != null) {
+    Column {
       OptionRow(Res.string.export_quality) {
         Text(oneQuality.label())
       }
     }
-    LeaderRow(step.leader) { dispatcher(ExportAction.SetLeader(it)) }
-    if (step.askAboutWatermark) {
-      OptionRow(Res.string.export_watermark, onClick = dispatcher.rememberRelay(ExportAction.AskAboutWatermark)) {
-        Row(
-          horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          Text(Res.string.export_watermark_on)
-          MemberChip()
-        }
-      }
-    }
-    step.contents?.let { contents ->
-      OptionRow(Res.string.export_videos) {
-        Text(stringResource(Res.string.export_videos_value, contents.videos))
-      }
-    }
+  }
+  ChoiceLine(Res.string.export_extras) {
+    ExtrasPicker(
+      leader = step.leader,
+      onLeaderChange = { dispatcher(ExportAction.SetLeader(it)) },
+      onWatermark = dispatcher.rememberRelay(ExportAction.AskAboutWatermark).takeIf { step.askAboutWatermark },
+    )
   }
   step.contents?.takeIf { it.gone > 0 }?.let {
     Text(

@@ -85,7 +85,8 @@ internal class WatermarkOverlays(
     val bytes = picture.bytes() ?: return null
     return ImageOverlay(
       image = ImageSource.ofBytes(bytes),
-      corner = Corner.BottomStart,
+      // The one corner no on-screen text is drawn in: a date stamp is at the bottom left, the rest along the top.
+      corner = Corner.BottomEnd,
       margin = InsetOfShortSide,
       scale = watermarkScale(aspect),
     )

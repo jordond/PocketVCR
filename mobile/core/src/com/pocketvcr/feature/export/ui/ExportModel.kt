@@ -43,6 +43,8 @@ import com.pocketvcr.core.model.tape.TapePart
 import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.export.SaveDestination
 import com.pocketvcr.core.platform.export.SaveOutcome
+import com.pocketvcr.core.platform.media.TapePlayer
+import com.pocketvcr.core.platform.media.TapePlayerFactory
 import dev.stateholder.extensions.viewmodel.UiStateViewModel
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -67,6 +69,7 @@ internal class ExportModel(
   private val membership: MembershipRepository,
   private val plan: PlanExport,
   previews: PreviewExport,
+  players: TapePlayerFactory,
   private val readDisplay: ReadDisplay,
   private val reviews: ReviewPrompter,
   private val analytics: Analytics,
@@ -77,8 +80,16 @@ internal class ExportModel(
   ) {
   private var promoCounted: PromoId? = null
   private val optionsPreview = ExportOptionsPreview(plan, previews, viewModelScope, state, ::updateState)
+  private val previewPlayer =
+    ExportPreviewPlayer(previews, players, viewModelScope, state, ::updateState) { emit(Event.PreviewFailed) }
   private val ownEditor = ExportOwnText(settings, appScope, optionsPreview, state, ::updateState)
   private val saving = ExportSaving(session, reviews, analytics, state, ::updateState, ::emit)
+
+  /**
+   * Shows the preview while it plays.
+   */
+  val picture: TapePlayer
+    get() = previewPlayer.player
 
   private var laidOut: List<TapePart>? = null
   private var shaping: Job? = null
@@ -102,6 +113,8 @@ internal class ExportModel(
         madeWithLeader = if (export == ExportState.Idle) false else session.request?.leader ?: state.madeWithLeader,
       )
     }
+    // A copy reads the videos, so the preview lets go of them however the copy was started.
+    viewModelScope.launch { session.state.collect { if (it is ExportState.Running) previewPlayer.release() } }
     viewModelScope.launch { membership.standing.collect(::follow) }
     viewModelScope.launch {
       // The offer goes when the customer joins, and follows a new document and the store's prices. The
@@ -142,7 +155,10 @@ internal class ExportModel(
     updateState { it.copy(standing = standing, quality = quality, text = text, wanted = Wanted()) }
     if (before.tape == null) return
     if (quality != before.quality || text != before.text) optionsPreview.estimate()
-    if (standing.watermarked != before.standing.watermarked) optionsPreview.renderPreviews()
+    if (standing.watermarked != before.standing.watermarked) {
+      previewPlayer.stop()
+      optionsPreview.renderPreviews()
+    }
   }
 
   private fun open(id: TapeId) {
@@ -186,6 +202,7 @@ internal class ExportModel(
     val first = laidOut == null
     laidOut = included.map(::asLaid)
     offer(tape, included) { asked ?: it.quality.takeIf { !first } }
+    previewPlayer.stop()
     optionsPreview.estimate()
     optionsPreview.renderPreviews()
   }
@@ -208,7 +225,9 @@ internal class ExportModel(
    */
   fun rename() {
     val tape = state.value.tape ?: return
-    if (state.value.step is ExportStep.Options) emit(Event.Rename(tape.id))
+    if (state.value.step !is ExportStep.Options) return
+    previewPlayer.stop()
+    emit(Event.Rename(tape.id))
   }
 
   fun askCancel() = updateState { it.copy(confirmCancel = true) }
@@ -262,6 +281,7 @@ internal class ExportModel(
         offer(tape, included) { chosenQuality }
         optionsPreview.estimate()
         optionsPreview.renderPreviews()
+        previewPlayer.restart()
         reshaping = false
       }
   }
@@ -298,17 +318,37 @@ internal class ExportModel(
       return
     }
     updateState { it.copy(text = text, wanted = it.wanted.copy(ownText = false)) }
+    optionsPreview.releaseReplaced()
     optionsPreview.estimate()
+    previewPlayer.restart()
   }
 
-  fun setOwnTitle(title: String) = ownEditor.setTitle(title)
+  // An edit to the own text stops the preview, which would otherwise play the text as it was.
+  fun setOwnTitle(title: String) {
+    previewPlayer.stop()
+    ownEditor.setTitle(title)
+  }
 
   fun stepOwnClock(
     field: ClockField,
     by: Int,
-  ) = ownEditor.stepClock(field, by)
+  ) {
+    previewPlayer.stop()
+    ownEditor.stepClock(field, by)
+  }
 
-  fun setOwnShowsDate(on: Boolean) = ownEditor.setShowsDate(on)
+  fun setOwnShowsDate(on: Boolean) {
+    previewPlayer.stop()
+    ownEditor.setShowsDate(on)
+  }
+
+  // Another tape's copy is reading videos, and the preview would take decoders from it.
+  fun togglePreview() {
+    val step = state.value.step
+    if (step is ExportStep.Options && !step.anotherTapeExporting) previewPlayer.toggle()
+  }
+
+  fun background() = previewPlayer.stop()
 
   /** Remembers the switch for the next copy. The qualities are read again, as the 4K check composes the leader too. */
   fun setLeader(on: Boolean) {
@@ -320,6 +360,7 @@ internal class ExportModel(
     // A shape picked a moment ago is read again with the switch, previews and all.
     if (reshaping) return reshape(tape, before.included)
     optionsPreview.estimate()
+    previewPlayer.restart()
     shaping?.cancel()
     shaping =
       viewModelScope.launch {
@@ -333,11 +374,13 @@ internal class ExportModel(
     if ((state.value.step as? ExportStep.Options)?.canStart != true) return
     // A new copy of the same name takes the last one's place, and is not in the gallery.
     updateState { it.copy(savedOutput = null) }
+    previewPlayer.release()
     viewModelScope.launch { request()?.let(session::start) }
   }
 
   fun retry() {
     updateState { it.copy(savedOutput = null) }
+    previewPlayer.release()
     viewModelScope.launch {
       val request = request()
       if (request == null) {
@@ -374,6 +417,8 @@ internal class ExportModel(
       text.toOnScreenText(tape, ownText)
     }
 
+  override fun onCleared() = previewPlayer.close()
+
   @Immutable
   internal data class State(
     val tape: Tape? = null,
@@ -390,9 +435,17 @@ internal class ExportModel(
      */
     val ownText: OwnText = OwnText(),
     /** The switch: as stored, or as a running copy was asked for. Sent only where the format has a leader. */
-    val leader: Boolean = true,
+    val leader: Boolean = false,
     val previews: Map<TextChoice, ImageBitmap> = emptyMap(),
     val plainPreview: ImageBitmap? = null,
+    /**
+     * Whether the preview is playing the copy in place of its still picture.
+     */
+    val previewPlaying: Boolean = false,
+    /**
+     * Whether the playing copy has shown a picture, so the still over it can go.
+     */
+    val previewShown: Boolean = false,
     val estimate: Long? = null,
     val freeBytes: Long? = null,
     val export: ExportState = ExportState.Idle,
@@ -425,6 +478,8 @@ internal class ExportModel(
 
   internal sealed interface Event {
     data object Close : Event
+
+    data object PreviewFailed : Event
 
     data class Rename(
       val tape: TapeId,

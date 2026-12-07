@@ -164,7 +164,7 @@ private fun StoryButton(
           )
         }
         StoryLimit.TooSharp -> {
-          stringResource(Res.string.export_story_too_sharp, StoryLimit.TallestStoryPx)
+          stringResource(Res.string.export_story_too_sharp)
         }
         null -> {
           null

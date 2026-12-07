@@ -20,6 +20,7 @@ internal class FilmstripTapePlayerFactory(
   private val prober: VideoProber,
   private val filmstrip: Filmstrip,
   private val reducedMotion: ReducedMotion,
+  private val exports: ExportLayouts,
 ) : TapePlayerFactory {
   override fun create(scope: CoroutineScope): TapePlayer =
     FilmstripTapePlayer(
@@ -30,6 +31,7 @@ internal class FilmstripTapePlayerFactory(
       FilmstripSourceSizer(filmstrip),
       reducedMotion,
       filmstrip,
+      exports,
       scope,
     )
 }

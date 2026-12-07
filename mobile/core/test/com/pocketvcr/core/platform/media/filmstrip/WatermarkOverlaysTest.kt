@@ -50,11 +50,11 @@ class WatermarkOverlaysTest {
   }
 
   @Test
-  fun overlay_anyCopy_sitsBottomLeftFourPercentIn() =
+  fun overlay_anyCopy_sitsBottomRightFourPercentIn() =
     runTest {
       val overlay = assertNotNull(watermarks().overlay(video, VhsLook()))
 
-      assertEquals(OverlayPosition.Corner(Corner.BottomStart, 0.04f), overlay.position)
+      assertEquals(OverlayPosition.Corner(Corner.BottomEnd, 0.04f), overlay.position)
       assertEquals(ImageSource.ofBytes(bytes), overlay.image)
       assertEquals(1f, overlay.opacity)
     }

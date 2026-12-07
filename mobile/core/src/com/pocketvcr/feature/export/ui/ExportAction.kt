@@ -12,6 +12,8 @@ internal sealed interface ExportAction {
 
   data object Rename : ExportAction
 
+  data object TogglePreview : ExportAction
+
   data class SetQuality(
     val quality: ExportQuality,
   ) : ExportAction
