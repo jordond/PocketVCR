@@ -236,12 +236,8 @@ jobs:
           persist-credentials: false
       - name: Set up kit
         uses: jordond/kit/.github/actions/setup@e7d8d4fe91e7df63d1ec40d02f47448eae6e8bc2 # v0.26.0
-      - name: Cache the Kotlin toolchain
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
-          path: ~/.cache/JetBrains/Kotlin
-          key: kotlin-toolchain-${{ runner.os }}-${{ hashFiles('kotlin', 'libs.versions.toml', '**/module.yaml', 'templates/**') }}
-          restore-keys: kotlin-toolchain-${{ runner.os }}-
+          kotlin-cache: true
       - name: Build for the JVM and Android
         run: .github/scripts/ci-monitor.sh timeout -k 30s 15m kit build app -p jvm -p android
       - name: Stop the Gradle daemons
@@ -264,18 +260,9 @@ jobs:
           persist-credentials: false
       - name: Set up kit
         uses: jordond/kit/.github/actions/setup@e7d8d4fe91e7df63d1ec40d02f47448eae6e8bc2 # v0.26.0
-      - name: Cache the Kotlin toolchain
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
-          path: ~/Library/Caches/JetBrains/Kotlin
-          key: kotlin-toolchain-${{ runner.os }}-${{ hashFiles('kotlin', 'libs.versions.toml', '**/module.yaml', 'templates/**') }}
-          restore-keys: kotlin-toolchain-${{ runner.os }}-
-      - name: Select Xcode 27
-        run: |
-          xcode=$(find /Applications -maxdepth 1 -name 'Xcode_27*.app' | sort -V | tail -1)
-          [ -n "$xcode" ] || { echo "::error::No Xcode 27 on this runner image"; exit 1; }
-          sudo xcode-select -s "$xcode/Contents/Developer"
-          xcodebuild -version
+          kotlin-cache: true
+          xcode: '27'
       - name: Write the CI build settings
         run: |
           settings="$RUNNER_TEMP/ci.xcconfig"
@@ -299,12 +286,8 @@ jobs:
           persist-credentials: false
       - name: Set up kit
         uses: jordond/kit/.github/actions/setup@e7d8d4fe91e7df63d1ec40d02f47448eae6e8bc2 # v0.26.0
-      - name: Cache the Kotlin toolchain
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
-          path: ~/.cache/JetBrains/Kotlin
-          key: kotlin-toolchain-${{ runner.os }}-${{ hashFiles('kotlin', 'libs.versions.toml', '**/module.yaml', 'templates/**') }}
-          restore-keys: kotlin-toolchain-${{ runner.os }}-
+          kotlin-cache: true
       - name: Check the licence list is fresh
         id: licences
         continue-on-error: true
