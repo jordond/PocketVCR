@@ -1,5 +1,7 @@
 package com.pocketvcr.core.platform.media.filmstrip
 
+import com.pocketvcr.core.model.export.ExportFrom
+import com.pocketvcr.core.model.export.OnScreenText
 import com.pocketvcr.core.model.look.PictureRatio
 import com.pocketvcr.core.model.look.VhsLook
 import com.pocketvcr.core.model.media.MediaError
@@ -64,6 +66,7 @@ internal class FilmstripTapePlayer(
   sizer: SourceSizer,
   reducedMotion: ReducedMotion,
   private val renderer: FrameRenderer,
+  private val exports: ExportLayouts,
   private val scope: CoroutineScope,
 ) : TapePlayer {
   private val mutableState = MutableStateFlow(TapePlayerState())
@@ -98,6 +101,19 @@ internal class FilmstripTapePlayer(
     layout.load(parts, frame)?.let { return it }
     return show(layout.compose(look) ?: return MediaError.Unreadable)
   }
+
+  override suspend fun loadCopy(
+    parts: List<PartToPlay>,
+    frame: PictureRatio,
+    from: ExportFrom,
+    look: VhsLook,
+    text: OnScreenText,
+    watermark: Boolean,
+  ): MediaError? =
+    when (val laid = exports.compose(parts, frame, from, look, text, watermark, leader = false)) {
+      is LayoutOutcome.Composed -> show(laid.composition)
+      is LayoutOutcome.Failed -> laid.error
+    }
 
   override suspend fun loadClip(
     video: VideoRef,

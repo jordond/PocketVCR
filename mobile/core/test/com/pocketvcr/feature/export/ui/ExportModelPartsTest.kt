@@ -28,8 +28,10 @@ import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.media.FakeExportPreviewer
 import com.pocketvcr.core.platform.media.FakeTapeExporter
+import com.pocketvcr.core.platform.media.FakeTapePlayer
 import com.pocketvcr.core.platform.media.FakeVideoProber
 import com.pocketvcr.core.platform.media.FakeVideoThumbnailer
+import com.pocketvcr.core.platform.media.TapePlayerFactory
 import com.pocketvcr.core.platform.storage.FreeSpace
 import com.pocketvcr.core.platform.video.FakeVideoAccess
 import com.pocketvcr.core.platform.video.FakeVideoDownloads
@@ -97,6 +99,7 @@ class ExportModelPartsTest : ModelTest() {
         membership,
       ),
       DefaultPreviewExport(inputs, previewer, FakeVideoThumbnailer()),
+      TapePlayerFactory { FakeTapePlayer() },
       DefaultReadDisplay(FakeRemoteConfigRepository(), FakeStoreDisplayRepository(), membership, Clock.System),
       FakeReviewPrompter(),
       NoAnalytics,

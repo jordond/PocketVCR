@@ -29,6 +29,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
@@ -46,6 +48,8 @@ import com.pocketvcr.core.platform.export.SaveDestination
 import com.pocketvcr.core.platform.export.SaveOutcome
 import com.pocketvcr.core.platform.export.galleryName
 import com.pocketvcr.core.platform.export.rememberExportDestination
+import com.pocketvcr.core.platform.media.PictureScale
+import com.pocketvcr.core.platform.media.TapePicture
 import com.pocketvcr.designsystem.icons.Icons
 import com.pocketvcr.designsystem.kit.button.Icon
 import com.pocketvcr.designsystem.kit.foundation.GroundSurface
@@ -144,6 +148,9 @@ internal fun ExportScreen(
         ExportAction.Rename -> {
           model.rename()
         }
+        ExportAction.TogglePreview -> {
+          model.togglePreview()
+        }
         is ExportAction.SetShape -> {
           model.setShape(action.shape)
         }
@@ -197,6 +204,7 @@ internal fun ExportScreen(
     onBackCompleted = model::back,
   )
   if (step is ExportStep.Progress) KeepAwakeEffect()
+  LifecycleEventEffect(Lifecycle.Event.ON_STOP) { model.background() }
 
   NotificationsSheet(
     visible = explaining,
@@ -218,9 +226,12 @@ internal fun ExportScreen(
       step = step,
       destinations = destination.offered,
       dispatcher = dispatcher,
+      video = { modifier -> TapePicture(model.picture, step.aspect(), modifier, PictureScale.Crop) },
     )
   }
 }
+
+private fun ExportStep.aspect(): Float = (this as? ExportStep.Options)?.aspect ?: 1f
 
 /**
  * Null for a share and for a story: it is reported once the sheet is asked for, which on iOS is before the sheet
@@ -265,6 +276,7 @@ internal fun ExportScreen(
   destinations: List<SaveDestination>,
   dispatcher: Dispatcher<ExportAction>,
   modifier: Modifier = Modifier,
+  video: @Composable (Modifier) -> Unit = {},
 ) {
   // The reels read the fraction while drawing, so a step of progress does not recompose the cassettes.
   val currentStep by rememberUpdatedState(step)
@@ -276,7 +288,7 @@ internal fun ExportScreen(
       if (window.twoPane && step !is ExportStep.Failed) {
         Column(Modifier.weight(1f).safePadding(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)) {
           ExportHeader(tape, step, dispatcher, Modifier.padding(horizontal = Theme.spacing.screenSide))
-          ExportPanes(tape, step, destinations, played, dispatcher, Modifier.weight(1f))
+          ExportPanes(tape, step, destinations, played, dispatcher, Modifier.weight(1f), video)
         }
       } else {
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
@@ -327,6 +339,7 @@ internal fun ExportScreen(
               modifier = Modifier.widthIn(max = Theme.sizes.dialogMaxWidth).fillMaxWidth(),
               tapeName = tape.displayName(),
               stage = stage,
+              video = video,
             )
           }
         }

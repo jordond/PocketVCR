@@ -5,9 +5,11 @@ import com.pocketvcr.core.model.export.ExportPreview
 import com.pocketvcr.core.model.export.OnScreenText
 import com.pocketvcr.core.model.export.exportFrom
 import com.pocketvcr.core.model.look.VhsLook
+import com.pocketvcr.core.model.media.MediaError
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapePart
 import com.pocketvcr.core.platform.media.ExportPreviewer
+import com.pocketvcr.core.platform.media.TapePlayer
 import com.pocketvcr.core.platform.media.ThumbnailOutcome
 import com.pocketvcr.core.platform.media.VideoThumbnail
 import com.pocketvcr.core.platform.media.VideoThumbnailer
@@ -76,4 +78,17 @@ internal class DefaultPreviewExport(
         made.forEach(VideoThumbnail::close)
       }
     }
+
+  override suspend fun load(
+    player: TapePlayer,
+    tape: Tape,
+    included: List<TapePart>,
+    look: VhsLook,
+    text: OnScreenText,
+    watermark: Boolean,
+  ): MediaError? {
+    if (included.isEmpty()) return MediaError.Unreadable
+    val from = tape.exportFrom()
+    return player.loadCopy(inputs.found(included, from), tape.frame, from, look, text, watermark)
+  }
 }

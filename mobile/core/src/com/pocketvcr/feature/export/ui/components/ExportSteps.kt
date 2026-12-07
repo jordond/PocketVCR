@@ -85,7 +85,7 @@ private const val SecondsPerMinute = 60L
  * Without [hero] the options leave out the preview, the progress lists the choices as rows, and the done step leaves
  * out the copy's frame and its caption, for a layout that shows the hero somewhere else. [tapeName] is the caption's,
  * and [stage] is the height of the room the hero is given.
- * [gallery] is the platform's name for the gallery.
+ * [gallery] is the platform's name for the gallery. [video] is the copy's playing picture, for the preview.
  */
 @Composable
 internal fun ExportStepContent(
@@ -97,10 +97,11 @@ internal fun ExportStepContent(
   hero: Boolean = true,
   stage: Dp = Theme.sizes.exportStage,
   gallery: GalleryName = galleryName,
+  video: @Composable (Modifier) -> Unit = {},
 ) {
   Column(modifier, verticalArrangement = Arrangement.spacedBy(Theme.spacing.lg)) {
     when (step) {
-      is ExportStep.Options -> OptionsContent(step, hero, stage, dispatcher)
+      is ExportStep.Options -> OptionsContent(step, hero, stage, dispatcher, video)
       is ExportStep.Progress -> ProgressContent(step, rows = !hero)
       is ExportStep.Done -> DoneContent(step, destinations, tapeName, hero, gallery, dispatcher, stage)
       is ExportStep.Failed -> Unit
@@ -114,9 +115,19 @@ private fun OptionsContent(
   hero: Boolean,
   stage: Dp,
   dispatcher: Dispatcher<ExportAction>,
+  video: @Composable (Modifier) -> Unit,
 ) {
   Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs)) {
-    if (hero) ExportPreviewStage(step.preview, step.aspect, height = stage)
+    if (hero) {
+      ExportPreviewStage(
+        picture = step.preview,
+        aspect = step.aspect,
+        height = stage,
+        playing = step.previewPlaying,
+        onToggle = dispatcher.rememberRelay(ExportAction.TogglePreview),
+        video = video,
+      )
+    }
     OutputLine(step)
   }
   ChoiceLine(Res.string.picture_shape) {

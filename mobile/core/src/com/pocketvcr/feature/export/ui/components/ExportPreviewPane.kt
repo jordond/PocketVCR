@@ -26,6 +26,8 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import com.pocketvcr.core.model.look.PictureShape
+import com.pocketvcr.designsystem.icons.Icons
+import com.pocketvcr.designsystem.kit.button.RoundButton
 import com.pocketvcr.designsystem.kit.foundation.OutlineOverlay
 import com.pocketvcr.designsystem.kit.text.Sticker
 import com.pocketvcr.designsystem.kit.text.StickerSize
@@ -42,6 +44,8 @@ import com.pocketvcr.designsystem.theme.offsetShadow
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.export_fresh_copy
 import com.pocketvcr.resources.export_preview
+import com.pocketvcr.resources.export_preview_play
+import com.pocketvcr.resources.export_preview_stop
 import com.pocketvcr.ui.copy.tapeLength
 import com.pocketvcr.ui.hardware.HardwareColors
 import com.pocketvcr.ui.hardware.television.BlueScreen
@@ -57,19 +61,35 @@ private const val StickerTiltDegrees = 8f
  * Shows the copy's picture in a frame of its shape, [aspect], as large as fits the room it is given. A new shape
  * is grown into, with the last picture cut to it until the new one is rendered. The blue screen stands in until the
  * first is. The tag keeps the preview from being taken for the player.
+ *
+ * With [onToggle], a button on the frame's corner plays the copy and stops it, and [video] is shown in the picture's
+ * place while it is [playing].
  */
 @Composable
 internal fun ExportPreviewPane(
   picture: ImageBitmap?,
   aspect: Float,
   modifier: Modifier = Modifier,
+  playing: Boolean = false,
+  onToggle: (() -> Unit)? = null,
+  video: @Composable (Modifier) -> Unit = {},
 ) {
-  PictureFrame(picture, aspect, modifier) {
+  PictureFrame(picture, aspect, modifier, video.takeIf { playing }) {
     Tag(
       text = Res.string.export_preview,
       modifier = Modifier.align(Alignment.TopStart).offset(x = -Theme.spacing.xxs, y = -Theme.spacing.xs),
       tiltDegrees = TagTiltDegrees,
     )
+    if (onToggle != null && picture != null) {
+      RoundButton(
+        icon = if (playing) Icons.Stop else Icons.Play,
+        contentDescription =
+          stringResource(if (playing) Res.string.export_preview_stop else Res.string.export_preview_play),
+        onClick = onToggle,
+        modifier = Modifier.align(Alignment.BottomEnd).offset(x = Theme.spacing.xs, y = Theme.spacing.xs),
+        fill = Theme.colors.highlight,
+      )
+    }
   }
 }
 
@@ -83,7 +103,7 @@ internal fun CopyFrame(
   length: Duration,
   modifier: Modifier = Modifier,
 ) {
-  PictureFrame(picture, aspect, modifier) {
+  PictureFrame(picture, aspect, modifier, video = null) {
     Tag(
       text = length.tapeLength(),
       modifier = Modifier.align(Alignment.BottomEnd).padding(Theme.spacing.sm),
@@ -98,12 +118,13 @@ internal fun CopyFrame(
   }
 }
 
-// [marks] are laid over the frame and may hang past it.
+// [marks] are laid over the frame and may hang past it. [video] takes the picture's place while it is given.
 @Composable
 private fun PictureFrame(
   picture: ImageBitmap?,
   aspect: Float,
-  modifier: Modifier = Modifier,
+  modifier: Modifier,
+  video: (@Composable (Modifier) -> Unit)?,
   marks: @Composable BoxScope.() -> Unit,
 ) {
   val shape = Theme.shapes.sm
@@ -127,7 +148,9 @@ private fun PictureFrame(
         .clip(shape)
         .background(HardwareColors.slot),
     ) {
-      if (shown == null) {
+      if (video != null) {
+        video(Modifier.fillMaxSize())
+      } else if (shown == null) {
         BlueScreen(Modifier.fillMaxSize())
       } else {
         Image(
@@ -152,9 +175,12 @@ internal fun ExportPreviewStage(
   aspect: Float,
   modifier: Modifier = Modifier,
   height: Dp = Theme.sizes.exportStage,
+  playing: Boolean = false,
+  onToggle: (() -> Unit)? = null,
+  video: @Composable (Modifier) -> Unit = {},
 ) {
   Box(modifier.fillMaxWidth().height(height), contentAlignment = Alignment.Center) {
-    ExportPreviewPane(picture, aspect)
+    ExportPreviewPane(picture, aspect, playing = playing, onToggle = onToggle, video = video)
   }
 }
 

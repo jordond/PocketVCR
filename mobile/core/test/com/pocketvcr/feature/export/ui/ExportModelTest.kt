@@ -33,8 +33,10 @@ import com.pocketvcr.core.platform.export.SaveOutcome
 import com.pocketvcr.core.platform.media.BlankImageBitmap
 import com.pocketvcr.core.platform.media.FakeExportPreviewer
 import com.pocketvcr.core.platform.media.FakeTapeExporter
+import com.pocketvcr.core.platform.media.FakeTapePlayer
 import com.pocketvcr.core.platform.media.FakeVideoProber
 import com.pocketvcr.core.platform.media.FakeVideoThumbnailer
+import com.pocketvcr.core.platform.media.TapePlayerFactory
 import com.pocketvcr.core.platform.media.ThumbnailOutcome
 import com.pocketvcr.core.platform.media.VideoThumbnail
 import com.pocketvcr.core.platform.share.StoryLimit
@@ -96,6 +98,7 @@ class ExportModelTest : ModelTest() {
         membership,
       ),
       DefaultPreviewExport(inputs, previewer, thumbnailer),
+      TapePlayerFactory { FakeTapePlayer() },
       DefaultReadDisplay(FakeRemoteConfigRepository(), FakeStoreDisplayRepository(), membership, Clock.System),
       reviews,
       analytics,

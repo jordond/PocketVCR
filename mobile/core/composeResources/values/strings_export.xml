@@ -35,6 +35,8 @@
     <string name="export_leader">Tape leader</string>
     <string name="export_leader_note">Starts the copy like a real tape: a couple of seconds of blank screen and static.</string>
     <string name="export_preview">Preview</string>
+    <string name="export_preview_play">Play the preview</string>
+    <string name="export_preview_stop">Stop the preview</string>
     <string name="export_rename">Rename the tape</string>
     <string name="export_output">%1$d × %2$d · about %3$s</string>
     <string name="export_output_unknown">%1$d × %2$d</string>

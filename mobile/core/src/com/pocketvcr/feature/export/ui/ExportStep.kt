@@ -48,6 +48,10 @@ internal sealed interface ExportStep {
      * The video's thumbnail when the copy's picture cannot be rendered. Null until one arrives.
      */
     val preview: ImageBitmap?,
+    /**
+     * Whether the preview plays the copy in place of [preview].
+     */
+    val previewPlaying: Boolean = false,
     val estimateBytes: Long?,
     /**
      * Null when the estimate or the free space is not known.

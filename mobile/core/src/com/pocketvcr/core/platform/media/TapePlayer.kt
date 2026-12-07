@@ -1,5 +1,7 @@
 package com.pocketvcr.core.platform.media
 
+import com.pocketvcr.core.model.export.ExportFrom
+import com.pocketvcr.core.model.export.OnScreenText
 import com.pocketvcr.core.model.look.PictureRatio
 import com.pocketvcr.core.model.look.VhsLook
 import com.pocketvcr.core.model.media.MediaError
@@ -42,6 +44,18 @@ internal interface TapePlayer : AutoCloseable {
     parts: List<PartToPlay>,
     frame: PictureRatio,
     look: VhsLook,
+  ): MediaError?
+
+  /**
+   * Loads [parts] paused at the start as [TapeExporter.export] would write them, without the leader.
+   */
+  suspend fun loadCopy(
+    parts: List<PartToPlay>,
+    frame: PictureRatio,
+    from: ExportFrom,
+    look: VhsLook,
+    text: OnScreenText,
+    watermark: Boolean,
   ): MediaError?
 
   suspend fun setLook(look: VhsLook): MediaError?

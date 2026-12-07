@@ -26,6 +26,7 @@ import com.pocketvcr.feature.export.ui.components.StepButton
 import com.pocketvcr.ui.hardware.deck.TapeToTape
 import com.pocketvcr.ui.sleeve.color
 import dev.stateholder.dispatcher.Dispatcher
+import dev.stateholder.dispatcher.rememberRelay
 
 /**
  * Lays the step out in two panes: its hero in the first, with the copy's caption under it once the copy is done, and
@@ -39,6 +40,7 @@ internal fun ExportPanes(
   played: () -> Float,
   dispatcher: Dispatcher<ExportAction>,
   modifier: Modifier = Modifier,
+  video: @Composable (Modifier) -> Unit = {},
 ) {
   Row(
     modifier = modifier.fillMaxWidth().padding(horizontal = Theme.spacing.screenSide),
@@ -59,6 +61,9 @@ internal fun ExportPanes(
               .weight(1f, fill = false)
               .widthIn(max = Theme.sizes.exportHeroWidth)
               .heightIn(max = Theme.sizes.exportHeroHeight),
+            playing = step.previewPlaying,
+            onToggle = dispatcher.rememberRelay(ExportAction.TogglePreview),
+            video = video,
           )
         }
         // While the copy is made, the tape plays in one cassette and records in the other.
