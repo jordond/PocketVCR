@@ -3,6 +3,7 @@ package com.pocketvcr.core.platform.media.filmstrip
 import co.touchlab.kermit.Logger
 import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.core.ktx.nullOnFailure
+import com.pocketvcr.core.model.export.OnScreenText
 import com.pocketvcr.core.model.look.PictureRatio
 import com.pocketvcr.core.model.look.VhsLook
 import com.pocketvcr.core.model.tape.PictureTurn
@@ -65,27 +66,33 @@ internal class WatermarkOverlays(
   private val prober: VideoProber,
 ) {
   /**
-   * Sized for [video] alone, as it is seen once [turn] has turned it.
+   * Sized for [video] alone, as it is seen once [turn] has turned it, and put clear of [text].
    */
   suspend fun overlay(
     video: VideoRef,
     look: VhsLook,
     turn: PictureTurn = PictureTurn.None,
-  ): ImageOverlay? = overlayFor(look.shape.crop?.aspect ?: videoAspect(video, turn) ?: UnknownAspect)
+    text: OnScreenText = OnScreenText.Off,
+  ): ImageOverlay? = overlayFor(look.shape.crop?.aspect ?: videoAspect(video, turn) ?: UnknownAspect, text)
 
   /**
-   * Sized for the shape every video in [frame] is given.
+   * Sized for the shape every video in [frame] is given, and put clear of [text].
    */
   suspend fun overlay(
     frame: PictureRatio,
     look: VhsLook,
-  ): ImageOverlay? = overlayFor(look.shape.crop?.aspect ?: frame.aspect)
+    text: OnScreenText = OnScreenText.Off,
+  ): ImageOverlay? = overlayFor(look.shape.crop?.aspect ?: frame.aspect, text)
 
-  private suspend fun overlayFor(aspect: Float): ImageOverlay? {
+  private suspend fun overlayFor(
+    aspect: Float,
+    text: OnScreenText,
+  ): ImageOverlay? {
     val bytes = picture.bytes() ?: return null
     return ImageOverlay(
       image = ImageSource.ofBytes(bytes),
-      corner = Corner.BottomStart,
+      // A date stamp is along the bottom, and every other text along the top.
+      corner = if (text is OnScreenText.DateStamp) Corner.TopEnd else Corner.BottomStart,
       margin = InsetOfShortSide,
       scale = watermarkScale(aspect),
     )

@@ -5,6 +5,7 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,6 +21,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
@@ -62,8 +66,8 @@ private const val StickerTiltDegrees = 8f
  * is grown into, with the last picture cut to it until the new one is rendered. The blue screen stands in until the
  * first is. The tag keeps the preview from being taken for the player.
  *
- * With [onToggle], a button on the frame's corner plays the copy and stops it, and [video] is shown in the picture's
- * place while it is [playing].
+ * With [onToggle], a button in the middle of the picture plays the copy, and [video] is shown in the picture's place
+ * while it is [playing]. A tap on the playing picture stops it: a button would cover it, and the text in its corners.
  */
 @Composable
 internal fun ExportPreviewPane(
@@ -81,14 +85,27 @@ internal fun ExportPreviewPane(
       tiltDegrees = TagTiltDegrees,
     )
     if (onToggle != null && picture != null) {
-      RoundButton(
-        icon = if (playing) Icons.Stop else Icons.Play,
-        contentDescription =
-          stringResource(if (playing) Res.string.export_preview_stop else Res.string.export_preview_play),
-        onClick = onToggle,
-        modifier = Modifier.align(Alignment.BottomEnd).offset(x = Theme.spacing.xs, y = Theme.spacing.xs),
-        fill = Theme.colors.highlight,
-      )
+      if (playing) {
+        val stop = stringResource(Res.string.export_preview_stop)
+        Box(
+          Modifier
+            .matchParentSize()
+            .clickable(role = Role.Button, onClick = onToggle)
+            .semantics { contentDescription = stop },
+        )
+      } else {
+        RoundButton(
+          icon = Icons.Play,
+          contentDescription = stringResource(Res.string.export_preview_play),
+          onClick = onToggle,
+          // The frame leaves room for its shadow, so the middle of the picture is that much back from the box's.
+          modifier =
+            Modifier
+              .align(Alignment.Center)
+              .offset(x = -Theme.elevation.lg / 2, y = -Theme.elevation.lg / 2),
+          fill = Theme.colors.highlight,
+        )
+      }
     }
   }
 }

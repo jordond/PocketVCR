@@ -20,6 +20,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 
 private const val Tolerance = 0.0001f
 
@@ -57,6 +58,15 @@ class WatermarkOverlaysTest {
       assertEquals(OverlayPosition.Corner(Corner.BottomStart, 0.04f), overlay.position)
       assertEquals(ImageSource.ofBytes(bytes), overlay.image)
       assertEquals(1f, overlay.opacity)
+    }
+
+  @Test
+  fun overlay_aCopyWithADateStamp_sitsTopRightClearOfTheDate() =
+    runTest {
+      val text = OnScreenText.DateStamp(Instant.parse("2001-02-03T04:05:06Z"))
+      val overlay = assertNotNull(watermarks().overlay(video, VhsLook(), text = text))
+
+      assertEquals(OverlayPosition.Corner(Corner.TopEnd, 0.04f), overlay.position)
     }
 
   @Test
