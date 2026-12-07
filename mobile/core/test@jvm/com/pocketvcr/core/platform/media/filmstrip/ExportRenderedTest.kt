@@ -284,7 +284,7 @@ class ExportRenderedTest {
     size: IntSize,
   ) = ImageOverlay(
     image = ImageSource.ofBytes(watermarkPng),
-    corner = Corner.BottomStart,
+    corner = Corner.BottomEnd,
     margin = InsetOfShortSide,
     scale = watermarkScale(look.shape.crop?.aspect ?: (size.width.toFloat() / size.height)),
   )

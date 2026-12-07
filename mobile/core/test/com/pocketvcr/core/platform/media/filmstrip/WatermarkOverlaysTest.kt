@@ -1,6 +1,7 @@
 package com.pocketvcr.core.platform.media.filmstrip
 
 import androidx.compose.ui.unit.IntSize
+import com.pocketvcr.core.model.export.OnScreenText
 import com.pocketvcr.core.model.look.PictureShape
 import com.pocketvcr.core.model.look.VhsLook
 import com.pocketvcr.core.model.tape.PictureTurn
