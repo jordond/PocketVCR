@@ -352,6 +352,7 @@ internal class ExportModel(
     // A shape picked a moment ago is read again with the switch, previews and all.
     if (reshaping) return reshape(tape, before.included)
     optionsPreview.estimate()
+    previewPlayer.restart()
     shaping?.cancel()
     shaping =
       viewModelScope.launch {
@@ -426,13 +427,17 @@ internal class ExportModel(
      */
     val ownText: OwnText = OwnText(),
     /** The switch: as stored, or as a running copy was asked for. Sent only where the format has a leader. */
-    val leader: Boolean = true,
+    val leader: Boolean = false,
     val previews: Map<TextChoice, ImageBitmap> = emptyMap(),
     val plainPreview: ImageBitmap? = null,
     /**
      * Whether the preview is playing the copy in place of its still picture.
      */
     val previewPlaying: Boolean = false,
+    /**
+     * Whether the playing copy has shown a picture, so the still over it can go.
+     */
+    val previewShown: Boolean = false,
     val estimate: Long? = null,
     val freeBytes: Long? = null,
     val export: ExportState = ExportState.Idle,

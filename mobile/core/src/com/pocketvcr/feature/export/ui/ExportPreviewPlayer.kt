@@ -9,11 +9,15 @@ import com.pocketvcr.feature.export.ui.ExportModel.State
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * Plays the copy in the preview's frame as the options would make it, without the leader. It plays from the start
- * each time and goes back to the still picture when it is stopped or runs out.
+ * Plays the copy in the preview's frame as the options would make it. It plays from the start each time and goes
+ * back to the still picture when it is stopped or runs out. The still stays over the video until the video moves, so
+ * the frame never shows the player's empty surface.
  */
 internal class ExportPreviewPlayer(
   private val previews: PreviewExport,
@@ -53,9 +57,14 @@ internal class ExportPreviewPlayer(
     starting =
       scope.launch {
         val text = current.text.toOnScreenText(tape, current.ownText)
-        val error = previews.load(player, tape, current.included, look, text, current.standing.watermarked)
+        updateState { it.copy(previewShown = false) }
+        val error =
+          previews.load(player, tape, current.included, look, text, current.standing.watermarked, current.leader)
         if (error == null) player.play()
         updateState { it.copy(previewPlaying = error == null) }
+        if (error != null) return@launch
+        player.position(Tick).first { it > Duration.ZERO }
+        updateState { it.copy(previewShown = true) }
       }
   }
 
@@ -64,7 +73,7 @@ internal class ExportPreviewPlayer(
     starting = null
     if (!state.value.previewPlaying) return
     player.pause()
-    updateState { it.copy(previewPlaying = false) }
+    updateState { it.copy(previewPlaying = false, previewShown = false) }
   }
 
   /**
@@ -76,4 +85,8 @@ internal class ExportPreviewPlayer(
   }
 
   fun close() = player.close()
+
+  private companion object {
+    val Tick = 30.milliseconds
+  }
 }

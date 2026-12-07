@@ -16,7 +16,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.pocketvcr.core.model.export.ExportQuality
 import com.pocketvcr.designsystem.kit.button.Button
 import com.pocketvcr.designsystem.kit.foundation.Separator
-import com.pocketvcr.designsystem.kit.input.Switch
 import com.pocketvcr.designsystem.kit.text.Tag
 import com.pocketvcr.designsystem.kit.text.Text
 import com.pocketvcr.designsystem.preview.LargeTextPreview
@@ -28,8 +27,6 @@ import com.pocketvcr.feature.export.ui.ExportChoices
 import com.pocketvcr.feature.export.ui.TextChoice
 import com.pocketvcr.feature.export.ui.previewChoices
 import com.pocketvcr.resources.Res
-import com.pocketvcr.resources.export_leader
-import com.pocketvcr.resources.export_leader_note
 import com.pocketvcr.resources.export_quality
 import com.pocketvcr.resources.export_quality_4k
 import com.pocketvcr.resources.export_quality_high
@@ -147,28 +144,6 @@ internal fun OptionRow(
   ) {
     Text(label, modifier = Modifier.weight(1f), style = Theme.typography.label)
     Column(horizontalAlignment = Alignment.End) { value() }
-  }
-}
-
-/**
- * Turns the tape leader on or off for this copy and the next.
- */
-@Composable
-internal fun LeaderRow(
-  on: Boolean,
-  onChange: (Boolean) -> Unit,
-) {
-  Separator(color = Theme.colors.surface)
-  Row(
-    modifier = Modifier.fillMaxWidth(),
-    horizontalArrangement = Arrangement.spacedBy(Theme.spacing.md),
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs)) {
-      Text(Res.string.export_leader, style = Theme.typography.label)
-      Text(Res.string.export_leader_note, color = Theme.colors.contentMuted, style = Theme.typography.caption)
-    }
-    Switch(checked = on, onCheckedChange = onChange, contentDescription = stringResource(Res.string.export_leader))
   }
 }
 

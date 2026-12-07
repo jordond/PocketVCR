@@ -33,7 +33,7 @@
     <string name="export_own_later">%1$s, later</string>
     <string name="export_own_earlier">%1$s, earlier</string>
     <string name="export_leader">Tape leader</string>
-    <string name="export_leader_note">Starts the copy like a real tape: a couple of seconds of blank screen and static.</string>
+    <string name="export_extras">Extras</string>
     <string name="export_preview">Preview</string>
     <string name="export_preview_play">Play the preview</string>
     <string name="export_preview_stop">Stop the preview</string>

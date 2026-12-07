@@ -86,9 +86,10 @@ internal class DefaultPreviewExport(
     look: VhsLook,
     text: OnScreenText,
     watermark: Boolean,
+    leader: Boolean,
   ): MediaError? {
     if (included.isEmpty()) return MediaError.Unreadable
     val from = tape.exportFrom()
-    return player.loadCopy(inputs.found(included, from), tape.frame, from, look, text, watermark)
+    return player.loadCopy(inputs.found(included, from), tape.frame, from, look, text, watermark, leader)
   }
 }

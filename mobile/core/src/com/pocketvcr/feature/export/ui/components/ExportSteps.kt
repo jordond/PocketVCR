@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
@@ -50,6 +49,7 @@ import com.pocketvcr.resources.export_busy
 import com.pocketvcr.resources.export_cancel
 import com.pocketvcr.resources.export_close
 import com.pocketvcr.resources.export_dates
+import com.pocketvcr.resources.export_extras
 import com.pocketvcr.resources.export_leave_note
 import com.pocketvcr.resources.export_missing
 import com.pocketvcr.resources.export_output
@@ -63,8 +63,6 @@ import com.pocketvcr.resources.export_size_short
 import com.pocketvcr.resources.export_start
 import com.pocketvcr.resources.export_text
 import com.pocketvcr.resources.export_waiting
-import com.pocketvcr.resources.export_watermark
-import com.pocketvcr.resources.export_watermark_on
 import com.pocketvcr.resources.picture_shape
 import com.pocketvcr.resources.segment_members_only
 import com.pocketvcr.ui.TestTags
@@ -124,6 +122,7 @@ private fun OptionsContent(
         aspect = step.aspect,
         height = stage,
         playing = step.previewPlaying,
+        shown = step.previewShown,
         onToggle = dispatcher.rememberRelay(ExportAction.TogglePreview),
         video = video,
       )
@@ -168,24 +167,19 @@ private fun OptionsContent(
       )
     }
   }
-  Column {
-    if (oneQuality != null) {
+  if (oneQuality != null) {
+    Column {
       OptionRow(Res.string.export_quality) {
         Text(oneQuality.label())
       }
     }
-    LeaderRow(step.leader) { dispatcher(ExportAction.SetLeader(it)) }
-    if (step.askAboutWatermark) {
-      OptionRow(Res.string.export_watermark, onClick = dispatcher.rememberRelay(ExportAction.AskAboutWatermark)) {
-        Row(
-          horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          Text(Res.string.export_watermark_on)
-          MemberChip()
-        }
-      }
-    }
+  }
+  ChoiceLine(Res.string.export_extras) {
+    ExtrasPicker(
+      leader = step.leader,
+      onLeaderChange = { dispatcher(ExportAction.SetLeader(it)) },
+      onWatermark = dispatcher.rememberRelay(ExportAction.AskAboutWatermark).takeIf { step.askAboutWatermark },
+    )
   }
   step.contents?.takeIf { it.gone > 0 }?.let {
     Text(

@@ -381,6 +381,14 @@ internal object Icons {
     }
   }
 
+  // A picture with a mark in its corner.
+  val Watermark: ImageVector by lazy {
+    icon("Watermark") {
+      tubeFrame()
+      rect(12f, 12f, 18f, 15f)
+    }
+  }
+
   val Minus: ImageVector by lazy {
     icon("Minus") { rect(4f, 10f, 20f, 14f) }
   }

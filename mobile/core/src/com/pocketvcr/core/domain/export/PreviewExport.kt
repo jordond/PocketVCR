@@ -24,7 +24,7 @@ internal interface PreviewExport {
   ): Flow<ExportPreview>
 
   /**
-   * Loads a copy of [included] into [player], paused at its start, as it would be made with [text].
+   * Loads a copy of [included] into [player], paused at its start, as it would be made with [text] and [leader].
    */
   suspend fun load(
     player: TapePlayer,
@@ -33,5 +33,6 @@ internal interface PreviewExport {
     look: VhsLook,
     text: OnScreenText,
     watermark: Boolean,
+    leader: Boolean,
   ): MediaError?
 }

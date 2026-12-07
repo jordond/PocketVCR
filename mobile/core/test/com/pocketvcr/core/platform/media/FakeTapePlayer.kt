@@ -127,6 +127,7 @@ internal class FakeTapePlayer(
     look: VhsLook,
     text: OnScreenText,
     watermark: Boolean,
+    leader: Boolean,
   ): MediaError? {
     copies++
     return load(parts, frame, look)

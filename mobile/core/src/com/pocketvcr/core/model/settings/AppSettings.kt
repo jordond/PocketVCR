@@ -40,8 +40,8 @@ internal data class AppSettings(
   val usageCountsNoticeShown: Boolean = false,
   // A debug build counts nothing unless this is on.
   val usageCountsInDebugBuilds: Boolean = false,
-  // A VHS copy starts with the deck's blue screen.
-  val tapeLeader: Boolean = true,
+  // A VHS copy starts with the deck's blue screen. Off until it is asked for.
+  val tapeLeader: Boolean = false,
   // The last own text a member set, offered again on the next copy.
   val ownText: OwnText? = null,
   // The case a member last saved a label in. A guest's saves never change it.

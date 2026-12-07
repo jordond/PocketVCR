@@ -68,6 +68,7 @@ private const val StickerTiltDegrees = 8f
  *
  * With [onToggle], a button in the middle of the picture plays the copy, and [video] is shown in the picture's place
  * while it is [playing]. A tap on the playing picture stops it: a button would cover it, and the text in its corners.
+ * The picture stays over the video until the video is [shown].
  */
 @Composable
 internal fun ExportPreviewPane(
@@ -75,10 +76,11 @@ internal fun ExportPreviewPane(
   aspect: Float,
   modifier: Modifier = Modifier,
   playing: Boolean = false,
+  shown: Boolean = false,
   onToggle: (() -> Unit)? = null,
   video: @Composable (Modifier) -> Unit = {},
 ) {
-  PictureFrame(picture, aspect, modifier, video.takeIf { playing }) {
+  PictureFrame(picture, aspect, modifier, video.takeIf { playing }, covered = !shown) {
     Tag(
       text = Res.string.export_preview,
       modifier = Modifier.align(Alignment.TopStart).offset(x = -Theme.spacing.xxs, y = -Theme.spacing.xs),
@@ -120,7 +122,7 @@ internal fun CopyFrame(
   length: Duration,
   modifier: Modifier = Modifier,
 ) {
-  PictureFrame(picture, aspect, modifier, video = null) {
+  PictureFrame(picture, aspect, modifier, video = null, covered = false) {
     Tag(
       text = length.tapeLength(),
       modifier = Modifier.align(Alignment.BottomEnd).padding(Theme.spacing.sm),
@@ -135,13 +137,15 @@ internal fun CopyFrame(
   }
 }
 
-// [marks] are laid over the frame and may hang past it. [video] takes the picture's place while it is given.
+// [marks] are laid over the frame and may hang past it. [video] takes the picture's place while it is given, under
+// the picture while it is [covered].
 @Composable
 private fun PictureFrame(
   picture: ImageBitmap?,
   aspect: Float,
   modifier: Modifier,
   video: (@Composable (Modifier) -> Unit)?,
+  covered: Boolean,
   marks: @Composable BoxScope.() -> Unit,
 ) {
   val shape = Theme.shapes.sm
@@ -165,17 +169,18 @@ private fun PictureFrame(
         .clip(shape)
         .background(HardwareColors.slot),
     ) {
-      if (video != null) {
-        video(Modifier.fillMaxSize())
-      } else if (shown == null) {
-        BlueScreen(Modifier.fillMaxSize())
-      } else {
-        Image(
-          bitmap = shown,
-          contentDescription = null,
-          modifier = Modifier.fillMaxSize(),
-          contentScale = ContentScale.Crop,
-        )
+      if (video != null) video(Modifier.fillMaxSize())
+      if (video == null || covered) {
+        if (shown == null) {
+          BlueScreen(Modifier.fillMaxSize())
+        } else {
+          Image(
+            bitmap = shown,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop,
+          )
+        }
       }
       OutlineOverlay(shape)
     }
@@ -193,11 +198,12 @@ internal fun ExportPreviewStage(
   modifier: Modifier = Modifier,
   height: Dp = Theme.sizes.exportStage,
   playing: Boolean = false,
+  shown: Boolean = false,
   onToggle: (() -> Unit)? = null,
   video: @Composable (Modifier) -> Unit = {},
 ) {
   Box(modifier.fillMaxWidth().height(height), contentAlignment = Alignment.Center) {
-    ExportPreviewPane(picture, aspect, playing = playing, onToggle = onToggle, video = video)
+    ExportPreviewPane(picture, aspect, playing = playing, shown = shown, onToggle = onToggle, video = video)
   }
 }
 

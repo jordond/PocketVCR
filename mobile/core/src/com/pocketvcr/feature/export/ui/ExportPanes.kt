@@ -62,6 +62,7 @@ internal fun ExportPanes(
               .widthIn(max = Theme.sizes.exportHeroWidth)
               .heightIn(max = Theme.sizes.exportHeroHeight),
             playing = step.previewPlaying,
+            shown = step.previewShown,
             onToggle = dispatcher.rememberRelay(ExportAction.TogglePreview),
             video = video,
           )

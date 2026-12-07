@@ -36,6 +36,7 @@ internal fun PickCell(
   modifier: Modifier = Modifier,
   muted: Boolean = false,
   said: String? = null,
+  role: Role = Role.RadioButton,
   maxLines: Int = 1,
   glyph: @Composable (content: Color) -> Unit,
 ) {
@@ -59,7 +60,7 @@ internal fun PickCell(
         .clip(cell)
         .background(fill)
         .border(Theme.borders.regular, colors.outline, cell)
-        .selectable(selected = picked, role = Role.RadioButton, onClick = onClick)
+        .selectable(selected = picked, role = role, onClick = onClick)
         .padding(horizontal = Theme.spacing.xxs, vertical = Theme.spacing.xs),
     verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs, Alignment.CenterVertically),
     horizontalAlignment = Alignment.CenterHorizontally,

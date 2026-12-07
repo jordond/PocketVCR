@@ -47,7 +47,7 @@ internal interface TapePlayer : AutoCloseable {
   ): MediaError?
 
   /**
-   * Loads [parts] paused at the start as [TapeExporter.export] would write them, without the leader.
+   * Loads [parts] paused at the start as [TapeExporter.export] would write them.
    */
   suspend fun loadCopy(
     parts: List<PartToPlay>,
@@ -56,6 +56,7 @@ internal interface TapePlayer : AutoCloseable {
     look: VhsLook,
     text: OnScreenText,
     watermark: Boolean,
+    leader: Boolean,
   ): MediaError?
 
   suspend fun setLook(look: VhsLook): MediaError?

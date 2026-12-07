@@ -132,6 +132,7 @@ internal val ExportModel.State.step: ExportStep
           text = text,
           preview = picture,
           previewPlaying = previewPlaying,
+          previewShown = previewShown,
           estimateBytes = estimate,
           enoughSpace = if (estimate != null && freeBytes != null) estimate <= freeBytes else null,
           anotherTapeExporting = export is ExportState.Running,

@@ -3,7 +3,6 @@ package com.pocketvcr.core.platform.media.filmstrip
 import co.touchlab.kermit.Logger
 import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.core.ktx.nullOnFailure
-import com.pocketvcr.core.model.export.OnScreenText
 import com.pocketvcr.core.model.look.PictureRatio
 import com.pocketvcr.core.model.look.VhsLook
 import com.pocketvcr.core.model.tape.PictureTurn
@@ -66,33 +65,28 @@ internal class WatermarkOverlays(
   private val prober: VideoProber,
 ) {
   /**
-   * Sized for [video] alone, as it is seen once [turn] has turned it, and put clear of [text].
+   * Sized for [video] alone, as it is seen once [turn] has turned it.
    */
   suspend fun overlay(
     video: VideoRef,
     look: VhsLook,
     turn: PictureTurn = PictureTurn.None,
-    text: OnScreenText = OnScreenText.Off,
-  ): ImageOverlay? = overlayFor(look.shape.crop?.aspect ?: videoAspect(video, turn) ?: UnknownAspect, text)
+  ): ImageOverlay? = overlayFor(look.shape.crop?.aspect ?: videoAspect(video, turn) ?: UnknownAspect)
 
   /**
-   * Sized for the shape every video in [frame] is given, and put clear of [text].
+   * Sized for the shape every video in [frame] is given.
    */
   suspend fun overlay(
     frame: PictureRatio,
     look: VhsLook,
-    text: OnScreenText = OnScreenText.Off,
-  ): ImageOverlay? = overlayFor(look.shape.crop?.aspect ?: frame.aspect, text)
+  ): ImageOverlay? = overlayFor(look.shape.crop?.aspect ?: frame.aspect)
 
-  private suspend fun overlayFor(
-    aspect: Float,
-    text: OnScreenText,
-  ): ImageOverlay? {
+  private suspend fun overlayFor(aspect: Float): ImageOverlay? {
     val bytes = picture.bytes() ?: return null
     return ImageOverlay(
       image = ImageSource.ofBytes(bytes),
-      // A date stamp is along the bottom, and every other text along the top.
-      corner = if (text is OnScreenText.DateStamp) Corner.TopEnd else Corner.BottomStart,
+      // The one corner no on-screen text is drawn in: a date stamp is at the bottom left, the rest along the top.
+      corner = Corner.BottomEnd,
       margin = InsetOfShortSide,
       scale = watermarkScale(aspect),
     )

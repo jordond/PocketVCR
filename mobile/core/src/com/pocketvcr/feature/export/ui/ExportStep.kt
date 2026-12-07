@@ -52,6 +52,10 @@ internal sealed interface ExportStep {
      * Whether the preview plays the copy in place of [preview].
      */
     val previewPlaying: Boolean = false,
+    /**
+     * Whether the playing copy has shown a picture. Until it has, [preview] stays over it.
+     */
+    val previewShown: Boolean = false,
     val estimateBytes: Long?,
     /**
      * Null when the estimate or the free space is not known.
@@ -66,7 +70,7 @@ internal sealed interface ExportStep {
     /**
      * Whether the copy starts with the tape leader.
      */
-    val leader: Boolean = true,
+    val leader: Boolean = false,
   ) : ExportStep {
     val canStart: Boolean
       get() = !anotherTapeExporting && enoughSpace != false && !allGone

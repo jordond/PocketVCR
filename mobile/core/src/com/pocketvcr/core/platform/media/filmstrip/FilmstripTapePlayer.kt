@@ -109,8 +109,9 @@ internal class FilmstripTapePlayer(
     look: VhsLook,
     text: OnScreenText,
     watermark: Boolean,
+    leader: Boolean,
   ): MediaError? =
-    when (val laid = exports.compose(parts, frame, from, look, text, watermark, leader = false)) {
+    when (val laid = exports.compose(parts, frame, from, look, text, watermark, leader)) {
       is LayoutOutcome.Composed -> show(laid.composition)
       is LayoutOutcome.Failed -> laid.error
     }
