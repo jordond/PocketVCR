@@ -1,5 +1,5 @@
 // `kit og` writes the site's Open Graph image, site/public/og.png, from the `og` page of
-// shots.pages (brand/og.html), rendered at twice its size and scaled down.
+// shots.pages (brand/og.html), which `kit shots pages` draws at twice its size and writes at half.
 import { defineCommand, requireProject } from '@jordond/kit'
 import { renderPages } from './_lib/render-page'
 
@@ -17,11 +17,11 @@ export default defineCommand({
       [
         {
           page: 'og',
-          rendered: 'og-2400x1260.png',
+          rendered: 'og-1200x630.png',
           out: OUT,
           // The art is flat colour, so 256 colours without dithering loses only the smoothing of a
           // few edges and keeps the file far under what a full-colour PNG weighs.
-          convert: ['-filter', 'Lanczos', '-resize', '1200x630!', '+dither', '-colors', '256'],
+          convert: ['+dither', '-colors', '256'],
           format: 'PNG8',
         },
       ],

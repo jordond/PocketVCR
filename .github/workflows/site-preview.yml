@@ -35,7 +35,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up kit
-        uses: jordond/kit/.github/actions/setup@80a4957be596368452d73d199c028a1dd2990bb7 # v0.24.0
+        uses: jordond/kit/.github/actions/setup@2fad5655667aa4adef22a31a3202d8a07a2ea776 # v0.25.0
         with:
           mise: true
       - name: Build the site

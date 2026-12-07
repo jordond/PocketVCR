@@ -1,6 +1,7 @@
 // What `kit og`, `kit feature` and `kit creative` share: `kit shots pages` renders a page of
 // shots.pages (kit.config.ts) at twice its size, serving the repo over local http because headless
-// Chrome drops @font-face fetches on file://, and magick turns the render into the file the repo keeps.
+// Chrome drops @font-face fetches on file://. Where a page needs more than the render, magick turns
+// it into the file the repo keeps.
 import { ExitCode, KitError, kitArgv, requireTools, runOrThrow, type Tool } from '@jordond/kit'
 import { copyFile, mkdtemp, rm } from 'node:fs/promises'
 import os from 'node:os'
@@ -27,10 +28,11 @@ export type Page = {
    */
   out: string
   /**
-   * The magick options between the render and the result, which is written as `format`.
+   * The magick options between the render and the result, which is written as `format`. Without
+   * them the render is the result, copied as `kit shots pages` wrote it.
    */
-  convert: readonly string[]
-  format: 'PNG8' | 'PNG24'
+  convert?: readonly string[]
+  format?: 'PNG8' | 'PNG24'
   /**
    * The size the result must come out at, as `WxH`, when its destination takes no other.
    */
@@ -56,10 +58,14 @@ export async function renderPages(
     for (const { page, rendered, out, convert, format, exact } of pages) {
       await runOrThrow(kitArgv('shots', 'pages', page, '--out', tmp, '--quiet'), { cwd: root, separate: true })
       const staged = path.join(tmp, path.basename(out))
-      await runOrThrow(['magick', path.join(tmp, rendered), ...convert, ...PNG_STABLE, `${format}:${staged}`], {
-        cwd: root,
-        separate: true,
-      })
+      if (convert === undefined) {
+        if (rendered !== path.basename(out)) await copyFile(path.join(tmp, rendered), staged)
+      } else {
+        await runOrThrow(
+          ['magick', path.join(tmp, rendered), ...convert, ...PNG_STABLE, `${format ?? 'PNG24'}:${staged}`],
+          { cwd: root, separate: true },
+        )
+      }
       if (exact !== undefined) {
         const { stdout } = await runOrThrow(['magick', 'identify', '-format', '%wx%h', staged], {
           cwd: root,

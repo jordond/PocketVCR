@@ -36,13 +36,12 @@ const HERO: Page = {
 }
 
 // GitHub shows the social preview at 1280 by 640 and takes a file under 1 MB. It goes in by hand, in
-// the repo's Settings under Social preview.
+// the repo's Settings under Social preview. `kit shots pages` writes it at that size, RGB with no
+// alpha, so it is copied as it is.
 const SOCIAL: Page = {
   page: 'social',
-  rendered: 'social-2560x1280.png',
+  rendered: 'social-1280x640.png',
   out: `${OUT_DIR}/social-1280x640.png`,
-  convert: ['-filter', 'Lanczos', '-resize', '1280x640!', '-alpha', 'off', '-colorspace', 'sRGB'],
-  format: 'PNG24',
   exact: '1280x640',
 }
 

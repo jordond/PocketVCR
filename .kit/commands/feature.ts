@@ -1,5 +1,6 @@
 // `kit feature` writes the Play Store feature graphic into the Play listing, from the `feature`
-// page of shots.pages (brand/feature.html), rendered at twice its size and scaled down.
+// page of shots.pages (brand/feature.html), which `kit shots pages` draws at twice its size and
+// writes at half.
 import { defineCommand, requireProject } from '@jordond/kit'
 import { renderPages } from './_lib/render-page'
 
@@ -17,12 +18,11 @@ export default defineCommand({
       [
         {
           page: 'feature',
-          rendered: 'feature-2048x1000.png',
+          rendered: 'feature-1024x500.png',
           out: OUT,
-          // Play asks for a JPEG or a 24-bit PNG with no alpha, so this is a full-colour PNG with
-          // the alpha channel dropped, not the 256-colour one `kit og` writes.
-          convert: ['-filter', 'Lanczos', '-resize', '1024x500!', '-alpha', 'off'],
-          format: 'PNG24',
+          // Play asks for a JPEG or a 24-bit PNG with no alpha. A downscaled page comes out as one,
+          // so it is copied as it is, not cut to the 256 colours `kit og` writes.
+          exact: '1024x500',
         },
       ],
       ctx.flags.dryRun,

@@ -70,7 +70,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up kit
-        uses: jordond/kit/.github/actions/setup@80a4957be596368452d73d199c028a1dd2990bb7 # v0.24.0
+        uses: jordond/kit/.github/actions/setup@2fad5655667aa4adef22a31a3202d8a07a2ea776 # v0.25.0
         with:
           mise: true
       - name: Check the site
@@ -91,7 +91,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up kit
-        uses: jordond/kit/.github/actions/setup@80a4957be596368452d73d199c028a1dd2990bb7 # v0.24.0
+        uses: jordond/kit/.github/actions/setup@2fad5655667aa4adef22a31a3202d8a07a2ea776 # v0.25.0
         with:
           mise: true
       - name: Build the site
@@ -155,7 +155,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up kit
-        uses: jordond/kit/.github/actions/setup@80a4957be596368452d73d199c028a1dd2990bb7 # v0.24.0
+        uses: jordond/kit/.github/actions/setup@2fad5655667aa4adef22a31a3202d8a07a2ea776 # v0.25.0
         with:
           mise: true
       - name: Check the api and the shared package
@@ -174,7 +174,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up kit
-        uses: jordond/kit/.github/actions/setup@80a4957be596368452d73d199c028a1dd2990bb7 # v0.24.0
+        uses: jordond/kit/.github/actions/setup@2fad5655667aa4adef22a31a3202d8a07a2ea776 # v0.25.0
         with:
           mise: true
       - name: Check the dashboard
@@ -193,7 +193,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up kit
-        uses: jordond/kit/.github/actions/setup@80a4957be596368452d73d199c028a1dd2990bb7 # v0.24.0
+        uses: jordond/kit/.github/actions/setup@2fad5655667aa4adef22a31a3202d8a07a2ea776 # v0.25.0
         with:
           mise: true
       - name: Install kit's packages
@@ -216,7 +216,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up kit
-        uses: jordond/kit/.github/actions/setup@80a4957be596368452d73d199c028a1dd2990bb7 # v0.24.0
+        uses: jordond/kit/.github/actions/setup@2fad5655667aa4adef22a31a3202d8a07a2ea776 # v0.25.0
         with:
           mise: true
       - name: Lint the app
@@ -233,7 +233,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up kit
-        uses: jordond/kit/.github/actions/setup@80a4957be596368452d73d199c028a1dd2990bb7 # v0.24.0
+        uses: jordond/kit/.github/actions/setup@2fad5655667aa4adef22a31a3202d8a07a2ea776 # v0.25.0
       - name: Cache the Kotlin toolchain
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
@@ -261,7 +261,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up kit
-        uses: jordond/kit/.github/actions/setup@80a4957be596368452d73d199c028a1dd2990bb7 # v0.24.0
+        uses: jordond/kit/.github/actions/setup@2fad5655667aa4adef22a31a3202d8a07a2ea776 # v0.25.0
       - name: Cache the Kotlin toolchain
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
@@ -277,7 +277,7 @@ jobs:
       - name: Write the CI build settings
         run: |
           settings="$RUNNER_TEMP/ci.xcconfig"
-          printf 'CODE_SIGNING_ALLOWED = NO\n_JAVA_OPTIONS = %s\n' "$CI_JAVA_HEAP" > "$settings"
+          printf '_JAVA_OPTIONS = %s\n' "$CI_JAVA_HEAP" > "$settings"
           echo "XCODE_XCCONFIG_FILE=$settings" >> "$GITHUB_ENV"
           echo "_JAVA_OPTIONS=$CI_JAVA_HEAP" >> "$GITHUB_ENV"
       - name: Install gtimeout
@@ -296,7 +296,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up kit
-        uses: jordond/kit/.github/actions/setup@80a4957be596368452d73d199c028a1dd2990bb7 # v0.24.0
+        uses: jordond/kit/.github/actions/setup@2fad5655667aa4adef22a31a3202d8a07a2ea776 # v0.25.0
       - name: Cache the Kotlin toolchain
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:

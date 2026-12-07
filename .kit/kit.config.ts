@@ -239,11 +239,19 @@ export default defineConfig({
       { family: 'Rubik', file: 'mobile/core/composeResources/font/rubik.ttf', weight: '300 900' },
     ],
     brand: { mark: 'brand/mark.svg', wordmark: 'PocketVCR', color: '#1B1B3A', font: 'Bungee' },
-    // The site's Open Graph image and the Play feature graphic at twice their size. `kit og` and
-    // `kit feature` render them and scale them down.
+    // The site's Open Graph image and the Play feature graphic, drawn at twice their size and written
+    // at half (`downscale`). `kit og` and `kit feature` render them.
     pages: [
-      { name: 'og', file: 'brand/og.html', width: 2400, height: 1260, scale: 2, background: '#ffd400' },
-      { name: 'feature', file: 'brand/feature.html', width: 2048, height: 1000, scale: 2, background: '#ffd400' },
+      { name: 'og', file: 'brand/og.html', width: 2400, height: 1260, scale: 2, downscale: 2, background: '#ffd400' },
+      {
+        name: 'feature',
+        file: 'brand/feature.html',
+        width: 2048,
+        height: 1000,
+        scale: 2,
+        downscale: 2,
+        background: '#ffd400',
+      },
       // The App Store's product page header and search results artwork, at Apple's sizes. `kit creative`
       // renders them (brand/creative/creative.css).
       {
@@ -262,13 +270,15 @@ export default defineConfig({
         scale: 2,
         background: '#ffd400',
       },
-      // The repo's GitHub social preview at twice its size. `kit creative` renders it and scales it down.
+      // The repo's GitHub social preview, drawn at twice its size and written at half. `kit creative`
+      // renders it.
       {
         name: 'social',
         file: 'brand/creative/social.html',
         width: 2560,
         height: 1280,
         scale: 2,
+        downscale: 2,
         background: '#0c0c22',
       },
     ],
