@@ -1,7 +1,8 @@
 // What `kit og`, `kit feature` and `kit creative` share: `kit shots pages` renders a page of
 // shots.pages (kit.config.ts) at twice its size, serving the repo over local http because headless
-// Chrome drops @font-face fetches on file://. Where a page needs more than the render, magick turns
-// it into the file the repo keeps.
+// Chrome drops @font-face fetches on file://, and writes an RGB PNG with no alpha at exactly the
+// declared size. Where a page needs more than the render (fewer colours, a smaller copy), magick
+// turns it into the file the repo keeps.
 import { ExitCode, KitError, kitArgv, requireTools, runOrThrow, type Tool } from '@jordond/kit'
 import { copyFile, mkdtemp, rm } from 'node:fs/promises'
 import os from 'node:os'
@@ -34,7 +35,8 @@ export type Page = {
   convert?: readonly string[]
   format?: 'PNG8' | 'PNG24'
   /**
-   * The size the result must come out at, as `WxH`, when its destination takes no other.
+   * The size magick's result must come out at, as `WxH`. A page copied as it is needs none:
+   * `kit shots pages` fails when a render is not its declared size.
    */
   exact?: string
 }
