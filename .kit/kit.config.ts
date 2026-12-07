@@ -48,14 +48,14 @@ export default defineConfig({
     api: {
       kind: 'worker',
       dir: 'api',
-      paths: ['packages/shared', 'contract'],
+      paths: ['contract'],
     },
     // The dashboard at admin.pocketvcr.com: a Vite SPA on a Worker of its own, which
     // proxies to the api's /v1/admin/* over a service binding. Its packages install in admin/.
     admin: {
       kind: 'vite',
       dir: 'admin',
-      paths: ['packages/shared', 'mobile/core/composeResources/font'],
+      paths: ['mobile/core/composeResources/font'],
     },
     // The code api/ and admin/ share. Each takes it as a link: dependency.
     shared: {
