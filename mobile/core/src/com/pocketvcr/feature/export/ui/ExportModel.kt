@@ -112,6 +112,8 @@ internal class ExportModel(
         madeWithLeader = if (export == ExportState.Idle) false else session.request?.leader ?: state.madeWithLeader,
       )
     }
+    // A copy reads the videos, so the preview lets go of them however the copy was started.
+    viewModelScope.launch { session.state.collect { if (it is ExportState.Running) previewPlayer.release() } }
     viewModelScope.launch { membership.standing.collect(::follow) }
     viewModelScope.launch {
       // The offer goes when the customer joins, and follows a new document and the store's prices. The
@@ -222,7 +224,9 @@ internal class ExportModel(
    */
   fun rename() {
     val tape = state.value.tape ?: return
-    if (state.value.step is ExportStep.Options) emit(Event.Rename(tape.id))
+    if (state.value.step !is ExportStep.Options) return
+    previewPlayer.stop()
+    emit(Event.Rename(tape.id))
   }
 
   fun askCancel() = updateState { it.copy(confirmCancel = true) }
@@ -313,6 +317,7 @@ internal class ExportModel(
       return
     }
     updateState { it.copy(text = text, wanted = it.wanted.copy(ownText = false)) }
+    optionsPreview.releaseReplaced()
     optionsPreview.estimate()
     previewPlayer.restart()
   }
@@ -336,8 +341,10 @@ internal class ExportModel(
     ownEditor.setShowsDate(on)
   }
 
+  // Another tape's copy is reading videos, and the preview would take decoders from it.
   fun togglePreview() {
-    if (state.value.step is ExportStep.Options) previewPlayer.toggle()
+    val step = state.value.step
+    if (step is ExportStep.Options && !step.anotherTapeExporting) previewPlayer.toggle()
   }
 
   fun background() = previewPlayer.stop()

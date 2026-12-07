@@ -110,11 +110,15 @@ internal class FilmstripTapePlayer(
     text: OnScreenText,
     watermark: Boolean,
     leader: Boolean,
-  ): MediaError? =
-    when (val laid = exports.compose(parts, frame, from, look, text, watermark, leader)) {
+  ): MediaError? {
+    // A copy is laid by the export, so nothing an earlier load left can be changed or read under it.
+    layout.clear()
+    clip = null
+    return when (val laid = exports.compose(parts, frame, from, look, text, watermark, leader)) {
       is LayoutOutcome.Composed -> show(laid.composition)
       is LayoutOutcome.Failed -> laid.error
     }
+  }
 
   override suspend fun loadClip(
     video: VideoRef,

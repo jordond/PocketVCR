@@ -23,6 +23,7 @@ import com.pocketvcr.core.model.export.ExportState
 import com.pocketvcr.core.model.export.OnScreenText
 import com.pocketvcr.core.model.look.PictureShape
 import com.pocketvcr.core.model.look.VhsLook
+import com.pocketvcr.core.model.media.MediaError
 import com.pocketvcr.core.model.membership.Gate
 import com.pocketvcr.core.model.membership.GuestLimits
 import com.pocketvcr.core.model.membership.Standing
@@ -36,6 +37,7 @@ import com.pocketvcr.core.platform.media.FakeTapeExporter
 import com.pocketvcr.core.platform.media.FakeTapePlayer
 import com.pocketvcr.core.platform.media.FakeVideoProber
 import com.pocketvcr.core.platform.media.FakeVideoThumbnailer
+import com.pocketvcr.core.platform.media.TapePlayerEvent
 import com.pocketvcr.core.platform.media.TapePlayerFactory
 import com.pocketvcr.core.platform.media.ThumbnailOutcome
 import com.pocketvcr.core.platform.media.VideoThumbnail
@@ -80,6 +82,7 @@ class ExportModelTest : ModelTest() {
   private val reviews = FakeReviewPrompter()
   private val analytics = FakeAnalytics()
   private val settings = FakeSettingsRepository()
+  private val player = FakeTapePlayer()
 
   private fun build(tape: TapeId): ExportModel =
     ExportModel(
@@ -98,7 +101,7 @@ class ExportModelTest : ModelTest() {
         membership,
       ),
       DefaultPreviewExport(inputs, previewer, thumbnailer),
-      TapePlayerFactory { FakeTapePlayer() },
+      TapePlayerFactory { player },
       DefaultReadDisplay(FakeRemoteConfigRepository(), FakeStoreDisplayRepository(), membership, Clock.System),
       reviews,
       analytics,
@@ -114,6 +117,131 @@ class ExportModelTest : ModelTest() {
   }
 
   private fun ExportModel.options(): ExportStep.Options = assertIs<ExportStep.Options>(state.value.step)
+
+  @Test
+  fun togglePreview_loadsTheCopyAndPlaysIt() =
+    test {
+      val model = model()
+
+      model.togglePreview()
+      runCurrent()
+
+      assertEquals(1, player.copies)
+      assertTrue(player.state.value.playing)
+      assertTrue(model.options().previewPlaying)
+      assertFalse(model.options().previewShown)
+      player.moveTo(1.seconds)
+      runCurrent()
+      assertTrue(model.options().previewShown)
+    }
+
+  @Test
+  fun togglePreview_whilePlaying_stopsAndWindsBack() =
+    test {
+      val model = model()
+      model.togglePreview()
+      runCurrent()
+      player.moveTo(5.seconds)
+
+      model.togglePreview()
+      runCurrent()
+
+      assertFalse(player.state.value.playing)
+      assertFalse(model.options().previewPlaying)
+      assertEquals(0.seconds, player.positionNow)
+    }
+
+  @Test
+  fun preview_runsOut_goesBackToTheStill() =
+    test {
+      val model = model()
+      model.togglePreview()
+      runCurrent()
+
+      player.emit(TapePlayerEvent.Ended(3.minutes))
+      runCurrent()
+
+      assertFalse(model.options().previewPlaying)
+      assertEquals(0.seconds, player.positionNow)
+    }
+
+  @Test
+  fun setShape_whilePreviewPlays_playsTheNewCopy() =
+    test {
+      val model = model()
+      model.togglePreview()
+      runCurrent()
+
+      model.setShape(PictureShape.Square)
+      runCurrent()
+
+      assertEquals(2, player.copies)
+      assertEquals(PictureShape.Square, player.look?.shape)
+      assertTrue(model.options().previewPlaying)
+    }
+
+  @Test
+  fun setShape_withThePreviewStopped_loadsNothing() =
+    test {
+      val model = model()
+
+      model.setShape(PictureShape.Square)
+      runCurrent()
+
+      assertEquals(0, player.copies)
+    }
+
+  @Test
+  fun background_whilePreviewPlays_stopsIt() =
+    test {
+      val model = model()
+      model.togglePreview()
+      runCurrent()
+
+      model.background()
+
+      assertFalse(player.state.value.playing)
+      assertFalse(model.options().previewPlaying)
+    }
+
+  @Test
+  fun rename_whilePreviewPlays_stopsIt() =
+    test {
+      val model = model()
+      model.togglePreview()
+      runCurrent()
+
+      model.rename()
+
+      assertFalse(player.state.value.playing)
+    }
+
+  @Test
+  fun start_whilePreviewPlays_letsGoOfTheVideos() =
+    test {
+      val model = model()
+      model.togglePreview()
+      runCurrent()
+      assertNotNull(player.video)
+
+      model.start()
+      runCurrent()
+
+      assertNull(player.video)
+      assertFalse(player.state.value.playing)
+    }
+
+  @Test
+  fun togglePreview_whenTheCopyCannotBeLoaded_staysOnTheStill() =
+    test {
+      player.loadError = MediaError.Unreadable
+      val model = model()
+
+      model.togglePreview()
+      runCurrent()
+
+      assertFalse(model.options().previewPlaying)
+    }
 
   @Test
   fun sourceIs720p_offers480And720Only() =

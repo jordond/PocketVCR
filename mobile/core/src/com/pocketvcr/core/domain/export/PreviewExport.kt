@@ -24,7 +24,7 @@ internal interface PreviewExport {
   ): Flow<ExportPreview>
 
   /**
-   * Loads a copy of [included] into [player], paused at its start, as it would be made with [text] and [leader].
+   * Loads a copy of [included] into [player] as it would be made with [text] and [leader].
    */
   suspend fun load(
     player: TapePlayer,

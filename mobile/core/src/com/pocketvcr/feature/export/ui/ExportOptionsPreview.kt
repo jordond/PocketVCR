@@ -30,7 +30,7 @@ internal class ExportOptionsPreview(
   private var ownShown: Job? = null
   private var ownWaiting: Job? = null
 
-  // The renders whose pictures the frame may still draw, kept until a newer picture replaces them.
+  // The renders whose pictures the frame may still draw, kept until the picked text has a newer picture.
   private val replaced = mutableListOf<Job>()
 
   // Counts the renders of every choice, so one that was replaced while it ran shows no picture.
@@ -38,7 +38,7 @@ internal class ExportOptionsPreview(
 
   /**
    * Every choice is rendered when the screen opens, so the preview follows the choice at once. The frame draws the
-   * last picture until the first new one arrives, so the renders before this one are cancelled only then: a
+   * last picture until the picked text has a new one, so the renders before this one are cancelled only then: a
    * cancelled render closes its pictures.
    */
   fun renderPreviews() {
@@ -68,7 +68,7 @@ internal class ExportOptionsPreview(
               updateState { it.copy(plainPreview = preview.image) }
             }
           }
-          cancelReplaced()
+          releaseReplaced()
         }
       }
   }
@@ -106,7 +106,13 @@ internal class ExportOptionsPreview(
     ownShown = null
   }
 
-  private fun cancelReplaced() {
+  /**
+   * Cancels the renders that were replaced, once the picture the frame shows for the picked text is a new one. Call
+   * it when a picture arrives and when another text is picked.
+   */
+  fun releaseReplaced() {
+    val shown = state.value
+    if (shown.previews[shown.text] == null && shown.plainPreview == null) return
     replaced.forEach(Job::cancel)
     replaced.clear()
   }

@@ -73,6 +73,8 @@ internal class ExportPreviewPlayer(
     starting = null
     if (!state.value.previewPlaying) return
     player.pause()
+    // The same options make the same copy, which the player keeps where it stopped: wind it back for the next play.
+    player.seekTo(Duration.ZERO)
     updateState { it.copy(previewPlaying = false, previewShown = false) }
   }
 

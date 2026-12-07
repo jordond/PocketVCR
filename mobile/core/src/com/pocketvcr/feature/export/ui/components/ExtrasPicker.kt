@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import com.pocketvcr.designsystem.icons.Icons
 import com.pocketvcr.designsystem.kit.button.Icon
@@ -52,7 +51,7 @@ internal fun ExtrasPicker(
       picked = leader,
       onClick = { onLeaderChange(!leader) },
       modifier = Modifier.weight(1f).fillMaxHeight(),
-      role = Role.Switch,
+      kind = PickKind.Switch,
       maxLines = 2,
     ) { content ->
       Icon(Icons.Cassette, tint = content, size = Theme.sizes.iconSmall)
@@ -65,7 +64,7 @@ internal fun ExtrasPicker(
           picked = true,
           onClick = onWatermark,
           modifier = Modifier.fillMaxSize(),
-          role = Role.Button,
+          kind = PickKind.Button,
           said = stringResource(Res.string.segment_members_only, name),
           maxLines = 2,
         ) { content ->

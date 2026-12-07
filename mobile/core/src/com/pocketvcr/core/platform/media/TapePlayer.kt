@@ -47,7 +47,8 @@ internal interface TapePlayer : AutoCloseable {
   ): MediaError?
 
   /**
-   * Loads [parts] paused at the start as [TapeExporter.export] would write them.
+   * Loads [parts] as [TapeExporter.export] would write them. A copy that differs from the one loaded starts at its
+   * start; the same copy stays where it is.
    */
   suspend fun loadCopy(
     parts: List<PartToPlay>,

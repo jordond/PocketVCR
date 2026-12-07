@@ -4,11 +4,13 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -24,9 +26,21 @@ import com.pocketvcr.designsystem.kit.text.Text
 import com.pocketvcr.designsystem.theme.Motion
 import com.pocketvcr.designsystem.theme.Theme
 
+internal enum class PickKind {
+  // One of a group, of which one is picked.
+  Choice,
+
+  // On or off by itself.
+  Switch,
+
+  // Filled for show: a tap does something else.
+  Button,
+}
+
 /**
  * Draws one choice of a row of them as [glyph] over [label], filled while it is [picked]. [glyph] is handed the
  * colour to draw in. A [muted] cell is one that cannot be picked yet, and [said] replaces [label] for a screen reader.
+ * [kind] says what a tap does, which is what a screen reader announces.
  */
 @Composable
 internal fun PickCell(
@@ -36,7 +50,7 @@ internal fun PickCell(
   modifier: Modifier = Modifier,
   muted: Boolean = false,
   said: String? = null,
-  role: Role = Role.RadioButton,
+  kind: PickKind = PickKind.Choice,
   maxLines: Int = 1,
   glyph: @Composable (content: Color) -> Unit,
 ) {
@@ -60,8 +74,13 @@ internal fun PickCell(
         .clip(cell)
         .background(fill)
         .border(Theme.borders.regular, colors.outline, cell)
-        .selectable(selected = picked, role = role, onClick = onClick)
-        .padding(horizontal = Theme.spacing.xxs, vertical = Theme.spacing.xs),
+        .then(
+          when (kind) {
+            PickKind.Choice -> Modifier.selectable(selected = picked, role = Role.RadioButton, onClick = onClick)
+            PickKind.Switch -> Modifier.toggleable(value = picked, role = Role.Switch, onValueChange = { onClick() })
+            PickKind.Button -> Modifier.clickable(role = Role.Button, onClick = onClick)
+          },
+        ).padding(horizontal = Theme.spacing.xxs, vertical = Theme.spacing.xs),
     verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs, Alignment.CenterVertically),
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {

@@ -86,7 +86,7 @@ internal fun ExportPreviewPane(
       modifier = Modifier.align(Alignment.TopStart).offset(x = -Theme.spacing.xxs, y = -Theme.spacing.xs),
       tiltDegrees = TagTiltDegrees,
     )
-    if (onToggle != null && picture != null) {
+    if (onToggle != null && (playing || picture != null)) {
       if (playing) {
         val stop = stringResource(Res.string.export_preview_stop)
         Box(

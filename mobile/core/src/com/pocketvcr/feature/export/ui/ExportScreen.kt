@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -206,6 +207,8 @@ internal fun ExportScreen(
   )
   if (step is ExportStep.Progress) KeepAwakeEffect()
   LifecycleEventEffect(Lifecycle.Event.ON_STOP) { model.background() }
+  // A screen opened over this one takes it out of the composition before it is stopped.
+  DisposableEffect(model) { onDispose { model.background() } }
 
   NotificationsSheet(
     visible = explaining,
