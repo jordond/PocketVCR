@@ -67,6 +67,7 @@ import com.pocketvcr.designsystem.preview.WindowPreviews
 import com.pocketvcr.designsystem.theme.Ground
 import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.designsystem.window.LocalWindowClass
+import com.pocketvcr.designsystem.window.WindowWidth
 import com.pocketvcr.feature.export.ui.components.ExportDialogs
 import com.pocketvcr.feature.export.ui.components.ExportStepContent
 import com.pocketvcr.feature.export.ui.components.NotificationsSheet
@@ -285,7 +286,8 @@ internal fun ExportScreen(
   GroundSurface(Ground.Night, modifier = modifier.fillMaxSize()) {
     // The keyboard is padded inside the scroll, so it lifts neither the button nor the layout.
     Column(Modifier.fillMaxSize().safePadding(WindowInsetsSides.Bottom)) {
-      if (window.twoPane && step !is ExportStep.Failed) {
+      // A wide window that is not tall, as a phone on its side, has no height for one column under the button.
+      if (window.width == WindowWidth.Expanded && step !is ExportStep.Failed) {
         Column(Modifier.weight(1f).safePadding(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)) {
           ExportHeader(tape, step, dispatcher, Modifier.padding(horizontal = Theme.spacing.screenSide))
           ExportPanes(tape, step, destinations, played, dispatcher, Modifier.weight(1f), video)
