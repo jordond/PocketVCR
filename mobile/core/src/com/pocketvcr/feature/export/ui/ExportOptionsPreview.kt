@@ -30,16 +30,24 @@ internal class ExportOptionsPreview(
   private var ownShown: Job? = null
   private var ownWaiting: Job? = null
 
+  // The renders whose pictures the frame may still draw, kept until a newer picture replaces them.
+  private val replaced = mutableListOf<Job>()
+
+  // Counts the renders of every choice, so one that was replaced while it ran shows no picture.
+  private var rounds = 0
+
   /**
-   * Every choice is rendered when the screen opens, so the preview follows the choice at once.
+   * Every choice is rendered when the screen opens, so the preview follows the choice at once. The frame draws the
+   * last picture until the first new one arrives, so the renders before this one are cancelled only then: a
+   * cancelled render closes its pictures.
    */
   fun renderPreviews() {
     val tape = state.value.tape ?: return
     val look = state.value.copyLook ?: return
     val included = state.value.included
-    previewing?.cancel()
-    cancelOwn()
+    replaceShown()
     updateState { it.copy(previews = emptyMap(), plainPreview = null) }
+    val round = ++rounds
     previewing =
       scope.launch {
         val first = state.value.text
@@ -47,6 +55,7 @@ internal class ExportOptionsPreview(
         val offered = state.value.texts
         val texts = (listOf(first) + offered.filter { it != first }).map { it.toOnScreenText(tape, own) }
         previews.previews(tape, included, look, texts, state.value.standing.watermarked).collect { preview ->
+          if (round != rounds) return@collect
           when (preview) {
             is ExportPreview.Framed -> {
               val choice = preview.text.toChoice()
@@ -59,6 +68,7 @@ internal class ExportOptionsPreview(
               updateState { it.copy(plainPreview = preview.image) }
             }
           }
+          cancelReplaced()
         }
       }
   }
@@ -88,11 +98,17 @@ internal class ExportOptionsPreview(
       }
   }
 
-  private fun cancelOwn() {
+  private fun replaceShown() {
     ownWaiting?.cancel()
-    ownShown?.cancel()
+    replaced += listOfNotNull(previewing, ownShown)
+    previewing = null
     ownWaiting = null
     ownShown = null
+  }
+
+  private fun cancelReplaced() {
+    replaced.forEach(Job::cancel)
+    replaced.clear()
   }
 
   fun estimate() {
