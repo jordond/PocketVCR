@@ -4,7 +4,7 @@
 // everything is for sale, on the `pvcr-iphone` simulator, which kit boots, and creates as the
 // type `devices.ios.simulators` names when it is missing. A product the suite made no screenshot
 // for fails the run, and `kit iap check` has the last word.
-import { defineCommand, ExitCode, kitArgv, KitError, requireProject, runOrThrow } from '@jordond/kit'
+import { defineCommand, ExitCode, kitArgv, KitError, requireProject } from '@jordond/kit'
 import { copyFile, mkdir, mkdtemp, readdir, rm } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -69,13 +69,20 @@ export default defineCommand({
       return
     }
 
-    // `kit shots --device` takes a UDID only: `kit device boot` resolves a name, boots and waits.
-    const boot = kitArgv('device', 'boot', 'ios', '--device', ctx.args.device ?? SIMULATOR, '--yes', '--json')
-    const device = (JSON.parse((await runOrThrow(boot, { cwd: root, separate: true })).stdout) as { id: string }).id
-
     const tmp = await mkdtemp(path.join(os.tmpdir(), 'pocketvcr-iap-shots-'))
     try {
-      const shots = ['shots', 'ios', '--suite', 'shots-iap', '--device', device, '--out', tmp]
+      // --yes: its input is closed, so kit boots the simulator, or creates it, without asking.
+      const shots = [
+        'shots',
+        'ios',
+        '--suite',
+        'shots-iap',
+        '--device',
+        ctx.args.device ?? SIMULATOR,
+        '--out',
+        tmp,
+        '--yes',
+      ]
       if (ctx.args['no-build']) shots.push('--no-build')
       await kit(root, shots, { PVCR_GUEST: '1' })
 
