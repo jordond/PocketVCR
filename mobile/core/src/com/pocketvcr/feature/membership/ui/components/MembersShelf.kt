@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -46,7 +45,6 @@ import com.pocketvcr.feature.membership.ui.pack.PackSample
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.card_members_case
 import com.pocketvcr.resources.card_members_deck
-import com.pocketvcr.resources.card_perk_pack
 import com.pocketvcr.resources.pack_members_case_line
 import com.pocketvcr.resources.pack_members_deck_about
 import com.pocketvcr.resources.pack_sleeve_sample
@@ -54,6 +52,7 @@ import com.pocketvcr.resources.pack_sleeve_shown
 import com.pocketvcr.resources.store_card_yours
 import com.pocketvcr.resources.store_members_description
 import com.pocketvcr.resources.store_members_line
+import com.pocketvcr.resources.store_members_pack
 import com.pocketvcr.resources.store_members_shelf
 import com.pocketvcr.ui.hardware.LocalHardwareSet
 import com.pocketvcr.ui.hardware.deck.DeckTape
@@ -89,7 +88,7 @@ internal fun MembersShelf(
         StandInCase(Theme.sizes.sleeveSample)
         GoldDeck(tape = null, Modifier.width(Theme.sizes.membersShelfDeck))
       }
-      Text(Res.string.card_perk_pack, style = Theme.typography.cardTitle)
+      Text(Res.string.store_members_pack, style = Theme.typography.cardTitle)
       Text(Res.string.store_members_line, color = Theme.colors.contentMuted, style = Theme.typography.caption)
       if (owned) StandingTag(stringResource(Res.string.store_card_yours))
     }
@@ -157,7 +156,7 @@ internal fun MembersShelfBlock(
 }
 
 /**
- * Draws the glass case the packs stand in, on a ledge.
+ * Draws the glass case the packs stand in.
  */
 @Composable
 private fun DisplayCase(
@@ -165,31 +164,23 @@ private fun DisplayCase(
   content: @Composable () -> Unit,
 ) {
   val shape = Theme.shapes.xs
-  Column(modifier.fillMaxWidth()) {
-    Box(
-      Modifier
-        .fillMaxWidth()
-        .clearAndSetSemantics {}
-        .background(Theme.colors.surface, shape)
-        .border(Theme.borders.regular, Theme.colors.shadow, shape)
-        .padding(horizontal = Theme.spacing.sm)
-        .padding(top = Theme.spacing.md),
-      contentAlignment = Alignment.BottomCenter,
+  Box(
+    modifier
+      .fillMaxWidth()
+      .clearAndSetSemantics {}
+      .background(Theme.colors.surface, shape)
+      .border(Theme.borders.regular, Theme.colors.shadow, shape)
+      .padding(horizontal = Theme.spacing.sm)
+      .padding(top = Theme.spacing.md),
+    contentAlignment = Alignment.BottomCenter,
+  ) {
+    Row(
+      Modifier.shrinkToFit(),
+      horizontalArrangement = Arrangement.spacedBy(Theme.spacing.md),
+      verticalAlignment = Alignment.Bottom,
     ) {
-      Row(
-        Modifier.shrinkToFit(),
-        horizontalArrangement = Arrangement.spacedBy(Theme.spacing.md),
-        verticalAlignment = Alignment.Bottom,
-      ) {
-        PrintedAtOneSize(content)
-      }
+      PrintedAtOneSize(content)
     }
-    Box(
-      Modifier
-        .fillMaxWidth()
-        .height(Theme.spacing.xs)
-        .background(Theme.colors.shadow),
-    )
   }
 }
 

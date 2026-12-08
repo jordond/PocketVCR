@@ -1,5 +1,6 @@
 package com.pocketvcr.feature.membership.ui.store
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,6 +36,8 @@ import com.pocketvcr.designsystem.kit.button.ButtonSize
 import com.pocketvcr.designsystem.kit.button.ButtonVariant
 import com.pocketvcr.designsystem.kit.foundation.GroundSurface
 import com.pocketvcr.designsystem.kit.foundation.Separator
+import com.pocketvcr.designsystem.kit.foundation.pressablePrint
+import com.pocketvcr.designsystem.kit.foundation.rememberPressProgress
 import com.pocketvcr.designsystem.kit.layout.safePadding
 import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarHostState
 import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarMessage
@@ -210,15 +213,20 @@ internal fun StoreScreen(
               )
             }
           }
+          val counterInteraction = remember { MutableInteractionSource() }
           BandedCard(
             heading = stringResource(Res.string.store_counter),
             color = SleeveColor.Teal,
+            modifier =
+              Modifier.pressablePrint(counterInteraction, dispatcher.rememberRelay(StoreAction.OpenCard)),
             icon = Icons.Card,
+            press = rememberPressProgress(counterInteraction),
           ) {
             StoreRow(
               name = stringResource(Res.string.store_card_name),
               line = stringResource(Res.string.store_card_line),
-              onClick = dispatcher.rememberRelay(StoreAction.OpenCard),
+              // The whole card is the button.
+              onClick = null,
               // The row's shadow hangs past its right edge and under it.
               modifier =
                 Modifier

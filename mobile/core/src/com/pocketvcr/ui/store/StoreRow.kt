@@ -48,13 +48,14 @@ import com.pocketvcr.ui.membership.MembershipCard
 
 /**
  * Shows why the row is shown in [overline], as a flyer does. With [tagOnCorner] the tag stands half over the row's
- * top edge and takes no room from the name: the row starts half a tag lower.
+ * top edge and takes no room from the name: the row starts half a tag lower. Without [onClick] the row is no button
+ * of its own, for a card that takes the press for it.
  */
 @Composable
 internal fun StoreRow(
   name: String,
   line: String?,
-  onClick: () -> Unit,
+  onClick: (() -> Unit)?,
   modifier: Modifier = Modifier,
   thumbnailWidth: Dp = Theme.sizes.storeThumb,
   color: Color = Theme.colors.surface,
@@ -93,11 +94,17 @@ internal fun StoreRow(
           shape = shape,
           shadowColor = shadow,
           cast = ShadowCast.Diagonal,
-        ).clickable(
-          interactionSource = interactionSource,
-          indication = null,
-          role = Role.Button,
-          onClick = onClick,
+        ).then(
+          if (onClick != null) {
+            Modifier.clickable(
+              interactionSource = interactionSource,
+              indication = null,
+              role = Role.Button,
+              onClick = onClick,
+            )
+          } else {
+            Modifier
+          },
         ),
     ) {
       Row(
