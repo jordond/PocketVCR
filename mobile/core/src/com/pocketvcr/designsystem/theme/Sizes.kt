@@ -168,10 +168,13 @@ internal data class Sizes(
   val packBoxSlotMin: Dp = 132.dp,
   val packBoxLabel: Dp = 34.dp,
   /**
+   * Width a deck pack's own deck is laid out at before it shrinks to fit its box or thumbnail.
+   */
+  val packDeck: Dp = 160.dp,
+  /**
    * Minimum width of a deck's display set drawn beside its box. Below it, the box is left out.
    */
   val displaySetMin: Dp = 200.dp,
-  val shelfPlank: Dp = 12.dp,
   val signCord: Dp = 16.dp,
   val signCordInset: Dp = 40.dp,
   val doorSignHook: DpSize = DpSize(44.dp, 12.dp),
