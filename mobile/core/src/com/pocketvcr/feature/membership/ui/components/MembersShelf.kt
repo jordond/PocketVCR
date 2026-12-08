@@ -3,7 +3,6 @@ package com.pocketvcr.feature.membership.ui.components
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,9 +33,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import com.pocketvcr.core.model.settings.DeckStyle
 import com.pocketvcr.core.model.tape.Tape
-import com.pocketvcr.designsystem.icons.Icons
-import com.pocketvcr.designsystem.kit.foundation.pressablePrint
-import com.pocketvcr.designsystem.kit.foundation.rememberPressProgress
+import com.pocketvcr.designsystem.kit.foundation.GroundSurface
 import com.pocketvcr.designsystem.kit.text.Text
 import com.pocketvcr.designsystem.preview.LargeTextPreview
 import com.pocketvcr.designsystem.preview.PreviewSizes
@@ -58,7 +55,6 @@ import com.pocketvcr.resources.store_card_yours
 import com.pocketvcr.resources.store_members_description
 import com.pocketvcr.resources.store_members_line
 import com.pocketvcr.resources.store_members_shelf
-import com.pocketvcr.resources.store_members_tag
 import com.pocketvcr.ui.hardware.LocalHardwareSet
 import com.pocketvcr.ui.hardware.deck.DeckTape
 import com.pocketvcr.ui.hardware.deck.VcrDeck
@@ -68,7 +64,6 @@ import com.pocketvcr.ui.sleeve.ClamshellAspectRatio
 import com.pocketvcr.ui.sleeve.ClamshellCase
 import com.pocketvcr.ui.sleeve.SleevePrint
 import com.pocketvcr.ui.sleeve.tapePrint
-import com.pocketvcr.ui.store.PriceTag
 import com.pocketvcr.ui.store.StandingTag
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.stringResource
@@ -78,26 +73,17 @@ import kotlin.math.roundToInt
 private const val IdleReadout = "0:00:00"
 
 /**
- * Shows the store's members' shelf: the shut case and the Gold deck behind glass, tagged "With the card", or
- * "Yours" once [owned]. One button to the card's page.
+ * Shows the store's members' shelf on the night ground, under the card's row at the counter: the shut case and the
+ * Gold deck behind glass, tagged "Yours" once [owned].
  */
 @Composable
 internal fun MembersShelf(
   owned: Boolean,
-  onClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val interactionSource = remember { MutableInteractionSource() }
-  InkBandedCard(
-    heading = stringResource(Res.string.store_members_shelf),
-    icon = Icons.Lock,
-    press = rememberPressProgress(interactionSource),
-    modifier = modifier.pressablePrint(interactionSource, onClick),
-  ) {
-    Column(
-      Modifier.padding(Theme.spacing.md),
-      verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
-    ) {
+  GroundSurface(Ground.Night, modifier.fillMaxWidth()) {
+    Column(Modifier.padding(Theme.spacing.md), verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
+      Text(Res.string.store_members_shelf, style = Theme.typography.cardTitle)
       val description = stringResource(Res.string.store_members_description)
       DisplayCase(Modifier.semantics { contentDescription = description }) {
         StandInCase(Theme.sizes.sleeveSample)
@@ -105,11 +91,7 @@ internal fun MembersShelf(
       }
       Text(Res.string.card_perk_pack, style = Theme.typography.cardTitle)
       Text(Res.string.store_members_line, color = Theme.colors.contentMuted, style = Theme.typography.caption)
-      if (owned) {
-        StandingTag(stringResource(Res.string.store_card_yours))
-      } else {
-        PriceTag(stringResource(Res.string.store_members_tag))
-      }
+      if (owned) StandingTag(stringResource(Res.string.store_card_yours))
     }
   }
 }
@@ -296,16 +278,16 @@ private class MembersShelfProvider : PreviewParameterProvider<Boolean> {
 private fun MembersShelfPreview(
   @PreviewParameter(MembersShelfProvider::class) owned: Boolean,
 ) {
-  PreviewTheme(Ground.Till, fillWindow = false) {
-    MembersShelf(owned = owned, onClick = {}, modifier = Modifier.padding(Theme.spacing.md))
+  PreviewTheme(Ground.Paper, fillWindow = false) {
+    MembersShelf(owned = owned)
   }
 }
 
 @LargeTextPreview
 @Composable
 private fun MembersShelfLargeTextPreview() {
-  PreviewTheme(Ground.Till, fillWindow = false) {
-    MembersShelf(owned = false, onClick = {}, modifier = Modifier.padding(Theme.spacing.md))
+  PreviewTheme(Ground.Paper, fillWindow = false) {
+    MembersShelf(owned = false)
   }
 }
 

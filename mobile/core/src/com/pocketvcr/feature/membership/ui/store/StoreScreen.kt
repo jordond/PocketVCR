@@ -34,6 +34,7 @@ import com.pocketvcr.designsystem.kit.button.Button
 import com.pocketvcr.designsystem.kit.button.ButtonSize
 import com.pocketvcr.designsystem.kit.button.ButtonVariant
 import com.pocketvcr.designsystem.kit.foundation.GroundSurface
+import com.pocketvcr.designsystem.kit.foundation.Separator
 import com.pocketvcr.designsystem.kit.layout.safePadding
 import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarHostState
 import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarMessage
@@ -230,12 +231,10 @@ internal fun StoreScreen(
             ) {
               MembershipCard(since = standing.memberSince.takeIf { standing.isMember }?.memberSinceText())
             }
-          }
-          if (membersShelf != null) {
-            MembersShelf(
-              owned = membersShelf == MembersTag.Yours,
-              onClick = dispatcher.rememberRelay(StoreAction.OpenCard),
-            )
+            if (membersShelf != null) {
+              Separator()
+              MembersShelf(owned = membersShelf == MembersTag.Yours)
+            }
           }
           PackKind.entries.forEach { kind ->
             val sold = stocked.sold(kind)
