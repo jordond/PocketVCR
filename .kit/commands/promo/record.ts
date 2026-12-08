@@ -21,6 +21,7 @@
 // draw is not made up.
 import {
   defineCommand,
+  emitJson,
   ExitCode,
   type KitContext,
   KitError,
@@ -501,8 +502,11 @@ export default defineCommand({
     const out = outDir(platform)
     requireTools('kit promo record', [{ name: 'ffmpeg' }, { name: 'ffprobe', brew: 'ffmpeg', apt: 'ffmpeg' }])
     if (ctx.flags.dryRun) {
-      for (const clip of clips)
-        ctx.log.step(`kit qa ${platform} --suite promo-${clip}, recording to ${out}/${clip}.mp4`)
+      if (ctx.flags.json)
+        emitJson({ platform, files: clips.map((clip) => ({ clip, file: `${out}/${clip}.mp4` })), written: false })
+      else
+        for (const clip of clips)
+          ctx.log.step(`kit qa ${platform} --suite promo-${clip}, recording to ${out}/${clip}.mp4`)
       return
     }
     let deviceId: string
@@ -559,7 +563,7 @@ export default defineCommand({
 
     process.exitCode = failed.length > 0 ? ExitCode.failed : undefined
     if (ctx.flags.json) {
-      process.stdout.write(`${JSON.stringify({ platform, device: deviceId, files: written, failed })}\n`)
+      emitJson({ platform, device: deviceId, files: written, failed })
       return
     }
     for (const w of written) {
