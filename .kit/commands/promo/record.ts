@@ -490,10 +490,10 @@ export default defineCommand({
   group: 'Develop',
   args,
   examples: [
-    'kit promo record                  # every clip, a-taping to i-vhs, on Android',
+    'kit promo record                  # every clip, a-taping to j-mixtape, on Android',
     'kit promo record a c              # some clips, by letter or by name',
     'kit promo record b --no-build',
-    'kit promo record --platform ios a b c d e f g',
+    'kit promo record --platform ios a b c d f g j   # the App Store cut',
   ].join('\n'),
   async run(ctx: KitContext<typeof args>) {
     const root = requireProject(ctx).root
