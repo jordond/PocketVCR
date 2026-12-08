@@ -3,6 +3,7 @@ package com.pocketvcr.ui.sleeve
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -13,8 +14,13 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.pocketvcr.designsystem.kit.foundation.ProvideGround
+import com.pocketvcr.designsystem.preview.PreviewTheme
 import com.pocketvcr.designsystem.theme.Ground
+import com.pocketvcr.designsystem.theme.SleeveColor
 import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.designsystem.theme.colors
 import com.pocketvcr.designsystem.theme.offsetShadow
@@ -97,5 +103,31 @@ internal fun SwingingCase(
       ClamshellTapeTray(print.name, print.sleeveColor, Modifier.fillMaxSize())
     }
     SwingingLid(print = print, angle = angle, modifier = Modifier.fillMaxSize(), more = SleeveMore.None)
+  }
+}
+
+private class SwingAngleProvider : PreviewParameterProvider<Float> {
+  override val values = sequenceOf(0f, 60f, 110f)
+}
+
+@Preview
+@Composable
+private fun SwingingCasePreview(
+  @PreviewParameter(SwingAngleProvider::class) angle: Float,
+) {
+  PreviewTheme(ground = Ground.Aisle, fillWindow = false) {
+    val height = Theme.sizes.sleeveSample
+    SwingingCase(
+      print =
+        SleevePrint(
+          name = "Lake weekend",
+          secondLine = "Aug 14, 2024",
+          duration = "31 sec",
+          sleeveColor = SleeveColor.Teal,
+          picture = null,
+        ),
+      angle = { angle },
+      modifier = Modifier.padding(Theme.spacing.xl).size(height * ClamshellAspectRatio, height),
+    )
   }
 }
