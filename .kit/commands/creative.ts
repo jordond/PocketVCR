@@ -13,15 +13,12 @@ const ASSETS = [
   { page: 'search', file: 'search-results-3840x2560.png', size: '3840x2560' },
 ] as const
 
-// App Store Connect refuses any alpha channel, even a fully opaque one, so each is a 24-bit PNG with
-// the channel dropped, at exactly the size it asks for.
+// App Store Connect refuses any alpha channel, even a fully opaque one. `kit shots pages` writes each
+// as RGB with no alpha at exactly its declared size, and fails when it cannot, so it is copied as it is.
 const STORE: Page[] = ASSETS.map(({ page, file, size }) => ({
   page,
   rendered: `${page}-${size}.png`,
   out: `${OUT_DIR}/${file}`,
-  convert: ['-alpha', 'off', '-colorspace', 'sRGB'],
-  format: 'PNG24',
-  exact: size,
 }))
 
 // The README's hero is the search results artwork at half its size and 256 colours, a sixth of the
@@ -42,7 +39,6 @@ const SOCIAL: Page = {
   page: 'social',
   rendered: 'social-1280x640.png',
   out: `${OUT_DIR}/social-1280x640.png`,
-  exact: '1280x640',
 }
 
 const PAGES: Page[] = [...STORE, HERO, SOCIAL]

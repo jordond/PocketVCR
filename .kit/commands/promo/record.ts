@@ -6,13 +6,13 @@
 // interaction, and tells this command when to start and stop recording, and where to tap, through
 // subflows/record.js, which calls a server this command runs on 127.0.0.1:47613 for as long as it runs.
 //
-// Android: the recorder is the emulator's own (`adb emu screenrecord`), which takes the display at
-// its native size, 1344 by 2992, at up to 60 frames a second, in VP9. The device's `screenrecord`
-// cannot: its encoder refuses that size and falls back to 720 by 1280, and Maestro's own recording
-// is `screenrecord` at 100 kbit/s. Taps go through `adb shell input`.
+// The recorder is kit's (`startScreenRecording`), which takes the display at its native size.
 //
-// iOS: the recorder is `simctl io recordVideo`, which takes the display at its native size (1206 by
-// 2622 on the iPhone 17 Pro) in H.264, a frame each time the screen changes, up to 60 a second.
+// Android: the emulator's own recorder (`adb emu screenrecord`), 1344 by 2992 at up to 60 frames a
+// second, in VP9: the file is named `.webm`. Taps go through `adb shell input`.
+//
+// iOS: `simctl io recordVideo`, 1206 by 2622 on the iPhone 17 Pro, in H.264, a frame each time the
+// screen changes, up to 60 a second.
 // Taps and held presses go to the XCTest runner Maestro has on the simulator while a flow runs
 // (its `/touch`, in points), the same runner Maestro taps through, without Maestro's wait for a
 // still screen before and after.
@@ -21,6 +21,7 @@
 // draw is not made up.
 import {
   defineCommand,
+  emitJson,
   ExitCode,
   type KitContext,
   KitError,
@@ -28,9 +29,10 @@ import {
   requireTools,
   runCapture,
   runOrThrow,
+  type ScreenRecording,
+  startScreenRecording,
 } from '@jordond/kit'
-import type { Subprocess } from 'bun'
-import { mkdir, mkdtemp, rm, stat } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
@@ -131,29 +133,6 @@ async function simulator(flag: string | undefined): Promise<string> {
   return (booted[0] as { udid: string }).udid
 }
 
-/**
- * Waits until `file` stops growing and ffprobe can read it: the recorders finish in the background.
- */
-async function finished(file: string): Promise<void> {
-  let last = -1
-  for (let i = 0; i < 60; i++) {
-    await sleep(500)
-    const size = await stat(file).then(
-      (s) => s.size,
-      () => -1,
-    )
-    if (size > 0 && size === last) {
-      const probe = await runCapture(
-        ['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file],
-        { separate: true },
-      )
-      if (probe.code === 0 && probe.stdout.trim() !== '') return
-    }
-    last = size
-  }
-  throw new Error(`the recorder did not finish writing ${file}`)
-}
-
 async function measure(file: string): Promise<{ seconds: number; width: number; height: number; fps: number }> {
   const out = (
     await runOrThrow(
@@ -188,31 +167,29 @@ async function measure(file: string): Promise<{ seconds: number; width: number; 
 }
 
 /**
- * What each platform does: record its screen, and touch it at a point in percent of the screen.
+ * What each platform does beside the recording: say how its display is turned, and touch it at a
+ * point in percent of the screen.
  */
 interface Device {
   readonly ext: string
   /**
-   * Starts recording to `file`, and returns once frames are being written.
+   * Whether a recording can end before it was stopped: a recorder that writes a frame only on a
+   * change. Its length is then timed here, from the first frame to the stop.
    */
-  begin(file: string): Promise<{ turns: number }>
+  readonly timed: boolean
   /**
-   * Stops the recording started last, and returns once its file is complete, with how long it ran
-   * when the file can end before that: a recorder that writes a frame only on a change.
+   * The quarter turns the display is at.
    */
-  end(file: string): Promise<{ seconds?: number }>
+  turns(): Promise<number>
   /**
    * A tap, or with `ms` above 0 a press held that long.
    */
   touch(x: number, y: number, ms: number): Promise<void>
-  /**
-   * Stops a recording, if one runs, without waiting for its file.
-   */
-  cancel(): Promise<void>
 }
 
 class AndroidDevice implements Device {
   readonly ext = 'webm'
+  readonly timed = false
   private size: { width: number; height: number } | undefined
 
   constructor(private readonly serial: string) {}
@@ -232,27 +209,14 @@ class AndroidDevice implements Device {
     )
   }
 
-  async begin(file: string): Promise<{ turns: number }> {
-    // The emulator records its display as it is built, upright, whichever way the app has turned it.
+  /**
+   * The emulator records its display as it is built, upright, whichever way the app has turned it.
+   */
+  async turns(): Promise<number> {
     const window = (
       await runOrThrow(['adb', '-s', this.serial, 'shell', 'dumpsys', 'window', 'displays'], { separate: true })
     ).stdout
-    const turns = Number(/mCurrentRotation=ROTATION_(\d+)/.exec(window)?.[1] ?? 0) / 90
-    const reply = (
-      await runOrThrow(
-        ['adb', '-s', this.serial, 'emu', 'screenrecord', 'start', '--fps', '60', '--bit-rate', '25M', file],
-        { separate: true },
-      )
-    ).stdout
-    if (!reply.includes('OK')) throw new Error(`the emulator did not start recording: ${reply.trim()}`)
-    for (let i = 0; i < 40 && !(await Bun.file(file).exists()); i++) await sleep(50)
-    return { turns }
-  }
-
-  async end(file: string): Promise<{ seconds?: number }> {
-    await runOrThrow(['adb', '-s', this.serial, 'emu', 'screenrecord', 'stop'], { separate: true })
-    await finished(file)
-    return {}
+    return Number(/mCurrentRotation=ROTATION_(\d+)/.exec(window)?.[1] ?? 0) / 90
   }
 
   /**
@@ -271,15 +235,11 @@ class AndroidDevice implements Device {
     const input = ms > 0 ? ['swipe', px, py, px, py, String(ms)] : ['tap', px, py]
     await runOrThrow(['adb', '-s', this.serial, 'shell', 'input', ...input], { separate: true })
   }
-
-  async cancel(): Promise<void> {
-    await runCapture(['adb', '-s', this.serial, 'emu', 'screenrecord', 'stop'], { separate: true })
-  }
 }
 
 class IosDevice implements Device {
   readonly ext = 'mov'
-  private recording: { proc: Subprocess; since: number } | undefined
+  readonly timed = true
   /**
    * The runner's port and the screen in points, found again for each flow: each run starts a runner.
    */
@@ -300,40 +260,10 @@ class IosDevice implements Device {
     }
   }
 
-  async begin(file: string): Promise<{ turns: number }> {
+  async turns(): Promise<number> {
+    // Each flow starts a runner, and a recording starts once in each flow.
     this.runner = undefined
-    // simctl says "Recording started" on stderr once the first frame is written, the movie's 0.
-    const log = `${file}.log`
-    const proc = Bun.spawn(['xcrun', 'simctl', 'io', this.udid, 'recordVideo', '--codec=h264', '--force', file], {
-      stdin: 'ignore',
-      stdout: Bun.file(log),
-      stderr: Bun.file(log),
-    })
-    for (let i = 0; ; i++) {
-      const said = await Bun.file(log)
-        .text()
-        .catch(() => '')
-      if (said.includes('Recording started')) break
-      if (proc.exitCode !== null) throw new Error(`simctl recordVideo stopped before it started: ${said.trim()}`)
-      if (i > 1000) {
-        proc.kill('SIGINT')
-        throw new Error('simctl recordVideo did not start')
-      }
-      await sleep(10)
-    }
-    this.recording = { proc, since: performance.now() }
-    return { turns: 0 }
-  }
-
-  async end(file: string): Promise<{ seconds?: number }> {
-    const recording = this.recording
-    if (recording === undefined) throw new Error('no recording to stop')
-    this.recording = undefined
-    const seconds = (performance.now() - recording.since) / 1000
-    recording.proc.kill('SIGINT')
-    await recording.proc.exited
-    await finished(file)
-    return { seconds }
+    return 0
   }
 
   private async findRunner(): Promise<{ port: number; width: number; height: number }> {
@@ -375,14 +305,6 @@ class IosDevice implements Device {
     })
     if (!response.ok) throw new Error(`the Maestro runner answered ${response.status}: ${await response.text()}`)
   }
-
-  async cancel(): Promise<void> {
-    const recording = this.recording
-    this.recording = undefined
-    if (recording === undefined) return
-    recording.proc.kill('SIGINT')
-    await recording.proc.exited
-  }
 }
 
 type Recording = { file: string; turns: number; seconds?: number }
@@ -391,32 +313,43 @@ type Recording = { file: string; turns: number; seconds?: number }
  * One recording at a time, started and stopped by the flow through record.js.
  */
 class Recorder {
-  private current: { clip: string; file: string; turns: number } | undefined
+  private current: { clip: string; recording: ScreenRecording; turns: number; since: number } | undefined
   /**
    * Each clip's recording, the quarter turns the display was at when it started, and how long it ran.
    */
   readonly done = new Map<string, Recording>()
 
   constructor(
+    private readonly ctx: KitContext,
+    private readonly platform: Platform,
+    private readonly deviceId: string,
     private readonly device: Device,
     private readonly tmp: string,
   ) {}
 
   async start(clip: string): Promise<void> {
     if (this.current !== undefined) await this.abort()
-    const file = path.join(this.tmp, `${clip}.${this.device.ext}`)
-    await rm(file, { force: true })
-    const { turns } = await this.device.begin(file)
-    this.current = { clip, file, turns }
+    const turns = await this.device.turns()
+    // Returns once frames are being written: on iOS at the first frame, the movie's 0.
+    const recording = await startScreenRecording(
+      this.ctx,
+      this.platform,
+      this.deviceId,
+      path.join(this.tmp, `${clip}.${this.device.ext}`),
+    )
+    this.current = { clip, recording, turns, since: performance.now() }
     await sleep(STILL_MS)
   }
 
   async stop(clip: string): Promise<void> {
-    if (this.current?.clip !== clip) throw new Error(`${clip} is not recording`)
+    const current = this.current
+    if (current?.clip !== clip) throw new Error(`${clip} is not recording`)
     await sleep(STILL_MS)
-    const { seconds } = await this.device.end(this.current.file)
-    this.done.set(clip, { file: this.current.file, turns: this.current.turns, seconds })
+    const seconds = this.device.timed ? (performance.now() - current.since) / 1000 : undefined
     this.current = undefined
+    // Returns once the file is complete.
+    await current.recording.stop()
+    this.done.set(clip, { file: current.recording.file, turns: current.turns, seconds })
   }
 
   /**
@@ -431,9 +364,9 @@ class Recorder {
    * Stops a recording the flow left running, when it failed, and throws it away.
    */
   async abort(): Promise<void> {
-    if (this.current === undefined) return
-    await this.device.cancel()
+    const current = this.current
     this.current = undefined
+    await current?.recording.cancel()
   }
 }
 
@@ -557,10 +490,10 @@ export default defineCommand({
   group: 'Develop',
   args,
   examples: [
-    'kit promo record                  # every clip, a-taping to i-vhs, on Android',
+    'kit promo record                  # every clip, a-taping to j-mixtape, on Android',
     'kit promo record a c              # some clips, by letter or by name',
     'kit promo record b --no-build',
-    'kit promo record --platform ios a b c d e f g',
+    'kit promo record --platform ios a b c d f g j   # the App Store cut',
   ].join('\n'),
   async run(ctx: KitContext<typeof args>) {
     const root = requireProject(ctx).root
@@ -569,8 +502,11 @@ export default defineCommand({
     const out = outDir(platform)
     requireTools('kit promo record', [{ name: 'ffmpeg' }, { name: 'ffprobe', brew: 'ffmpeg', apt: 'ffmpeg' }])
     if (ctx.flags.dryRun) {
-      for (const clip of clips)
-        ctx.log.step(`kit qa ${platform} --suite promo-${clip}, recording to ${out}/${clip}.mp4`)
+      if (ctx.flags.json)
+        emitJson({ platform, files: clips.map((clip) => ({ clip, file: `${out}/${clip}.mp4` })), written: false })
+      else
+        for (const clip of clips)
+          ctx.log.step(`kit qa ${platform} --suite promo-${clip}, recording to ${out}/${clip}.mp4`)
       return
     }
     let deviceId: string
@@ -588,7 +524,7 @@ export default defineCommand({
     }
 
     const tmp = await mkdtemp(path.join(os.tmpdir(), 'pocketvcr-record-'))
-    const recorder = new Recorder(device, tmp)
+    const recorder = new Recorder(ctx, platform, deviceId, device, tmp)
     const server = serve(recorder, platform, ctx.log, ctx.flags.verbose)
     const failed: Clip[] = []
     const written: { clip: Clip; file: string; seconds: number; width: number; height: number; fps: number }[] = []
@@ -627,7 +563,7 @@ export default defineCommand({
 
     process.exitCode = failed.length > 0 ? ExitCode.failed : undefined
     if (ctx.flags.json) {
-      process.stdout.write(`${JSON.stringify({ platform, device: deviceId, files: written, failed })}\n`)
+      emitJson({ platform, device: deviceId, files: written, failed })
       return
     }
     for (const w of written) {

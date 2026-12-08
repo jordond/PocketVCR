@@ -20,9 +20,8 @@ export default defineCommand({
           page: 'feature',
           rendered: 'feature-1024x500.png',
           out: OUT,
-          // Play asks for a JPEG or a 24-bit PNG with no alpha. A downscaled page comes out as one,
-          // so it is copied as it is, not cut to the 256 colours `kit og` writes.
-          exact: '1024x500',
+          // Play asks for a JPEG or a 24-bit PNG with no alpha, 1024 by 500. `kit shots pages` writes
+          // that or fails, so it is copied as it is, not cut to the 256 colours `kit og` writes.
         },
       ],
       ctx.flags.dryRun,

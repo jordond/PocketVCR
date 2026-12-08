@@ -2,30 +2,14 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "config:recommended",
+    "github>jordond/kit//renovate/default",
+    "github>jordond/kit//renovate/kotlin-toolchain",
     ":configMigration",
     "helpers:pinGitHubActionDigests",
     "abandonments:recommended"
   ],
   "enabledManagers": ["gradle", "bun", "mise", "github-actions", "custom.regex"],
   "customManagers": [
-    {
-      "description": "The Kotlin Toolchain the kotlin and kotlin.bat wrappers download. kotlin-wrapper.yml writes the new checksum.",
-      "customType": "regex",
-      "managerFilePatterns": ["/^kotlin$/", "/^kotlin\\.bat$/"],
-      "matchStrings": ["kotlin_cli_version=(?<currentValue>[A-Za-z0-9._+-]+)"],
-      "depNameTemplate": "org.jetbrains.kotlin:kotlin-cli",
-      "datasourceTemplate": "maven",
-      "registryUrlTemplate": "https://packages.jetbrains.team/maven/p/amper/amper"
-    },
-    {
-      "description": "Maven coordinates written inline in a module.yaml",
-      "customType": "regex",
-      "managerFilePatterns": ["/(^|/)module\\.yaml$/"],
-      "matchStrings": [
-        "(?:^\\s*-\\s*|dependency:\\s*)(?<depName>[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+):(?<currentValue>[0-9][A-Za-z0-9._+-]*)\\s*$"
-      ],
-      "datasourceTemplate": "maven"
-    },
     {
       "description": "sentry-cocoa, the SwiftPM package sentry-kmp calls on iOS",
       "customType": "regex",
@@ -56,11 +40,6 @@
     "minimumReleaseAge": null
   },
   "packageRules": [
-    {
-      "description": "The Kotlin Toolchain",
-      "matchPackageNames": ["org.jetbrains.kotlin:kotlin-cli"],
-      "groupName": "kotlin toolchain"
-    },
     {
       "description": "Kotlin language libraries",
       "matchPackageNames": ["org.jetbrains.kotlin:*", "org.jetbrains.kotlin.*", "!org.jetbrains.kotlin:kotlin-cli"],
@@ -97,12 +76,6 @@
       "description": "jordond's libraries",
       "matchPackageNames": ["dev.jordond.*", "dev.jordond:*", "io.github.jordond:*"],
       "groupName": "jordond libraries"
-    },
-    {
-      "description": "kit: the npm package and the setup action and workflow, which must move together",
-      "matchPackageNames": ["@jordond/kit", "jordond/kit"],
-      "groupName": "kit",
-      "pinDigests": true
     },
     {
       "matchPackageNames": ["wrangler", "miniflare", "@cloudflare/**"],

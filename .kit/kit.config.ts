@@ -48,14 +48,14 @@ export default defineConfig({
     api: {
       kind: 'worker',
       dir: 'api',
-      paths: ['packages/shared', 'contract'],
+      paths: ['contract'],
     },
     // The dashboard at admin.pocketvcr.com: a Vite SPA on a Worker of its own, which
     // proxies to the api's /v1/admin/* over a service binding. Its packages install in admin/.
     admin: {
       kind: 'vite',
       dir: 'admin',
-      paths: ['packages/shared', 'mobile/core/composeResources/font'],
+      paths: ['mobile/core/composeResources/font'],
     },
     // The code api/ and admin/ share. Each takes it as a link: dependency.
     shared: {
@@ -76,7 +76,8 @@ export default defineConfig({
     // CF_ACCESS_TEAM_DOMAIN is no secret, but a Worker secret outlives every deploy and is never in
     // the repo. A Worker without it refuses every request.
     workerSecrets: {
-      api: ['INTERNAL_API_SECRET', 'REVENUECAT_API_KEY'],
+      // The api runs without REVENUECAT_API_KEY: the dashboard's revenue charts say they are not connected.
+      api: ['INTERNAL_API_SECRET', { name: 'REVENUECAT_API_KEY', optional: true }],
       admin: ['INTERNAL_API_SECRET', 'CF_ACCESS_TEAM_DOMAIN'],
     },
     // Every workflow job that reads a secret runs in an environment, so none is kept at repo level.
@@ -136,7 +137,12 @@ export default defineConfig({
     play: {},
     revenuecat: { projectId: 'projd2d1fc4a', testStore: true },
   },
-  devices: { android: { emulatorArgs: ['-feature', '-HardwareDecoder'] } },
+  devices: {
+    // The device types kit creates a missing simulator or AVD as: `kit iap-shots` takes the App Review
+    // screenshots on pvcr-iphone, and the shots-fold suites run on pvcr_fold (inner 2076 by 2152, outer 1080 by 2364).
+    ios: { simulators: { 'pvcr-iphone': 'iPhone 17 Pro Max' } },
+    android: { emulatorArgs: ['-feature', '-HardwareDecoder'], avds: { pvcr_fold: 'pixel_10_pro_fold' } },
+  },
   maestro: {
     dir: 'mobile/maestro',
     devices: { ios: 'pvcr-iphone', ipad: 'pvcr-ipad', android: 'pvcr_pixel' },

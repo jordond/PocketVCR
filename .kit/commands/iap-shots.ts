@@ -1,10 +1,10 @@
 // `kit iap-shots` takes the App Review screenshot of every in-app product and files it where
 // `kit iap sync` reads it: brand/iap/<id>.png, named by `apple.reviewScreenshot` in
 // contract/products.json. The `shots-iap` suite (flows/iap.yaml) does the taking, as a guest so
-// everything is for sale, on the `pvcr-iphone` simulator, which this command creates when it is
-// missing. A product the suite made no screenshot for fails the run, and `kit iap check` has the
-// last word.
-import { defineCommand, ExitCode, kitArgv, KitError, requireProject, runOrThrow } from '@jordond/kit'
+// everything is for sale, on the `pvcr-iphone` simulator, which kit boots, and creates as the
+// type `devices.ios.simulators` names when it is missing. A product the suite made no screenshot
+// for fails the run, and `kit iap check` has the last word.
+import { defineCommand, ExitCode, kitArgv, KitError, requireProject } from '@jordond/kit'
 import { copyFile, mkdir, mkdtemp, readdir, rm } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -12,10 +12,9 @@ import path from 'node:path'
 const PRODUCTS = 'contract/products.json'
 const OUT_DIR = 'brand/iap'
 const SIMULATOR = 'pvcr-iphone'
-const DEVICE_TYPE = 'iPhone-17-Pro-Max'
 
 const args = {
-  device: { type: 'string', description: `UDID of the simulator (default: ${SIMULATOR}, created if missing)` },
+  device: { type: 'string', description: `Simulator name or UDID (default: ${SIMULATOR}, created if missing)` },
   'no-build': { type: 'boolean', description: 'Install the newest existing build' },
 } as const
 
@@ -38,47 +37,6 @@ async function kit(root: string, argv: string[], env: Record<string, string> = {
   })
   const code = await proc.exited
   if (code !== 0) throw new KitError(`kit ${argv.join(' ')} exited with ${code}`, undefined, ExitCode.failed)
-}
-
-/**
- * The UDID of the simulator named `pvcr-iphone`, made on the newest runtime that has its device type.
- */
-async function simulator(): Promise<string> {
-  const devices = JSON.parse(
-    (await runOrThrow(['xcrun', 'simctl', 'list', 'devices', '-j'], { separate: true })).stdout,
-  ) as {
-    devices: Record<string, { name: string; udid: string; isAvailable: boolean }[]>
-  }
-  const found = Object.values(devices.devices)
-    .flat()
-    .find((d) => d.name === SIMULATOR && d.isAvailable)
-  if (found !== undefined) return found.udid
-
-  const runtimes = JSON.parse(
-    (await runOrThrow(['xcrun', 'simctl', 'list', 'runtimes', '-j'], { separate: true })).stdout,
-  ) as {
-    runtimes: {
-      identifier: string
-      platform: string
-      isAvailable: boolean
-      supportedDeviceTypes?: { identifier: string }[]
-    }[]
-  }
-  const runtime = runtimes.runtimes
-    .filter((r) => r.platform === 'iOS' && r.isAvailable)
-    .filter((r) => r.supportedDeviceTypes?.some((d) => d.identifier.endsWith(DEVICE_TYPE)))
-    .at(-1)
-  if (runtime === undefined) {
-    throw new KitError(
-      `No iOS runtime has the ${DEVICE_TYPE}`,
-      'Install one in Xcode, or pass --device',
-      ExitCode.precondition,
-    )
-  }
-  const type = `com.apple.CoreSimulator.SimDeviceType.${DEVICE_TYPE}`
-  return (
-    await runOrThrow(['xcrun', 'simctl', 'create', SIMULATOR, type, runtime.identifier], { separate: true })
-  ).stdout.trim()
 }
 
 /**
@@ -111,12 +69,20 @@ export default defineCommand({
       return
     }
 
-    const device = ctx.args.device ?? (await simulator())
-    await runOrThrow(['xcrun', 'simctl', 'bootstatus', device, '-b'], { separate: true })
-
     const tmp = await mkdtemp(path.join(os.tmpdir(), 'pocketvcr-iap-shots-'))
     try {
-      const shots = ['shots', 'ios', '--suite', 'shots-iap', '--device', device, '--out', tmp]
+      // --yes: its input is closed, so kit boots the simulator, or creates it, without asking.
+      const shots = [
+        'shots',
+        'ios',
+        '--suite',
+        'shots-iap',
+        '--device',
+        ctx.args.device ?? SIMULATOR,
+        '--out',
+        tmp,
+        '--yes',
+      ]
       if (ctx.args['no-build']) shots.push('--no-build')
       await kit(root, shots, { PVCR_GUEST: '1' })
 

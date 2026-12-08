@@ -43,7 +43,7 @@ const STEPS: Step[] = [
     argv: ['promo', 'record', '--platform', 'ios', 'a', 'b', 'c', 'd', 'f', 'g', 'j'],
   },
   { id: 'ipad-shots', what: 'iPad stills', device: 'ipad', platform: 'ios', argv: ['shots', 'ipad'] },
-  // `kit iap-shots` boots its own simulator, pvcr-iphone.
+  // `kit iap-shots` runs on its own simulator, pvcr-iphone.
   { id: 'iap-shots', what: 'App Review screenshots', platform: 'ios', argv: ['iap-shots'] },
   { id: 'android-shots', what: 'Android stills', device: 'pixel', platform: 'android', argv: ['shots', 'android'] },
   {
@@ -108,9 +108,9 @@ async function kit(root: string, argv: string[]): Promise<number> {
   return proc.exited
 }
 
-async function running(): Promise<Set<string>> {
-  const out = (await runOrThrow(kitArgv('device', 'list', '--json'), { separate: true })).stdout
-  const list = JSON.parse(out.slice(out.indexOf('{'))) as { devices: { id: string; name: string; state: string }[] }
+async function running(root: string): Promise<Set<string>> {
+  const out = (await runOrThrow(kitArgv('device', 'list', '--json'), { cwd: root, separate: true })).stdout
+  const list = JSON.parse(out) as { devices: { id: string; name: string; state: string }[] }
   return new Set(list.devices.filter((d) => d.state === 'booted').flatMap((d) => [d.id, d.name]))
 }
 
@@ -119,29 +119,26 @@ async function running(): Promise<Set<string>> {
  */
 async function boot(root: string, key: DeviceKey): Promise<{ id: string; ours: boolean }> {
   const { target, name } = DEVICES[key]
-  const ours = !(await running()).has(name)
+  const ours = !(await running(root)).has(name)
   const out = (
     await runOrThrow(kitArgv('device', 'boot', target, '--device', name, '--yes', '--json'), {
       cwd: root,
       separate: true,
     })
   ).stdout
-  const { id } = JSON.parse(out.slice(out.lastIndexOf('{'))) as { id: string }
+  const { id } = JSON.parse(out) as { id: string }
   return { id, ours }
 }
 
-async function shutDown(key: DeviceKey, id: string): Promise<void> {
-  if (DEVICES[key].target !== 'android') {
-    await runCapture(['xcrun', 'simctl', 'shutdown', id], { separate: true })
-    return
-  }
-  await runCapture(['adb', '-s', id, 'emu', 'kill'], { separate: true })
-  // Wait for the emulator to leave adb: the next one would otherwise take its serial while it closes.
-  for (let i = 0; i < 60; i++) {
-    const devices = (await runCapture(['adb', 'devices'], { separate: true })).stdout
-    if (!devices.includes(id)) return
-    await new Promise((resolve) => setTimeout(resolve, 500))
-  }
+/**
+ * Shuts the device down. On Android `kit device shutdown` waits for the emulator to leave adb: the
+ * next one would otherwise take its serial while it closes.
+ */
+async function shutDown(root: string, key: DeviceKey, id: string): Promise<void> {
+  await runCapture(kitArgv('device', 'shutdown', DEVICES[key].target, '--device', id, '--json'), {
+    cwd: root,
+    separate: true,
+  })
 }
 
 export default defineCommand({
@@ -169,7 +166,7 @@ export default defineCommand({
     const done: string[] = []
     let current: { key: DeviceKey; id: string; ours: boolean } | undefined
     const release = async () => {
-      if (current?.ours) await shutDown(current.key, current.id)
+      if (current?.ours) await shutDown(root, current.key, current.id)
       current = undefined
     }
 
