@@ -263,6 +263,7 @@ export const EventProps = {
     speed: z.boolean(),
     shape: z.boolean(),
     glass: z.boolean(),
+    hiss: z.boolean().optional(),
     format: z.boolean(),
     reset: z.boolean(),
   }),

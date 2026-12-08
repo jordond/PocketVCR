@@ -17,6 +17,7 @@ internal data class VhsLook(
   val wear: Float = DefaultWear,
   val tapeSpeed: TapeSpeed = TapeSpeed.SP,
   val tvGlass: Boolean = false,
+  val tapeHiss: Boolean = true,
   // From -1 to 1. Centred, at 0, is clean, and either side adds a band of mistracked tape.
   val tracking: Float = CenteredTracking,
   val shape: PictureShape = PictureShape.Original,

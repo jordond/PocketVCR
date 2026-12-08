@@ -320,6 +320,7 @@ internal sealed interface AnalyticsEvent {
     val speed: Boolean,
     val shape: Boolean,
     val glass: Boolean,
+    val hiss: Boolean,
     val format: Boolean,
     val resetUsed: Boolean,
   ) : AnalyticsEvent {
@@ -332,6 +333,7 @@ internal sealed interface AnalyticsEvent {
           put("speed", speed)
           put("shape", shape)
           put("glass", glass)
+          put("hiss", hiss)
           put("format", format)
           put("reset", resetUsed)
         }

@@ -340,6 +340,8 @@ internal class PlayerModel(
 
   fun setTvGlass(on: Boolean) = look.setTvGlass(on)
 
+  fun setTapeHiss(on: Boolean) = look.setTapeHiss(on)
+
   fun resetLook() = look.reset()
 
   fun toggleDisplay() = chrome.toggleDisplay()

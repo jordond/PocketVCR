@@ -49,6 +49,8 @@ import com.pocketvcr.resources.picture_format_priced
 import com.pocketvcr.resources.picture_format_unpriced
 import com.pocketvcr.resources.picture_reset
 import com.pocketvcr.resources.picture_shape
+import com.pocketvcr.resources.picture_tape_hiss
+import com.pocketvcr.resources.picture_tape_hiss_note
 import com.pocketvcr.resources.picture_title
 import com.pocketvcr.resources.picture_tv_glass
 import com.pocketvcr.resources.segment_members_only
@@ -69,6 +71,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun PictureControlsSheet(
   visible: Boolean,
   tvGlass: Boolean,
+  tapeHiss: Boolean,
   shape: PictureShape,
   format: TapeFormat,
   formats: List<PackChoice<TapeFormat>>,
@@ -116,6 +119,13 @@ internal fun PictureControlsSheet(
           checked = tvGlass,
           onCheckedChange = { dispatcher(PlayerAction.SetTvGlass(it)) },
           contentDescription = stringResource(Res.string.picture_tv_glass),
+        )
+      }
+      Control(Res.string.picture_tape_hiss, note = Res.string.picture_tape_hiss_note) {
+        Switch(
+          checked = tapeHiss,
+          onCheckedChange = { dispatcher(PlayerAction.SetTapeHiss(it)) },
+          contentDescription = stringResource(Res.string.picture_tape_hiss),
         )
       }
       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
@@ -177,17 +187,24 @@ private val TapeFormat.label: StringResource
 
 private const val LabelShare = 0.3f
 
+/**
+ * Lays [note], when there is one, under the whole row, since the label's share is too narrow for a sentence.
+ */
 @Composable
 private fun Control(
   label: StringResource,
+  note: StringResource? = null,
   content: @Composable ColumnScope.() -> Unit,
 ) {
-  Row(
-    horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    Text(label, modifier = Modifier.weight(LabelShare), style = Theme.typography.label)
-    Column(Modifier.weight(1f - LabelShare), content = content)
+  Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs)) {
+    Row(
+      horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Text(label, modifier = Modifier.weight(LabelShare), style = Theme.typography.label)
+      Column(Modifier.weight(1f - LabelShare), content = content)
+    }
+    if (note != null) Text(note, color = Theme.colors.contentMuted, style = Theme.typography.caption)
   }
 }
 
@@ -205,7 +222,7 @@ private class PictureLookProvider : PreviewParameterProvider<VhsLook> {
   override val values =
     sequenceOf(
       VhsLook(),
-      VhsLook(tvGlass = false, shape = PictureShape.FourByThree),
+      VhsLook(tvGlass = false, tapeHiss = false, shape = PictureShape.FourByThree),
     )
 }
 
@@ -214,6 +231,7 @@ private fun PreviewSheet(look: VhsLook) {
   PictureControlsSheet(
     visible = true,
     tvGlass = look.tvGlass,
+    tapeHiss = look.tapeHiss,
     shape = look.shape,
     format = look.format,
     formats = previewFormats(),

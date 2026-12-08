@@ -209,7 +209,7 @@ internal fun VhsLook.toAudioEffects(): List<AudioEffectSpec> {
       tape = tapeSpeed.toFilmstrip(),
       seed = seed,
       bandLimit = strength,
-      hiss = lerp(MinHiss, MaxHiss, wear),
+      hiss = if (tapeHiss) lerp(MinHiss, MaxHiss, wear) else 0f,
       wow = Wobble(depth = strength),
       flutter = Wobble(depth = strength),
       mono = false,

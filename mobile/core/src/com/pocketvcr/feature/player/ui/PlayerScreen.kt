@@ -175,6 +175,7 @@ internal fun PlayerScreen(
         is PlayerAction.SetFormat -> model.setFormat(action.format)
         is PlayerAction.SetDeck -> model.setDeck(action.deck)
         is PlayerAction.SetTvGlass -> model.setTvGlass(action.on)
+        is PlayerAction.SetTapeHiss -> model.setTapeHiss(action.on)
         PlayerAction.ResetLook -> model.resetLook()
         PlayerAction.Rename -> model.rename()
         PlayerAction.Export -> model.export()
@@ -387,6 +388,7 @@ internal fun PlayerScreen(
   PictureControlsSheet(
     visible = pictureControls,
     tvGlass = look.tvGlass,
+    tapeHiss = look.tapeHiss,
     shape = look.shape,
     format = look.format,
     formats = formats,

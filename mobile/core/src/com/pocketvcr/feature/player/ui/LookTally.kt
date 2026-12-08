@@ -11,17 +11,19 @@ internal class LookTally {
   var speed = false
   var shape = false
   var glass = false
+  var hiss = false
   var format = false
   var reset = false
 
   fun finish(): AnalyticsEvent.LookSaved? {
-    if (!(tracking || wear || speed || shape || glass || format || reset)) return null
-    val event = AnalyticsEvent.LookSaved(tracking, wear, speed, shape, glass, format, reset)
+    if (!(tracking || wear || speed || shape || glass || hiss || format || reset)) return null
+    val event = AnalyticsEvent.LookSaved(tracking, wear, speed, shape, glass, hiss, format, reset)
     tracking = false
     wear = false
     speed = false
     shape = false
     glass = false
+    hiss = false
     format = false
     reset = false
     return event

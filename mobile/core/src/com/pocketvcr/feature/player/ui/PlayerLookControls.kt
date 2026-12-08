@@ -119,6 +119,11 @@ internal class PlayerLookControls(
     changeLook { it.copy(tvGlass = on) }
   }
 
+  fun setTapeHiss(on: Boolean) {
+    analytics.hissMoved()
+    changeLook { it.copy(tapeHiss = on) }
+  }
+
   /**
    * Back to the look settings give a new tape. The seed stays, so the tape keeps its own noise,
    * and so does the format, which is the kind of tape and not a setting of it.

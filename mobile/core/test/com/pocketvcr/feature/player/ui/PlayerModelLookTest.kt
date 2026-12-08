@@ -192,6 +192,32 @@ class PlayerModelLookTest : PlayerModelTestBase() {
     }
 
   @Test
+  fun setTapeHiss_off_changesTheLookOnTheDeckAndSavesItToTheTape() =
+    test {
+      val model = model()
+
+      model.setTapeHiss(false)
+      advanceTimeBy(SaveDelay + OneTick)
+      runCurrent()
+
+      assertFalse(model.state.value.look.tapeHiss)
+      assertEquals(false, deck.look?.tapeHiss)
+      assertEquals(false, stored.look?.tapeHiss)
+    }
+
+  @Test
+  fun resetLook_afterTheHissWentOff_turnsItBackOn() =
+    test {
+      val model = model()
+      model.setTapeHiss(false)
+
+      model.resetLook()
+
+      assertTrue(model.state.value.look.tapeHiss)
+      assertEquals(true, deck.look?.tapeHiss)
+    }
+
+  @Test
   fun resetLook_withDefaultsInSettings_returnsToThoseAndKeepsCentredTracking() =
     test {
       settings.settings.value = AppSettings(tapeSpeed = TapeSpeed.LP, wear = 0.7f)

@@ -108,6 +108,7 @@ class AnalyticsContractTest {
         speed = true,
         shape = false,
         glass = false,
+        hiss = false,
         format = true,
         resetUsed = false,
       ),
@@ -131,6 +132,16 @@ class AnalyticsContractTest {
       AnalyticsEvent.CrashReportsChanged(on = false),
       AnalyticsEvent.LicencesOpened,
       AnalyticsEvent.CopyStoried,
+      AnalyticsEvent.LookSaved(
+        tracking = false,
+        wear = false,
+        speed = false,
+        shape = false,
+        glass = false,
+        hiss = true,
+        format = false,
+        resetUsed = false,
+      ),
     )
 
   private val fixture: List<JsonObject>

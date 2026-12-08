@@ -331,6 +331,7 @@
         "speed": true,
         "shape": false,
         "glass": false,
+        "hiss": false,
         "format": true,
         "reset": false
       }
@@ -526,6 +527,23 @@
       "ts": 1795000046000,
       "standing": "guest",
       "props": {}
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000048",
+      "name": "look_saved",
+      "session": "22222222-2222-4222-8222-222222222222",
+      "ts": 1795000047000,
+      "standing": "guest",
+      "props": {
+        "tracking": false,
+        "wear": false,
+        "speed": false,
+        "shape": false,
+        "glass": false,
+        "hiss": true,
+        "format": false,
+        "reset": false
+      }
     }
   ]
 }

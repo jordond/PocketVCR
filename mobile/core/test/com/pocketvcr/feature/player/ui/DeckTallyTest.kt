@@ -104,6 +104,7 @@ class DeckTallyTest {
         speed = false,
         shape = false,
         glass = false,
+        hiss = false,
         format = true,
         resetUsed = false,
       ),
