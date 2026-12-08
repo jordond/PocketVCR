@@ -16,17 +16,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import com.pocketvcr.core.model.settings.DeckStyle
 import com.pocketvcr.core.model.tape.Tape
@@ -54,6 +49,8 @@ import com.pocketvcr.resources.store_members_description
 import com.pocketvcr.resources.store_members_line
 import com.pocketvcr.resources.store_members_pack
 import com.pocketvcr.resources.store_members_shelf
+import com.pocketvcr.ui.drawing.PrintedAtOneSize
+import com.pocketvcr.ui.drawing.shrinkToFit
 import com.pocketvcr.ui.hardware.LocalHardwareSet
 import com.pocketvcr.ui.hardware.deck.DeckTape
 import com.pocketvcr.ui.hardware.deck.VcrDeck
@@ -64,13 +61,10 @@ import com.pocketvcr.ui.sleeve.ClamshellCase
 import com.pocketvcr.ui.sleeve.SleevePrint
 import com.pocketvcr.ui.sleeve.SwingingCase
 import com.pocketvcr.ui.sleeve.tapePrint
+import com.pocketvcr.ui.store.IdleReadout
 import com.pocketvcr.ui.store.StandingTag
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.min
-import kotlin.math.roundToInt
-
-private const val IdleReadout = "0:00:00"
 
 /**
  * Shows the store's members' shelf on the night ground, under the card's row at the counter: the shut case and the
@@ -177,34 +171,6 @@ private fun DisplayCase(
     }
   }
 }
-
-/**
- * Draws [content]'s print at the size the drawing was made for, whatever the system's text size. The drawings here
- * say nothing to a screen reader and their print is part of the picture, so larger text would only crowd it; the
- * words around them still follow the text size.
- */
-@Composable
-private fun PrintedAtOneSize(content: @Composable () -> Unit) {
-  val density = LocalDensity.current
-  CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 1f), content = content)
-}
-
-/**
- * Lays the content out at its own width and scales it down, whole, where there is less room, so a narrow phone
- * shows the same drawings smaller rather than squeezed.
- */
-private fun Modifier.shrinkToFit(): Modifier =
-  layout { measurable, constraints ->
-    val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = Constraints.Infinity))
-    val scale = if (constraints.hasBoundedWidth) min(1f, constraints.maxWidth.toFloat() / placeable.width) else 1f
-    layout((placeable.width * scale).roundToInt(), (placeable.height * scale).roundToInt()) {
-      placeable.placeWithLayer(0, 0) {
-        scaleX = scale
-        scaleY = scale
-        transformOrigin = TransformOrigin(0f, 0f)
-      }
-    }
-  }
 
 /**
  * Shows the case on a stand-in tape. The store's shelf keeps it shut; the card page's swings it as [TapeCase] does.

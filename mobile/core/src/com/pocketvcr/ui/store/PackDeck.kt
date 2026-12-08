@@ -25,8 +25,6 @@ import com.pocketvcr.ui.hardware.LocalHardwareSet
 import com.pocketvcr.ui.hardware.deck.VcrDeck
 import com.pocketvcr.ui.hardware.hardware
 
-private const val IdleReadout = "0:00:00"
-
 internal val Pack.deckStyle: DeckStyle?
   get() = DeckStyle.entries.firstOrNull { it.pack == this }
 

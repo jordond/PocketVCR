@@ -28,7 +28,8 @@ import com.pocketvcr.ui.hardware.television.BlueScreen
 import com.pocketvcr.ui.hardware.television.Television
 import com.pocketvcr.ui.hardware.television.televisionJoinOverlap
 
-private const val IdleReadout = "0:00:00"
+// Shows a deck at rest: a clock at zero, no tape in.
+internal const val IdleReadout = "0:00:00"
 
 @Composable
 internal fun IdleHardware(
