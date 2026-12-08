@@ -1,6 +1,5 @@
 package com.pocketvcr.feature.membership.ui.components
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +17,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -34,10 +32,13 @@ import com.pocketvcr.core.model.settings.DeckStyle
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.designsystem.kit.foundation.GroundSurface
 import com.pocketvcr.designsystem.kit.text.Text
+import com.pocketvcr.designsystem.motion.rememberLoopPhase
+import com.pocketvcr.designsystem.motion.skipMotion
 import com.pocketvcr.designsystem.preview.LargeTextPreview
 import com.pocketvcr.designsystem.preview.PreviewSizes
 import com.pocketvcr.designsystem.preview.PreviewTheme
 import com.pocketvcr.designsystem.theme.Ground
+import com.pocketvcr.designsystem.theme.Motion
 import com.pocketvcr.designsystem.theme.SleeveColor
 import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.feature.library.ui.previewTapes
@@ -48,7 +49,6 @@ import com.pocketvcr.resources.card_members_deck
 import com.pocketvcr.resources.pack_members_case_line
 import com.pocketvcr.resources.pack_members_deck_about
 import com.pocketvcr.resources.pack_sleeve_sample
-import com.pocketvcr.resources.pack_sleeve_shown
 import com.pocketvcr.resources.store_card_yours
 import com.pocketvcr.resources.store_members_description
 import com.pocketvcr.resources.store_members_line
@@ -62,6 +62,7 @@ import com.pocketvcr.ui.print.InkBandedCard
 import com.pocketvcr.ui.sleeve.ClamshellAspectRatio
 import com.pocketvcr.ui.sleeve.ClamshellCase
 import com.pocketvcr.ui.sleeve.SleevePrint
+import com.pocketvcr.ui.sleeve.SwingingCase
 import com.pocketvcr.ui.sleeve.tapePrint
 import com.pocketvcr.ui.store.StandingTag
 import kotlinx.datetime.TimeZone
@@ -121,19 +122,12 @@ internal fun MembersShelfBlock(
             print != null -> TapeCase(print, height)
             // Kept, empty, while the tape is looked up, so nothing moves when it comes.
             sample.pending -> Box(Modifier.size(height * ClamshellAspectRatio, height))
-            else -> StandInCase(height)
+            else -> StandInCase(height, swinging = true)
           }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs)) {
           Text(Res.string.card_members_case, style = Theme.typography.cardTitle)
           Text(Res.string.pack_members_case_line, color = Theme.colors.contentMuted, style = Theme.typography.caption)
-          if (print != null) {
-            Text(
-              stringResource(Res.string.pack_sleeve_shown, print.name),
-              color = Theme.colors.contentMuted,
-              style = Theme.typography.caption,
-            )
-          }
         }
       }
       PrintedAtOneSize {
@@ -212,37 +206,79 @@ private fun Modifier.shrinkToFit(): Modifier =
     }
   }
 
+/**
+ * Shows the case on a stand-in tape. The store's shelf keeps it shut; the card page's swings it as [TapeCase] does.
+ */
 @Composable
-private fun StandInCase(height: Dp) {
-  ClamshellCase(
-    name = stringResource(Res.string.pack_sleeve_sample),
-    secondLine = "",
-    duration = "",
-    sleeveColor = SleeveColor.Magenta,
-    modifier = Modifier.size(height * ClamshellAspectRatio, height).clearAndSetSemantics {},
-    elevation = Theme.elevation.none,
-  )
+private fun StandInCase(
+  height: Dp,
+  swinging: Boolean = false,
+) {
+  val modifier = Modifier.size(height * ClamshellAspectRatio, height).clearAndSetSemantics {}
+  val name = stringResource(Res.string.pack_sleeve_sample)
+  if (swinging) {
+    val print =
+      remember(name) {
+        SleevePrint(name = name, secondLine = "", duration = "", sleeveColor = SleeveColor.Magenta, picture = null)
+      }
+    LoopingCase(print, modifier)
+  } else {
+    ClamshellCase(
+      name = name,
+      secondLine = "",
+      duration = "",
+      sleeveColor = SleeveColor.Magenta,
+      modifier = modifier,
+      elevation = Theme.elevation.none,
+    )
+  }
 }
 
+/**
+ * Shows the case on [print], its lid opening on the tape and shutting again, over and over.
+ */
 @Composable
 private fun TapeCase(
   print: SleevePrint,
   height: Dp,
 ) {
-  ClamshellCase(
-    name = print.name,
-    secondLine = print.secondLine,
-    duration = print.duration,
-    sleeveColor = print.sleeveColor,
-    modifier = Modifier.size(height * ClamshellAspectRatio, height).clearAndSetSemantics {},
-    style = print.style,
-    stickers = print.stickers,
-    elevation = Theme.elevation.none,
-    thumbnail =
-      print.picture?.let {
-        { Image(bitmap = it, contentDescription = null, contentScale = ContentScale.Crop) }
-      },
-  )
+  LoopingCase(print, Modifier.size(height * ClamshellAspectRatio, height).clearAndSetSemantics {})
+}
+
+@Composable
+private fun LoopingCase(
+  print: SleevePrint,
+  modifier: Modifier,
+) {
+  val phase =
+    rememberLoopPhase(CaseLoopMillis, label = "MembersCaseSwing", frozenPhase = if (skipMotion()) 0f else null)
+  SwingingCase(print = print, angle = { caseSwingAngle(phase.value) }, modifier = modifier)
+}
+
+private const val CaseLoopMillis = 4800
+
+// Opens far enough to show the tape and a little of the lid's inside without reaching far past the case.
+private const val CaseOpenDegrees = 110f
+
+private const val ShutUntil = 0.25f
+private const val OpenBy = 0.45f
+private const val ShutFrom = 0.75f
+private const val ShutBy = 0.95f
+
+/**
+ * Gives the lid's angle at [phase] through one loop: shut, swung open, held, swung shut. Zero is shut, so a frozen
+ * loop shows the shut case.
+ */
+private fun caseSwingAngle(phase: Float): Float {
+  val open =
+    when {
+      phase < ShutUntil -> 0f
+      phase < OpenBy -> Motion.Standard.transform((phase - ShutUntil) / (OpenBy - ShutUntil))
+      phase < ShutFrom -> 1f
+      phase < ShutBy -> 1f - Motion.Standard.transform((phase - ShutFrom) / (ShutBy - ShutFrom))
+      else -> 0f
+    }
+  return open * CaseOpenDegrees
 }
 
 @Composable
