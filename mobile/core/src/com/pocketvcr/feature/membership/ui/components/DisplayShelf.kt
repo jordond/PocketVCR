@@ -3,7 +3,6 @@ package com.pocketvcr.feature.membership.ui.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
@@ -31,7 +30,6 @@ import com.pocketvcr.resources.pack_on_display
 import com.pocketvcr.ui.copy.title
 import com.pocketvcr.ui.store.IdleHardware
 import com.pocketvcr.ui.store.PackBox
-import com.pocketvcr.ui.store.StorePlank
 import org.jetbrains.compose.resources.stringResource
 
 private const val DisplayTagTilt = 5f
@@ -54,29 +52,25 @@ internal fun DisplayShelf(
     val beside = maxWidth - boxWidth - shade - gap
     val boxed = beside >= Theme.sizes.displaySetMin
     val setWidth = (if (boxed) beside else maxWidth).coerceAtMost(setFull)
-    Column {
-      Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(gap + shade, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.Bottom,
-      ) {
-        if (boxed) PackBox(pack, Modifier.width(boxWidth).clearAndSetSemantics {})
-        Box {
-          IdleHardware(deck, description, Modifier.width(setWidth))
-          Tag(
-            text = Res.string.pack_on_display,
-            modifier =
-              Modifier
-                .align(Alignment.TopEnd)
-                .offset(x = -Theme.spacing.sm, y = -Theme.spacing.sm)
-                .clearAndSetSemantics {},
-            color = Theme.colors.surface,
-            tiltDegrees = DisplayTagTilt,
-          )
-        }
+    Row(
+      Modifier.fillMaxWidth().padding(bottom = shade),
+      horizontalArrangement = Arrangement.spacedBy(gap + shade, Alignment.CenterHorizontally),
+      verticalAlignment = Alignment.Bottom,
+    ) {
+      if (boxed) PackBox(pack, Modifier.width(boxWidth).clearAndSetSemantics {})
+      Box {
+        IdleHardware(deck, description, Modifier.width(setWidth))
+        Tag(
+          text = Res.string.pack_on_display,
+          modifier =
+            Modifier
+              .align(Alignment.TopEnd)
+              .offset(x = -Theme.spacing.sm, y = -Theme.spacing.sm)
+              .clearAndSetSemantics {},
+          color = Theme.colors.surface,
+          tiltDegrees = DisplayTagTilt,
+        )
       }
-      // The plank's shadow hangs past its right edge.
-      StorePlank(Modifier.padding(end = shade))
     }
   }
 }
