@@ -124,7 +124,7 @@ internal fun PictureControlsSheet(
         Modifier.fillMaxWidth().height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
       ) {
-        ToggleCell(Res.string.picture_tv_glass, Icons.Picture, tvGlass) { dispatcher(PlayerAction.SetTvGlass(it)) }
+        ToggleCell(Res.string.picture_tv_glass, Icons.Television, tvGlass) { dispatcher(PlayerAction.SetTvGlass(it)) }
         ToggleCell(Res.string.picture_tape_hiss, Icons.Sound, tapeHiss) { dispatcher(PlayerAction.SetTapeHiss(it)) }
         repeat(ToggleSlots - 2) { Spacer(Modifier.weight(1f)) }
       }
