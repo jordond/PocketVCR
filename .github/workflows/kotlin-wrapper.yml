@@ -32,7 +32,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
       - name: Set up kit
-        uses: jordond/kit/.github/actions/setup@e7d8d4fe91e7df63d1ec40d02f47448eae6e8bc2 # v0.26.0
+        uses: jordond/kit/.github/actions/setup@ca4f49a0c029ff85d04a25b464814f33dce9b091 # v0.27.0
       - name: Write the checksum, push and start ci
         env:
           GH_TOKEN: ${{ github.token }}
