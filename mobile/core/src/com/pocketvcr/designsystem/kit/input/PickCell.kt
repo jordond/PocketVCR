@@ -1,4 +1,4 @@
-package com.pocketvcr.feature.export.ui.components
+package com.pocketvcr.designsystem.kit.input
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween

@@ -101,7 +101,6 @@
     <string name="picture_wear_worn">Worn</string>
     <string name="picture_tv_glass">TV glass</string>
     <string name="picture_tape_hiss">Tape hiss</string>
-    <string name="picture_tape_hiss_note">The rush under the sound. Off keeps the wobble.</string>
     <string name="picture_reset">Reset picture</string>
     <string name="shelf_empty_room">Room for rent</string>
     <string name="shelf_add">Add a video</string>
