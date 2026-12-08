@@ -43,7 +43,7 @@ const STEPS: Step[] = [
     argv: ['promo', 'record', '--platform', 'ios', 'a', 'b', 'c', 'd', 'f', 'g', 'j'],
   },
   { id: 'ipad-shots', what: 'iPad stills', device: 'ipad', platform: 'ios', argv: ['shots', 'ipad'] },
-  // `kit iap-shots` boots its own simulator, pvcr-iphone.
+  // `kit iap-shots` runs on its own simulator, pvcr-iphone.
   { id: 'iap-shots', what: 'App Review screenshots', platform: 'ios', argv: ['iap-shots'] },
   { id: 'android-shots', what: 'Android stills', device: 'pixel', platform: 'android', argv: ['shots', 'android'] },
   {

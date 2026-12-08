@@ -137,7 +137,12 @@ export default defineConfig({
     play: {},
     revenuecat: { projectId: 'projd2d1fc4a', testStore: true },
   },
-  devices: { android: { emulatorArgs: ['-feature', '-HardwareDecoder'] } },
+  devices: {
+    // The device types kit creates a missing simulator or AVD as: `kit iap-shots` takes the App Review
+    // screenshots on pvcr-iphone, and the shots-fold suites run on pvcr_fold (inner 2076 by 2152, outer 1080 by 2364).
+    ios: { simulators: { 'pvcr-iphone': 'iPhone 17 Pro Max' } },
+    android: { emulatorArgs: ['-feature', '-HardwareDecoder'], avds: { pvcr_fold: 'pixel_10_pro_fold' } },
+  },
   maestro: {
     dir: 'mobile/maestro',
     devices: { ios: 'pvcr-iphone', ipad: 'pvcr-ipad', android: 'pvcr_pixel' },
