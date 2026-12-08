@@ -3,6 +3,7 @@ package com.pocketvcr.ui.sleeve
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -30,13 +31,14 @@ private const val CameraDistanceUnit = 72f
 /**
  * Draws the members' case's lid turned [angle] degrees open on the spine's hinge, its left edge: the front with
  * [print] up to a quarter turn, and its plain inside past it. Give it the shut case's size. [angle] is read while
- * drawing, and [onWindowBounds] gets the picture window as [ClamshellCase] does.
+ * drawing, [more] marks the front as [ClamshellCase] does, and [onWindowBounds] gets the picture window as it does.
  */
 @Composable
 internal fun SwingingLid(
   print: SleevePrint,
   angle: () -> Float,
   modifier: Modifier = Modifier,
+  more: SleeveMore = SleeveMore.Glyph,
   onWindowBounds: ((Rect) -> Unit)? = null,
 ) {
   val inside by remember(angle) { derivedStateOf { angle() > EdgeOn } }
@@ -56,6 +58,7 @@ internal fun SwingingLid(
         print = print,
         modifier = Modifier.fillMaxSize(),
         elevation = Theme.elevation.none,
+        more = more,
         onWindowBounds = onWindowBounds,
         thumbnail =
           if (picture != null) {
@@ -75,5 +78,24 @@ internal fun SwingingLid(
 internal fun OpenTray(modifier: Modifier = Modifier) {
   ProvideGround(Ground.Paper) {
     ClamshellTray(modifier.offsetShadow(Theme.elevation.md, rememberClamshellTrayShape(), Theme.colors.primary))
+  }
+}
+
+/**
+ * Draws the members' case on [print] in the shut case's place, its lid [angle] degrees open over the tape standing in
+ * the tray, without a shadow. The open lid draws past the left edge rather than taking room. [angle] is read while
+ * drawing.
+ */
+@Composable
+internal fun SwingingCase(
+  print: SleevePrint,
+  angle: () -> Float,
+  modifier: Modifier = Modifier,
+) {
+  Box(modifier) {
+    ProvideGround(Ground.Paper) {
+      ClamshellTapeTray(print.name, print.sleeveColor, Modifier.fillMaxSize())
+    }
+    SwingingLid(print = print, angle = angle, modifier = Modifier.fillMaxSize(), more = SleeveMore.None)
   }
 }

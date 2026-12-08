@@ -190,6 +190,7 @@ internal fun ClamshellCase(
   print: SleevePrint,
   modifier: Modifier = Modifier,
   elevation: Dp = Theme.elevation.md,
+  more: SleeveMore = SleeveMore.Glyph,
   onWindowBounds: ((Rect) -> Unit)? = null,
   thumbnail: (@Composable () -> Unit)? = null,
 ) {
@@ -199,7 +200,7 @@ internal fun ClamshellCase(
     duration = print.duration,
     sleeveColor = print.sleeveColor,
     modifier = modifier,
-    more = SleeveMore.Glyph,
+    more = more,
     style = print.style,
     stickers = print.stickers,
     blocks = print.blocks,
@@ -251,20 +252,32 @@ internal fun ClamshellOpen(
           .fillMaxHeight()
           .drawBehind { drawSpine(band, outline, border.toPx()) },
       )
-      ClamshellTray(Modifier.width(caseWidth).fillMaxHeight()) {
-        val long = maxHeight * TapeInTray
-        val short = long / CassetteAspect
-        Cassette(
-          label = label,
-          sleeveColor = sleeveColor,
-          modifier =
-            Modifier
-              .align(Alignment.Center)
-              .requiredSize(long, short)
-              .graphicsLayer { rotationZ = CassetteOnEndDegrees },
-        )
-      }
+      ClamshellTapeTray(label, sleeveColor, Modifier.width(caseWidth).fillMaxHeight())
     }
+  }
+}
+
+/**
+ * Draws the tray alone with the tape labelled [label] on end on its hub posts. Give it the shut case's size.
+ */
+@Composable
+internal fun ClamshellTapeTray(
+  label: String,
+  sleeveColor: SleeveColor,
+  modifier: Modifier = Modifier,
+) {
+  ClamshellTray(modifier) {
+    val long = maxHeight * TapeInTray
+    val short = long / CassetteAspect
+    Cassette(
+      label = label,
+      sleeveColor = sleeveColor,
+      modifier =
+        Modifier
+          .align(Alignment.Center)
+          .requiredSize(long, short)
+          .graphicsLayer { rotationZ = CassetteOnEndDegrees },
+    )
   }
 }
 
