@@ -66,7 +66,7 @@ internal fun StoreAisle(
           .clearAndSetSemantics {}
           // The row is as wide as its boxes however many there are, and the bay cuts it off.
           .wrapContentWidth(Alignment.Start, unbounded = true)
-          .padding(start = side, top = side),
+          .padding(start = side, top = side, bottom = side),
         horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
       ) {
         packs.forEach { PackBox(it, Modifier.width(Theme.sizes.packBoxFloor)) }

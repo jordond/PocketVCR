@@ -16,12 +16,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.pocketvcr.designsystem.icons.Icons
 import com.pocketvcr.designsystem.kit.button.Icon
+import com.pocketvcr.designsystem.kit.input.PickCell
+import com.pocketvcr.designsystem.kit.input.PickKind
 import com.pocketvcr.designsystem.preview.PreviewSizes
 import com.pocketvcr.designsystem.preview.PreviewTheme
 import com.pocketvcr.designsystem.theme.Ground
 import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.export_leader
+import com.pocketvcr.resources.export_tape_hiss
 import com.pocketvcr.resources.export_watermark
 import com.pocketvcr.resources.segment_members_only
 import com.pocketvcr.ui.membership.MemberChip
@@ -31,14 +34,16 @@ import org.jetbrains.compose.resources.stringResource
 private const val Slots = 4
 
 /**
- * Draws what else goes on the copy as cells that are filled while on. The tape leader is turned on and off. The
- * watermark is shown only with [onWatermark], for a guest: it is always on and wears the member's chip, and a tap
+ * Draws what else goes on the copy as cells that are filled while on. The tape leader and the tape hiss are turned on
+ * and off. The watermark is shown only with [onWatermark], for a guest: it is always on and wears the member's chip, and a tap
  * asks about taking it off.
  */
 @Composable
 internal fun ExtrasPicker(
   leader: Boolean,
   onLeaderChange: (Boolean) -> Unit,
+  hiss: Boolean,
+  onHissChange: (Boolean) -> Unit,
   onWatermark: (() -> Unit)?,
   modifier: Modifier = Modifier,
 ) {
@@ -55,6 +60,16 @@ internal fun ExtrasPicker(
       maxLines = 2,
     ) { content ->
       Icon(Icons.Cassette, tint = content, size = Theme.sizes.iconSmall)
+    }
+    PickCell(
+      label = stringResource(Res.string.export_tape_hiss),
+      picked = hiss,
+      onClick = { onHissChange(!hiss) },
+      modifier = Modifier.weight(1f).fillMaxHeight(),
+      kind = PickKind.Switch,
+      maxLines = 2,
+    ) { content ->
+      Icon(Icons.Sound, tint = content, size = Theme.sizes.iconSmall)
     }
     if (onWatermark != null) {
       val name = stringResource(Res.string.export_watermark)
@@ -73,7 +88,7 @@ internal fun ExtrasPicker(
         MemberChip(Modifier.align(Alignment.TopEnd).padding(Theme.spacing.xxs))
       }
     }
-    repeat(Slots - if (onWatermark != null) 2 else 1) { Spacer(Modifier.weight(1f)) }
+    repeat(Slots - if (onWatermark != null) 3 else 2) { Spacer(Modifier.weight(1f)) }
   }
 }
 
@@ -81,7 +96,7 @@ internal fun ExtrasPicker(
 @Composable
 private fun ExtrasPickerPreview() {
   PreviewTheme(fillWindow = false, ground = Ground.Night) {
-    ExtrasPicker(leader = false, onLeaderChange = {}, onWatermark = {})
+    ExtrasPicker(leader = false, onLeaderChange = {}, hiss = true, onHissChange = {}, onWatermark = {})
   }
 }
 
@@ -89,6 +104,6 @@ private fun ExtrasPickerPreview() {
 @Composable
 private fun ExtrasPickerMemberPreview() {
   PreviewTheme(fillWindow = false, ground = Ground.Night) {
-    ExtrasPicker(leader = true, onLeaderChange = {}, onWatermark = null)
+    ExtrasPicker(leader = true, onLeaderChange = {}, hiss = false, onHissChange = {}, onWatermark = null)
   }
 }

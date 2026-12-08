@@ -2,14 +2,18 @@ package com.pocketvcr.feature.player.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
@@ -20,11 +24,14 @@ import com.pocketvcr.core.model.settings.DeckStyle
 import com.pocketvcr.core.model.store.DisplayPrice
 import com.pocketvcr.core.model.store.Pack
 import com.pocketvcr.core.model.store.PackChoice
+import com.pocketvcr.designsystem.icons.Icons
 import com.pocketvcr.designsystem.kit.button.Button
 import com.pocketvcr.designsystem.kit.button.ButtonSize
 import com.pocketvcr.designsystem.kit.button.ButtonVariant
+import com.pocketvcr.designsystem.kit.button.Icon
+import com.pocketvcr.designsystem.kit.input.PickCell
+import com.pocketvcr.designsystem.kit.input.PickKind
 import com.pocketvcr.designsystem.kit.input.SegmentedControl
-import com.pocketvcr.designsystem.kit.input.Switch
 import com.pocketvcr.designsystem.kit.layout.ScrollingRow
 import com.pocketvcr.designsystem.kit.overlay.AdaptiveSheet
 import com.pocketvcr.designsystem.kit.overlay.PanelAnchor
@@ -49,6 +56,7 @@ import com.pocketvcr.resources.picture_format_priced
 import com.pocketvcr.resources.picture_format_unpriced
 import com.pocketvcr.resources.picture_reset
 import com.pocketvcr.resources.picture_shape
+import com.pocketvcr.resources.picture_tape_hiss
 import com.pocketvcr.resources.picture_title
 import com.pocketvcr.resources.picture_tv_glass
 import com.pocketvcr.resources.segment_members_only
@@ -69,6 +77,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun PictureControlsSheet(
   visible: Boolean,
   tvGlass: Boolean,
+  tapeHiss: Boolean,
   shape: PictureShape,
   format: TapeFormat,
   formats: List<PackChoice<TapeFormat>>,
@@ -111,12 +120,13 @@ internal fun PictureControlsSheet(
           label = { stringResource(it.label) },
         )
       }
-      Control(Res.string.picture_tv_glass) {
-        Switch(
-          checked = tvGlass,
-          onCheckedChange = { dispatcher(PlayerAction.SetTvGlass(it)) },
-          contentDescription = stringResource(Res.string.picture_tv_glass),
-        )
+      Row(
+        Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
+      ) {
+        ToggleCell(Res.string.picture_tv_glass, Icons.Television, tvGlass) { dispatcher(PlayerAction.SetTvGlass(it)) }
+        ToggleCell(Res.string.picture_tape_hiss, Icons.Sound, tapeHiss) { dispatcher(PlayerAction.SetTapeHiss(it)) }
+        repeat(ToggleSlots - 2) { Spacer(Modifier.weight(1f)) }
       }
       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
         Button(
@@ -175,19 +185,25 @@ private val TapeFormat.label: StringResource
       TapeFormat.Broadcast -> Res.string.pack_broadcast_name
     }
 
-private const val LabelShare = 0.3f
+// As many cells as export's extras row, so a cell here is the size of one there.
+private const val ToggleSlots = 4
 
 @Composable
-private fun Control(
+private fun RowScope.ToggleCell(
   label: StringResource,
-  content: @Composable ColumnScope.() -> Unit,
+  icon: ImageVector,
+  on: Boolean,
+  onChange: (Boolean) -> Unit,
 ) {
-  Row(
-    horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    Text(label, modifier = Modifier.weight(LabelShare), style = Theme.typography.label)
-    Column(Modifier.weight(1f - LabelShare), content = content)
+  PickCell(
+    label = stringResource(label),
+    picked = on,
+    onClick = { onChange(!on) },
+    modifier = Modifier.weight(1f).fillMaxHeight(),
+    kind = PickKind.Switch,
+    maxLines = 2,
+  ) { content ->
+    Icon(icon, tint = content, size = Theme.sizes.iconSmall)
   }
 }
 
@@ -205,7 +221,7 @@ private class PictureLookProvider : PreviewParameterProvider<VhsLook> {
   override val values =
     sequenceOf(
       VhsLook(),
-      VhsLook(tvGlass = false, shape = PictureShape.FourByThree),
+      VhsLook(tvGlass = false, tapeHiss = false, shape = PictureShape.FourByThree),
     )
 }
 
@@ -214,6 +230,7 @@ private fun PreviewSheet(look: VhsLook) {
   PictureControlsSheet(
     visible = true,
     tvGlass = look.tvGlass,
+    tapeHiss = look.tapeHiss,
     shape = look.shape,
     format = look.format,
     formats = previewFormats(),

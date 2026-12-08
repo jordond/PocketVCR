@@ -90,6 +90,10 @@ internal sealed interface PlayerAction {
     val on: Boolean,
   ) : PlayerAction
 
+  data class SetTapeHiss(
+    val on: Boolean,
+  ) : PlayerAction
+
   data object ResetLook : PlayerAction
 
   data object Rename : PlayerAction

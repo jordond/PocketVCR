@@ -59,6 +59,7 @@ class AnalyticsContractTest {
         leader = true,
         ownText = true,
         FormatKind.Vhs,
+        hiss = true,
       ),
       AnalyticsEvent.ExportFinished(
         outcome = ExportOutcome.Failed,
@@ -72,6 +73,7 @@ class AnalyticsContractTest {
         leader = true,
         ownText = true,
         format = FormatKind.Betamax,
+        hiss = true,
         error = FailureKind.NoSpace,
       ),
       AnalyticsEvent.ExportFinished(
@@ -86,6 +88,7 @@ class AnalyticsContractTest {
         leader = false,
         ownText = false,
         format = FormatKind.Broadcast,
+        hiss = false,
       ),
       AnalyticsEvent.CopySaved,
       AnalyticsEvent.CopyShared,
@@ -108,6 +111,7 @@ class AnalyticsContractTest {
         speed = true,
         shape = false,
         glass = false,
+        hiss = false,
         format = true,
         resetUsed = false,
       ),
@@ -131,6 +135,16 @@ class AnalyticsContractTest {
       AnalyticsEvent.CrashReportsChanged(on = false),
       AnalyticsEvent.LicencesOpened,
       AnalyticsEvent.CopyStoried,
+      AnalyticsEvent.LookSaved(
+        tracking = false,
+        wear = false,
+        speed = false,
+        shape = false,
+        glass = false,
+        hiss = true,
+        format = false,
+        resetUsed = false,
+      ),
     )
 
   private val fixture: List<JsonObject>

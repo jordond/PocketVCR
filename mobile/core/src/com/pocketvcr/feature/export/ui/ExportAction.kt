@@ -43,6 +43,10 @@ internal sealed interface ExportAction {
     val on: Boolean,
   ) : ExportAction
 
+  data class SetHiss(
+    val on: Boolean,
+  ) : ExportAction
+
   /**
    * A guest tapped the row that says their copy has the watermark.
    */

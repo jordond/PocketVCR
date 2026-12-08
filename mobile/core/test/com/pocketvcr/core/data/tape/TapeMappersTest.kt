@@ -1,8 +1,11 @@
 package com.pocketvcr.core.data.tape
 
+import com.pocketvcr.core.model.look.VhsLook
 import com.pocketvcr.core.model.tape.video.VideoRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class TapeMappersTest {
   // mobile/fixtures/build.ts writes this form by hand, so a change here needs the same change there.
@@ -37,5 +40,20 @@ class TapeMappersTest {
       """{"type":"com.pocketvcr.core.domain.tape.VideoRef.Asset","id":"A1B2/L0/001"}""",
       VideoRef.Asset("A1B2/L0/001").toJson(),
     )
+  }
+
+  @Test
+  fun decodeLook_savedBeforeTapeHiss_keepsTheHiss() {
+    val look = decodeLook("""{"wear":0.5,"tapeSpeed":"LP","tvGlass":true,"seed":7}""")
+
+    assertTrue(look?.tapeHiss == true)
+  }
+
+  @Test
+  fun decodeLook_hissOff_roundTrips() {
+    val look = VhsLook(tapeHiss = false)
+
+    assertEquals(look, decodeLook(look.toJson()))
+    assertFalse(decodeLook(look.toJson())?.tapeHiss ?: true)
   }
 }

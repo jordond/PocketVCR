@@ -21,11 +21,8 @@ import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
@@ -36,6 +33,7 @@ import com.pocketvcr.core.model.store.Pack
 import com.pocketvcr.core.model.store.PackKind
 import com.pocketvcr.designsystem.kit.foundation.ProvideGround
 import com.pocketvcr.designsystem.kit.foundation.Separator
+import com.pocketvcr.designsystem.kit.foundation.pressableShadow
 import com.pocketvcr.designsystem.kit.foundation.rememberPrintDensity
 import com.pocketvcr.designsystem.kit.text.FittedText
 import com.pocketvcr.designsystem.preview.LargeTextPreview
@@ -48,7 +46,6 @@ import com.pocketvcr.designsystem.theme.colors
 import com.pocketvcr.ui.copy.bundleTitle
 import com.pocketvcr.ui.copy.title
 import com.pocketvcr.ui.hardware.cassette.stripeAccent
-import com.pocketvcr.ui.hardware.squared
 import com.pocketvcr.ui.sleeve.downwards
 import org.jetbrains.compose.resources.stringResource
 
@@ -61,9 +58,9 @@ private const val LabelLines = 2
 private const val MaxBoxTextScale = 1.15f
 
 /**
- * Leaves its foot open for the shelf's plank to close, and travels onto its shade as [press] goes to one. It announces
- * its name once, from the band: what holds it as decoration clears that. [sticker] may hang past the box's corner.
- * Leave `Theme.elevation.sm` past its right edge for the shade.
+ * Travels onto its shade as [press] goes to one. It announces its name once, from the band: what holds it as
+ * decoration clears that. [sticker] may hang past the box's corner. A deck pack shows its own deck. Leave
+ * `Theme.elevation.sm` past its right edge and under it for the shade.
  */
 @Composable
 internal fun PackBox(
@@ -74,12 +71,24 @@ internal fun PackBox(
 ) {
   val name = stringResource(pack.title)
   val thumb = pack.thumb
+  val deck = pack.deckStyle
   StandingBox(spine = name, modifier = modifier, press = press, sticker = sticker) {
-    Canvas(Modifier.weight(1f).fillMaxWidth()) {
-      drawRect(thumb.ground)
-      val side = minOf(size.width, size.height)
-      translate((size.width - side) / 2f, (size.height - side) / 2f) {
-        packThumbArt(pack.kind, thumb, side / PackThumbGrid)
+    if (deck != null) {
+      PackDeck(
+        deck,
+        Modifier
+          .weight(1f)
+          .fillMaxWidth()
+          .background(thumb.ground)
+          .padding(Theme.spacing.xxs),
+      )
+    } else {
+      Canvas(Modifier.weight(1f).fillMaxWidth()) {
+        drawRect(thumb.ground)
+        val side = minOf(size.width, size.height)
+        translate((size.width - side) / 2f, (size.height - side) / 2f) {
+          packThumbArt(pack.kind, thumb, side / PackThumbGrid)
+        }
       }
     }
     Separator(thickness = Theme.borders.regular)
@@ -139,7 +148,7 @@ private fun StandingBox(
   sticker: (@Composable BoxScope.() -> Unit)?,
   front: @Composable ColumnScope.() -> Unit,
 ) {
-  val shape = Theme.shapes.xs.squared(top = false)
+  val shape = Theme.shapes.xs
   val shade = Theme.elevation.sm
   val border = Theme.borders.regular
   val shadow = Theme.colors.shadow
@@ -151,15 +160,11 @@ private fun StandingBox(
         Row(
           Modifier
             .fillMaxSize()
-            .drawBehind {
-              // To its right only: it stands on the plank.
-              val cast = shade.toPx() * (1f - (press?.value ?: 0f))
-              drawRect(shadow, topLeft = Offset(size.width, 0f), size = size.copy(width = cast))
-            }.graphicsLayer { translationX = shade.toPx() * (press?.value ?: 0f) }
+            .pressableShadow(press, shade, shape, shadow)
             .clip(shape)
-            // The ink left showing round the top and sides is the outline. The foot stays open.
+            // The ink left showing all round is the outline.
             .background(outline)
-            .padding(start = border, top = border, end = border),
+            .padding(border),
         ) {
           Box(
             Modifier

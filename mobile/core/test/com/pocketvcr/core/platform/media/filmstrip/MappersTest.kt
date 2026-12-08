@@ -153,9 +153,21 @@ class MappersTest {
     val audio = VhsLook(wear = 0f).toAudioEffects().single() as TapeAudio
 
     assertEquals(0.7f, audio.bandLimit)
-    assertEquals(0.25f, audio.hiss)
+    assertEquals(0.03f, audio.hiss)
     assertEquals(0.7f, audio.wow.depth)
     assertEquals(0.7f, audio.flutter.depth)
+  }
+
+  @Test
+  fun toAudioEffects_hissOff_dropsOnlyTheHiss() {
+    val on = VhsLook(wear = 1f).toAudioEffects().single() as TapeAudio
+    val off = VhsLook(wear = 1f, tapeHiss = false).toAudioEffects().single() as TapeAudio
+
+    assertEquals(0f, off.hiss)
+    assertEquals(on.bandLimit, off.bandLimit)
+    assertEquals(on.wow, off.wow)
+    assertEquals(on.flutter, off.flutter)
+    assertFalse(off.isInert)
   }
 
   @Test
@@ -169,7 +181,7 @@ class MappersTest {
           tape = FilmstripTapeSpeed.EP,
           seed = 3,
           bandLimit = 1f,
-          hiss = 0.6f,
+          hiss = 0.1f,
           wow = Wobble(depth = 1f),
           flutter = Wobble(depth = 1f),
           mono = false,

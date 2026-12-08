@@ -3,13 +3,17 @@ package com.pocketvcr.ui.store
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -127,6 +131,7 @@ internal const val PackThumbGrid = 66f
 private const val ThumbRadius = 4f
 private val ThumbSoundBars = listOf(14f, 30f, 44f, 22f, 36f, 12f)
 private const val ThumbAccentBar = 2
+private const val ThumbDeckMargin = 0.1f
 
 internal class ThumbColors(
   val ground: Color,
@@ -161,25 +166,38 @@ internal val Pack.thumb: ThumbColors
       Pack.EditBaySounds -> ThumbColors(Palette.inkSoft, Palette.paper, Palette.tealLight)
     }
 
+/**
+ * Frames the pack's art on its ground. A deck pack shows its own deck.
+ */
 @Composable
 internal fun PackThumb(
   pack: Pack,
   modifier: Modifier = Modifier,
 ) {
-  Canvas(modifier.aspectRatio(1f)) {
-    val unit = size.width / PackThumbGrid
-    val colors = pack.thumb
-    val corner = CornerRadius(ThumbRadius * unit)
-    drawRoundRect(colors.ground, cornerRadius = corner)
-    packThumbArt(pack.kind, colors, unit)
-    val inset = Line * unit / 2
-    drawRoundRect(
-      Palette.ink,
-      Offset(inset, inset),
-      Size(size.width - inset * 2, size.height - inset * 2),
-      corner,
-      style = Stroke(Line * unit),
-    )
+  val colors = pack.thumb
+  val deck = pack.deckStyle
+  BoxWithConstraints(
+    modifier.aspectRatio(1f).drawWithContent {
+      val unit = size.width / PackThumbGrid
+      val corner = CornerRadius(ThumbRadius * unit)
+      drawRoundRect(colors.ground, cornerRadius = corner)
+      drawContent()
+      val inset = Line * unit / 2
+      drawRoundRect(
+        Palette.ink,
+        Offset(inset, inset),
+        Size(size.width - inset * 2, size.height - inset * 2),
+        corner,
+        style = Stroke(Line * unit),
+      )
+    },
+    contentAlignment = Alignment.Center,
+  ) {
+    if (deck != null) {
+      PackDeck(deck, Modifier.fillMaxSize().padding(maxWidth * ThumbDeckMargin))
+    } else {
+      Canvas(Modifier.fillMaxSize()) { packThumbArt(pack.kind, colors, size.width / PackThumbGrid) }
+    }
   }
 }
 
@@ -192,25 +210,12 @@ internal fun DrawScope.packThumbArt(
   unit: Float,
 ) {
   when (kind) {
-    PackKind.Decks -> deckThumb(colors, unit)
+    // PackDeck draws a deck pack's own deck.
+    PackKind.Decks -> Unit
     PackKind.Formats -> formatThumb(colors, unit)
     PackKind.Sleeves -> sleeveThumb(colors, unit)
     PackKind.Sounds -> soundThumb(colors, unit)
   }
-}
-
-private fun DrawScope.deckThumb(
-  colors: ThumbColors,
-  unit: Float,
-) {
-  drawRoundRect(colors.body, Offset(11f * unit, 9.5f * unit), Size(44f * unit, 34f * unit), CornerRadius(6f * unit))
-  drawRoundRect(
-    HardwareColors.blueScreen,
-    Offset(15f * unit, 13.5f * unit),
-    Size(36f * unit, 22f * unit),
-    CornerRadius(4f * unit),
-  )
-  drawRoundRect(colors.accent, Offset(11f * unit, 47.5f * unit), Size(44f * unit, 9f * unit), CornerRadius(2f * unit))
 }
 
 private fun DrawScope.formatThumb(

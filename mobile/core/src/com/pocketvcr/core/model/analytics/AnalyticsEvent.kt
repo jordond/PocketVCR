@@ -137,6 +137,7 @@ internal sealed interface AnalyticsEvent {
     val leader: Boolean,
     val ownText: Boolean,
     val format: FormatKind,
+    val hiss: Boolean,
   ) : AnalyticsEvent {
     override val name get() = "export_started"
     override val props
@@ -148,6 +149,7 @@ internal sealed interface AnalyticsEvent {
           put("leader", leader)
           put("own_text", ownText)
           put("format", format.wire)
+          put("hiss", hiss)
         }
   }
 
@@ -163,6 +165,7 @@ internal sealed interface AnalyticsEvent {
     val leader: Boolean,
     val ownText: Boolean,
     val format: FormatKind,
+    val hiss: Boolean,
     val error: FailureKind? = null,
   ) : AnalyticsEvent {
     override val name get() = "export_finished"
@@ -180,6 +183,7 @@ internal sealed interface AnalyticsEvent {
           put("leader", leader)
           put("own_text", ownText)
           put("format", format.wire)
+          put("hiss", hiss)
           error?.let { put("error", it.wire) }
         }
   }
@@ -320,6 +324,7 @@ internal sealed interface AnalyticsEvent {
     val speed: Boolean,
     val shape: Boolean,
     val glass: Boolean,
+    val hiss: Boolean,
     val format: Boolean,
     val resetUsed: Boolean,
   ) : AnalyticsEvent {
@@ -332,6 +337,7 @@ internal sealed interface AnalyticsEvent {
           put("speed", speed)
           put("shape", shape)
           put("glass", glass)
+          put("hiss", hiss)
           put("format", format)
           put("reset", resetUsed)
         }

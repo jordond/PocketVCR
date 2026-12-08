@@ -135,6 +135,7 @@ class PlayerModelAnalyticsTest : PlayerModelTestBase() {
             speed = true,
             shape = false,
             glass = false,
+            hiss = false,
             format = false,
             resetUsed = false,
           ),
@@ -161,8 +162,35 @@ class PlayerModelAnalyticsTest : PlayerModelTestBase() {
             speed = false,
             shape = false,
             glass = true,
+            hiss = false,
             format = false,
             resetUsed = true,
+          ),
+        ),
+        analytics.all<AnalyticsEvent.LookSaved>(),
+      )
+    }
+
+  @Test
+  fun pictureControls_closedAfterTheHissMoved_countsTheHiss() =
+    test {
+      val model = model()
+      model.pictureControls(true)
+      model.setTapeHiss(false)
+
+      model.pictureControls(false)
+
+      assertEquals(
+        listOf(
+          AnalyticsEvent.LookSaved(
+            tracking = false,
+            wear = false,
+            speed = false,
+            shape = false,
+            glass = false,
+            hiss = true,
+            format = false,
+            resetUsed = false,
           ),
         ),
         analytics.all<AnalyticsEvent.LookSaved>(),
@@ -180,7 +208,7 @@ class PlayerModelAnalyticsTest : PlayerModelTestBase() {
       runCurrent()
 
       assertEquals(
-        listOf(AnalyticsEvent.LookSaved(false, true, false, false, false, false, false)),
+        listOf(AnalyticsEvent.LookSaved(false, true, false, false, false, false, false, false)),
         analytics.all<AnalyticsEvent.LookSaved>(),
       )
     }

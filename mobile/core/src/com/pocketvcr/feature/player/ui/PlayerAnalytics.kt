@@ -58,6 +58,10 @@ internal class PlayerAnalytics(
     moved.glass = true
   }
 
+  fun hissMoved() {
+    moved.hiss = true
+  }
+
   fun formatMoved() {
     moved.format = true
   }

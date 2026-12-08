@@ -53,8 +53,8 @@ private const val MaxBandSnow = 1f
 // The chance of a band in each of filmstrip's four second windows, at full wear.
 private const val RestingBandChance = 0.15f
 private const val MinTapeSound = 0.7f
-private const val MinHiss = 0.25f
-private const val MaxHiss = 0.6f
+private const val MinHiss = 0.03f
+private const val MaxHiss = 0.1f
 
 /**
  * Lays the fixed frame first, so every video sits in one frame whichever comes first. The date stamp and
@@ -209,7 +209,7 @@ internal fun VhsLook.toAudioEffects(): List<AudioEffectSpec> {
       tape = tapeSpeed.toFilmstrip(),
       seed = seed,
       bandLimit = strength,
-      hiss = lerp(MinHiss, MaxHiss, wear),
+      hiss = if (tapeHiss) lerp(MinHiss, MaxHiss, wear) else 0f,
       wow = Wobble(depth = strength),
       flutter = Wobble(depth = strength),
       mono = false,

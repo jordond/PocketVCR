@@ -179,6 +179,8 @@ private fun OptionsContent(
     ExtrasPicker(
       leader = step.leader,
       onLeaderChange = { dispatcher(ExportAction.SetLeader(it)) },
+      hiss = step.hiss,
+      onHissChange = { dispatcher(ExportAction.SetHiss(it)) },
       onWatermark = dispatcher.rememberRelay(ExportAction.AskAboutWatermark).takeIf { step.askAboutWatermark },
     )
   }

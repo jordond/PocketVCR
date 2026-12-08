@@ -381,6 +381,18 @@ internal object Icons {
     }
   }
 
+  // A television on its feet, with an aerial and a glint across its glass.
+  val Television: ImageVector by lazy {
+    icon("Television") {
+      rect(2f, 7f, 22f, 20f)
+      polygon(4f, 9f, 4f, 18f, 20f, 18f, 20f, 9f)
+      polygon(11f, 7f, 6f, 2f, 7.4f, 1f, 12f, 5.6f, 16.6f, 1f, 18f, 2f, 13f, 7f)
+      rect(4f, 20f, 7f, 22f)
+      rect(17f, 20f, 20f, 22f)
+      polygon(6f, 15f, 10f, 11f, 12f, 11f, 8f, 15f)
+    }
+  }
+
   // A picture with a mark in its corner.
   val Watermark: ImageVector by lazy {
     icon("Watermark") {

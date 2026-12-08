@@ -180,6 +180,7 @@ internal class ExportModel(
         it.copy(
           look = look,
           shape = asked?.look?.shape ?: it.shape,
+          hiss = asked?.look?.tapeHiss ?: it.hiss,
           text = asked?.text?.toChoice() ?: it.text,
           leader = leader,
           ownText = own.orStartOf(tape),
@@ -370,6 +371,17 @@ internal class ExportModel(
       }
   }
 
+  /**
+   * Switches the tape hiss on this copy only: neither the tape nor the settings keep it. The size and the qualities
+   * do not change, so only the preview starts again.
+   */
+  fun setHiss(on: Boolean) {
+    val before = state.value
+    if (before.step !is ExportStep.Options || on == before.copyLook?.tapeHiss) return
+    updateState { it.copy(hiss = on) }
+    previewPlayer.restart()
+  }
+
   fun start() {
     if ((state.value.step as? ExportStep.Options)?.canStart != true) return
     // A new copy of the same name takes the last one's place, and is not in the gallery.
@@ -436,6 +448,10 @@ internal class ExportModel(
     val ownText: OwnText = OwnText(),
     /** The switch: as stored, or as a running copy was asked for. Sent only where the format has a leader. */
     val leader: Boolean = false,
+    /**
+     * The tape hiss switched for this copy. Null until it is, and the tape's look decides.
+     */
+    val hiss: Boolean? = null,
     val previews: Map<TextChoice, ImageBitmap> = emptyMap(),
     val plainPreview: ImageBitmap? = null,
     /**

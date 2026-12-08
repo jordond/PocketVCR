@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -46,8 +45,6 @@ import com.pocketvcr.ui.store.BundleBox
 import com.pocketvcr.ui.store.PackBox
 import com.pocketvcr.ui.store.StoreBay
 import com.pocketvcr.ui.store.artColor
-import com.pocketvcr.ui.store.standsOnShelf
-import com.pocketvcr.ui.store.storePlankHeight
 import org.jetbrains.compose.resources.stringResource
 
 private const val MinSlotsPerShelf = 2
@@ -85,7 +82,7 @@ internal fun CategoryShelves(
               ShelfSlot(
                 onClick = { onOpen(pack) },
                 modifier = Modifier.weight(1f),
-                box = { press -> PackBox(pack, Modifier.fillMaxWidth().standsOnShelf(), press) },
+                box = { press -> PackBox(pack, Modifier.fillMaxWidth(), press) },
               ) {
                 Text(pack.line, style = Theme.typography.caption)
                 ItemTag(packStanding(pack, standing, prices, inUse))
@@ -102,7 +99,7 @@ internal fun CategoryShelves(
                   BundleBox(
                     title = stringResource(kind.bundleTitle),
                     color = kind.artColor,
-                    modifier = Modifier.fillMaxWidth().standsOnShelf(),
+                    modifier = Modifier.fillMaxWidth(),
                     press = press,
                   )
                 },
@@ -139,10 +136,8 @@ private fun ShelfSlot(
     ),
   ) {
     box(press)
-    // The plank shows through here.
-    Spacer(Modifier.height(storePlankHeight()))
     Column(
-      Modifier.padding(top = Theme.spacing.xs, bottom = Theme.spacing.sm),
+      Modifier.padding(vertical = Theme.spacing.sm),
       horizontalAlignment = Alignment.Start,
       verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
       content = ticket,

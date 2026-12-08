@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import com.pocketvcr.core.model.look.PictureShape
 import com.pocketvcr.designsystem.kit.foundation.dashedOutline
+import com.pocketvcr.designsystem.kit.input.PickCell
 import com.pocketvcr.designsystem.preview.LargeTextPreview
 import com.pocketvcr.designsystem.preview.PreviewSizes
 import com.pocketvcr.designsystem.preview.PreviewTheme

@@ -176,7 +176,7 @@ internal fun TapePartEntity.toPart(): TapePart? {
   )
 }
 
-private fun decodeLook(json: String): VhsLook? =
+internal fun decodeLook(json: String): VhsLook? =
   try {
     ColumnJson.decodeFromString(VhsLook.serializer(), json)
   } catch (_: SerializationException) {

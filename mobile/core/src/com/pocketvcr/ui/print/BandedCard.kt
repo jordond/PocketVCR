@@ -39,6 +39,9 @@ import com.pocketvcr.designsystem.theme.SleeveColor
 import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.ui.hardware.cassette.stripeAccent
 
+/**
+ * Draws a white card under a [color] band. With [press] the card moves into its shadow as it is pressed.
+ */
 @Composable
 internal fun BandedCard(
   heading: String,
@@ -46,13 +49,19 @@ internal fun BandedCard(
   modifier: Modifier = Modifier,
   icon: ImageVector? = null,
   trailing: String? = null,
+  press: State<Float>? = null,
   content: @Composable ColumnScope.() -> Unit,
 ) {
   // The card is white, so what is in it takes the paper colours, whose muted text reads on white.
   ProvideGround(Ground.Paper) {
-    Surface(modifier.fillMaxWidth(), elevation = Theme.elevation.md) {
+    val shape = Theme.shapes.sm
+    Surface(
+      modifier.fillMaxWidth().pressableShadow(press, Theme.elevation.md, shape, Theme.colors.shadow),
+      shape = shape,
+    ) {
       Column {
-        BandTop(heading, color.band, icon, trailing, Theme.sizes.groupBand)
+        // A pressable card is one button: a heading inside it would stop heading navigation on the button.
+        BandTop(heading, color.band, icon, trailing, Theme.sizes.groupBand, asHeading = press == null)
         Separator(thickness = Theme.borders.regular)
         content()
       }

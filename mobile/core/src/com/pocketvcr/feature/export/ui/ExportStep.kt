@@ -71,6 +71,10 @@ internal sealed interface ExportStep {
      * Whether the copy starts with the tape leader.
      */
     val leader: Boolean = false,
+    /**
+     * Whether the copy has the tape hiss.
+     */
+    val hiss: Boolean = true,
   ) : ExportStep {
     val canStart: Boolean
       get() = !anotherTapeExporting && enoughSpace != false && !allGone
