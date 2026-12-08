@@ -119,7 +119,8 @@
         "watermark": true,
         "leader": true,
         "own_text": true,
-        "format": "vhs"
+        "format": "vhs",
+        "hiss": true
       }
     },
     {
@@ -140,6 +141,7 @@
         "leader": true,
         "own_text": true,
         "format": "betamax",
+        "hiss": true,
         "error": "no_space"
       }
     },
@@ -160,7 +162,8 @@
         "background": false,
         "leader": false,
         "own_text": false,
-        "format": "broadcast"
+        "format": "broadcast",
+        "hiss": false
       }
     },
     {

@@ -59,6 +59,7 @@ class AnalyticsContractTest {
         leader = true,
         ownText = true,
         FormatKind.Vhs,
+        hiss = true,
       ),
       AnalyticsEvent.ExportFinished(
         outcome = ExportOutcome.Failed,
@@ -72,6 +73,7 @@ class AnalyticsContractTest {
         leader = true,
         ownText = true,
         format = FormatKind.Betamax,
+        hiss = true,
         error = FailureKind.NoSpace,
       ),
       AnalyticsEvent.ExportFinished(
@@ -86,6 +88,7 @@ class AnalyticsContractTest {
         leader = false,
         ownText = false,
         format = FormatKind.Broadcast,
+        hiss = false,
       ),
       AnalyticsEvent.CopySaved,
       AnalyticsEvent.CopyShared,

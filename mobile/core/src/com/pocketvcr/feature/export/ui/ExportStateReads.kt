@@ -26,10 +26,10 @@ internal val ExportModel.State.included: List<TapePart>
   get() = tape?.parts?.filter { it.id !in missing }.orEmpty()
 
 /**
- * The tape's look in the shape picked for this copy.
+ * The tape's look with the shape and the hiss picked for this copy.
  */
 internal val ExportModel.State.copyLook: VhsLook?
-  get() = look?.let { look -> shape?.let { look.copy(shape = it) } ?: look }
+  get() = look?.let { it.copy(shape = shape ?: it.shape, tapeHiss = hiss ?: it.tapeHiss) }
 
 private val ExportModel.State.contents: ExportContents?
   get() =
@@ -139,6 +139,7 @@ internal val ExportModel.State.step: ExportStep
           contents = contents,
           allGone = tape != null && tape.parts.all { it.id in missing },
           leader = leader,
+          hiss = copyLook?.tapeHiss ?: true,
         )
       }
     }

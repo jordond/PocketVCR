@@ -254,6 +254,7 @@ internal class DefaultExportSession(
         request.leader,
         request.text is OnScreenText.Own,
         request.look.format.counted,
+        request.look.tapeHiss,
       ),
     )
     val watch = scope.launch { foreground.inFront.collect { if (!it) counted?.wentBehind = true } }
@@ -282,6 +283,7 @@ internal class DefaultExportSession(
         leader = request.leader,
         ownText = request.text is OnScreenText.Own,
         format = request.look.format.counted,
+        hiss = request.look.tapeHiss,
         error = error?.counted,
       ),
     )

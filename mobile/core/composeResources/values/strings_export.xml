@@ -33,6 +33,7 @@
     <string name="export_own_later">%1$s, later</string>
     <string name="export_own_earlier">%1$s, earlier</string>
     <string name="export_leader">Tape leader</string>
+    <string name="export_tape_hiss">Tape hiss</string>
     <string name="export_extras">Extras</string>
     <string name="export_preview">Preview</string>
     <string name="export_preview_play">Play the preview</string>

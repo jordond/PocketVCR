@@ -219,6 +219,7 @@ export const EventProps = {
     leader: z.boolean().optional(),
     own_text: z.boolean().optional(),
     format: z.enum(TapeFormats).optional(),
+    hiss: z.boolean().optional(),
   }),
   export_finished: z.strictObject({
     outcome: z.enum(['done', 'failed', 'cancelled']),
@@ -232,6 +233,7 @@ export const EventProps = {
     leader: z.boolean().optional(),
     own_text: z.boolean().optional(),
     format: z.enum(TapeFormats).optional(),
+    hiss: z.boolean().optional(),
     error: z.enum(FailureKinds).optional(),
   }),
   copy_saved: none,
