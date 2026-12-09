@@ -21,8 +21,8 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.ZERO
 
 /**
- * Reads a left-off video when its row asks, and keeps the last [MostPictures] frames, more than a dialog shows at once,
- * closing the one unused longest. One reader per dialog holder, so what it keeps goes with that holder.
+ * Reads a video when the preview sheet asks, and keeps the last [MostPictures] frames, more than the sheet shows at
+ * once, closing the one unused longest. One reader per holder, so what it keeps goes with that holder.
  */
 @ContributesBinding(AppScope::class)
 @Inject

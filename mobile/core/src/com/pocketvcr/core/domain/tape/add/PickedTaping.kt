@@ -10,15 +10,13 @@ import com.pocketvcr.core.model.tape.video.VideoRef
  */
 internal interface PickedTaping {
   /**
-   * Adds [videos], reporting the copies to [onProgress] while they are made, and the videos that did not fit to
-   * [onLeftOff] as soon as they are known, while the copies carry on. Returns when the tape is done, or the user
-   * cancelled or released it. A new tape takes the [label]'s name and sleeve.
+   * Adds [videos], reporting the copies to [onProgress] while they are made. Returns when the tape is done, or the
+   * user cancelled or released it. A new tape takes the [label]'s name and sleeve.
    */
   suspend fun run(
     videos: List<VideoRef>,
     onto: Tape?,
     onProgress: (TapingProgress) -> Unit,
-    onLeftOff: (AddPickedOutcome.Started) -> Unit,
     label: NewLabel? = null,
   ): TapingOutcome
 

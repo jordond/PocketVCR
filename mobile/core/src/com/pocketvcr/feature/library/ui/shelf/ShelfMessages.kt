@@ -18,7 +18,6 @@ import com.pocketvcr.resources.purchase_arrived_action
 import com.pocketvcr.resources.purchase_arrived_pack
 import com.pocketvcr.resources.shelf_removed
 import com.pocketvcr.resources.shelf_removed_undo
-import com.pocketvcr.resources.shelf_restore_shelf_full
 import com.pocketvcr.resources.shelf_unreadable
 import com.pocketvcr.resources.shelf_usage_counts_notice
 import com.pocketvcr.resources.shelf_usage_counts_settings
@@ -33,7 +32,6 @@ import kotlin.time.Duration
 internal class ShelfMessages(
   private val snackbars: SnackbarHostState,
   private val unreadableText: String,
-  private val notRestoredText: String,
   private val noneCouldBePlayed: String,
   private val arrivedText: String,
   private val packArrived: String,
@@ -48,10 +46,6 @@ internal class ShelfMessages(
 
   fun failed() {
     snackbars.show(SnackbarMessage(text = failedText))
-  }
-
-  fun notRestored() {
-    snackbars.show(SnackbarMessage(text = notRestoredText))
   }
 
   fun noticed(notice: ShelfNotice) {
@@ -92,7 +86,6 @@ internal class ShelfMessages(
 @Composable
 internal fun rememberShelfMessages(snackbars: SnackbarHostState): ShelfMessages {
   val unreadable = stringResource(Res.string.shelf_unreadable)
-  val notRestored = stringResource(Res.string.shelf_restore_shelf_full)
   val noneCouldBePlayed = stringResource(Res.string.taping_all_failed)
   val arrived = stringResource(Res.string.purchase_arrived)
   val packArrived = stringResource(Res.string.purchase_arrived_pack)
@@ -103,7 +96,6 @@ internal fun rememberShelfMessages(snackbars: SnackbarHostState): ShelfMessages 
   return remember(
     snackbars,
     unreadable,
-    notRestored,
     noneCouldBePlayed,
     arrived,
     packArrived,
@@ -115,7 +107,6 @@ internal fun rememberShelfMessages(snackbars: SnackbarHostState): ShelfMessages 
     ShelfMessages(
       snackbars,
       unreadable,
-      notRestored,
       noneCouldBePlayed,
       arrived,
       packArrived,

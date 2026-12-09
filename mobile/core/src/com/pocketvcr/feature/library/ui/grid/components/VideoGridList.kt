@@ -143,7 +143,6 @@ private fun GridSelection.cellOf(id: DeviceVideoId): CellSelection {
     !selecting -> CellSelection.Off
     place >= 0 -> CellSelection.Picked(place + 1, picked.size)
     id in onTape -> CellSelection.OnTape
-    drained -> CellSelection.Drained
     else -> CellSelection.Pickable
   }
 }

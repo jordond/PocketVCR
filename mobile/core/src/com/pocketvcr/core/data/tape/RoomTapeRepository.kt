@@ -23,9 +23,7 @@ import com.pocketvcr.core.model.tape.RemovedTape
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapeCase
 import com.pocketvcr.core.model.tape.TapeId
-import com.pocketvcr.core.model.tape.TapeLimits
 import com.pocketvcr.core.model.tape.TapePart
-import com.pocketvcr.core.model.tape.TapeRestoreOutcome
 import com.pocketvcr.core.model.tape.add.NewLabel
 import com.pocketvcr.core.model.tape.add.TapeReuse
 import com.pocketvcr.core.model.tape.frameOf
@@ -113,13 +111,11 @@ internal class RoomTapeRepository(
         discardUnreadable(dao.partsOf(tape.value))
         val held = dao.partsOf(tape.value).mapNotNull { it.toPart() }
         val keys = held.mapNotNullTo(mutableSetOf()) { identity.matchKey(it.video) }
-        val room = TapeLimits.MostVideos - held.size
-        val fitting =
+        val fresh =
           videos
             .filter { draft -> identity.matchKey(draft.video)?.let(keys::add) != false }
-            .take(room.coerceAtLeast(0))
             .map { newPart(it, ready = false) }
-        if (fitting.isEmpty() || !dao.append(tape.value, fitting.map { it.toEntity(tape, 0) })) emptyList() else fitting
+        if (fresh.isEmpty() || !dao.append(tape.value, fresh.map { it.toEntity(tape, 0) })) emptyList() else fresh
       }
     parts.forEach { access.keep(it.video) }
     return parts
@@ -132,30 +128,24 @@ internal class RoomTapeRepository(
   ): RemovedPart? =
     editing.withLock {
       discardUnreadable(dao.partsOf(tape.value))
-      val onShelf = dao.partCount()
       val row = dao.removePart(tape.value, part.value)
       row?.toPart()?.let { removed ->
         held(listOf(removed.video))
-        RemovedPart(tape, removed, row.position, onShelf)
+        RemovedPart(tape, removed, row.position)
       }
     }
 
-  override suspend fun restorePart(
-    removed: RemovedPart,
-    mostOnShelf: Int?,
-  ): PartRestoreOutcome =
+  override suspend fun restorePart(removed: RemovedPart): PartRestoreOutcome =
     editing.withLock {
       discardUnreadable(dao.partsOf(removed.tape.value))
       val key = identity.matchKey(removed.part.video)
       val held = dao.partsOf(removed.tape.value).mapNotNull { it.toPart() }
       if (key != null && held.any { identity.key(it.video) == key }) return@withLock PartRestoreOutcome.AlreadyOnTape
       val row = removed.part.toEntity(removed.tape, removed.position)
-      when (dao.restorePart(row, TapeLimits.MostVideos, mostOnShelf)) {
+      when (dao.restorePart(row)) {
         PartPlacement.Placed -> PartRestoreOutcome.Restored
         PartPlacement.TapeGone -> PartRestoreOutcome.TapeGone
         PartPlacement.Duplicate -> PartRestoreOutcome.AlreadyOnTape
-        PartPlacement.Full -> PartRestoreOutcome.TapeFull
-        PartPlacement.ShelfFull -> PartRestoreOutcome.ShelfFull
       }
     }
 
@@ -288,12 +278,12 @@ internal class RoomTapeRepository(
   ): RemovedTape? =
     editing.withLock {
       val row = dao.observe(id.value).first()
-      val onShelf = dao.remove(id.value) ?: return@withLock null
+      if (!dao.remove(id.value)) return@withLock null
       val tape = row?.toTape()
       if (tape == null) discardUnreadable(id, row?.parts.orEmpty())
       tape?.let {
         held(it.parts.map { part -> part.video })
-        RemovedTape(it, onShelf)
+        RemovedTape(it)
       }
     }
 
@@ -310,13 +300,9 @@ internal class RoomTapeRepository(
     labels.delete(id)
   }
 
-  override suspend fun restore(
-    tape: Tape,
-    mostOnShelf: Int?,
-  ): TapeRestoreOutcome =
+  override suspend fun restore(tape: Tape) =
     editing.withLock {
-      val restored = dao.restore(tape.toEntity(), tape.toPartEntities(), mostOnShelf)
-      if (restored) TapeRestoreOutcome.Restored else TapeRestoreOutcome.ShelfFull
+      dao.upsert(tape.toEntity(), tape.toPartEntities())
     }
 
   private suspend fun shelved(video: VideoRef): Tape? = identity.soleTapeOf(video, tapes.first())

@@ -51,8 +51,6 @@ internal sealed interface VideoGridAction {
 
   data object Confirm : VideoGridAction
 
-  data object DismissOverLimit : VideoGridAction
-
   data class ShowPick(
     val index: Int,
     val at: Duration = Duration.ZERO,

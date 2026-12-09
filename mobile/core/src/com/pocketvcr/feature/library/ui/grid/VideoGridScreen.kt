@@ -57,7 +57,6 @@ internal data class GridSelection(
   val selecting: Boolean = false,
   val picked: List<DeviceVideoId> = emptyList(),
   val onTape: Set<DeviceVideoId> = emptySet(),
-  val drained: Boolean = false,
   val bar: SelectionBarState? = null,
   val target: GridTarget? = null,
 ) {
@@ -88,7 +87,7 @@ internal fun VideoGridScreen(
   val unreadable = stringResource(Res.string.shelf_unreadable)
   val allFailed = stringResource(Res.string.taping_all_failed)
   val targetName = state.targetName(zone)
-  val readers = remember(model) { GridReaders(model.thumbnail, model.inCloud, model.leftOffRows) }
+  val readers = remember(model) { GridReaders(model.thumbnail, model.inCloud) }
 
   // Tapes what the picker brought to the shelf. The shelf sent it here to be taped the way the grid
   // tapes several videos.
@@ -141,10 +140,6 @@ internal fun VideoGridScreen(
         tapingSession.rewind()
         snackbars.show(SnackbarMessage(text = unreadable))
       }
-      is VideoGridModel.Event.OpenGate -> {
-        tapingSession.rewind()
-        model.openGate(event.gate)
-      }
       VideoGridModel.Event.AllFailed -> {
         tapingSession.rewind()
         snackbars.show(SnackbarMessage(text = allFailed))
@@ -152,8 +147,8 @@ internal fun VideoGridScreen(
       VideoGridModel.Event.Cancelled -> {
         tapingSession.rewind()
       }
-      is VideoGridModel.Event.OpenPicker -> {
-        picker.pick(event.limit)
+      VideoGridModel.Event.OpenPicker -> {
+        picker.pick(several = true)
       }
       VideoGridModel.Event.Back -> {
         navigator.back()
@@ -204,9 +199,6 @@ internal fun VideoGridScreen(
         VideoGridAction.Confirm -> {
           if (state.target != null) pending.set(cells.originsOf(state.picked))
           model.confirm()
-        }
-        VideoGridAction.DismissOverLimit -> {
-          model.dismissOverLimit()
         }
         is VideoGridAction.ShowPick -> {
           model.showPick(action.index, action.at)

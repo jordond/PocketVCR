@@ -19,7 +19,6 @@ import com.pocketvcr.designsystem.preview.LargeTextPreview
 import com.pocketvcr.designsystem.preview.PreviewSizes
 import com.pocketvcr.designsystem.preview.PreviewTheme
 import com.pocketvcr.designsystem.preview.WindowPreviews
-import com.pocketvcr.feature.library.ui.previewLeftOffs
 import kotlinx.datetime.TimeZone
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
@@ -40,7 +39,7 @@ private fun previewVideos(count: Int): List<DeviceVideo> {
 
 private fun previewId(index: Int) = DeviceVideoId("video-$index")
 
-// A null guestShelf is a member's shelf. The first cloud of the picked are only in iCloud.
+// The first cloud of the picked are only in iCloud.
 private fun previewGrid(
   videos: Int = 0,
   phase: PagePhase = PagePhase.Loaded,
@@ -51,11 +50,9 @@ private fun previewGrid(
   adding: Boolean = false,
   selecting: Boolean = false,
   picked: List<Int> = emptyList(),
-  guestShelf: Int? = null,
   cloud: Int = 0,
   target: Tape? = null,
   onTape: Set<Int> = emptySet(),
-  overLimit: OverLimit? = null,
 ): VideoGridModel.State {
   val shown = previewVideos(videos)
   return VideoGridModel.State(
@@ -73,10 +70,7 @@ private fun previewGrid(
     picked = picked.map(::previewId),
     target = target?.let(::AddTarget),
     onTape = onTape.mapTo(mutableSetOf(), ::previewId),
-    member = guestShelf == null,
-    shelfVideos = guestShelf ?: 0,
     inCloud = picked.take(cloud).mapTo(mutableSetOf(), ::previewId),
-    overLimit = overLimit,
   )
 }
 
@@ -91,15 +85,6 @@ private fun previewTape(
   addedAt = Instant.parse("2026-11-13T16:05:00Z"),
   sleeve = Sleeve.Teal,
 )
-
-private fun previewOver() =
-  OverLimit(
-    bound = PickBound.Tape,
-    limit = 12,
-    fit = 12,
-    leftOff = List(2) { VideoRef.Uri("content://left/$it") },
-    proceed = OverLimitProceed.Nothing,
-  )
 
 private class VideoGridProvider : PreviewParameterProvider<VideoGridModel.State> {
   private val some = listOf(1, 4, 0)
@@ -116,10 +101,8 @@ private class VideoGridProvider : PreviewParameterProvider<VideoGridModel.State>
       previewGrid(videos = 15, onShelf = setOf(3), selecting = true),
       previewGrid(videos = 15, onShelf = setOf(3), selecting = true, picked = some),
       previewGrid(videos = 15, selecting = true, picked = listOf(1, 4, 0, 2, 5, 3, 7, 6, 9, 8, 11, 10)),
-      previewGrid(videos = 15, selecting = true, picked = listOf(1, 4), guestShelf = 4),
       previewGrid(videos = 15, selecting = true, picked = listOf(1, 2, 4), cloud = 1),
       previewGrid(videos = 15, access = LibraryAccess.Limited, selecting = true, picked = some),
-      previewGrid(videos = 15, selecting = true, picked = listOf(0), overLimit = previewOver()),
       previewGrid(
         videos = 15,
         onShelf = setOf(3),
@@ -157,7 +140,7 @@ private fun VideoGridScreenLandscapePreview() {
 private fun PreviewScreen(grid: VideoGridModel.State) {
   VideoGridScreen(
     state = grid,
-    readers = GridReaders(thumbnail = { _, _ -> null }, inCloud = { false }, leftOff = previewLeftOffs()),
+    readers = GridReaders(thumbnail = { _, _ -> null }, inCloud = { false }),
     zone = TimeZone.UTC,
     dispatcher = {},
   )

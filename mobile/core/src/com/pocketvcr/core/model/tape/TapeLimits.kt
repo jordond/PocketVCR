@@ -3,8 +3,6 @@ package com.pocketvcr.core.model.tape
 import kotlin.time.Duration.Companion.seconds
 
 internal object TapeLimits {
-  const val MostVideos = 12
-
   const val FramesPerSecond = 30
 
   // So that at least half of a later video is clear of the join.

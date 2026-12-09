@@ -11,8 +11,6 @@ import com.pocketvcr.resources.gate_members_pack_body
 import com.pocketvcr.resources.gate_members_pack_title
 import com.pocketvcr.resources.gate_quality_body
 import com.pocketvcr.resources.gate_quality_title
-import com.pocketvcr.resources.gate_shelf_body
-import com.pocketvcr.resources.gate_shelf_title
 import com.pocketvcr.resources.gate_text_body
 import com.pocketvcr.resources.gate_text_title
 import com.pocketvcr.resources.gate_watermark_body
@@ -34,7 +32,6 @@ import org.jetbrains.compose.resources.stringResource
 internal val Gate.title: StringResource
   get() =
     when (this) {
-      Gate.Shelf -> Res.string.gate_shelf_title
       Gate.Quality -> Res.string.gate_quality_title
       Gate.Watermark -> Res.string.gate_watermark_title
       Gate.Icons -> Res.string.gate_icons_title
@@ -45,7 +42,6 @@ internal val Gate.title: StringResource
 @Composable
 internal fun Gate.body(): String =
   when (this) {
-    Gate.Shelf -> stringResource(Res.string.gate_shelf_body, GuestLimits.ShelfVideos)
     Gate.Quality -> stringResource(Res.string.gate_quality_body, GuestLimits.MaxQuality.label())
     Gate.Watermark -> stringResource(Res.string.gate_watermark_body)
     Gate.Icons -> stringResource(Res.string.gate_icons_body)

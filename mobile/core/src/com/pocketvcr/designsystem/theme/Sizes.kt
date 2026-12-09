@@ -105,8 +105,6 @@ internal data class Sizes(
   val pickedRing: Dp = 4.dp,
   val selectionBarFloat: Dp = 420.dp,
   val selectionBarRowHeight: Dp = 480.dp,
-  val leftOffThumb: DpSize = DpSize(56.dp, 42.dp),
-  val leftOffListMax: Dp = 240.dp,
   val tapingCard: Dp = 420.dp,
   val memberChip: DpSize = DpSize(28.dp, 22.dp),
   val memberChipGlyph: Dp = 16.dp,

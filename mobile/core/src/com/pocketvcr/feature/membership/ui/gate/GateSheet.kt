@@ -192,9 +192,9 @@ private class GateSheetProvider : PreviewParameterProvider<PreviewGateSheet> {
     Gate.entries.asSequence().map { PreviewGateSheet(it) } +
       sequenceOf(
         PreviewGateSheet(Gate.Quality, storeOpen = false),
-        PreviewGateSheet(Gate.Shelf, offer = ItemOffer.Loading),
-        PreviewGateSheet(Gate.Shelf, offer = ItemOffer.Buying),
-        PreviewGateSheet(Gate.Shelf, offer = ItemOffer.OnHold),
+        PreviewGateSheet(Gate.Watermark, offer = ItemOffer.Loading),
+        PreviewGateSheet(Gate.Watermark, offer = ItemOffer.Buying),
+        PreviewGateSheet(Gate.Watermark, offer = ItemOffer.OnHold),
         PreviewGateSheet(Gate.MembersPack, aside = GateAside.SaveInSleeve),
         PreviewGateSheet(Gate.MembersPack, storeOpen = false, aside = GateAside.SaveInSleeve),
       )
@@ -225,5 +225,5 @@ private fun GateSheetPreview(
 @LargeTextPreview
 @Composable
 private fun GateSheetLargeTextPreview() {
-  GateSheetOf(PreviewGateSheet(Gate.Shelf))
+  GateSheetOf(PreviewGateSheet(Gate.Watermark))
 }

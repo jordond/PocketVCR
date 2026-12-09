@@ -3,10 +3,7 @@ package com.pocketvcr.feature.library.ui.shelf
 import com.pocketvcr.core.data.tape.addVideo
 import com.pocketvcr.core.domain.tape.add.ShelveVideo
 import com.pocketvcr.core.model.library.LibraryAccess
-import com.pocketvcr.core.model.membership.GuestLimits
-import com.pocketvcr.core.model.membership.Standing
 import com.pocketvcr.core.model.tape.TapeId
-import com.pocketvcr.core.model.tape.TapeLimits
 import com.pocketvcr.core.model.tape.add.AddTapeOutcome
 import com.pocketvcr.core.model.tape.add.NewLabel
 import com.pocketvcr.core.model.tape.add.TapeReuse
@@ -84,7 +81,7 @@ internal class ShelfModelAddVideoTest : ShelfModelTestBase() {
       model.addVideo()
       runCurrent()
 
-      assertEquals(listOf<Event>(Event.OpenPicker(TapeLimits.MostVideos)), events)
+      assertEquals(listOf<Event>(Event.OpenPicker), events)
     }
 
   @Test
@@ -180,21 +177,7 @@ internal class ShelfModelAddVideoTest : ShelfModelTestBase() {
       model.addVideo()
       runCurrent()
 
-      assertEquals(listOf<Event>(Event.OpenPicker(TapeLimits.MostVideos)), events)
-    }
-
-  @Test
-  fun addVideo_accessRefusedForAGuest_holdsThePickerToTheShelfsRoom() =
-    test {
-      membership.standing.value = Standing()
-      repeat(4) { repository.addVideo(VideoRef.File("held-$it.mp4"), length) }
-      val model = model()
-      val events = collected(model.events)
-
-      model.addVideo()
-      runCurrent()
-
-      assertEquals(listOf<Event>(Event.OpenPicker(GuestLimits.ShelfVideos - 4)), events)
+      assertEquals(listOf<Event>(Event.OpenPicker), events)
     }
 
   @Test

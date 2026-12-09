@@ -10,7 +10,6 @@ import com.pocketvcr.core.data.tape.VideosOnOffer
 import com.pocketvcr.core.domain.config.DefaultReadDisplay
 import com.pocketvcr.core.domain.export.FakeExportSession
 import com.pocketvcr.core.domain.library.DefaultLibraryWatch
-import com.pocketvcr.core.domain.membership.GateRequests
 import com.pocketvcr.core.domain.tape.add.DefaultAddTape
 import com.pocketvcr.core.domain.tape.add.DefaultPartRemovals
 import com.pocketvcr.core.domain.tape.add.FakeShelveVideo
@@ -141,7 +140,6 @@ internal class CoverCancelTest : VideoGridTestBase() {
         ShelfStorePresence(scope, sayFailed, readDisplay, FakeStoreDisplayRepository(), NoAnalytics)
       },
       { scope, tapes -> ShelfLosses(scope, tapes, DefaultTapeAvailability(FakeVideoAccess()), watch) },
-      GateRequests(),
     ).also { runCurrent() }
   }
 
@@ -156,11 +154,9 @@ internal class CoverCancelTest : VideoGridTestBase() {
       FakeFitParts(),
       queue,
       FakePartPictures(),
-      membership,
       labels,
       DefaultPartRemovals(repository, queue, backgroundScope, VideosOnOffer()),
       NoAnalytics,
-      GateRequests(),
       DefaultTrimOpening(repository, queue, FakeVideoProber(), DefaultTapeAvailability(FakeVideoAccess())),
       TapePlayerFactory { FakeTapePlayer() },
     ).also { runCurrent() }

@@ -4,12 +4,9 @@ import com.pocketvcr.core.data.tape.FakeTapeRepository
 import com.pocketvcr.core.data.tape.TapeRepository
 import com.pocketvcr.core.data.tape.VideosOnOffer
 import com.pocketvcr.core.data.tape.addVideo
-import com.pocketvcr.core.model.membership.GuestLimits
-import com.pocketvcr.core.model.membership.Standing
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.TapeLimits
-import com.pocketvcr.core.model.tape.TapeRestoreOutcome
 import com.pocketvcr.core.model.tape.video.VideoRef
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
@@ -28,7 +25,6 @@ import kotlin.time.Duration.Companion.minutes
 
 class DefaultTapeRemovalsTest {
   private val repository = FakeTapeRepository()
-  private val guest = Standing()
 
   private fun test(body: suspend TestScope.() -> Unit) = runTest { body() }
 
@@ -80,25 +76,10 @@ class DefaultTapeRemovalsTest {
       val removals = removals()
       removals.remove(tape.id)
 
-      val restored = removals.restore(tape.id, guest)
+      removals.restore(tape.id)
 
-      assertEquals(TapeRestoreOutcome.Restored, restored)
       assertEquals(listOf(tape), repository.tapes.first())
       assertTrue(repository.discarded.isEmpty())
-    }
-
-  @Test
-  fun restore_onAGuestShelfFilledSince_refusesAndDiscardsTheTape() =
-    test {
-      val tapes = shelve(GuestLimits.ShelfVideos)
-      val removals = removals()
-      removals.remove(tapes.first().id)
-      repository.addVideo(VideoRef.File("another.mp4"), 1.minutes)
-
-      val restored = removals.restore(tapes.first().id, guest)
-
-      assertEquals(TapeRestoreOutcome.ShelfFull, restored)
-      assertEquals(listOf(tapes.first()), repository.discarded)
     }
 
   @Test
@@ -109,7 +90,8 @@ class DefaultTapeRemovalsTest {
       removals.remove(tape.id)
       removals.discard(tape.id)
 
-      assertNull(removals.restore(tape.id, guest))
+      removals.restore(tape.id)
+
       assertEquals(listOf(tape), repository.discarded)
     }
 
@@ -137,13 +119,10 @@ class DefaultTapeRemovalsTest {
 
   private val failingTapes =
     object : TapeRepository by repository {
-      override suspend fun restore(
-        tape: Tape,
-        mostOnShelf: Int?,
-      ): TapeRestoreOutcome {
+      override suspend fun restore(tape: Tape) {
         gate?.await()
         if (failRestores) throw failure
-        return repository.restore(tape, mostOnShelf)
+        repository.restore(tape)
       }
 
       override suspend fun discard(tape: Tape) = if (failDiscards) throw failure else repository.discard(tape)
@@ -159,7 +138,7 @@ class DefaultTapeRemovalsTest {
       removals.remove(tape.id)
       failRestores = true
 
-      assertFailsWith<IllegalStateException> { removals.restore(tape.id, guest) }
+      assertFailsWith<IllegalStateException> { removals.restore(tape.id) }
 
       assertEquals(listOf(tape), removals.offered.value)
       assertTrue(repository.tapes.first().isEmpty())
@@ -175,8 +154,8 @@ class DefaultTapeRemovalsTest {
       removals.remove(second.id)
       failRestores = true
 
-      assertFailsWith<IllegalStateException> { removals.restore(second.id, guest) }
-      assertFailsWith<IllegalStateException> { removals.restore(first.id, guest) }
+      assertFailsWith<IllegalStateException> { removals.restore(second.id) }
+      assertFailsWith<IllegalStateException> { removals.restore(first.id) }
 
       assertEquals(listOf(first, second), removals.offered.value)
     }
@@ -189,7 +168,7 @@ class DefaultTapeRemovalsTest {
       removals.remove(tape.id)
       advanceTimeBy(TapeLimits.UndoWindow / 2)
       failRestores = true
-      assertFailsWith<IllegalStateException> { removals.restore(tape.id, guest) }
+      assertFailsWith<IllegalStateException> { removals.restore(tape.id) }
 
       advanceTimeBy(TapeLimits.UndoWindow - 1.milliseconds)
       assertEquals(listOf(tape), removals.offered.value)
@@ -207,7 +186,7 @@ class DefaultTapeRemovalsTest {
       val removals = failingRemovals()
       removals.remove(tape.id)
       val opened = CompletableDeferred<Unit>().also { gate = it }
-      val undo = launch { removals.restore(tape.id, guest) }
+      val undo = launch { removals.restore(tape.id) }
       runCurrent()
 
       undo.cancel()
@@ -229,7 +208,7 @@ class DefaultTapeRemovalsTest {
       removals.remove(tape.id)
       val opened = CompletableDeferred<Unit>().also { gate = it }
       failRestores = true
-      val undo = launch { assertFailsWith<IllegalStateException> { removals.restore(tape.id, guest) } }
+      val undo = launch { assertFailsWith<IllegalStateException> { removals.restore(tape.id) } }
       runCurrent()
 
       undo.cancel()
@@ -238,27 +217,6 @@ class DefaultTapeRemovalsTest {
 
       assertTrue(repository.tapes.first().isEmpty())
       assertEquals(listOf(tape), removals.offered.value)
-    }
-
-  @Test
-  fun remove_whileAnotherTapesPutBackIsWritten_countsWhatThatOfferHeld() =
-    test {
-      // A guest's shelf over the limit, after a refund: each Undo may bring it back to what it held.
-      val tapes = shelve(GuestLimits.ShelfVideos + 2)
-      val removals = failingRemovals()
-      removals.remove(tapes[0].id)
-      val opened = CompletableDeferred<Unit>().also { gate = it }
-      failRestores = true
-      val undo = launch { assertFailsWith<IllegalStateException> { removals.restore(tapes[0].id, guest) } }
-      runCurrent()
-      removals.remove(tapes[1].id)
-      opened.complete(Unit)
-      undo.join()
-      gate = null
-      failRestores = false
-
-      assertEquals(TapeRestoreOutcome.Restored, removals.restore(tapes[0].id, guest))
-      assertEquals(TapeRestoreOutcome.Restored, removals.restore(tapes[1].id, guest))
     }
 
   @Test

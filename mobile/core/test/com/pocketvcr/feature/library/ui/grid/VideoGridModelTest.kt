@@ -8,7 +8,6 @@ import com.pocketvcr.core.model.library.DeviceVideoId
 import com.pocketvcr.core.model.library.LibraryAccess
 import com.pocketvcr.core.model.library.PagePhase
 import com.pocketvcr.core.model.library.VideoPage
-import com.pocketvcr.core.model.membership.Gate
 import com.pocketvcr.core.model.membership.Standing
 import com.pocketvcr.core.model.tape.NewPart
 import com.pocketvcr.core.model.tape.add.AddTapeOutcome
@@ -585,30 +584,5 @@ internal class VideoGridModelTest : VideoGridTestBase(standing = Standing(), onD
 
       assertNull(model.state.value.opening)
       assertFalse(model.state.value.adding)
-    }
-
-  @Test
-  fun add_aGuestsShelfIsFull_opensTheShelfGate() =
-    test {
-      val model = model(FakeAddTape { AddTapeOutcome.ShelfFull })
-      val events = collected(model.events)
-
-      browseAndTape(model, listOf(VideoRef.Uri("content://videos/0")))
-      runCurrent()
-
-      assertEquals(listOf<Event>(Event.OpenGate(Gate.Shelf)), events)
-      assertFalse(model.state.value.adding)
-    }
-
-  @Test
-  fun openGate_requestsTheSheetForThatGate() =
-    test {
-      val model = model()
-      val requested = collected(gates.requests.map { listOf(it.gate) })
-
-      model.openGate(Gate.Shelf)
-      runCurrent()
-
-      assertEquals(listOf(Gate.Shelf), requested)
     }
 }

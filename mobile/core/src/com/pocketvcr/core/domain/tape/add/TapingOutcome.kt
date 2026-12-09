@@ -17,15 +17,6 @@ internal sealed interface TapingOutcome {
 
   data object Cancelled : TapingOutcome
 
-  data object ShelfFull : TapingOutcome
-
-  /**
-   * Named when the add is committed, while [added]'s copies go on.
-   */
-  data class LeftOff(
-    val added: AddPickedOutcome.Started,
-  ) : TapingOutcome
-
   /**
    * The system or the cover's Cancel stopped the copies, which leaves the videos on [tape], not ready.
    */

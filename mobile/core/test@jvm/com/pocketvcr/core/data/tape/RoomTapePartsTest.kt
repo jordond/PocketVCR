@@ -14,7 +14,6 @@ import com.pocketvcr.core.model.tape.NewPart
 import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.PartRestoreOutcome
 import com.pocketvcr.core.model.tape.Tape
-import com.pocketvcr.core.model.tape.TapeLimits
 import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.media.copies.FakeTapeCopies
 import com.pocketvcr.core.platform.video.FakeVideoIdentity
@@ -672,17 +671,17 @@ class RoomTapePartsTest {
     }
 
   @Test
-  fun restorePart_afterTheTapeFilledUp_isTapeFull() =
+  fun restorePart_ontoATapeOfMany_isRestored() =
     runTest {
-      val tape = repository.addVideo(file("0"), Length)
-      repository.addParts(tape.id, (1 until TapeLimits.MostVideos).map { NewPart(file("$it"), Length, null) })
-      val full = repository.tape(tape.id).first()!!
-      val removed = repository.removePart(tape.id, full.parts[3].id)!!
-      repository.addParts(tape.id, listOf(NewPart(file("extra"), Length, null)))
+      val tape = repository.addVideo(VideoRef.File("0.mp4"), Length)
+      repository.addParts(tape.id, (1..12).map { NewPart(VideoRef.File("$it.mp4"), Length, null) })
+      val whole = repository.tape(tape.id).first()!!
+      val removed = repository.removePart(tape.id, whole.parts[3].id)!!
+      repository.addParts(tape.id, listOf(NewPart(VideoRef.File("more.mp4"), Length, null)))
 
-      assertEquals(PartRestoreOutcome.TapeFull, repository.restorePart(removed))
+      assertEquals(PartRestoreOutcome.Restored, repository.restorePart(removed))
       assertEquals(
-        TapeLimits.MostVideos,
+        14,
         repository
           .tape(tape.id)
           .first()!!
@@ -691,7 +690,7 @@ class RoomTapePartsTest {
     }
 
   @Test
-  fun restorePart_whenThereIsRoom_isRestored() =
+  fun restorePart_ontoATapeOfTwo_isRestored() =
     runTest {
       val tape = tapeOfThree()
       val removed = repository.removePart(tape.id, tape.parts[1].id)!!
@@ -824,34 +823,6 @@ class RoomTapePartsTest {
     }
 
   @Test
-  fun addParts_atTheCapMeanwhile_storesOnlyWhatStillFits() =
-    runTest {
-      val tape = repository.addVideo(fileVideo("0"), Length)
-      repository.addParts(tape.id, (1 until TapeLimits.MostVideos - 1).map { NewPart(fileVideo("$it"), Length, null) })
-      val removed =
-        repository.removePart(
-          tape.id,
-          repository
-            .tape(tape.id)
-            .first()!!
-            .parts[2]
-            .id,
-        )!!
-      repository.restorePart(removed)
-
-      val stored = repository.addParts(tape.id, listOf("x", "y", "z").map { NewPart(fileVideo(it), Length, null) })
-
-      assertEquals(listOf(fileVideo("x")), stored.map { it.video })
-      assertEquals(
-        TapeLimits.MostVideos,
-        repository
-          .tape(tape.id)
-          .first()!!
-          .parts.size,
-      )
-    }
-
-  @Test
   fun addParts_withTheSameVideoTwice_storesItOnce() =
     runTest {
       val tape = repository.addVideo(fileVideo("a"), Length)
@@ -890,24 +861,5 @@ class RoomTapePartsTest {
       val read = other.tape(tape.id).first()
 
       assertEquals(3, read?.parts?.size)
-    }
-
-  @Test
-  fun restorePart_whenTheShelfHoldsTheMost_isShelfFullAndPutsNothingBack() =
-    runTest {
-      val tape = tapeOfThree()
-      val removed = repository.removePart(tape.id, tape.parts[1].id)!!
-      repository.addVideo(file("other"), Length)
-
-      assertEquals(PartRestoreOutcome.ShelfFull, repository.restorePart(removed, mostOnShelf = 3))
-      assertEquals(
-        2,
-        repository
-          .tape(tape.id)
-          .first()!!
-          .parts.size,
-      )
-
-      assertEquals(PartRestoreOutcome.Restored, repository.restorePart(removed, mostOnShelf = 4))
     }
 }

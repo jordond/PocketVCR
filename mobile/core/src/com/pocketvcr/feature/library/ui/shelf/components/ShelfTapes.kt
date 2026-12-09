@@ -31,8 +31,6 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
@@ -64,11 +62,9 @@ import com.pocketvcr.feature.library.ui.shelf.ShelfAction
 import com.pocketvcr.feature.library.ui.shelf.ShelfArrival
 import com.pocketvcr.feature.library.ui.shelf.StoreButton
 import com.pocketvcr.resources.Res
-import com.pocketvcr.resources.picture_members_only
 import com.pocketvcr.resources.shelf_add
 import com.pocketvcr.resources.shelf_store
 import com.pocketvcr.resources.shelf_store_new
-import com.pocketvcr.ui.membership.MemberChip
 import com.pocketvcr.ui.sleeve.SleeveOrigin
 import com.pocketvcr.ui.sleeve.SleevePrint
 import com.pocketvcr.ui.sleeve.rememberSleeveMeasures
@@ -109,14 +105,12 @@ private const val StoreNewTilt = 8f
  */
 @Composable
 internal fun ShelfFoot(
-  full: Boolean,
   storeButton: StoreButton?,
   dispatcher: Dispatcher<ShelfAction>,
   modifier: Modifier = Modifier,
 ) {
   val large = LocalWindowClass.current.large
   FootStrip(modifier) {
-    val membersOnly = stringResource(Res.string.picture_members_only)
     Row(
       modifier =
         Modifier
@@ -132,11 +126,9 @@ internal fun ShelfFoot(
         modifier =
           Modifier
             .then(if (large) Modifier else Modifier.weight(1f))
-            .then(if (full) Modifier.semantics { stateDescription = membersOnly } else Modifier)
             .then(if (large) Modifier else Modifier.fillMaxWidth()),
         size = ButtonSize.Large,
         leadingIcon = Icons.Add,
-        trailing = if (full) ({ MemberChip() }) else null,
       )
       if (storeButton !=
         null
@@ -343,7 +335,6 @@ internal fun Modifier.landing(
 }
 
 private class PreviewShelfFoot(
-  val full: Boolean = false,
   val storeButton: StoreButton? = null,
 )
 
@@ -353,7 +344,6 @@ private class ShelfFootProvider : PreviewParameterProvider<PreviewShelfFoot> {
       PreviewShelfFoot(),
       PreviewShelfFoot(storeButton = StoreButton()),
       PreviewShelfFoot(storeButton = StoreButton(PromoId("horror-launch"), fresh = true)),
-      PreviewShelfFoot(full = true, storeButton = StoreButton()),
     )
 }
 
@@ -364,7 +354,7 @@ private fun ShelfFootPreview(
 ) {
   PreviewTheme {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-      ShelfFoot(full = foot.full, storeButton = foot.storeButton, dispatcher = {})
+      ShelfFoot(storeButton = foot.storeButton, dispatcher = {})
     }
   }
 }
@@ -374,7 +364,7 @@ private fun ShelfFootPreview(
 private fun ShelfFootLargeTextPreview() {
   PreviewTheme {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-      ShelfFoot(full = false, storeButton = StoreButton(PromoId("horror-launch"), fresh = true), dispatcher = {})
+      ShelfFoot(storeButton = StoreButton(PromoId("horror-launch"), fresh = true), dispatcher = {})
     }
   }
 }

@@ -5,7 +5,6 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.pocketvcr.core.model.config.PromoId
 import com.pocketvcr.core.model.export.ExportState
-import com.pocketvcr.core.model.membership.Standing
 import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapeId
@@ -29,7 +28,6 @@ private class PreviewShelf(
   val askingOutside: Boolean = false,
   val sticker: TapeId? = null,
   val export: ExportState.Running? = null,
-  val guestCount: ShelfModel.GuestCount? = null,
   val gone: Set<PartId> = emptySet(),
   val notAdded: Map<TapeId, Int> = emptyMap(),
   val view: ShelfView = ShelfView.Sleeves,
@@ -37,7 +35,7 @@ private class PreviewShelf(
   val flyer: PromoFlyer? = null,
 )
 
-// Every tape but the sticker's counts as played, and a guest count means a store that is open.
+// Every tape but the sticker's counts as played.
 private fun PreviewShelf.state(): ShelfModel.State =
   ShelfModel.State(
     phase =
@@ -57,8 +55,6 @@ private fun PreviewShelf.state(): ShelfModel.State =
     actionsFor = actionsFor,
     summaries = tapes.associate { it.id to it.summary(gone = gone, notAdded = notAdded[it.id] ?: 0) },
     export = export,
-    standing = if (guestCount == null) Standing(hasCard = true) else Standing(),
-    storeOpen = guestCount != null,
     storeButton = storeButton,
     flyer = flyer,
   )
@@ -124,8 +120,6 @@ private class ShelfProvider : PreviewParameterProvider<PreviewShelf> {
           askingOutside = true,
         )
       },
-      PreviewShelf(ShelfContent.Tapes, tapes = previewTapes(5), guestCount = ShelfModel.GuestCount(5, 6)),
-      PreviewShelf(ShelfContent.Tapes, tapes = previewTapes(6), guestCount = ShelfModel.GuestCount(6, 6)),
       previewSeveralTapes().let { PreviewShelf(ShelfContent.Tapes, tapes = it) },
       previewSeveralTapes(notReady = 2).let { PreviewShelf(ShelfContent.Tapes, tapes = it) },
       previewSeveralTapes().let { PreviewShelf(ShelfContent.Tapes, tapes = it, gone = setOf(it.first().parts[1].id)) },

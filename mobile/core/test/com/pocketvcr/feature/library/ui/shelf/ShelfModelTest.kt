@@ -1,26 +1,20 @@
 package com.pocketvcr.feature.library.ui.shelf
 
 import androidx.compose.ui.geometry.Rect
-import com.pocketvcr.core.data.membership.FakeMembershipRepository
 import com.pocketvcr.core.data.tape.addVideo
 import com.pocketvcr.core.model.export.ExportState
 import com.pocketvcr.core.model.media.MediaError
-import com.pocketvcr.core.model.membership.Gate
-import com.pocketvcr.core.model.membership.GuestLimits
 import com.pocketvcr.core.model.membership.Standing
 import com.pocketvcr.core.model.store.StoreItem
 import com.pocketvcr.core.model.tape.LabelOrigin
-import com.pocketvcr.core.model.tape.NewPart
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.TapeLimits
 import com.pocketvcr.core.model.tape.runtime
 import com.pocketvcr.core.model.tape.shelf.ShelfOrder
 import com.pocketvcr.core.model.tape.shelf.ShelfView
-import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.media.BlankImageBitmap
 import com.pocketvcr.core.platform.media.ProbeOutcome
 import com.pocketvcr.feature.library.ui.shelf.ShelfModel.Event
-import com.pocketvcr.feature.library.ui.shelf.ShelfModel.GuestCount
 import com.pocketvcr.feature.library.ui.shelf.ShelfModel.Phase
 import com.pocketvcr.feature.library.ui.shelf.components.PulledSpine
 import com.pocketvcr.testing.collected
@@ -460,148 +454,9 @@ internal class ShelfModelTest : ShelfModelTestBase() {
       assertNull(model.state.value.actionsFor)
     }
 
-  private suspend fun shelve(count: Int) = repeat(count) { repository.addVideo(VideoRef.File("tape-$it.mp4"), length) }
-
   private fun guest() {
     membership.standing.value = Standing()
   }
-
-  @Test
-  fun guestCount_guestBelowFourTapes_isNotShown() =
-    test {
-      guest()
-      shelve(GuestCount.ShownFrom - 1)
-
-      assertNull(model().state.value.guestCount)
-    }
-
-  @Test
-  fun guestCount_guestFromTheFourthTape_isShownAsItIs() =
-    test {
-      guest()
-      shelve(GuestCount.ShownFrom)
-
-      val state = model().state.value
-
-      assertEquals(GuestCount(GuestCount.ShownFrom, GuestLimits.ShelfVideos), state.guestCount)
-      assertFalse(state.full)
-    }
-
-  @Test
-  fun guestCount_guestOverTheLimitAfterARefund_readsAsItIs() =
-    test {
-      guest()
-      shelve(9)
-
-      val state = model().state.value
-
-      assertEquals(GuestCount(9, GuestLimits.ShelfVideos), state.guestCount)
-      assertEquals(9, state.tapes.size)
-      assertTrue(state.full)
-    }
-
-  @Test
-  fun guestCount_member_isNotShown() =
-    test {
-      shelve(9)
-
-      val state = model().state.value
-
-      assertNull(state.guestCount)
-      assertFalse(state.full)
-    }
-
-  @Test
-  fun guestCount_whereNothingIsSold_isNotShown() =
-    test {
-      val closed = FakeMembershipRepository(storeOpen = false)
-      shelve(5)
-
-      val model = model(closed)
-
-      assertNull(model.state.value.guestCount)
-    }
-
-  @Test
-  fun beginAddVideo_guestWithAFullShelf_opensTheGateAndAsksForNothing() =
-    test {
-      guest()
-      shelve(GuestLimits.ShelfVideos)
-      val model = model()
-      val events = collected(model.events)
-
-      model.beginAddVideo()
-      runCurrent()
-
-      assertEquals(listOf<Event>(Event.OpenGate(Gate.Shelf)), events)
-    }
-
-  @Test
-  fun beginAddVideo_guestWithOneTapeHoldingSixVideos_opensTheGate() =
-    test {
-      guest()
-      val tape = repository.addVideo(VideoRef.File("tape-0.mp4"), length)
-      repository.addParts(
-        tape.id,
-        (1 until GuestLimits.ShelfVideos).map { NewPart(VideoRef.File("tape-$it.mp4"), length, null) },
-      )
-      val model = model()
-      val events = collected(model.events)
-
-      model.beginAddVideo()
-      runCurrent()
-
-      assertTrue(model.state.value.full)
-      assertEquals(listOf<Event>(Event.OpenGate(Gate.Shelf)), events)
-    }
-
-  @Test
-  fun beginAddVideo_guestWithRoom_mayAsk() =
-    test {
-      guest()
-      shelve(GuestLimits.ShelfVideos - 1)
-      val model = model()
-      val events = collected(model.events)
-
-      model.beginAddVideo()
-      runCurrent()
-
-      assertEquals(listOf<Event>(Event.AskAccess), events)
-    }
-
-  @Test
-  fun beginAddVideo_afterJoiningWhileTheShelfIsOpen_mayAsk() =
-    test {
-      guest()
-      shelve(GuestLimits.ShelfVideos)
-      val model = model()
-
-      membership.standing.value = Standing(hasCard = true)
-      runCurrent()
-
-      val events = collected(model.events)
-      model.beginAddVideo()
-      runCurrent()
-
-      assertFalse(model.state.value.full)
-      assertEquals(listOf<Event>(Event.AskAccess), events)
-    }
-
-  @Test
-  fun add_guestWithAFullShelf_opensTheGateAndAddsNoTape() =
-    test {
-      guest()
-      shelve(GuestLimits.ShelfVideos)
-      val model = model()
-      val events = collected(model.events)
-
-      model.add(video)
-      runCurrent()
-
-      assertEquals(listOf<Event>(Event.OpenGate(Gate.Shelf)), events)
-      assertEquals(GuestLimits.ShelfVideos, repository.current.size)
-      assertNull(model.state.value.incoming)
-    }
 
   @Test
   fun arrival_anOrderOnHoldComesThrough_saysSo() =
@@ -614,17 +469,5 @@ internal class ShelfModelTest : ShelfModelTestBase() {
       runCurrent()
 
       assertEquals(listOf<Event>(Event.Arrived(StoreItem.Card)), events)
-    }
-
-  @Test
-  fun openGate_requestsTheSheetForThatGate() =
-    test {
-      val model = model()
-      val requested = collected(gates.requests.map { listOf(it.gate) })
-
-      model.openGate(Gate.Shelf)
-      runCurrent()
-
-      assertEquals(listOf(Gate.Shelf), requested)
     }
 }

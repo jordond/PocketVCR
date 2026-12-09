@@ -52,7 +52,7 @@ class GateModelTest : ModelTest() {
       runCurrent()
     }
 
-  private fun TestScope.opened(gate: Gate = Gate.Shelf) =
+  private fun TestScope.opened(gate: Gate = Gate.Icons) =
     model().also {
       gates.request(gate)
       runCurrent()
@@ -72,7 +72,7 @@ class GateModelTest : ModelTest() {
       val opening = collected(model.state.map { state -> listOfNotNull(state.offer.takeIf { state.gate != null }) })
       runCurrent()
 
-      gates.request(Gate.Shelf)
+      gates.request(Gate.Icons)
       runCurrent()
 
       assertEquals(ItemOffer.Buy(Price), opening.first())
@@ -210,7 +210,7 @@ class GateModelTest : ModelTest() {
       model.buy()
       runCurrent()
 
-      assertEquals(Gate.Shelf, model.state.value.gate)
+      assertEquals(Gate.Icons, model.state.value.gate)
       assertEquals(ItemOffer.Buy(Price), model.state.value.offer)
     }
 
@@ -238,7 +238,7 @@ class GateModelTest : ModelTest() {
       model.notNow()
       model.close()
       model.onTop(null)
-      gates.request(Gate.Shelf)
+      gates.request(Gate.Icons)
       runCurrent()
       model.close()
       runCurrent()
@@ -247,8 +247,8 @@ class GateModelTest : ModelTest() {
         listOf(
           AnalyticsEvent.GateShown(GateKind.Quality, ScreenKind.Export),
           AnalyticsEvent.GateClosed(GateKind.Quality, GateOutcome.NotNow),
-          AnalyticsEvent.GateShown(GateKind.Shelf, ScreenKind.Shelf),
-          AnalyticsEvent.GateClosed(GateKind.Shelf, GateOutcome.Dismissed),
+          AnalyticsEvent.GateShown(GateKind.Icons, ScreenKind.Shelf),
+          AnalyticsEvent.GateClosed(GateKind.Icons, GateOutcome.Dismissed),
         ),
         analytics.events,
       )
@@ -350,11 +350,11 @@ class GateModelTest : ModelTest() {
       val model = model()
       val answer = asking(model)
 
-      gates.request(Gate.Shelf)
+      gates.request(Gate.Icons)
       runCurrent()
 
       assertEquals(GateAnswer.Closed, answer.await())
-      assertEquals(Gate.Shelf, model.state.value.gate)
+      assertEquals(Gate.Icons, model.state.value.gate)
       assertNull(model.state.value.aside)
     }
 

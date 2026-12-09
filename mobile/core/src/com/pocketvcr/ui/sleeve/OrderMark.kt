@@ -14,7 +14,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import com.pocketvcr.core.model.tape.TapeLimits
 import com.pocketvcr.designsystem.kit.text.Text
 import com.pocketvcr.designsystem.preview.LargeTextPreview
 import com.pocketvcr.designsystem.preview.PreviewTheme
@@ -98,7 +97,7 @@ private class PreviewOrderMark(
 private class OrderMarkProvider : PreviewParameterProvider<PreviewOrderMark> {
   override val values =
     sequenceOf(
-      PreviewOrderMark(List(TapeLimits.MostVideos) { OrderMarkKind.Numbered(it + 1) }),
+      PreviewOrderMark(List(12) { OrderMarkKind.Numbered(it + 1) }),
       PreviewOrderMark(listOf(OrderMarkKind.Empty, OrderMarkKind.NotReady(4), OrderMarkKind.Gone)),
       PreviewOrderMark(listOf(OrderMarkKind.Numbered(1), OrderMarkKind.Empty, OrderMarkKind.Gone), Ground.Night),
     )
@@ -123,6 +122,6 @@ private fun OrderMarkPreview(
 @Composable
 private fun OrderMarkLargeTextPreview() {
   PreviewTheme(ground = Ground.Aisle, fillWindow = false) {
-    OrderMarkSamples(PreviewOrderMark(List(TapeLimits.MostVideos) { OrderMarkKind.Numbered(it + 1) }))
+    OrderMarkSamples(PreviewOrderMark(List(12) { OrderMarkKind.Numbered(it + 1) }))
   }
 }

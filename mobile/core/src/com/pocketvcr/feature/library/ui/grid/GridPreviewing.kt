@@ -1,7 +1,6 @@
 package com.pocketvcr.feature.library.ui.grid
 
 import com.pocketvcr.core.model.library.DeviceVideo
-import com.pocketvcr.core.model.membership.Gate
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.add.TapeReuse
 import com.pocketvcr.core.model.tape.sleeve.Sleeve
@@ -45,19 +44,14 @@ internal class GridPreviewing(
   // Set once the user picks what shows, so the reads do not move the sheet from it.
   private var moved = false
 
-  /**
-   * Opens the sheet on a tapped [video]. A guest whose shelf is full meets the gate instead.
-   */
   fun openTap(video: DeviceVideo) {
-    if (refusedForShelf()) return
     open(listOf(PreviewPick.of(video)), PreviewFrom.Tap)
   }
 
   fun openSelection(videos: List<DeviceVideo>) = open(videos.map(PreviewPick::of), PreviewFrom.Selection)
 
   /**
-   * Plays the tape one browsed video is already, as a tap does. A guest whose shelf is full meets the
-   * gate before the sheet.
+   * Plays the tape one browsed video is already, as a tap does.
    */
   fun openBrowsed(videos: List<VideoRef>) {
     if (videos.size == 1) {
@@ -66,24 +60,12 @@ internal class GridPreviewing(
         return
       }
     }
-    if (refusedForShelf()) return
     val listed = state.value.videos
     val picks =
       videos.map { ref ->
         listed.firstOrNull { it.video == ref }?.let(PreviewPick::of) ?: PreviewPick(ref, null, null, null)
       }
     open(picks, PreviewFrom.Browse)
-  }
-
-  private fun refusedForShelf(): Boolean {
-    if (!state.value.limits
-        .copy(picked = 0)
-        .shelfFull
-    ) {
-      return false
-    }
-    tapings.end(Event.OpenGate(Gate.Shelf))
-    return true
   }
 
   /**

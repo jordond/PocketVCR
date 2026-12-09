@@ -88,7 +88,8 @@ export const Screens = [
 ] as const
 
 /**
- * Places where a guest hits a limit. Mirrors the app's `Gate`.
+ * Places where a guest hits a limit. Mirrors the app's `Gate`, and keeps `shelf` for builds from before the shelf
+ * limit was removed.
  */
 export const Gates = ['shelf', 'quality', 'watermark', 'icons', 'text', 'members_pack'] as const
 

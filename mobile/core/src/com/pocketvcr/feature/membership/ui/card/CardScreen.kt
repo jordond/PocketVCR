@@ -48,7 +48,6 @@ import com.pocketvcr.resources.card_launch_price
 import com.pocketvcr.resources.card_perk_icons
 import com.pocketvcr.resources.card_perk_pack
 import com.pocketvcr.resources.card_perk_quality
-import com.pocketvcr.resources.card_perk_shelf
 import com.pocketvcr.resources.card_perk_text
 import com.pocketvcr.resources.card_perk_watermark
 import com.pocketvcr.resources.card_perks_title
@@ -75,7 +74,6 @@ private const val OnHoldTagTilt = 9f
 
 private val Perks =
   listOf(
-    Res.string.card_perk_shelf,
     Res.string.card_perk_quality,
     Res.string.card_perk_watermark,
     Res.string.card_perk_text,

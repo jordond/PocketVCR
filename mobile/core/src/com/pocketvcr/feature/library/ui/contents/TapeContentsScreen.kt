@@ -59,7 +59,6 @@ import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarHost
 import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarHostState
 import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarMessage
 import com.pocketvcr.designsystem.kit.text.ScreenTitle
-import com.pocketvcr.designsystem.kit.text.Tag
 import com.pocketvcr.designsystem.kit.text.Text
 import com.pocketvcr.designsystem.motion.LocalReducedMotion
 import com.pocketvcr.designsystem.preview.LargeTextPreview
@@ -91,9 +90,6 @@ import com.pocketvcr.resources.contents_line
 import com.pocketvcr.resources.contents_order_changed
 import com.pocketvcr.resources.contents_picture_hint
 import com.pocketvcr.resources.contents_put_back_already
-import com.pocketvcr.resources.contents_put_back_full
-import com.pocketvcr.resources.contents_put_back_shelf_full
-import com.pocketvcr.resources.contents_room
 import com.pocketvcr.resources.contents_taken_off
 import com.pocketvcr.resources.contents_title
 import com.pocketvcr.resources.contents_trim_hint
@@ -193,22 +189,14 @@ internal fun TapeContentsScreen(
   HandleEvents(model) { event ->
     when (event) {
       is TapeContentsModel.Event.NotPutBack -> {
-        val words =
-          when (event.reason) {
-            TapeContentsModel.Event.NotPutBack.Reason.AlreadyBack -> Res.plurals.contents_put_back_already
-            TapeContentsModel.Event.NotPutBack.Reason.TapeFull -> Res.plurals.contents_put_back_full
-            TapeContentsModel.Event.NotPutBack.Reason.ShelfFull -> Res.plurals.contents_put_back_shelf_full
-          }
-        snackbars.show(SnackbarMessage(text = getPluralString(words, event.count, event.count)))
+        val text = getPluralString(Res.plurals.contents_put_back_already, event.count, event.count)
+        snackbars.show(SnackbarMessage(text = text))
       }
       TapeContentsModel.Event.LabelNotUpdated -> {
         snackbars.show(SnackbarMessage(text = labelFailed))
       }
       TapeContentsModel.Event.Failed -> {
         snackbars.show(SnackbarMessage(text = changeFailed))
-      }
-      is TapeContentsModel.Event.OpenGate -> {
-        model.openGate(event.gate)
       }
       is TapeContentsModel.Event.AddVideos -> {
         navigator.toVideoGrid(addTo = event.tape)
@@ -313,7 +301,6 @@ internal fun TapeContentsScreen(
 ) {
   val tape = state.tape
   val rows = state.rows
-  val note = state.note
   val drag = remember { StripDrag() }
   var pickedId by rememberSaveable { mutableStateOf(picked?.value) }
   val strip = rememberTapeStripState()
@@ -444,7 +431,7 @@ internal fun TapeContentsScreen(
           style = Theme.typography.body,
         )
       } else if (pickedEntry == null) {
-        ContentsWords(note == null, state.room)
+        Text(Res.string.contents_hint, style = Theme.typography.body)
       }
     }
   }
@@ -464,7 +451,7 @@ internal fun TapeContentsScreen(
         ContentsFoot.Picked(pickedEntry, pickedIndex, state.videos, numbered, state.pictures[pickedEntry.id])
       }
       else -> {
-        ContentsFoot.Add(note)
+        ContentsFoot.Add
       }
     }
   val footBar: @Composable (Boolean) -> Unit = { wide ->
@@ -560,27 +547,6 @@ private fun HeldBlock(
     )
   }
 }
-
-/**
- * Says how the strip works and how many more videos fit. [canAdd] is false when the bar at the foot already says why
- * nothing more fits.
- */
-@Composable
-private fun ContentsWords(
-  canAdd: Boolean,
-  room: Int,
-) {
-  Text(Res.string.contents_hint, style = Theme.typography.body)
-  if (canAdd && room > 0) {
-    Tag(
-      text = pluralStringResource(Res.plurals.contents_room, room, room),
-      modifier = Modifier.padding(top = Theme.spacing.xxs),
-      tiltDegrees = RoomTagTilt,
-    )
-  }
-}
-
-private const val RoomTagTilt = -2f
 
 /**
  * Lets the strip scroll on by the message's height, so what it covers can be brought out from under it.

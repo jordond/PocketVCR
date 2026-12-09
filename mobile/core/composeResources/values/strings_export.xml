@@ -78,7 +78,7 @@
     <string name="export_download">Download</string>
     <string name="export_close">Back to the tape</string>
     <string name="export_offer_card_title">Lose the watermark</string>
-    <string name="export_offer_card_line">Membership card: unlimited shelf, 4K</string>
+    <string name="export_offer_card_line">Membership card: no watermark, 4K</string>
     <string name="export_saved_gallery">Saved to your gallery</string>
     <string name="export_saved_camera_roll">Saved to your camera roll</string>
     <string name="export_saved_file">Saved to a file</string>

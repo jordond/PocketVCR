@@ -7,7 +7,7 @@ import com.pocketvcr.core.model.tape.video.VideoRef
 internal interface AddParts {
   /**
    * Adds [videos] in the order given, after the ones on [tape]. A video the tape holds already is left out, and one
-   * that goes over a limit is reported and not added.
+   * that cannot be read is named in the outcome and not added.
    */
   suspend operator fun invoke(
     tape: Tape,

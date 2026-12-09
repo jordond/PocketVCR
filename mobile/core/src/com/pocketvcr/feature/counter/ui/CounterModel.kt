@@ -38,8 +38,7 @@ internal class CounterModel(
         when (val outcome = shelveVideo(video)) {
           is AddTapeOutcome.Added -> Event.Made(outcome.tape, labels.picture(outcome.tape))
           is AddTapeOutcome.Existing -> Event.Play(outcome.tape.id)
-          // A guest's shelf is never full on web, which keeps one tape. Nothing is sold to make room.
-          AddTapeOutcome.Unreadable, AddTapeOutcome.ShelfFull -> Event.Unreadable
+          AddTapeOutcome.Unreadable -> Event.Unreadable
         }
       updateState { it.copy(adding = false) }
       emit(event)

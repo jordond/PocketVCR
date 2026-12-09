@@ -148,7 +148,7 @@ internal fun CounterScreen(
   val dispatcher =
     rememberDispatcher<CounterAction> { action ->
       when (action) {
-        CounterAction.Pick -> picker.pick(1)
+        CounterAction.Pick -> picker.pick()
         is CounterAction.PlaceTelevision -> television = action.bounds
       }
     }

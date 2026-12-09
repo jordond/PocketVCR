@@ -32,7 +32,6 @@ import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.feature.library.ui.grid.components.BarLayout
 import com.pocketvcr.feature.library.ui.grid.components.GridHeader
 import com.pocketvcr.feature.library.ui.grid.components.GridSharedRow
-import com.pocketvcr.feature.library.ui.grid.components.OverLimitDialog
 import com.pocketvcr.feature.library.ui.grid.components.SelectionBar
 import com.pocketvcr.feature.library.ui.grid.components.SelectionBarState
 import com.pocketvcr.feature.library.ui.grid.components.VideoGrid
@@ -155,12 +154,6 @@ internal fun VideoGridScreen(
               .onSizeChanged { barHeight = with(density) { it.height.toDp() } },
         )
       }
-      OverLimitDialog(
-        over = state.overLimit,
-        zone = zone,
-        reader = readers.leftOff,
-        onDismiss = dispatcher.rememberRelay(VideoGridAction.DismissOverLimit),
-      )
     }
   }
 }
@@ -216,8 +209,7 @@ private fun VideoGridModel.State.selection(targetName: String?): GridSelection =
       selecting = true,
       picked = picked,
       onTape = onTape,
-      drained = limits.room <= 0,
-      bar = SelectionBarState.of(limits, note, inCloud.size, action),
+      bar = SelectionBarState.of(count, note, inCloud.size, action),
       target = target?.let { GridTarget(targetName.orEmpty(), it.tape.parts.size) },
     )
   }

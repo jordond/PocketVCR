@@ -5,10 +5,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import com.pocketvcr.core.data.analytics.Analytics
-import com.pocketvcr.core.data.membership.MembershipRepository
 import com.pocketvcr.core.data.tape.TapeRepository
 import com.pocketvcr.core.di.AppScope
-import com.pocketvcr.core.domain.membership.GateRequests
 import com.pocketvcr.core.domain.tape.add.PartRemovals
 import com.pocketvcr.core.domain.tape.play.FitParts
 import com.pocketvcr.core.domain.tape.play.TapeAvailability
@@ -18,11 +16,6 @@ import com.pocketvcr.core.domain.trim.TrimOpening
 import com.pocketvcr.core.ktx.launchReporting
 import com.pocketvcr.core.model.analytics.AnalyticsEvent
 import com.pocketvcr.core.model.analytics.TapeEdit
-import com.pocketvcr.core.model.membership.Gate
-import com.pocketvcr.core.model.membership.GuestLimits
-import com.pocketvcr.core.model.membership.Standing
-import com.pocketvcr.core.model.membership.canAdd
-import com.pocketvcr.core.model.membership.mostOnShelf
 import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.PartRestoreOutcome
 import com.pocketvcr.core.model.tape.PictureTurn
@@ -97,14 +90,12 @@ internal class TapeContentsModel(
   private val fit: FitParts,
   private val prepare: PrepareParts,
   pictures: PartPictures,
-  private val membership: MembershipRepository,
   private val labels: TapeLabels,
   private val removals: PartRemovals,
   private val analytics: Analytics,
-  private val gates: GateRequests,
   private val opening: TrimOpening,
   private val players: TapePlayerFactory,
-) : UiStateViewModel<TapeContentsModel.State, TapeContentsModel.Event>(State(standing = membership.standing.value)) {
+) : UiStateViewModel<TapeContentsModel.State, TapeContentsModel.Event>(State()) {
   private var settling: Job? = null
   private val partPictures = PartPictureCache(pictures, viewModelScope)
 
@@ -138,12 +129,6 @@ internal class TapeContentsModel(
   private var seenFirst: Triple<PartId, Duration?, PictureTurn>? = null
 
   init {
-    membership.standing.mergeState { state, standing -> state.copy(standing = standing) }
-    viewModelScope.launch {
-      repository.tapes
-        .map { tapes -> tapes.sumOf { it.parts.size } }
-        .collect { videos -> updateState { it.copy(videosOnShelf = videos) } }
-    }
     viewModelScope.launch {
       prepare.parts.collect { parts -> updateState { it.copy(preparing = parts).withRows() } }
     }
@@ -469,7 +454,6 @@ internal class TapeContentsModel(
   fun putBack() {
     val open = endTakenOff()
     if (open.isEmpty()) return
-    val standing = state.value.standing
     val failed = {
       val left = removals.onOffer(open)
       if (left.isNotEmpty()) {
@@ -481,8 +465,8 @@ internal class TapeContentsModel(
       sayFailed()
     }
     viewModelScope.launchReporting(Log, "Could not put the videos back on the tape", onFailure = failed) {
-      removals.putBack(open, standing).forEach { (restore, count) ->
-        restore.notPutBack?.let { emit(Event.NotPutBack(it, count)) }
+      removals.putBack(open).forEach { (restore, count) ->
+        if (restore == PartRestoreOutcome.AlreadyOnTape) emit(Event.NotPutBack(count))
       }
     }
   }
@@ -534,11 +518,7 @@ internal class TapeContentsModel(
   fun addVideos() {
     val current = state.value
     val tape = current.tape ?: return
-    when (current.note) {
-      is Note.TapeFull -> Unit
-      is Note.GuestFull, is Note.OverLimit -> emit(Event.OpenGate(Gate.Shelf))
-      null -> emit(Event.AddVideos(tape.id))
-    }
+    emit(Event.AddVideos(tape.id))
   }
 
   /**
@@ -585,23 +565,6 @@ internal class TapeContentsModel(
   internal enum class Phase { Loading, Loaded }
 
   @Immutable
-  internal sealed interface Note {
-    data class TapeFull(
-      val most: Int,
-    ) : Note
-
-    data class GuestFull(
-      val videos: Int,
-      val limit: Int,
-    ) : Note
-
-    data class OverLimit(
-      val videos: Int,
-      val limit: Int,
-    ) : Note
-  }
-
-  @Immutable
   internal sealed interface BandEnd {
     data class Length(
       val running: Duration,
@@ -615,8 +578,6 @@ internal class TapeContentsModel(
     data object AllMissing : BandEnd
   }
 
-  fun openGate(gate: Gate) = gates.request(gate)
-
   @Immutable
   internal data class State(
     val phase: Phase = Phase.Loading,
@@ -627,9 +588,6 @@ internal class TapeContentsModel(
     val preparing: List<PreparingPart> = emptyList(),
     val rows: List<ContentsEntry> = emptyList(),
     val pictures: Map<PartId, ImageBitmap> = emptyMap(),
-    val standing: Standing = Standing(),
-    // Every video on every tape: what a guest's shelf counts.
-    val videosOnShelf: Int = 0,
     val offers: ContentsOffers = ContentsOffers(),
     val trim: TrimLane? = null,
     // The picture at the playhead, once it is read. The video's stored picture shows until then.
@@ -664,47 +622,21 @@ internal class TapeContentsModel(
         }
       }
 
-    /**
-     * Gives the reason videos cannot be added, in the order that matters. A shelf over its limit keeps its videos.
-     */
-    val note: Note?
-      get() =
-        when {
-          videos >= TapeLimits.MostVideos -> Note.TapeFull(TapeLimits.MostVideos)
-          standing.canAdd(videosOnShelf, adding = 1) -> null
-          videosOnShelf > GuestLimits.ShelfVideos -> Note.OverLimit(videosOnShelf, GuestLimits.ShelfVideos)
-          else -> Note.GuestFull(videosOnShelf, GuestLimits.ShelfVideos)
-        }
-
-    /**
-     * Counts the videos that can still be added: the smaller of the tape's room and a guest's shelf room.
-     */
-    val room: Int
-      get() {
-        val onTape = TapeLimits.MostVideos - videos
-        val onShelf = standing.mostOnShelf?.let { it - videosOnShelf } ?: onTape
-        return minOf(onTape, onShelf).coerceAtLeast(0)
-      }
-
     fun withRows(): State =
       if (tape == null) this else copy(rows = contentsRows(tape, gone, outside, probed, preparing))
   }
 
   internal sealed interface Event {
+    /**
+     * Says [count] videos did not go back, since the tape holds them again.
+     */
     data class NotPutBack(
-      val reason: Reason,
       val count: Int = 1,
-    ) : Event {
-      enum class Reason { AlreadyBack, TapeFull, ShelfFull }
-    }
+    ) : Event
 
     data object LabelNotUpdated : Event
 
     data object Failed : Event
-
-    data class OpenGate(
-      val gate: Gate,
-    ) : Event
 
     data class AddVideos(
       val tape: TapeId,
@@ -728,13 +660,3 @@ internal class TapeContentsModel(
     fun create(id: TapeId): TapeContentsModel
   }
 }
-
-// Null for a video that came back, or whose tape is gone.
-private val PartRestoreOutcome.notPutBack: TapeContentsModel.Event.NotPutBack.Reason?
-  get() =
-    when (this) {
-      PartRestoreOutcome.Restored, PartRestoreOutcome.TapeGone -> null
-      PartRestoreOutcome.AlreadyOnTape -> TapeContentsModel.Event.NotPutBack.Reason.AlreadyBack
-      PartRestoreOutcome.TapeFull -> TapeContentsModel.Event.NotPutBack.Reason.TapeFull
-      PartRestoreOutcome.ShelfFull -> TapeContentsModel.Event.NotPutBack.Reason.ShelfFull
-    }

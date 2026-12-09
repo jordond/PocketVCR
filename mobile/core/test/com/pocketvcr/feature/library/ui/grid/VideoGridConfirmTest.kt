@@ -4,18 +4,14 @@ import androidx.lifecycle.viewModelScope
 import com.pocketvcr.core.data.tape.addVideo
 import com.pocketvcr.core.domain.tape.add.FakeAddTape
 import com.pocketvcr.core.model.media.MediaError
-import com.pocketvcr.core.model.membership.Gate
 import com.pocketvcr.core.model.tape.TapeId
-import com.pocketvcr.core.model.tape.TapeLimits
 import com.pocketvcr.core.model.tape.add.AddTapeOutcome
 import com.pocketvcr.core.model.tape.prepare.PrepareProgress
-import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.feature.library.ui.grid.VideoGridModel.Event
 import com.pocketvcr.ui.taping.TapingCount
 import com.pocketvcr.ui.taping.TapingStep
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -292,21 +288,6 @@ internal class VideoGridConfirmTest : VideoGridTestBase() {
     }
 
   @Test
-  fun confirm_theGuestsShelfHasNoRoomForTheFirst_opensTheGate() =
-    test {
-      val model = model(FakeAddTape { AddTapeOutcome.ShelfFull })
-      val events = eventsOf(model)
-      model.startSelecting()
-      pick(model, 1, 2)
-
-      confirmAndTape(model)
-      runCurrent()
-
-      assertEquals(listOf<Event>(Event.OpenGate(Gate.Shelf)), events)
-      assertNull(model.state.value.taping)
-    }
-
-  @Test
   fun confirm_noVideoCouldBeRead_saysNoneCanBePlayed() =
     test {
       val model = model(FakeAddTape { AddTapeOutcome.Unreadable })
@@ -318,34 +299,6 @@ internal class VideoGridConfirmTest : VideoGridTestBase() {
       runCurrent()
 
       assertEquals(listOf<Event>(Event.AllFailed), events)
-    }
-
-  @Test
-  fun confirm_theTapeFilledMeanwhile_namesWhatWasLeftAtOnceAndShelvesAfterTheDialog() =
-    test {
-      val tape = tapeOfVideos(0, 3)
-      val model = model(addTo = tape.id)
-      val events = eventsOf(model)
-      runCurrent()
-      pick(model, 5, 6)
-      // The tape fills from somewhere else after the picks were checked.
-      addParts(tape, List(TapeLimits.MostVideos - 3) { VideoRef.Uri("content://other/$it") })
-
-      confirmAndTape(model)
-      runCurrent()
-
-      assertNull(model.state.value.taping)
-      assertEquals(
-        listOf(fake.videos[6].video),
-        model.state.value.overLimit
-          ?.leftOff,
-      )
-      assertEquals(emptyList(), events)
-
-      dismissAndTape(model)
-      runCurrent()
-
-      assertEquals(listOf<Event>(Event.Leave), events)
     }
 
   @Test
@@ -440,80 +393,6 @@ internal class VideoGridConfirmTest : VideoGridTestBase() {
       assertTrue(events.single() is Event.Taped)
     }
 
-  private suspend fun TestScope.nearlyFullTapeAndTwoPicked(): VideoGridModel {
-    val tape = tapeOfVideos(0, 3)
-    val model = model(addTo = tape.id)
-    runCurrent()
-    pick(model, 5, 6)
-    // The tape fills from somewhere else after the picks were checked, so one of them is left off.
-    addParts(tape, List(TapeLimits.MostVideos - 3) { VideoRef.Uri("content://other/$it") })
-    prepare.hold = CompletableDeferred()
-    return model
-  }
-
-  @Test
-  fun cancelTaping_whileTheAddIsBeingMadeAndSomeAreLeftOff_cancelsTheBatch() =
-    test {
-      val model = nearlyFullTapeAndTwoPicked()
-      val events = eventsOf(model)
-      confirmAndTape(model)
-      runCurrent()
-
-      model.cancelTaping()
-      prepare.hold?.complete(Unit)
-      runCurrent()
-
-      assertEquals(listOf(prepare.batch), prepare.cancelled)
-      assertEquals(listOf<Event>(Event.Cancelled), events)
-      assertNull(model.state.value.overLimit)
-    }
-
-  @Test
-  fun keepBrowsing_whileTheAddIsBeingMadeAndSomeAreLeftOff_stillNamesThem() =
-    test {
-      val model = nearlyFullTapeAndTwoPicked()
-      confirmAndTape(model)
-      runCurrent()
-
-      model.keepBrowsing()
-      prepare.hold?.complete(Unit)
-      runCurrent()
-
-      assertEquals(
-        listOf(fake.videos[6].video),
-        model.state.value.overLimit
-          ?.leftOff,
-      )
-    }
-
-  @Test
-  fun taping_everyCopyFailsBehindTheLeftOffDialog_neverShelvesTheTapeThatIsGone() =
-    test {
-      prepare.queuesHeld = false
-      val model = nearlyFullTapeAndTwoPicked()
-      prepare.hold = null
-      val events = eventsOf(model)
-      confirmAndTape(model)
-      runCurrent()
-      assertEquals(
-        1,
-        model.state.value.overLimit
-          ?.fit,
-      )
-      assertEquals(
-        true,
-        model.state.value.overLimit
-          ?.endsTaping,
-      )
-
-      prepare.finish(ready = emptyList(), failed = prepare.partsOf())
-      runCurrent()
-      dismissAndTape(model)
-      runCurrent()
-
-      assertEquals(listOf<Event>(Event.AllFailed), events)
-    }
-
   @Test
   fun keepBrowsing_whenAddingToATape_closesTheGridWithoutPlayingIt() =
     test {
@@ -575,82 +454,5 @@ internal class VideoGridConfirmTest : VideoGridTestBase() {
 
       assertEquals(emptyList(), repository.current)
       assertEquals(listOf<Event>(Event.Cancelled), events)
-    }
-
-  @Test
-  fun keepBrowsing_thenASecondAdd_theFirstRunsLeftOffDoesNotClearTheSecondsCard() =
-    test {
-      val tape = tapeOfVideos(0, 3)
-      val model = model(addTo = tape.id)
-      val events = eventsOf(model)
-      runCurrent()
-      pick(model, 5, 6)
-      addParts(tape, List(TapeLimits.MostVideos - 3) { VideoRef.Uri("content://other/$it") })
-      val first = CompletableDeferred<Unit>()
-      prepare.hold = first
-      confirmAndTape(model)
-      runCurrent()
-      model.keepBrowsing()
-      pick(model, 7)
-      prepare.hold = null
-      confirmAndTape(model)
-      runCurrent()
-      val second = prepare.batch
-
-      first.complete(Unit)
-      runCurrent()
-
-      assertTrue(model.state.value.taping != null)
-      assertEquals(
-        OverLimitProceed.Nothing,
-        model.state.value.overLimit
-          ?.proceed,
-      )
-      assertEquals(
-        false,
-        model.state.value.overLimit
-          ?.endsTaping,
-      )
-
-      prepare.finish(of = second)
-      runCurrent()
-
-      assertNull(model.state.value.taping)
-      assertEquals(listOf<Event>(Event.Leave, Event.Leave), events)
-    }
-
-  @Test
-  fun keepBrowsing_thenTheLeftOffDialogIsClosed_onlyClosesIt() =
-    test {
-      val model = nearlyFullTapeAndTwoPicked()
-      val events = eventsOf(model)
-      confirmAndTape(model)
-      runCurrent()
-      model.keepBrowsing()
-      prepare.hold?.complete(Unit)
-      runCurrent()
-
-      dismissAndTape(model)
-      runCurrent()
-
-      assertNull(model.state.value.overLimit)
-      assertEquals(listOf<Event>(Event.Leave), events)
-    }
-
-  @Test
-  fun taping_theSystemStopsTheCopiesBehindTheDialog_doesNotSayTheyCannotBePlayed() =
-    test {
-      val model = nearlyFullTapeAndTwoPicked()
-      prepare.hold = null
-      val events = eventsOf(model)
-      confirmAndTape(model)
-      runCurrent()
-
-      prepare.stop()
-      runCurrent()
-      dismissAndTape(model)
-      runCurrent()
-
-      assertEquals(listOf<Event>(Event.Leave), events)
     }
 }

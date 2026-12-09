@@ -1,14 +1,11 @@
 package com.pocketvcr.feature.library.ui.grid
 
 import androidx.compose.ui.unit.IntSize
-import com.pocketvcr.core.model.membership.Gate
-import com.pocketvcr.core.model.membership.GuestLimits
 import com.pocketvcr.core.model.membership.Standing
 import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.media.ProbeOutcome
 import com.pocketvcr.core.platform.media.TapePlayerEvent
 import com.pocketvcr.core.platform.video.PendingVideo
-import com.pocketvcr.feature.library.ui.grid.VideoGridModel.Event
 import com.pocketvcr.testing.playable
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
@@ -155,32 +152,4 @@ internal class VideoGridPreviewPlayTest : VideoGridTestBase() {
     }
 }
 
-internal class VideoGridPreviewGateTest : VideoGridTestBase(standing = Standing()) {
-  @Test
-  fun open_aGuestsShelfIsFull_opensTheGateBeforeTheSheet() =
-    test {
-      shelfOf(GuestLimits.ShelfVideos)
-      val model = model()
-      val events = eventsOf(model)
-
-      model.open(id(0))
-      runCurrent()
-
-      assertNull(model.state.value.preview)
-      assertEquals(listOf<Event>(Event.OpenGate(Gate.Shelf)), events)
-    }
-
-  @Test
-  fun browsed_aGuestsShelfIsFull_opensTheGateBeforeTheSheet() =
-    test {
-      shelfOf(GuestLimits.ShelfVideos)
-      val model = model()
-      val events = eventsOf(model)
-
-      model.browsed(listOf(VideoRef.Uri("content://picked/0")))
-      runCurrent()
-
-      assertNull(model.state.value.preview)
-      assertEquals(listOf<Event>(Event.OpenGate(Gate.Shelf)), events)
-    }
-}
+internal class VideoGridPreviewGateTest : VideoGridTestBase(standing = Standing())

@@ -10,7 +10,6 @@ import com.pocketvcr.core.model.tape.RemovedTape
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.TapeLimits
-import com.pocketvcr.core.model.tape.TapeRestoreOutcome
 import com.pocketvcr.core.model.tape.shelf.ShelfOrder
 import com.pocketvcr.core.model.tape.shelf.ShelfView
 import com.pocketvcr.core.model.tape.video.VideoRef
@@ -42,10 +41,7 @@ internal class ShelfModelFailedWritesTest : ShelfModelTestBase() {
         held: (List<VideoRef>) -> Unit,
       ): RemovedTape? = if (failRemoves) throw failure else repository.remove(id, held)
 
-      override suspend fun restore(
-        tape: Tape,
-        mostOnShelf: Int?,
-      ): TapeRestoreOutcome = if (failRestores) throw failure else repository.restore(tape, mostOnShelf)
+      override suspend fun restore(tape: Tape) = if (failRestores) throw failure else repository.restore(tape)
 
       override suspend fun discard(tape: Tape) = if (failDiscards) throw failure else repository.discard(tape)
     }

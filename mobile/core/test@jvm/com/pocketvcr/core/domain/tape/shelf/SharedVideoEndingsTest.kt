@@ -4,7 +4,6 @@ import com.pocketvcr.core.data.tape.TapeRepository
 import com.pocketvcr.core.model.tape.PartRestoreOutcome
 import com.pocketvcr.core.model.tape.RemovedPart
 import com.pocketvcr.core.model.tape.Tape
-import com.pocketvcr.core.model.tape.TapeRestoreOutcome
 import com.pocketvcr.core.model.tape.video.VideoRef
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
@@ -14,7 +13,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -25,10 +23,7 @@ class SharedVideoEndingsTest : SharedVideoTestBase() {
 
   private val restoreFailingLate = { shelf: TapeRepository ->
     object : TapeRepository by shelf {
-      override suspend fun restore(
-        tape: Tape,
-        mostOnShelf: Int?,
-      ): TapeRestoreOutcome {
+      override suspend fun restore(tape: Tape) {
         restoreShut.await()
         throw IllegalStateException("disk full")
       }
@@ -47,10 +42,7 @@ class SharedVideoEndingsTest : SharedVideoTestBase() {
 
   private val putBackFailingLate = { shelf: TapeRepository ->
     object : TapeRepository by shelf {
-      override suspend fun restorePart(
-        removed: RemovedPart,
-        mostOnShelf: Int?,
-      ): PartRestoreOutcome {
+      override suspend fun restorePart(removed: RemovedPart): PartRestoreOutcome {
         unwritten.await()
         throw IllegalStateException("disk full")
       }
@@ -82,7 +74,7 @@ class SharedVideoEndingsTest : SharedVideoTestBase() {
       val scope = this
 
       supervisorScope {
-        val putting = async { rigged.parts.putBack(listOf(part), member) }
+        val putting = async { rigged.parts.putBack(listOf(part)) }
         scope.runCurrent()
         rigged.parts.closeAll()
         unwritten.complete(Unit)
@@ -111,7 +103,7 @@ class SharedVideoEndingsTest : SharedVideoTestBase() {
         rigged.tapes.offered.value
           .isEmpty(),
       )
-      assertNull(rigged.tapes.restore(removed.id, member))
+      rigged.tapes.restore(removed.id)
       assertTrue(
         rigged.rig.repository.tapes
           .first()
@@ -144,7 +136,7 @@ class SharedVideoEndingsTest : SharedVideoTestBase() {
       val scope = this
 
       supervisorScope {
-        val restoring = async { rigged.tapes.restore(removed.id, member) }
+        val restoring = async { rigged.tapes.restore(removed.id) }
         scope.runCurrent()
         rigged.rig.repository.clear()
         restoreShut.complete(Unit)

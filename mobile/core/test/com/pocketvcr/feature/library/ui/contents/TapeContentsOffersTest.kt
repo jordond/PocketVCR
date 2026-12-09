@@ -1,15 +1,11 @@
 package com.pocketvcr.feature.library.ui.contents
 
-import com.pocketvcr.core.data.membership.FakeMembershipRepository
 import com.pocketvcr.core.model.media.MediaError
-import com.pocketvcr.core.model.membership.GuestLimits
-import com.pocketvcr.core.model.membership.Standing
 import com.pocketvcr.core.model.tape.NewPart
 import com.pocketvcr.core.model.tape.TapeLimits
 import com.pocketvcr.core.model.tape.prepare.PrepareBatch
 import com.pocketvcr.core.model.tape.prepare.PrepareProgress
 import com.pocketvcr.core.model.tape.prepare.PreparingPart
-import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.feature.library.ui.contents.TapeContentsModel.Event
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -231,28 +227,7 @@ internal class TapeContentsOffersTest : TapeContentsModelTestBase() {
       runCurrent()
 
       assertEquals(
-        listOf<Event>(Event.NotPutBack(Event.NotPutBack.Reason.AlreadyBack)),
-        events.filterIsInstance<Event.NotPutBack>(),
-      )
-      assertEquals(removed, repository.discardedParts)
-    }
-
-  @Test
-  fun putBack_tapeFilledMeanwhile_saysItIsFullAndDiscards() =
-    test {
-      val made = shelve(TapeLimits.MostVideos)
-      val model = open(made)
-      val events = eventsOf(model)
-      model.takeOff(made.parts[3].id)
-      runCurrent()
-      val removed = events.takenOff().single().removed
-      repository.addParts(made.id, listOf(NewPart(VideoRef.File("new.mp4"), 1.minutes, recordedAt = null)))
-
-      model.putBack()
-      runCurrent()
-
-      assertEquals(
-        listOf<Event>(Event.NotPutBack(Event.NotPutBack.Reason.TapeFull)),
+        listOf<Event>(Event.NotPutBack()),
         events.filterIsInstance<Event.NotPutBack>(),
       )
       assertEquals(removed, repository.discardedParts)
@@ -309,31 +284,6 @@ internal class TapeContentsOffersTest : TapeContentsModelTestBase() {
 
       assertTrue(repository.discardedParts.isEmpty())
       assertEquals(parts(made), model.order())
-    }
-
-  @Test
-  fun putBack_severalThatDoNotFit_saysHowManyOnce() =
-    test {
-      val made = shelve(TapeLimits.MostVideos)
-      val model = open(made)
-      val events = eventsOf(model)
-      model.takeOff(made.parts[0].id)
-      runCurrent()
-      model.takeOff(made.parts[1].id)
-      runCurrent()
-      val removed = events.takenOff().last().removed
-      repository.addParts(
-        made.id,
-        listOf(VideoRef.File("n1.mp4"), VideoRef.File("n2.mp4")).map { NewPart(it, 1.minutes, recordedAt = null) },
-      )
-
-      model.putBack()
-      runCurrent()
-
-      assertEquals(
-        listOf<Event>(Event.NotPutBack(Event.NotPutBack.Reason.TapeFull, count = 2)),
-        events.filterIsInstance<Event.NotPutBack>(),
-      )
     }
 
   @Test
@@ -399,75 +349,5 @@ internal class TapeContentsOffersTest : TapeContentsModelTestBase() {
 
       assertEquals(listOf(failed), prepare.retried)
       assertEquals(parts(made), model.order())
-    }
-
-  @Test
-  fun putBack_onAGuestsShelfThatFilledUpMeanwhile_saysTheShelfIsFullAndDiscards() =
-    test {
-      val made = shelve(GuestLimits.ShelfVideos)
-      val model = open(made, FakeMembershipRepository(Standing()))
-      val events = eventsOf(model)
-      model.takeOff(made.parts[1].id)
-      runCurrent()
-      val removed = events.takenOff().single().removed
-      repository.addParts(made.id, listOf(NewPart(VideoRef.File("added.mp4"), 1.minutes, recordedAt = null)))
-      runCurrent()
-
-      model.putBack()
-      runCurrent()
-
-      assertEquals(
-        GuestLimits.ShelfVideos,
-        repository.current
-          .single()
-          .parts.size,
-      )
-      assertEquals(
-        listOf(Event.NotPutBack(Event.NotPutBack.Reason.ShelfFull)),
-        events.filterIsInstance<Event.NotPutBack>(),
-      )
-      assertEquals(removed, repository.discardedParts)
-    }
-
-  @Test
-  fun putBack_onAMembersShelfOverAGuestsLimit_putsTheVideoBack() =
-    test {
-      val made = shelve(GuestLimits.ShelfVideos + 2)
-      val model = open(made)
-      val events = eventsOf(model)
-      model.takeOff(made.parts[1].id)
-      runCurrent()
-
-      model.putBack()
-      runCurrent()
-
-      assertEquals(
-        GuestLimits.ShelfVideos + 2,
-        repository.current
-          .single()
-          .parts.size,
-      )
-      assertTrue(events.none { it is Event.NotPutBack })
-    }
-
-  @Test
-  fun putBack_onAShelfOverTheLimitAfterARefund_putsTheVideoBack() =
-    test {
-      val made = shelve(GuestLimits.ShelfVideos + 2)
-      val model = open(made, FakeMembershipRepository(Standing()))
-      val events = eventsOf(model)
-      model.takeOff(made.parts[1].id)
-      runCurrent()
-
-      model.putBack()
-      runCurrent()
-
-      assertEquals(
-        GuestLimits.ShelfVideos + 2,
-        repository.current
-          .single()
-          .parts.size,
-      )
-      assertTrue(events.none { it is Event.NotPutBack })
     }
 }

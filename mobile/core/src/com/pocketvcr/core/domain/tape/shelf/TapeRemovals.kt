@@ -1,9 +1,7 @@
 package com.pocketvcr.core.domain.tape.shelf
 
-import com.pocketvcr.core.model.membership.Standing
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapeId
-import com.pocketvcr.core.model.tape.TapeRestoreOutcome
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -21,13 +19,9 @@ internal interface TapeRemovals {
   suspend fun remove(id: TapeId): Tape?
 
   /**
-   * Puts the tape back, unless a guest's shelf would then hold more than its limit and more than it held before the
-   * removal, when the tape cannot come back. Null when the offer had ended.
+   * Puts the tape back. Does nothing when the offer had ended.
    */
-  suspend fun restore(
-    id: TapeId,
-    standing: Standing,
-  ): TapeRestoreOutcome?
+  suspend fun restore(id: TapeId)
 
   /**
    * The offer closed, so the tape cannot come back.

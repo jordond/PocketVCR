@@ -125,7 +125,6 @@ internal val MediaError.counted: FailureKind
 internal enum class GateKind(
   val wire: String,
 ) {
-  Shelf("shelf"),
   Quality("quality"),
   Watermark("watermark"),
   Icons("icons"),
@@ -136,7 +135,6 @@ internal enum class GateKind(
 internal val Gate.counted: GateKind
   get() =
     when (this) {
-      Gate.Shelf -> GateKind.Shelf
       Gate.Quality -> GateKind.Quality
       Gate.Watermark -> GateKind.Watermark
       Gate.Icons -> GateKind.Icons
@@ -156,7 +154,6 @@ internal enum class StoreDoor(
   val wire: String,
 ) {
   Settings("settings"),
-  ShelfCount("shelf_count"),
   FootButton("foot_button"),
   Flyer("flyer"),
   DoneOffer("done_offer"),

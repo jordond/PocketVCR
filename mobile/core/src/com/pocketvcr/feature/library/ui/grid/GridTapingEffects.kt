@@ -44,8 +44,6 @@ internal fun GridTapingEffects(
         sleeve?.first?.let { videoPrint(it, zone, newSleeve.color, sleeve.picture) } ?: pickerPrint(newSleeve, zone)
       ).labelled(label).copy(case = state.nextCase)
   LaunchedEffect(state.taping) { state.taping?.let(tapingSession::progress) }
-  val dialogEndsTaping = state.overLimit?.endsTaping == true
-  LaunchedEffect(dialogEndsTaping) { if (dialogEndsTaping) tapingSession.clear() }
   LaunchedEffect(state.taping != null) {
     val taping = state.taping ?: return@LaunchedEffect
     // Where the session survives a rotation it still has the run, and begun again it would start over.

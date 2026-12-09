@@ -31,7 +31,7 @@ private const val MovieType = "public.movie"
 
 /**
  * Replaces FileKit's picker, which drops the asset identifier and returns a temporary copy the system
- * clears, so its tape stops playing. Keeps the identifier, limits the choice to what fits, and numbers
+ * clears, so its tape stops playing. Keeps the identifier and numbers
  * it so the videos come back in the order picked.
  */
 @Composable
@@ -39,19 +39,20 @@ internal actual fun rememberVideoPicker(onPicked: (List<VideoRef>) -> Unit): Vid
   val picked by rememberUpdatedState(onPicked)
   val host = LocalUIViewController.current
   val delegate = remember { PickedVideoDelegate { picked(it) } }
-  return remember(host, delegate) { VideoPicker { limit -> presentPicker(host, delegate, limit) } }
+  return remember(host, delegate) { VideoPicker { several -> presentPicker(host, delegate, several) } }
 }
 
 // An asset identifier opens later only with library access, so ask first. The picker shows whatever the answer.
 private fun presentPicker(
   host: UIViewController,
   delegate: PickedVideoDelegate,
-  limit: Int,
+  several: Boolean,
 ) {
   askPhotoLibraryAccess {
     val configuration = PHPickerConfiguration(PHPhotoLibrary.sharedPhotoLibrary())
     configuration.filter = PHPickerFilter.videosFilter
-    configuration.selectionLimit = limit.toLong()
+    // Zero is no limit.
+    configuration.selectionLimit = if (several) 0 else 1
     configuration.selection = PHPickerConfigurationSelectionOrdered
     val picker = PHPickerViewController(configuration)
     picker.delegate = delegate
