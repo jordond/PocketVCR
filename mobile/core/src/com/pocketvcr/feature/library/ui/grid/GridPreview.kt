@@ -17,7 +17,8 @@ internal enum class PreviewFrom {
 
 /**
  * Holds one video in the preview sheet. [id] is null for a video the system picker brought that the
- * grid does not list, and [length] and [shotAt] stay null until they are read.
+ * grid does not list. [length] and [shotAt] stay null until they are read, and [aspect] (width over
+ * height, as the video shows) until the video is probed.
  */
 @Immutable
 internal data class PreviewPick(
@@ -26,6 +27,7 @@ internal data class PreviewPick(
   val length: Duration?,
   val shotAt: Instant?,
   val inCloud: Boolean = false,
+  val aspect: Float? = null,
 ) {
   companion object {
     fun of(video: DeviceVideo) = PreviewPick(video.video, video.id, video.duration, video.recordedAt)

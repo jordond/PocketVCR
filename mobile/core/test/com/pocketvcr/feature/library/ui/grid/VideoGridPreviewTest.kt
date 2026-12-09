@@ -64,6 +64,12 @@ internal class VideoGridPreviewTest : VideoGridTestBase() {
       val player = players.single()
       assertEquals(listOf(fake.videos[1].video), player.clips.map { it.video })
       assertTrue(player.state.value.playing)
+      assertEquals(
+        16f / 9f,
+        model.state.value.preview
+          ?.shown
+          ?.aspect,
+      )
     }
 
   @Test

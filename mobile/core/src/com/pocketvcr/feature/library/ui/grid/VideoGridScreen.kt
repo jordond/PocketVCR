@@ -43,7 +43,7 @@ import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.stringResource
 
-// The picture fits its video inside this shape.
+// The sheet shapes the picture as its video, so the picture fills it and nothing is cut.
 private const val PreviewPictureRatio = 16f / 9f
 
 @Immutable
@@ -248,7 +248,7 @@ internal fun VideoGridScreen(
     PreviewSheet(
       preview = state.preview,
       position = { position.value },
-      picture = { modifier -> player?.let { TapePicture(it, PreviewPictureRatio, modifier, PictureScale.Fit) } },
+      picture = { modifier -> player?.let { TapePicture(it, PreviewPictureRatio, modifier, PictureScale.Crop) } },
       pickPicture = model.pickPicture,
       zone = zone,
       dispatcher = dispatcher,

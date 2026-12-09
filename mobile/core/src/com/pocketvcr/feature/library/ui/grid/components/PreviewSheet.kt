@@ -1,5 +1,16 @@
 package com.pocketvcr.feature.library.ui.grid.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.BoundsTransform
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.animateBounds
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -11,21 +22,25 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.LookaheadScope
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.unit.IntSize
 import com.pocketvcr.core.model.library.DeviceVideoId
 import com.pocketvcr.core.model.tape.sleeve.Sleeve
 import com.pocketvcr.core.model.tape.video.VideoRef
@@ -39,10 +54,12 @@ import com.pocketvcr.designsystem.kit.button.RoundButton
 import com.pocketvcr.designsystem.kit.input.Slider
 import com.pocketvcr.designsystem.kit.overlay.Sheet
 import com.pocketvcr.designsystem.kit.text.Text
+import com.pocketvcr.designsystem.motion.LocalReducedMotion
 import com.pocketvcr.designsystem.motion.rememberLast
 import com.pocketvcr.designsystem.preview.LargeTextPreview
 import com.pocketvcr.designsystem.preview.PreviewSizes
 import com.pocketvcr.designsystem.preview.PreviewTheme
+import com.pocketvcr.designsystem.theme.Motion
 import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.feature.library.ui.grid.GridPreview
 import com.pocketvcr.feature.library.ui.grid.PreviewFrom
@@ -88,7 +105,6 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 private const val ScreenRatio = 16f / 9f
-private const val StripRatio = 16f / 9f
 
 /**
  * Plays what a tap, a selection or the system picker brought, and takes the new tape's name and
@@ -147,12 +163,7 @@ private fun ColumnScope.PreviewBody(
       .fillMaxWidth(),
     verticalArrangement = Arrangement.spacedBy(Theme.spacing.md),
   ) {
-    if (keyboardUp) {
-      PreviewStrip(preview, picture, zone)
-    } else {
-      PreviewScreen(preview, picture, zone)
-      PlayRow(preview, position, dispatcher)
-    }
+    PreviewStage(preview, position, picture, zone, keyboardUp, dispatcher)
     if (several) {
       Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs)) {
         PreviewPicks(
@@ -186,11 +197,77 @@ private fun ColumnScope.PreviewBody(
   }
 }
 
+/**
+ * Shows the picture in the shape of its video, with the play row under it. With the keyboard up the
+ * same picture shrinks into a strip beside the video's date and length, and the play row folds away,
+ * so the picture moves between the two and its surface is never rebuilt.
+ */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+private fun PreviewStage(
+  preview: GridPreview,
+  position: () -> Duration,
+  picture: @Composable (Modifier) -> Unit,
+  zone: TimeZone,
+  keyboardUp: Boolean,
+  dispatcher: Dispatcher<VideoGridAction>,
+) {
+  val reduced = LocalReducedMotion.current
+  val aspect by animateFloatAsState(
+    targetValue = preview.shown.aspect ?: ScreenRatio,
+    animationSpec = if (reduced) snap() else tween(Motion.Base, easing = Motion.EaseOut),
+    label = "PreviewAspect",
+  )
+  val bounds = BoundsTransform { _, _ -> if (reduced) snap() else tween(Motion.Base, easing = Motion.EaseOut) }
+  val fold = if (reduced) snap<IntSize>() else tween(Motion.Base, easing = Motion.EaseOut)
+  val fade = if (reduced) snap<Float>() else tween(Motion.Base, easing = Motion.EaseOut)
+  LookaheadScope {
+    Column {
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(if (keyboardUp) Modifier else Modifier.weight(1f), contentAlignment = Alignment.Center) {
+          PreviewScreen(
+            preview = preview,
+            picture = picture,
+            zone = zone,
+            modifier =
+              Modifier.animateBounds(
+                lookaheadScope = this@LookaheadScope,
+                modifier =
+                  if (keyboardUp) {
+                    Modifier.height(Theme.sizes.previewStrip).aspectRatio(aspect)
+                  } else {
+                    Modifier.heightIn(max = Theme.sizes.previewPictureMax).aspectRatio(aspect)
+                  },
+                boundsTransform = bounds,
+              ),
+          )
+        }
+        AnimatedVisibility(
+          visible = keyboardUp,
+          modifier = if (keyboardUp) Modifier.weight(1f) else Modifier,
+          enter = fadeIn(fade),
+          exit = fadeOut(fade),
+        ) {
+          StripFacts(preview.shown, zone, Modifier.padding(start = Theme.spacing.sm))
+        }
+      }
+      AnimatedVisibility(
+        visible = !keyboardUp,
+        enter = expandVertically(fold) + fadeIn(fade),
+        exit = shrinkVertically(fold) + fadeOut(fade),
+      ) {
+        PlayRow(preview, position, dispatcher, Modifier.padding(top = Theme.spacing.md))
+      }
+    }
+  }
+}
+
 @Composable
 private fun PreviewScreen(
   preview: GridPreview,
   picture: @Composable (Modifier) -> Unit,
   zone: TimeZone,
+  modifier: Modifier = Modifier,
 ) {
   val shape = Theme.shapes.sm
   val pick = preview.shown
@@ -203,9 +280,7 @@ private fun PreviewScreen(
     }
   val stamp = pick.shotAt?.let { remember(it, zone) { it.toTapeDate(zone) }.stamp() }
   Box(
-    Modifier
-      .fillMaxWidth()
-      .aspectRatio(ScreenRatio)
+    modifier
       .clip(shape)
       .border(Theme.borders.regular, Theme.colors.outline, shape),
     contentAlignment = Alignment.Center,
@@ -237,9 +312,14 @@ private fun PlayRow(
   preview: GridPreview,
   position: () -> Duration,
   dispatcher: Dispatcher<VideoGridAction>,
+  modifier: Modifier = Modifier,
 ) {
   val pick = preview.shown
-  Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
+  Row(
+    modifier,
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
+  ) {
     RoundButton(
       icon = if (preview.playing) Icons.Pause else Icons.Play,
       contentDescription = stringResource(if (preview.playing) Res.string.preview_pause else Res.string.preview_play),
@@ -276,34 +356,19 @@ private fun PlayRow(
 }
 
 @Composable
-private fun PreviewStrip(
-  preview: GridPreview,
-  picture: @Composable (Modifier) -> Unit,
+private fun StripFacts(
+  pick: PreviewPick,
   zone: TimeZone,
+  modifier: Modifier = Modifier,
 ) {
-  val pick = preview.shown
-  val shape = Theme.shapes.sm
-  Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
-    Box(
-      Modifier
-        .height(Theme.sizes.previewStrip)
-        .aspectRatio(StripRatio)
-        .clip(shape)
-        .border(Theme.borders.regular, Theme.colors.outline, shape),
-      contentAlignment = Alignment.Center,
-    ) {
-      BlueScreen(Modifier.matchParentSize())
-      if (pick.inCloud) Icon(Icons.Cloud, tint = Theme.colors.surface) else picture(Modifier.matchParentSize())
-    }
-    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs)) {
-      Text(pick.dated(zone), style = Theme.typography.label)
-      val length = pick.length?.tapeLength().orEmpty()
-      Text(
-        if (pick.inCloud) stringResource(Res.string.preview_strip_cloud, length) else length,
-        style = Theme.typography.caption,
-        color = Theme.colors.contentMuted,
-      )
-    }
+  Column(modifier, verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs)) {
+    Text(pick.dated(zone), style = Theme.typography.label)
+    val length = pick.length?.tapeLength().orEmpty()
+    Text(
+      if (pick.inCloud) stringResource(Res.string.preview_strip_cloud, length) else length,
+      style = Theme.typography.caption,
+      color = Theme.colors.contentMuted,
+    )
   }
 }
 

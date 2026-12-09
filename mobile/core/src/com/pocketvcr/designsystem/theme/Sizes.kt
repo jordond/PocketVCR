@@ -161,6 +161,7 @@ internal data class Sizes(
   val band: Dp = 32.dp,
   val colourBar: Dp = 14.dp,
   val previewStrip: Dp = 72.dp,
+  val previewPictureMax: Dp = 320.dp,
   val pickNumber: Dp = 24.dp,
   val pickRemove: Dp = 28.dp,
   val pickRemoveIcon: Dp = 14.dp,

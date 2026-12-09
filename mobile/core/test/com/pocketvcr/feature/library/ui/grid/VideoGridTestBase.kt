@@ -128,6 +128,7 @@ internal abstract class VideoGridTestBase(
       gates,
       settings,
       TapePlayerFactory { FakeTapePlayer(duration = 1.minutes).also(players::add) },
+      prober,
     ).also { if (settled) runCurrent() }
 
   protected fun TestScope.eventsOf(model: VideoGridModel): List<Event> {

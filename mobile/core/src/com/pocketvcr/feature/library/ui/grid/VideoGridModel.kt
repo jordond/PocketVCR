@@ -30,6 +30,8 @@ import com.pocketvcr.core.model.tape.video.VideoKey
 import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.media.TapePlayer
 import com.pocketvcr.core.platform.media.TapePlayerFactory
+import com.pocketvcr.core.platform.media.VideoProber
+import com.pocketvcr.core.platform.media.infoOrNull
 import com.pocketvcr.feature.library.ui.grid.components.LeftOffRows
 import com.pocketvcr.ui.taping.TapingCount
 import dev.stateholder.extensions.viewmodel.UiStateViewModel
@@ -74,6 +76,7 @@ internal class VideoGridModel(
   private val gates: GateRequests,
   settings: SettingsRepository,
   players: TapePlayerFactory,
+  prober: VideoProber,
 ) : UiStateViewModel<VideoGridModel.State, VideoGridModel.Event>(
     State(access = pager.paged.value.access, member = membership.standing.value.isMember),
   ) {
@@ -129,7 +132,17 @@ internal class VideoGridModel(
     )
   private val shelving = GridShelving(shelveVideo, viewModelScope, state, ::updateState, ::emit)
   private val previewing =
-    GridPreviewing(players, viewModelScope, state, ::updateState, inCloud, leftOff::facts, shelving, tapings)
+    GridPreviewing(
+      players,
+      viewModelScope,
+      state,
+      ::updateState,
+      inCloud,
+      leftOff::facts,
+      size = { prober.infoOrNull(it)?.displaySize },
+      shelving,
+      tapings,
+    )
 
   val player: StateFlow<TapePlayer?> = previewing.player
 

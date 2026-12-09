@@ -1,5 +1,6 @@
 package com.pocketvcr.feature.library.ui.grid
 
+import androidx.compose.ui.unit.IntSize
 import com.pocketvcr.core.model.tape.add.LeftOffFacts
 import com.pocketvcr.core.model.tape.add.TapeReuse
 import com.pocketvcr.core.model.tape.sleeve.Sleeve
@@ -26,6 +27,7 @@ internal class GridPreviewing(
   private val updateState: ((State) -> State) -> Unit,
   private val inCloud: suspend (VideoRef) -> Boolean,
   private val facts: suspend (VideoRef) -> LeftOffFacts,
+  private val size: suspend (VideoRef) -> IntSize?,
   private val shelving: GridShelving,
   private val tapings: GridTaping,
 ) {
@@ -69,11 +71,14 @@ internal class GridPreviewing(
     }
   }
 
+  // A video only in iCloud is not probed, since that would download it.
   private suspend fun read(pick: PreviewPick): PreviewPick {
     val cloud = inCloud(pick.ref)
-    if (pick.id != null) return pick.copy(inCloud = cloud)
+    val aspect = if (cloud) null else size(pick.ref)?.takeIf { it.height > 0 }?.let { it.width.toFloat() / it.height }
+    val known = pick.copy(inCloud = cloud, aspect = aspect)
+    if (pick.id != null) return known
     val read = facts(pick.ref)
-    return pick.copy(length = read.length, shotAt = read.recordedAt, inCloud = cloud)
+    return known.copy(length = read.length, shotAt = read.recordedAt)
   }
 
   private fun GridPreview.with(read: List<PreviewPick>): GridPreview {
