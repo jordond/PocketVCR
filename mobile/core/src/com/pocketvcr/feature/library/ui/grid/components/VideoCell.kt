@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -35,6 +36,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -63,6 +65,7 @@ import com.pocketvcr.resources.grid_in_cloud
 import com.pocketvcr.resources.grid_on_shelf
 import com.pocketvcr.resources.grid_on_this_tape
 import com.pocketvcr.resources.grid_picked_description
+import com.pocketvcr.resources.grid_start_mixtape
 import com.pocketvcr.ui.copy.date
 import com.pocketvcr.ui.copy.moment
 import com.pocketvcr.ui.copy.tapeLength
@@ -108,6 +111,10 @@ internal fun videoPrint(
 /**
  * Asks for its picture when first composed, so only the cells on screen load one. A tap reports where
  * the cell is and what the video's sleeve will say, so the taping can lift the picture out of it.
+ *
+ * With [onStart], while the grid is not selecting, the cell shows an empty order mark: a tap on it, or the
+ * cell's long-click action from a screen reader, starts selecting with this video picked. The grid handles
+ * a held finger itself.
  */
 @Composable
 internal fun VideoCell(
@@ -122,6 +129,7 @@ internal fun VideoCell(
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
   selection: CellSelection = CellSelection.Off,
+  onStart: (() -> Unit)? = null,
 ) {
   val picture by produceState<ImageBitmap?>(null, video.id, thumbnailPx) { value = thumbnail(video.id, thumbnailPx) }
   val cloud by produceState(false, video.id) { value = inCloud(video.video) }
@@ -156,6 +164,8 @@ internal fun VideoCell(
   }
   val dimmed = selection == CellSelection.Drained || selection == CellSelection.OnTape
   val shelfTag = onShelf && selection != CellSelection.OnTape
+  val starter = onStart.takeIf { selection == CellSelection.Off && !away }
+  val startLabel = stringResource(Res.string.grid_start_mixtape)
   val description =
     listOfNotNull(
       picked?.let { stringResource(Res.string.grid_picked_description, it.position, it.of) },
@@ -189,7 +199,15 @@ internal fun VideoCell(
           shape,
           Theme.colors.shadow,
         ).clickable(role = Role.Button, onClick = onClick)
-        .semantics(mergeDescendants = true) { contentDescription = description },
+        .semantics(mergeDescendants = true) {
+          contentDescription = description
+          if (starter != null) {
+            onLongClick(startLabel) {
+              starter()
+              true
+            }
+          }
+        },
   ) {
     // Here and not on the outer box, so the taping lifts the picture's own rectangle.
     Box(
@@ -211,8 +229,17 @@ internal fun VideoCell(
         if (selection == CellSelection.OnTape) Res.string.grid_on_this_tape else Res.string.grid_on_shelf,
         Modifier
           .align(Alignment.TopStart)
-          .offset(x = -overhang, y = if (selection == CellSelection.Off) overhang else Theme.sizes.orderMark)
-          .clearAndSetSemantics { },
+          .offset(
+            x = -overhang,
+            y =
+              if (selection == CellSelection.Off &&
+                starter == null
+              ) {
+                overhang
+              } else {
+                Theme.sizes.orderMark
+              },
+          ).clearAndSetSemantics { },
         tiltDegrees = OnShelfTilt,
       )
     }
@@ -229,6 +256,25 @@ internal fun VideoCell(
               scaleY = mark.value
             },
       )
+    }
+    if (starter != null) {
+      val hang = Theme.sizes.orderMarkOverhang
+      val target = Theme.sizes.touchTarget
+      // The mark draws where a picked cell's number will, inside a touch target centred on it.
+      val reach = (target - Theme.sizes.orderMark) / 2 + hang
+      Box(
+        modifier =
+          Modifier
+            .align(Alignment.TopStart)
+            .offset(x = -reach, y = -reach)
+            .size(target)
+            .clickable(role = Role.Button, onClickLabel = startLabel) { starter() }
+            // The cell's long-click action does the same for a screen reader, with the video named.
+            .clearAndSetSemantics { },
+        contentAlignment = Alignment.Center,
+      ) {
+        OrderMark(OrderMarkKind.Empty)
+      }
     }
   }
 }
@@ -279,6 +325,7 @@ private class PreviewCell(
   val away: Boolean = false,
   val inCloud: Boolean = false,
   val selection: CellSelection = CellSelection.Off,
+  val starter: Boolean = false,
 )
 
 private class VideoCellProvider : PreviewParameterProvider<PreviewCell> {
@@ -289,6 +336,8 @@ private class VideoCellProvider : PreviewParameterProvider<PreviewCell> {
       PreviewCell(inCloud = true),
       PreviewCell(onShelf = true, inCloud = true),
       PreviewCell(away = true),
+      PreviewCell(starter = true),
+      PreviewCell(onShelf = true, starter = true),
       PreviewCell(selection = CellSelection.Pickable),
       PreviewCell(onShelf = true, selection = CellSelection.Picked(position = 2, of = 3)),
       PreviewCell(selection = CellSelection.Drained),
@@ -334,5 +383,6 @@ private fun PreviewVideoCell(cell: PreviewCell) {
     onClick = {},
     modifier = Modifier.width(Theme.sizes.gridCellMin),
     selection = cell.selection,
+    onStart = if (cell.starter) ({}) else null,
   )
 }
