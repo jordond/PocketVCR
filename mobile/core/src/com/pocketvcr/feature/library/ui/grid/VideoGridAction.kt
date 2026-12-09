@@ -42,6 +42,13 @@ internal sealed interface VideoGridAction {
     val id: DeviceVideoId,
   ) : VideoGridAction
 
+  /**
+   * Picks [id] without unpicking, and starts selecting first when the grid is not.
+   */
+  data class Sweep(
+    val id: DeviceVideoId,
+  ) : VideoGridAction
+
   data object Confirm : VideoGridAction
 
   data object DismissOverLimit : VideoGridAction

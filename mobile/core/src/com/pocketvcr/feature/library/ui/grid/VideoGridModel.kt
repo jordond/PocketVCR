@@ -271,10 +271,39 @@ internal class VideoGridModel(
       updateState { it.copy(picked = it.picked - id, inCloud = it.inCloud - id) }
       return
     }
+    pickNew(id)
+  }
+
+  /**
+   * Starts selecting with [id] picked first, from a hold on a cell or a tap on its order mark. While
+   * selecting it picks [id] if it is not picked yet, and never unpicks, so a drag across the grid only adds.
+   * Where nothing fits it opens the gate and leaves the grid as it was; once selecting, a drag past the
+   * limit stops quietly.
+   */
+  fun sweep(id: DeviceVideoId) {
+    val current = state.value
+    if (current.busy || id in current.picked) return
+    if (current.selecting) {
+      pickNew(id, refuse = false)
+      return
+    }
+    if (current.limits.room <= 0) {
+      refuseForRoom(current.limits)
+      return
+    }
+    startSelecting()
+    pickNew(id)
+  }
+
+  private fun pickNew(
+    id: DeviceVideoId,
+    refuse: Boolean = true,
+  ) {
+    val current = state.value
     val video = current.videos.firstOrNull { it.id == id } ?: return
     if (id in current.onTape) return
     if (current.limits.room <= 0) {
-      refuseForRoom(current.limits)
+      if (refuse) refuseForRoom(current.limits)
       return
     }
     updateState { it.copy(picked = it.picked + id) }

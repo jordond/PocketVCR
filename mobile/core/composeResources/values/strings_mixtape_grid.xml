@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="grid_select">Select</string>
+    <string name="grid_start_several">Pick several for one tape</string>
     <string name="grid_stop_selecting">Stop selecting</string>
     <string name="grid_title_selecting">Pick videos</string>
     <string name="grid_title_add_to">Add videos</string>

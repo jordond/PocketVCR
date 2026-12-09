@@ -198,6 +198,9 @@ internal fun VideoGridScreen(
         is VideoGridAction.Pick -> {
           model.toggle(action.id)
         }
+        is VideoGridAction.Sweep -> {
+          model.sweep(action.id)
+        }
         VideoGridAction.Confirm -> {
           if (state.target != null) pending.set(cells.originsOf(state.picked))
           model.confirm()

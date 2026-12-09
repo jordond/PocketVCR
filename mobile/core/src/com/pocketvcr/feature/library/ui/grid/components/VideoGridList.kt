@@ -12,11 +12,13 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.pocketvcr.core.model.library.DeviceVideoId
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.sleeve.Sleeve
@@ -51,6 +53,18 @@ internal fun VideoGrid(
   val side = Theme.spacing.screenSide
   val gap = Theme.spacing.md
   val density = LocalDensity.current
+  val scope = rememberCoroutineScope()
+  val after = Theme.spacing.xl + bottom
+  val bounds =
+    with(density) {
+      SweepBounds(
+        start = side.toPx(),
+        top = top.toPx(),
+        bottom = after.toPx(),
+        edge = Theme.sizes.touchTarget.toPx() * SweepEdgeTargets,
+        step = SweepStep.toPx(),
+      )
+    }
 
   LaunchedEffect(state, sections) {
     snapshotFlow {
@@ -65,8 +79,15 @@ internal fun VideoGrid(
     LazyVerticalGrid(
       columns = GridCells.Fixed(columns),
       state = state,
-      modifier = Modifier.fillMaxSize(),
-      contentPadding = PaddingValues(start = side, top = top, end = side, bottom = Theme.spacing.xl + bottom),
+      modifier =
+        Modifier.fillMaxSize().sweepPicks(
+          grid = state,
+          scope = scope,
+          cellType = CellType,
+          bounds = bounds,
+          onSweep = { dispatcher(VideoGridAction.Sweep(it)) },
+        ),
+      contentPadding = PaddingValues(start = side, top = top, end = side, bottom = after),
       verticalArrangement = Arrangement.spacedBy(gap),
       horizontalArrangement = Arrangement.spacedBy(gap),
     ) {
@@ -103,6 +124,7 @@ internal fun VideoGrid(
             thumbnail = thumbnail,
             inCloud = inCloud,
             selection = selection.cellOf(video.id),
+            onStart = { dispatcher(VideoGridAction.Sweep(video.id)) },
             onClick = {
               dispatcher(
                 if (selection.selecting) VideoGridAction.Pick(video.id) else VideoGridAction.Open(video.id),
@@ -138,6 +160,8 @@ private fun videoColumns(
 private fun bandColor(index: Int): SleeveColor = SleeveColor.entries[index.coerceAtLeast(0) % SleeveColor.entries.size]
 
 private const val FewestColumns = 3
+private const val SweepEdgeTargets = 1.5f
+private val SweepStep = 8.dp
 private const val NearEndItems = 30
 private const val HeaderKey = "grid-header"
 private const val SharedRowKey = "grid-shared-row"
