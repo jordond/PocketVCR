@@ -140,7 +140,7 @@ class DefaultDeckPhasesTest {
       rig.advance(5.seconds)
 
       assertEquals(MediaError.Busy, inserting.await())
-      assertEquals(listOf(DeckEvent.Inserted, DeckEvent.Landed, DeckEvent.Failed(MediaError.Busy)), rig.events)
+      assertEquals(listOf(DeckEvent.Inserted, DeckEvent.Landed), rig.events)
       assertNull(rig.phase)
       assertEquals(Transport.Empty, rig.deck.state.value.transport)
     }
@@ -158,10 +158,7 @@ class DefaultDeckPhasesTest {
       rig.advance(5.seconds)
 
       assertEquals(MediaError.Busy, inserting.await())
-      assertEquals(
-        listOf(DeckEvent.Inserted, DeckEvent.Landed, DeckEvent.Seated, DeckEvent.Failed(MediaError.Busy)),
-        rig.events,
-      )
+      assertEquals(listOf(DeckEvent.Inserted, DeckEvent.Landed, DeckEvent.Seated), rig.events)
       assertNull(rig.phase)
       assertEquals(Transport.Empty, rig.deck.state.value.transport)
     }

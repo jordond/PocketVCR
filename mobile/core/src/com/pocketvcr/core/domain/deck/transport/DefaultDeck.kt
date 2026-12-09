@@ -310,6 +310,7 @@ internal class DefaultDeck(
         }
       }
       is TapePlayerEvent.Failed -> {
+        if (transport == Transport.Empty) return
         emit(DeckEvent.Failed(event.error))
         if (transport.showsPicture) stopTape()
       }
