@@ -1,12 +1,14 @@
 package com.pocketvcr.feature.library.ui.grid
 
-import androidx.compose.ui.unit.IntSize
-import com.pocketvcr.core.model.tape.add.LeftOffFacts
+import com.pocketvcr.core.model.library.DeviceVideo
+import com.pocketvcr.core.model.membership.Gate
+import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.add.TapeReuse
 import com.pocketvcr.core.model.tape.sleeve.Sleeve
 import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.media.TapePlayer
 import com.pocketvcr.core.platform.media.TapePlayerFactory
+import com.pocketvcr.feature.library.ui.grid.VideoGridModel.Event
 import com.pocketvcr.feature.library.ui.grid.VideoGridModel.State
 import com.pocketvcr.feature.library.ui.label.LabelMakerModel
 import kotlinx.coroutines.CoroutineScope
@@ -25,9 +27,9 @@ internal class GridPreviewing(
   private val scope: CoroutineScope,
   private val state: StateFlow<State>,
   private val updateState: ((State) -> State) -> Unit,
-  private val inCloud: suspend (VideoRef) -> Boolean,
-  private val facts: suspend (VideoRef) -> LeftOffFacts,
-  private val size: suspend (VideoRef) -> IntSize?,
+  private val emit: (Event) -> Unit,
+  private val readers: PreviewReaders,
+  private val tapeOf: (VideoRef) -> TapeId?,
   private val shelving: GridShelving,
   private val tapings: GridTaping,
 ) {
@@ -44,10 +46,52 @@ internal class GridPreviewing(
   private var moved = false
 
   /**
-   * Opens the sheet on [picks] and plays the first as soon as it is known to be on the device. The
-   * rest are read meanwhile: what the grid does not know of each, and whether it is only in iCloud.
+   * Opens the sheet on a tapped [video]. A guest whose shelf is full meets the gate instead.
    */
-  fun open(
+  fun openTap(video: DeviceVideo) {
+    if (refusedForShelf()) return
+    open(listOf(PreviewPick.of(video)), PreviewFrom.Tap)
+  }
+
+  fun openSelection(videos: List<DeviceVideo>) = open(videos.map(PreviewPick::of), PreviewFrom.Selection)
+
+  /**
+   * Plays the tape one browsed video is already, as a tap does. A guest whose shelf is full meets the
+   * gate before the sheet.
+   */
+  fun openBrowsed(videos: List<VideoRef>) {
+    if (videos.size == 1) {
+      tapeOf(videos.single())?.let { tape ->
+        emit(Event.Play(tape))
+        return
+      }
+    }
+    if (refusedForShelf()) return
+    val listed = state.value.videos
+    val picks =
+      videos.map { ref ->
+        listed.firstOrNull { it.video == ref }?.let(PreviewPick::of) ?: PreviewPick(ref, null, null, null)
+      }
+    open(picks, PreviewFrom.Browse)
+  }
+
+  private fun refusedForShelf(): Boolean {
+    if (!state.value.limits
+        .copy(picked = 0)
+        .shelfFull
+    ) {
+      return false
+    }
+    tapings.end(Event.OpenGate(Gate.Shelf))
+    return true
+  }
+
+  /**
+   * Opens the sheet on [picks] and plays the first as soon as it is known to be on the device. The
+   * rest are read meanwhile: the shape of each, what the grid does not know of it, and whether it is
+   * only in iCloud.
+   */
+  private fun open(
     picks: List<PreviewPick>,
     from: PreviewFrom,
   ) {
@@ -55,15 +99,16 @@ internal class GridPreviewing(
     moved = false
     updateState { it.copy(preview = GridPreview(picks, from, sleeve = it.nextSleeve, opened = mine)) }
     scope.launch {
-      val first = read(picks.first())
+      val firstInCloud = readers.inCloud(picks.first().ref)
       if (mine != opened) return@launch
-      update { it.with(listOf(first)) }
+      update { preview -> preview.with(listOf(preview.picks.first().copy(inCloud = firstInCloud))) }
       if (!moved) playing.show(0)
-      val rest = picks.drop(1).map { pick -> async { read(pick) } }.awaitAll()
+      val read = picks.mapIndexed { index, pick -> async { read(pick, if (index == 0) firstInCloud else null) } }
+      val picked = read.awaitAll()
       if (mine != opened) return@launch
-      update { it.with(rest) }
+      update { it.with(picked) }
       val preview = state.value.preview ?: return@launch
-      if (moved || !first.inCloud) return@launch
+      if (moved || !firstInCloud) return@launch
       val playable = preview.picks.indexOfFirst { !it.inCloud }
       if (playable < 0) return@launch
       update { it.copy(showing = playable, playing = true) }
@@ -72,13 +117,21 @@ internal class GridPreviewing(
   }
 
   // A video only in iCloud is not probed, since that would download it.
-  private suspend fun read(pick: PreviewPick): PreviewPick {
-    val cloud = inCloud(pick.ref)
-    val aspect = if (cloud) null else size(pick.ref)?.takeIf { it.height > 0 }?.let { it.width.toFloat() / it.height }
-    val known = pick.copy(inCloud = cloud, aspect = aspect)
+  private suspend fun read(
+    pick: PreviewPick,
+    knownInCloud: Boolean?,
+  ): PreviewPick {
+    val cloud = knownInCloud ?: readers.inCloud(pick.ref)
+    if (cloud) {
+      if (pick.id != null) return pick.copy(inCloud = true)
+      val facts = readers.facts(pick.ref)
+      return pick.copy(inCloud = true, length = facts.length, shotAt = facts.recordedAt)
+    }
+    val info = readers.probe(pick.ref)
+    val size = info?.displaySize?.takeIf { it.width > 0 && it.height > 0 }
+    val known = pick.copy(inCloud = false, aspect = size?.let { it.width.toFloat() / it.height })
     if (pick.id != null) return known
-    val read = facts(pick.ref)
-    return known.copy(length = read.length, shotAt = read.recordedAt)
+    return known.copy(length = info?.duration, shotAt = readers.shotAt(pick.ref))
   }
 
   private fun GridPreview.with(read: List<PreviewPick>): GridPreview {

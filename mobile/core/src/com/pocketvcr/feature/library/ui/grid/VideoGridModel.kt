@@ -17,6 +17,7 @@ import com.pocketvcr.core.domain.tape.add.LeftOffReader
 import com.pocketvcr.core.domain.tape.add.PickedTaping
 import com.pocketvcr.core.domain.tape.add.ShelveVideo
 import com.pocketvcr.core.domain.tape.sleeve.TapeLabels
+import com.pocketvcr.core.ktx.nullOnFailure
 import com.pocketvcr.core.model.library.DeviceVideo
 import com.pocketvcr.core.model.library.DeviceVideoId
 import com.pocketvcr.core.model.library.LibraryAccess
@@ -32,6 +33,8 @@ import com.pocketvcr.core.platform.media.TapePlayer
 import com.pocketvcr.core.platform.media.TapePlayerFactory
 import com.pocketvcr.core.platform.media.VideoProber
 import com.pocketvcr.core.platform.media.infoOrNull
+import com.pocketvcr.core.platform.media.metadata.RecordedDateReader
+import com.pocketvcr.core.platform.media.metadata.recordedAtOrNull
 import com.pocketvcr.feature.library.ui.grid.components.LeftOffRows
 import com.pocketvcr.ui.taping.TapingCount
 import dev.stateholder.extensions.viewmodel.UiStateViewModel
@@ -77,6 +80,7 @@ internal class VideoGridModel(
   settings: SettingsRepository,
   players: TapePlayerFactory,
   prober: VideoProber,
+  dates: RecordedDateReader,
 ) : UiStateViewModel<VideoGridModel.State, VideoGridModel.Event>(
     State(access = pager.paged.value.access, member = membership.standing.value.isMember),
   ) {
@@ -137,9 +141,14 @@ internal class VideoGridModel(
       viewModelScope,
       state,
       ::updateState,
-      inCloud,
-      leftOff::facts,
-      size = { prober.infoOrNull(it)?.displaySize },
+      ::emit,
+      PreviewReaders(
+        inCloud = inCloud,
+        probe = { nullOnFailure(Log, "Could not probe a pick to preview") { prober.infoOrNull(it) } },
+        shotAt = dates::recordedAtOrNull,
+        facts = leftOff::facts,
+      ),
+      tapeOf = { tapesByVideo[match.key(it)] },
       shelving,
       tapings,
     )
@@ -223,8 +232,7 @@ internal class VideoGridModel(
       emit(Event.Play(existing))
       return
     }
-    if (refusedForShelf(current)) return
-    previewing.open(listOf(PreviewPick.of(video)), PreviewFrom.Tap)
+    previewing.openTap(video)
   }
 
   fun startSelecting() {
@@ -302,7 +310,7 @@ internal class VideoGridModel(
       tapings.start(videos.map { it.video }, target.tape)
       return
     }
-    previewing.open(videos.map(PreviewPick::of), PreviewFrom.Selection)
+    previewing.openSelection(videos)
   }
 
   /**
@@ -321,7 +329,7 @@ internal class VideoGridModel(
     val plan = browsedPlan(videos, picks, heldKeys, onto = current.target != null, current.limits, match::key)
     when (plan) {
       BrowsedPlan.Nothing -> Unit
-      is BrowsedPlan.One -> previewBrowsed(listOf(plan.video))
+      is BrowsedPlan.One -> previewing.openBrowsed(listOf(plan.video))
       is BrowsedPlan.Add -> addBrowsed(plan.videos)
       BrowsedPlan.ShelfFull -> tapings.end(Event.OpenGate(Gate.Shelf))
       is BrowsedPlan.Over -> updateState { it.copy(overLimit = plan.dialog) }
@@ -345,35 +353,8 @@ internal class VideoGridModel(
       updateState { it.copy(newLabel = null) }
       tapings.start(videos, target.tape)
     } else {
-      previewBrowsed(videos)
+      previewing.openBrowsed(videos)
     }
-  }
-
-  /**
-   * Plays the tape one browsed video is already, as a tap does. A guest whose shelf is full meets the
-   * gate before the sheet.
-   */
-  private fun previewBrowsed(videos: List<VideoRef>) {
-    val current = state.value
-    if (videos.size == 1) {
-      tapesByVideo[match.key(videos.single())]?.let { tape ->
-        emit(Event.Play(tape))
-        return
-      }
-    }
-    if (refusedForShelf(current)) return
-    val picks =
-      videos.map { ref ->
-        current.videos.firstOrNull { it.video == ref }?.let(PreviewPick::of) ?: PreviewPick(ref, null, null, null)
-      }
-    previewing.open(picks, PreviewFrom.Browse)
-  }
-
-  private fun refusedForShelf(current: State): Boolean {
-    val unpicked = current.limits.copy(picked = 0)
-    if (!unpicked.shelfFull) return false
-    tapings.end(Event.OpenGate(Gate.Shelf))
-    return true
   }
 
   fun showPick(

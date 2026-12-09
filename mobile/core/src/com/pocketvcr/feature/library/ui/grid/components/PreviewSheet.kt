@@ -4,12 +4,13 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.animateBounds
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,7 +28,6 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.LookaheadScope
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
@@ -113,7 +114,7 @@ private const val ScreenRatio = 16f / 9f
 internal fun PreviewSheet(
   preview: GridPreview?,
   position: () -> Duration,
-  picture: @Composable (Modifier) -> Unit,
+  picture: @Composable (Modifier, Float?) -> Unit,
   pickPicture: suspend (PreviewPick, Int) -> ImageBitmap?,
   zone: TimeZone,
   dispatcher: Dispatcher<VideoGridAction>,
@@ -147,7 +148,7 @@ private fun PreviewHeader(onClose: () -> Unit) {
 private fun ColumnScope.PreviewBody(
   preview: GridPreview,
   position: () -> Duration,
-  picture: @Composable (Modifier) -> Unit,
+  picture: @Composable (Modifier, Float?) -> Unit,
   pickPicture: suspend (PreviewPick, Int) -> ImageBitmap?,
   zone: TimeZone,
   keyboardUp: Boolean,
@@ -206,17 +207,14 @@ private fun ColumnScope.PreviewBody(
 private fun PreviewStage(
   preview: GridPreview,
   position: () -> Duration,
-  picture: @Composable (Modifier) -> Unit,
+  picture: @Composable (Modifier, Float?) -> Unit,
   zone: TimeZone,
   keyboardUp: Boolean,
   dispatcher: Dispatcher<VideoGridAction>,
 ) {
   val reduced = LocalReducedMotion.current
-  val aspect by animateFloatAsState(
-    targetValue = preview.shown.aspect ?: ScreenRatio,
-    animationSpec = if (reduced) snap() else tween(Motion.Base, easing = Motion.EaseOut),
-    label = "PreviewAspect",
-  )
+  // animateBounds eases the picture from one pick's shape to the next.
+  val aspect = preview.shown.aspect ?: ScreenRatio
   val bounds = BoundsTransform { _, _ -> if (reduced) snap() else tween(Motion.Base, easing = Motion.EaseOut) }
   val fold = if (reduced) snap<IntSize>() else tween(Motion.Base, easing = Motion.EaseOut)
   val fade = if (reduced) snap<Float>() else tween(Motion.Base, easing = Motion.EaseOut)
@@ -227,6 +225,7 @@ private fun PreviewStage(
           PreviewScreen(
             preview = preview,
             picture = picture,
+            compact = keyboardUp,
             modifier =
               Modifier.animateBounds(
                 lookaheadScope = this@LookaheadScope,
@@ -243,8 +242,9 @@ private fun PreviewStage(
         AnimatedVisibility(
           visible = keyboardUp,
           modifier = if (keyboardUp) Modifier.weight(1f) else Modifier,
-          enter = fadeIn(fade),
-          exit = fadeOut(fade),
+          // Folds sideways as it fades, so it never holds width the picture is growing into.
+          enter = expandHorizontally(fold) + fadeIn(fade),
+          exit = shrinkHorizontally(fold) + fadeOut(fade),
         ) {
           StripFacts(preview.shown, zone, Modifier.padding(start = Theme.spacing.sm))
         }
@@ -263,7 +263,8 @@ private fun PreviewStage(
 @Composable
 private fun PreviewScreen(
   preview: GridPreview,
-  picture: @Composable (Modifier) -> Unit,
+  picture: @Composable (Modifier, Float?) -> Unit,
+  compact: Boolean,
   modifier: Modifier = Modifier,
 ) {
   val shape = Theme.shapes.sm
@@ -282,15 +283,23 @@ private fun PreviewScreen(
     contentAlignment = Alignment.Center,
   ) {
     BlueScreen(Modifier.matchParentSize())
-    if (pick.inCloud) {
-      CloudNote()
-    } else {
-      picture(Modifier.matchParentSize())
+    when {
+      pick.inCloud && compact -> Icon(Icons.Cloud, tint = Theme.colors.surface)
+      pick.inCloud -> CloudNote()
+      else -> picture(Modifier.matchParentSize(), pick.aspect)
     }
-    OsdOverlay(
-      modifier = Modifier.matchParentSize().clearAndSetSemantics { },
-      topLeft = osd,
-    )
+    if (!compact) {
+      // Sized as a 16:9 screen as wide as the picture, so a tall picture does not set its text too big.
+      OsdOverlay(
+        modifier =
+          Modifier
+            .align(Alignment.TopStart)
+            .fillMaxWidth()
+            .aspectRatio(ScreenRatio)
+            .clearAndSetSemantics { },
+        topLeft = osd,
+      )
+    }
   }
 }
 
@@ -357,12 +366,14 @@ private fun StripFacts(
   modifier: Modifier = Modifier,
 ) {
   Column(modifier, verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs)) {
-    Text(pick.dated(zone), style = Theme.typography.label)
+    Text(pick.dated(zone), style = Theme.typography.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
     val length = pick.length?.tapeLength().orEmpty()
     Text(
       if (pick.inCloud) stringResource(Res.string.preview_strip_cloud, length) else length,
       style = Theme.typography.caption,
       color = Theme.colors.contentMuted,
+      maxLines = 1,
+      overflow = TextOverflow.Ellipsis,
     )
   }
 }
@@ -414,6 +425,7 @@ private class PreviewSheetSample(
   val picks: Int,
   val cloud: Boolean = false,
   val keyboardUp: Boolean = false,
+  val aspect: Float = 16f / 9f,
 )
 
 private class PreviewSheetProvider : PreviewParameterProvider<PreviewSheetSample> {
@@ -423,6 +435,8 @@ private class PreviewSheetProvider : PreviewParameterProvider<PreviewSheetSample
       PreviewSheetSample(picks = 3),
       PreviewSheetSample(picks = 3, cloud = true),
       PreviewSheetSample(picks = 1, keyboardUp = true),
+      PreviewSheetSample(picks = 1, aspect = 9f / 16f),
+      PreviewSheetSample(picks = 1, keyboardUp = true, aspect = 9f / 16f),
     )
 }
 
@@ -436,6 +450,7 @@ private fun samplePreview(sample: PreviewSheetSample): GridPreview {
         length = (1.minutes + 48.seconds) / (index + 1),
         shotAt = shot + (index * 24).hours,
         inCloud = sample.cloud && index == 1,
+        aspect = sample.aspect,
       )
     }
   return GridPreview(picks, PreviewFrom.Selection, sleeve = Sleeve.Teal, showing = 0, name = "")
@@ -455,7 +470,7 @@ private fun PreviewSheetSampleBody(sample: PreviewSheetSample) {
       PreviewBody(
         preview = samplePreview(sample),
         position = { 12.seconds },
-        picture = { Box(it) },
+        picture = { modifier, _ -> Box(modifier) },
         pickPicture = { _, _ -> null },
         zone = TimeZone.UTC,
         keyboardUp = sample.keyboardUp,

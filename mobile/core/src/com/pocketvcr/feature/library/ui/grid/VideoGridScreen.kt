@@ -43,7 +43,7 @@ import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.stringResource
 
-// The sheet shapes the picture as its video, so the picture fills it and nothing is cut.
+// The sheet's shape for a video whose own shape is not known.
 private const val PreviewPictureRatio = 16f / 9f
 
 @Immutable
@@ -248,7 +248,16 @@ internal fun VideoGridScreen(
     PreviewSheet(
       preview = state.preview,
       position = { position.value },
-      picture = { modifier -> player?.let { TapePicture(it, PreviewPictureRatio, modifier, PictureScale.Crop) } },
+      picture = { modifier, aspect ->
+        player?.let {
+          // A known shape fills the sheet's box of that shape. An unknown one is shown whole.
+          if (aspect != null) {
+            TapePicture(it, aspect, modifier, PictureScale.Crop)
+          } else {
+            TapePicture(it, PreviewPictureRatio, modifier, PictureScale.Fit)
+          }
+        }
+      },
       pickPicture = model.pickPicture,
       zone = zone,
       dispatcher = dispatcher,

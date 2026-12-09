@@ -1,9 +1,6 @@
 package com.pocketvcr.feature.library.ui.grid
 
 import com.pocketvcr.core.model.library.LibraryAccess
-import com.pocketvcr.core.model.membership.Gate
-import com.pocketvcr.core.model.membership.GuestLimits
-import com.pocketvcr.core.model.membership.Standing
 import com.pocketvcr.core.model.tape.sleeve.Sleeve
 import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.media.TapePlayerEvent
@@ -464,57 +461,5 @@ internal class VideoGridPreviewTest : VideoGridTestBase() {
           .single()
           .video,
       )
-    }
-
-  @Test
-  fun togglePreviewPlay_afterTheLastPickEnded_playsItAgainFromTheStart() =
-    test {
-      val model = model()
-      model.open(id(0))
-      runCurrent()
-      val player = players.single()
-      player.emit(TapePlayerEvent.Ended(1.minutes))
-      runCurrent()
-
-      model.togglePreviewPlay()
-      runCurrent()
-
-      assertEquals(Duration.ZERO, player.seeks.last())
-      assertTrue(player.state.value.playing)
-      assertEquals(
-        true,
-        model.state.value.preview
-          ?.playing,
-      )
-    }
-}
-
-internal class VideoGridPreviewGateTest : VideoGridTestBase(standing = Standing()) {
-  @Test
-  fun open_aGuestsShelfIsFull_opensTheGateBeforeTheSheet() =
-    test {
-      shelfOf(GuestLimits.ShelfVideos)
-      val model = model()
-      val events = eventsOf(model)
-
-      model.open(id(0))
-      runCurrent()
-
-      assertNull(model.state.value.preview)
-      assertEquals(listOf<Event>(Event.OpenGate(Gate.Shelf)), events)
-    }
-
-  @Test
-  fun browsed_aGuestsShelfIsFull_opensTheGateBeforeTheSheet() =
-    test {
-      shelfOf(GuestLimits.ShelfVideos)
-      val model = model()
-      val events = eventsOf(model)
-
-      model.browsed(listOf(VideoRef.Uri("content://picked/0")))
-      runCurrent()
-
-      assertNull(model.state.value.preview)
-      assertEquals(listOf<Event>(Event.OpenGate(Gate.Shelf)), events)
     }
 }

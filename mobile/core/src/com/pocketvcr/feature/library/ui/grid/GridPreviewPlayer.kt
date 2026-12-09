@@ -4,7 +4,6 @@ import co.touchlab.kermit.Logger
 import com.pocketvcr.core.platform.media.TapePlayer
 import com.pocketvcr.core.platform.media.TapePlayerEvent
 import com.pocketvcr.core.platform.media.TapePlayerFactory
-import com.pocketvcr.core.platform.media.TapePlayerPhase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -80,15 +79,10 @@ internal class GridPreviewPlayer(
   fun play() {
     val current = preview() ?: return
     val first = current.picks.indexOfFirst { !it.inCloud }
-    val atEnd =
-      ended || held.value
-        ?.state
-        ?.value
-        ?.phase == TapePlayerPhase.Ended
     when {
       first < 0 -> update { it.copy(playing = false) }
-      atEnd && loaded && first == current.showing -> replay()
-      atEnd -> restartAt(first)
+      ended && loaded && first == current.showing -> replay()
+      ended -> restartAt(first)
       current.shown.inCloud -> restartAt(nextPlayable(current) ?: first)
       loaded -> held.value?.play()
       // A pick that failed to load is tried again.
