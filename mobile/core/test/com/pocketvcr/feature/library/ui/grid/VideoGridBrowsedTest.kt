@@ -19,7 +19,7 @@ internal class VideoGridBrowsedTest : VideoGridTestBase() {
       val model = model()
       val events = eventsOf(model)
 
-      model.browsed(listOf(VideoRef.Uri("content://picked/1")))
+      browseAndTape(model, listOf(VideoRef.Uri("content://picked/1")))
       runCurrent()
 
       assertEquals(listOf<VideoRef>(VideoRef.Uri("content://picked/1")), addTape.added)
@@ -33,7 +33,7 @@ internal class VideoGridBrowsedTest : VideoGridTestBase() {
       val events = eventsOf(model)
       val picked = List(3) { VideoRef.Uri("content://picked/$it") }
 
-      model.browsed(picked)
+      browseAndTape(model, picked)
       runCurrent()
 
       assertEquals(
@@ -53,7 +53,7 @@ internal class VideoGridBrowsedTest : VideoGridTestBase() {
       val events = eventsOf(model)
       val picked = List(TapeLimits.MostVideos + 2) { VideoRef.Uri("content://picked/$it") }
 
-      model.browsed(picked)
+      browseAndTape(model, picked)
       runCurrent()
 
       val over = model.state.value.overLimit
@@ -63,7 +63,7 @@ internal class VideoGridBrowsedTest : VideoGridTestBase() {
       assertEquals(picked.takeLast(2), over?.leftOff)
       assertTrue(repository.current.isEmpty())
 
-      model.dismissOverLimit()
+      dismissAndTape(model)
       runCurrent()
 
       assertNull(model.state.value.overLimit)
@@ -85,7 +85,7 @@ internal class VideoGridBrowsedTest : VideoGridTestBase() {
       pick(model, 4, 1)
       val brought = List(2) { VideoRef.Uri("content://picked/$it") }
 
-      model.browsed(brought)
+      browseAndTape(model, brought)
       runCurrent()
 
       assertEquals(
@@ -110,7 +110,7 @@ internal class VideoGridBrowsedTest : VideoGridTestBase() {
       pick(model, 2)
       val brought = VideoRef.Uri("content://picked/1")
 
-      model.browsed(listOf(brought))
+      browseAndTape(model, listOf(brought))
       runCurrent()
 
       assertEquals(
@@ -129,7 +129,7 @@ internal class VideoGridBrowsedTest : VideoGridTestBase() {
       model.startSelecting()
       pick(model, 2, 3)
 
-      model.browsed(listOf(fake.videos[3].video))
+      browseAndTape(model, listOf(fake.videos[3].video))
       runCurrent()
 
       assertNull(model.state.value.taping)
@@ -145,13 +145,13 @@ internal class VideoGridBrowsedTest : VideoGridTestBase() {
       pick(model, *IntArray(TapeLimits.MostVideos - 1) { it })
       val brought = List(3) { VideoRef.Uri("content://picked/$it") }
 
-      model.browsed(brought)
+      browseAndTape(model, brought)
       runCurrent()
 
       val over = model.state.value.overLimit
       assertEquals(TapeLimits.MostVideos, over?.fit)
       assertEquals(brought.drop(1), over?.leftOff)
-      model.dismissOverLimit()
+      dismissAndTape(model)
       runCurrent()
       val made = repository.current.single()
       assertEquals(TapeLimits.MostVideos, made.parts.size)
@@ -166,7 +166,7 @@ internal class VideoGridBrowsedTest : VideoGridTestBase() {
       val model = model()
       val picked = List(5) { VideoRef.Uri("content://picked/$it") }
 
-      model.browsed(picked)
+      browseAndTape(model, picked)
       runCurrent()
 
       val over = model.state.value.overLimit
@@ -184,7 +184,7 @@ internal class VideoGridBrowsedTest : VideoGridTestBase() {
       val model = model()
       val events = eventsOf(model)
 
-      model.browsed(List(2) { VideoRef.Uri("content://picked/$it") })
+      browseAndTape(model, List(2) { VideoRef.Uri("content://picked/$it") })
       runCurrent()
 
       assertEquals(listOf<Event>(Event.OpenGate(Gate.Shelf)), events)
@@ -198,7 +198,7 @@ internal class VideoGridBrowsedTest : VideoGridTestBase() {
       val model = model(addTo = tape.id)
       runCurrent()
 
-      model.browsed(List(2) { VideoRef.Uri("content://picked/$it") })
+      browseAndTape(model, List(2) { VideoRef.Uri("content://picked/$it") })
       runCurrent()
 
       assertEquals(
@@ -212,7 +212,7 @@ internal class VideoGridBrowsedTest : VideoGridTestBase() {
           ?.leftOff
           ?.size,
       )
-      model.dismissOverLimit()
+      dismissAndTape(model)
       runCurrent()
       assertEquals(emptyList(), prepare.added)
     }
@@ -226,7 +226,7 @@ internal class VideoGridBrowsedTest : VideoGridTestBase() {
       val held = fake.videos[0].video
       val fresh = VideoRef.Uri("content://picked/1")
 
-      model.browsed(listOf(held, fresh, fresh))
+      browseAndTape(model, listOf(held, fresh, fresh))
       runCurrent()
 
       assertNull(model.state.value.overLimit)

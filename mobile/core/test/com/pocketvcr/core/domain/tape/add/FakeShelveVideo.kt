@@ -1,6 +1,7 @@
 package com.pocketvcr.core.domain.tape.add
 
 import com.pocketvcr.core.model.tape.add.AddTapeOutcome
+import com.pocketvcr.core.model.tape.add.NewLabel
 import com.pocketvcr.core.model.tape.add.TapeReuse
 import com.pocketvcr.core.model.tape.video.VideoRef
 
@@ -13,5 +14,6 @@ internal class FakeShelveVideo(
   override suspend fun invoke(
     video: VideoRef,
     reuse: TapeReuse,
-  ): AddTapeOutcome = addTape(video, reuse)
+    label: NewLabel?,
+  ): AddTapeOutcome = addTape(video, reuse, label)
 }

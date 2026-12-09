@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -56,7 +58,7 @@ internal fun LabelForm(
   sleeve: Sleeve,
   dispatcher: Dispatcher<LabelMakerAction>,
 ) {
-  NameField(name = name, placeholder = shot, dispatcher = dispatcher)
+  LabelNameField(name = name, placeholder = shot, onNameChange = { dispatcher(LabelMakerAction.SetName(it)) })
   Text(
     if (tape.parts.size == 1) {
       stringResource(Res.string.label_made_one, shot, tape.parts.runtime().tapeLength())
@@ -71,11 +73,23 @@ internal fun LabelForm(
     color = Theme.colors.contentMuted,
     style = Theme.typography.caption,
   )
-  Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
+  SleeveSwatches(sleeve = sleeve, onSleeveChange = { dispatcher(LabelMakerAction.SetSleeve(it)) })
+}
+
+/**
+ * Picks the tape colour under its caption.
+ */
+@Composable
+internal fun SleeveSwatches(
+  sleeve: Sleeve,
+  onSleeveChange: (Sleeve) -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  Column(modifier, verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
     Text(Res.string.label_sleeve, style = Theme.typography.caption)
     SwatchPicker(
       value = sleeve,
-      onValueChange = { dispatcher(LabelMakerAction.SetSleeve(it)) },
+      onValueChange = onSleeveChange,
       options = Sleeve.entries,
       swatchColor = { it.color.fill },
       swatchDescription = { stringResource(it.label) },
@@ -85,29 +99,32 @@ internal fun LabelForm(
 }
 
 /**
- * Holds the text itself and tells the Model. The Model's copy is never written back: it arrives a
- * frame late, and writing it back drops the letters typed in between.
+ * Holds the text itself and reports each change. The caller's copy is never written back: it arrives
+ * a frame late, and writing it back drops the letters typed in between.
  */
 @Composable
-private fun NameField(
+internal fun LabelNameField(
   name: String,
   placeholder: String,
-  dispatcher: Dispatcher<LabelMakerAction>,
+  onNameChange: (String) -> Unit,
+  modifier: Modifier = Modifier,
+  label: String = stringResource(Res.string.label_field),
 ) {
   val field = rememberTextFieldState(name)
+  val report by rememberUpdatedState(onNameChange)
   LaunchedEffect(field) {
     snapshotFlow { field.text.toString() }.collect { text ->
       if (text.length > LabelMakerModel.MaxNameLength) {
         field.edit { replace(LabelMakerModel.MaxNameLength, length, "") }
       } else {
-        dispatcher(LabelMakerAction.SetName(text))
+        report(text)
       }
     }
   }
   TextField(
     state = field,
-    modifier = Modifier.fillMaxWidth(),
-    label = stringResource(Res.string.label_field),
+    modifier = modifier.fillMaxWidth(),
+    label = label,
     placeholder = placeholder,
     variant = TextFieldVariant.Hand,
   )

@@ -177,14 +177,14 @@ internal class CoverCancelTest : VideoGridTestBase() {
   ) {
     runCurrent()
     pick(grid, 5, 6)
-    grid.confirm()
+    confirmAndTape(grid)
     runCurrent()
   }
 
   private fun TestScope.putThreeOnOneTape(grid: VideoGridModel): TapeId {
     grid.startSelecting()
     pick(grid, 1, 2, 3)
-    grid.confirm()
+    confirmAndTape(grid)
     runCurrent()
     return repository.current.single().id
   }

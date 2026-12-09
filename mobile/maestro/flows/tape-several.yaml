@@ -46,6 +46,11 @@ tags:
     text: "Not picked, 14 sec, .*"
     index: 0
 - tapOn: Put 3 on one tape
+# The preview sheet plays the three back to back. Its button makes the tape.
+- extendedWaitUntil:
+    visible: Have a look
+    timeout: 15000
+- tapOn: Tape 3 videos
 
 # Each video is wound on with a beat of its own, and the count over the headline ends on this.
 - extendedWaitUntil:

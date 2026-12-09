@@ -17,6 +17,7 @@ import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.TapeLimits
 import com.pocketvcr.core.model.tape.TapePart
 import com.pocketvcr.core.model.tape.TapeRestoreOutcome
+import com.pocketvcr.core.model.tape.add.NewLabel
 import com.pocketvcr.core.model.tape.add.TapeReuse
 import com.pocketvcr.core.model.tape.sleeve.LabelSticker
 import com.pocketvcr.core.model.tape.sleeve.Sleeve
@@ -41,7 +42,7 @@ internal interface TapeRepository {
   /**
    * Gives the tape already on the shelf when [first] is the only video on it, unless [reuse] is
    * [TapeReuse.Never]. A new tape holds that one video, ready, in [frame], and takes the next [Sleeve]
-   * in rotation, in [case]. A null [frame] means the video's shape is not known: the tape takes [DefaultTapeFrame]
+   * in rotation, in [case]. With a [label] it takes the label's name and sleeve instead. A null [frame] means the video's shape is not known: the tape takes [DefaultTapeFrame]
    * provisionally, and the shape of its first video once [setDisplaySize] finds one.
    */
   suspend fun add(
@@ -49,6 +50,7 @@ internal interface TapeRepository {
     frame: PictureRatio? = null,
     reuse: TapeReuse = TapeReuse.Reuse,
     case: TapeCase = TapeCase.Sleeve,
+    label: NewLabel? = null,
   ): Tape
 
   /**

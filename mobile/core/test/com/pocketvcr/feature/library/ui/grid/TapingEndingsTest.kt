@@ -109,7 +109,7 @@ internal class TapingEndingsTest : VideoGridTestBase() {
   ) {
     grid.startSelecting()
     pick(grid, *indices)
-    grid.confirm()
+    confirmAndTape(grid)
     runCurrent()
   }
 
@@ -120,7 +120,7 @@ internal class TapingEndingsTest : VideoGridTestBase() {
   ) {
     runCurrent()
     pick(grid, *indices)
-    grid.confirm()
+    confirmAndTape(grid)
     runCurrent()
   }
 

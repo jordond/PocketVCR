@@ -23,16 +23,20 @@ import com.pocketvcr.core.domain.tape.sleeve.FakeTapeLabels
 import com.pocketvcr.core.model.library.DeviceVideo
 import com.pocketvcr.core.model.library.DeviceVideoId
 import com.pocketvcr.core.model.membership.Standing
+import com.pocketvcr.core.model.tape.NewPart
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.TapeLimits
 import com.pocketvcr.core.model.tape.add.AddTapeOutcome
+import com.pocketvcr.core.model.tape.add.NewLabel
 import com.pocketvcr.core.model.tape.add.TapeReuse
 import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.library.FakeVideoLibrary
 import com.pocketvcr.core.platform.library.VideoLibrary
+import com.pocketvcr.core.platform.media.FakeTapePlayer
 import com.pocketvcr.core.platform.media.FakeVideoProber
 import com.pocketvcr.core.platform.media.FakeVideoThumbnailer
+import com.pocketvcr.core.platform.media.TapePlayerFactory
 import com.pocketvcr.core.platform.media.metadata.FakeRecordedDateReader
 import com.pocketvcr.core.platform.media.pictures.FakeDeviceThumbnails
 import com.pocketvcr.core.platform.video.FakeVideoDownloads
@@ -50,12 +54,16 @@ internal class StoringAddTape(
 ) : AddTape {
   val added = mutableListOf<VideoRef>()
 
+  val labels = mutableListOf<NewLabel?>()
+
   override suspend fun invoke(
     video: VideoRef,
     reuse: TapeReuse,
+    label: NewLabel?,
   ): AddTapeOutcome {
     added += video
-    return AddTapeOutcome.Added(repository.addVideo(video, 1.minutes, reuse = reuse))
+    labels += label
+    return AddTapeOutcome.Added(repository.add(NewPart(video, 1.minutes, null), reuse = reuse, label = label))
   }
 }
 
@@ -76,6 +84,7 @@ internal abstract class VideoGridTestBase(
   protected val gates = GateRequests()
   protected val settings = FakeSettingsRepository()
   protected val addTape = StoringAddTape(repository)
+  protected val players = mutableListOf<FakeTapePlayer>()
   protected val addParts =
     DefaultAddParts(repository, NewPartReader(prober, FakeRecordedDateReader(), downloads), identity, membership)
 
@@ -118,6 +127,9 @@ internal abstract class VideoGridTestBase(
       labels,
       gates,
       settings,
+      TapePlayerFactory { FakeTapePlayer(duration = 1.minutes).also(players::add) },
+      prober,
+      FakeRecordedDateReader(),
     ).also { if (settled) runCurrent() }
 
   protected fun TestScope.eventsOf(model: VideoGridModel): List<Event> {
@@ -138,6 +150,49 @@ internal abstract class VideoGridTestBase(
     ) { DeviceVideo(DeviceVideoId("v$it"), VideoRef.Uri("content://videos/$it"), 1.minutes, recordedAt = null) }
 
   protected fun id(index: Int) = DeviceVideoId("v$index")
+
+  /**
+   * Taps [video] and tapes it from the preview sheet, as a tap alone did before the sheet.
+   */
+  protected fun TestScope.tap(
+    model: VideoGridModel,
+    video: DeviceVideoId,
+  ) {
+    model.open(video)
+    runCurrent()
+    model.tapePreview()
+  }
+
+  /**
+   * Confirms the picks and, without a tape to add to, tapes them from the preview sheet.
+   */
+  protected fun TestScope.confirmAndTape(model: VideoGridModel) {
+    model.confirm()
+    runCurrent()
+    model.tapePreview()
+  }
+
+  /**
+   * Hands the grid what the system picker brought and tapes it from the preview sheet when one opens.
+   */
+  protected fun TestScope.browseAndTape(
+    model: VideoGridModel,
+    videos: List<VideoRef>,
+    fromShelf: Boolean = false,
+  ) {
+    model.browsed(videos, fromShelf)
+    runCurrent()
+    model.tapePreview()
+  }
+
+  /**
+   * Closes the left-off dialog and tapes from the preview sheet when the dialog opens one.
+   */
+  protected fun TestScope.dismissAndTape(model: VideoGridModel) {
+    model.dismissOverLimit()
+    runCurrent()
+    model.tapePreview()
+  }
 
   protected fun TestScope.pick(
     model: VideoGridModel,

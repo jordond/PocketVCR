@@ -3,6 +3,7 @@ package com.pocketvcr.designsystem.kit.overlay
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -44,7 +45,8 @@ import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.first
 
 /**
- * Without a [scrim] what is behind keeps its colours, and a touch outside still dismisses the sheet.
+ * Without a [scrim] what is behind keeps its colours, and a touch outside still dismisses the sheet. A [header]
+ * stays put while the content scrolls under it.
  */
 @Composable
 internal fun Sheet(
@@ -52,6 +54,7 @@ internal fun Sheet(
   onDismiss: () -> Unit,
   modifier: Modifier = Modifier,
   scrim: Boolean = true,
+  header: (@Composable () -> Unit)? = null,
   content: @Composable ColumnScope.() -> Unit,
 ) {
   val state = rememberUnsavedSheetState()
@@ -98,6 +101,15 @@ internal fun Sheet(
               .size(Theme.sizes.sheetHandleWidth, Theme.borders.bold)
               .background(colors.outline, Theme.shapes.pill),
           )
+          if (header != null) {
+            Box(
+              Modifier
+                .fillMaxWidth()
+                .padding(start = Theme.spacing.screenSide, end = Theme.spacing.screenSide, bottom = Theme.spacing.sm),
+            ) {
+              header()
+            }
+          }
           Column(
             modifier =
               Modifier

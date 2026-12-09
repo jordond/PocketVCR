@@ -31,7 +31,7 @@ internal class VideoGridSleeveTest : VideoGridTestBase() {
       model.startSelecting()
       pick(model, 7, 2)
 
-      model.confirm()
+      confirmAndTape(model)
       runCurrent()
 
       val sleeve = model.state.value.sleeve!!
@@ -52,7 +52,7 @@ internal class VideoGridSleeveTest : VideoGridTestBase() {
       runCurrent()
       pick(model, 5, 6)
 
-      model.confirm()
+      confirmAndTape(model)
       runCurrent()
 
       val sleeve = model.state.value.sleeve!!
@@ -70,7 +70,7 @@ internal class VideoGridSleeveTest : VideoGridTestBase() {
       val model = model()
       model.startSelecting()
       pick(model, 1, 2)
-      model.confirm()
+      confirmAndTape(model)
       val print = SleevePrint("Aug 14", "6:30 PM", duration = "", sleeveColor = Sleeve.next(0).color, picture = null)
 
       model.begun(TapingCard(print))
@@ -89,7 +89,7 @@ internal class VideoGridSleeveTest : VideoGridTestBase() {
       val model = model()
       model.startSelecting()
       pick(model, 1, 2)
-      model.confirm()
+      confirmAndTape(model)
       runCurrent()
       val print = SleevePrint("Aug 14", "6:30 PM", duration = "", sleeveColor = Sleeve.next(0).color, picture = null)
 
@@ -109,7 +109,7 @@ internal class VideoGridSleeveTest : VideoGridTestBase() {
       val model = model()
       model.startSelecting()
       pick(model, 1, 2)
-      model.confirm()
+      confirmAndTape(model)
       runCurrent()
 
       model.keepBrowsing()

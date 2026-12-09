@@ -46,7 +46,9 @@ internal class CellRegistry {
     if (places[id] === place) places.remove(id)
   }
 
-  fun originsOf(ids: List<DeviceVideoId>): List<CellOrigin?> = ids.map { places[it]?.origin() }
+  fun originsOf(ids: List<DeviceVideoId>): List<CellOrigin?> = ids.map(::originOf)
+
+  fun originOf(id: DeviceVideoId?): CellOrigin? = id?.let { places[it]?.origin() }
 }
 
 internal val LocalCellRegistry = staticCompositionLocalOf { CellRegistry() }

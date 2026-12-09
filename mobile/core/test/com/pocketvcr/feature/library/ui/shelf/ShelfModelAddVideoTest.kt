@@ -8,6 +8,7 @@ import com.pocketvcr.core.model.membership.Standing
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.TapeLimits
 import com.pocketvcr.core.model.tape.add.AddTapeOutcome
+import com.pocketvcr.core.model.tape.add.NewLabel
 import com.pocketvcr.core.model.tape.add.TapeReuse
 import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.media.BlankImageBitmap
@@ -141,6 +142,7 @@ internal class ShelfModelAddVideoTest : ShelfModelTestBase() {
           override suspend fun invoke(
             video: VideoRef,
             reuse: TapeReuse,
+            label: NewLabel?,
           ): AddTapeOutcome = error("disk full")
         }
       val model = model(shelveVideo = failing)

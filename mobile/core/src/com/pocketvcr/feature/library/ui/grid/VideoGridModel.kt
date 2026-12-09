@@ -17,6 +17,7 @@ import com.pocketvcr.core.domain.tape.add.LeftOffReader
 import com.pocketvcr.core.domain.tape.add.PickedTaping
 import com.pocketvcr.core.domain.tape.add.ShelveVideo
 import com.pocketvcr.core.domain.tape.sleeve.TapeLabels
+import com.pocketvcr.core.ktx.nullOnFailure
 import com.pocketvcr.core.model.library.DeviceVideo
 import com.pocketvcr.core.model.library.DeviceVideoId
 import com.pocketvcr.core.model.library.LibraryAccess
@@ -24,10 +25,16 @@ import com.pocketvcr.core.model.library.PagePhase
 import com.pocketvcr.core.model.membership.Gate
 import com.pocketvcr.core.model.tape.TapeCase
 import com.pocketvcr.core.model.tape.TapeId
-import com.pocketvcr.core.model.tape.add.TapeReuse
+import com.pocketvcr.core.model.tape.add.NewLabel
 import com.pocketvcr.core.model.tape.sleeve.Sleeve
 import com.pocketvcr.core.model.tape.video.VideoKey
 import com.pocketvcr.core.model.tape.video.VideoRef
+import com.pocketvcr.core.platform.media.TapePlayer
+import com.pocketvcr.core.platform.media.TapePlayerFactory
+import com.pocketvcr.core.platform.media.VideoProber
+import com.pocketvcr.core.platform.media.infoOrNull
+import com.pocketvcr.core.platform.media.metadata.RecordedDateReader
+import com.pocketvcr.core.platform.media.metadata.recordedAtOrNull
 import com.pocketvcr.feature.library.ui.grid.components.LeftOffRows
 import com.pocketvcr.ui.taping.TapingCount
 import dev.stateholder.extensions.viewmodel.UiStateViewModel
@@ -38,6 +45,7 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
@@ -45,6 +53,7 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
+import kotlin.time.Duration
 
 private val Log = Logger.withTag("VideoGridModel")
 
@@ -69,6 +78,9 @@ internal class VideoGridModel(
   labels: TapeLabels,
   private val gates: GateRequests,
   settings: SettingsRepository,
+  players: TapePlayerFactory,
+  prober: VideoProber,
+  dates: RecordedDateReader,
 ) : UiStateViewModel<VideoGridModel.State, VideoGridModel.Event>(
     State(access = pager.paged.value.access, member = membership.standing.value.isMember),
   ) {
@@ -87,9 +99,17 @@ internal class VideoGridModel(
 
   override fun onCleared() {
     leftOff.release()
+    previewing.release()
   }
 
   val inCloud: suspend (VideoRef) -> Boolean = videos::inCloud
+
+  /**
+   * Reads a pick's picture for the preview sheet without changing the size the taping card asks for.
+   */
+  val pickPicture: suspend (PreviewPick, Int) -> ImageBitmap? = { pick, sizePx ->
+    pick.id?.let { videos.thumbnail(it, sizePx) } ?: leftOff.picture(pick.ref, sizePx)
+  }
 
   private val shelfCounted = CompletableDeferred<Unit>()
 
@@ -115,6 +135,27 @@ internal class VideoGridModel(
       labelOf = labels::picture,
     )
   private val shelving = GridShelving(shelveVideo, viewModelScope, state, ::updateState, ::emit)
+  private val previewing =
+    GridPreviewing(
+      players,
+      viewModelScope,
+      state,
+      ::updateState,
+      ::emit,
+      PreviewReaders(
+        inCloud = inCloud,
+        probe = { nullOnFailure(Log, "Could not probe a pick to preview") { prober.infoOrNull(it) } },
+        shotAt = dates::recordedAtOrNull,
+        facts = leftOff::facts,
+      ),
+      tapeOf = { tapesByVideo[match.key(it)] },
+      shelving,
+      tapings,
+    )
+
+  val player: StateFlow<TapePlayer?> = previewing.player
+
+  val previewPosition: StateFlow<Duration> = previewing.position
 
   /**
    * Prints on [card] a sleeve picture that was read after the screen built it.
@@ -179,9 +220,20 @@ internal class VideoGridModel(
     pager.nearEnd()
   }
 
-  fun open(id: DeviceVideoId) = shelving.open(id)
-
-  fun add(video: VideoRef) = shelving.add(video)
+  /**
+   * Plays the tape a video on the shelf is, and opens the preview sheet for any other video.
+   */
+  fun open(id: DeviceVideoId) {
+    val current = state.value
+    if (current.busy) return
+    val video = current.videos.firstOrNull { it.id == id } ?: return
+    val existing = current.onShelf[id]
+    if (existing != null) {
+      emit(Event.Play(existing))
+      return
+    }
+    previewing.openTap(video)
+  }
 
   fun startSelecting() {
     updateState { it.copy(selecting = true) }
@@ -244,18 +296,21 @@ internal class VideoGridModel(
     if (limits.room > 0) emit(Event.OpenPicker(limits.room)) else refuseForRoom(limits)
   }
 
+  /**
+   * Adds the picks to the tape the grid adds to at once. Without one it opens the preview sheet.
+   */
   fun confirm() {
     val current = state.value
-    if (current.adding || current.taping != null || current.picked.isEmpty()) return
+    if (current.busy || current.picked.isEmpty()) return
     val videos = current.picked.mapNotNull { id -> current.videos.firstOrNull { it.id == id } }
-    if (current.target == null && videos.size == 1) {
-      // A selection always makes a tape, also of a video that is a tape already.
-      val only = videos.single()
-      updateState { it.copy(adding = true, opening = only.id) }
-      shelving.shelve(only.video, TapeReuse.Never)
+    if (videos.isEmpty()) return
+    val target = current.target
+    if (target != null) {
+      updateState { it.copy(newLabel = null) }
+      tapings.start(videos.map { it.video }, target.tape)
       return
     }
-    tapings.start(videos.map { it.video }, current.target?.tape)
+    previewing.openSelection(videos)
   }
 
   /**
@@ -269,13 +324,13 @@ internal class VideoGridModel(
   ) {
     if (fromShelf) tapings.openedForBrowsed = true
     val current = state.value
-    if (videos.isEmpty() || current.adding || current.taping != null) return
+    if (videos.isEmpty() || current.busy) return
     val picks = current.picked.mapNotNull { id -> current.videos.firstOrNull { it.id == id }?.video }
     val plan = browsedPlan(videos, picks, heldKeys, onto = current.target != null, current.limits, match::key)
     when (plan) {
       BrowsedPlan.Nothing -> Unit
-      is BrowsedPlan.One -> add(plan.video)
-      is BrowsedPlan.Add -> tapings.start(plan.videos, current.target?.tape)
+      is BrowsedPlan.One -> previewing.openBrowsed(listOf(plan.video))
+      is BrowsedPlan.Add -> addBrowsed(plan.videos)
       BrowsedPlan.ShelfFull -> tapings.end(Event.OpenGate(Gate.Shelf))
       is BrowsedPlan.Over -> updateState { it.copy(overLimit = plan.dialog) }
     }
@@ -285,12 +340,43 @@ internal class VideoGridModel(
     val over = state.value.overLimit ?: return
     updateState { it.copy(overLimit = null) }
     when (val proceed = over.proceed) {
-      is OverLimitProceed.Add -> tapings.start(proceed.videos, state.value.target?.tape)
+      is OverLimitProceed.Add -> addBrowsed(proceed.videos)
       is OverLimitProceed.Shelve -> tapings.finishedWith(proceed.tape, proceed.stopped)
       OverLimitProceed.Lost -> tapings.end(Event.AllFailed)
       OverLimitProceed.Nothing -> tapings.leaveIfRefused()
     }
   }
+
+  private fun addBrowsed(videos: List<VideoRef>) {
+    val target = state.value.target
+    if (target != null) {
+      updateState { it.copy(newLabel = null) }
+      tapings.start(videos, target.tape)
+    } else {
+      previewing.openBrowsed(videos)
+    }
+  }
+
+  fun showPick(
+    index: Int,
+    at: Duration = Duration.ZERO,
+  ) = previewing.showPick(index, at)
+
+  fun seekPreview(at: Duration) = previewing.seek(at)
+
+  fun removePick(index: Int) = previewing.removePick(index)
+
+  fun setPreviewName(name: String) = previewing.setName(name)
+
+  fun setPreviewSleeve(sleeve: Sleeve) = previewing.setSleeve(sleeve)
+
+  fun togglePreviewPlay() = previewing.togglePlay()
+
+  fun pausePreview() = previewing.pause()
+
+  fun closePreview() = previewing.close()
+
+  fun tapePreview() = previewing.tape()
 
   /**
    * Puts the tape back as it was. Only the taping card's Cancel does that.
@@ -351,7 +437,12 @@ internal class VideoGridModel(
     val overLimit: OverLimit? = null,
     // Kept so a card drawn again after an Android rotation has the same sleeve.
     val card: TapingCard? = null,
-  )
+    val preview: GridPreview? = null,
+    // The name and sleeve the tape being made was given in the sheet.
+    val newLabel: NewLabel? = null,
+  ) {
+    val busy: Boolean get() = adding || taping != null || preview != null
+  }
 
   internal sealed interface Event {
     data class Play(

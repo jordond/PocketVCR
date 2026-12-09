@@ -3,6 +3,7 @@ package com.pocketvcr.feature.counter.ui
 import com.pocketvcr.core.domain.tape.add.ShelveVideo
 import com.pocketvcr.core.domain.tape.sleeve.FakeTapeLabels
 import com.pocketvcr.core.model.tape.add.AddTapeOutcome
+import com.pocketvcr.core.model.tape.add.NewLabel
 import com.pocketvcr.core.model.tape.add.TapeReuse
 import com.pocketvcr.core.model.tape.tape
 import com.pocketvcr.core.model.tape.video.VideoRef
@@ -26,6 +27,7 @@ class CounterModelTest : ModelTest() {
       override suspend fun invoke(
         video: VideoRef,
         reuse: TapeReuse,
+        label: NewLabel?,
       ): AddTapeOutcome {
         shelved += video
         return outcome.await()
