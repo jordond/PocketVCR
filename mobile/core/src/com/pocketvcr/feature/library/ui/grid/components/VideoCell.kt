@@ -65,7 +65,7 @@ import com.pocketvcr.resources.grid_in_cloud
 import com.pocketvcr.resources.grid_on_shelf
 import com.pocketvcr.resources.grid_on_this_tape
 import com.pocketvcr.resources.grid_picked_description
-import com.pocketvcr.resources.grid_start_several
+import com.pocketvcr.resources.grid_start_mixtape
 import com.pocketvcr.ui.copy.date
 import com.pocketvcr.ui.copy.moment
 import com.pocketvcr.ui.copy.tapeLength
@@ -165,7 +165,7 @@ internal fun VideoCell(
   val dimmed = selection == CellSelection.Drained || selection == CellSelection.OnTape
   val shelfTag = onShelf && selection != CellSelection.OnTape
   val starter = onStart.takeIf { selection == CellSelection.Off && !away }
-  val startLabel = stringResource(Res.string.grid_start_several)
+  val startLabel = stringResource(Res.string.grid_start_mixtape)
   val description =
     listOfNotNull(
       picked?.let { stringResource(Res.string.grid_picked_description, it.position, it.of) },
