@@ -160,6 +160,11 @@ internal data class Sizes(
   val groupAccent: Dp = 6.dp,
   val band: Dp = 32.dp,
   val colourBar: Dp = 14.dp,
+  val previewStrip: Dp = 72.dp,
+  val pickNumber: Dp = 24.dp,
+  val pickRemove: Dp = 28.dp,
+  val pickRemoveIcon: Dp = 14.dp,
+  val pickColourBar: Dp = 6.dp,
   val packBoxFloor: Dp = 92.dp,
   val packBoxDisplay: Dp = 108.dp,
   /**

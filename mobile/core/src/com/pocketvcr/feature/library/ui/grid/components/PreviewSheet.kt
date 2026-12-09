@@ -26,7 +26,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import androidx.compose.ui.unit.dp
 import com.pocketvcr.core.model.library.DeviceVideoId
 import com.pocketvcr.core.model.tape.sleeve.Sleeve
 import com.pocketvcr.core.model.tape.video.VideoRef
@@ -60,12 +59,14 @@ import com.pocketvcr.resources.preview_back
 import com.pocketvcr.resources.preview_close
 import com.pocketvcr.resources.preview_in_cloud
 import com.pocketvcr.resources.preview_name_hint
-import com.pocketvcr.resources.preview_name_range
+import com.pocketvcr.resources.preview_osd_of
 import com.pocketvcr.resources.preview_pause
 import com.pocketvcr.resources.preview_play
 import com.pocketvcr.resources.preview_position
+import com.pocketvcr.resources.preview_strip_cloud
 import com.pocketvcr.resources.preview_tape_many
 import com.pocketvcr.resources.preview_tape_one
+import com.pocketvcr.resources.preview_time
 import com.pocketvcr.resources.preview_title
 import com.pocketvcr.ui.copy.clock
 import com.pocketvcr.ui.copy.date
@@ -88,7 +89,6 @@ import kotlin.time.Instant
 
 private const val ScreenRatio = 16f / 9f
 private const val StripRatio = 16f / 9f
-private val StripHeight = 72.dp
 
 /**
  * Plays what a tap, a selection or the system picker brought, and takes the new tape's name and
@@ -175,7 +175,7 @@ private fun ColumnScope.PreviewBody(
     Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs)) {
       LabelNameField(
         name = preview.name,
-        placeholder = preview.placeholder(zone),
+        placeholder = preview.picks.first().dated(zone),
         onNameChange = { dispatcher(VideoGridAction.SetPreviewName(it)) },
         label = stringResource(Res.string.label_title),
       )
@@ -194,8 +194,13 @@ private fun PreviewScreen(
 ) {
   val shape = Theme.shapes.sm
   val pick = preview.shown
-  val count = if (preview.picks.size > 1) " ${preview.showing + 1}/${preview.picks.size}" else ""
   val state = stringResource(if (preview.playing) Res.string.osd_play else Res.string.osd_pause)
+  val osd =
+    if (preview.picks.size > 1) {
+      stringResource(Res.string.preview_osd_of, state, preview.showing + 1, preview.picks.size)
+    } else {
+      state
+    }
   val stamp = pick.shotAt?.let { remember(it, zone) { it.toTapeDate(zone) }.stamp() }
   Box(
     Modifier
@@ -213,7 +218,7 @@ private fun PreviewScreen(
     }
     OsdOverlay(
       modifier = Modifier.matchParentSize().clearAndSetSemantics { },
-      topLeft = state + count,
+      topLeft = osd,
       stamp = stamp,
     )
   }
@@ -263,7 +268,7 @@ private fun PlayRow(
       )
     }
     Text(
-      "${preview.elapsed(position()).clock()} / ${preview.total.clock()}",
+      stringResource(Res.string.preview_time, preview.elapsed(position()).clock(), preview.total.clock()),
       style = Theme.typography.caption,
       color = Theme.colors.contentMuted,
     )
@@ -281,7 +286,7 @@ private fun PreviewStrip(
   Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
     Box(
       Modifier
-        .height(StripHeight)
+        .height(Theme.sizes.previewStrip)
         .aspectRatio(StripRatio)
         .clip(shape)
         .border(Theme.borders.regular, Theme.colors.outline, shape),
@@ -292,12 +297,9 @@ private fun PreviewStrip(
     }
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs)) {
       Text(pick.dated(zone), style = Theme.typography.label)
+      val length = pick.length?.tapeLength().orEmpty()
       Text(
-        if (pick.inCloud) {
-          "${pick.length?.tapeLength().orEmpty()} · ${stringResource(Res.string.preview_in_cloud)}"
-        } else {
-          pick.length?.tapeLength().orEmpty()
-        },
+        if (pick.inCloud) stringResource(Res.string.preview_strip_cloud, length) else length,
         style = Theme.typography.caption,
         color = Theme.colors.contentMuted,
       )
@@ -337,18 +339,7 @@ private fun PreviewFooter(
   }
 }
 
-// The tape of several is dated from its first video, so the placeholder spans the first to the last.
-@Composable
-private fun GridPreview.placeholder(zone: TimeZone): String {
-  val dates = picks.mapNotNull { it.shotAt }
-  val first = picks.first().dated(zone)
-  if (picks.size == 1 || dates.size < 2) return first
-  val from = remember(dates, zone) { dates.min().toTapeDate(zone) }.date()
-  val to = remember(dates, zone) { dates.max().toTapeDate(zone) }.date()
-  return if (from == to) from else stringResource(Res.string.preview_name_range, from, to)
-}
-
-// A video with no recorded date is dated when it is taped, which is now.
+// A tape is dated from its first video, and one with no recorded date when it is taped, which is now.
 @Composable
 private fun PreviewPick.dated(zone: TimeZone): String =
   remember(shotAt, zone) { (shotAt ?: Clock.System.now()).toTapeDate(zone) }.date()

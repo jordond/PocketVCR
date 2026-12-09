@@ -9,6 +9,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
@@ -105,6 +107,7 @@ internal fun VideoGridScreen(
       )
     }
   GridTapingEffects(state, pending, targetName, zone, onBegun = model::begun, actions = actions)
+  LifecycleEventEffect(Lifecycle.Event.ON_STOP) { model.pausePreview() }
   LifecycleResumeEffect(model) {
     model.resume()
     onPauseOrDispose { model.leave() }

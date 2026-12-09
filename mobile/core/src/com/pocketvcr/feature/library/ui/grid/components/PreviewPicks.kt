@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -35,9 +36,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import com.pocketvcr.core.model.tape.sleeve.Sleeve
 import com.pocketvcr.designsystem.icons.Icons
 import com.pocketvcr.designsystem.kit.button.Icon
@@ -46,10 +46,11 @@ import com.pocketvcr.designsystem.kit.text.Text
 import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.feature.library.ui.grid.PreviewPick
 import com.pocketvcr.resources.Res
+import com.pocketvcr.resources.preview_position
 import com.pocketvcr.resources.preview_remove_pick
 import com.pocketvcr.resources.preview_show_pick
 import com.pocketvcr.ui.copy.tapeLength
-import com.pocketvcr.ui.sleeve.color
+import com.pocketvcr.ui.sleeve.partColors
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration
 
@@ -57,18 +58,6 @@ import kotlin.time.Duration
 private const val LeastShare = 0.06f
 private const val Columns = 3
 private const val ThumbnailRatio = 4f / 3f
-private val NumberSize = 24.dp
-private val RemoveSize = 28.dp
-private val ColourBar = 6.dp
-
-/**
- * Colours pick [index] as the tape's videos are: the first takes the tape's sleeve, the rest follow in
- * sleeve order.
- */
-internal fun pickColor(
-  sleeve: Sleeve,
-  index: Int,
-): Color = Sleeve.entries[(sleeve.ordinal + index) % Sleeve.entries.size].color.fill
 
 /**
  * Shows the picks as one stripe, a piece each, sized by length. The piece of the shown pick fills up
@@ -85,18 +74,21 @@ internal fun PickStripe(
   modifier: Modifier = Modifier,
 ) {
   val shares = remember(picks) { stripeShares(picks) }
+  val colors = remember(sleeve, picks.size) { partColors(sleeve, picks.size) }
+  val description = stringResource(Res.string.preview_position)
   val shape = Theme.shapes.pill
   Row(
     modifier
       .height(Theme.sizes.sliderTrack)
       .clip(shape)
       .background(Theme.colors.surface, shape)
-      .border(Theme.borders.regular, Theme.colors.outline, shape),
+      .border(Theme.borders.regular, Theme.colors.outline, shape)
+      // The thumbnails below play each pick, so the stripe is read once, as the position.
+      .clearAndSetSemantics { contentDescription = description },
   ) {
     picks.forEachIndexed { index, pick ->
-      val color = pickColor(sleeve, index)
+      val color = colors[index].fill
       val length = pick.length ?: Duration.ZERO
-      val description = stringResource(Res.string.preview_show_pick, index + 1, length.tapeLength())
       Box(
         Modifier
           .weight(shares[index])
@@ -109,12 +101,6 @@ internal fun PickStripe(
             },
           ).pointerInput(index, length) {
             detectTapGestures { tap -> onSeek(index, length * (tap.x / size.width.toDouble())) }
-          }.semantics {
-            contentDescription = description
-            onClick {
-              onSeek(index, Duration.ZERO)
-              true
-            }
           },
       ) {
         if (!pick.inCloud) {
@@ -157,23 +143,26 @@ internal fun PreviewPicks(
     val gap = Theme.spacing.sm
     val width = (maxWidth - gap * (Columns - 1)) / Columns
     val px = with(LocalDensity.current) { width.roundToPx() }
+    val colors = remember(sleeve, picks.size) { partColors(sleeve, picks.size) }
     Row(
       Modifier.horizontalScroll(rememberScrollState()),
       horizontalArrangement = Arrangement.spacedBy(gap),
     ) {
       picks.forEachIndexed { index, pick ->
-        PickThumbnail(
-          pick = pick,
-          number = index + 1,
-          shown = index == showing,
-          color = pickColor(sleeve, index),
-          picture = picture,
-          sizePx = px,
-          removable = picks.size > 1,
-          onShow = { onShow(index) },
-          onRemove = { onRemove(index) },
-          modifier = Modifier.width(width),
-        )
+        key(pick.ref) {
+          PickThumbnail(
+            pick = pick,
+            number = index + 1,
+            shown = index == showing,
+            color = colors[index].fill,
+            picture = picture,
+            sizePx = px,
+            removable = picks.size > 1,
+            onShow = { onShow(index) },
+            onRemove = { onRemove(index) },
+            modifier = Modifier.width(width),
+          )
+        }
       }
     }
   }
@@ -213,7 +202,10 @@ private fun PickThumbnail(
         .background(Theme.colors.outline, shape)
         .border(Theme.borders.regular, Theme.colors.outline, shape)
         .clickable(role = Role.Button, onClick = onShow)
-        .semantics { contentDescription = description },
+        .semantics {
+          contentDescription = description
+          selected = shown
+        },
     ) {
       image?.let {
         Image(it, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -230,7 +222,7 @@ private fun PickThumbnail(
         Modifier
           .align(Alignment.TopStart)
           .padding(Theme.spacing.xxs)
-          .size(NumberSize)
+          .size(Theme.sizes.pickNumber)
           .clip(Theme.shapes.circle)
           .background(Theme.colors.surface, Theme.shapes.circle)
           .border(Theme.borders.thin, Theme.colors.outline, Theme.shapes.circle)
@@ -243,7 +235,7 @@ private fun PickThumbnail(
         Modifier
           .align(Alignment.BottomCenter)
           .fillMaxWidth()
-          .height(ColourBar)
+          .height(Theme.sizes.pickColourBar)
           .background(color),
       )
       if (removable) {
@@ -276,13 +268,13 @@ private fun RemoveButton(
   ) {
     Box(
       Modifier
-        .size(RemoveSize)
+        .size(Theme.sizes.pickRemove)
         .clip(Theme.shapes.circle)
         .background(Theme.colors.surface, Theme.shapes.circle)
         .border(Theme.borders.thin, Theme.colors.outline, Theme.shapes.circle),
       contentAlignment = Alignment.Center,
     ) {
-      Icon(Icons.Close, size = Theme.sizes.iconSmall / 2 + Theme.spacing.xxs)
+      Icon(Icons.Close, size = Theme.sizes.pickRemoveIcon)
     }
   }
 }

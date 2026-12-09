@@ -83,6 +83,8 @@ internal class GridPreviewPlayer(
       first < 0 -> update { it.copy(playing = false) }
       ended || current.shown.inCloud -> restartAt(if (ended) first else nextPlayable(current) ?: first)
       loaded -> held.value?.play()
+      // A pick that failed to load is tried again.
+      loading?.isActive != true -> show(current.showing)
     }
   }
 
@@ -116,7 +118,8 @@ internal class GridPreviewPlayer(
       scope.launch {
         launch { player.position(Tick).collect { at.value = it } }
         player.events.collect { event ->
-          if (event is TapePlayerEvent.Ended) ended()
+          // An end the last clip reported as the next one loads is not the next one's.
+          if (event is TapePlayerEvent.Ended && loaded) ended()
           if (event is TapePlayerEvent.Failed) {
             Log.w { "The preview stopped: ${event.error}" }
             update { it.copy(playing = false) }
