@@ -4,10 +4,8 @@ import androidx.compose.ui.unit.IntSize
 import com.pocketvcr.core.data.membership.FakeMembershipRepository
 import com.pocketvcr.core.data.settings.FakeSettingsRepository
 import com.pocketvcr.core.data.tape.FakeTapeRepository
-import com.pocketvcr.core.data.tape.addVideo
 import com.pocketvcr.core.model.look.PictureRatio
 import com.pocketvcr.core.model.media.MediaError
-import com.pocketvcr.core.model.membership.GuestLimits
 import com.pocketvcr.core.model.membership.Standing
 import com.pocketvcr.core.model.settings.AppSettings
 import com.pocketvcr.core.model.tape.DefaultTapeFrame
@@ -65,43 +63,13 @@ class DefaultAddTapeTest {
       assertEquals(TapeCase.Sleeve, assertIs<AddTapeOutcome.Added>(addTape(video)).tape.case)
     }
 
-  private suspend fun fillAGuestsShelf() =
-    repeat(GuestLimits.ShelfVideos) { repository.addVideo(VideoRef.File("tape-$it.mp4"), length, recordedAt = null) }
-
   @Test
-  fun addTape_guestWithRoomOnTheShelf_addsTheTape() =
+  fun addTape_guestWithManyTapes_addsAnother() =
     runTest {
-      repeat(
-        GuestLimits.ShelfVideos - 1,
-      ) { repository.addVideo(VideoRef.File("tape-$it.mp4"), length, recordedAt = null) }
+      repeat(8) { addTape(VideoRef.Uri("content://videos/more-$it")) }
 
       assertIs<AddTapeOutcome.Added>(addTape(video))
-    }
-
-  @Test
-  fun addTape_guestWithAFullShelf_storesNothing() =
-    runTest {
-      fillAGuestsShelf()
-
-      assertEquals(AddTapeOutcome.ShelfFull, addTape(video))
-      assertEquals(GuestLimits.ShelfVideos, repository.current.size)
-    }
-
-  @Test
-  fun addTape_guestWithAFullShelfAndAVideoAlreadyOnIt_isTheExistingTape() =
-    runTest {
-      fillAGuestsShelf()
-
-      assertIs<AddTapeOutcome.Existing>(addTape(VideoRef.File("tape-0.mp4")))
-    }
-
-  @Test
-  fun addTape_memberWithMoreThanAGuestsShelf_addsTheTape() =
-    runTest {
-      fillAGuestsShelf()
-      membership.standing.value = Standing(hasCard = true)
-
-      assertIs<AddTapeOutcome.Added>(addTape(video))
+      assertEquals(9, repository.current.size)
     }
 
   @Test

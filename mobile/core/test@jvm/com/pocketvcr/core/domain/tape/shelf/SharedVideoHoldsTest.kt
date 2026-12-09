@@ -1,14 +1,12 @@
 package com.pocketvcr.core.domain.tape.shelf
 
 import com.pocketvcr.core.data.tape.TapeRepository
-import com.pocketvcr.core.model.membership.Standing
 import com.pocketvcr.core.model.tape.PartRestoreOutcome
 import com.pocketvcr.core.model.tape.RemovedPart
 import com.pocketvcr.core.model.tape.RemovedTape
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.TapeLimits
-import com.pocketvcr.core.model.tape.TapeRestoreOutcome
 import com.pocketvcr.core.model.tape.tape
 import com.pocketvcr.core.model.tape.video.VideoRef
 import kotlinx.coroutines.CompletableDeferred
@@ -37,15 +35,10 @@ class SharedVideoHoldsTest : SharedVideoTestBase() {
 
   private val failingRestores = { shelf: TapeRepository ->
     object : TapeRepository by shelf {
-      override suspend fun restore(
-        tape: Tape,
-        mostOnShelf: Int?,
-      ): TapeRestoreOutcome = throw IllegalStateException("disk full")
+      override suspend fun restore(tape: Tape): Unit = throw IllegalStateException("disk full")
 
-      override suspend fun restorePart(
-        removed: RemovedPart,
-        mostOnShelf: Int?,
-      ): PartRestoreOutcome = throw IllegalStateException("disk full")
+      override suspend fun restorePart(removed: RemovedPart): PartRestoreOutcome =
+        throw IllegalStateException("disk full")
     }
   }
 
@@ -57,7 +50,7 @@ class SharedVideoHoldsTest : SharedVideoTestBase() {
       rigged.tapes.remove(kept.id)
       rigged.tapes.remove(gone.id)
 
-      assertFailsWith<IllegalStateException> { rigged.tapes.restore(kept.id, member) }
+      assertFailsWith<IllegalStateException> { rigged.tapes.restore(kept.id) }
       rigged.tapes.discard(gone.id)
       rigged.assertSharedKept()
 
@@ -78,7 +71,7 @@ class SharedVideoHoldsTest : SharedVideoTestBase() {
       val gone = rigged.tapeOf(shared)
       rigged.tapes.remove(gone.id)
 
-      assertFailsWith<IllegalStateException> { rigged.parts.putBack(listOf(part), member) }
+      assertFailsWith<IllegalStateException> { rigged.parts.putBack(listOf(part)) }
       rigged.tapes.discard(gone.id)
       rigged.assertSharedKept()
 
@@ -92,39 +85,6 @@ class SharedVideoHoldsTest : SharedVideoTestBase() {
     }
 
   @Test
-  fun restore_refusedAsTheShelfIsFull_releasesItsHold() =
-    test { rigged ->
-      val refused = rigged.tapeOf(shared)
-      rigged.tapes.remove(refused.id)
-      repeat(6) { rigged.tapeOf(VideoRef.Kept("filler-$it.mp4")) }
-
-      val restored = rigged.tapes.restore(refused.id, Standing())
-
-      assertEquals(TapeRestoreOutcome.ShelfFull, restored)
-      assertTrue(
-        rigged.rig.onOffer.videos
-          .isEmpty(),
-      )
-      assertEquals(listOf(shared), rigged.rig.copies.deleted)
-    }
-
-  @Test
-  fun putBack_refusedAsTheTapeIsFull_releasesItsHold() =
-    test { rigged ->
-      val part = rigged.partOffer()
-      repeat(TapeLimits.MostVideos - 1) { rigged.addTo(part.tape, VideoRef.Kept("filler-$it.mp4")) }
-
-      val unsaid = rigged.parts.putBack(listOf(part), member)
-
-      assertEquals(mapOf(PartRestoreOutcome.TapeFull to 1), unsaid)
-      assertTrue(
-        rigged.rig.onOffer.videos
-          .isEmpty(),
-      )
-      assertEquals(listOf(shared), rigged.rig.copies.deleted)
-    }
-
-  @Test
   fun putBack_refusedAsTheVideoIsOnTheTapeAgain_releasesItsHold() =
     test { rigged ->
       // A kept video is never matched to another, so only a device one is ever on a tape already.
@@ -132,7 +92,7 @@ class SharedVideoHoldsTest : SharedVideoTestBase() {
       val part = rigged.partOffer(device)
       rigged.addTo(part.tape, device)
 
-      val unsaid = rigged.parts.putBack(listOf(part), member)
+      val unsaid = rigged.parts.putBack(listOf(part))
 
       assertEquals(mapOf(PartRestoreOutcome.AlreadyOnTape to 1), unsaid)
       assertTrue(
@@ -146,7 +106,7 @@ class SharedVideoHoldsTest : SharedVideoTestBase() {
   fun putBack_restored_leavesTheVideoToALaterDiscard() =
     test { rigged ->
       val part = rigged.partOffer()
-      rigged.parts.putBack(listOf(part), member)
+      rigged.parts.putBack(listOf(part))
       assertTrue(
         rigged.rig.onOffer.videos
           .isEmpty(),
@@ -168,7 +128,7 @@ class SharedVideoHoldsTest : SharedVideoTestBase() {
       rigged.parts.closeAll()
       runCurrent()
 
-      assertEquals(TapeRestoreOutcome.Restored, rigged.tapes.restore(kept.id, member))
+      rigged.tapes.restore(kept.id)
       rigged.assertSharedKept()
     }
 
@@ -176,7 +136,7 @@ class SharedVideoHoldsTest : SharedVideoTestBase() {
   fun discard_ofATapeWithTheVideoTwice_keepsItForAnotherOffer() =
     test { rigged ->
       val twice = tape(shared, shared, id = "twice")
-      rigged.rig.repository.restore(twice, null)
+      rigged.rig.repository.restore(twice)
       val single = rigged.tapeOf(shared)
       rigged.tapes.remove(twice.id)
       rigged.tapes.remove(single.id)
@@ -203,7 +163,7 @@ class SharedVideoHoldsTest : SharedVideoTestBase() {
 
       removalShut.complete(Unit)
       removing.join()
-      assertEquals(TapeRestoreOutcome.Restored, rigged.tapes.restore(kept.id, member))
+      rigged.tapes.restore(kept.id)
       rigged.assertSharedKept()
     }
 }

@@ -1,13 +1,8 @@
 package com.pocketvcr.feature.library.ui.shelf
 
-import com.pocketvcr.core.data.tape.addVideo
 import com.pocketvcr.core.model.media.MediaError
-import com.pocketvcr.core.model.membership.Gate
-import com.pocketvcr.core.model.membership.GuestLimits
-import com.pocketvcr.core.model.membership.Standing
 import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.Tape
-import com.pocketvcr.core.model.tape.TapeLimits
 import com.pocketvcr.core.model.tape.prepare.PrepareBatch
 import com.pocketvcr.core.model.tape.prepare.PrepareProgress
 import com.pocketvcr.core.model.tape.prepare.PreparingPart
@@ -20,14 +15,11 @@ import com.pocketvcr.feature.library.ui.common.secondLineDanger
 import com.pocketvcr.feature.library.ui.shelf.ShelfModel.Event
 import com.pocketvcr.testing.collected
 import com.pocketvcr.ui.sleeve.SleeveBlock
-import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
 internal class ShelfModelSeveralTest : ShelfModelTestBase() {
@@ -380,7 +372,7 @@ internal class ShelfModelSeveralTest : ShelfModelTestBase() {
     }
 
   @Test
-  fun addVideos_roomOnTheShelf_opensTheGridForTheTape() =
+  fun addVideos_opensTheGridForTheTape() =
     test {
       val made = shelve(2)
       val model = model()
@@ -390,22 +382,6 @@ internal class ShelfModelSeveralTest : ShelfModelTestBase() {
       runCurrent()
 
       assertEquals(listOf<Event>(Event.OpenGridFor(made.id)), events)
-    }
-
-  @Test
-  fun addVideos_guestWithAFullShelf_opensTheGate() =
-    test {
-      val made = shelve(GuestLimits.ShelfVideos)
-      membership.standing.value = Standing()
-      val model = model()
-      val events = collected(model.events)
-
-      model.addVideos(made.id)
-      runCurrent()
-
-      assertEquals(1, events.size)
-      assertIs<Event.OpenGate>(events.single())
-      assertEquals(Gate.Shelf, (events.single() as Event.OpenGate).gate)
     }
 
   @Test
@@ -428,127 +404,5 @@ internal class ShelfModelSeveralTest : ShelfModelTestBase() {
       runCurrent()
 
       assertEquals(1, events.count { it == Event.Noticed(ShelfNotice.NoneCouldBePlayed) })
-    }
-
-  @Test
-  fun restore_onAGuestsShelfThatFilledUpMeanwhile_isRefusedAndTheTapeIsDiscarded() =
-    test {
-      membership.standing.value = Standing()
-      val removed = repository.addVideo(VideoRef.File("removed.mp4"), length)
-      repeat(GuestLimits.ShelfVideos - 1) { repository.addVideo(VideoRef.File("kept-$it.mp4"), length) }
-      val model = model()
-      val events = collected(model.events)
-      model.remove(removed.id)
-      runCurrent()
-      repository.addVideo(VideoRef.File("added.mp4"), length)
-
-      model.restore(removed)
-      runCurrent()
-
-      assertEquals(GuestLimits.ShelfVideos, repository.current.sumOf { it.parts.size })
-      assertTrue(repository.current.none { it.id == removed.id })
-      assertEquals(1, events.count { it == Event.NotRestored })
-      assertEquals(listOf(removed.id), repository.discarded.map { it.id })
-    }
-
-  @Test
-  fun restore_onAMembersShelf_isNeverRefused() =
-    test {
-      val removed = repository.addVideo(VideoRef.File("removed.mp4"), length)
-      repeat(GuestLimits.ShelfVideos) { repository.addVideo(VideoRef.File("kept-$it.mp4"), length) }
-      val model = model()
-      val events = collected(model.events)
-      model.remove(removed.id)
-      runCurrent()
-
-      model.restore(removed)
-      runCurrent()
-
-      assertTrue(repository.current.any { it.id == removed.id })
-      assertEquals(0, events.count { it == Event.NotRestored })
-    }
-
-  @Test
-  fun restore_onAShelfOverTheLimitAfterARefund_putsTheTapeBack() =
-    test {
-      membership.standing.value = Standing()
-      val removed = repository.addVideo(VideoRef.File("removed.mp4"), length)
-      repeat(GuestLimits.ShelfVideos + 2) { repository.addVideo(VideoRef.File("kept-$it.mp4"), length) }
-      val model = model()
-      val events = collected(model.events)
-      model.remove(removed.id)
-      runCurrent()
-
-      model.restore(removed)
-      runCurrent()
-
-      assertTrue(repository.current.any { it.id == removed.id })
-      assertEquals(0, events.count { it == Event.NotRestored })
-    }
-
-  @Test
-  fun restore_ofTwoTapesOnAShelfOverTheLimit_putsBothBackInEitherOrder() =
-    test {
-      membership.standing.value = Standing()
-      val first = repository.addVideo(VideoRef.File("first.mp4"), length)
-      val second = repository.addVideo(VideoRef.File("second.mp4"), length)
-      repeat(GuestLimits.ShelfVideos) { repository.addVideo(VideoRef.File("kept-$it.mp4"), length) }
-      val model = model()
-      model.remove(first.id)
-      runCurrent()
-      model.remove(second.id)
-      runCurrent()
-
-      model.restore(first)
-      runCurrent()
-      model.restore(second)
-      runCurrent()
-
-      assertEquals(GuestLimits.ShelfVideos + 2, repository.current.size)
-    }
-
-  @Test
-  fun restore_ofTwoTapesOnAShelfOverTheLimit_putsBothBackInTheOtherOrderToo() =
-    test {
-      membership.standing.value = Standing()
-      val first = repository.addVideo(VideoRef.File("first.mp4"), length)
-      val second = repository.addVideo(VideoRef.File("second.mp4"), length)
-      repeat(GuestLimits.ShelfVideos) { repository.addVideo(VideoRef.File("kept-$it.mp4"), length) }
-      val model = model()
-      model.remove(first.id)
-      runCurrent()
-      model.remove(second.id)
-      runCurrent()
-
-      model.restore(second)
-      runCurrent()
-      model.restore(first)
-      runCurrent()
-
-      assertEquals(GuestLimits.ShelfVideos + 2, repository.current.size)
-    }
-
-  @Test
-  fun restore_afterAnotherOfferClosed_stillPutsTheTapeBackOnAShelfOverTheLimit() =
-    test {
-      membership.standing.value = Standing()
-      val first = repository.addVideo(VideoRef.File("first.mp4"), length)
-      val second = repository.addVideo(VideoRef.File("second.mp4"), length)
-      repeat(GuestLimits.ShelfVideos) { repository.addVideo(VideoRef.File("kept-$it.mp4"), length) }
-      val model = model()
-      val events = collected(model.events)
-      model.remove(first.id)
-      runCurrent()
-      advanceTimeBy(TapeLimits.UndoWindow / 2)
-      model.remove(second.id)
-      runCurrent()
-      // The first offer lapses, and the second is still open.
-      advanceTimeBy(TapeLimits.UndoWindow / 2 + 1.milliseconds)
-
-      model.restore(second)
-      runCurrent()
-
-      assertTrue(repository.current.any { it.id == second.id })
-      assertEquals(0, events.count { it == Event.NotRestored })
     }
 }

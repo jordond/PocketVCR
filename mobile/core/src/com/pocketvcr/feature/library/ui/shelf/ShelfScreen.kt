@@ -123,8 +123,8 @@ internal fun ShelfScreen(
       is ShelfModel.Event.OpenTrim -> {
         navigator.toTrim(event.tape, event.part)
       }
-      is ShelfModel.Event.OpenPicker -> {
-        picker.pick(event.limit)
+      ShelfModel.Event.OpenPicker -> {
+        picker.pick(several = true)
       }
       is ShelfModel.Event.TapeSeveral -> {
         navigator.toVideoGrid(browsed = event.videos)
@@ -132,17 +132,11 @@ internal fun ShelfScreen(
       ShelfModel.Event.Unreadable -> {
         messages.unreadable()
       }
-      is ShelfModel.Event.OpenGate -> {
-        model.openGate(event.gate)
-      }
       is ShelfModel.Event.Arrived -> {
         messages.arrived(event.item) {
           model.storeOpened(StoreDoor.Snackbar)
           if (event.item is StoreItem.OfPack) navigator.toStore() else navigator.toCard()
         }
-      }
-      ShelfModel.Event.NotRestored -> {
-        messages.notRestored()
       }
       ShelfModel.Event.Failed -> {
         messages.failed()
@@ -264,7 +258,6 @@ internal fun ShelfScreen(
   val content = state.content
   val view = state.view
   val sorted = state.order.takeIf { content == ShelfContent.Tapes }
-  val guestCount = state.guestCount
   // The switcher shows on an empty shelf too, so a view can be picked before the first tape.
   val switchable = content == ShelfContent.Tapes || content == ShelfContent.Empty
   val inHand =
@@ -280,14 +273,12 @@ internal fun ShelfScreen(
         export = state.export,
         order = sorted.takeIf { large },
         view = view.takeIf { large && switchable },
-        guestCount = guestCount.takeIf { large && sorted != null },
         dispatcher = dispatcher,
       )
       if (switchable && !large) {
         SortControl(
           sorted,
           view,
-          guestCount.takeIf { sorted != null },
           dispatcher,
           Modifier.graphicsLayer { alpha = shown },
         )
@@ -346,7 +337,7 @@ internal fun ShelfScreen(
                 }
               }
             }
-            ShelfFoot(state.full, state.storeButton, dispatcher, Modifier.align(Alignment.BottomCenter))
+            ShelfFoot(state.storeButton, dispatcher, Modifier.align(Alignment.BottomCenter))
           }
           ShelfContent.Failed -> {
             FailedShelf(dispatcher)

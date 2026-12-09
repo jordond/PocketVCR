@@ -50,7 +50,6 @@ internal class DefaultPickedTaping(
     videos: List<VideoRef>,
     onto: Tape?,
     onProgress: (TapingProgress) -> Unit,
-    onLeftOff: (AddPickedOutcome.Started) -> Unit,
     label: NewLabel?,
   ): TapingOutcome {
     val run = Run().also { current = it }
@@ -66,8 +65,7 @@ internal class DefaultPickedTaping(
     return try {
       when (added) {
         AddPickedOutcome.NothingAdded -> TapingOutcome.AllFailed
-        AddPickedOutcome.ShelfFull -> TapingOutcome.ShelfFull
-        is AddPickedOutcome.Started -> follow(run, added, onProgress, onLeftOff)
+        is AddPickedOutcome.Started -> follow(run, added, onProgress)
       }
     } finally {
       if (current === run) current = null
@@ -126,7 +124,6 @@ internal class DefaultPickedTaping(
     run: Run,
     added: AddPickedOutcome.Started,
     onProgress: (TapingProgress) -> Unit,
-    onLeftOff: (AddPickedOutcome.Started) -> Unit,
   ): TapingOutcome {
     val batch = added.batch
     // A cancel that came while the add was being committed puts the tape back as it was.
@@ -141,15 +138,11 @@ internal class DefaultPickedTaping(
     }
     if (added.total == 0) {
       return when {
-        added.shelfFull.isNotEmpty() -> TapingOutcome.ShelfFull
-        added.leftOff.isNotEmpty() -> TapingOutcome.LeftOff(added)
         run.released -> TapingOutcome.Released
         added.unreadable > 0 -> TapingOutcome.AllFailed
         else -> TapingOutcome.Taped(added.tape)
       }
     }
-    // The names are known now, so they are shown now, also when the card was taken away meanwhile.
-    if (added.leftOff.isNotEmpty()) onLeftOff(added)
     if (run.released) {
       batch?.let { tellWhenLost(it, added) }
       return TapingOutcome.Released

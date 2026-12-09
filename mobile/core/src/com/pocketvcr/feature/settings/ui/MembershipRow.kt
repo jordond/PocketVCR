@@ -61,11 +61,7 @@ internal fun MembershipRow(
         text =
           when {
             !standing.isMember -> {
-              stringResource(
-                Res.string.settings_membership_guest,
-                GuestLimits.ShelfVideos,
-                GuestLimits.MaxQuality.label(),
-              )
+              stringResource(Res.string.settings_membership_guest, GuestLimits.MaxQuality.label())
             }
             since != null -> {
               stringResource(Res.string.settings_membership_member, since)

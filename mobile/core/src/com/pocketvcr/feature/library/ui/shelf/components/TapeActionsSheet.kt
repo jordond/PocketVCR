@@ -18,7 +18,6 @@ import com.pocketvcr.core.model.tape.DefaultTapeFrame
 import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapeId
-import com.pocketvcr.core.model.tape.TapeLimits
 import com.pocketvcr.core.model.tape.TapePart
 import com.pocketvcr.core.model.tape.sleeve.Sleeve
 import com.pocketvcr.core.model.tape.video.VideoRef
@@ -42,6 +41,8 @@ import com.pocketvcr.feature.library.ui.shelf.ShelfAction
 import com.pocketvcr.feature.library.ui.shelf.TapeMenuItem
 import com.pocketvcr.feature.library.ui.shelf.menu
 import com.pocketvcr.resources.Res
+import com.pocketvcr.resources.contents_joined
+import com.pocketvcr.resources.contents_videos
 import com.pocketvcr.resources.tape_action_add_videos
 import com.pocketvcr.resources.tape_action_contents
 import com.pocketvcr.resources.tape_action_edit
@@ -50,13 +51,13 @@ import com.pocketvcr.resources.tape_action_play
 import com.pocketvcr.resources.tape_action_remove
 import com.pocketvcr.resources.tape_action_remove_note
 import com.pocketvcr.resources.tape_action_trim
-import com.pocketvcr.resources.tape_menu_count
 import com.pocketvcr.ui.copy.date
 import com.pocketvcr.ui.copy.tapeLength
 import com.pocketvcr.ui.copy.toTapeDate
 import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberRelay
 import kotlinx.datetime.TimeZone
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
@@ -87,9 +88,8 @@ internal fun TapeActionsSheet(
         Text(current.name ?: current.shotAt.toTapeDate(zone).date(), style = Theme.typography.title)
         Text(
           stringResource(
-            Res.string.tape_menu_count,
-            counts.videos,
-            TapeLimits.MostVideos,
+            Res.string.contents_joined,
+            pluralStringResource(Res.plurals.contents_videos, counts.videos, counts.videos),
             counts.running.tapeLength(),
           ),
           color = Theme.colors.contentMuted,

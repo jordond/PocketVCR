@@ -58,14 +58,14 @@ internal class ShelfModelUsageCountsTest : ShelfModelTestBase() {
       model.setView(ShelfView.Grid)
       // The order and the view are counted once they are kept, which is after the call returns.
       runCurrent()
-      model.storeOpened(StoreDoor.ShelfCount)
+      model.storeOpened(StoreDoor.FootButton)
       runCurrent()
 
       assertEquals(
         listOf(
           AnalyticsEvent.ShelfChanged(order = "date_shot"),
           AnalyticsEvent.ShelfChanged(view = "grid"),
-          AnalyticsEvent.StoreOpened(StoreDoor.ShelfCount),
+          AnalyticsEvent.StoreOpened(StoreDoor.FootButton),
         ),
         analytics.events,
       )

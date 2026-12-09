@@ -164,7 +164,7 @@ private fun StoreRowSamples() {
   ) {
     StoreRow(
       name = "Membership card",
-      line = "Unlimited shelf, 1080p, no watermark",
+      line = "No watermark, 4K, your own title",
       onClick = {},
       thumbnailWidth = Theme.sizes.cardRow,
       tag = { PriceTag("USD 4.99") },
@@ -173,7 +173,7 @@ private fun StoreRowSamples() {
     }
     StoreRow(
       name = "Membership card",
-      line = "Unlimited shelf, 1080p, no watermark",
+      line = "No watermark, 4K, your own title",
       onClick = {},
       thumbnailWidth = Theme.sizes.cardRow,
       tag = { PriceTag("USD 4.99") },
@@ -183,7 +183,7 @@ private fun StoreRowSamples() {
     }
     StoreRow(
       name = "Membership card",
-      line = "Unlimited shelf, 1080p, no watermark",
+      line = "No watermark, 4K, your own title",
       onClick = {},
       thumbnailWidth = Theme.sizes.cardRow,
       color = Theme.colors.highlight,

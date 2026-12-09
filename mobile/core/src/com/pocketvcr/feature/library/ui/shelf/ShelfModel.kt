@@ -14,7 +14,6 @@ import com.pocketvcr.core.data.tape.ShelfNotices
 import com.pocketvcr.core.data.tape.TapeRepository
 import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.core.domain.export.ExportSession
-import com.pocketvcr.core.domain.membership.GateRequests
 import com.pocketvcr.core.domain.tape.prepare.PrepareParts
 import com.pocketvcr.core.domain.tape.shelf.TapeRemovals
 import com.pocketvcr.core.ktx.launchReporting
@@ -24,13 +23,10 @@ import com.pocketvcr.core.model.analytics.TapeEdit
 import com.pocketvcr.core.model.analytics.token
 import com.pocketvcr.core.model.config.StoreTarget
 import com.pocketvcr.core.model.export.ExportState
-import com.pocketvcr.core.model.membership.Gate
-import com.pocketvcr.core.model.membership.Standing
 import com.pocketvcr.core.model.store.StoreItem
 import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapeId
-import com.pocketvcr.core.model.tape.TapeRestoreOutcome
 import com.pocketvcr.core.model.tape.shelf.ShelfNotice
 import com.pocketvcr.core.model.tape.shelf.ShelfOrder
 import com.pocketvcr.core.model.tape.shelf.ShelfView
@@ -39,7 +35,6 @@ import com.pocketvcr.feature.library.ui.common.FailedAdds
 import com.pocketvcr.feature.library.ui.common.TapeSummary
 import com.pocketvcr.feature.library.ui.common.failedByTape
 import com.pocketvcr.feature.library.ui.common.unmadeByTape
-import com.pocketvcr.feature.library.ui.shelf.ShelfAdds.AddStart
 import com.pocketvcr.feature.library.ui.shelf.components.PulledSpine
 import dev.stateholder.extensions.viewmodel.UiStateViewModel
 import dev.zacsweers.metro.ContributesIntoMap
@@ -70,9 +65,8 @@ internal class ShelfModel(
   pictureCache: LabelPictureCache.Factory,
   storePresence: ShelfStorePresence.Factory,
   shelfLosses: ShelfLosses.Factory,
-  private val gates: GateRequests,
 ) : UiStateViewModel<ShelfModel.State, ShelfModel.Event>(
-    State(standing = membership.standing.value, storeOpen = membership.storeOpen),
+    State(),
   ) {
   private val labelPictures = pictureCache.create(viewModelScope)
   private val presence = storePresence.create(viewModelScope, ::sayFailed)
@@ -104,7 +98,6 @@ internal class ShelfModel(
       }
     removals.offered.mergeState { state, offered -> state.copy(removed = offered) }
     labelPictures.pictures.mergeState { state, pictures -> state.copy(pictures = pictures) }
-    membership.standing.mergeState { state, standing -> state.copy(standing = standing) }
     settings.settings
       .map { it.shelfView }
       .distinctUntilChanged()
@@ -147,15 +140,11 @@ internal class ShelfModel(
   fun shelved() = incoming.shelved()
 
   fun beginAddVideo() {
-    when (adding.begin(state.value.full)) {
-      AddStart.Ask -> emit(Event.AskAccess)
-      AddStart.Waiting -> Unit
-      AddStart.ShelfFull -> emit(Event.OpenGate(Gate.Shelf))
-    }
+    if (adding.begin()) emit(Event.AskAccess)
   }
 
   fun addVideo() {
-    val next = adding.open(state.value.pickerRoom)
+    val next = adding.open()
     // The access answer may have changed which tapes can be reached.
     losses.watch()
     resume()
@@ -268,7 +257,7 @@ internal class ShelfModel(
 
   fun addVideos(id: TapeId) {
     closeActions()
-    if (state.value.full) emit(Event.OpenGate(Gate.Shelf)) else emit(Event.OpenGridFor(id))
+    emit(Event.OpenGridFor(id))
   }
 
   /**
@@ -284,17 +273,13 @@ internal class ShelfModel(
     }
   }
 
-  /**
-   * Puts [tape] back, unless a guest's shelf has filled up since, and then it cannot come back.
-   */
   fun restore(tape: Tape) {
-    val standing = state.value.standing
     val failed = {
       if (removals.offered.value.any { it.id == tape.id }) updateState { it.copy(removedAgain = it.removedAgain + 1) }
       sayFailed()
     }
     viewModelScope.launchReporting(Log, "Could not put a removed tape back", onFailure = failed) {
-      if (removals.restore(tape.id, standing) == TapeRestoreOutcome.ShelfFull) emit(Event.NotRestored)
+      removals.restore(tape.id)
     }
   }
 
@@ -320,8 +305,6 @@ internal class ShelfModel(
   }
 
   internal enum class Phase { Loading, Loaded, Failed }
-
-  fun openGate(gate: Gate) = gates.request(gate)
 
   @Immutable
   internal data class State(
@@ -353,22 +336,10 @@ internal class ShelfModel(
     val summaries: Map<TapeId, TapeSummary> = emptyMap(),
     val export: ExportState.Running? = null,
     val incoming: Incoming? = null,
-    val standing: Standing = Standing(),
-    val storeOpen: Boolean = false,
     // Null where the store is closed or the config switches the button off.
     val storeButton: StoreButton? = null,
     val flyer: PromoFlyer? = null,
   )
-
-  @Immutable
-  internal data class GuestCount(
-    val videos: Int,
-    val limit: Int,
-  ) {
-    companion object {
-      const val ShownFrom = 4
-    }
-  }
 
   @Immutable
   internal data class Incoming(
@@ -391,10 +362,7 @@ internal class ShelfModel(
 
     data object OpenGrid : Event
 
-    data class OpenPicker(
-      // Number of videos that fit on one new tape.
-      val limit: Int,
-    ) : Event
+    data object OpenPicker : Event
 
     data class TapeSeveral(
       val videos: List<VideoRef>,
@@ -409,17 +377,11 @@ internal class ShelfModel(
       val tape: TapeId,
     ) : Event
 
-    data object NotRestored : Event
-
     data class Noticed(
       val notice: ShelfNotice,
     ) : Event
 
     data object UsageCountsNotice : Event
-
-    data class OpenGate(
-      val gate: Gate,
-    ) : Event
 
     /**
      * Says a change the user asked for could not be written, and nothing changed.

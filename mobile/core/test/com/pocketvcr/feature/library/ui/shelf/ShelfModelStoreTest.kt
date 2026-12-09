@@ -24,7 +24,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
@@ -256,7 +255,6 @@ internal class ShelfModelStoreTest : ShelfModelTestBase() {
 
       assertNull(model.state.value.storeButton)
       assertNull(model.state.value.flyer)
-      assertFalse(model.state.value.storeOpen)
     }
 
   @Test

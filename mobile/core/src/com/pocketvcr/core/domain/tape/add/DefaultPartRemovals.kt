@@ -7,8 +7,6 @@ import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.core.domain.tape.prepare.PrepareParts
 import com.pocketvcr.core.domain.tape.shelf.UndoOffers
 import com.pocketvcr.core.ktx.nullOnFailure
-import com.pocketvcr.core.model.membership.Standing
-import com.pocketvcr.core.model.membership.mostAfterUndo
 import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.PartRestoreOutcome
 import com.pocketvcr.core.model.tape.RemovedPart
@@ -50,14 +48,10 @@ internal class DefaultPartRemovals(
     return removed
   }
 
-  override suspend fun putBack(
-    parts: List<RemovedPart>,
-    standing: Standing,
-  ): Map<PartRestoreOutcome, Int> {
+  override suspend fun putBack(parts: List<RemovedPart>): Map<PartRestoreOutcome, Int> {
     val open = parts.filter { offers.end(it) }
     val unsaid = mutableMapOf<PartRestoreOutcome, Int>()
     if (open.isEmpty()) return unsaid
-    val most = standing.mostAfterUndo(heldBefore = open.maxOf { it.videosOnShelf })
     // What cannot come back is deleted once every video was tried, so a write that fails part-way
     // leaves the ones that did not go back on offer, and what is said of them is said on the next try.
     // The writes are not cancelled with the caller, so a video that went back is never offered again.
@@ -67,7 +61,7 @@ internal class DefaultPartRemovals(
     withContext(NonCancellable) {
       try {
         open.asReversed().forEach { part ->
-          when (val restored = repository.restorePart(part, most)) {
+          when (val restored = repository.restorePart(part)) {
             PartRestoreOutcome.Restored -> {
               back += part
               release(part)
@@ -76,7 +70,7 @@ internal class DefaultPartRemovals(
             PartRestoreOutcome.TapeGone -> {
               refused += part
             }
-            PartRestoreOutcome.AlreadyOnTape, PartRestoreOutcome.TapeFull, PartRestoreOutcome.ShelfFull -> {
+            PartRestoreOutcome.AlreadyOnTape -> {
               refused += part
               unsaid[restored] = (unsaid[restored] ?: 0) + 1
             }

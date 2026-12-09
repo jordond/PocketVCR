@@ -5,8 +5,8 @@ import com.pocketvcr.core.model.tape.add.LeftOffFacts
 import com.pocketvcr.core.model.tape.video.VideoRef
 
 /**
- * Reads what the left-off dialog shows of each video when its row is shown, and keeps it, so a row that scrolls back
- * or a rotation does not read it again. The holder calls [release] when it is done.
+ * Reads what the preview sheet shows of a video the grid does not list, and keeps it, so a thumbnail that scrolls
+ * back or a rotation does not read it again. The holder calls [release] when it is done.
  */
 internal interface LeftOffReader {
   suspend fun facts(video: VideoRef): LeftOffFacts

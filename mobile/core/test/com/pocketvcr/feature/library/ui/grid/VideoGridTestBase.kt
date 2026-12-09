@@ -9,7 +9,6 @@ import com.pocketvcr.core.data.tape.TapeRepository
 import com.pocketvcr.core.data.tape.VideoMatch
 import com.pocketvcr.core.data.tape.addVideo
 import com.pocketvcr.core.domain.library.DefaultVideoPager
-import com.pocketvcr.core.domain.membership.GateRequests
 import com.pocketvcr.core.domain.tape.add.AddTape
 import com.pocketvcr.core.domain.tape.add.DefaultAddParts
 import com.pocketvcr.core.domain.tape.add.DefaultAddPicked
@@ -26,7 +25,6 @@ import com.pocketvcr.core.model.membership.Standing
 import com.pocketvcr.core.model.tape.NewPart
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapeId
-import com.pocketvcr.core.model.tape.TapeLimits
 import com.pocketvcr.core.model.tape.add.AddTapeOutcome
 import com.pocketvcr.core.model.tape.add.NewLabel
 import com.pocketvcr.core.model.tape.add.TapeReuse
@@ -69,7 +67,7 @@ internal class StoringAddTape(
 
 internal abstract class VideoGridTestBase(
   standing: Standing = Standing(hasCard = true),
-  onDevice: Int = TapeLimits.MostVideos + 3,
+  onDevice: Int = 15,
 ) : ModelTest() {
   protected val fake = FakeVideoLibrary()
   protected val repository = FakeTapeRepository()
@@ -81,12 +79,11 @@ internal abstract class VideoGridTestBase(
   protected val notices = FakeShelfNotices()
   protected val thumbnails = FakeDeviceThumbnails()
   protected val labels = FakeTapeLabels()
-  protected val gates = GateRequests()
   protected val settings = FakeSettingsRepository()
   protected val addTape = StoringAddTape(repository)
   protected val players = mutableListOf<FakeTapePlayer>()
   protected val addParts =
-    DefaultAddParts(repository, NewPartReader(prober, FakeRecordedDateReader(), downloads), identity, membership)
+    DefaultAddParts(repository, NewPartReader(prober, FakeRecordedDateReader(), downloads), identity)
 
   init {
     fake.videos = videos(onDevice)
@@ -125,7 +122,6 @@ internal abstract class VideoGridTestBase(
       DefaultLeftOffReader(prober, FakeRecordedDateReader(), downloads, FakeVideoThumbnailer()),
       membership,
       labels,
-      gates,
       settings,
       TapePlayerFactory { FakeTapePlayer(duration = 1.minutes).also(players::add) },
       prober,
@@ -185,15 +181,6 @@ internal abstract class VideoGridTestBase(
     model.tapePreview()
   }
 
-  /**
-   * Closes the left-off dialog and tapes from the preview sheet when the dialog opens one.
-   */
-  protected fun TestScope.dismissAndTape(model: VideoGridModel) {
-    model.dismissOverLimit()
-    runCurrent()
-    model.tapePreview()
-  }
-
   protected fun TestScope.pick(
     model: VideoGridModel,
     vararg indices: Int,
@@ -202,9 +189,6 @@ internal abstract class VideoGridTestBase(
     runCurrent()
   }
 
-  protected suspend fun shelfOf(count: Int): List<Tape> =
-    List(count) { repository.addVideo(VideoRef.Uri("content://shelf/$it"), 1.minutes) }
-
   protected suspend fun tapeOfVideos(vararg indices: Int): Tape {
     val first = repository.addVideo(fake.videos[indices.first()].video, 1.minutes)
     addParts(first, indices.drop(1).map { fake.videos[it].video })
@@ -212,6 +196,5 @@ internal abstract class VideoGridTestBase(
   }
 
   protected companion object {
-    const val MostPicked = TapeLimits.MostVideos
   }
 }

@@ -15,7 +15,6 @@ import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapeCase
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.TapePart
-import com.pocketvcr.core.model.tape.TapeRestoreOutcome
 import com.pocketvcr.core.model.tape.add.NewLabel
 import com.pocketvcr.core.model.tape.add.TapeReuse
 import com.pocketvcr.core.model.tape.sleeve.LabelSticker
@@ -70,10 +69,7 @@ internal class UnkeptTapeRepository : TapeRepository {
     held: (List<VideoRef>) -> Unit,
   ): RemovedPart? = null
 
-  override suspend fun restorePart(
-    removed: RemovedPart,
-    mostOnShelf: Int?,
-  ): PartRestoreOutcome = PartRestoreOutcome.TapeGone
+  override suspend fun restorePart(removed: RemovedPart): PartRestoreOutcome = PartRestoreOutcome.TapeGone
 
   override suspend fun discardPart(removed: RemovedPart) = Unit
 
@@ -164,10 +160,7 @@ internal class UnkeptTapeRepository : TapeRepository {
     held: (List<VideoRef>) -> Unit,
   ): RemovedTape? = null
 
-  override suspend fun restore(
-    tape: Tape,
-    mostOnShelf: Int?,
-  ): TapeRestoreOutcome = TapeRestoreOutcome.Restored
+  override suspend fun restore(tape: Tape) = Unit
 
   override suspend fun discard(tape: Tape) = Unit
 

@@ -33,10 +33,10 @@ class RoomTapeRepositoryDiscardTest {
   private val labels = FakeLabelPictures()
   private val copies = FakeTapeCopies()
 
-  // Holds the next put-back's write open until it is completed, and an add's once a test sets holdAdds.
+  // Holds the next write of a tape open until it is completed, once a test sets holdWrites.
   private val writing = CompletableDeferred<Unit>()
   private val written = CompletableDeferred<Unit>()
-  private var holdAdds = false
+  private var holdWrites = false
 
   /**
    * Runs the repository's queries on the test's scheduler, so the test, not a thread of the
@@ -50,21 +50,11 @@ class RoomTapeRepositoryDiscardTest {
           tape: TapeEntity,
           parts: List<TapePartEntity>,
         ) {
-          if (holdAdds) {
+          if (holdWrites) {
             writing.complete(Unit)
             written.await()
           }
           real.upsert(tape, parts)
-        }
-
-        override suspend fun restore(
-          tape: TapeEntity,
-          parts: List<TapePartEntity>,
-          mostOnShelf: Int?,
-        ): Boolean {
-          writing.complete(Unit)
-          written.await()
-          return real.restore(tape, parts, mostOnShelf)
         }
       }
     return RoomTapeRepository(
@@ -94,6 +84,7 @@ class RoomTapeRepositoryDiscardTest {
         val other = repository.addVideo(video, 2.minutes, reuse = TapeReuse.Never)
         repository.remove(kept.id)
         repository.remove(other.id)
+        holdWrites = true
 
         val undo = launch { repository.restore(kept) }
         writing.await()
@@ -125,7 +116,7 @@ class RoomTapeRepositoryDiscardTest {
         val repository = repository(database)
         val gone = repository.addVideo(video, 2.minutes)
         repository.remove(gone.id)
-        holdAdds = true
+        holdWrites = true
 
         val add = launch { repository.addVideo(video, 2.minutes, reuse = TapeReuse.Never) }
         writing.await()

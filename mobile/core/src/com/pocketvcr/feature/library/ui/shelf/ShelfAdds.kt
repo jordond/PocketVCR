@@ -6,7 +6,6 @@ import com.pocketvcr.core.domain.tape.add.ShelveVideo
 import com.pocketvcr.core.model.analytics.AnalyticsEvent
 import com.pocketvcr.core.model.analytics.MediaAccessAnswer
 import com.pocketvcr.core.model.library.LibraryAccess
-import com.pocketvcr.core.model.membership.Gate
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.add.AddTapeOutcome
 import com.pocketvcr.core.model.tape.video.VideoRef
@@ -45,31 +44,28 @@ internal class ShelfAdds(
       is AddTapeOutcome.Added -> AddEnd.Made(outcome.tape.id)
       is AddTapeOutcome.Existing -> AddEnd.Said(Event.Play(outcome.tape.id))
       AddTapeOutcome.Unreadable -> AddEnd.Said(Event.Unreadable)
-      AddTapeOutcome.ShelfFull -> AddEnd.Said(Event.OpenGate(Gate.Shelf))
     }
   }
 
   /**
-   * Refuses while an earlier ask is unanswered, and on a guest's [full] shelf, so the guest is told
-   * before picking a video and not after.
+   * Gives false while an earlier ask is unanswered.
    */
-  fun begin(full: Boolean): AddStart {
-    if (requesting) return AddStart.Waiting
-    if (full) return AddStart.ShelfFull
+  fun begin(): Boolean {
+    if (requesting) return false
     requesting = true
-    return AddStart.Ask
+    return true
   }
 
   /**
    * Counts the access answer when it is first known and when it changes.
    */
-  fun open(pickerRoom: Int): Event {
+  fun open(): Event {
     requesting = false
     val access = library.access()
     count(access)
     return when (access) {
       LibraryAccess.Full, LibraryAccess.Limited -> Event.OpenGrid
-      LibraryAccess.PickerOnly, LibraryAccess.None -> Event.OpenPicker(pickerRoom)
+      LibraryAccess.PickerOnly, LibraryAccess.None -> Event.OpenPicker
     }
   }
 
@@ -96,6 +92,4 @@ internal class ShelfAdds(
       val event: Event,
     ) : AddEnd
   }
-
-  internal enum class AddStart { Ask, Waiting, ShelfFull }
 }

@@ -1,7 +1,6 @@
 package com.pocketvcr.core.domain.tape.shelf
 
 import com.pocketvcr.core.model.tape.TapeLimits
-import com.pocketvcr.core.model.tape.TapeRestoreOutcome
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -24,9 +23,8 @@ class SharedVideoDiscardTest : SharedVideoTestBase() {
       rigged.tapes.remove(other.id)
 
       rigged.tapes.discard(other.id)
-      val restored = rigged.tapes.restore(kept.id, member)
+      rigged.tapes.restore(kept.id)
 
-      assertEquals(TapeRestoreOutcome.Restored, restored)
       assertEquals(
         listOf(kept.id),
         rigged.rig.repository.tapes
@@ -48,7 +46,7 @@ class SharedVideoDiscardTest : SharedVideoTestBase() {
       runCurrent()
 
       assertEquals(listOf(kept), rigged.tapes.offered.value)
-      assertEquals(TapeRestoreOutcome.Restored, rigged.tapes.restore(kept.id, member))
+      rigged.tapes.restore(kept.id)
       rigged.assertSharedKept()
     }
 
@@ -60,9 +58,8 @@ class SharedVideoDiscardTest : SharedVideoTestBase() {
       rigged.tapes.remove(kept.id)
 
       rigged.parts.discard(listOf(part))
-      val restored = rigged.tapes.restore(kept.id, member)
+      rigged.tapes.restore(kept.id)
 
-      assertEquals(TapeRestoreOutcome.Restored, restored)
       rigged.assertSharedKept()
     }
 
@@ -74,7 +71,7 @@ class SharedVideoDiscardTest : SharedVideoTestBase() {
       rigged.tapes.remove(gone.id)
 
       rigged.tapes.discard(gone.id)
-      val unsaid = rigged.parts.putBack(listOf(part), member)
+      val unsaid = rigged.parts.putBack(listOf(part))
 
       assertTrue(unsaid.isEmpty())
       val tape =
@@ -132,11 +129,10 @@ class SharedVideoDiscardTest : SharedVideoTestBase() {
       rigged.tapes.remove(kept.id)
       rigged.rig.repository.remove(part.tape)
 
-      val unsaid = rigged.parts.putBack(listOf(part), member)
-      val restored = rigged.tapes.restore(kept.id, member)
+      val unsaid = rigged.parts.putBack(listOf(part))
+      rigged.tapes.restore(kept.id)
 
       assertTrue(unsaid.isEmpty())
-      assertEquals(TapeRestoreOutcome.Restored, restored)
       rigged.assertSharedKept()
     }
 
@@ -145,7 +141,7 @@ class SharedVideoDiscardTest : SharedVideoTestBase() {
     test { rigged ->
       val kept = rigged.tapeOf(shared)
       rigged.tapes.remove(kept.id)
-      rigged.tapes.restore(kept.id, member)
+      rigged.tapes.restore(kept.id)
 
       rigged.tapes.remove(kept.id)
       rigged.tapes.discard(kept.id)

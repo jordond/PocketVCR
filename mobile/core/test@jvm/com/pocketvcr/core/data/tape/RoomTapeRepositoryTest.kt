@@ -18,7 +18,6 @@ import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapeCase
 import com.pocketvcr.core.model.tape.TapeId
-import com.pocketvcr.core.model.tape.TapeRestoreOutcome
 import com.pocketvcr.core.model.tape.add.NewLabel
 import com.pocketvcr.core.model.tape.add.TapeReuse
 import com.pocketvcr.core.model.tape.asLabelOrigin
@@ -263,34 +262,9 @@ class RoomTapeRepositoryTest {
       val named = removed.copy(name = "Other")
       repository.remove(removed.id)
 
-      assertEquals(TapeRestoreOutcome.Restored, repository.restore(named))
+      repository.restore(named)
 
       assertEquals(listOf(named, kept), repository.tapes.first())
-    }
-
-  @Test
-  fun restore_whenTheShelfWouldHoldMoreThanTheMost_isShelfFullAndPutsNothingBack() =
-    runTest {
-      val removed = repository.addVideo(VideoRef.File("1"), Length)
-      repository.remove(removed.id)
-      repository.addVideo(VideoRef.File("2"), Length)
-      repository.addVideo(VideoRef.File("3"), Length)
-
-      assertEquals(TapeRestoreOutcome.ShelfFull, repository.restore(removed, mostOnShelf = 2))
-      assertEquals(2, repository.tapes.first().size)
-
-      assertEquals(TapeRestoreOutcome.Restored, repository.restore(removed, mostOnShelf = 3))
-      assertEquals(3, repository.tapes.first().size)
-    }
-
-  @Test
-  fun restore_withNoLimit_isNeverRefused() =
-    runTest {
-      val removed = repository.addVideo(VideoRef.File("1"), Length)
-      repository.remove(removed.id)
-      repeat(8) { repository.addVideo(VideoRef.File("more-$it"), Length) }
-
-      assertEquals(TapeRestoreOutcome.Restored, repository.restore(removed))
     }
 
   @Test
@@ -359,7 +333,7 @@ class RoomTapeRepositoryTest {
     }
 
   @Test
-  fun remove_saysTheTapeAndHowManyVideosTheShelfHeldWithIt() =
+  fun remove_saysTheTape() =
     runTest {
       val kept = repository.addVideo(VideoRef.File("1"), Length)
       repository.addParts(kept.id, listOf(NewPart(VideoRef.File("2"), Length, null)))
@@ -368,7 +342,6 @@ class RoomTapeRepositoryTest {
       val removed = repository.remove(going.id)
 
       assertEquals(going.id, removed?.tape?.id)
-      assertEquals(3, removed?.videosOnShelf)
       assertNull(repository.remove(going.id))
       assertEquals(listOf(kept.id), repository.tapes.first().map { it.id })
     }

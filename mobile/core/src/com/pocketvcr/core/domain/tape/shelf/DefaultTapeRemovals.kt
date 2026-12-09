@@ -5,13 +5,10 @@ import com.pocketvcr.core.data.tape.TapeRepository
 import com.pocketvcr.core.data.tape.VideosOnOffer
 import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.core.ktx.nullOnFailure
-import com.pocketvcr.core.model.membership.Standing
-import com.pocketvcr.core.model.membership.mostAfterUndo
 import com.pocketvcr.core.model.tape.RemovedTape
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.TapeLimits
-import com.pocketvcr.core.model.tape.TapeRestoreOutcome
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -29,13 +26,8 @@ import kotlin.coroutines.EmptyCoroutineContext
 private val Log = Logger.withTag("DefaultTapeRemovals")
 
 /**
- * Gives each offer the most videos the shelf held before it: what the repository counted at its removal, or what an
- * offer open then carried when that was more. So the offers can be taken up in either order, and nothing else is
- * remembered for an Undo.
- *
- * Each offer keeps its own time on [appScope], so it outlasts a visit away from the shelf: a guest who fills the shelf
- * from the grid and comes back inside the window is still offered the Undo, and is told the shelf is full when it is
- * refused. [closeAll] ends that time with the holder.
+ * Each offer keeps its own time on [appScope], so it outlasts a visit away from the shelf. [closeAll] ends that time
+ * with the holder.
  */
 @ContributesBinding(AppScope::class)
 @Inject
@@ -53,8 +45,6 @@ internal class DefaultTapeRemovals(
   private val ender: () -> Unit = ::endOpen
   private var offersMade = 0L
 
-  // Offers taken up whose put-back is being written still count for a removal meanwhile.
-  private val restoring = mutableMapOf<TapeId, Offer>()
   private val mutableOffered = MutableStateFlow<List<Tape>>(emptyList())
 
   override val offered: StateFlow<List<Tape>> = mutableOffered
@@ -63,8 +53,7 @@ internal class DefaultTapeRemovals(
     val removed = repository.remove(id, onOffer::hold) ?: return null
     if (!offers.offer(removed)) return removed.tape
     onOffer.endOnClear(ender)
-    val heldBefore = maxOf(removed.videosOnShelf, (open.values + restoring.values).maxOfOrNull { it.heldBefore } ?: 0)
-    open[id] = Offer(removed, heldBefore, lapseOf(id), offersMade++)
+    open[id] = Offer(removed, lapseOf(id), offersMade++)
     changed()
     return removed.tape
   }
@@ -82,34 +71,21 @@ internal class DefaultTapeRemovals(
     }
 
   /**
-   * Deletes what was kept for a tape that cannot come back. A put-back that cannot be written throws, and the tape is
-   * offered again in its place, for a whole window. The write is not cancelled with the caller: a tape that went back
-   * is never offered again, so what was kept for it is never deleted from under it.
+   * Throws when the put-back cannot be written, and offers the tape again in its place, for a whole window. The
+   * write is not cancelled with the caller: a tape that went back is never offered again, so what was kept for it is
+   * never deleted from under it.
    */
-  override suspend fun restore(
-    id: TapeId,
-    standing: Standing,
-  ): TapeRestoreOutcome? {
-    val offer = end(id) ?: return null
-    val tape = offer.removed.tape
+  override suspend fun restore(id: TapeId) {
+    val offer = end(id) ?: return
     var written = false
-    restoring[id] = offer
     try {
-      val restored =
-        withContext(NonCancellable) {
-          repository.restore(tape, standing.mostAfterUndo(offer.heldBefore)).also { restored ->
-            // Written: the shelf holds its videos now, or the tape cannot come back.
-            release(offer.removed)
-            // What is left of a tape that cannot come back is swept at the next launch.
-            if (restored == TapeRestoreOutcome.ShelfFull) {
-              nullOnFailure(Log, "Could not delete a tape that could not be put back") { repository.discard(tape) }
-            }
-          }
-        }
+      withContext(NonCancellable) {
+        repository.restore(offer.removed.tape)
+        // Written: the shelf holds its videos now.
+        release(offer.removed)
+      }
       written = true
-      return restored
     } finally {
-      restoring.remove(id)
       if (!written) offerAgain(id, offer)
     }
   }
@@ -120,7 +96,7 @@ internal class DefaultTapeRemovals(
   ) {
     if (!offers.offer(offer.removed)) return
     onOffer.endOnClear(ender)
-    open[id] = Offer(offer.removed, offer.heldBefore, lapseOf(id), offer.made)
+    open[id] = Offer(offer.removed, lapseOf(id), offer.made)
     changed()
   }
 
@@ -166,7 +142,6 @@ internal class DefaultTapeRemovals(
 
   private class Offer(
     val removed: RemovedTape,
-    val heldBefore: Int,
     val lapse: Job,
     // Sequence number of the offer. An offer made again keeps it.
     val made: Long,

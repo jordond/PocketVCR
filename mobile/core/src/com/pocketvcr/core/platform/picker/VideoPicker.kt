@@ -14,15 +14,14 @@ import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 
 internal interface VideoPicker {
   /**
-   * Opens the picker for [limit] more videos, at least 1: iOS takes 0 as no limit. Only a picker held to
-   * one enforces [limit], so more can come back and the caller names those that did not fit.
+   * Opens the picker for one video, or for any number when [several].
    */
-  fun pick(limit: Int = 1)
+  fun pick(several: Boolean = false)
 }
 
-internal fun VideoPicker(onPick: (limit: Int) -> Unit): VideoPicker =
+internal fun VideoPicker(onPick: (several: Boolean) -> Unit): VideoPicker =
   object : VideoPicker {
-    override fun pick(limit: Int) = onPick(limit)
+    override fun pick(several: Boolean) = onPick(several)
   }
 
 /**
@@ -34,8 +33,8 @@ internal fun VideoPicker(onPick: (limit: Int) -> Unit): VideoPicker =
 internal expect fun rememberVideoPicker(onPicked: (List<VideoRef>) -> Unit): VideoPicker
 
 /**
- * Runs FileKit's multiple mode with its maximum unset, so the caller names what did not fit, or its single
- * mode for one, so the system hands back nothing that would be dropped. Android's order is not known.
+ * Runs FileKit's multiple mode with its maximum unset, or its single mode for one, so the system hands back
+ * nothing that would be dropped. Android's order is not known.
  */
 @Composable
 internal fun rememberFileVideoPicker(onPicked: (List<VideoRef>) -> Unit): VideoPicker {
@@ -47,5 +46,5 @@ internal fun rememberFileVideoPicker(onPicked: (List<VideoRef>) -> Unit): VideoP
   val several = rememberFilePickerLauncher(type = FileKitType.Video, mode = FileKitMode.Multiple()) { handle(it) }
   val single =
     rememberFilePickerLauncher(type = FileKitType.Video, mode = FileKitMode.Single) { handle(listOfNotNull(it)) }
-  return remember(several, single) { VideoPicker { limit -> if (limit <= 1) single.launch() else several.launch() } }
+  return remember(several, single) { VideoPicker { all -> if (all) several.launch() else single.launch() } }
 }

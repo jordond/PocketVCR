@@ -30,7 +30,6 @@ tags:
     file: ../subflows/settle.yaml
     env:
       SETTLED: "Video 2.*"
-- assertVisible: "Room for 9 more"
 
 # A change of order, through Later, and back.
 - tapOn: "Video 2.*"

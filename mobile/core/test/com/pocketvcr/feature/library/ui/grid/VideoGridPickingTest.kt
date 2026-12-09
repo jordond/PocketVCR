@@ -1,10 +1,7 @@
 package com.pocketvcr.feature.library.ui.grid
 
 import com.pocketvcr.core.data.tape.addVideo
-import com.pocketvcr.core.model.membership.Gate
-import com.pocketvcr.core.model.membership.Standing
 import com.pocketvcr.core.model.tape.TapeId
-import com.pocketvcr.core.model.tape.TapeLimits
 import com.pocketvcr.core.model.tape.add.TapeReuse
 import com.pocketvcr.feature.library.ui.grid.VideoGridModel.Event
 import kotlinx.coroutines.test.runCurrent
@@ -71,87 +68,6 @@ internal class VideoGridPickingTest : VideoGridTestBase() {
     }
 
   @Test
-  fun bar_forAMemberCountsAgainstTheTapesLimit() =
-    test {
-      val model = model()
-      model.startSelecting()
-      pick(model, 1, 2, 3)
-
-      val limits = model.state.value.limits
-
-      assertEquals(PickBound.Tape, limits.bound)
-      assertEquals(3, limits.count)
-      assertEquals(TapeLimits.MostVideos, limits.limit)
-      assertEquals(TapeLimits.MostVideos - 3, limits.left)
-    }
-
-  @Test
-  fun toggle_pastTheTapesLimit_isNotPickedAndTheNoteSaysTheTapeIsFull() =
-    test {
-      val model = model()
-      model.startSelecting()
-      val before = (0 until TapeLimits.MostVideos).toList().toIntArray()
-      pick(model, *before)
-      assertEquals(PickNote.TapeFull, model.state.value.note)
-      val events = eventsOf(model)
-
-      pick(model, TapeLimits.MostVideos)
-
-      assertEquals(TapeLimits.MostVideos, model.state.value.picked.size)
-      assertEquals(0, model.state.value.limits.left)
-      assertEquals(emptyList(), events)
-    }
-
-  @Test
-  fun bar_forAGuestWhoseShelfIsTighter_countsTheShelf() =
-    test {
-      membership.standing.value = Standing()
-      shelfOf(4)
-      val model = model()
-      model.startSelecting()
-
-      pick(model, 1, 2)
-
-      val limits = model.state.value.limits
-      assertEquals(PickBound.Shelf, limits.bound)
-      assertEquals(6, limits.count)
-      assertEquals(6, limits.limit)
-      assertEquals(0, limits.left)
-      assertEquals(PickNote.ShelfFull, model.state.value.note)
-    }
-
-  @Test
-  fun toggle_aGuestPastTheShelfLimit_opensTheGateAndPicksNothing() =
-    test {
-      membership.standing.value = Standing()
-      shelfOf(5)
-      val model = model()
-      model.startSelecting()
-      pick(model, 1)
-      val events = eventsOf(model)
-
-      pick(model, 2)
-
-      assertEquals(listOf(id(1)), model.state.value.picked)
-      assertEquals(listOf<Event>(Event.OpenGate(Gate.Shelf)), events)
-    }
-
-  @Test
-  fun bar_forAGuestWithRoom_stillCountsTheShelfBecauseItIsTighter() =
-    test {
-      membership.standing.value = Standing()
-      val model = model()
-      model.startSelecting()
-
-      pick(model, 1)
-
-      val limits = model.state.value.limits
-      assertEquals(PickBound.Shelf, limits.bound)
-      assertEquals(1, limits.count)
-      assertEquals(5, limits.left)
-    }
-
-  @Test
   fun addTo_startsSelectingAndTheCountStartsFromWhatTheTapeHolds() =
     test {
       val tape = tapeOfVideos(0, 3, 6, 7)
@@ -166,9 +82,9 @@ internal class VideoGridPickingTest : VideoGridTestBase() {
           ?.tape
           ?.id,
       )
-      assertEquals(4, model.state.value.limits.count)
+      assertEquals(4, model.state.value.count)
       pick(model, 1, 4)
-      assertEquals(6, model.state.value.limits.count)
+      assertEquals(6, model.state.value.count)
       assertEquals(PickAction.Add(2), model.state.value.action)
     }
 
@@ -223,21 +139,6 @@ internal class VideoGridPickingTest : VideoGridTestBase() {
       pick(model, 3)
 
       assertEquals(listOf(id(3)), model.state.value.picked)
-    }
-
-  @Test
-  fun bar_forAGuest_countsAVideoOnTwoTapesTwice() =
-    test {
-      membership.standing.value = Standing()
-      repository.addVideo(fake.videos[3].video, 1.minutes)
-      val model = model()
-      model.startSelecting()
-
-      pick(model, 3)
-
-      val limits = model.state.value.limits
-      assertEquals(2, limits.count)
-      assertEquals(4, limits.left)
     }
 
   @Test

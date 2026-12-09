@@ -49,7 +49,7 @@ internal class DefaultShelveVideo(
               added = outcome
               outcome.tape.id
             }
-            is AddTapeOutcome.Existing, AddTapeOutcome.Unreadable, AddTapeOutcome.ShelfFull -> {
+            is AddTapeOutcome.Existing, AddTapeOutcome.Unreadable -> {
               throw NotShelved(outcome)
             }
           }

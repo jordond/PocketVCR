@@ -15,7 +15,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.pocketvcr.core.model.tape.PartId
-import com.pocketvcr.core.model.tape.TapeLimits
 import com.pocketvcr.designsystem.icons.Icons
 import com.pocketvcr.designsystem.kit.button.Button
 import com.pocketvcr.designsystem.kit.button.ButtonSize
@@ -32,12 +31,12 @@ import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.designsystem.theme.colors
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.contents_action_trim
-import com.pocketvcr.resources.contents_count
 import com.pocketvcr.resources.contents_joined
 import com.pocketvcr.resources.contents_order_of
 import com.pocketvcr.resources.contents_sheet_line
 import com.pocketvcr.resources.contents_sheet_playing
 import com.pocketvcr.resources.contents_title
+import com.pocketvcr.resources.contents_videos
 import com.pocketvcr.ui.contents.strip.PlayingStrip
 import com.pocketvcr.ui.contents.strip.TapeOverview
 import com.pocketvcr.ui.contents.strip.bleed
@@ -47,6 +46,7 @@ import com.pocketvcr.ui.copy.tapeLength
 import com.pocketvcr.ui.copy.toTapeDate
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -102,7 +102,7 @@ internal fun ContentsSheetBody(
       Text(
         stringResource(
           Res.string.contents_joined,
-          stringResource(Res.string.contents_count, videos, TapeLimits.MostVideos),
+          pluralStringResource(Res.plurals.contents_videos, videos, videos),
           running.tapeLength(),
         ),
         color = Theme.colors.contentMuted,
@@ -205,7 +205,7 @@ private class ContentsSheetProvider : PreviewParameterProvider<PreviewContentsSh
         ),
         playing = 1,
       ),
-      PreviewContentsSheet(List(TapeLimits.MostVideos) { previewContentsEntry(it) }, playing = 5),
+      PreviewContentsSheet(List(12) { previewContentsEntry(it) }, playing = 5),
     )
 }
 

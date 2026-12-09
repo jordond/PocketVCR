@@ -10,7 +10,6 @@ import com.pocketvcr.core.data.membership.FakeMembershipRepository
 import com.pocketvcr.core.data.tape.FakeTapeRepository
 import com.pocketvcr.core.data.tape.TapeRepository
 import com.pocketvcr.core.data.tape.VideosOnOffer
-import com.pocketvcr.core.domain.membership.GateRequests
 import com.pocketvcr.core.domain.tape.add.DefaultPartRemovals
 import com.pocketvcr.core.domain.tape.add.PartRemovals
 import com.pocketvcr.core.domain.tape.play.DefaultTapeAvailability
@@ -52,7 +51,6 @@ internal abstract class TapeContentsModelTestBase : ModelTest() {
   internal val pictures = FakePartPictures()
   internal val labels = FakeTapeLabels(repository = repository)
   internal val member = FakeMembershipRepository(Standing(hasCard = true))
-  internal val gates = GateRequests()
   internal val copies = FakeTapeCopies()
   internal val prober = FakeVideoProber()
   internal val downloads = FakeVideoDownloads()
@@ -95,11 +93,9 @@ internal abstract class TapeContentsModelTestBase : ModelTest() {
       fit,
       prepare,
       pictures,
-      membership,
       labels,
       removals,
       analytics,
-      gates,
       DefaultTrimOpening(tapes, prepare, prober, DefaultTapeAvailability(access)),
       TapePlayerFactory { player },
     ).also { runCurrent() }

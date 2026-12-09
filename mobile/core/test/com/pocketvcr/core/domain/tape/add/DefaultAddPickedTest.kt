@@ -31,7 +31,7 @@ class DefaultAddPickedTest {
   private val addPicked =
     DefaultAddPicked(
       DefaultAddTape(repository, reader, identity, membership, FakeSettingsRepository()),
-      DefaultAddParts(repository, reader, identity, membership),
+      DefaultAddParts(repository, reader, identity),
       FakePrepareParts(),
       repository,
     )

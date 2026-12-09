@@ -15,6 +15,4 @@ internal sealed interface AddTapeOutcome {
   ) : AddTapeOutcome
 
   data object Unreadable : AddTapeOutcome
-
-  data object ShelfFull : AddTapeOutcome
 }

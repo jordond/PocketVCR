@@ -206,9 +206,6 @@ internal interface TapeDao {
     recordedAt: Long?,
   )
 
-  @Query("SELECT COUNT(*) FROM tape_part")
-  suspend fun partCount(): Int
-
   @Query("UPDATE tape_part SET ready = :ready WHERE id = :id AND tapeId = :tape")
   suspend fun setReady(
     tape: String,
@@ -229,16 +226,8 @@ internal interface TapeDao {
     return part
   }
 
-  /**
-   * Caps the parts of one tape at [most], and of every tape together at [mostOnShelf], where null is no
-   * limit.
-   */
   @Transaction
-  suspend fun restorePart(
-    part: TapePartEntity,
-    most: Int,
-    mostOnShelf: Int?,
-  ): PartPlacement {
+  suspend fun restorePart(part: TapePartEntity): PartPlacement {
     val parts = partsOf(part.tapeId)
     return when {
       tapeCount(part.tapeId) == 0 -> {
@@ -246,12 +235,6 @@ internal interface TapeDao {
       }
       parts.any { it.id == part.id } -> {
         PartPlacement.Duplicate
-      }
-      parts.size >= most -> {
-        PartPlacement.Full
-      }
-      mostOnShelf != null && partCount() >= mostOnShelf -> {
-        PartPlacement.ShelfFull
       }
       else -> {
         val position = part.position.coerceAtMost(parts.size)
@@ -285,18 +268,6 @@ internal interface TapeDao {
     tapeCase: String,
     stickers: String?,
   )
-
-  @Transaction
-  suspend fun restore(
-    tape: TapeEntity,
-    parts: List<TapePartEntity>,
-    mostOnShelf: Int?,
-  ): Boolean {
-    val held = partsOf(tape.id).size
-    if (mostOnShelf != null && partCount() - held + parts.size > mostOnShelf) return false
-    upsert(tape, parts)
-    return true
-  }
 
   @Query(
     "UPDATE tape SET labelPart = :part, labelFromMs = :fromMs, labelTurns = :turns, labelMirrored = :mirrored " +
@@ -355,14 +326,12 @@ internal interface TapeDao {
   suspend fun delete(id: String)
 
   /**
-   * Deletes tape [id] and gives how many parts the shelf held with it, or null, with nothing deleted,
-   * when it is not there.
+   * Deletes tape [id]. Gives false, with nothing deleted, when it is not there.
    */
   @Transaction
-  suspend fun remove(id: String): Int? {
-    if (tapeCount(id) == 0) return null
-    val held = partCount()
+  suspend fun remove(id: String): Boolean {
+    if (tapeCount(id) == 0) return false
     delete(id)
-    return held
+    return true
   }
 }

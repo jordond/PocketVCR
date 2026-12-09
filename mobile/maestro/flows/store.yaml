@@ -11,22 +11,9 @@ tags:
 # purchase, a restore and a refund are checked by hand.
 #
 # The fixture's shelf is a member's. Run this with PVCR_GUEST=1, which makes it a guest's
-# (mobile/fixtures/prepare.ts). Its six tapes are then a full shelf.
+# (mobile/fixtures/prepare.ts).
 
 - runFlow: ../subflows/launch.yaml
-
-# A full shelf says so, and "Add a video" opens the members-only sheet in place of the picker
-- assertVisible: "6 of 6 videos.*"
-- tapOn: Add a video
-- runFlow:
-    file: ../subflows/settle.yaml
-    env:
-      SETTLED: The shelf is full
-- assertVisible: Members only
-- tapOn: Not now
-- extendedWaitUntil:
-    notVisible: The shelf is full
-    timeout: 10000
 
 # Settings leads to the store
 - tapOn: Settings
@@ -50,8 +37,8 @@ tags:
 - runFlow:
     file: ../subflows/settle.yaml
     env:
-      SETTLED: A shelf with no limit
-- assertVisible: No watermark on copies
+      SETTLED: No watermark on copies
+- assertVisible: 4K copies of 4K videos
 - takeScreenshot: store-02-card
 - tapOn: Back
 - runFlow:

@@ -68,9 +68,6 @@ internal class DefaultAddPicked(
         AddTapeOutcome.Unreadable -> {
           unreadable++
         }
-        AddTapeOutcome.ShelfFull -> {
-          throw Stopped(AddPickedOutcome.ShelfFull)
-        }
       }
       index++
     }
@@ -84,9 +81,7 @@ internal class DefaultAddPicked(
       batch = null,
       added = added,
       held = held,
-      unreadable = unreadable + outcome.unreadable(),
-      tapeFull = outcome.tapeFull(),
-      shelfFull = (outcome as? AddPartsOutcome.ShelfFull)?.left.orEmpty(),
+      unreadable = unreadable + ((outcome as? AddPartsOutcome.Unreadable)?.which?.size ?: 0),
       undo =
         madeTape?.let { made ->
           AddUndo {
@@ -96,19 +91,4 @@ internal class DefaultAddPicked(
         },
     )
   }
-
-  private fun AddPartsOutcome?.unreadable(): Int =
-    when (this) {
-      is AddPartsOutcome.Unreadable -> which.size
-      is AddPartsOutcome.TapeFull -> unreadable.size
-      is AddPartsOutcome.ShelfFull -> unreadable.size
-      else -> 0
-    }
-
-  private fun AddPartsOutcome?.tapeFull(): List<VideoRef> =
-    when (this) {
-      is AddPartsOutcome.TapeFull -> left
-      is AddPartsOutcome.ShelfFull -> tapeFull
-      else -> emptyList()
-    }
 }

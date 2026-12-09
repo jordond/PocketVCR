@@ -40,10 +40,10 @@ class GateRequestsTest {
       val other = launch { gates.requests.collect { second += it.gate } }
       runCurrent()
 
-      gates.request(Gate.Shelf)
+      gates.request(Gate.Watermark)
       runCurrent()
 
-      assertEquals(listOf(Gate.Shelf), first + second)
+      assertEquals(listOf(Gate.Watermark), first + second)
       one.cancel()
       other.cancel()
     }

@@ -45,9 +45,7 @@ internal sealed interface ContentsFoot {
 
   enum class Kind { Add, Drop, Picked, Picture, Trim }
 
-  data class Add(
-    val note: TapeContentsModel.Note?,
-  ) : ContentsFoot {
+  data object Add : ContentsFoot {
     override val kind = Kind.Add
   }
 
@@ -155,8 +153,8 @@ internal fun ContentsFootBar(
           )
         }
       }
-      is ContentsFoot.Add -> {
-        if (wide) ContentsAddVideos(shown.note, dispatcher) else ContentsStrip(shown.note, dispatcher)
+      ContentsFoot.Add -> {
+        if (wide) ContentsAddVideos(dispatcher) else ContentsStrip(dispatcher)
       }
     }
   }

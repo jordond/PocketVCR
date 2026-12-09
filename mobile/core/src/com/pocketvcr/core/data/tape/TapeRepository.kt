@@ -14,9 +14,7 @@ import com.pocketvcr.core.model.tape.RemovedTape
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapeCase
 import com.pocketvcr.core.model.tape.TapeId
-import com.pocketvcr.core.model.tape.TapeLimits
 import com.pocketvcr.core.model.tape.TapePart
-import com.pocketvcr.core.model.tape.TapeRestoreOutcome
 import com.pocketvcr.core.model.tape.add.NewLabel
 import com.pocketvcr.core.model.tape.add.TapeReuse
 import com.pocketvcr.core.model.tape.sleeve.LabelSticker
@@ -55,9 +53,8 @@ internal interface TapeRepository {
 
   /**
    * Puts [videos] on the end of [tape], in order, not yet ready. Against the parts stored now, it skips
-   * a video the tape holds already (also within [videos]) and stores only what fits under
-   * [TapeLimits.MostVideos]. Gives the parts it stored, none when the tape is not on the shelf. The
-   * guest's shelf limit is [AddParts]'s to check.
+   * a video the tape holds already (also within [videos]). Gives the parts it stored, none when the tape
+   * is not on the shelf.
    */
   suspend fun addParts(
     tape: TapeId,
@@ -76,13 +73,9 @@ internal interface TapeRepository {
   ): RemovedPart?
 
   /**
-   * Puts a removed part back where it was, with its trim, unless the tape no longer takes it or the
-   * shelf would then hold more than [mostOnShelf] videos. A null [mostOnShelf] is no limit.
+   * Puts a removed part back where it was, with its trim, unless the tape no longer takes it.
    */
-  suspend fun restorePart(
-    removed: RemovedPart,
-    mostOnShelf: Int? = null,
-  ): PartRestoreOutcome
+  suspend fun restorePart(removed: RemovedPart): PartRestoreOutcome
 
   /**
    * Deletes what the app kept for a removed part. Call it only once the part can no longer be put back.
@@ -224,13 +217,9 @@ internal interface TapeRepository {
   ): RemovedTape?
 
   /**
-   * Puts back a removed tape, with every video and trim it had, unless the shelf would then hold more
-   * than [mostOnShelf] videos. A null [mostOnShelf] is no limit.
+   * Puts back a removed tape, with every video and trim it had.
    */
-  suspend fun restore(
-    tape: Tape,
-    mostOnShelf: Int? = null,
-  ): TapeRestoreOutcome
+  suspend fun restore(tape: Tape)
 
   /**
    * Deletes what the app kept for a removed [tape]. Call it only once the tape can no longer be

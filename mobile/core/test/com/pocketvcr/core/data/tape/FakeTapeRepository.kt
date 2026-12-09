@@ -14,9 +14,7 @@ import com.pocketvcr.core.model.tape.RemovedTape
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapeCase
 import com.pocketvcr.core.model.tape.TapeId
-import com.pocketvcr.core.model.tape.TapeLimits
 import com.pocketvcr.core.model.tape.TapePart
-import com.pocketvcr.core.model.tape.TapeRestoreOutcome
 import com.pocketvcr.core.model.tape.add.NewLabel
 import com.pocketvcr.core.model.tape.add.TapeReuse
 import com.pocketvcr.core.model.tape.frameOf
@@ -106,7 +104,6 @@ internal class FakeTapeRepository(
     val parts =
       videos
         .filter { it.video is VideoRef.Kept || held.add(it.video) }
-        .take((TapeLimits.MostVideos - current.parts.size).coerceAtLeast(0))
         .map {
           wholeVideo(
             nextPartId(),
@@ -129,27 +126,17 @@ internal class FakeTapeRepository(
     val parts = stored.value.firstOrNull { it.id == tape }?.parts ?: return null
     val position = parts.indexOfFirst { it.id == part }
     if (position < 0 || parts.size <= 1) return null
-    val onShelf = stored.value.sumOf { it.parts.size }
     change(tape) { it.copy(parts = it.parts.filterNot { other -> other.id == part }) }
     held(listOf(parts[position].video))
-    return RemovedPart(tape, parts[position], position, onShelf)
+    return RemovedPart(tape, parts[position], position)
   }
 
-  override suspend fun restorePart(
-    removed: RemovedPart,
-    mostOnShelf: Int?,
-  ): PartRestoreOutcome {
+  override suspend fun restorePart(removed: RemovedPart): PartRestoreOutcome {
     val tape = stored.value.firstOrNull { it.id == removed.tape } ?: return PartRestoreOutcome.TapeGone
     val held = tape.parts.any { it.video == removed.part.video }
     return when {
       tape.parts.any { it.id == removed.part.id } || (removed.part.video !is VideoRef.Kept && held) -> {
         PartRestoreOutcome.AlreadyOnTape
-      }
-      tape.parts.size >= TapeLimits.MostVideos -> {
-        PartRestoreOutcome.TapeFull
-      }
-      mostOnShelf != null && stored.value.sumOf { it.parts.size } >= mostOnShelf -> {
-        PartRestoreOutcome.ShelfFull
       }
       else -> {
         val position = removed.position.coerceAtMost(tape.parts.size)
@@ -318,22 +305,13 @@ internal class FakeTapeRepository(
     held: (List<VideoRef>) -> Unit,
   ): RemovedTape? {
     val tape = stored.value.firstOrNull { it.id == id } ?: return null
-    val onShelf = stored.value.sumOf { it.parts.size }
     stored.update { tapes -> tapes.filterNot { it.id == id } }
     held(tape.parts.map { it.video })
-    return RemovedTape(tape, onShelf)
+    return RemovedTape(tape)
   }
 
-  override suspend fun restore(
-    tape: Tape,
-    mostOnShelf: Int?,
-  ): TapeRestoreOutcome {
-    val others = stored.value.filterNot { it.id == tape.id }
-    if (mostOnShelf != null && others.sumOf { it.parts.size } + tape.parts.size > mostOnShelf) {
-      return TapeRestoreOutcome.ShelfFull
-    }
+  override suspend fun restore(tape: Tape) {
     stored.update { tapes -> tapes.filterNot { it.id == tape.id } + tape }
-    return TapeRestoreOutcome.Restored
   }
 
   val discarded = mutableListOf<Tape>()

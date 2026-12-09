@@ -1,13 +1,11 @@
 package com.pocketvcr.feature.library.ui.shelf.components
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -17,15 +15,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import com.pocketvcr.core.model.analytics.StoreDoor
 import com.pocketvcr.core.model.export.ExportState
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.shelf.ShelfOrder
@@ -47,14 +42,11 @@ import com.pocketvcr.designsystem.preview.PreviewTheme
 import com.pocketvcr.designsystem.preview.WindowPreviews
 import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.feature.library.ui.shelf.ShelfAction
-import com.pocketvcr.feature.library.ui.shelf.ShelfModel
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.action_settings
 import com.pocketvcr.resources.shelf_failed_body
 import com.pocketvcr.resources.shelf_failed_retry
 import com.pocketvcr.resources.shelf_failed_title
-import com.pocketvcr.resources.shelf_guest_count
-import com.pocketvcr.resources.shelf_guest_count_description
 import com.pocketvcr.resources.shelf_order_date_shot
 import com.pocketvcr.resources.shelf_order_name
 import com.pocketvcr.resources.shelf_order_recently_played
@@ -63,7 +55,6 @@ import com.pocketvcr.resources.shelf_view
 import com.pocketvcr.resources.shelf_view_grid
 import com.pocketvcr.resources.shelf_view_shelf
 import com.pocketvcr.resources.shelf_view_sleeves
-import com.pocketvcr.ui.membership.MemberChip
 import com.pocketvcr.ui.print.ColourBar
 import com.pocketvcr.ui.sleeve.ExportTag
 import dev.stateholder.dispatcher.Dispatcher
@@ -75,7 +66,6 @@ internal fun ShelfHeader(
   export: ExportState.Running?,
   order: ShelfOrder?,
   view: ShelfView?,
-  guestCount: ShelfModel.GuestCount?,
   dispatcher: Dispatcher<ShelfAction>,
   modifier: Modifier = Modifier,
 ) {
@@ -90,11 +80,6 @@ internal fun ShelfHeader(
       ScreenTitle(Res.string.shelf_title, modifier = Modifier.weight(1f), style = Theme.typography.display)
       if (export != null) {
         ExportTag(fraction = export.fraction, onClick = { dispatcher(ShelfAction.Export(export.tape)) })
-      }
-      if (guestCount !=
-        null
-      ) {
-        GuestCountLink(guestCount, dispatcher.rememberRelay(ShelfAction.OpenStore(StoreDoor.ShelfCount)))
       }
       if (order != null) SortMenu(order, dispatcher)
       if (view != null) ViewSwitcher(view, dispatcher)
@@ -117,30 +102,20 @@ internal fun ShelfHeader(
 internal fun SortControl(
   order: ShelfOrder?,
   view: ShelfView,
-  guestCount: ShelfModel.GuestCount?,
   dispatcher: Dispatcher<ShelfAction>,
   modifier: Modifier = Modifier,
 ) {
-  Column(
+  Row(
     modifier = modifier.fillMaxWidth().padding(horizontal = Theme.spacing.screenSide, vertical = Theme.spacing.xs),
-    verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
+    horizontalArrangement = Arrangement.SpaceBetween,
+    verticalAlignment = Alignment.CenterVertically,
   ) {
-    Row(
-      horizontalArrangement = Arrangement.SpaceBetween,
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      if (order != null) {
-        SortMenu(order, dispatcher, Modifier.weight(1f, fill = false).padding(end = Theme.spacing.md))
-      } else {
-        Spacer(Modifier.weight(1f))
-      }
-      ViewSwitcher(view, dispatcher)
+    if (order != null) {
+      SortMenu(order, dispatcher, Modifier.weight(1f, fill = false).padding(end = Theme.spacing.md))
+    } else {
+      Spacer(Modifier.weight(1f))
     }
-    if (guestCount !=
-      null
-    ) {
-      GuestCountLink(guestCount, dispatcher.rememberRelay(ShelfAction.OpenStore(StoreDoor.ShelfCount)))
-    }
+    ViewSwitcher(view, dispatcher)
   }
 }
 
@@ -213,27 +188,6 @@ private fun SortMenu(
   }
 }
 
-@Composable
-private fun GuestCountLink(
-  count: ShelfModel.GuestCount,
-  onClick: () -> Unit,
-) {
-  val text = stringResource(Res.string.shelf_guest_count, count.videos, count.limit)
-  val description = stringResource(Res.string.shelf_guest_count_description, text, count.limit)
-  Row(
-    modifier =
-      Modifier
-        .heightIn(min = Theme.sizes.controlSmall)
-        .clickable(role = Role.Button, onClick = onClick)
-        .clearAndSetSemantics { contentDescription = description },
-    horizontalArrangement = Arrangement.spacedBy(Theme.spacing.xs),
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    Text(text, style = Theme.typography.label)
-    MemberChip()
-  }
-}
-
 private fun ShelfOrder.label() =
   when (this) {
     ShelfOrder.RecentlyPlayed -> Res.string.shelf_order_recently_played
@@ -260,7 +214,6 @@ private class PreviewShelfHeader(
   val order: ShelfOrder?,
   val view: ShelfView?,
   val export: ExportState.Running? = null,
-  val guestCount: ShelfModel.GuestCount? = null,
 )
 
 private class ShelfHeaderProvider : PreviewParameterProvider<PreviewShelfHeader> {
@@ -274,11 +227,6 @@ private class ShelfHeaderProvider : PreviewParameterProvider<PreviewShelfHeader>
         view = ShelfView.Grid,
         export = ExportState.Running(tape = TapeId("tape"), fraction = 0.4f, remaining = null),
       ),
-      PreviewShelfHeader(
-        order = ShelfOrder.RecentlyPlayed,
-        view = ShelfView.Sleeves,
-        guestCount = ShelfModel.GuestCount(videos = 6, limit = 6),
-      ),
     )
 }
 
@@ -289,11 +237,10 @@ private fun PreviewHeader(header: PreviewShelfHeader) {
       export = header.export,
       order = header.order,
       view = header.view,
-      guestCount = header.guestCount,
       dispatcher = {},
     )
     if (header.view != null) {
-      SortControl(order = header.order, view = header.view, guestCount = header.guestCount, dispatcher = {})
+      SortControl(order = header.order, view = header.view, dispatcher = {})
     }
   }
 }
@@ -310,13 +257,7 @@ private fun ShelfHeaderPreview(
 @Composable
 private fun ShelfHeaderLargeTextPreview() {
   PreviewTheme {
-    PreviewHeader(
-      PreviewShelfHeader(
-        order = ShelfOrder.RecentlyPlayed,
-        view = ShelfView.Sleeves,
-        guestCount = ShelfModel.GuestCount(videos = 5, limit = 6),
-      ),
-    )
+    PreviewHeader(PreviewShelfHeader(order = ShelfOrder.RecentlyPlayed, view = ShelfView.Sleeves))
   }
 }
 

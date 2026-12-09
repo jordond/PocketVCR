@@ -59,7 +59,6 @@ import com.pocketvcr.feature.library.ui.grid.CellPlace
 import com.pocketvcr.feature.library.ui.grid.LocalCellRegistry
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.grid_can_pick_description
-import com.pocketvcr.resources.grid_cannot_pick_description
 import com.pocketvcr.resources.grid_description_separator
 import com.pocketvcr.resources.grid_in_cloud
 import com.pocketvcr.resources.grid_on_shelf
@@ -90,8 +89,6 @@ internal sealed interface CellSelection {
     val position: Int,
     val of: Int,
   ) : CellSelection
-
-  data object Drained : CellSelection
 
   data object OnTape : CellSelection
 }
@@ -162,7 +159,7 @@ internal fun VideoCell(
       mark.snapTo(1f)
     }
   }
-  val dimmed = selection == CellSelection.Drained || selection == CellSelection.OnTape
+  val dimmed = selection == CellSelection.OnTape
   val shelfTag = onShelf && selection != CellSelection.OnTape
   val starter = onStart.takeIf { selection == CellSelection.Off && !away }
   val startLabel = stringResource(Res.string.grid_start_mixtape)
@@ -170,7 +167,6 @@ internal fun VideoCell(
     listOfNotNull(
       picked?.let { stringResource(Res.string.grid_picked_description, it.position, it.of) },
       stringResource(Res.string.grid_on_this_tape).takeIf { selection == CellSelection.OnTape },
-      stringResource(Res.string.grid_cannot_pick_description).takeIf { selection == CellSelection.Drained },
       stringResource(Res.string.grid_can_pick_description).takeIf { selection == CellSelection.Pickable },
       stringResource(Res.string.grid_on_shelf).takeIf { shelfTag },
       stringResource(Res.string.grid_in_cloud).takeIf { cloud },
@@ -340,7 +336,6 @@ private class VideoCellProvider : PreviewParameterProvider<PreviewCell> {
       PreviewCell(onShelf = true, starter = true),
       PreviewCell(selection = CellSelection.Pickable),
       PreviewCell(onShelf = true, selection = CellSelection.Picked(position = 2, of = 3)),
-      PreviewCell(selection = CellSelection.Drained),
       PreviewCell(onShelf = true, selection = CellSelection.OnTape),
     )
 }

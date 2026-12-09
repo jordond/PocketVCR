@@ -6,7 +6,7 @@
       "id": "membership_card",
       "type": "non_consumable",
       "name": "Membership Card",
-      "description": "Unlimited shelf, 1080p, no watermark.",
+      "description": "No watermark, 4K copies, your own title.",
       "price": "7.99",
       "entitlement": "membership",
       "apple": {

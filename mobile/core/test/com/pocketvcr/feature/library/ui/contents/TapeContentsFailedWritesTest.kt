@@ -40,14 +40,11 @@ internal class TapeContentsFailedWritesTest : TapeContentsModelTestBase() {
         held: (List<VideoRef>) -> Unit,
       ): RemovedPart? = if (failTakeOffs) throw failure else repository.removePart(tape, part, held)
 
-      override suspend fun restorePart(
-        removed: RemovedPart,
-        mostOnShelf: Int?,
-      ): PartRestoreOutcome {
+      override suspend fun restorePart(removed: RemovedPart): PartRestoreOutcome {
         val left = restoresBeforeFailing
         if (left == 0) throw failure
         if (left != null) restoresBeforeFailing = left - 1
-        return repository.restorePart(removed, mostOnShelf)
+        return repository.restorePart(removed)
       }
     }
 

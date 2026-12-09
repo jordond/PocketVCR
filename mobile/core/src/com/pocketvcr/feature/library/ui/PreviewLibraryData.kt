@@ -5,7 +5,6 @@ import com.pocketvcr.core.model.config.PromoTag
 import com.pocketvcr.core.model.config.StoreTarget
 import com.pocketvcr.core.model.look.PictureRatio
 import com.pocketvcr.core.model.media.MediaError
-import com.pocketvcr.core.model.membership.Standing
 import com.pocketvcr.core.model.store.DisplayPrice
 import com.pocketvcr.core.model.store.Pack
 import com.pocketvcr.core.model.tape.DefaultTapeFrame
@@ -13,7 +12,6 @@ import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.TapePart
-import com.pocketvcr.core.model.tape.add.LeftOffFacts
 import com.pocketvcr.core.model.tape.prepare.PrepareBatch
 import com.pocketvcr.core.model.tape.prepare.PrepareProgress
 import com.pocketvcr.core.model.tape.prepare.PreparingPart
@@ -22,7 +20,6 @@ import com.pocketvcr.core.model.tape.sleeve.Sleeve
 import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.model.tape.wholeVideo
 import com.pocketvcr.feature.library.ui.contents.TapeContentsModel
-import com.pocketvcr.feature.library.ui.grid.components.LeftOffRows
 import com.pocketvcr.feature.library.ui.shelf.PromoFlyer
 import com.pocketvcr.feature.library.ui.shelf.components.ShelfTapes
 import kotlinx.datetime.TimeZone
@@ -107,12 +104,6 @@ internal fun previewShelfTapes(
   flyer = flyer,
 )
 
-internal fun previewLeftOffs() =
-  LeftOffRows(
-    facts = { LeftOffFacts(3.minutes, Instant.parse("2026-10-03T10:00:00Z")) },
-    picture = { _, _ -> null },
-  )
-
 internal enum class ContentsSample {
   Several,
   One,
@@ -127,8 +118,6 @@ internal enum class ContentsSample {
   Limited,
   AllGone,
   Moved,
-  GuestFull,
-  OverLimit,
 }
 
 private fun sampleTapeId() = TapeId("sample")
@@ -180,8 +169,6 @@ private fun sampleTape(parts: List<TapePart>) =
   )
 
 private const val SampleVideoCount = 5
-private const val GuestShelfVideos = 6
-private const val OverLimitShelfVideos = 9
 private const val UnfitProbed = 62
 private const val UnmadeIndex = 3
 
@@ -275,19 +262,5 @@ internal fun contentsState(sample: ContentsSample): TapeContentsModel.State {
       outside = outside,
       probed = probed,
       preparing = preparing,
-      standing =
-        if (sample == ContentsSample.GuestFull ||
-          sample == ContentsSample.OverLimit
-        ) {
-          Standing()
-        } else {
-          Standing(hasCard = true)
-        },
-      videosOnShelf =
-        when (sample) {
-          ContentsSample.GuestFull -> GuestShelfVideos
-          ContentsSample.OverLimit -> OverLimitShelfVideos
-          else -> tape.parts.size
-        },
     ).withRows()
 }
