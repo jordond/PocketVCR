@@ -532,7 +532,7 @@ export default defineCommand({
       await mkdir(path.join(root, out), { recursive: true })
       for (const [i, clip] of clips.entries()) {
         ctx.log.step(`clip ${clip}`)
-        process.exitCode = undefined
+        process.exitCode = 0
         await ctx.builtin('qa', {
           positionals: [platform],
           args: { suite: `promo-${clip}`, device: deviceId, 'no-build': ctx.args['no-build'] === true || i > 0 },

@@ -3,7 +3,7 @@ tags:
   - promo-i-vhs
 ---
 # Promo clip i: the after of the film's before and after. media/puppy.mp4, a sharp modern clip, is
-# taped as in clip a, then its new sleeve is tapped and the clip plays on the television with the
+# taped from the grid and its preview sheet, then its new sleeve is tapped and the clip plays on the television with the
 # VHS look. Recorded from the tap until a few seconds of PLAY. `kit promo record i`. The film plays
 # the television alone, cut out of the screen (.kit/commands/promo.ts), beside media/puppy.mp4.
 - addMedia:
@@ -23,6 +23,13 @@ tags:
 - tapOn:
     text: "8 sec, .*"
     index: 0
+    waitToSettleTimeoutMs: 200
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: Have a look
+    timeout: 15000
+- tapOn:
+    text: Tape it
     waitToSettleTimeoutMs: 200
     retryTapIfNoChange: false
 # The new sleeve's length is its own text on the shelf ("8 sec"), first among the sleeves.

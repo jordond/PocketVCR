@@ -17,7 +17,7 @@ appId: com.pocketvcr
     file: settle.yaml
     env:
       SETTLED: Internal settings
-# iOS reports a switch that is on as selected, not checked, so this is for iOS, as App Review is.
+# iOS reports a switch that is on as checked, with the value 1.
 # The row's label and its switch both read "Use the Test Store"; only the switch, the second, toggles.
 - scrollUntilVisible:
     element: "Use the Test Store.*"
@@ -26,7 +26,7 @@ appId: com.pocketvcr
     when:
       visible:
         text: "Use the Test Store.*"
-        selected: true
+        checked: true
     commands:
       - tapOn:
           text: "Use the Test Store.*"
@@ -34,5 +34,5 @@ appId: com.pocketvcr
       - waitForAnimationToEnd
 - assertNotVisible:
     text: "Use the Test Store.*"
-    selected: true
+    checked: true
 - runFlow: launch.yaml
