@@ -310,7 +310,6 @@ internal class DefaultDeck(
         }
       }
       is TapePlayerEvent.Failed -> {
-        // An empty deck has no tape to fail: the load that failed already answered its insert.
         if (transport == Transport.Empty) return
         emit(DeckEvent.Failed(event.error))
         if (transport.showsPicture) stopTape()
