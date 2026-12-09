@@ -7,6 +7,7 @@ import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.add.AddPartsOutcome
 import com.pocketvcr.core.model.tape.add.AddTapeOutcome
+import com.pocketvcr.core.model.tape.add.NewLabel
 import com.pocketvcr.core.model.tape.add.TapeReuse
 import com.pocketvcr.core.model.tape.video.VideoRef
 import dev.zacsweers.metro.ContributesBinding
@@ -27,12 +28,13 @@ internal class DefaultAddPicked(
   override suspend fun invoke(
     videos: List<VideoRef>,
     onto: Tape?,
+    label: NewLabel?,
   ): AddPickedOutcome {
     var started: AddPickedOutcome.Started? = null
     return try {
       val batch =
         prepare.add(onto?.id) {
-          val begun = commit(videos, onto)
+          val begun = commit(videos, onto, label)
           started = begun
           begun.tape
         }
@@ -45,6 +47,7 @@ internal class DefaultAddPicked(
   private suspend fun commit(
     videos: List<VideoRef>,
     onto: Tape?,
+    label: NewLabel?,
   ): AddPickedOutcome.Started {
     var tape = onto
     val held = onto?.parts?.size ?: 0
@@ -53,7 +56,7 @@ internal class DefaultAddPicked(
     var index = 0
     var unreadable = 0
     while (tape == null && index < videos.size) {
-      when (val outcome = addTape(videos[index], TapeReuse.Never)) {
+      when (val outcome = addTape(videos[index], TapeReuse.Never, label)) {
         is AddTapeOutcome.Added -> {
           tape = outcome.tape
           made = outcome.tape.parts.mapTo(mutableSetOf()) { it.id }

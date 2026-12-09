@@ -24,11 +24,15 @@ import com.pocketvcr.core.model.library.PagePhase
 import com.pocketvcr.core.model.membership.Gate
 import com.pocketvcr.core.model.tape.TapeCase
 import com.pocketvcr.core.model.tape.TapeId
+import com.pocketvcr.core.model.tape.add.NewLabel
 import com.pocketvcr.core.model.tape.add.TapeReuse
 import com.pocketvcr.core.model.tape.sleeve.Sleeve
 import com.pocketvcr.core.model.tape.video.VideoKey
 import com.pocketvcr.core.model.tape.video.VideoRef
+import com.pocketvcr.core.platform.media.TapePlayer
+import com.pocketvcr.core.platform.media.TapePlayerFactory
 import com.pocketvcr.feature.library.ui.grid.components.LeftOffRows
+import com.pocketvcr.feature.library.ui.label.LabelMakerModel
 import com.pocketvcr.ui.taping.TapingCount
 import dev.stateholder.extensions.viewmodel.UiStateViewModel
 import dev.zacsweers.metro.Assisted
@@ -38,6 +42,7 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
@@ -45,6 +50,7 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
+import kotlin.time.Duration
 
 private val Log = Logger.withTag("VideoGridModel")
 
@@ -69,6 +75,7 @@ internal class VideoGridModel(
   labels: TapeLabels,
   private val gates: GateRequests,
   settings: SettingsRepository,
+  players: TapePlayerFactory,
 ) : UiStateViewModel<VideoGridModel.State, VideoGridModel.Event>(
     State(access = pager.paged.value.access, member = membership.standing.value.isMember),
   ) {
@@ -87,9 +94,27 @@ internal class VideoGridModel(
 
   override fun onCleared() {
     leftOff.release()
+    previewPlayer.close()
   }
 
   val inCloud: suspend (VideoRef) -> Boolean = videos::inCloud
+
+  /**
+   * Reads a pick's picture for the preview sheet without changing the size the taping card asks for.
+   */
+  val pickPicture: suspend (PreviewPick, Int) -> ImageBitmap? = { pick, sizePx ->
+    pick.id?.let { videos.thumbnail(it, sizePx) } ?: leftOff.picture(pick.ref, sizePx)
+  }
+
+  private val previewPlayer =
+    GridPreviewPlayer(players, viewModelScope, preview = { state.value.preview }, update = ::updatePreview)
+
+  val player: StateFlow<TapePlayer?> = previewPlayer.player
+
+  val previewPosition: StateFlow<Duration> = previewPlayer.position
+
+  // Counts the sheets opened, so the reads for one that closed do not reach the next.
+  private var previews = 0
 
   private val shelfCounted = CompletableDeferred<Unit>()
 
@@ -179,9 +204,20 @@ internal class VideoGridModel(
     pager.nearEnd()
   }
 
-  fun open(id: DeviceVideoId) = shelving.open(id)
-
-  fun add(video: VideoRef) = shelving.add(video)
+  /**
+   * Plays the tape a video on the shelf is, and opens the preview sheet for any other video.
+   */
+  fun open(id: DeviceVideoId) {
+    val current = state.value
+    if (current.busy) return
+    val video = current.videos.firstOrNull { it.id == id } ?: return
+    val existing = current.onShelf[id]
+    if (existing != null) {
+      emit(Event.Play(existing))
+      return
+    }
+    openPreview(listOf(PreviewPick.of(video)), PreviewFrom.Tap)
+  }
 
   fun startSelecting() {
     updateState { it.copy(selecting = true) }
@@ -244,18 +280,21 @@ internal class VideoGridModel(
     if (limits.room > 0) emit(Event.OpenPicker(limits.room)) else refuseForRoom(limits)
   }
 
+  /**
+   * Adds the picks to the tape the grid adds to at once. Without one it opens the preview sheet.
+   */
   fun confirm() {
     val current = state.value
-    if (current.adding || current.taping != null || current.picked.isEmpty()) return
+    if (current.busy || current.picked.isEmpty()) return
     val videos = current.picked.mapNotNull { id -> current.videos.firstOrNull { it.id == id } }
-    if (current.target == null && videos.size == 1) {
-      // A selection always makes a tape, also of a video that is a tape already.
-      val only = videos.single()
-      updateState { it.copy(adding = true, opening = only.id) }
-      shelving.shelve(only.video, TapeReuse.Never)
+    if (videos.isEmpty()) return
+    val target = current.target
+    if (target != null) {
+      updateState { it.copy(newLabel = null) }
+      tapings.start(videos.map { it.video }, target.tape)
       return
     }
-    tapings.start(videos.map { it.video }, current.target?.tape)
+    openPreview(videos.map(PreviewPick::of), PreviewFrom.Selection)
   }
 
   /**
@@ -269,13 +308,13 @@ internal class VideoGridModel(
   ) {
     if (fromShelf) tapings.openedForBrowsed = true
     val current = state.value
-    if (videos.isEmpty() || current.adding || current.taping != null) return
+    if (videos.isEmpty() || current.busy) return
     val picks = current.picked.mapNotNull { id -> current.videos.firstOrNull { it.id == id }?.video }
     val plan = browsedPlan(videos, picks, heldKeys, onto = current.target != null, current.limits, match::key)
     when (plan) {
       BrowsedPlan.Nothing -> Unit
-      is BrowsedPlan.One -> add(plan.video)
-      is BrowsedPlan.Add -> tapings.start(plan.videos, current.target?.tape)
+      is BrowsedPlan.One -> previewBrowsed(listOf(plan.video))
+      is BrowsedPlan.Add -> addBrowsed(plan.videos)
       BrowsedPlan.ShelfFull -> tapings.end(Event.OpenGate(Gate.Shelf))
       is BrowsedPlan.Over -> updateState { it.copy(overLimit = plan.dialog) }
     }
@@ -285,11 +324,151 @@ internal class VideoGridModel(
     val over = state.value.overLimit ?: return
     updateState { it.copy(overLimit = null) }
     when (val proceed = over.proceed) {
-      is OverLimitProceed.Add -> tapings.start(proceed.videos, state.value.target?.tape)
+      is OverLimitProceed.Add -> addBrowsed(proceed.videos)
       is OverLimitProceed.Shelve -> tapings.finishedWith(proceed.tape, proceed.stopped)
       OverLimitProceed.Lost -> tapings.end(Event.AllFailed)
       OverLimitProceed.Nothing -> tapings.leaveIfRefused()
     }
+  }
+
+  private fun addBrowsed(videos: List<VideoRef>) {
+    val target = state.value.target
+    if (target != null) {
+      updateState { it.copy(newLabel = null) }
+      tapings.start(videos, target.tape)
+    } else {
+      previewBrowsed(videos)
+    }
+  }
+
+  private fun previewBrowsed(videos: List<VideoRef>) {
+    val listed = state.value.videos
+    val picks =
+      videos.map { ref ->
+        listed.firstOrNull { it.video == ref }?.let(PreviewPick::of) ?: PreviewPick(ref, null, null, null)
+      }
+    openPreview(picks, PreviewFrom.Browse)
+  }
+
+  /**
+   * Opens the sheet on [picks], then reads what the grid does not know of each, and which are only in
+   * iCloud, before the first one that can play starts.
+   */
+  private fun openPreview(
+    picks: List<PreviewPick>,
+    from: PreviewFrom,
+  ) {
+    val mine = ++previews
+    updateState { it.copy(preview = GridPreview(picks, from, sleeve = it.nextSleeve, opened = mine)) }
+    viewModelScope.launch {
+      val read = picks.map { pick -> read(pick) }.associateBy { it.ref }
+      if (mine != previews || state.value.preview == null) return@launch
+      updatePreview { preview -> preview.copy(picks = preview.picks.map { read[it.ref] ?: it }) }
+      val preview = state.value.preview ?: return@launch
+      val first = preview.picks.indexOfFirst { !it.inCloud }.coerceAtLeast(0)
+      updatePreview { it.copy(showing = first) }
+      previewPlayer.show(first)
+    }
+  }
+
+  private suspend fun read(pick: PreviewPick): PreviewPick {
+    val cloud = inCloud(pick.ref)
+    if (pick.id != null) return pick.copy(inCloud = cloud)
+    val facts = leftOff.facts(pick.ref)
+    return pick.copy(length = facts.length, shotAt = facts.recordedAt, inCloud = cloud)
+  }
+
+  private fun updatePreview(change: (GridPreview) -> GridPreview) {
+    updateState { state -> state.preview?.let { state.copy(preview = change(it)) } ?: state }
+  }
+
+  /**
+   * Shows pick [index], at [at] in it, and plays it.
+   */
+  fun showPick(
+    index: Int,
+    at: Duration = Duration.ZERO,
+  ) {
+    val preview = state.value.preview ?: return
+    if (index !in preview.picks.indices) return
+    if (index == preview.showing && !preview.shown.inCloud) {
+      previewPlayer.seek(at)
+      return
+    }
+    updatePreview { it.copy(showing = index, playing = true) }
+    previewPlayer.show(index, at)
+  }
+
+  fun seekPreview(at: Duration) = previewPlayer.seek(at)
+
+  /**
+   * Takes pick [index] off the sheet, and off the picks of a selection. The last pick stays.
+   */
+  fun removePick(index: Int) {
+    val preview = state.value.preview ?: return
+    if (preview.picks.size <= 1 || index !in preview.picks.indices) return
+    val removed = preview.picks[index]
+    val showing =
+      when {
+        index < preview.showing -> preview.showing - 1
+        index == preview.showing -> preview.showing.coerceAtMost(preview.picks.size - 2)
+        else -> preview.showing
+      }
+    updateState { state ->
+      val id = removed.id
+      state.copy(
+        preview = state.preview?.copy(picks = preview.picks - removed, showing = showing),
+        picked = if (id == null) state.picked else state.picked - id,
+        inCloud = if (id == null) state.inCloud else state.inCloud - id,
+      )
+    }
+    if (index == preview.showing) previewPlayer.show(showing)
+  }
+
+  fun setPreviewName(name: String) = updatePreview { it.copy(name = name.take(LabelMakerModel.MaxNameLength)) }
+
+  fun setPreviewSleeve(sleeve: Sleeve) = updatePreview { it.copy(sleeve = sleeve) }
+
+  fun togglePreviewPlay() {
+    val preview = state.value.preview ?: return
+    if (preview.playing) {
+      updatePreview { it.copy(playing = false) }
+      previewPlayer.pause()
+    } else {
+      updatePreview { it.copy(playing = true) }
+      previewPlayer.play()
+    }
+  }
+
+  /**
+   * Closes the sheet and leaves the grid as it was, picks and all.
+   */
+  fun closePreview() {
+    if (state.value.preview == null) return
+    previews++
+    previewPlayer.close()
+    updateState { it.copy(preview = null) }
+    tapings.leaveIfRefused()
+  }
+
+  /**
+   * Makes the tape of the sheet's picks with its name and sleeve. The sheet goes first, so the taping
+   * flies the pictures from the cells as a tap did.
+   */
+  fun tapePreview() {
+    val preview = state.value.preview ?: return
+    previews++
+    previewPlayer.close()
+    val label = preview.label
+    updateState { it.copy(preview = null, newLabel = label) }
+    if (preview.picks.size > 1) {
+      tapings.start(preview.picks.map { it.ref }, null, label)
+      return
+    }
+    val only = preview.picks.single()
+    val reuse = if (preview.reusesTape) TapeReuse.Reuse else TapeReuse.Never
+    updateState { it.copy(adding = true, opening = only.id) }
+    shelving.shelve(only.ref, reuse, label)
   }
 
   /**
@@ -351,7 +530,12 @@ internal class VideoGridModel(
     val overLimit: OverLimit? = null,
     // Kept so a card drawn again after an Android rotation has the same sleeve.
     val card: TapingCard? = null,
-  )
+    val preview: GridPreview? = null,
+    // The name and sleeve the tape being made was given in the sheet.
+    val newLabel: NewLabel? = null,
+  ) {
+    val busy: Boolean get() = adding || taping != null || preview != null
+  }
 
   internal sealed interface Event {
     data class Play(

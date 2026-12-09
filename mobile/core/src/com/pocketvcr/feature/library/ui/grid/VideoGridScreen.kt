@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
@@ -17,10 +18,13 @@ import com.pocketvcr.core.model.library.DeviceVideoId
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.library.rememberVideoLibraryPermission
+import com.pocketvcr.core.platform.media.PictureScale
+import com.pocketvcr.core.platform.media.TapePicture
 import com.pocketvcr.core.platform.picker.rememberVideoPicker
 import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarHostState
 import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarMessage
 import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarProvider
+import com.pocketvcr.feature.library.ui.grid.components.PreviewSheet
 import com.pocketvcr.feature.library.ui.grid.components.SelectionBarState
 import com.pocketvcr.navigation.AppNavigator
 import com.pocketvcr.resources.Res
@@ -36,6 +40,9 @@ import dev.stateholder.extensions.collectAsState
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.stringResource
+
+// The picture fits its video inside this shape.
+private const val PreviewPictureRatio = 16f / 9f
 
 @Immutable
 internal data class GridTarget(
@@ -69,7 +76,7 @@ internal fun VideoGridScreen(
   val pending = remember { PendingCells() }
   // The picked videos go on the same tape, before the ones the picker brought, so their pictures fly first.
   val browsed = { videos: List<VideoRef>, fromShelf: Boolean ->
-    pending.set(cells.originsOf(state.picked))
+    if (state.target != null) pending.set(cells.originsOf(state.picked))
     model.browsed(videos, fromShelf)
   }
   val picker = rememberVideoPicker { browsed(it, false) }
@@ -104,8 +111,13 @@ internal fun VideoGridScreen(
   }
   NavigationBackHandler(
     state = rememberNavigationEventState(NavigationEventInfo.None),
-    isBackEnabled = state.selecting && state.target == null,
+    isBackEnabled = state.selecting && state.target == null && state.preview == null,
     onBackCompleted = model::stopSelecting,
+  )
+  NavigationBackHandler(
+    state = rememberNavigationEventState(NavigationEventInfo.None),
+    isBackEnabled = state.preview != null,
+    onBackCompleted = model::closePreview,
   )
 
   HandleEvents(model) { event ->
@@ -166,7 +178,6 @@ internal fun VideoGridScreen(
           permission.openSettings()
         }
         is VideoGridAction.Open -> {
-          pending.set(listOf(action.origin))
           model.open(action.id)
         }
         VideoGridAction.NearEnd -> {
@@ -185,11 +196,37 @@ internal fun VideoGridScreen(
           model.toggle(action.id)
         }
         VideoGridAction.Confirm -> {
-          pending.set(cells.originsOf(state.picked))
+          if (state.target != null) pending.set(cells.originsOf(state.picked))
           model.confirm()
         }
         VideoGridAction.DismissOverLimit -> {
           model.dismissOverLimit()
+        }
+        is VideoGridAction.ShowPick -> {
+          model.showPick(action.index, action.at)
+        }
+        is VideoGridAction.SeekPreview -> {
+          model.seekPreview(action.at)
+        }
+        is VideoGridAction.RemovePick -> {
+          model.removePick(action.index)
+        }
+        is VideoGridAction.SetPreviewName -> {
+          model.setPreviewName(action.name)
+        }
+        is VideoGridAction.SetPreviewSleeve -> {
+          model.setPreviewSleeve(action.sleeve)
+        }
+        VideoGridAction.TogglePreviewPlay -> {
+          model.togglePreviewPlay()
+        }
+        VideoGridAction.ClosePreview -> {
+          model.closePreview()
+        }
+        VideoGridAction.TapePreview -> {
+          // The cells the picks came from, in play order, so their pictures fly as a tap's did.
+          state.preview?.let { preview -> pending.set(preview.picks.map { pick -> cells.originOf(pick.id) }) }
+          model.tapePreview()
         }
       }
     }
@@ -203,6 +240,16 @@ internal fun VideoGridScreen(
         dispatcher = dispatcher,
       )
     }
+    val position = model.previewPosition.collectAsStateWithLifecycle()
+    val player by model.player.collectAsStateWithLifecycle()
+    PreviewSheet(
+      preview = state.preview,
+      position = { position.value },
+      picture = { modifier -> player?.let { TapePicture(it, PreviewPictureRatio, modifier, PictureScale.Fit) } },
+      pickPicture = model.pickPicture,
+      zone = zone,
+      dispatcher = dispatcher,
+    )
   }
 }
 

@@ -53,7 +53,6 @@ import com.pocketvcr.designsystem.theme.Motion
 import com.pocketvcr.designsystem.theme.SleeveColor
 import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.designsystem.theme.offsetShadow
-import com.pocketvcr.feature.library.ui.grid.CellOrigin
 import com.pocketvcr.feature.library.ui.grid.CellPlace
 import com.pocketvcr.feature.library.ui.grid.LocalCellRegistry
 import com.pocketvcr.resources.Res
@@ -120,7 +119,7 @@ internal fun VideoCell(
   thumbnailPx: Int,
   thumbnail: suspend (DeviceVideoId, Int) -> ImageBitmap?,
   inCloud: suspend (VideoRef) -> Boolean,
-  onClick: (CellOrigin?) -> Unit,
+  onClick: () -> Unit,
   modifier: Modifier = Modifier,
   selection: CellSelection = CellSelection.Off,
 ) {
@@ -189,7 +188,7 @@ internal fun VideoCell(
           },
           shape,
           Theme.colors.shadow,
-        ).clickable(role = Role.Button) { onClick(place.origin()) }
+        ).clickable(role = Role.Button, onClick = onClick)
         .semantics(mergeDescendants = true) { contentDescription = description },
   ) {
     // Here and not on the outer box, so the taping lifts the picture's own rectangle.

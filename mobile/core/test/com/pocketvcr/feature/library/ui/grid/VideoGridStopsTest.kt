@@ -16,7 +16,7 @@ internal class VideoGridStopsTest : VideoGridTestBase() {
       val events = eventsOf(model)
       model.startSelecting()
       pick(model, 1, 2)
-      model.confirm()
+      confirmAndTape(model)
       runCurrent()
       val tape = prepare.tape!!
 
@@ -36,7 +36,7 @@ internal class VideoGridStopsTest : VideoGridTestBase() {
       val events = eventsOf(model)
       model.startSelecting()
       pick(model, 1, 2)
-      model.confirm()
+      confirmAndTape(model)
       runCurrent()
       val tape = prepare.tape!!
       prepare.stop()
@@ -56,7 +56,7 @@ internal class VideoGridStopsTest : VideoGridTestBase() {
       runCurrent()
       val events = eventsOf(model)
       pick(model, 5, 6)
-      model.confirm()
+      confirmAndTape(model)
       runCurrent()
 
       prepare.stop()
@@ -80,7 +80,7 @@ internal class VideoGridStopsTest : VideoGridTestBase() {
       runCurrent()
       val events = eventsOf(model)
       pick(model, 5, 6)
-      model.confirm()
+      confirmAndTape(model)
       runCurrent()
       val held = tape.parts.map { it.id }
       val added = prepare.partsOf() - held.toSet()
@@ -106,7 +106,7 @@ internal class VideoGridStopsTest : VideoGridTestBase() {
       val events = eventsOf(model)
       model.startSelecting()
       pick(model, 1, 2)
-      model.confirm()
+      confirmAndTape(model)
       runCurrent()
 
       model.keepBrowsing()
@@ -123,7 +123,7 @@ internal class VideoGridStopsTest : VideoGridTestBase() {
       val model = model()
       model.startSelecting()
       pick(model, 1, 2)
-      model.confirm()
+      confirmAndTape(model)
       runCurrent()
       val parts = prepare.partsOf()
 
@@ -141,7 +141,7 @@ internal class VideoGridStopsTest : VideoGridTestBase() {
       val events = eventsOf(model)
       model.startSelecting()
       pick(model, 1, 2)
-      model.confirm()
+      confirmAndTape(model)
       runCurrent()
 
       prepare.finish(ready = emptyList(), failed = prepare.partsOf())
@@ -159,7 +159,7 @@ internal class VideoGridStopsTest : VideoGridTestBase() {
       val events = eventsOf(model)
       model.startSelecting()
       pick(model, 1, 2)
-      model.confirm()
+      confirmAndTape(model)
       runCurrent()
 
       prepare.stop(failed = prepare.partsOf())

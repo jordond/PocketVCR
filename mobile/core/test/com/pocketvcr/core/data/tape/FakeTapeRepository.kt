@@ -17,6 +17,7 @@ import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.TapeLimits
 import com.pocketvcr.core.model.tape.TapePart
 import com.pocketvcr.core.model.tape.TapeRestoreOutcome
+import com.pocketvcr.core.model.tape.add.NewLabel
 import com.pocketvcr.core.model.tape.add.TapeReuse
 import com.pocketvcr.core.model.tape.frameOf
 import com.pocketvcr.core.model.tape.sleeve.LabelSticker
@@ -68,6 +69,7 @@ internal class FakeTapeRepository(
     frame: PictureRatio?,
     reuse: TapeReuse,
     case: TapeCase,
+    label: NewLabel?,
   ): Tape {
     val video = first.video
     if (reuse == TapeReuse.Reuse && video !is VideoRef.Kept) {
@@ -76,14 +78,14 @@ internal class FakeTapeRepository(
     val tape =
       Tape(
         TapeId("tape-$added"),
-        name = null,
+        name = label?.name?.trim()?.ifBlank { null },
         parts =
           listOf(
             wholeVideo(nextPartId(), video, first.sourceLength, first.recordedAt, displaySize = first.displaySize),
           ),
         frame = frame ?: DefaultTapeFrame,
         addedAt = start + added.seconds,
-        sleeve = Sleeve.next(stored.value.size),
+        sleeve = label?.sleeve ?: Sleeve.next(stored.value.size),
         case = case,
         recordedAt = first.recordedAt,
         frameProvisional = frame == null,

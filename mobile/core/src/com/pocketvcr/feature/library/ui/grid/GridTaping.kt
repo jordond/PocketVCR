@@ -12,6 +12,7 @@ import com.pocketvcr.core.model.library.DeviceVideo
 import com.pocketvcr.core.model.membership.Gate
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapeId
+import com.pocketvcr.core.model.tape.add.NewLabel
 import com.pocketvcr.core.model.tape.shelf.ShelfNotice
 import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.feature.library.ui.grid.VideoGridModel.Event
@@ -88,9 +89,13 @@ internal class GridTaping(
     emit(Event.Leave)
   }
 
+  /**
+   * Puts [videos] on [onto], or on a new tape named with [label].
+   */
   fun start(
     videos: List<VideoRef>,
     onto: Tape?,
+    label: NewLabel? = null,
   ) {
     val first = if (onto == null) state.value.videos.firstOrNull { it.video == videos.firstOrNull() } else null
     updateState {
@@ -115,6 +120,7 @@ internal class GridTaping(
             leftOffShown = true
             leaveOff(mine, it)
           },
+          label = label,
         )
       // A run that was released, or that another add has followed, only closes what it opened.
       val current = mine == run

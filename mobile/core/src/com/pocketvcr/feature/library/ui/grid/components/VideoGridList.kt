@@ -105,7 +105,7 @@ internal fun VideoGrid(
             selection = selection.cellOf(video.id),
             onClick = {
               dispatcher(
-                if (selection.selecting) VideoGridAction.Pick(video.id) else VideoGridAction.Open(video.id, it),
+                if (selection.selecting) VideoGridAction.Pick(video.id) else VideoGridAction.Open(video.id),
               )
             },
           )

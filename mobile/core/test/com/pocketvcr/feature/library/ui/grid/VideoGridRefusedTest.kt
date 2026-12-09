@@ -42,7 +42,7 @@ internal class VideoGridRefusedTest : VideoGridTestBase() {
     test {
       val model = refusedModel()
       val events = eventsOf(model)
-      model.browsed(brought, fromShelf = true)
+      browseAndTape(model, brought, fromShelf = true)
       runCurrent()
 
       model.cancelTaping()
@@ -56,7 +56,7 @@ internal class VideoGridRefusedTest : VideoGridTestBase() {
     test {
       val model = refusedModel()
       val events = eventsOf(model)
-      model.browsed(brought, fromShelf = true)
+      browseAndTape(model, brought, fromShelf = true)
       runCurrent()
 
       model.keepBrowsing()
@@ -71,7 +71,7 @@ internal class VideoGridRefusedTest : VideoGridTestBase() {
     test {
       val model = refusedModel()
       val events = eventsOf(model)
-      model.browsed(brought, fromShelf = true)
+      browseAndTape(model, brought, fromShelf = true)
       runCurrent()
 
       prepare.finish(ready = emptyList(), failed = prepare.partsOf())
@@ -86,7 +86,7 @@ internal class VideoGridRefusedTest : VideoGridTestBase() {
     test {
       val model = model()
       val events = eventsOf(model)
-      model.browsed(brought, fromShelf = true)
+      browseAndTape(model, brought, fromShelf = true)
       runCurrent()
 
       model.cancelTaping()
@@ -100,7 +100,7 @@ internal class VideoGridRefusedTest : VideoGridTestBase() {
     test {
       val model = refusedModel()
       val events = eventsOf(model)
-      model.browsed(brought)
+      browseAndTape(model, brought)
       runCurrent()
 
       model.cancelTaping()
@@ -114,7 +114,7 @@ internal class VideoGridRefusedTest : VideoGridTestBase() {
     test {
       val model = refusedModel()
       val events = eventsOf(model)
-      model.browsed(brought)
+      browseAndTape(model, brought)
       runCurrent()
 
       model.keepBrowsing()
@@ -128,7 +128,7 @@ internal class VideoGridRefusedTest : VideoGridTestBase() {
     test {
       val model = refusedModel()
       val events = eventsOf(model)
-      model.browsed(brought)
+      browseAndTape(model, brought)
       runCurrent()
 
       prepare.finish(ready = emptyList(), failed = prepare.partsOf())
@@ -148,7 +148,7 @@ internal class VideoGridRefusedTest : VideoGridTestBase() {
 
       backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) {
         model.awaitShelf()
-        model.browsed(List(5) { VideoRef.Uri("content://picked/$it") })
+        browseAndTape(model, List(5) { VideoRef.Uri("content://picked/$it") })
       }
       assertNull(model.state.value.overLimit)
       assertNull(model.state.value.taping)
@@ -186,7 +186,7 @@ internal class VideoGridRefusedTest : VideoGridTestBase() {
       val model = model(FakeAddTape { AddTapeOutcome.ShelfFull })
       val events = eventsOf(model)
 
-      model.browsed(brought, fromShelf = true)
+      browseAndTape(model, brought, fromShelf = true)
       runCurrent()
 
       assertEquals(listOf(Event.OpenGate(Gate.Shelf), Event.Leave), events)
@@ -199,7 +199,7 @@ internal class VideoGridRefusedTest : VideoGridTestBase() {
       val model = refusedModel(addTo = tape.id)
       val events = eventsOf(model)
       runCurrent()
-      model.browsed(brought, fromShelf = true)
+      browseAndTape(model, brought, fromShelf = true)
       runCurrent()
       assertEquals(
         OverLimitProceed.Nothing,
@@ -208,7 +208,7 @@ internal class VideoGridRefusedTest : VideoGridTestBase() {
       )
       assertTrue(events.isEmpty())
 
-      model.dismissOverLimit()
+      dismissAndTape(model)
       runCurrent()
 
       assertEquals(listOf<Event>(Event.Leave), events)
@@ -222,7 +222,7 @@ internal class VideoGridRefusedTest : VideoGridTestBase() {
       val model = refusedModel()
       val events = eventsOf(model)
       prepare.hold = CompletableDeferred()
-      model.browsed(brought.take(2), fromShelf = true)
+      browseAndTape(model, brought.take(2), fromShelf = true)
       runCurrent()
       // The shelf fills from somewhere else after the room was worked out, so one is left off.
       repository.addVideo(VideoRef.Uri("content://shelf/late"), 1.minutes)
@@ -242,7 +242,7 @@ internal class VideoGridRefusedTest : VideoGridTestBase() {
         model.state.value.overLimit
           ?.proceed,
       )
-      model.dismissOverLimit()
+      dismissAndTape(model)
       runCurrent()
 
       assertEquals(listOf<Event>(Event.Leave), events)
@@ -256,12 +256,12 @@ internal class VideoGridRefusedTest : VideoGridTestBase() {
       shelfOf(4)
       val model = refusedModel()
       prepare.hold = CompletableDeferred()
-      model.browsed(brought.take(2), fromShelf = true)
+      browseAndTape(model, brought.take(2), fromShelf = true)
       runCurrent()
       repository.addVideo(VideoRef.Uri("content://shelf/late"), 1.minutes)
       prepare.hold?.complete(Unit)
       runCurrent()
-      model.dismissOverLimit()
+      dismissAndTape(model)
       runCurrent()
       assertTrue(notices.posted.isEmpty())
 
@@ -280,14 +280,14 @@ internal class VideoGridRefusedTest : VideoGridTestBase() {
       runCurrent()
       val first = CompletableDeferred<Unit>()
       prepare.hold = first
-      model.browsed(brought.take(2), fromShelf = true)
+      browseAndTape(model, brought.take(2), fromShelf = true)
       runCurrent()
       addParts(tape, List(TapeLimits.MostVideos - 3) { VideoRef.Uri("content://other/$it") })
       model.keepBrowsing()
       runCurrent()
       assertEquals(listOf<Event>(Event.Leave), events)
       prepare.hold = null
-      model.browsed(brought.takeLast(1))
+      browseAndTape(model, brought.takeLast(1))
       runCurrent()
       first.complete(Unit)
       runCurrent()
@@ -298,7 +298,7 @@ internal class VideoGridRefusedTest : VideoGridTestBase() {
           ?.proceed,
       )
 
-      model.dismissOverLimit()
+      dismissAndTape(model)
       runCurrent()
 
       assertEquals(listOf<Event>(Event.Leave), events)

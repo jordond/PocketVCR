@@ -19,6 +19,7 @@ import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapeCase
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.TapeRestoreOutcome
+import com.pocketvcr.core.model.tape.add.NewLabel
 import com.pocketvcr.core.model.tape.add.TapeReuse
 import com.pocketvcr.core.model.tape.asLabelOrigin
 import com.pocketvcr.core.model.tape.frameOf
@@ -111,6 +112,27 @@ class RoomTapeRepositoryTest {
       val third = repository.addVideo(VideoRef.File("3"), Length)
 
       assertEquals(listOf(third, second, first), repository.tapes.first())
+    }
+
+  @Test
+  fun add_withALabel_storesItsNameAndSleeve() =
+    runTest {
+      val label = NewLabel(" Wedding ", Sleeve.InkSoft)
+
+      val tape = repository.add(NewPart(VideoRef.File("1"), Length, null, null), label = label)
+
+      assertEquals("Wedding", tape.name)
+      assertEquals(Sleeve.InkSoft, tape.sleeve)
+      assertEquals(listOf(tape), repository.tapes.first())
+    }
+
+  @Test
+  fun add_withABlankName_leavesTheTapeDated() =
+    runTest {
+      val tape = repository.add(NewPart(VideoRef.File("1"), Length, null, null), label = NewLabel("  ", Sleeve.InkSoft))
+
+      assertNull(tape.name)
+      assertEquals(Sleeve.InkSoft, tape.sleeve)
     }
 
   @Test

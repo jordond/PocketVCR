@@ -16,6 +16,7 @@ import com.pocketvcr.core.model.tape.TapeCase
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.TapePart
 import com.pocketvcr.core.model.tape.TapeRestoreOutcome
+import com.pocketvcr.core.model.tape.add.NewLabel
 import com.pocketvcr.core.model.tape.add.TapeReuse
 import com.pocketvcr.core.model.tape.sleeve.LabelSticker
 import com.pocketvcr.core.model.tape.sleeve.Sleeve
@@ -52,7 +53,11 @@ internal class UnkeptTapeRepository : TapeRepository {
     frame: PictureRatio?,
     reuse: TapeReuse,
     case: TapeCase,
-  ): Tape = newTape(first, frame, Clock.System, Sleeve.next(0), case).also { deck.value = it }
+    label: NewLabel?,
+  ): Tape =
+    newTape(first, frame, Clock.System, label?.sleeve ?: Sleeve.next(0), case)
+      .copy(name = label?.name?.trim()?.ifBlank { null })
+      .also { deck.value = it }
 
   override suspend fun addParts(
     tape: TapeId,

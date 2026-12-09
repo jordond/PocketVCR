@@ -12,6 +12,7 @@ import com.pocketvcr.core.model.membership.Gate
 import com.pocketvcr.core.model.membership.Standing
 import com.pocketvcr.core.model.tape.NewPart
 import com.pocketvcr.core.model.tape.add.AddTapeOutcome
+import com.pocketvcr.core.model.tape.add.NewLabel
 import com.pocketvcr.core.model.tape.add.TapeReuse
 import com.pocketvcr.core.model.tape.sleeve.Sleeve
 import com.pocketvcr.core.model.tape.tape
@@ -63,6 +64,7 @@ private class HeldAddTape(
   override suspend fun invoke(
     video: VideoRef,
     reuse: TapeReuse,
+    label: NewLabel?,
   ): AddTapeOutcome {
     added += video
     gate.await()
@@ -154,7 +156,7 @@ internal class VideoGridModelTest : VideoGridTestBase(standing = Standing(), onD
       val model = model()
       val events = collected(model.events)
 
-      model.open(DeviceVideoId("v1"))
+      tap(model, DeviceVideoId("v1"))
       runCurrent()
 
       assertEquals(mapOf(DeviceVideoId("v1") to tape.id), model.state.value.onShelf)
@@ -185,7 +187,7 @@ internal class VideoGridModelTest : VideoGridTestBase(standing = Standing(), onD
       val model = model()
       val events = collected(model.events)
 
-      model.open(DeviceVideoId("v1"))
+      tap(model, DeviceVideoId("v1"))
       runCurrent()
 
       assertEquals(mapOf(DeviceVideoId("v1") to tape.id), model.state.value.onShelf)
@@ -200,7 +202,7 @@ internal class VideoGridModelTest : VideoGridTestBase(standing = Standing(), onD
       val model = model()
       val events = collected(model.events)
 
-      model.open(DeviceVideoId("v0"))
+      tap(model, DeviceVideoId("v0"))
       assertEquals(DeviceVideoId("v0"), model.state.value.opening)
       runCurrent()
 
@@ -217,12 +219,13 @@ internal class VideoGridModelTest : VideoGridTestBase(standing = Standing(), onD
           override suspend fun invoke(
             video: VideoRef,
             reuse: TapeReuse,
+            label: NewLabel?,
           ): AddTapeOutcome = error("disk full")
         }
       val model = model(adding = failing)
       val events = collected(model.events)
 
-      model.open(DeviceVideoId("v0"))
+      tap(model, DeviceVideoId("v0"))
       runCurrent()
 
       assertEquals(listOf<Event>(Event.Unreadable), events)
@@ -249,7 +252,7 @@ internal class VideoGridModelTest : VideoGridTestBase(standing = Standing(), onD
       val model = model(FakeAddTape())
       val events = collected(model.events)
 
-      model.open(DeviceVideoId("v0"))
+      tap(model, DeviceVideoId("v0"))
       runCurrent()
 
       assertEquals(listOf<Event>(Event.Unreadable), events)
@@ -262,8 +265,8 @@ internal class VideoGridModelTest : VideoGridTestBase(standing = Standing(), onD
       fake.videos = videos(3)
       val model = model()
 
-      model.open(DeviceVideoId("v0"))
-      model.open(DeviceVideoId("v1"))
+      tap(model, DeviceVideoId("v0"))
+      tap(model, DeviceVideoId("v1"))
       runCurrent()
 
       assertEquals(listOf(fake.videos[0].video), taping.added)
@@ -479,7 +482,7 @@ internal class VideoGridModelTest : VideoGridTestBase(standing = Standing(), onD
       fake.videos = videos(3)
       val held = HeldAddTape(AddTapeOutcome.Added(added))
       val model = model(held)
-      model.open(DeviceVideoId("v0"))
+      tap(model, DeviceVideoId("v0"))
       runCurrent()
 
       fake.videos = videos(4)
@@ -548,10 +551,10 @@ internal class VideoGridModelTest : VideoGridTestBase(standing = Standing(), onD
       val held = HeldAddTape(AddTapeOutcome.Added(added))
       val model = model(held)
 
-      model.add(VideoRef.Uri("content://picked"))
+      browseAndTape(model, listOf(VideoRef.Uri("content://picked")))
       runCurrent()
       assertTrue(model.state.value.adding)
-      model.open(DeviceVideoId("v0"))
+      tap(model, DeviceVideoId("v0"))
       held.gate.complete(Unit)
       runCurrent()
 
@@ -565,7 +568,7 @@ internal class VideoGridModelTest : VideoGridTestBase(standing = Standing(), onD
       val model = model(FakeAddTape { AddTapeOutcome.Existing(added) })
       val events = collected(model.events)
 
-      model.add(VideoRef.Uri("content://videos/0"))
+      browseAndTape(model, listOf(VideoRef.Uri("content://videos/0")))
       runCurrent()
 
       assertEquals(listOf<Event>(Event.Play(added.id)), events)
@@ -577,7 +580,7 @@ internal class VideoGridModelTest : VideoGridTestBase(standing = Standing(), onD
       fake.videos = videos(3)
       val model = model()
 
-      model.open(DeviceVideoId("v0"))
+      tap(model, DeviceVideoId("v0"))
       runCurrent()
 
       assertNull(model.state.value.opening)
@@ -590,7 +593,7 @@ internal class VideoGridModelTest : VideoGridTestBase(standing = Standing(), onD
       val model = model(FakeAddTape { AddTapeOutcome.ShelfFull })
       val events = collected(model.events)
 
-      model.add(VideoRef.Uri("content://videos/0"))
+      browseAndTape(model, listOf(VideoRef.Uri("content://videos/0")))
       runCurrent()
 
       assertEquals(listOf<Event>(Event.OpenGate(Gate.Shelf)), events)

@@ -33,6 +33,12 @@ tags:
     text: "14 sec, .*"
     index: 0
 
+# The tap opens the preview sheet, which plays the video. Tape it makes the tape.
+- extendedWaitUntil:
+    visible: Have a look
+    timeout: 15000
+- tapOn: Tape it
+
 # The new tape lands on the shelf with its "New" sticker and stays there: the player does not open.
 - runFlow:
     file: ../subflows/settle.yaml

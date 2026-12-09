@@ -3,6 +3,7 @@ package com.pocketvcr.feature.library.ui.grid
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import com.pocketvcr.core.model.tape.add.NewLabel
 import com.pocketvcr.core.model.tape.sleeve.Sleeve
 import com.pocketvcr.feature.library.ui.grid.components.videoPrint
 import com.pocketvcr.ui.copy.date
@@ -34,11 +35,14 @@ internal fun GridTapingEffects(
   val tapingSession = LocalTapingSession.current
   val sleeve = state.sleeve
   val targetPrint = state.target?.tape?.let { tapePrint(it, zone, sleeve?.picture) }
+  val label = state.newLabel
+  val newSleeve = label?.sleeve ?: state.nextSleeve
   // From the Model, so the sleeve is right also when no cell is on the screen to say it.
   val sleevePrint =
     targetPrint
-      ?: sleeve?.first?.let { videoPrint(it, zone, state.nextSleeve.color, sleeve.picture).copy(case = state.nextCase) }
-      ?: pickerPrint(state.nextSleeve, zone).copy(case = state.nextCase)
+      ?: (
+        sleeve?.first?.let { videoPrint(it, zone, newSleeve.color, sleeve.picture) } ?: pickerPrint(newSleeve, zone)
+      ).labelled(label).copy(case = state.nextCase)
   LaunchedEffect(state.taping) { state.taping?.let(tapingSession::progress) }
   val dialogEndsTaping = state.overLimit?.endsTaping == true
   LaunchedEffect(dialogEndsTaping) { if (dialogEndsTaping) tapingSession.clear() }
@@ -65,9 +69,25 @@ internal fun GridTapingEffects(
   }
   LaunchedEffect(state.opening) {
     if (state.opening != null) {
-      pending.take().firstOrNull()?.let { tapingSession.begin(it.print.copy(case = state.nextCase), it.bounds) }
+      pending.take().firstOrNull()?.let {
+        tapingSession.begin(it.print.labelled(state.newLabel).copy(case = state.nextCase), it.bounds)
+      }
     }
   }
+}
+
+/**
+ * Writes the name and sleeve chosen in the preview sheet on a print the grid made for a new tape. A
+ * named tape keeps its date on the second line, as the shelf prints it.
+ */
+private fun SleevePrint.labelled(label: NewLabel?): SleevePrint {
+  if (label == null) return this
+  val named = label.name
+  return copy(
+    name = named ?: name,
+    secondLine = if (named != null) name else secondLine,
+    sleeveColor = label.sleeve.color,
+  )
 }
 
 // For videos from the system picker, which the grid does not list, so there is no video to read it from.

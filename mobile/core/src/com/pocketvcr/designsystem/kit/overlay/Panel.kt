@@ -102,7 +102,7 @@ internal fun AdaptiveSheet(
   if (LocalWindowClass.current.large) {
     AnchoredPanel(visible, onDismiss, anchor, modifier, side, panelWidth, content)
   } else {
-    Sheet(visible, onDismiss, modifier, scrim, content)
+    Sheet(visible, onDismiss, modifier, scrim, content = content)
   }
 }
 

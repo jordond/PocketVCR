@@ -1,0 +1,429 @@
+package com.pocketvcr.feature.library.ui.grid.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.unit.dp
+import com.pocketvcr.core.model.library.DeviceVideoId
+import com.pocketvcr.core.model.tape.sleeve.Sleeve
+import com.pocketvcr.core.model.tape.video.VideoRef
+import com.pocketvcr.designsystem.icons.Icons
+import com.pocketvcr.designsystem.kit.button.Button
+import com.pocketvcr.designsystem.kit.button.ButtonSize
+import com.pocketvcr.designsystem.kit.button.ButtonVariant
+import com.pocketvcr.designsystem.kit.button.Icon
+import com.pocketvcr.designsystem.kit.button.IconButton
+import com.pocketvcr.designsystem.kit.button.RoundButton
+import com.pocketvcr.designsystem.kit.input.Slider
+import com.pocketvcr.designsystem.kit.overlay.Sheet
+import com.pocketvcr.designsystem.kit.text.Text
+import com.pocketvcr.designsystem.motion.rememberLast
+import com.pocketvcr.designsystem.preview.LargeTextPreview
+import com.pocketvcr.designsystem.preview.PreviewSizes
+import com.pocketvcr.designsystem.preview.PreviewTheme
+import com.pocketvcr.designsystem.theme.Theme
+import com.pocketvcr.feature.library.ui.grid.GridPreview
+import com.pocketvcr.feature.library.ui.grid.PreviewFrom
+import com.pocketvcr.feature.library.ui.grid.PreviewPick
+import com.pocketvcr.feature.library.ui.grid.VideoGridAction
+import com.pocketvcr.feature.library.ui.label.components.LabelNameField
+import com.pocketvcr.feature.library.ui.label.components.SleeveSwatches
+import com.pocketvcr.resources.Res
+import com.pocketvcr.resources.grid_note_cloud
+import com.pocketvcr.resources.label_title
+import com.pocketvcr.resources.osd_pause
+import com.pocketvcr.resources.osd_play
+import com.pocketvcr.resources.preview_back
+import com.pocketvcr.resources.preview_close
+import com.pocketvcr.resources.preview_in_cloud
+import com.pocketvcr.resources.preview_name_hint
+import com.pocketvcr.resources.preview_name_range
+import com.pocketvcr.resources.preview_pause
+import com.pocketvcr.resources.preview_play
+import com.pocketvcr.resources.preview_position
+import com.pocketvcr.resources.preview_tape_many
+import com.pocketvcr.resources.preview_tape_one
+import com.pocketvcr.resources.preview_title
+import com.pocketvcr.ui.copy.clock
+import com.pocketvcr.ui.copy.date
+import com.pocketvcr.ui.copy.stamp
+import com.pocketvcr.ui.copy.tapeLength
+import com.pocketvcr.ui.copy.toTapeDate
+import com.pocketvcr.ui.hardware.television.BlueScreen
+import com.pocketvcr.ui.hardware.television.OsdOverlay
+import dev.stateholder.dispatcher.Dispatcher
+import kotlinx.datetime.TimeZone
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+
+private const val ScreenRatio = 16f / 9f
+private const val StripRatio = 16f / 9f
+private val StripHeight = 72.dp
+
+/**
+ * Plays what a tap, a selection or the system picker brought, and takes the new tape's name and
+ * colour before **Tape it** makes it. The sheet keeps the last [preview] while it slides away.
+ */
+@Composable
+internal fun PreviewSheet(
+  preview: GridPreview?,
+  position: () -> Duration,
+  picture: @Composable (Modifier) -> Unit,
+  pickPicture: suspend (PreviewPick, Int) -> ImageBitmap?,
+  zone: TimeZone,
+  dispatcher: Dispatcher<VideoGridAction>,
+) {
+  val shown = rememberLast(preview)
+  val close = { dispatcher(VideoGridAction.ClosePreview) }
+  Sheet(
+    visible = preview != null,
+    onDismiss = close,
+    header = { PreviewHeader(onClose = close) },
+  ) {
+    if (shown == null) return@Sheet
+    val keyboardUp = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    key(shown.opened) { PreviewBody(shown, position, picture, pickPicture, zone, keyboardUp, dispatcher) }
+  }
+}
+
+@Composable
+private fun PreviewHeader(onClose: () -> Unit) {
+  Row(verticalAlignment = Alignment.CenterVertically) {
+    Text(Res.string.preview_title, modifier = Modifier.weight(1f), style = Theme.typography.title)
+    IconButton(icon = Icons.Close, contentDescription = stringResource(Res.string.preview_close), onClick = onClose)
+  }
+}
+
+/**
+ * Lays the sheet out below its header, at most a form's width and centred on a large window. With
+ * the keyboard up the picture shrinks to a strip that keeps playing.
+ */
+@Composable
+private fun ColumnScope.PreviewBody(
+  preview: GridPreview,
+  position: () -> Duration,
+  picture: @Composable (Modifier) -> Unit,
+  pickPicture: suspend (PreviewPick, Int) -> ImageBitmap?,
+  zone: TimeZone,
+  keyboardUp: Boolean,
+  dispatcher: Dispatcher<VideoGridAction>,
+) {
+  val several = preview.picks.size > 1
+  val cloudCount = preview.picks.count { it.inCloud }
+  Column(
+    Modifier
+      .align(Alignment.CenterHorizontally)
+      .widthIn(max = Theme.sizes.formMaxWidth)
+      .fillMaxWidth(),
+    verticalArrangement = Arrangement.spacedBy(Theme.spacing.md),
+  ) {
+    if (keyboardUp) {
+      PreviewStrip(preview, picture, zone)
+    } else {
+      PreviewScreen(preview, picture, zone)
+      PlayRow(preview, position, dispatcher)
+    }
+    if (several) {
+      Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs)) {
+        PreviewPicks(
+          picks = preview.picks,
+          showing = preview.showing,
+          sleeve = preview.sleeve,
+          picture = pickPicture,
+          onShow = { dispatcher(VideoGridAction.ShowPick(it)) },
+          onRemove = { dispatcher(VideoGridAction.RemovePick(it)) },
+        )
+        if (cloudCount > 0) {
+          Text(
+            pluralStringResource(Res.plurals.grid_note_cloud, cloudCount, cloudCount),
+            style = Theme.typography.caption,
+            color = Theme.colors.contentMuted,
+          )
+        }
+      }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs)) {
+      LabelNameField(
+        name = preview.name,
+        placeholder = preview.placeholder(zone),
+        onNameChange = { dispatcher(VideoGridAction.SetPreviewName(it)) },
+        label = stringResource(Res.string.label_title),
+      )
+      Text(Res.string.preview_name_hint, style = Theme.typography.caption, color = Theme.colors.contentMuted)
+    }
+    SleeveSwatches(sleeve = preview.sleeve, onSleeveChange = { dispatcher(VideoGridAction.SetPreviewSleeve(it)) })
+    PreviewFooter(count = preview.picks.size, dispatcher = dispatcher)
+  }
+}
+
+@Composable
+private fun PreviewScreen(
+  preview: GridPreview,
+  picture: @Composable (Modifier) -> Unit,
+  zone: TimeZone,
+) {
+  val shape = Theme.shapes.sm
+  val pick = preview.shown
+  val count = if (preview.picks.size > 1) " ${preview.showing + 1}/${preview.picks.size}" else ""
+  val state = stringResource(if (preview.playing) Res.string.osd_play else Res.string.osd_pause)
+  val stamp = pick.shotAt?.let { remember(it, zone) { it.toTapeDate(zone) }.stamp() }
+  Box(
+    Modifier
+      .fillMaxWidth()
+      .aspectRatio(ScreenRatio)
+      .clip(shape)
+      .border(Theme.borders.regular, Theme.colors.outline, shape),
+    contentAlignment = Alignment.Center,
+  ) {
+    BlueScreen(Modifier.matchParentSize())
+    if (pick.inCloud) {
+      CloudNote()
+    } else {
+      picture(Modifier.matchParentSize())
+    }
+    OsdOverlay(
+      modifier = Modifier.matchParentSize().clearAndSetSemantics { },
+      topLeft = state + count,
+      stamp = stamp,
+    )
+  }
+}
+
+@Composable
+private fun CloudNote() {
+  Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    Icon(Icons.Cloud, tint = Theme.colors.surface)
+    Text(Res.string.preview_in_cloud, style = Theme.typography.label, color = Theme.colors.surface)
+  }
+}
+
+@Composable
+private fun PlayRow(
+  preview: GridPreview,
+  position: () -> Duration,
+  dispatcher: Dispatcher<VideoGridAction>,
+) {
+  val pick = preview.shown
+  Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
+    RoundButton(
+      icon = if (preview.playing) Icons.Pause else Icons.Play,
+      contentDescription = stringResource(if (preview.playing) Res.string.preview_pause else Res.string.preview_play),
+      onClick = { dispatcher(VideoGridAction.TogglePreviewPlay) },
+      fill = Theme.colors.highlight,
+      enabled = preview.picks.any { !it.inCloud },
+    )
+    if (preview.picks.size > 1) {
+      PickStripe(
+        picks = preview.picks,
+        showing = preview.showing,
+        sleeve = preview.sleeve,
+        position = position,
+        onSeek = { index, at -> dispatcher(VideoGridAction.ShowPick(index, at)) },
+        modifier = Modifier.weight(1f),
+      )
+    } else {
+      val length = pick.length ?: Duration.ZERO
+      Slider(
+        value = position().inWholeMilliseconds.toFloat(),
+        onValueChange = { dispatcher(VideoGridAction.SeekPreview(it.toLong().milliseconds)) },
+        modifier = Modifier.weight(1f),
+        enabled = !pick.inCloud && length > Duration.ZERO,
+        valueRange = 0f..length.inWholeMilliseconds.toFloat().coerceAtLeast(1f),
+        contentDescription = stringResource(Res.string.preview_position),
+      )
+    }
+    Text(
+      "${preview.elapsed(position()).clock()} / ${preview.total.clock()}",
+      style = Theme.typography.caption,
+      color = Theme.colors.contentMuted,
+    )
+  }
+}
+
+@Composable
+private fun PreviewStrip(
+  preview: GridPreview,
+  picture: @Composable (Modifier) -> Unit,
+  zone: TimeZone,
+) {
+  val pick = preview.shown
+  val shape = Theme.shapes.sm
+  Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
+    Box(
+      Modifier
+        .height(StripHeight)
+        .aspectRatio(StripRatio)
+        .clip(shape)
+        .border(Theme.borders.regular, Theme.colors.outline, shape),
+      contentAlignment = Alignment.Center,
+    ) {
+      BlueScreen(Modifier.matchParentSize())
+      if (pick.inCloud) Icon(Icons.Cloud, tint = Theme.colors.surface) else picture(Modifier.matchParentSize())
+    }
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Theme.spacing.xxs)) {
+      Text(pick.dated(zone), style = Theme.typography.label)
+      Text(
+        if (pick.inCloud) {
+          "${pick.length?.tapeLength().orEmpty()} · ${stringResource(Res.string.preview_in_cloud)}"
+        } else {
+          pick.length?.tapeLength().orEmpty()
+        },
+        style = Theme.typography.caption,
+        color = Theme.colors.contentMuted,
+      )
+    }
+  }
+}
+
+@Composable
+private fun PreviewFooter(
+  count: Int,
+  dispatcher: Dispatcher<VideoGridAction>,
+) {
+  Row(
+    modifier = Modifier.padding(end = Theme.elevation.sm, bottom = Theme.elevation.sm),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
+  ) {
+    Button(
+      text = Res.string.preview_back,
+      onClick = { dispatcher(VideoGridAction.ClosePreview) },
+      variant = ButtonVariant.Outline,
+    )
+    Button(
+      onClick = { dispatcher(VideoGridAction.TapePreview) },
+      modifier = Modifier.weight(1f),
+      size = ButtonSize.Large,
+      leadingIcon = Icons.Cassette,
+    ) {
+      Text(
+        if (count > 1) {
+          pluralStringResource(Res.plurals.preview_tape_many, count, count)
+        } else {
+          stringResource(Res.string.preview_tape_one)
+        },
+      )
+    }
+  }
+}
+
+// The tape of several is dated from its first video, so the placeholder spans the first to the last.
+@Composable
+private fun GridPreview.placeholder(zone: TimeZone): String {
+  val dates = picks.mapNotNull { it.shotAt }
+  val first = picks.first().dated(zone)
+  if (picks.size == 1 || dates.size < 2) return first
+  val from = remember(dates, zone) { dates.min().toTapeDate(zone) }.date()
+  val to = remember(dates, zone) { dates.max().toTapeDate(zone) }.date()
+  return if (from == to) from else stringResource(Res.string.preview_name_range, from, to)
+}
+
+// A video with no recorded date is dated when it is taped, which is now.
+@Composable
+private fun PreviewPick.dated(zone: TimeZone): String =
+  remember(shotAt, zone) { (shotAt ?: Clock.System.now()).toTapeDate(zone) }.date()
+
+private val GridPreview.total: Duration
+  get() = picks.fold(Duration.ZERO) { sum, pick -> sum + (pick.length ?: Duration.ZERO) }
+
+private fun GridPreview.elapsed(position: Duration): Duration =
+  picks.take(showing).fold(Duration.ZERO) { sum, pick -> sum + (pick.length ?: Duration.ZERO) } + position
+
+private class PreviewSheetSample(
+  val picks: Int,
+  val cloud: Boolean = false,
+  val keyboardUp: Boolean = false,
+)
+
+private class PreviewSheetProvider : PreviewParameterProvider<PreviewSheetSample> {
+  override val values =
+    sequenceOf(
+      PreviewSheetSample(picks = 1),
+      PreviewSheetSample(picks = 3),
+      PreviewSheetSample(picks = 3, cloud = true),
+      PreviewSheetSample(picks = 1, keyboardUp = true),
+    )
+}
+
+private fun samplePreview(sample: PreviewSheetSample): GridPreview {
+  val shot = Instant.parse("2024-08-14T18:00:00Z")
+  val picks =
+    List(sample.picks) { index ->
+      PreviewPick(
+        ref = VideoRef.Uri("content://videos/$index"),
+        id = DeviceVideoId("v$index"),
+        length = (1.minutes + 48.seconds) / (index + 1),
+        shotAt = shot + (index * 24).hours,
+        inCloud = sample.cloud && index == 1,
+      )
+    }
+  return GridPreview(picks, PreviewFrom.Selection, sleeve = Sleeve.Teal, showing = 0, name = "")
+}
+
+@Composable
+private fun PreviewSheetSampleBody(sample: PreviewSheetSample) {
+  PreviewTheme(fillWindow = false) {
+    Column(
+      Modifier
+        .fillMaxWidth()
+        .background(Theme.colors.surface)
+        .padding(Theme.spacing.screenSide),
+      verticalArrangement = Arrangement.spacedBy(Theme.spacing.sm),
+    ) {
+      PreviewHeader(onClose = {})
+      PreviewBody(
+        preview = samplePreview(sample),
+        position = { 12.seconds },
+        picture = { Box(it) },
+        pickPicture = { _, _ -> null },
+        zone = TimeZone.UTC,
+        keyboardUp = sample.keyboardUp,
+        dispatcher = {},
+      )
+    }
+  }
+}
+
+@Preview(widthDp = PreviewSizes.PhoneWidth)
+@Composable
+private fun PreviewSheetPreview(
+  @PreviewParameter(PreviewSheetProvider::class) sample: PreviewSheetSample,
+) = PreviewSheetSampleBody(sample)
+
+@LargeTextPreview
+@Composable
+private fun PreviewSheetLargeTextPreview() = PreviewSheetSampleBody(PreviewSheetSample(picks = 3))
+
+@Preview(widthDp = PreviewSizes.ExpandedWidth)
+@Composable
+private fun PreviewSheetWidePreview() = PreviewSheetSampleBody(PreviewSheetSample(picks = 3))

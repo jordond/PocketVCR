@@ -6,6 +6,7 @@ import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.core.domain.tape.prepare.PrepareParts
 import com.pocketvcr.core.ktx.nullOnFailure
 import com.pocketvcr.core.model.tape.Tape
+import com.pocketvcr.core.model.tape.add.NewLabel
 import com.pocketvcr.core.model.tape.prepare.BatchEnding
 import com.pocketvcr.core.model.tape.prepare.BatchSummary
 import com.pocketvcr.core.model.tape.prepare.PrepareBatch
@@ -50,11 +51,12 @@ internal class DefaultPickedTaping(
     onto: Tape?,
     onProgress: (TapingProgress) -> Unit,
     onLeftOff: (AddPickedOutcome.Started) -> Unit,
+    label: NewLabel?,
   ): TapingOutcome {
     val run = Run().also { current = it }
     val committing =
       scope.async {
-        nullOnFailure(Log, "Adding the picked videos failed") { addPicked(videos, onto) }
+        nullOnFailure(Log, "Adding the picked videos failed") { addPicked(videos, onto, label) }
           ?: AddPickedOutcome.NothingAdded
       }
     val added = committing.await()

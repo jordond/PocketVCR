@@ -3,8 +3,9 @@ tags:
   - promo-a-taping
 ---
 # Promo clip a: three videos are taped onto one tape. From the shelf, "Add a video", Select, three
-# cells of the app's video grid, "Put 3 on one tape", and the whole taping sequence, each video wound
-# on in its turn, until the new sleeve is on the shelf with its "New" sticker and reads "3 videos".
+# cells of the app's video grid, "Put 3 on one tape", "Tape 3 videos" in the preview sheet, and the
+# whole taping sequence, each video wound on in its turn, until the new sleeve is on the shelf with
+# its "New" sticker and reads "3 videos".
 # `kit promo record a`. The grid reads the gallery, so the clip is put there three times first, as
 # tape-several does; every run adds them again and the newest are taken. "Add a video" is tapped from
 # the machine (subflows/record.js), at 41%,93% (40.5%,90.8% on the iPhone), so the clip starts on the
@@ -51,6 +52,13 @@ tags:
           retryTapIfNoChange: false
 - tapOn:
     text: Put 3 on one tape
+    waitToSettleTimeoutMs: 200
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: Have a look
+    timeout: 15000
+- tapOn:
+    text: Tape 3 videos
     waitToSettleTimeoutMs: 200
     retryTapIfNoChange: false
 # The shelf's title is in the tree while the taping screen is still over it, so the gate is the new

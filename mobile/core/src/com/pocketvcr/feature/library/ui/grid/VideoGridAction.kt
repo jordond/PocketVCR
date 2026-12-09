@@ -3,7 +3,9 @@ package com.pocketvcr.feature.library.ui.grid
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.geometry.Rect
 import com.pocketvcr.core.model.library.DeviceVideoId
+import com.pocketvcr.core.model.tape.sleeve.Sleeve
 import com.pocketvcr.ui.sleeve.SleevePrint
+import kotlin.time.Duration
 
 /**
  * Holds the cell's [bounds] in root coordinates, and the [print] of the sleeve as far as the grid can tell.
@@ -26,7 +28,6 @@ internal sealed interface VideoGridAction {
 
   data class Open(
     val id: DeviceVideoId,
-    val origin: CellOrigin? = null,
   ) : VideoGridAction
 
   data object NearEnd : VideoGridAction
@@ -44,4 +45,31 @@ internal sealed interface VideoGridAction {
   data object Confirm : VideoGridAction
 
   data object DismissOverLimit : VideoGridAction
+
+  data class ShowPick(
+    val index: Int,
+    val at: Duration = Duration.ZERO,
+  ) : VideoGridAction
+
+  data class SeekPreview(
+    val at: Duration,
+  ) : VideoGridAction
+
+  data class RemovePick(
+    val index: Int,
+  ) : VideoGridAction
+
+  data class SetPreviewName(
+    val name: String,
+  ) : VideoGridAction
+
+  data class SetPreviewSleeve(
+    val sleeve: Sleeve,
+  ) : VideoGridAction
+
+  data object TogglePreviewPlay : VideoGridAction
+
+  data object ClosePreview : VideoGridAction
+
+  data object TapePreview : VideoGridAction
 }

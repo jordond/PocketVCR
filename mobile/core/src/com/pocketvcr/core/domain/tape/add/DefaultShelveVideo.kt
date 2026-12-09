@@ -4,6 +4,7 @@ import com.pocketvcr.core.data.tape.ShelfNotices
 import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.core.domain.tape.prepare.PrepareParts
 import com.pocketvcr.core.model.tape.add.AddTapeOutcome
+import com.pocketvcr.core.model.tape.add.NewLabel
 import com.pocketvcr.core.model.tape.add.TapeReuse
 import com.pocketvcr.core.model.tape.prepare.BatchEnding
 import com.pocketvcr.core.model.tape.prepare.PrepareBatch
@@ -37,12 +38,13 @@ internal class DefaultShelveVideo(
   override suspend fun invoke(
     video: VideoRef,
     reuse: TapeReuse,
+    label: NewLabel?,
   ): AddTapeOutcome {
     var added: AddTapeOutcome.Added? = null
     val batch =
       try {
         prepare.add(null) {
-          when (val outcome = addTape(video, reuse)) {
+          when (val outcome = addTape(video, reuse, label)) {
             is AddTapeOutcome.Added -> {
               added = outcome
               outcome.tape.id
