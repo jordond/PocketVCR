@@ -87,7 +87,6 @@ import com.pocketvcr.resources.preview_time
 import com.pocketvcr.resources.preview_title
 import com.pocketvcr.ui.copy.clock
 import com.pocketvcr.ui.copy.date
-import com.pocketvcr.ui.copy.stamp
 import com.pocketvcr.ui.copy.tapeLength
 import com.pocketvcr.ui.copy.toTapeDate
 import com.pocketvcr.ui.hardware.television.BlueScreen
@@ -228,7 +227,6 @@ private fun PreviewStage(
           PreviewScreen(
             preview = preview,
             picture = picture,
-            zone = zone,
             modifier =
               Modifier.animateBounds(
                 lookaheadScope = this@LookaheadScope,
@@ -266,7 +264,6 @@ private fun PreviewStage(
 private fun PreviewScreen(
   preview: GridPreview,
   picture: @Composable (Modifier) -> Unit,
-  zone: TimeZone,
   modifier: Modifier = Modifier,
 ) {
   val shape = Theme.shapes.sm
@@ -278,7 +275,6 @@ private fun PreviewScreen(
     } else {
       state
     }
-  val stamp = pick.shotAt?.let { remember(it, zone) { it.toTapeDate(zone) }.stamp() }
   Box(
     modifier
       .clip(shape)
@@ -294,7 +290,6 @@ private fun PreviewScreen(
     OsdOverlay(
       modifier = Modifier.matchParentSize().clearAndSetSemantics { },
       topLeft = osd,
-      stamp = stamp,
     )
   }
 }

@@ -4,6 +4,7 @@ import co.touchlab.kermit.Logger
 import com.pocketvcr.core.platform.media.TapePlayer
 import com.pocketvcr.core.platform.media.TapePlayerEvent
 import com.pocketvcr.core.platform.media.TapePlayerFactory
+import com.pocketvcr.core.platform.media.TapePlayerPhase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -79,9 +80,16 @@ internal class GridPreviewPlayer(
   fun play() {
     val current = preview() ?: return
     val first = current.picks.indexOfFirst { !it.inCloud }
+    val atEnd =
+      ended || held.value
+        ?.state
+        ?.value
+        ?.phase == TapePlayerPhase.Ended
     when {
       first < 0 -> update { it.copy(playing = false) }
-      ended || current.shown.inCloud -> restartAt(if (ended) first else nextPlayable(current) ?: first)
+      atEnd && loaded && first == current.showing -> replay()
+      atEnd -> restartAt(first)
+      current.shown.inCloud -> restartAt(nextPlayable(current) ?: first)
       loaded -> held.value?.play()
       // A pick that failed to load is tried again.
       loading?.isActive != true -> show(current.showing)
@@ -133,11 +141,22 @@ internal class GridPreviewPlayer(
     val current = preview() ?: return
     val next = nextPlayable(current)
     if (next == null) {
+      // Paused at the end, so the seek of a replay does not start it before Play asks.
       ended = true
+      held.value?.pause()
       update { it.copy(playing = false) }
     } else {
       restartAt(next)
     }
+  }
+
+  // The same clip stays loaded at its end, so it is wound back rather than loaded again.
+  private fun replay() {
+    val player = held.value ?: return
+    ended = false
+    at.value = Duration.ZERO
+    player.seekTo(Duration.ZERO)
+    player.play()
   }
 
   private fun restartAt(index: Int) {

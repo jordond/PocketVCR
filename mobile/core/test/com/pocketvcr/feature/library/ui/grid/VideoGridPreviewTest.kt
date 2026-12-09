@@ -465,6 +465,28 @@ internal class VideoGridPreviewTest : VideoGridTestBase() {
           .video,
       )
     }
+
+  @Test
+  fun togglePreviewPlay_afterTheLastPickEnded_playsItAgainFromTheStart() =
+    test {
+      val model = model()
+      model.open(id(0))
+      runCurrent()
+      val player = players.single()
+      player.emit(TapePlayerEvent.Ended(1.minutes))
+      runCurrent()
+
+      model.togglePreviewPlay()
+      runCurrent()
+
+      assertEquals(Duration.ZERO, player.seeks.last())
+      assertTrue(player.state.value.playing)
+      assertEquals(
+        true,
+        model.state.value.preview
+          ?.playing,
+      )
+    }
 }
 
 internal class VideoGridPreviewGateTest : VideoGridTestBase(standing = Standing()) {
