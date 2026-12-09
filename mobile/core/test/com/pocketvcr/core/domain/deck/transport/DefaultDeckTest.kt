@@ -77,7 +77,26 @@ class DefaultDeckTest : DefaultDeckTestBase() {
 
       assertEquals(MediaError.Unreadable, inserting.await())
       assertEquals(Transport.Empty, rig.transport)
-      assertContains(rig.events, DeckEvent.Failed(MediaError.Unreadable))
+      assertFalse(rig.events.any { it is DeckEvent.Failed })
+    }
+
+  @Test
+  fun insert_playerAlsoReportsTheFailedLoad_failsOnlyThroughTheInsert() =
+    runTest {
+      val player =
+        FakeTapePlayer().apply {
+          loadError = MediaError.Unreadable
+          loadTime = 100.milliseconds
+        }
+      val rig = Rig(this, player = player)
+
+      val inserting = async { rig.deck.insert(OneVideo, Frame, VhsLook()) }
+      runCurrent()
+      player.emit(TapePlayerEvent.Failed(MediaError.Unreadable))
+      settle()
+
+      assertEquals(MediaError.Unreadable, inserting.await())
+      assertFalse(rig.events.any { it is DeckEvent.Failed })
     }
 
   @Test

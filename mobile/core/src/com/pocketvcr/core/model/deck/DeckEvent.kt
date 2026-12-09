@@ -63,6 +63,9 @@ internal sealed interface DeckEvent {
 
   data object Ejected : DeckEvent
 
+  /**
+   * A loaded tape stopped playing. A tape that fails to load answers its insert instead.
+   */
   data class Failed(
     val error: MediaError,
   ) : DeckEvent

@@ -46,7 +46,6 @@ internal class DeckMechanism(
     }
     loading.await()?.let { error ->
       state.value = DeckState()
-      emit(DeckEvent.Failed(error))
       command.done.complete(error)
       return false
     }
