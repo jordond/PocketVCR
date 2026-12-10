@@ -4,6 +4,7 @@ import com.pocketvcr.core.model.crash.FailureDetail
 import com.pocketvcr.core.model.crash.FailureTrigger
 import com.pocketvcr.core.platform.crash.FailureDetails
 import dev.jordond.filmstrip.diagnostics.DiagnosticEvent
+import dev.jordond.filmstrip.testing.testDiagnosticEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -12,7 +13,7 @@ class FailureDiagnosticsTest {
   private val details = FailureDetails()
 
   private fun failure(vararg detail: Pair<String, String>) =
-    DiagnosticEvent("media3", DiagnosticEvent.FAILURE, mapOf(*detail))
+    testDiagnosticEvent("media3", DiagnosticEvent.FAILURE, mapOf(*detail))
 
   @Test
   fun record_media3Failure_keepsTheCodecAndTheCodeName() {
@@ -69,7 +70,7 @@ class FailureDiagnosticsTest {
 
   @Test
   fun record_otherEvents_areIgnored() {
-    details.record(DiagnosticEvent("ffmpeg", DiagnosticEvent.INVOCATION, mapOf("stage" to "export")))
+    details.record(testDiagnosticEvent("ffmpeg", DiagnosticEvent.INVOCATION, mapOf("stage" to "export")))
 
     assertNull(details.take(FailureTrigger.Export))
   }

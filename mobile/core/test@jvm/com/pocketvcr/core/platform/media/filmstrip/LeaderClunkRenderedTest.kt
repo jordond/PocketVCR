@@ -140,7 +140,7 @@ class LeaderClunkRenderedTest {
 
   private fun lengthOf(file: File): Duration =
     runBlocking {
-      (RenderedMedia.filmstrip.probe(MediaSource.of(file.absolutePath)) as ProbeResult.Success).info.duration
+      (RenderedMedia.filmstrip.probe(MediaSource.ofPath(file.absolutePath)) as ProbeResult.Success).info.duration
     }
 
   @Test

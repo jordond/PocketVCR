@@ -31,6 +31,7 @@ import dev.jordond.filmstrip.effects.geometry.Flip
 import dev.jordond.filmstrip.effects.geometry.Rotate
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.FlipAxis
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import kotlin.random.Random
 import kotlin.test.Test
@@ -44,8 +45,10 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
+private val Fps = FrameRate.of(TapeLimits.FramesPerSecond)
+
 class CompositionFactoryTest {
-  private val source = MediaSource.of("/videos/a.mp4")
+  private val source = MediaSource.ofPath("/videos/a.mp4")
   private val factory = CompositionFactory()
 
   private fun part(
@@ -71,7 +74,7 @@ class CompositionFactoryTest {
       cropAt = if (zoom > NoZoom) 0f else CropCentre,
       cropAcross = if (zoom > NoZoom) 1f else CropCentre,
     ),
-    MediaSource.of("/videos/$name.mp4"),
+    MediaSource.ofPath("/videos/$name.mp4"),
     size?.let(::PlayedSize),
   )
 
@@ -556,14 +559,14 @@ class CompositionFactoryTest {
       var next = 0
       val starts =
         playing.mapIndexed { index, _ ->
-          outputSlotOf(cursor, TapeLimits.FramesPerSecond).also {
+          outputSlotOf(cursor, Fps).also {
             repeat(if (index == 0) 1 else 2) { cursor += checkNotNull(clips[next++].duration) }
           }
         }
-      assertEquals(tape.marks().map { outputSlotOf(it, TapeLimits.FramesPerSecond) }, starts, "tape $round")
+      assertEquals(tape.marks().map { outputSlotOf(it, Fps) }, starts, "tape $round")
       assertEquals(
-        outputSlotOf(tape.runtime(), TapeLimits.FramesPerSecond),
-        outputSlotOf(cursor, TapeLimits.FramesPerSecond),
+        outputSlotOf(tape.runtime(), Fps),
+        outputSlotOf(cursor, Fps),
         "tape $round",
       )
     }

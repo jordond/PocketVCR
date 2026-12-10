@@ -8,13 +8,12 @@ import com.pocketvcr.core.model.tape.wholeVideo
 import com.pocketvcr.core.platform.media.BlankImageBitmap
 import com.pocketvcr.core.platform.media.filmstrip.DirectVideoSourceResolver
 import com.pocketvcr.core.platform.storage.OverlappingFileSystem
-import dev.jordond.filmstrip.InternalFilmstripApi
+import dev.jordond.filmstrip.FilmstripImplementation
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.export.ExportSpec
-import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.FrameResult
-import dev.jordond.filmstrip.media.PlatformImage
 import dev.jordond.filmstrip.still.FrameRenderer
+import dev.jordond.filmstrip.testing.testFrame
 import io.github.vinceglb.filekit.PlatformFile
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -27,7 +26,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import java.awt.image.BufferedImage
 import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.io.path.createTempDirectory
@@ -55,13 +53,13 @@ private fun decodeJpeg(bytes: ByteArray): ImageBitmap {
 }
 
 // Writes half a picture to [partial] first, as a renderer stopped mid-write would leave.
+@OptIn(FilmstripImplementation::class)
 private class BlankFrames : FrameRenderer {
   var failure: Exception? = null
   var waits = false
   var partial: File? = null
   val waiting = CompletableDeferred<Unit>()
 
-  @OptIn(InternalFilmstripApi::class)
   override suspend fun frame(
     composition: Composition,
     at: Duration,
@@ -74,8 +72,7 @@ private class BlankFrames : FrameRenderer {
       waiting.complete(Unit)
       awaitCancellation()
     }
-    val image = BufferedImage(FrameWidth, FrameHeight, BufferedImage.TYPE_INT_RGB)
-    return FrameResult.Success(PlatformImage(image), at, ColorSpace.Bt709)
+    return testFrame(at, FrameWidth, FrameHeight)
   }
 
   override fun frames(

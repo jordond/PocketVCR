@@ -72,6 +72,7 @@ test-dependencies@mobile:
 test-dependencies:
   - $libs.kotlinx.coroutines.test
   - $libs.kotlinx.collections.immutable
+  - $libs.filmstrip.testing
 
 dependencies@android:
   - $compose.uiTooling

@@ -41,7 +41,7 @@ class OwnStampTest {
     recordedAt: Instant? = null,
   ) = ResolvedPart(
     TapePart(PartId(name), VideoRef.File("/videos/$name.mp4"), 6.seconds, null, null, recordedAt, ready = true),
-    MediaSource.of("/videos/$name.mp4"),
+    MediaSource.ofPath("/videos/$name.mp4"),
     size?.let(::PlayedSize),
   )
 
@@ -80,14 +80,14 @@ class OwnStampTest {
   fun create_ownOneWholeVideoAfterALeader_takesTheLeaderOffTheClock() {
     val video = part("a").part
 
-    val clips = factory.create(MediaSource.of("/videos/a.mp4"), VhsLook(), Own, part = video, leader = Media).clips
+    val clips = factory.create(MediaSource.ofPath("/videos/a.mp4"), VhsLook(), Own, part = video, leader = Media).clips
 
     assertEquals(Chosen.recordedAtMinus(TapeLeader.Length.inWholeSeconds), clips.last().stamp().recordedAt)
   }
 
   @Test
   fun create_ownWithNoLeader_startsTheClockAtTheChosenMoment() {
-    val clip = factory.create(MediaSource.of("/videos/a.mp4"), VhsLook(), Own).clips.single()
+    val clip = factory.create(MediaSource.ofPath("/videos/a.mp4"), VhsLook(), Own).clips.single()
 
     assertEquals(ChosenRecorded, clip.stamp().recordedAt)
   }
@@ -117,7 +117,7 @@ class OwnStampTest {
   fun create_ownWithNothingToDraw_addsNoStamp() {
     val nothing = OnScreenText.Own(OwnText(title = "!!", at = Chosen, showsDate = false))
 
-    val clip = factory.create(MediaSource.of("/videos/a.mp4"), VhsLook(), nothing).clips.single()
+    val clip = factory.create(MediaSource.ofPath("/videos/a.mp4"), VhsLook(), nothing).clips.single()
 
     assertTrue(clip.effects.none { it is Camcorder })
   }

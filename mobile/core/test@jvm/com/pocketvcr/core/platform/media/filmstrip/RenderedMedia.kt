@@ -220,7 +220,7 @@ internal object RenderedMedia {
       val stream = checkNotNull(RenderedMedia::class.java.getResourceAsStream("/media/$name")) { "no clip $name" }
       stream.use { input -> file.outputStream().use { input.copyTo(it) } }
     }
-    return MediaSource.of(file.absolutePath)
+    return MediaSource.ofPath(file.absolutePath)
   }
 
   val filmstrip: Filmstrip by lazy {
@@ -292,7 +292,7 @@ internal object RenderedMedia {
         "ffmpeg failed: $output"
       }
     }
-    return MediaSource.of(file.absolutePath)
+    return MediaSource.ofPath(file.absolutePath)
   }
 
   /**

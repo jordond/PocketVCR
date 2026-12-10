@@ -21,6 +21,7 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -195,12 +196,12 @@ internal class FilmstripTapeExporter(
 
 // `ExportSpec` has no way to ask for 48 kHz or stereo, so the audio is the source's.
 private fun copySpec(heightPx: Int): ExportSpec =
-  exportSpec(heightPx, CopyFormat.KeyFrameInterval, frameRate = CopyFormat.FrameRate)
+  exportSpec(heightPx, CopyFormat.KeyFrameInterval, frameRate = FrameRate.of(CopyFormat.FrameRate))
 
 private fun exportSpec(
   heightPx: Int,
   keyFrameInterval: Duration? = null,
-  frameRate: Int? = null,
+  frameRate: FrameRate? = null,
 ): ExportSpec =
   ExportSpec(
     heightPx = heightPx,

@@ -54,7 +54,7 @@ class TapeLayoutTest {
       { video ->
         val name = (video as VideoRef.File).path
         resolved += name
-        if (name in unreachable) null else MediaSource.of("/videos/$name.mp4")
+        if (name in unreachable) null else MediaSource.ofPath("/videos/$name.mp4")
       },
       object : VideoProber {
         override suspend fun probe(video: VideoRef): ProbeOutcome {

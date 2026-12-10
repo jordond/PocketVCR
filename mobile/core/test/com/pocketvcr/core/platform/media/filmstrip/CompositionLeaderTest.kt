@@ -45,7 +45,7 @@ private val Media = LeaderMedia(bars = BarsPng, clunk = ClunkWav)
 
 class CompositionLeaderTest {
   private val factory = CompositionFactory()
-  private val source = MediaSource.of("/videos/a.mp4")
+  private val source = MediaSource.ofPath("/videos/a.mp4")
 
   private fun part(
     name: String,
@@ -53,7 +53,7 @@ class CompositionLeaderTest {
     recordedAt: Instant? = null,
   ) = TapePart(PartId(name), VideoRef.File("/videos/$name.mp4"), length, null, null, recordedAt, ready = true)
 
-  private fun resolved(part: TapePart) = ResolvedPart(part, MediaSource.of("/videos/${part.id.value}.mp4"))
+  private fun resolved(part: TapePart) = ResolvedPart(part, MediaSource.ofPath("/videos/${part.id.value}.mp4"))
 
   private fun Clip.stamp(): Camcorder = effects.filterIsInstance<Camcorder>().single()
 
@@ -62,7 +62,7 @@ class CompositionLeaderTest {
     color: Int = TapeLeader.Blue,
   ) {
     val solid = assertIs<MediaSource.Solid>(clip.source)
-    assertEquals(color, solid.color)
+    assertEquals(color, solid.color.argb)
     assertEquals(TapeLeader.Length - TapeLeader.SnowLength, solid.duration)
   }
 
@@ -90,7 +90,7 @@ class CompositionLeaderTest {
 
   @Test
   fun create_tapeWithLeader_laysEachFormatsLeaderWithItsLabel() {
-    val bars = ImageOverlay(ImageSource.ofBytes(BarsPng), OverlayPosition.At(Anchor.Center), scale = 1f)
+    val bars = ImageOverlay(ImageSource.ofBytes(BarsPng), OverlayPosition.Centered(Anchor.Center), scale = 1f)
     val want =
       mapOf(
         TapeFormat.Vhs to Pair(TapeLeader.Blue, listOf<Any>(Play)),

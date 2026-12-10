@@ -35,7 +35,7 @@ private val Portrait4K = IntSize(2160, 3840)
 class ExportLayoutsTest {
   private val compositions = CompositionFactory()
   private val prober = FakeVideoProber()
-  private val resolver = VideoSourceResolver { video -> MediaSource.of("/videos/${(video as VideoRef.File).path}") }
+  private val resolver = VideoSourceResolver { video -> MediaSource.ofPath("/videos/${(video as VideoRef.File).path}") }
   private val layouts =
     ExportLayouts(
       compositions,
