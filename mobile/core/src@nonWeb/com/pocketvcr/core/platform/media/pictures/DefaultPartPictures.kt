@@ -106,7 +106,7 @@ internal class DefaultPartPictures(
         write = {
           val spec = StillSpec(heightPx = PartPictureNames.HeightPx)
           val clip = turnedClip(source, part.turn)
-          when (val result = frames.still(clip, part.labelMoment, MediaSink.of(aside.path), spec)) {
+          when (val result = frames.still(clip, part.labelMoment, MediaSink.ofPath(aside.path), spec)) {
             is StillResult.Success -> {
               true
             }

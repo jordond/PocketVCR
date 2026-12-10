@@ -13,7 +13,7 @@ internal actual fun platformVideoSourceResolver(): VideoSourceResolver =
   VideoSourceResolver { video ->
     when (video) {
       is VideoRef.Asset -> assetUrl(video.id)?.let(MediaSource::ofUri)
-      is VideoRef.Kept -> MediaSource.of(PlatformFile(keptVideosDirectory(), video.name).path)
+      is VideoRef.Kept -> MediaSource.ofPath(PlatformFile(keptVideosDirectory(), video.name).path)
       is VideoRef.File, is VideoRef.Uri -> video.toMediaSource()
     }
   }

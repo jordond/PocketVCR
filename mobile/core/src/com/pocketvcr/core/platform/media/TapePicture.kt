@@ -6,8 +6,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import com.pocketvcr.core.platform.media.filmstrip.FilmstripTapePlayer
-import dev.jordond.filmstrip.compose.VideoContentScale
 import dev.jordond.filmstrip.compose.VideoSurface
 
 internal enum class PictureScale {
@@ -41,8 +41,8 @@ internal fun TapePicture(
       modifier = if (scale == PictureScale.Fit) Modifier.aspectRatio(aspect) else Modifier.matchParentSize(),
       contentScale =
         when (scale) {
-          PictureScale.Fit -> VideoContentScale.Fit
-          PictureScale.Crop -> VideoContentScale.Crop
+          PictureScale.Fit -> ContentScale.Fit
+          PictureScale.Crop -> ContentScale.Crop
         },
     )
   }

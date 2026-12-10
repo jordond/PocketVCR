@@ -128,7 +128,7 @@ class ExportRenderedTest {
           ).toList()
       }
     assertIs<ExportProgress.Finished>(progress.last(), "the export finished: ${progress.last()}")
-    return MediaSource.of(output.absolutePath)
+    return MediaSource.ofPath(output.absolutePath)
   }
 
   private fun render(
@@ -312,11 +312,11 @@ class ExportRenderedTest {
           .export(
             factory.create(source, look, text, overlay),
             spec,
-            MediaSink.of(output.absolutePath),
+            MediaSink.ofPath(output.absolutePath),
           ).toList()
       }
     assertIs<ExportStatus.Success>(progress.last(), "written before: ${progress.last()}")
-    return MediaSource.of(output.absolutePath)
+    return MediaSource.ofPath(output.absolutePath)
   }
 
   private fun wholeVideoExport(

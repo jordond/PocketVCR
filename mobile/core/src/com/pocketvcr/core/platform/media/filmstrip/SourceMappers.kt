@@ -1,6 +1,7 @@
 package com.pocketvcr.core.platform.media.filmstrip
 
 import com.pocketvcr.core.model.tape.video.VideoRef
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 
@@ -9,7 +10,7 @@ import dev.jordond.filmstrip.media.MediaSource
  */
 internal fun VideoRef.toMediaSource(): MediaSource? =
   when (this) {
-    is VideoRef.File -> MediaSource.of(path)
+    is VideoRef.File -> MediaSource.ofPath(path)
     is VideoRef.Uri -> MediaSource.ofUri(uri)
     is VideoRef.Kept, is VideoRef.Asset -> null
   }
@@ -21,16 +22,16 @@ internal fun MediaSource.toVideoRef(): VideoRef? =
     else -> null
   }
 
-internal fun MediaSink.toVideoRef(): VideoRef? =
+internal fun MediaOutput.toVideoRef(): VideoRef? =
   when (this) {
-    is MediaSink.Path -> VideoRef.File(path)
-    is MediaSink.Uri -> VideoRef.Uri(uri)
-    else -> null
+    is MediaOutput.File -> VideoRef.File(path)
+    is MediaOutput.Uri -> VideoRef.Uri(uri)
+    is MediaOutput.ObjectUrl, is MediaOutput.Download -> null
   }
 
 internal fun VideoRef.toMediaSink(): MediaSink? =
   when (this) {
-    is VideoRef.File -> MediaSink.of(path)
+    is VideoRef.File -> MediaSink.ofPath(path)
     is VideoRef.Uri -> MediaSink.ofUri(uri)
     is VideoRef.Kept, is VideoRef.Asset -> null
   }

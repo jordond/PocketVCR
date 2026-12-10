@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
 class ClipCompositionTest {
-  private val source = MediaSource.of("/videos/a.mp4")
+  private val source = MediaSource.ofPath("/videos/a.mp4")
   private val factory = CompositionFactory()
 
   @Test

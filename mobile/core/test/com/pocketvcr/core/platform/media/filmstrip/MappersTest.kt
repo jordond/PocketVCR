@@ -27,6 +27,10 @@ import dev.jordond.filmstrip.geometry.Anchor
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.testing.testDownloadOutput
+import dev.jordond.filmstrip.testing.testMediaOutput
+import dev.jordond.filmstrip.testing.testObjectUrlOutput
+import dev.jordond.filmstrip.testing.testUriOutput
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -217,14 +221,25 @@ class MappersTest {
   }
 
   @Test
-  fun toVideoRef_bytesAndTemporary_haveNone() {
+  fun toVideoRef_bytes_hasNone() {
     assertNull(MediaSource.ofBytes(ByteArray(0)).toVideoRef())
-    assertNull(MediaSink.temporary().toVideoRef())
+  }
+
+  @Test
+  fun toVideoRef_writtenFileAndUri_keepTheLocation() {
+    assertEquals(VideoRef.File("/filmstrip-testing/a.mp4"), testMediaOutput("a").toVideoRef())
+    assertEquals(VideoRef.Uri("content://x"), testUriOutput("content://x").toVideoRef())
+  }
+
+  @Test
+  fun toVideoRef_browserOutputs_haveNone() {
+    assertNull(testObjectUrlOutput().toVideoRef())
+    assertNull(testDownloadOutput().toVideoRef())
   }
 
   @Test
   fun toMediaSink_fileAndUri_keepTheLocation() {
-    assertEquals(MediaSink.of("/out/a.mp4"), VideoRef.File("/out/a.mp4").toMediaSink())
+    assertEquals(MediaSink.ofPath("/out/a.mp4"), VideoRef.File("/out/a.mp4").toMediaSink())
     assertEquals(MediaSink.ofUri("blob:x"), VideoRef.Uri("blob:x").toMediaSink())
   }
 

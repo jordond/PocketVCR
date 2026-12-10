@@ -33,7 +33,7 @@ internal class FilmstripVideoProber(
             VideoInfo(
               result.info.duration,
               IntSize(picture.displaySize.width, picture.displaySize.height),
-              picture.frameRate,
+              picture.frameRate?.toDouble()?.toFloat(),
             ),
           )
         }

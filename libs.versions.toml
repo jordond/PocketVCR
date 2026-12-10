@@ -13,7 +13,7 @@ kotlinx-collections-immutable = "0.5.2"
 kotlinx-datetime = "0.8.0-0.6.x-compat"
 compose-unstyled = "2.10.2"
 compose-adaptive = "1.3.0"
-filmstrip = "0.8.2"
+filmstrip = "0.11.0"
 filekit = "0.17.1"
 stateholder = "3.1.0"
 metro = "1.6.0"
@@ -56,6 +56,7 @@ filmstrip-effects-filters = { module = "dev.jordond.filmstrip:filmstrip-effects-
 filmstrip-compose = { module = "dev.jordond.filmstrip:filmstrip-compose", version.ref = "filmstrip" }
 filmstrip-io-filekit = { module = "dev.jordond.filmstrip:filmstrip-io-filekit", version.ref = "filmstrip" }
 filmstrip-io-filekit-compose = { module = "dev.jordond.filmstrip:filmstrip-io-filekit-compose", version.ref = "filmstrip" }
+filmstrip-testing = { module = "dev.jordond.filmstrip:filmstrip-testing", version.ref = "filmstrip" }
 filekit-core = { module = "io.github.vinceglb:filekit-core", version.ref = "filekit" }
 filekit-dialogs-compose = { module = "io.github.vinceglb:filekit-dialogs-compose", version.ref = "filekit" }
 stateholder-core = { module = "dev.jordond.stateholder:core", version.ref = "stateholder" }

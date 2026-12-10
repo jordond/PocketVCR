@@ -16,6 +16,7 @@ import com.pocketvcr.core.model.tape.play.ShapeCut
 import com.pocketvcr.core.model.tape.play.shapeCut
 import com.pocketvcr.core.platform.media.ClipSpan
 import dev.jordond.filmstrip.ExperimentalFilmstripApi
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.CompositionBuilder
 import dev.jordond.filmstrip.edit.TrackContent
@@ -211,24 +212,24 @@ internal class CompositionFactory {
     media: LeaderMedia,
   ) {
     val leader = TapeLeader.of(look.format)
-    solid(leader.color, TapeLeader.Length - TapeLeader.SnowLength) {
+    solid(ArgbColor(leader.color), TapeLeader.Length - TapeLeader.SnowLength) {
       effects {
         if (leader.bars) {
           val bars = requireNotNull(media.bars) { "a leader with bars needs their picture" }
-          add(ImageOverlay(ImageSource.ofBytes(bars), OverlayPosition.At(Anchor.Center), scale = 1f))
+          add(ImageOverlay(ImageSource.ofBytes(bars), OverlayPosition.Centered(Anchor.Center), scale = 1f))
         }
         if (text != OnScreenText.PlayAndCounter) add(Camcorder(look.format.leaderText(), aboveOverlays = true))
       }
     }
     // No bars under the snow: an overlay draws over the tape look of its scope, so it would hide the snow.
-    solid(leader.color, TapeLeader.SnowLength) {
+    solid(ArgbColor(leader.color), TapeLeader.SnowLength) {
       effects { add(Join.snow(look.seed)) }
     }
     if (leader.clunk) {
       val clunk = requireNotNull(media.clunk) { "a leader with a clunk needs its sound" }
       // No hint: filmstrip names the bytes .wav from their RIFF header.
       track(TrackContent.Audio) {
-        startAt(Duration.ZERO)
+        start(Duration.ZERO)
         clip(MediaSource.ofBytes(clunk))
       }
     }

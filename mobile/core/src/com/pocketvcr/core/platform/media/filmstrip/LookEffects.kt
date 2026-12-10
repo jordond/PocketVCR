@@ -100,7 +100,7 @@ private val Hi8Grade =
 private val CctvGrade =
   FormatGrade(
     wear = 0.75f,
-    grade = listOf(Saturation(0f), Contrast(1.5f), Brightness(0.92f), Vignette(strength = 0.45f)),
+    grade = listOf(Saturation(0f), Contrast(1.5f), Brightness(0.92f), Vignette(intensity = 0.45f)),
   )
 private val BroadcastGrade = FormatGrade(wear = 0.2f, grade = listOf(Saturation(1.35f), Contrast(1.1f)))
 

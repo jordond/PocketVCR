@@ -359,6 +359,7 @@
   ],
   "notShipped": {
     "org.jetbrains.kotlinx:kotlinx-coroutines-test": "test dependency",
+    "dev.jordond.filmstrip:filmstrip-testing": "test dependency",
     "androidx.room3:room3-compiler": "KSP processor that runs at build time"
   }
 }

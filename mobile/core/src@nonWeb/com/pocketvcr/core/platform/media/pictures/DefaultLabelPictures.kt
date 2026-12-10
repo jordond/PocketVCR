@@ -79,7 +79,7 @@ internal class DefaultLabelPictures(
             directories.ensure(directory())
             val spec = StillSpec(heightPx = labelHeightPx(part.turn.of(video.displaySize)))
             val clip = turnedClip(source, part.turn)
-            frames.still(clip, part.labelMoment, MediaSink.of(fileNamed(aside).path), spec) is StillResult.Success
+            frames.still(clip, part.labelMoment, MediaSink.ofPath(fileNamed(aside).path), spec) is StillResult.Success
           }
         if (placed) stored(tape) else null
       }
