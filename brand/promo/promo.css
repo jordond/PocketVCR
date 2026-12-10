@@ -63,6 +63,8 @@ body {
   position: absolute;
   inset: 0;
   overflow: hidden;
+  /* Keeps a z-index inside its scene, so nothing in it shows over the sweep. */
+  isolation: isolate;
   visibility: hidden;
   animation: on var(--len) linear paused;
   animation-delay: calc(var(--t0) - var(--t));
