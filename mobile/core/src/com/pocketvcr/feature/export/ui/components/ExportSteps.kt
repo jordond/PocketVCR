@@ -360,8 +360,6 @@ private class DoneProvider : PreviewParameterProvider<PreviewDone> {
       PreviewDone(withStory),
       PreviewDone(withStory, GalleryName.CameraRoll, offer = offer),
       PreviewDone(withStory, storyLimit = StoryLimit.TooLong),
-      PreviewDone(withStory, storyLimit = StoryLimit.TooLarge),
-      PreviewDone(withStory, storyLimit = StoryLimit.TooSharp),
       PreviewDone(phone, offer = offer),
       PreviewDone(phone),
       PreviewDone(phone, GalleryName.CameraRoll),

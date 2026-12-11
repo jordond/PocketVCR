@@ -59,7 +59,7 @@ internal data class PlayerTube(
   val bouncing: Boolean
     get() = settle == ServoSettle.Search && showsPicture
 
-  val headSwitching: Boolean
+  val jittering: Boolean
     get() = transport == Transport.Playing && showsPicture
 }
 

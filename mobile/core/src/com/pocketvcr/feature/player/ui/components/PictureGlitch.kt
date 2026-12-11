@@ -43,8 +43,6 @@ private const val BounceDepth = 0.022f
 private const val BounceSwings = 2f
 private const val WobbleDepth = 0.012f
 
-private const val HeadSwitchShare = 0.025f
-private const val HeadSwitchSalt = 31
 private const val JitterStreaks = 3
 private const val JitterSalt = 53
 private const val JitterAlpha = 0.22f
@@ -103,12 +101,12 @@ internal fun Modifier.pictureShake(
  */
 @Composable
 internal fun PictureGlitch(
-  headSwitching: Boolean,
+  jittering: Boolean,
   lockingIn: Boolean,
   settleProgress: () -> Float,
   modifier: Modifier = Modifier,
 ) {
-  val phase = if (headSwitching || lockingIn) rememberLoopPhase(MillisPerSecond, label = "glitch field") else null
+  val phase = if (jittering || lockingIn) rememberLoopPhase(MillisPerSecond, label = "glitch field") else null
   // The faults change with the field, so the picture is drawn over again for each field and not for each frame.
   val field = remember(phase) { phase?.let { derivedStateOf { (it.value * FieldsPerSecond).toInt() } } }
   val colors = Theme.colors
@@ -119,19 +117,11 @@ internal fun PictureGlitch(
       if (field == null) return@drawBehind
       val fieldIndex = field.value
       clipRect {
-        if (headSwitching) {
-          drawHeadSwitching(fieldIndex)
-          drawLineJitter(fieldIndex)
-        }
+        if (jittering) drawLineJitter(fieldIndex)
         if (lockingIn) drawLockIn(1f - settleProgress(), fieldIndex, tints)
       }
     },
   )
-}
-
-private fun DrawScope.drawHeadSwitching(field: Int) {
-  val height = HeadSwitchShare * size.height
-  drawNoiseBar(size.height - height, height, noiseHash(field, HeadSwitchSalt, 0))
 }
 
 private fun DrawScope.drawLineJitter(field: Int) {
@@ -201,7 +191,7 @@ private fun PictureGlitchPreview(
           .background(Brush.linearGradient(listOf(Color(0xFF2E6F95), Color(0xFFE0A458), Color(0xFF8C2F39)))),
       ) {
         PictureGlitch(
-          headSwitching = true,
+          jittering = true,
           lockingIn = glitch.lockingIn,
           settleProgress = { glitch.settled },
           modifier = Modifier.matchParentSize(),
