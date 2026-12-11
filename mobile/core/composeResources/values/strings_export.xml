@@ -86,7 +86,7 @@
     <string name="export_failed_unreadable">The video can't be read any more.</string>
     <string name="export_failed_unsupported">This video can't be exported.</string>
     <string name="export_failed_no_space">There isn't enough space on this device.</string>
-    <string name="export_failed_interrupted">The export stopped when the app went to the background.</string>
+    <string name="export_failed_interrupted">The export was interrupted.</string>
     <string name="export_failed_busy">Another export is already running.</string>
     <string name="export_failed_unknown">Something went wrong while the video was written.</string>
     <string name="export_failed_retry">Try again</string>

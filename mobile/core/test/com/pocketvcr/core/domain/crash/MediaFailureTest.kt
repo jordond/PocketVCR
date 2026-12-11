@@ -51,17 +51,32 @@ class MediaFailureTest {
   }
 
   @Test
-  fun mediaFingerprint_groupsByKindAndDecoder() {
-    val tags = MediaFailure(MediaError.Unreadable, FailureTrigger.Playback, decoder = "dav1d").toEvent().tags
+  fun mediaFingerprint_groupsByKindDecoderCodeAndCause() {
+    val tags =
+      MediaFailure(
+        MediaError.Unreadable,
+        FailureTrigger.Playback,
+        decoder = "dav1d",
+        code = "7001",
+        context = mapOf("causes" to "tx6: Error processing video frames\nuja:  @UNSET\nTimeoutException"),
+      ).toEvent().tags
 
-    assertEquals(listOf("media", "Unreadable", "dav1d"), mediaFingerprint(tags))
+    assertEquals(listOf("media", "Unreadable", "dav1d", "7001", "TimeoutException"), mediaFingerprint(tags))
   }
 
   @Test
-  fun mediaFingerprint_withoutADecoder_groupsUnderNone() {
+  fun mediaFingerprint_withoutDetail_groupsUnderNone() {
     val tags = MediaFailure(MediaError.NoSpace, FailureTrigger.Export).toEvent().tags
 
-    assertEquals(listOf("media", "NoSpace", "none"), mediaFingerprint(tags))
+    assertEquals(listOf("media", "NoSpace", "none", "none", "none"), mediaFingerprint(tags))
+  }
+
+  @Test
+  fun mediaFingerprint_unknownWithoutCauses_groupsByTheExceptionItNames() {
+    val tags =
+      MediaFailure(MediaError.Unknown("java.lang.IllegalArgumentException"), FailureTrigger.Playback).toEvent().tags
+
+    assertEquals(listOf("media", "Unknown", "none", "none", "IllegalArgumentException"), mediaFingerprint(tags))
   }
 
   @Test

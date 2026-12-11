@@ -11,7 +11,7 @@ internal sealed interface MediaError {
   data object NoSpace : MediaError
 
   /**
-   * The app went to the background while it worked.
+   * The app went to the background while it worked, or the system took its codec back.
    */
   data object Interrupted : MediaError
 
