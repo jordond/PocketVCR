@@ -24,7 +24,7 @@ internal fun BoxScope.TubePicture(
       BlueScreen(Modifier.matchParentSize())
     } else {
       if (tube.noise != null) NoiseBarOverlay(tube.noise, Modifier.matchParentSize())
-      PictureGlitch(tube.headSwitching, tube.lockingIn, progress, Modifier.matchParentSize())
+      PictureGlitch(tube.jittering, tube.lockingIn, progress, Modifier.matchParentSize())
     }
   }
 }

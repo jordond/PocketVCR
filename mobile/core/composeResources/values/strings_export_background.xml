@@ -5,8 +5,8 @@
     <string name="export_background_subtitle">Rewinding your tape</string>
     <string name="export_background_progress">%1$d%</string>
     <string name="export_background_cancel">Cancel</string>
-    <string name="export_notifications_title">Keep an eye on your copy</string>
-    <string name="export_notifications_body">A copy keeps going when you leave PocketVCR. Allow notifications to see how far along it is while you're away.</string>
+    <string name="export_notifications_title">Allow notifications</string>
+    <string name="export_notifications_body">Android requires a notification for work in the background. Allow it to see your copy's progress while you're away from PocketVCR.</string>
     <string name="export_notifications_allow">Continue</string>
     <string name="export_notifications_skip">Not now</string>
     <string name="prepare_background_title">Making a copy that plays smoothly</string>

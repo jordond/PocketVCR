@@ -70,10 +70,10 @@ class PlayerPictureTest {
   }
 
   @Test
-  fun headSwitching_inPlayOnly() {
-    assertTrue(tube(Transport.Playing).headSwitching)
-    assertFalse(tube(Transport.Paused).headSwitching)
-    assertFalse(tube(Transport.Stopped).headSwitching)
+  fun jittering_inPlayOnly() {
+    assertTrue(tube(Transport.Playing).jittering)
+    assertFalse(tube(Transport.Paused).jittering)
+    assertFalse(tube(Transport.Stopped).jittering)
   }
 
   @Test

@@ -14,7 +14,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import com.pocketvcr.core.platform.export.GalleryName
 import com.pocketvcr.core.platform.export.SaveDestination
-import com.pocketvcr.core.platform.share.StoryLimit
 import com.pocketvcr.designsystem.icons.Icons
 import com.pocketvcr.designsystem.kit.button.Button
 import com.pocketvcr.designsystem.kit.button.ButtonSize
@@ -38,15 +37,9 @@ import com.pocketvcr.resources.export_save_share
 import com.pocketvcr.resources.export_save_story
 import com.pocketvcr.resources.export_saved_camera_roll
 import com.pocketvcr.resources.export_saved_gallery
-import com.pocketvcr.resources.export_story_too_large
-import com.pocketvcr.resources.export_story_too_long
-import com.pocketvcr.resources.export_story_too_sharp
 import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberRelay
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.stringResource
-
-private const val BytesPerMegabyte = 1_000_000L
 
 /**
  * Shows the finished copy and where it can go. Without [hero] it leaves out the copy's frame and the caption under
@@ -99,6 +92,7 @@ internal fun CopyCaption(
 
 /**
  * Lays out what the platform offers and not fixed places: the first is the large one, and the rest sit two to a row.
+ * Leaves out the story for a copy a story would not take.
  */
 @Composable
 private fun SaveButtons(
@@ -120,7 +114,7 @@ private fun SaveButtons(
       leadingIcon = if (saved) Icons.Check else first.icon(),
       elevation = if (saved) Theme.elevation.sm else Theme.elevation.none,
     )
-    if (SaveDestination.Story in destinations) StoryButton(step.storyLimit, dispatcher)
+    if (SaveDestination.Story in destinations && step.storyLimit == null) StoryButton(dispatcher)
     destinations.drop(1).filter { it != SaveDestination.Story }.chunked(2).forEach { row ->
       Row(horizontalArrangement = Arrangement.spacedBy(Theme.spacing.sm)) {
         row.forEach { destination ->
@@ -137,41 +131,15 @@ private fun SaveButtons(
   }
 }
 
-// A copy a story would not take keeps the button, off, with the reason under it.
 @Composable
-private fun StoryButton(
-  limit: StoryLimit?,
-  dispatcher: Dispatcher<ExportAction>,
-) {
-  Column(verticalArrangement = Arrangement.spacedBy(Theme.spacing.xs)) {
-    Button(
-      text = Res.string.export_save_story,
-      onClick = { dispatcher(ExportAction.Save(SaveDestination.Story)) },
-      modifier = Modifier.fillMaxWidth(),
-      variant = ButtonVariant.Highlight,
-      enabled = limit == null,
-      leadingIcon = Icons.Story,
-    )
-    val reason =
-      when (limit) {
-        StoryLimit.TooLong -> {
-          stringResource(Res.string.export_story_too_long, StoryLimit.LongestStory.inWholeSeconds.toInt())
-        }
-        StoryLimit.TooLarge -> {
-          stringResource(
-            Res.string.export_story_too_large,
-            (StoryLimit.LargestStoryBytes / BytesPerMegabyte).toInt(),
-          )
-        }
-        StoryLimit.TooSharp -> {
-          stringResource(Res.string.export_story_too_sharp)
-        }
-        null -> {
-          null
-        }
-      }
-    if (reason != null) Text(reason, color = Theme.colors.contentMuted, style = Theme.typography.caption)
-  }
+private fun StoryButton(dispatcher: Dispatcher<ExportAction>) {
+  Button(
+    text = Res.string.export_save_story,
+    onClick = dispatcher.rememberRelay(ExportAction.Save(SaveDestination.Story)),
+    modifier = Modifier.fillMaxWidth(),
+    variant = ButtonVariant.Highlight,
+    leadingIcon = Icons.Story,
+  )
 }
 
 private val GalleryName.save: StringResource
