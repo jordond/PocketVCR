@@ -73,6 +73,8 @@ internal class FilmstripTapePlayer(
   private val mutableEvents = MutableSharedFlow<TapePlayerEvent>(extraBufferCapacity = EventBuffer)
   private val mutablePlayer = MutableStateFlow<VideoPlayer?>(null)
   private var relay: Job? = null
+  private var shown: Composition? = null
+  private var reviving: Job? = null
 
   // [frames] reads it whatever span is playing.
   private var clip: MediaSource? = null
@@ -158,6 +160,7 @@ internal class FilmstripTapePlayer(
     composition: Composition,
     startAt: Duration = Duration.ZERO,
   ): MediaError? {
+    shown = composition
     val existing = mutablePlayer.value
     if (existing != null) {
       return existing.setComposition(composition, startAt = startAt).toMediaError()
@@ -183,14 +186,31 @@ internal class FilmstripTapePlayer(
 
   private suspend fun recompose(composition: Composition?): MediaError? {
     val current = mutablePlayer.value ?: return null
-    return composition?.let { current.setComposition(it).toMediaError() }
+    if (composition == null) return null
+    shown = composition
+    return current.setComposition(composition).toMediaError()
   }
 
   override fun play() {
-    mutablePlayer.value?.play()
+    val current = mutablePlayer.value ?: return
+    if (current.state.value.status is PlaybackStatus.Error) revive(current) else current.play()
+  }
+
+  /**
+   * Loads what was shown again before playing: a player that failed does nothing when told to play.
+   */
+  private fun revive(failed: VideoPlayer) {
+    val composition = shown ?: return
+    reviving?.cancel()
+    reviving =
+      scope.launch {
+        val result = failed.setComposition(composition, startAt = failed.currentPosition())
+        if (result !is SetCompositionResult.Failure) failed.play()
+      }
   }
 
   override fun pause() {
+    reviving?.cancel()
     mutablePlayer.value?.pause()
   }
 
@@ -223,6 +243,9 @@ internal class FilmstripTapePlayer(
   override fun unload() {
     relay?.cancel()
     relay = null
+    reviving?.cancel()
+    reviving = null
+    shown = null
     layout.clear()
     clip = null
     mutablePlayer.value?.close()

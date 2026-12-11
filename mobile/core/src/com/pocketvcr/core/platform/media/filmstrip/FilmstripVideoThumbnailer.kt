@@ -44,9 +44,7 @@ internal fun FrameResult.toThumbnailOutcome(): ThumbnailOutcome =
         image.close()
         ThumbnailOutcome.Failed(MediaError.Unknown(Undrawable))
       } else {
-        // On Android the bitmap is the frame's own memory, so the frame stays open as
-        // long as the thumbnail does.
-        ThumbnailOutcome.Made(VideoThumbnail(bitmap, image::close))
+        ThumbnailOutcome.Made(VideoThumbnail(bitmap) { image.release() })
       }
     }
   }
