@@ -11,6 +11,7 @@ import com.pocketvcr.core.data.tape.ShelfNotices
 import com.pocketvcr.core.data.tape.TapeRepository
 import com.pocketvcr.core.data.tape.VideoMatch
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.crash.CannotPlayReports
 import com.pocketvcr.core.domain.library.VideoPager
 import com.pocketvcr.core.domain.tape.add.LeftOffReader
 import com.pocketvcr.core.domain.tape.add.PickedTaping
@@ -21,6 +22,7 @@ import com.pocketvcr.core.model.library.DeviceVideo
 import com.pocketvcr.core.model.library.DeviceVideoId
 import com.pocketvcr.core.model.library.LibraryAccess
 import com.pocketvcr.core.model.library.PagePhase
+import com.pocketvcr.core.model.media.MediaError
 import com.pocketvcr.core.model.tape.TapeCase
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.add.NewLabel
@@ -30,9 +32,10 @@ import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.media.TapePlayer
 import com.pocketvcr.core.platform.media.TapePlayerFactory
 import com.pocketvcr.core.platform.media.VideoProber
-import com.pocketvcr.core.platform.media.infoOrNull
 import com.pocketvcr.core.platform.media.metadata.RecordedDateReader
 import com.pocketvcr.core.platform.media.metadata.recordedAtOrNull
+import com.pocketvcr.ui.cannotplay.CannotPlay
+import com.pocketvcr.ui.cannotplay.CannotPlayPrompt
 import com.pocketvcr.ui.taping.TapingCount
 import dev.stateholder.extensions.viewmodel.UiStateViewModel
 import dev.zacsweers.metro.Assisted
@@ -77,6 +80,7 @@ internal class VideoGridModel(
   players: TapePlayerFactory,
   prober: VideoProber,
   dates: RecordedDateReader,
+  reports: CannotPlayReports,
 ) : UiStateViewModel<VideoGridModel.State, VideoGridModel.Event>(
     State(access = pager.paged.value.access),
   ) {
@@ -128,6 +132,14 @@ internal class VideoGridModel(
       pictureOf = { videos.thumbnail(it.id, cellPx) },
       labelOf = labels::picture,
     )
+  private val prompt =
+    CannotPlayPrompt(
+      reports,
+      viewModelScope,
+      shown = { state.value.cannotPlay },
+      show = { shown -> updateState { it.copy(cannotPlay = shown) } },
+      sent = { emit(Event.ReportSent) },
+    )
   private val shelving = GridShelving(shelveVideo, viewModelScope, state, ::updateState, ::emit)
   private val previewing =
     GridPreviewing(
@@ -138,14 +150,20 @@ internal class VideoGridModel(
       ::emit,
       PreviewReaders(
         inCloud = inCloud,
-        probe = { nullOnFailure(Log, "Could not probe a pick to preview") { prober.infoOrNull(it) } },
+        probe = { nullOnFailure(Log, "Could not probe a pick to preview") { prober.probe(it) } },
         shotAt = dates::recordedAtOrNull,
         facts = leftOff::facts,
       ),
       tapeOf = { tapesByVideo[match.key(it)] },
       shelving,
       tapings,
+      prompt,
     )
+
+  /**
+   * False where no report can be sent, so the dialog does not offer one.
+   */
+  val canSendReports: Boolean get() = prompt.canSend
 
   val player: StateFlow<TapePlayer?> = previewing.player
 
@@ -358,6 +376,23 @@ internal class VideoGridModel(
   fun tapePreview() = previewing.tape()
 
   /**
+   * Puts up the dialog for a video that could not be made into a tape after the sheet let it through.
+   */
+  fun couldNotRead() {
+    prompt.failed(MediaError.Unreadable)
+  }
+
+  fun sendCannotPlay() {
+    prompt.send()
+    previewing.dropUnplayable()
+  }
+
+  fun dismissCannotPlay() {
+    prompt.dismiss()
+    previewing.dropUnplayable()
+  }
+
+  /**
    * Puts the tape back as it was. Only the taping card's Cancel does that.
    */
   fun cancelTaping() {
@@ -413,6 +448,7 @@ internal class VideoGridModel(
     val preview: GridPreview? = null,
     // The name and sleeve the tape being made was given in the sheet.
     val newLabel: NewLabel? = null,
+    val cannotPlay: CannotPlay? = null,
   ) {
     val busy: Boolean get() = adding || taping != null || preview != null
   }
@@ -434,6 +470,8 @@ internal class VideoGridModel(
     ) : Event
 
     data object Unreadable : Event
+
+    data object ReportSent : Event
 
     /**
      * Says nothing was shelved. A grid that leaves for it tells the shelf instead.

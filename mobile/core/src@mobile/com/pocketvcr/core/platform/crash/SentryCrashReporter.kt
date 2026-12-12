@@ -6,7 +6,9 @@ import com.pocketvcr.core.model.crash.MediaFailure
 import com.pocketvcr.core.model.store.AppUserId
 import io.sentry.kotlin.multiplatform.Sentry
 import io.sentry.kotlin.multiplatform.SentryLevel
+import io.sentry.kotlin.multiplatform.protocol.SentryId
 import io.sentry.kotlin.multiplatform.protocol.User
+import io.sentry.kotlin.multiplatform.protocol.UserFeedback
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
@@ -14,6 +16,12 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
 internal actual fun platformCrashReporter(): CrashReporter = SentryCrashReporter
 
 private const val MediaContext = "media"
+
+private const val ReportTag = "report"
+
+private const val UserReport = "user"
+
+private const val UserReportNote = "Sent from the dialog for a video that can't be played."
 
 internal const val MaxBreadcrumbs = 100
 
@@ -51,13 +59,22 @@ internal object SentryCrashReporter : CrashReporter {
 
   override fun captureFailure(failure: MediaFailure) {
     if (!started.load()) return
+    capture(failure.toEvent())
+  }
+
+  override fun captureReport(failure: MediaFailure) {
+    if (!started.load()) return
     val event = failure.toEvent()
+    val id = capture(event.copy(tags = event.tags + (ReportTag to UserReport)))
+    Sentry.captureUserFeedback(UserFeedback(id).apply { comments = UserReportNote })
+  }
+
+  private fun capture(event: FailureEvent): SentryId =
     Sentry.captureMessage(event.message) { scope ->
       scope.level = SentryLevel.ERROR
       event.tags.forEach { (key, value) -> scope.setTag(key, value) }
       if (event.context.isNotEmpty()) scope.setContext(MediaContext, event.context)
     }
-  }
 
   override fun sendTest() {
     if (!started.load()) return

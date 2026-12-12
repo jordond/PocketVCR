@@ -2,6 +2,7 @@ package com.pocketvcr.core.platform.crash
 
 import com.pocketvcr.core.model.crash.CrashConfig
 import com.pocketvcr.core.model.crash.CrashEnvironment
+import com.pocketvcr.core.model.crash.MediaFailure
 import com.pocketvcr.core.model.crash.crashReportsWanted
 import com.pocketvcr.core.model.crash.releaseName
 import com.pocketvcr.core.platform.app.BuildConfig
@@ -56,15 +57,27 @@ internal object CrashLaunch : CrashReports {
 
   override fun sendTestEvent() = reporter.sendTest()
 
+  override fun sendReport(failure: MediaFailure) {
+    val release = release ?: return
+    if (wanted) return reporter.captureReport(failure)
+    // Stopping closes the SDK, which sends what it holds first.
+    reporter.start(config(release))
+    reporter.captureReport(failure)
+    reporter.stop()
+  }
+
+  private val wanted: Boolean
+    get() = crashReportsWanted(onState.value, debugBuild, inDebugBuildsState.value)
+
+  private fun config(release: String): CrashConfig {
+    val environment = if (debugBuild) CrashEnvironment.Debug else CrashEnvironment.Production
+    return CrashConfig(BuildConfig.SentryDsn, release, environment)
+  }
+
   private fun apply() {
     // Nothing starts before launch has named the release.
     val release = release ?: return
-    if (crashReportsWanted(onState.value, debugBuild, inDebugBuildsState.value)) {
-      val environment = if (debugBuild) CrashEnvironment.Debug else CrashEnvironment.Production
-      reporter.start(CrashConfig(BuildConfig.SentryDsn, release, environment))
-    } else {
-      reporter.stop()
-    }
+    if (wanted) reporter.start(config(release)) else reporter.stop()
   }
 }
 

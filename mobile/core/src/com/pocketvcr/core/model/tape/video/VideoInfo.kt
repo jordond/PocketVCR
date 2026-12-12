@@ -2,6 +2,7 @@ package com.pocketvcr.core.model.tape.video
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.unit.IntSize
+import com.pocketvcr.core.model.media.VideoFormat
 import kotlin.time.Duration
 
 @Immutable
@@ -10,6 +11,8 @@ internal data class VideoInfo(
   // With rotation and pixel shape already applied.
   val displaySize: IntSize,
   val frameRate: Float?,
+  // Null when the prober did not say: a report needs it, the deck does not.
+  val format: VideoFormat? = null,
 ) {
   private val shortSidePx: Int
     get() = minOf(displaySize.width, displaySize.height)

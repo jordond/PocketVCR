@@ -5,4 +5,5 @@ internal enum class FailureTrigger(
 ) {
   Playback("playback"),
   Export("export"),
+  Import("import"),
 }
