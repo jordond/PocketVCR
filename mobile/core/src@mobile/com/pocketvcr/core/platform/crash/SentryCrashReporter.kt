@@ -37,6 +37,7 @@ internal object SentryCrashReporter : CrashReporter {
   override fun start(config: CrashConfig) {
     if (!started.compareAndSet(expectedValue = false, newValue = true)) return
     startSentry(config)
+    if (config.reportOnly) return
     applyUser(user.load())
     Logger.addLogWriter(SentryLogWriter)
   }

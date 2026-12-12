@@ -26,7 +26,7 @@ internal class FakeCrashReports(
     testEvents++
   }
 
-  override fun sendReport(failure: MediaFailure) {
+  override suspend fun sendReport(failure: MediaFailure) {
     sent += failure
   }
 }

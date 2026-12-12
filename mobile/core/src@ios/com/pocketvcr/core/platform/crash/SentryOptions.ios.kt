@@ -23,6 +23,14 @@ internal actual fun startSentry(config: CrashConfig) =
     // A failed request would carry its address, and request breadcrumbs add nothing a report needs.
     options.setEnableCaptureFailedRequests(false)
     options.setEnableNetworkBreadcrumbs(false)
+    if (config.reportOnly) {
+      options.setEnableCrashHandler(false)
+      options.setEnableAppHangTracking(false)
+      options.setEnableWatchdogTerminationTracking(false)
+      options.setEnableAutoSessionTracking(false)
+      options.setEnableAutoBreadcrumbTracking(false)
+      options.setMaxBreadcrumbs(0u)
+    }
     options.setBeforeSend { event -> event?.also(::scrub) }
     options.setBeforeBreadcrumb { breadcrumb -> breadcrumb?.also(::scrub) }
   }

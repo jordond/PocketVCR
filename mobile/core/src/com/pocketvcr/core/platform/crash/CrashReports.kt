@@ -32,8 +32,9 @@ internal interface CrashReports {
   fun sendTestEvent()
 
   /**
-   * Sends [failure] because the user asked to, so also while reports are off: then reporting starts for this one and
-   * stops again. Blocks while the report is sent, so it is called off the main thread.
+   * Sends [failure] because the user asked to, so also while reports are off: then Sentry starts for this one report
+   * only, with no crash tracking, breadcrumbs or Support ID, and stops again. Blocks while the report is sent, so it is
+   * called off the main thread.
    */
-  fun sendReport(failure: MediaFailure)
+  suspend fun sendReport(failure: MediaFailure)
 }
