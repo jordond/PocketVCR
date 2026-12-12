@@ -5,11 +5,25 @@ import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.player.PlaybackError
 
 // Android takes a codec back from an app when another needs it. media3 has a code for that in playback, its
-// PlaybackException.ERROR_CODE_DECODING_RESOURCES_RECLAIMED, but an export says it only in the message.
+// PlaybackException.ERROR_CODE_DECODING_RESOURCES_RECLAIMED, but an export says it only in the message. A call on
+// the codec after it was taken back fails with a message that names its Released state instead.
 private const val ReclaimedCode = 4006
-private const val ReclaimedMessage = "Released by resource manager"
+private val ReclaimedMessages =
+  listOf(
+    "Released by resource manager",
+    "at Released state",
+    "during release()",
+  )
+
+private fun reclaimed(message: String): Boolean = ReclaimedMessages.any { it in message }
 
 internal fun FilmstripError.toMediaError(): MediaError =
+  when {
+    this is FilmstripError.InterruptedByBackgrounding || reclaimed(message) -> MediaError.Interrupted
+    else -> kind()
+  }
+
+private fun FilmstripError.kind(): MediaError =
   when (this) {
     is FilmstripError.SourceUnreadable -> MediaError.Unreadable
     is FilmstripError.DecoderRejectedInput,
@@ -18,8 +32,7 @@ internal fun FilmstripError.toMediaError(): MediaError =
     is FilmstripError.UnsupportedResolution,
     -> MediaError.Unsupported
     is FilmstripError.InsufficientStorage -> MediaError.NoSpace
-    is FilmstripError.InterruptedByBackgrounding -> MediaError.Interrupted
-    else -> if (ReclaimedMessage in message) MediaError.Interrupted else MediaError.Unknown(message)
+    else -> MediaError.Unknown(message)
   }
 
 internal fun PlaybackError.toMediaError(): MediaError =
@@ -34,4 +47,4 @@ internal fun PlaybackError.toMediaError(): MediaError =
   }
 
 private val PlaybackError.Underlying.reclaimed: Boolean
-  get() = platformCode == ReclaimedCode || ReclaimedMessage in message
+  get() = platformCode == ReclaimedCode || reclaimed(message)
