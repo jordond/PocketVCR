@@ -8,6 +8,12 @@ import kotlin.test.assertEquals
 
 private const val Released = "Codec exception: c2.qti.avc.encoder: Released by resource manager"
 
+private const val FlushAfterRelease =
+  "error from player 0: Unexpected runtime error: flush() is valid only at Executing states; currently at Released state"
+
+private const val CallAfterRelease =
+  "Codec exception: c2.unisoc.mp3.decoder: Invalid to call at Released state; only valid in executing state"
+
 class ErrorMappersTest {
   @Test
   fun playback_decoderReclaimed_isInterrupted() {
@@ -18,6 +24,23 @@ class ErrorMappersTest {
   @Test
   fun export_encoderReclaimed_isInterrupted() {
     assertEquals(MediaError.Interrupted, FilmstripError.Underlying(4002, Released).toMediaError())
+  }
+
+  @Test
+  fun playback_codecCalledAfterRelease_isInterrupted() {
+    assertEquals(MediaError.Interrupted, PlaybackError.Underlying(1004, FlushAfterRelease).toMediaError())
+  }
+
+  @Test
+  fun export_decoderCalledAfterRelease_isInterrupted() {
+    val rejected = FilmstripError.DecoderRejectedInput("c2.unisoc.mp3.decoder", CallAfterRelease)
+    assertEquals(MediaError.Interrupted, rejected.toMediaError())
+  }
+
+  @Test
+  fun export_decoderRejectedInput_isUnsupported() {
+    val rejected = FilmstripError.DecoderRejectedInput("c2.unisoc.mp3.decoder", "Codec exception: bad input")
+    assertEquals(MediaError.Unsupported, rejected.toMediaError())
   }
 
   @Test
