@@ -18,6 +18,19 @@ internal actual fun startSentry(config: CrashConfig) =
     options.isAttachScreenshot = false
     options.isAttachViewHierarchy = false
     options.maxBreadcrumbs = MaxBreadcrumbs
+    if (config.reportOnly) {
+      options.isEnableUncaughtExceptionHandler = false
+      options.isAnrEnabled = false
+      options.isEnableNdk = false
+      options.isEnableAutoSessionTracking = false
+      options.isEnableActivityLifecycleBreadcrumbs = false
+      options.isEnableAppLifecycleBreadcrumbs = false
+      options.isEnableSystemEventBreadcrumbs = false
+      options.isEnableAppComponentBreadcrumbs = false
+      options.isEnableUserInteractionBreadcrumbs = false
+      options.isEnableNetworkEventBreadcrumbs = false
+      options.maxBreadcrumbs = 0
+    }
     options.beforeSend =
       SentryOptions.BeforeSendCallback { event, _ ->
         event.message?.let { message ->

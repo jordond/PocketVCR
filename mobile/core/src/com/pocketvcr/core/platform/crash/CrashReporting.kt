@@ -41,5 +41,7 @@ internal object NoCrashReporter : CrashReporter {
 
   override fun captureFailure(failure: MediaFailure) = Unit
 
+  override fun captureReport(failure: MediaFailure) = Unit
+
   override fun sendTest() = Unit
 }

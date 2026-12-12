@@ -12,6 +12,7 @@ import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarDuration
 import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarHostState
 import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarMessage
 import com.pocketvcr.resources.Res
+import com.pocketvcr.resources.cannot_play_sent
 import com.pocketvcr.resources.change_failed
 import com.pocketvcr.resources.purchase_arrived
 import com.pocketvcr.resources.purchase_arrived_action
@@ -39,9 +40,10 @@ internal class ShelfMessages(
   private val usageCountsNotice: String,
   private val usageCountsSettings: String,
   private val failedText: String,
+  private val sentText: String,
 ) {
-  fun unreadable() {
-    snackbars.show(SnackbarMessage(text = unreadableText))
+  fun reportSent() {
+    snackbars.show(SnackbarMessage(text = sentText))
   }
 
   fun failed() {
@@ -93,6 +95,7 @@ internal fun rememberShelfMessages(snackbars: SnackbarHostState): ShelfMessages 
   val usageCountsNotice = stringResource(Res.string.shelf_usage_counts_notice)
   val usageCountsSettings = stringResource(Res.string.shelf_usage_counts_settings)
   val failed = stringResource(Res.string.change_failed)
+  val sent = stringResource(Res.string.cannot_play_sent)
   return remember(
     snackbars,
     unreadable,
@@ -103,6 +106,7 @@ internal fun rememberShelfMessages(snackbars: SnackbarHostState): ShelfMessages 
     usageCountsNotice,
     usageCountsSettings,
     failed,
+    sent,
   ) {
     ShelfMessages(
       snackbars,
@@ -114,6 +118,7 @@ internal fun rememberShelfMessages(snackbars: SnackbarHostState): ShelfMessages 
       usageCountsNotice,
       usageCountsSettings,
       failed,
+      sent,
     )
   }
 }

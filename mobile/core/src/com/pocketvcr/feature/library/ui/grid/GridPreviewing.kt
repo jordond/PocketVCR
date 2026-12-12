@@ -1,21 +1,29 @@
 package com.pocketvcr.feature.library.ui.grid
 
+import co.touchlab.kermit.Logger
+import com.pocketvcr.core.domain.crash.source
 import com.pocketvcr.core.model.library.DeviceVideo
+import com.pocketvcr.core.model.media.MediaError
+import com.pocketvcr.core.model.media.VideoFormat
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.add.TapeReuse
 import com.pocketvcr.core.model.tape.sleeve.Sleeve
 import com.pocketvcr.core.model.tape.video.VideoRef
+import com.pocketvcr.core.platform.media.ProbeOutcome
 import com.pocketvcr.core.platform.media.TapePlayer
 import com.pocketvcr.core.platform.media.TapePlayerFactory
 import com.pocketvcr.feature.library.ui.grid.VideoGridModel.Event
 import com.pocketvcr.feature.library.ui.grid.VideoGridModel.State
 import com.pocketvcr.feature.library.ui.label.LabelMakerModel
+import com.pocketvcr.ui.cannotplay.CannotPlayPrompt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlin.time.Duration
+
+private val Log = Logger.withTag("GridPreviewing")
 
 /**
  * Runs the preview sheet for the grid: opens it on picks, plays them, takes the name and sleeve, and
@@ -31,8 +39,12 @@ internal class GridPreviewing(
   private val tapeOf: (VideoRef) -> TapeId?,
   private val shelving: GridShelving,
   private val tapings: GridTaping,
+  private val prompt: CannotPlayPrompt,
 ) {
-  private val playing = GridPreviewPlayer(players, scope, preview = { state.value.preview }, update = ::update)
+  private val playing =
+    GridPreviewPlayer(players, scope, preview = { state.value.preview }, update = ::update) { ref, error ->
+      cannotPlay(ref, error)
+    }
 
   val player: StateFlow<TapePlayer?> = playing.player
 
@@ -54,6 +66,7 @@ internal class GridPreviewing(
    * Plays the tape one browsed video is already, as a tap does.
    */
   fun openBrowsed(videos: List<VideoRef>) {
+    Log.i { "The system picker brought ${videos.size} video(s), from ${videos.map { it.source }.distinct()}" }
     if (videos.size == 1) {
       tapeOf(videos.single())?.let { tape ->
         emit(Event.Play(tape))
@@ -90,8 +103,8 @@ internal class GridPreviewing(
       if (mine != opened) return@launch
       update { it.with(picked) }
       val preview = state.value.preview ?: return@launch
-      if (moved || !firstInCloud) return@launch
-      val playable = preview.picks.indexOfFirst { !it.inCloud }
+      if (moved || preview.picks.first().playable) return@launch
+      val playable = preview.picks.indexOfFirst { it.playable }
       if (playable < 0) return@launch
       update { it.copy(showing = playable, playing = true) }
       playing.show(playable)
@@ -109,16 +122,91 @@ internal class GridPreviewing(
       val facts = readers.facts(pick.ref)
       return pick.copy(inCloud = true, length = facts.length, shotAt = facts.recordedAt)
     }
-    val info = readers.probe(pick.ref)
+    val probed = readers.probe(pick.ref)
+    val info = (probed as? ProbeOutcome.Playable)?.info
+    val format = info?.format ?: (probed as? ProbeOutcome.Unplayable)?.format
+    val unplayable = probed is ProbeOutcome.Unplayable && cannotPlay(pick.ref, probed.error, format)
     val size = info?.displaySize?.takeIf { it.width > 0 && it.height > 0 }
-    val known = pick.copy(inCloud = false, aspect = size?.let { it.width.toFloat() / it.height })
+    val known =
+      pick.copy(
+        inCloud = false,
+        aspect = size?.let { it.width.toFloat() / it.height },
+        unplayable = unplayable,
+        format = format,
+      )
     if (pick.id != null) return known
     return known.copy(length = info?.duration, shotAt = readers.shotAt(pick.ref))
   }
 
+  // A pick that failed to load while it was read stays unplayable.
   private fun GridPreview.with(read: List<PreviewPick>): GridPreview {
     val byRef = read.associateBy { it.ref }
-    return copy(picks = picks.map { byRef[it.ref] ?: it })
+    return copy(
+      picks =
+        picks.map { pick ->
+          byRef[pick.ref]?.let { it.copy(unplayable = it.unplayable || pick.unplayable) } ?: pick
+        },
+    )
+  }
+
+  /**
+   * Marks the pick of [ref] as one that will not play, reports it and puts up the dialog, unless it was
+   * marked already or [error] is no fault of the video's. Gives whether it is marked.
+   */
+  private fun cannotPlay(
+    ref: VideoRef,
+    error: MediaError,
+    format: VideoFormat? = null,
+  ): Boolean {
+    val pick =
+      state.value.preview
+        ?.picks
+        ?.firstOrNull { it.ref == ref } ?: return false
+    if (pick.unplayable) return true
+    if (!prompt.failed(error, format ?: pick.format, ref)) return false
+    update { preview ->
+      preview.copy(
+        picks =
+          preview.picks.map {
+            if (it.ref ==
+              ref
+            ) {
+              it.copy(unplayable = true)
+            } else {
+              it
+            }
+          },
+      )
+    }
+    return true
+  }
+
+  /**
+   * Takes the picks that will not play off the sheet, and closes it when none is left. The rest play on.
+   */
+  fun dropUnplayable() {
+    val preview = state.value.preview ?: return
+    val kept = preview.picks.filterNot { it.unplayable }
+    if (kept.size == preview.picks.size) return
+    if (kept.isEmpty()) return close()
+    val shown = preview.shown
+    val showing = kept.indexOf(shown).takeIf { it >= 0 } ?: preview.showing.coerceAtMost(kept.size - 1)
+    val dropped = preview.picks.filter { it.unplayable }.mapNotNullTo(mutableSetOf()) { it.id }
+    moved = true
+    updateState { state ->
+      state.copy(
+        preview =
+          state.preview?.copy(
+            picks = kept,
+            showing = showing,
+            playing =
+              state.preview.playing || shown.unplayable,
+          ),
+        picked = state.picked - dropped,
+        inCloud = state.inCloud - dropped,
+      )
+    }
+    if (shown.unplayable) playing.show(showing)
   }
 
   private fun update(change: (GridPreview) -> GridPreview) {
@@ -206,14 +294,16 @@ internal class GridPreviewing(
    */
   fun tape() {
     val preview = state.value.preview ?: return
+    val picks = preview.picks.filterNot { it.unplayable }
+    if (picks.isEmpty()) return
     release()
     val label = preview.label
     updateState { it.copy(preview = null, newLabel = label) }
-    if (preview.picks.size > 1) {
-      tapings.start(preview.picks.map { it.ref }, null, label)
+    if (picks.size > 1) {
+      tapings.start(picks.map { it.ref }, null, label)
       return
     }
-    val only = preview.picks.single()
+    val only = picks.single()
     val reuse = if (preview.reusesTape) TapeReuse.Reuse else TapeReuse.Never
     updateState { it.copy(adding = true, opening = only.id) }
     shelving.shelve(only.ref, reuse, label)
