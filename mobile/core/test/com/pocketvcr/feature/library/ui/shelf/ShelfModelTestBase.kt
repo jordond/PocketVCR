@@ -13,6 +13,7 @@ import com.pocketvcr.core.data.tape.FakeShelfNotices
 import com.pocketvcr.core.data.tape.FakeTapeRepository
 import com.pocketvcr.core.data.tape.VideosOnOffer
 import com.pocketvcr.core.domain.config.DefaultReadDisplay
+import com.pocketvcr.core.domain.crash.CannotPlayReports
 import com.pocketvcr.core.domain.export.FakeExportSession
 import com.pocketvcr.core.domain.library.DefaultLibraryWatch
 import com.pocketvcr.core.domain.tape.add.DefaultAddTape
@@ -27,6 +28,9 @@ import com.pocketvcr.core.domain.tape.sleeve.FakeTapeLabels
 import com.pocketvcr.core.model.library.LibraryAccess
 import com.pocketvcr.core.model.membership.Standing
 import com.pocketvcr.core.model.tape.video.VideoRef
+import com.pocketvcr.core.platform.crash.FailureDetails
+import com.pocketvcr.core.platform.crash.FakeCrashReporter
+import com.pocketvcr.core.platform.crash.FakeCrashReports
 import com.pocketvcr.core.platform.library.FakeVideoLibrary
 import com.pocketvcr.core.platform.media.FakeVideoProber
 import com.pocketvcr.core.platform.media.metadata.FakeRecordedDateReader
@@ -36,6 +40,7 @@ import com.pocketvcr.core.platform.video.FakeVideoIdentity
 import com.pocketvcr.testing.ModelTest
 import com.pocketvcr.testing.SetClock
 import com.pocketvcr.testing.playable
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlin.time.Duration.Companion.minutes
@@ -49,6 +54,8 @@ internal abstract class ShelfModelTestBase : ModelTest() {
     playable(length)
 
   internal val repository = FakeTapeRepository()
+  internal val reporter = FakeCrashReporter()
+  internal val crashReports = FakeCrashReports()
   internal val prober = FakeVideoProber(playable)
   internal val labels = FakeTapeLabels()
   internal val exports = FakeExportSession()
@@ -100,6 +107,7 @@ internal abstract class ShelfModelTestBase : ModelTest() {
       { scope -> LabelPictureCache(scope, labels) },
       { scope, sayFailed -> ShelfStorePresence(scope, sayFailed, readDisplay, storeDisplay, analytics) },
       { scope, tapes -> ShelfLosses(scope, tapes, DefaultTapeAvailability(access), watch) },
+      CannotPlayReports(reporter, FailureDetails(), crashReports, Dispatchers.Unconfined),
     ).also {
       runCurrent()
     }

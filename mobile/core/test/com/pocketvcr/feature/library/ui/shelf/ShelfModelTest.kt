@@ -24,6 +24,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
@@ -223,6 +224,24 @@ internal class ShelfModelTest : ShelfModelTestBase() {
           .single()
           .recordedAt,
       )
+    }
+
+  @Test
+  fun couldNotRead_putsUpTheDialogAndSendsTheReportAskedFor() =
+    test {
+      val model = model()
+      val events = collected(model.events)
+
+      model.couldNotRead()
+      val failure = assertNotNull(model.state.value.cannotPlay).failure
+      model.sendCannotPlay()
+      runCurrent()
+
+      assertEquals(MediaError.Unreadable, failure.error)
+      assertEquals(listOf(failure), reporter.failures)
+      assertEquals(listOf(failure), crashReports.sent)
+      assertNull(model.state.value.cannotPlay)
+      assertEquals(listOf<Event>(Event.ReportSent), events)
     }
 
   @Test

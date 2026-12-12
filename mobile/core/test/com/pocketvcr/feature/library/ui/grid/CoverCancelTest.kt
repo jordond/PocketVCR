@@ -8,6 +8,7 @@ import com.pocketvcr.core.data.settings.FakeSettingsRepository
 import com.pocketvcr.core.data.tape.TapeRepository
 import com.pocketvcr.core.data.tape.VideosOnOffer
 import com.pocketvcr.core.domain.config.DefaultReadDisplay
+import com.pocketvcr.core.domain.crash.CannotPlayReports
 import com.pocketvcr.core.domain.export.FakeExportSession
 import com.pocketvcr.core.domain.library.DefaultLibraryWatch
 import com.pocketvcr.core.domain.tape.add.DefaultAddTape
@@ -31,6 +32,7 @@ import com.pocketvcr.core.platform.app.FakeAppForeground
 import com.pocketvcr.core.platform.background.BackgroundCover
 import com.pocketvcr.core.platform.background.FakeBackgroundCovers
 import com.pocketvcr.core.platform.background.FakeBackgroundCovers.Event.Begin
+import com.pocketvcr.core.platform.crash.FailureDetails
 import com.pocketvcr.core.platform.media.FakeTapePlayer
 import com.pocketvcr.core.platform.media.FakeVideoProber
 import com.pocketvcr.core.platform.media.TapePlayerFactory
@@ -47,6 +49,7 @@ import com.pocketvcr.feature.library.ui.shelf.ShelfModel
 import com.pocketvcr.feature.library.ui.shelf.ShelfStorePresence
 import com.pocketvcr.testing.videoInfo
 import com.pocketvcr.ui.contents.RowKind
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -140,6 +143,7 @@ internal class CoverCancelTest : VideoGridTestBase() {
         ShelfStorePresence(scope, sayFailed, readDisplay, FakeStoreDisplayRepository(), NoAnalytics)
       },
       { scope, tapes -> ShelfLosses(scope, tapes, DefaultTapeAvailability(FakeVideoAccess()), watch) },
+      CannotPlayReports(reporter, FailureDetails(), crashReports, Dispatchers.Unconfined),
     ).also { runCurrent() }
   }
 

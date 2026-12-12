@@ -23,6 +23,11 @@ internal interface CrashReporter {
   fun captureFailure(failure: MediaFailure)
 
   /**
+   * Sends [failure] as one the user chose to report, with a note that says so.
+   */
+  fun captureReport(failure: MediaFailure)
+
+  /**
    * For checking from the internal settings that reports arrive.
    */
   fun sendTest()

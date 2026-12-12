@@ -3,11 +3,13 @@ package com.pocketvcr.core.platform.media.filmstrip
 import androidx.compose.ui.unit.IntSize
 import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.core.model.media.MediaError
+import com.pocketvcr.core.model.media.VideoFormat
 import com.pocketvcr.core.model.tape.video.VideoInfo
 import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.media.ProbeOutcome
 import com.pocketvcr.core.platform.media.VideoProber
 import dev.jordond.filmstrip.Filmstrip
+import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.ProbeResult
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -34,12 +36,32 @@ internal class FilmstripVideoProber(
               result.info.duration,
               IntSize(picture.displaySize.width, picture.displaySize.height),
               picture.frameRate?.toDouble()?.toFloat(),
+              format = result.info.format(),
             ),
           )
         }
       }
     }
   }
+}
+
+/**
+ * Null for a file with no picture.
+ */
+internal fun MediaInfo.format(): VideoFormat? {
+  val picture = video ?: return null
+  return VideoFormat(
+    videoCodec = picture.codec.kind.name,
+    codecName = picture.codec.name,
+    codedWidth = picture.codedSize.width,
+    codedHeight = picture.codedSize.height,
+    rotation = picture.rotationDegrees,
+    frameRate = picture.frameRate?.toDouble()?.toFloat(),
+    bitDepth = picture.bitDepth,
+    colorSpace = picture.colorSpace.name,
+    hdr = picture.hdrTransfer?.name,
+    audioCodec = audio?.codec?.kind?.name,
+  )
 }
 
 /**

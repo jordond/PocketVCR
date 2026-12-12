@@ -1,8 +1,8 @@
 package com.pocketvcr.feature.library.ui.grid
 
 import com.pocketvcr.core.model.tape.add.LeftOffFacts
-import com.pocketvcr.core.model.tape.video.VideoInfo
 import com.pocketvcr.core.model.tape.video.VideoRef
+import com.pocketvcr.core.platform.media.ProbeOutcome
 import kotlin.time.Instant
 
 /**
@@ -11,7 +11,7 @@ import kotlin.time.Instant
  */
 internal class PreviewReaders(
   val inCloud: suspend (VideoRef) -> Boolean,
-  val probe: suspend (VideoRef) -> VideoInfo?,
+  val probe: suspend (VideoRef) -> ProbeOutcome?,
   val shotAt: suspend (VideoRef) -> Instant?,
   val facts: suspend (VideoRef) -> LeftOffFacts,
 )

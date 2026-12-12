@@ -1,6 +1,8 @@
 package com.pocketvcr.feature.library.ui.grid
 
 import co.touchlab.kermit.Logger
+import com.pocketvcr.core.model.media.MediaError
+import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.media.TapePlayer
 import com.pocketvcr.core.platform.media.TapePlayerEvent
 import com.pocketvcr.core.platform.media.TapePlayerFactory
@@ -16,14 +18,15 @@ private val Log = Logger.withTag("GridPreviewPlayer")
 
 /**
  * Plays the preview sheet's picks one at a time in one [TapePlayer], made when the sheet opens and
- * closed with it. A pick only in iCloud is never loaded: the sheet shows the cloud, and a run of
- * picks plays past it.
+ * closed with it. A pick only in iCloud, or one that will not play, is never loaded: the sheet shows
+ * why, and a run of picks plays past it. [failed] hears of the shown pick failing to load or to play.
  */
 internal class GridPreviewPlayer(
   private val players: TapePlayerFactory,
   private val scope: CoroutineScope,
   private val preview: () -> GridPreview?,
   private val update: ((GridPreview) -> GridPreview) -> Unit,
+  private val failed: (VideoRef, MediaError) -> Unit,
 ) {
   private val held = MutableStateFlow<TapePlayer?>(null)
   val player: StateFlow<TapePlayer?> = held
@@ -53,7 +56,7 @@ internal class GridPreviewPlayer(
     loaded = false
     ended = false
     at.value = startAt
-    if (pick.inCloud) {
+    if (!pick.playable) {
       player.pause()
       player.unload()
       update { it.copy(playing = false) }
@@ -65,6 +68,7 @@ internal class GridPreviewPlayer(
         if (error != null) {
           Log.w { "Could not load a pick to preview: $error" }
           update { it.copy(playing = false) }
+          failed(pick.ref, error)
           return@launch
         }
         loaded = true
@@ -78,12 +82,12 @@ internal class GridPreviewPlayer(
    */
   fun play() {
     val current = preview() ?: return
-    val first = current.picks.indexOfFirst { !it.inCloud }
+    val first = current.picks.indexOfFirst { it.playable }
     when {
       first < 0 -> update { it.copy(playing = false) }
       ended && loaded && first == current.showing -> replay()
       ended -> restartAt(first)
-      current.shown.inCloud -> restartAt(nextPlayable(current) ?: first)
+      !current.shown.playable -> restartAt(nextPlayable(current) ?: first)
       loaded -> held.value?.play()
       // A pick that failed to load is tried again.
       loading?.isActive != true -> show(current.showing)
@@ -125,6 +129,7 @@ internal class GridPreviewPlayer(
           if (event is TapePlayerEvent.Failed) {
             Log.w { "The preview stopped: ${event.error}" }
             update { it.copy(playing = false) }
+            preview()?.shown?.let { failed(it.ref, event.error) }
           }
         }
       }
@@ -159,7 +164,7 @@ internal class GridPreviewPlayer(
   }
 
   private fun nextPlayable(preview: GridPreview): Int? =
-    (preview.showing + 1 until preview.picks.size).firstOrNull { !preview.picks[it].inCloud }
+    (preview.showing + 1 until preview.picks.size).firstOrNull { preview.picks[it].playable }
 
   private companion object {
     val Tick = 250.milliseconds

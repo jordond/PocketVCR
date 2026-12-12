@@ -30,8 +30,9 @@ import com.pocketvcr.feature.library.ui.grid.components.PreviewSheet
 import com.pocketvcr.feature.library.ui.grid.components.SelectionBarState
 import com.pocketvcr.navigation.AppNavigator
 import com.pocketvcr.resources.Res
-import com.pocketvcr.resources.shelf_unreadable
+import com.pocketvcr.resources.cannot_play_sent
 import com.pocketvcr.resources.taping_all_failed
+import com.pocketvcr.ui.cannotplay.CannotPlayDialog
 import com.pocketvcr.ui.copy.date
 import com.pocketvcr.ui.copy.toTapeDate
 import com.pocketvcr.ui.locals.LocalTapingSession
@@ -84,7 +85,7 @@ internal fun VideoGridScreen(
   val permission = rememberVideoLibraryPermission(model::resume)
   val snackbars = remember { SnackbarHostState() }
   val zone = remember { TimeZone.currentSystemDefault() }
-  val unreadable = stringResource(Res.string.shelf_unreadable)
+  val reportSent = stringResource(Res.string.cannot_play_sent)
   val allFailed = stringResource(Res.string.taping_all_failed)
   val targetName = state.targetName(zone)
   val readers = remember(model) { GridReaders(model.thumbnail, model.inCloud) }
@@ -138,7 +139,10 @@ internal fun VideoGridScreen(
       }
       VideoGridModel.Event.Unreadable -> {
         tapingSession.rewind()
-        snackbars.show(SnackbarMessage(text = unreadable))
+        model.couldNotRead()
+      }
+      VideoGridModel.Event.ReportSent -> {
+        snackbars.show(SnackbarMessage(text = reportSent))
       }
       VideoGridModel.Event.AllFailed -> {
         tapingSession.rewind()
@@ -256,6 +260,13 @@ internal fun VideoGridScreen(
       pickPicture = model.pickPicture,
       zone = zone,
       dispatcher = dispatcher,
+    )
+    // Over the sheet, which a pick that will not play is shown in.
+    CannotPlayDialog(
+      cannotPlay = state.cannotPlay,
+      canSend = model.canSendReports,
+      onSend = model::sendCannotPlay,
+      onDismiss = model::dismissCannotPlay,
     )
   }
 }

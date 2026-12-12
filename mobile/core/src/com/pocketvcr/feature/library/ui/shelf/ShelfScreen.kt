@@ -54,6 +54,7 @@ import com.pocketvcr.navigation.AppNavigator
 import com.pocketvcr.navigation.toStoreTarget
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.shelf_loading
+import com.pocketvcr.ui.cannotplay.CannotPlayDialog
 import com.pocketvcr.ui.locals.LocalLaunchReady
 import com.pocketvcr.ui.locals.LocalPlayerOrigin
 import com.pocketvcr.ui.locals.LocalTapingSession
@@ -130,7 +131,10 @@ internal fun ShelfScreen(
         navigator.toVideoGrid(browsed = event.videos)
       }
       ShelfModel.Event.Unreadable -> {
-        messages.unreadable()
+        model.couldNotRead()
+      }
+      ShelfModel.Event.ReportSent -> {
+        messages.reportSent()
       }
       is ShelfModel.Event.Arrived -> {
         messages.arrived(event.item) {
@@ -239,6 +243,12 @@ internal fun ShelfScreen(
       dispatcher = dispatcher,
     )
   }
+  CannotPlayDialog(
+    cannotPlay = state.cannotPlay,
+    canSend = model.canSendReports,
+    onSend = model::sendCannotPlay,
+    onDismiss = model::dismissCannotPlay,
+  )
 }
 
 /**

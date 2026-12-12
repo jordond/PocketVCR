@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cannot_play_title">This video can't be played</string>
+    <string name="cannot_play_unsupported">This device can't play the video's format.</string>
+    <string name="cannot_play_unreadable">The video couldn't be read. It may be damaged, or still being saved.</string>
+    <string name="cannot_play_unknown">Something went wrong opening the video.</string>
+    <string name="cannot_play_report_note">A report helps fix it. It holds the video's format and this device's model, never the video.</string>
+    <string name="cannot_play_send">Send report</string>
+    <string name="cannot_play_ok">OK</string>
+    <string name="cannot_play_sent">Report sent. Thanks.</string>
+</resources>

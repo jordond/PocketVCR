@@ -3,6 +3,7 @@ package com.pocketvcr.feature.library.ui.grid
 import androidx.compose.runtime.Immutable
 import com.pocketvcr.core.model.library.DeviceVideo
 import com.pocketvcr.core.model.library.DeviceVideoId
+import com.pocketvcr.core.model.media.VideoFormat
 import com.pocketvcr.core.model.tape.add.NewLabel
 import com.pocketvcr.core.model.tape.sleeve.Sleeve
 import com.pocketvcr.core.model.tape.video.VideoRef
@@ -18,7 +19,8 @@ internal enum class PreviewFrom {
 /**
  * Holds one video in the preview sheet. [id] is null for a video the system picker brought that the
  * grid does not list. [length] and [shotAt] stay null until they are read, and [aspect] (width over
- * height, as the video shows) until the video is probed.
+ * height, as the video shows) until the video is probed. [unplayable] is set once its probe or its load failed, and
+ * [format] once the probe read how it is encoded.
  */
 @Immutable
 internal data class PreviewPick(
@@ -28,7 +30,11 @@ internal data class PreviewPick(
   val shotAt: Instant?,
   val inCloud: Boolean = false,
   val aspect: Float? = null,
+  val unplayable: Boolean = false,
+  val format: VideoFormat? = null,
 ) {
+  val playable: Boolean get() = !inCloud && !unplayable
+
   companion object {
     fun of(video: DeviceVideo) = PreviewPick(video.video, video.id, video.duration, video.recordedAt)
   }

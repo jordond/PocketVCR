@@ -16,5 +16,5 @@ internal fun CrashReporter.reportFailure(
   if (error.isFault) captureFailure(MediaFailure(error, trigger))
 }
 
-private val MediaError.isFault: Boolean
+internal val MediaError.isFault: Boolean
   get() = this != MediaError.Interrupted && this != MediaError.Busy

@@ -8,6 +8,7 @@ import com.pocketvcr.core.data.tape.FakeTapeRepository
 import com.pocketvcr.core.data.tape.TapeRepository
 import com.pocketvcr.core.data.tape.VideoMatch
 import com.pocketvcr.core.data.tape.addVideo
+import com.pocketvcr.core.domain.crash.CannotPlayReports
 import com.pocketvcr.core.domain.library.DefaultVideoPager
 import com.pocketvcr.core.domain.tape.add.AddTape
 import com.pocketvcr.core.domain.tape.add.DefaultAddParts
@@ -21,6 +22,7 @@ import com.pocketvcr.core.domain.tape.prepare.PrepareParts
 import com.pocketvcr.core.domain.tape.sleeve.FakeTapeLabels
 import com.pocketvcr.core.model.library.DeviceVideo
 import com.pocketvcr.core.model.library.DeviceVideoId
+import com.pocketvcr.core.model.media.MediaError
 import com.pocketvcr.core.model.membership.Standing
 import com.pocketvcr.core.model.tape.NewPart
 import com.pocketvcr.core.model.tape.Tape
@@ -29,6 +31,9 @@ import com.pocketvcr.core.model.tape.add.AddTapeOutcome
 import com.pocketvcr.core.model.tape.add.NewLabel
 import com.pocketvcr.core.model.tape.add.TapeReuse
 import com.pocketvcr.core.model.tape.video.VideoRef
+import com.pocketvcr.core.platform.crash.FailureDetails
+import com.pocketvcr.core.platform.crash.FakeCrashReporter
+import com.pocketvcr.core.platform.crash.FakeCrashReports
 import com.pocketvcr.core.platform.library.FakeVideoLibrary
 import com.pocketvcr.core.platform.library.VideoLibrary
 import com.pocketvcr.core.platform.media.FakeTapePlayer
@@ -42,6 +47,7 @@ import com.pocketvcr.core.platform.video.FakeVideoIdentity
 import com.pocketvcr.feature.library.ui.grid.VideoGridModel.Event
 import com.pocketvcr.testing.ModelTest
 import com.pocketvcr.testing.playable
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -82,6 +88,11 @@ internal abstract class VideoGridTestBase(
   protected val settings = FakeSettingsRepository()
   protected val addTape = StoringAddTape(repository)
   protected val players = mutableListOf<FakeTapePlayer>()
+
+  // Every preview player made fails its loads with it.
+  protected var loadError: MediaError? = null
+  protected val reporter = FakeCrashReporter()
+  protected val crashReports = FakeCrashReports()
   protected val addParts =
     DefaultAddParts(repository, NewPartReader(prober, FakeRecordedDateReader(), downloads), identity)
 
@@ -123,9 +134,12 @@ internal abstract class VideoGridTestBase(
       membership,
       labels,
       settings,
-      TapePlayerFactory { FakeTapePlayer(duration = 1.minutes).also(players::add) },
+      TapePlayerFactory {
+        FakeTapePlayer(duration = 1.minutes).also { it.loadError = loadError }.also(players::add)
+      },
       prober,
       FakeRecordedDateReader(),
+      CannotPlayReports(reporter, FailureDetails(), crashReports, Dispatchers.Unconfined),
     ).also { if (settled) runCurrent() }
 
   protected fun TestScope.eventsOf(model: VideoGridModel): List<Event> {

@@ -13,6 +13,8 @@ import com.pocketvcr.core.data.settings.SettingsRepository
 import com.pocketvcr.core.data.tape.ShelfNotices
 import com.pocketvcr.core.data.tape.TapeRepository
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.crash.CannotPlayReports
+import com.pocketvcr.core.domain.crash.source
 import com.pocketvcr.core.domain.export.ExportSession
 import com.pocketvcr.core.domain.tape.prepare.PrepareParts
 import com.pocketvcr.core.domain.tape.shelf.TapeRemovals
@@ -23,6 +25,7 @@ import com.pocketvcr.core.model.analytics.TapeEdit
 import com.pocketvcr.core.model.analytics.token
 import com.pocketvcr.core.model.config.StoreTarget
 import com.pocketvcr.core.model.export.ExportState
+import com.pocketvcr.core.model.media.MediaError
 import com.pocketvcr.core.model.store.StoreItem
 import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.Tape
@@ -36,6 +39,8 @@ import com.pocketvcr.feature.library.ui.common.TapeSummary
 import com.pocketvcr.feature.library.ui.common.failedByTape
 import com.pocketvcr.feature.library.ui.common.unmadeByTape
 import com.pocketvcr.feature.library.ui.shelf.components.PulledSpine
+import com.pocketvcr.ui.cannotplay.CannotPlay
+import com.pocketvcr.ui.cannotplay.CannotPlayPrompt
 import dev.stateholder.extensions.viewmodel.UiStateViewModel
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -65,9 +70,35 @@ internal class ShelfModel(
   pictureCache: LabelPictureCache.Factory,
   storePresence: ShelfStorePresence.Factory,
   shelfLosses: ShelfLosses.Factory,
+  reports: CannotPlayReports,
 ) : UiStateViewModel<ShelfModel.State, ShelfModel.Event>(
     State(),
   ) {
+  private val prompt =
+    CannotPlayPrompt(
+      reports,
+      viewModelScope,
+      shown = { state.value.cannotPlay },
+      show = { shown -> updateState { it.copy(cannotPlay = shown) } },
+      sent = { emit(Event.ReportSent) },
+    )
+
+  /**
+   * False where no report can be sent, so the dialog does not offer one.
+   */
+  val canSendReports: Boolean get() = prompt.canSend
+
+  /**
+   * Puts up the dialog for a video that could not be made into a tape.
+   */
+  fun couldNotRead() {
+    prompt.failed(MediaError.Unreadable)
+  }
+
+  fun sendCannotPlay() = prompt.send()
+
+  fun dismissCannotPlay() = prompt.dismiss()
+
   private val labelPictures = pictureCache.create(viewModelScope)
   private val presence = storePresence.create(viewModelScope, ::sayFailed)
   private val losses = shelfLosses.create(viewModelScope) { state.value.tapes }
@@ -126,6 +157,7 @@ internal class ShelfModel(
    * [videos] onto one tape in the order the system gave them.
    */
   fun picked(videos: List<VideoRef>) {
+    Log.i { "The system picker brought ${videos.size} video(s), from ${videos.map { it.source }.distinct()}" }
     when (videos.size) {
       0 -> Unit
       1 -> add(videos.single())
@@ -339,6 +371,7 @@ internal class ShelfModel(
     // Null where the store is closed or the config switches the button off.
     val storeButton: StoreButton? = null,
     val flyer: PromoFlyer? = null,
+    val cannotPlay: CannotPlay? = null,
   )
 
   @Immutable
@@ -359,6 +392,8 @@ internal class ShelfModel(
     ) : Event
 
     data object Unreadable : Event
+
+    data object ReportSent : Event
 
     data object OpenGrid : Event
 

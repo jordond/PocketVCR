@@ -1,15 +1,19 @@
 package com.pocketvcr.core.domain.tape.add
 
+import co.touchlab.kermit.Logger
+import com.pocketvcr.core.domain.crash.source
 import com.pocketvcr.core.model.look.PictureRatio
 import com.pocketvcr.core.model.tape.NewPart
 import com.pocketvcr.core.model.tape.frameOf
 import com.pocketvcr.core.model.tape.video.VideoRef
+import com.pocketvcr.core.platform.media.ProbeOutcome
 import com.pocketvcr.core.platform.media.VideoProber
-import com.pocketvcr.core.platform.media.infoOrNull
 import com.pocketvcr.core.platform.media.metadata.RecordedDateReader
 import com.pocketvcr.core.platform.media.metadata.recordedAtOrNull
 import com.pocketvcr.core.platform.video.VideoDownloads
 import dev.zacsweers.metro.Inject
+
+private val Log = Logger.withTag("NewPartReader")
 
 /**
  * [frame] is null when the video's shape is not known yet.
@@ -38,7 +42,16 @@ internal class NewPartReader(
     downloads.pending(video)?.let { pending ->
       return ReadVideo(NewPart(video, pending.duration, recordedAt), frameOf(pending.displaySize))
     }
-    val info = prober.infoOrNull(video) ?: return null
+    val info =
+      when (val probed = prober.probe(video)) {
+        is ProbeOutcome.Playable -> {
+          probed.info
+        }
+        is ProbeOutcome.Unplayable -> {
+          Log.w { "Could not read a picked video: ${probed.error}, from ${video.source}" }
+          return null
+        }
+      }
     return ReadVideo(NewPart(video, info.duration, recordedAt, info.displaySize), frameOf(info.displaySize))
   }
 }
