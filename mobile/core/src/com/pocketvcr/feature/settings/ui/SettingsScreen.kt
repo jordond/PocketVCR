@@ -29,6 +29,8 @@ import com.pocketvcr.designsystem.icons.Icons
 import com.pocketvcr.designsystem.kit.foundation.GroundSurface
 import com.pocketvcr.designsystem.kit.foundation.Separator
 import com.pocketvcr.designsystem.kit.holiday.HolidayLights
+import com.pocketvcr.designsystem.kit.holiday.HolidayLightsSize
+import com.pocketvcr.designsystem.kit.holiday.holidayLightsRoom
 import com.pocketvcr.designsystem.kit.layout.scrollUnderBars
 import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarHostState
 import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarMessage
@@ -203,7 +205,7 @@ internal fun SettingsScreen(
   val alone = LocalSplitPane.current == null
   val widest = if (alone) Theme.sizes.formMaxWidth + Theme.spacing.screenSide * 2 else Dp.Unspecified
   GroundSurface(Ground.Counter, modifier = modifier.fillMaxSize()) {
-    HolidayLights(Modifier.align(Alignment.TopCenter))
+    HolidayLights(Modifier.align(Alignment.TopCenter), size = HolidayLightsSize.Tall)
     Column(
       modifier =
         Modifier
@@ -214,7 +216,11 @@ internal fun SettingsScreen(
           .padding(vertical = Theme.spacing.md),
       verticalArrangement = Arrangement.spacedBy(Theme.spacing.xl),
     ) {
-      ScreenHeader(Res.string.settings_title, onBack = dispatcher.rememberRelay(SettingsAction.Back))
+      ScreenHeader(
+        Res.string.settings_title,
+        onBack = dispatcher.rememberRelay(SettingsAction.Back),
+        modifier = Modifier.padding(top = holidayLightsRoom(HolidayLightsSize.Tall)),
+      )
       if (store != null) {
         SettingsGroup(Res.string.settings_group_store, SleeveColor.InkSoft, Icons.Card) {
           MembershipRow(store.standing, onClick = dispatcher.rememberRelay(SettingsAction.OpenStore))

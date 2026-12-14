@@ -148,7 +148,8 @@ internal class InternalSettingsModel(
   }
 
   /**
-   * Debug builds only: held for the run, so the theme can be checked in July and hidden in December.
+   * Forces the holiday season for the run, so the theme can be checked in July and hidden in December. Does
+   * nothing in a release build.
    */
   fun useHolidaySeason(override: HolidaySeasonOverride) {
     if (appInfo.isDebugBuild) holidayTheme.setOverride(override)

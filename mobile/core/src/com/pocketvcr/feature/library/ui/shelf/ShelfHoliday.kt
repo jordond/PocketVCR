@@ -14,6 +14,7 @@ import com.pocketvcr.designsystem.kit.holiday.HolidayLights
 import com.pocketvcr.designsystem.kit.holiday.HolidaySticker
 import com.pocketvcr.designsystem.kit.holiday.SnowDots
 import com.pocketvcr.designsystem.kit.holiday.Snowbank
+import com.pocketvcr.designsystem.kit.holiday.snowbankHeight
 import com.pocketvcr.designsystem.kit.layout.bottomBarInset
 import com.pocketvcr.designsystem.theme.LocalHoliday
 import com.pocketvcr.designsystem.theme.Theme
@@ -24,7 +25,9 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * Draws the holiday print behind the shelf: snow dots, the lights along the top, and the snowbank with its "Holiday
  * hours" sticker at the bottom-start. [raise] is the foot strip's height in pixels, read while placing, so the bank
- * sits on the strip and not behind it. The lights sit in the top inset, so the header stays where it is.
+ * sits on the strip and not behind it. The strip already reaches under the gesture bar, so with a strip the bank
+ * takes the bottom inset from it, and without one the bank reaches under the bar itself. The header makes room for
+ * the lights with [holidayLightsRoom].
  */
 @Composable
 internal fun BoxScope.ShelfHoliday(raise: () -> Int) {
@@ -35,9 +38,12 @@ internal fun BoxScope.ShelfHoliday(raise: () -> Int) {
     Modifier
       .align(Alignment.BottomCenter)
       .fillMaxWidth()
-      .offset { IntOffset(0, -raise()) },
+      .offset {
+        val strip = raise()
+        IntOffset(0, if (strip > 0) under.roundToPx() - strip else 0)
+      },
   ) {
-    Snowbank(Modifier.align(Alignment.BottomCenter).height(Theme.sizes.snowbank + under))
+    Snowbank(Modifier.align(Alignment.BottomCenter).height(snowbankHeight() + under))
     HolidaySticker(
       text = stringResource(Res.string.holiday_sticker_shelf),
       modifier =

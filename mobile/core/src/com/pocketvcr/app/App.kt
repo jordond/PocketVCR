@@ -63,7 +63,8 @@ internal fun AppRoot(
 
   val reducedMotion by graph.reducedMotion.enabled.collectAsState()
   val settings by graph.settings.settings.collectAsState()
-  // Told before the first frame, so an automation run never draws the theme or lists the Holidays group.
+  // Told before the first frame and read at once, so an automation run never draws the theme or lists the
+  // Holidays group, not even in a screen's first state.
   val holidayTheme = remember(graph) { graph.holidayTheme.apply { setAutomation(switches.automation) } }
   val holiday by holidayTheme.shown.collectAsState()
   LaunchedEffect(graph) { graph.appStartup.start(switches) }

@@ -162,7 +162,7 @@ internal class SettingsModel(
   fun setVibration(on: Boolean) = store(SettingKey.Vibration, token(on)) { it.copy(vibration = on) }
 
   /**
-   * Off holds for this season only.
+   * Turns the holiday theme on or off. Off holds for this season only.
    */
   fun setHolidayTheme(on: Boolean) {
     viewModelScope.launch { holidayTheme.setOn(on) }

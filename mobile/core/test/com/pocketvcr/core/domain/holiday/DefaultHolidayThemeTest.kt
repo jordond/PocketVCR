@@ -1,11 +1,15 @@
 package com.pocketvcr.core.domain.holiday
 
 import com.pocketvcr.core.data.settings.FakeSettingsRepository
+import com.pocketvcr.core.data.settings.SettingsRepository
 import com.pocketvcr.core.model.holiday.HolidaySeasonOverride
 import com.pocketvcr.core.model.settings.AppSettings
 import com.pocketvcr.core.platform.app.FakeAppForeground
 import com.pocketvcr.testing.SetClock
 import com.pocketvcr.testing.schedulerClock
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -53,6 +57,41 @@ class DefaultHolidayThemeTest {
         assertEquals(2026, theme.season.value, "on $date")
         assertTrue(theme.shown.value, "on $date")
       }
+    }
+
+  @Test
+  fun shown_beforeTheStoredSettingsAreRead_staysOff() =
+    runTest {
+      val reading = CompletableDeferred<AppSettings>()
+      val unread =
+        object : SettingsRepository {
+          override val settings = MutableStateFlow(AppSettings())
+
+          override suspend fun stored(): AppSettings = reading.await()
+
+          override suspend fun update(block: (AppSettings) -> AppSettings) = settings.update(block)
+        }
+      val clock = SetClock(LocalDate(2026, 12, 14).atStartOfDayIn(Zone))
+      val theme = DefaultHolidayTheme(clock, { Zone }, unread, foreground, backgroundScope).also { runCurrent() }
+      assertFalse(theme.shown.value)
+
+      unread.settings.value = AppSettings(holidayOffFor = 2026)
+      reading.complete(unread.settings.value)
+      runCurrent()
+
+      assertFalse(theme.shown.value)
+      assertEquals(2026, theme.season.value)
+    }
+
+  @Test
+  fun automation_isReadAtOnce_withNoCollectorBetween() =
+    runTest {
+      val theme = themeOn(LocalDate(2026, 12, 14))
+
+      theme.setAutomation(true)
+
+      assertNull(theme.season.value)
+      assertFalse(theme.shown.value)
     }
 
   @Test

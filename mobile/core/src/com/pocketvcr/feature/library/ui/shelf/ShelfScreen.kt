@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -30,6 +31,7 @@ import com.pocketvcr.core.platform.library.rememberVideoLibraryPermission
 import com.pocketvcr.core.platform.picker.rememberVideoPicker
 import com.pocketvcr.designsystem.kit.feedback.Spinner
 import com.pocketvcr.designsystem.kit.foundation.GroundSurface
+import com.pocketvcr.designsystem.kit.holiday.holidayLightsRoom
 import com.pocketvcr.designsystem.kit.layout.safePadding
 import com.pocketvcr.designsystem.kit.overlay.rememberPanelAnchor
 import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarHostState
@@ -285,6 +287,7 @@ internal fun ShelfScreen(
     // The grid runs under the gesture bar and pads its own foot; anything else keeps clear of it.
     Column(Modifier.fillMaxSize().safePadding(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)) {
       ShelfHeader(
+        modifier = Modifier.padding(top = holidayLightsRoom()),
         export = state.export,
         order = sorted.takeIf { large },
         view = view.takeIf { large && switchable },

@@ -8,19 +8,19 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.pocketvcr.designsystem.kit.foundation.Surface
 import com.pocketvcr.designsystem.preview.PreviewSizes
 import com.pocketvcr.designsystem.preview.PreviewTheme
@@ -67,16 +67,48 @@ private val Dots =
     Dot(0.897f, 0.687f, 0.5f),
   )
 
-// The snowbank's hill, in the design's units: a 390 wide, 90 tall box.
+/**
+ * Draws a snowbank's hill in the design's units: a box [BankWidth] wide and [height] tall, from [startY] on its left
+ * edge through [curves].
+ */
+private class Hill(
+  val height: Float,
+  val startY: Float,
+  val curves: List<Curve>,
+)
+
 private const val BankWidth = 390f
 private const val BankLeft = -4f
-private const val BankStartY = 34f
-private val BankHill =
-  listOf(
-    Curve(60f, 6f, 130f, 24f),
-    Curve(200f, 44f, 262f, 16f),
-    Curve(330f, -2f, 394f, 22f),
+
+private val LowHill =
+  Hill(
+    height = 90f,
+    startY = 34f,
+    curves = listOf(Curve(60f, 6f, 130f, 24f), Curve(200f, 44f, 262f, 16f), Curve(330f, -2f, 394f, 22f)),
   )
+
+private val HighHill =
+  Hill(
+    height = 120f,
+    startY = 50f,
+    curves = listOf(Curve(70f, 14f, 150f, 40f), Curve(220f, 62f, 290f, 30f), Curve(340f, 10f, 394f, 34f)),
+  )
+
+/**
+ * Sizes the snowbank: [Low] on the shelf, [High] with its own deeper hill on the player.
+ */
+internal enum class SnowbankSize { Low, High }
+
+private val SnowbankSize.hill: Hill
+  get() = if (this == SnowbankSize.High) HighHill else LowHill
+
+/**
+ * Gives the height of the hill of [size]: the bank fills down from there to the bottom of whatever it is given.
+ */
+@Composable
+@ReadOnlyComposable
+internal fun snowbankHeight(size: SnowbankSize = SnowbankSize.Low): Dp =
+  if (size == SnowbankSize.High) Theme.sizes.snowbankHigh else Theme.sizes.snowbank
 
 // The snow cap, in the design's units: a 136 wide, 22 tall box.
 private const val CapWidth = 136f
@@ -125,33 +157,41 @@ internal fun SnowDots(modifier: Modifier = Modifier) {
 }
 
 /**
- * Banks snow along its bottom: a hill at the top of [Theme.sizes.snowbank] that stretches with the width and fills
+ * Banks snow along its bottom: a hill in the top [snowbankHeight] of it that stretches with the width and fills
  * down to the bottom of whatever height it is given. Draws nothing while the holiday theme is off.
  */
 @Composable
-internal fun Snowbank(modifier: Modifier = Modifier) {
+internal fun Snowbank(
+  modifier: Modifier = Modifier,
+  size: SnowbankSize = SnowbankSize.Low,
+) {
   if (!LocalHoliday.current) return
   val ink = holidayInk()
   val stroke = Theme.borders.regular
+  val tall = snowbankHeight(size)
+  val hill = size.hill
   Spacer(
     modifier
       .fillMaxWidth()
-      .heightIn(min = Theme.sizes.snowbank)
-      .drawBehind {
-        // Stretched across the width, but kept at the design's height: a unit of the hill's height is a dp.
-        val scale = size.width / BankWidth
-        val hill =
+      .heightIn(min = tall)
+      .drawWithCache {
+        // Stretched across the width, and scaled to the hill's height token down the height.
+        val x = this.size.width / BankWidth
+        val y = tall.toPx() / hill.height
+        val line = Stroke(stroke.toPx())
+        val bottom = this.size.height + line.width
+        val path =
           Path().apply {
-            moveTo(BankLeft * scale, BankStartY.dp.toPx())
-            BankHill.forEach { curve ->
-              quadraticTo(curve.controlX * scale, curve.controlY.dp.toPx(), curve.x * scale, curve.y.dp.toPx())
-            }
-            lineTo(size.width - BankLeft * scale, size.height + stroke.toPx())
-            lineTo(BankLeft * scale, size.height + stroke.toPx())
+            moveTo(BankLeft * x, hill.startY * y)
+            hill.curves.forEach { quadraticTo(it.controlX * x, it.controlY * y, it.x * x, it.y * y) }
+            lineTo(this@drawWithCache.size.width - BankLeft * x, bottom)
+            lineTo(BankLeft * x, bottom)
             close()
           }
-        drawPath(hill, ink.snow)
-        drawPath(hill, ink.wire, style = Stroke(stroke.toPx()))
+        onDrawBehind {
+          drawPath(path, ink.snow)
+          drawPath(path, ink.wire, style = line)
+        }
       },
   )
 }
@@ -173,33 +213,27 @@ internal fun SnowCap(
   val stroke = Theme.borders.regular
   val height = Theme.sizes.snowCap
   Spacer(
-    modifier.drawBehind {
+    modifier.drawWithCache {
       val left = start.toPx()
       val span = if (width == Dp.Unspecified) size.width - 2 * left else width.toPx()
-      drawCap(ink, left, span, height.toPx(), stroke.toPx())
+      val tall = height.toPx()
+      val x = span / CapWidth
+      val y = tall / CapHeight
+      val line = Stroke(stroke.toPx())
+      val cap =
+        Path().apply {
+          moveTo(CapStartX * x, CapStartY * y)
+          CapCurves.forEach { quadraticTo(it.controlX * x, it.controlY * y, it.x * x, it.y * y) }
+          close()
+        }
+      onDrawBehind {
+        translate(left, -tall / 2f) {
+          drawPath(cap, ink.snow)
+          drawPath(cap, ink.wire, style = line)
+        }
+      }
     },
   )
-}
-
-private fun DrawScope.drawCap(
-  ink: HolidayInk,
-  left: Float,
-  span: Float,
-  height: Float,
-  stroke: Float,
-) {
-  val x = span / CapWidth
-  val y = height / CapHeight
-  val cap =
-    Path().apply {
-      moveTo(CapStartX * x, CapStartY * y)
-      CapCurves.forEach { curve -> quadraticTo(curve.controlX * x, curve.controlY * y, curve.x * x, curve.y * y) }
-      close()
-    }
-  translate(left, -height / 2f) {
-    drawPath(cap, ink.snow)
-    drawPath(cap, ink.wire, style = Stroke(stroke))
-  }
 }
 
 private class SnowGroundProvider : PreviewParameterProvider<Ground> {
@@ -214,7 +248,10 @@ private fun SnowPreview(
   PreviewTheme(ground, holiday = true) {
     Box(Modifier.fillMaxSize()) {
       SnowDots()
-      Snowbank(Modifier.align(Alignment.BottomCenter))
+      Snowbank(
+        Modifier.align(Alignment.BottomCenter),
+        size = if (ground == Ground.Night) SnowbankSize.High else SnowbankSize.Low,
+      )
     }
   }
 }

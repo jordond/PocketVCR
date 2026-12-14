@@ -202,10 +202,16 @@ internal data class Sizes(
   val holidayLights: Dp = 52.dp,
   val holidayBulb: DpSize = DpSize(11.dp, 17.dp),
   /**
+   * The lights on the player and in Settings hang lower, with larger bulbs.
+   */
+  val holidayLightsTall: Dp = 60.dp,
+  val holidayBulbTall: DpSize = DpSize(12.dp, 18.dp),
+  /**
    * Gap from one bulb's start to the next along the wire.
    */
   val holidayBulbPitch: Dp = 46.dp,
   val snowbank: Dp = 90.dp,
+  val snowbankHigh: Dp = 120.dp,
   /**
    * Height of a snow cap. Half of it overhangs the edge it sits on.
    */

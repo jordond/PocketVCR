@@ -3,6 +3,7 @@ package com.pocketvcr.designsystem.kit.holiday
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
@@ -30,7 +31,8 @@ internal fun HolidaySticker(
   if (!LocalHoliday.current) return
   Sticker(
     text = text,
-    modifier = modifier,
+    // Decoration: a screen reader passes it by.
+    modifier = modifier.clearAndSetSemantics {},
     color = Theme.colors.primary,
     tiltDegrees = StickerTiltDegrees,
     size = StickerSize.Small,
@@ -49,7 +51,8 @@ internal fun HolidayTag(
   if (!LocalHoliday.current) return
   Tag(
     text = text,
-    modifier = modifier,
+    // Decoration: a screen reader passes it by.
+    modifier = modifier.clearAndSetSemantics {},
     color = Theme.colors.highlight,
     tiltDegrees = TagTiltDegrees,
     outline = Theme.colors.shadow,

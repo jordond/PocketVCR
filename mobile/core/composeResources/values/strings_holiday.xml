@@ -7,8 +7,4 @@
     <string name="settings_holiday_until">Till Jan 6</string>
     <string name="holiday_sticker_shelf">Holiday hours</string>
     <string name="holiday_tag_player">Snowed in</string>
-    <string name="internal_holiday_season">Holiday season</string>
-    <string name="internal_holiday_season_auto">Auto</string>
-    <string name="internal_holiday_season_in">In season</string>
-    <string name="internal_holiday_season_out">Out of season</string>
 </resources>

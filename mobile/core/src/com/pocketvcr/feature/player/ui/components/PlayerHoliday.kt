@@ -7,9 +7,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.pocketvcr.designsystem.kit.holiday.HolidayLights
+import com.pocketvcr.designsystem.kit.holiday.HolidayLightsSize
 import com.pocketvcr.designsystem.kit.holiday.HolidayTag
 import com.pocketvcr.designsystem.kit.holiday.SnowDots
 import com.pocketvcr.designsystem.kit.holiday.Snowbank
+import com.pocketvcr.designsystem.kit.holiday.SnowbankSize
+import com.pocketvcr.designsystem.kit.holiday.snowbankHeight
 import com.pocketvcr.designsystem.kit.layout.bottomBarInset
 import com.pocketvcr.designsystem.theme.LocalHoliday
 import com.pocketvcr.designsystem.theme.Theme
@@ -27,7 +30,10 @@ internal fun BoxScope.PlayerHoliday() {
   if (!LocalHoliday.current) return
   val under = bottomBarInset()
   SnowDots()
-  Snowbank(Modifier.align(Alignment.BottomCenter).height(Theme.sizes.snowbank + under))
+  Snowbank(
+    Modifier.align(Alignment.BottomCenter).height(snowbankHeight(SnowbankSize.High) + under),
+    size = SnowbankSize.High,
+  )
   HolidayTag(
     text = stringResource(Res.string.holiday_tag_player),
     modifier =
@@ -35,5 +41,5 @@ internal fun BoxScope.PlayerHoliday() {
         .align(Alignment.BottomEnd)
         .padding(end = Theme.spacing.screenSide + Theme.spacing.huge, bottom = under + Theme.spacing.xl),
   )
-  HolidayLights(Modifier.align(Alignment.TopCenter))
+  HolidayLights(Modifier.align(Alignment.TopCenter), size = HolidayLightsSize.Tall)
 }
