@@ -28,139 +28,77 @@ import com.pocketvcr.designsystem.theme.Ground
 import com.pocketvcr.designsystem.theme.LocalHoliday
 import com.pocketvcr.designsystem.theme.Theme
 
-// Each dot as its share of the width, its share of the height and its share of the largest dot, so the snow
-// stays put from frame to frame and on every window.
-private val Dots =
-  floatArrayOf(
-    0.036f,
-    0.244f,
-    1f,
-    0.969f,
-    0.254f,
-    0.75f,
-    0.487f,
-    0.275f,
-    0.75f,
-    0.026f,
-    0.569f,
-    0.75f,
-    0.472f,
-    0.498f,
-    1f,
-    0.969f,
-    0.557f,
-    1f,
-    0.477f,
-    0.818f,
-    0.75f,
-    0.031f,
-    0.877f,
-    1f,
-    0.974f,
-    0.853f,
-    0.75f,
-    0.062f,
-    0.154f,
-    1f,
-    0.933f,
-    0.142f,
-    0.75f,
-    0.846f,
-    0.192f,
-    0.5f,
-    0.308f,
-    0.114f,
-    0.5f,
-    0.103f,
-    0.664f,
-    0.5f,
-    0.897f,
-    0.687f,
-    0.5f,
-  )
-private const val DotFields = 3
+/**
+ * Places a snow dot by its share of the width ([x]) and of the height ([y]), and sizes it by its share of the
+ * largest dot, so the snow stays put from frame to frame and on every window.
+ */
+private class Dot(
+  val x: Float,
+  val y: Float,
+  val share: Float,
+)
 
-// The snowbank's hill, in the design's units: a 390 wide, 90 tall box. Pairs of control and end points.
+/**
+ * Bends a path to ([x], [y]) round the control point ([controlX], [controlY]), in the design's units.
+ */
+private class Curve(
+  val controlX: Float,
+  val controlY: Float,
+  val x: Float,
+  val y: Float,
+)
+
+private val Dots =
+  listOf(
+    Dot(0.036f, 0.244f, 1f),
+    Dot(0.969f, 0.254f, 0.75f),
+    Dot(0.487f, 0.275f, 0.75f),
+    Dot(0.026f, 0.569f, 0.75f),
+    Dot(0.472f, 0.498f, 1f),
+    Dot(0.969f, 0.557f, 1f),
+    Dot(0.477f, 0.818f, 0.75f),
+    Dot(0.031f, 0.877f, 1f),
+    Dot(0.974f, 0.853f, 0.75f),
+    Dot(0.062f, 0.154f, 1f),
+    Dot(0.933f, 0.142f, 0.75f),
+    Dot(0.846f, 0.192f, 0.5f),
+    Dot(0.308f, 0.114f, 0.5f),
+    Dot(0.103f, 0.664f, 0.5f),
+    Dot(0.897f, 0.687f, 0.5f),
+  )
+
+// The snowbank's hill, in the design's units: a 390 wide, 90 tall box.
 private const val BankWidth = 390f
 private const val BankLeft = -4f
 private const val BankStartY = 34f
 private val BankHill =
-  floatArrayOf(
-    60f,
-    6f,
-    130f,
-    24f,
-    200f,
-    44f,
-    262f,
-    16f,
-    330f,
-    -2f,
-    394f,
-    22f,
+  listOf(
+    Curve(60f, 6f, 130f, 24f),
+    Curve(200f, 44f, 262f, 16f),
+    Curve(330f, -2f, 394f, 22f),
   )
 
-// The snow cap, in the design's units: a 136 wide, 22 tall box. Pairs of control and end points.
+// The snow cap, in the design's units: a 136 wide, 22 tall box.
 private const val CapWidth = 136f
 private const val CapHeight = 22f
 private const val CapStartX = 4f
 private const val CapStartY = 16f
 private val CapCurves =
-  floatArrayOf(
-    2f,
-    6f,
-    14f,
-    6f,
-    22f,
-    0f,
-    34f,
-    6f,
-    46f,
-    2f,
-    54f,
-    8f,
-    66f,
-    0f,
-    80f,
-    7f,
-    92f,
-    2f,
-    102f,
-    7f,
-    116f,
-    0f,
-    126f,
-    7f,
-    134f,
-    8f,
-    132f,
-    16f,
-    120f,
-    22f,
-    110f,
-    16f,
-    100f,
-    22f,
-    88f,
-    15f,
-    76f,
-    22f,
-    64f,
-    15f,
-    52f,
-    22f,
-    40f,
-    16f,
-    28f,
-    22f,
-    18f,
-    16f,
-    10f,
-    22f,
-    4f,
-    16f,
+  listOf(
+    Curve(2f, 6f, 14f, 6f),
+    Curve(22f, 0f, 34f, 6f),
+    Curve(46f, 2f, 54f, 8f),
+    Curve(66f, 0f, 80f, 7f),
+    Curve(92f, 2f, 102f, 7f),
+    Curve(116f, 0f, 126f, 7f),
+    Curve(134f, 8f, 132f, 16f),
+    Curve(120f, 22f, 110f, 16f),
+    Curve(100f, 22f, 88f, 15f),
+    Curve(76f, 22f, 64f, 15f),
+    Curve(52f, 22f, 40f, 16f),
+    Curve(28f, 22f, 18f, 16f),
+    Curve(10f, 22f, 4f, 16f),
   )
-private const val CurveFields = 4
 
 /**
  * Scatters snow dots over the whole of its size at fixed places. Draws nothing while the holiday theme is off.
@@ -170,15 +108,15 @@ private const val CurveFields = 4
 internal fun SnowDots(modifier: Modifier = Modifier) {
   if (!LocalHoliday.current) return
   val ink = holidayInk()
-  val dot = Theme.sizes.snowDot
+  val largestDot = Theme.sizes.snowDot
   val edge = Theme.borders.thin
   Spacer(
     modifier.fillMaxSize().drawBehind {
-      val largest = dot.toPx()
+      val largest = largestDot.toPx()
       val line = Stroke(edge.toPx())
-      for (index in Dots.indices step DotFields) {
-        val center = Offset(Dots[index] * size.width, Dots[index + 1] * size.height)
-        val radius = largest * Dots[index + 2]
+      Dots.forEach { dot ->
+        val center = Offset(dot.x * size.width, dot.y * size.height)
+        val radius = largest * dot.share
         drawCircle(ink.snow, radius, center)
         ink.snowEdge?.let { drawCircle(it, radius, center, style = line) }
       }
@@ -205,13 +143,8 @@ internal fun Snowbank(modifier: Modifier = Modifier) {
         val hill =
           Path().apply {
             moveTo(BankLeft * scale, BankStartY.dp.toPx())
-            for (index in BankHill.indices step CurveFields) {
-              quadraticTo(
-                BankHill[index] * scale,
-                BankHill[index + 1].dp.toPx(),
-                BankHill[index + 2] * scale,
-                BankHill[index + 3].dp.toPx(),
-              )
+            BankHill.forEach { curve ->
+              quadraticTo(curve.controlX * scale, curve.controlY.dp.toPx(), curve.x * scale, curve.y.dp.toPx())
             }
             lineTo(size.width - BankLeft * scale, size.height + stroke.toPx())
             lineTo(BankLeft * scale, size.height + stroke.toPx())
@@ -260,9 +193,7 @@ private fun DrawScope.drawCap(
   val cap =
     Path().apply {
       moveTo(CapStartX * x, CapStartY * y)
-      for (index in CapCurves.indices step CurveFields) {
-        quadraticTo(CapCurves[index] * x, CapCurves[index + 1] * y, CapCurves[index + 2] * x, CapCurves[index + 3] * y)
-      }
+      CapCurves.forEach { curve -> quadraticTo(curve.controlX * x, curve.controlY * y, curve.x * x, curve.y * y) }
       close()
     }
   translate(left, -height / 2f) {

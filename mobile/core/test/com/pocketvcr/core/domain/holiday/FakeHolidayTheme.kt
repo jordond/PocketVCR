@@ -14,10 +14,10 @@ internal class FakeHolidayTheme(
   override val shown = MutableStateFlow(shown)
   override val override = MutableStateFlow(HolidaySeasonOverride.Auto)
 
-  var automation = false
+  var automated = false
 
   override fun setAutomation(on: Boolean) {
-    automation = on
+    automated = on
   }
 
   override fun setOverride(override: HolidaySeasonOverride) {
