@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.unit.Dp
 import com.pocketvcr.designsystem.icons.Icons
 import com.pocketvcr.designsystem.kit.button.Button
 import com.pocketvcr.designsystem.kit.button.ButtonSize
@@ -22,6 +23,7 @@ import com.pocketvcr.designsystem.preview.LargeTextPreview
 import com.pocketvcr.designsystem.preview.PreviewSizes
 import com.pocketvcr.designsystem.preview.PreviewTheme
 import com.pocketvcr.designsystem.theme.Ground
+import com.pocketvcr.designsystem.theme.LocalHoliday
 import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.feature.player.ui.PlayerAction
 import com.pocketvcr.resources.Res
@@ -103,6 +105,7 @@ internal fun RemoteButton(
     contentDescription = stringResource(Res.string.action_remote),
     onClick = dispatcher.rememberRelay(PlayerAction.Remote(true)),
     enabled = panel.loaded,
+    elevation = overSnowElevation(),
   )
 }
 
@@ -118,8 +121,16 @@ internal fun PictureControlsButton(
     onClick = dispatcher.rememberRelay(PlayerAction.PictureControls(true)),
     modifier = Modifier.panelAnchor(anchor),
     enabled = panel.loaded,
+    elevation = overSnowElevation(),
   )
 }
+
+/**
+ * Raises the icon buttons onto their own surface while the holiday theme is on: the snowbank is paper, and the night
+ * ground's paper outline and icon would vanish into it.
+ */
+@Composable
+private fun overSnowElevation(): Dp = if (LocalHoliday.current) Theme.elevation.sm else Theme.elevation.none
 
 private class ControlRowProvider : PreviewParameterProvider<ControlRowShape> {
   override val values = ControlRowShape.entries.asSequence()
