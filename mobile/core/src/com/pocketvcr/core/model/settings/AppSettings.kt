@@ -52,7 +52,14 @@ internal data class AppSettings(
   val ownText: OwnText? = null,
   // The case a member last saved a label in. A guest's saves never change it.
   val lastCase: TapeCase = TapeCase.Sleeve,
+  // The season the holiday theme was turned off for. A later season shows it again.
+  val holidayOffFor: Int? = null,
 ) {
+  /**
+   * Shows the holiday theme in [season] unless it was turned off for that season. Null [season] is out of season.
+   */
+  fun holidayShown(season: Int?): Boolean = season != null && holidayOffFor != season
+
   /**
    * Gives the case a new tape comes in: the last one a member saved, while [owns] has its pack, and a sleeve
    * otherwise.

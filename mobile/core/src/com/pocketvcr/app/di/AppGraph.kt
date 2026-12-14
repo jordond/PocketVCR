@@ -4,6 +4,7 @@ import com.pocketvcr.app.AppStartup
 import com.pocketvcr.core.data.analytics.Analytics
 import com.pocketvcr.core.data.settings.SettingsRepository
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.holiday.HolidayTheme
 import com.pocketvcr.core.domain.review.ReviewPrompter
 import com.pocketvcr.core.platform.app.AppShown
 import com.pocketvcr.core.platform.motion.ReducedMotion
@@ -23,6 +24,7 @@ internal interface AppGraph : ViewModelGraph {
   val analytics: Analytics
   val reviewPrompter: ReviewPrompter
   val appStartup: AppStartup
+  val holidayTheme: HolidayTheme
 }
 
 private val sharedAppGraph: AppGraph by lazy { createGraph<AppGraph>() }

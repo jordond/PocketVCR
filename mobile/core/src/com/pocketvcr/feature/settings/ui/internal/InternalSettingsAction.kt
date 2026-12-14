@@ -1,6 +1,7 @@
 package com.pocketvcr.feature.settings.ui.internal
 
 import androidx.compose.runtime.Immutable
+import com.pocketvcr.core.model.holiday.HolidaySeasonOverride
 import com.pocketvcr.core.model.membership.ItemHolding
 import com.pocketvcr.core.model.membership.StandingPreset
 import com.pocketvcr.core.model.store.StoreItem
@@ -35,6 +36,10 @@ internal sealed interface InternalSettingsAction {
   ) : InternalSettingsAction
 
   data object ForgetFlyers : InternalSettingsAction
+
+  data class UseHolidaySeason(
+    val override: HolidaySeasonOverride,
+  ) : InternalSettingsAction
 
   data object FetchNow : InternalSettingsAction
 

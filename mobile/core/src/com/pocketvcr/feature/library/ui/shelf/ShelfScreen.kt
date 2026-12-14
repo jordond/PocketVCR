@@ -8,16 +8,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.contentDescription
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.pocketvcr.core.model.analytics.StoreDoor
@@ -28,6 +31,7 @@ import com.pocketvcr.core.platform.library.rememberVideoLibraryPermission
 import com.pocketvcr.core.platform.picker.rememberVideoPicker
 import com.pocketvcr.designsystem.kit.feedback.Spinner
 import com.pocketvcr.designsystem.kit.foundation.GroundSurface
+import com.pocketvcr.designsystem.kit.holiday.holidayLightsRoom
 import com.pocketvcr.designsystem.kit.layout.safePadding
 import com.pocketvcr.designsystem.kit.overlay.rememberPanelAnchor
 import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarHostState
@@ -276,10 +280,14 @@ internal fun ShelfScreen(
     }
   val anchor = rememberPanelAnchor()
   val shown by rememberShown(content != ShelfContent.Blank)
+  // Read while placing only, so the foot strip's height moves the snowbank without a recomposition.
+  val foot = remember { mutableIntStateOf(0) }
   GroundSurface(Ground.Aisle, modifier = modifier.fillMaxSize()) {
+    ShelfHoliday(raise = { if (content == ShelfContent.Tapes) foot.intValue else 0 })
     // The grid runs under the gesture bar and pads its own foot; anything else keeps clear of it.
     Column(Modifier.fillMaxSize().safePadding(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)) {
       ShelfHeader(
+        modifier = Modifier.padding(top = holidayLightsRoom()),
         export = state.export,
         order = sorted.takeIf { large },
         view = view.takeIf { large && switchable },
@@ -347,7 +355,11 @@ internal fun ShelfScreen(
                 }
               }
             }
-            ShelfFoot(state.storeButton, dispatcher, Modifier.align(Alignment.BottomCenter))
+            ShelfFoot(
+              state.storeButton,
+              dispatcher,
+              Modifier.align(Alignment.BottomCenter).onSizeChanged { foot.intValue = it.height },
+            )
           }
           ShelfContent.Failed -> {
             FailedShelf(dispatcher)

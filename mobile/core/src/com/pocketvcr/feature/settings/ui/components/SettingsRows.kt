@@ -115,15 +115,19 @@ internal fun ValueRow(
   }
 }
 
+/**
+ * Puts [trailing] at the end of the band, as a short note on the whole group.
+ */
 @Composable
 internal fun SettingsGroup(
   heading: StringResource,
   color: SleeveColor,
   icon: ImageVector? = null,
   modifier: Modifier = Modifier,
+  trailing: String? = null,
   rows: @Composable ColumnScope.() -> Unit,
 ) {
-  BandedCard(stringResource(heading), color, modifier = modifier, icon = icon, content = rows)
+  BandedCard(stringResource(heading), color, modifier = modifier, icon = icon, trailing = trailing, content = rows)
 }
 
 @Composable

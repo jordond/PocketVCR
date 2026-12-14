@@ -2,6 +2,7 @@ package com.pocketvcr.ui.sleeve
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -133,6 +134,8 @@ internal fun TapeSleeve(
         secondLineDanger = secondLineDanger,
         durationDanger = durationDanger,
         thumbnail = thumbnail,
+        // Print only: a missing tape's empty sleeve gets none.
+        snowCap = available,
         modifier =
           Modifier.pressIntoShadow(
             progress = press,
@@ -345,5 +348,24 @@ private fun TapeSleeveLargeTextPreview(
     TapeSleeveSample(
       PreviewTapeSleeve(name = "Grandma and grandpa anniversary", sleeveColor = SleeveColor.InkSoft, case = case),
     )
+  }
+}
+
+private class HolidayProvider : PreviewParameterProvider<Boolean> {
+  override val values = sequenceOf(true, false)
+}
+
+@Preview
+@Composable
+private fun TapeSleeveHolidayPreview(
+  @PreviewParameter(HolidayProvider::class) holiday: Boolean,
+) {
+  PreviewTheme(ground = Ground.Aisle, fillWindow = false, holiday = holiday) {
+    Row {
+      TapeSleeveSample(
+        PreviewTapeSleeve(name = "Christmas morning", sleeveColor = SleeveColor.Magenta, sticker = "New"),
+      )
+      TapeSleeveSample(PreviewTapeSleeve(name = "Cookie night", sleeveColor = SleeveColor.Teal, available = false))
+    }
   }
 }

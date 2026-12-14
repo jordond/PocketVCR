@@ -12,6 +12,7 @@ import com.pocketvcr.core.data.settings.SettingsRepository
 import com.pocketvcr.core.data.tape.TapeRepository
 import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.core.domain.export.ExportSession
+import com.pocketvcr.core.domain.holiday.HolidayTheme
 import com.pocketvcr.core.domain.library.LibraryGrant
 import com.pocketvcr.core.domain.membership.RestoreController
 import com.pocketvcr.core.ktx.nullOnFailure
@@ -43,6 +44,7 @@ import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.coroutines.ContinuationInterceptor
@@ -68,6 +70,7 @@ internal class SettingsModel(
   private val usageCounts: UsageCounts,
   private val analytics: Analytics,
   private val appScope: CoroutineScope,
+  private val holidayTheme: HolidayTheme,
 ) : UiStateViewModel<SettingsModel.State, SettingsModel.Event>(
     State(
       repository.settings.value,
@@ -81,6 +84,7 @@ internal class SettingsModel(
       supportId = membership.appUserId,
       crashReports = crashReports.on.value.takeIf { crashReports.available },
       usageCounts = usageCounts.on.value.takeIf { usageCounts.available },
+      holiday = holidayRow(holidayTheme.season.value, holidayTheme.shown.value),
     ),
   ) {
   private var wearWrite: Job? = null
@@ -103,6 +107,9 @@ internal class SettingsModel(
     restoreController.state.mergeState { state, restore -> state.copy(store = state.store?.copy(restore = restore)) }
     if (crashReports.available) crashReports.on.mergeState { state, on -> state.copy(crashReports = on) }
     if (usageCounts.available) usageCounts.on.mergeState { state, on -> state.copy(usageCounts = on) }
+    combine(holidayTheme.season, holidayTheme.shown, ::holidayRow).mergeState { state, row ->
+      state.copy(holiday = row)
+    }
   }
 
   /**
@@ -153,6 +160,13 @@ internal class SettingsModel(
   fun setDeckSounds(on: Boolean) = store(SettingKey.Sounds, token(on)) { it.copy(deckSounds = on) }
 
   fun setVibration(on: Boolean) = store(SettingKey.Vibration, token(on)) { it.copy(vibration = on) }
+
+  /**
+   * Turns the holiday theme on or off. Off holds for this season only.
+   */
+  fun setHolidayTheme(on: Boolean) {
+    viewModelScope.launch { holidayTheme.setOn(on) }
+  }
 
   /**
    * Kept apart from the other settings, and starts or stops the reports at once.
@@ -282,6 +296,15 @@ internal class SettingsModel(
      * Null where nothing is counted (desktop and web).
      */
     val usageCounts: Boolean? = null,
+    /**
+     * Null out of season, which hides the Holidays group.
+     */
+    val holiday: HolidayRow? = null,
+  )
+
+  @Immutable
+  internal data class HolidayRow(
+    val on: Boolean,
   )
 
   @Immutable
@@ -318,6 +341,11 @@ internal class SettingsModel(
 }
 
 private const val WearQuarters = 4
+
+private fun holidayRow(
+  season: Int?,
+  shown: Boolean,
+): SettingsModel.HolidayRow? = season?.let { SettingsModel.HolidayRow(on = shown) }
 
 /**
  * `q1` for the freshest quarter to `q4`.

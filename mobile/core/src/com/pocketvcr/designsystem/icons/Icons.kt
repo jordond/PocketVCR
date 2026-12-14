@@ -463,6 +463,20 @@ internal object Icons {
     }
   }
 
+  val Snowflake: ImageVector by lazy {
+    icon("Snowflake") {
+      rect(11f, 2f, 13f, 22f)
+      rect(2f, 11f, 22f, 13f)
+      // The diagonals are wound as the bars are, so where they cross stays filled.
+      polygon(3.4f, 4.8f, 4.8f, 3.4f, 20.6f, 19.2f, 19.2f, 20.6f)
+      polygon(19.2f, 3.4f, 20.6f, 4.8f, 4.8f, 20.6f, 3.4f, 19.2f)
+      rect(9f, 5f, 15f, 7f)
+      rect(9f, 17f, 15f, 19f)
+      rect(5f, 9f, 7f, 15f)
+      rect(17f, 9f, 19f, 15f)
+    }
+  }
+
   val ExitFullscreen: ImageVector by lazy {
     icon("ExitFullscreen") {
       corners { flipX, flipY ->

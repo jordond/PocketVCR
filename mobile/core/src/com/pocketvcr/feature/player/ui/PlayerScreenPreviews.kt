@@ -188,3 +188,31 @@ private fun PlayerScreenTabletopPreview(
     Theme(window = previewTabletopWindow(fold)) { PreviewScreen(screen) }
   }
 }
+
+private class PlayerHolidayProvider : PreviewParameterProvider<PreviewPlayerScreen> {
+  override val values =
+    sequenceOf(
+      PreviewPlayerScreen(Transport.Playing, status = "PLAY  SP"),
+      PreviewPlayerScreen(Transport.Playing, status = "PLAY  SP", fullscreen = true),
+    )
+}
+
+@WindowPreviews
+@Composable
+private fun PlayerScreenHolidayPreview(
+  @PreviewParameter(PlayerHolidayProvider::class) screen: PreviewPlayerScreen,
+) {
+  PreviewTheme(holiday = true) { PreviewScreen(screen) }
+}
+
+@WindowPreviews
+@Composable
+private fun PlayerScreenHolidayOffPreview() {
+  PreviewTheme(holiday = false) { PreviewScreen(PreviewPlayerScreen(Transport.Playing, status = "PLAY  SP")) }
+}
+
+@Preview(widthDp = PreviewSizes.LandscapeWidth, heightDp = PreviewSizes.LandscapeHeight)
+@Composable
+private fun PlayerScreenHolidayLandscapePreview() {
+  PreviewTheme(holiday = true) { PreviewScreen(PreviewPlayerScreen(Transport.Playing, status = "PLAY  SP")) }
+}

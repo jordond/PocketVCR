@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.pocketvcr.core.model.analytics.AnalyticsStatus
+import com.pocketvcr.core.model.holiday.HolidaySeasonOverride
 import com.pocketvcr.core.model.membership.ItemHolding
 import com.pocketvcr.core.model.membership.Standing
 import com.pocketvcr.core.model.membership.holdingOf
@@ -38,6 +39,10 @@ import com.pocketvcr.resources.internal_group_usage_counts
 import com.pocketvcr.resources.internal_holding_not_owned
 import com.pocketvcr.resources.internal_holding_on_hold
 import com.pocketvcr.resources.internal_holding_owned
+import com.pocketvcr.resources.internal_holiday_season
+import com.pocketvcr.resources.internal_holiday_season_auto
+import com.pocketvcr.resources.internal_holiday_season_in
+import com.pocketvcr.resources.internal_holiday_season_out
 import com.pocketvcr.resources.internal_send_test_event
 import com.pocketvcr.resources.internal_store_display_copy_offer
 import com.pocketvcr.resources.internal_store_display_default
@@ -166,6 +171,27 @@ internal fun StoreDisplayGroup(
   }
 }
 
+/**
+ * Forces the holiday season for the run, so the theme can be checked out of season.
+ */
+@Composable
+internal fun HolidaySeasonRow(
+  season: HolidaySeasonOverride,
+  dispatcher: Dispatcher<InternalSettingsAction>,
+) {
+  StackedRow(Res.string.internal_holiday_season) {
+    val description = stringResource(Res.string.internal_holiday_season)
+    RadioGroup(
+      value = season,
+      onValueChange = { dispatcher(InternalSettingsAction.UseHolidaySeason(it)) },
+      options = HolidaySeasonOverride.entries,
+      modifier = Modifier.fillMaxWidth(),
+      contentDescription = description,
+      label = { stringResource(it.label) },
+    )
+  }
+}
+
 @Composable
 internal fun ItemGroup(
   heading: StringResource,
@@ -207,6 +233,14 @@ private val StoreDisplayPreset.label: StringResource
       StoreDisplayPreset.PackFlyer -> Res.string.internal_store_display_pack_flyer
       StoreDisplayPreset.CopyOfferOwnTheStore -> Res.string.internal_store_display_copy_offer
       StoreDisplayPreset.EverythingOff -> Res.string.internal_store_display_off
+    }
+
+private val HolidaySeasonOverride.label: StringResource
+  get() =
+    when (this) {
+      HolidaySeasonOverride.Auto -> Res.string.internal_holiday_season_auto
+      HolidaySeasonOverride.InSeason -> Res.string.internal_holiday_season_in
+      HolidaySeasonOverride.OutOfSeason -> Res.string.internal_holiday_season_out
     }
 
 private val ItemHolding.label: StringResource

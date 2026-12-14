@@ -28,6 +28,9 @@ import com.pocketvcr.core.platform.library.rememberVideoLibraryPermission
 import com.pocketvcr.designsystem.icons.Icons
 import com.pocketvcr.designsystem.kit.foundation.GroundSurface
 import com.pocketvcr.designsystem.kit.foundation.Separator
+import com.pocketvcr.designsystem.kit.holiday.HolidayLights
+import com.pocketvcr.designsystem.kit.holiday.HolidayLightsSize
+import com.pocketvcr.designsystem.kit.holiday.holidayLightsRoom
 import com.pocketvcr.designsystem.kit.layout.scrollUnderBars
 import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarHostState
 import com.pocketvcr.designsystem.kit.overlay.snackbar.SnackbarMessage
@@ -111,6 +114,7 @@ internal fun SettingsScreen(
         is SettingsAction.SetTvGlass -> model.setTvGlass(action.on)
         is SettingsAction.SetDeckSounds -> model.setDeckSounds(action.on)
         is SettingsAction.SetVibration -> model.setVibration(action.on)
+        is SettingsAction.SetHolidayTheme -> model.setHolidayTheme(action.on)
         is SettingsAction.SetCrashReports -> model.setCrashReports(action.on)
         is SettingsAction.SetUsageCounts -> model.setUsageCounts(action.on)
         SettingsAction.ChooseVideos -> permission.chooseMore()
@@ -158,6 +162,7 @@ internal fun SettingsScreen(
       supportId = state.supportId,
       crashReports = state.crashReports,
       usageCounts = state.usageCounts,
+      holiday = state.holiday?.on,
       licencesShown = LocalSplitPane.current?.detail == LicencesRoute,
       dispatcher = dispatcher,
     )
@@ -165,7 +170,8 @@ internal fun SettingsScreen(
 }
 
 /**
- * Beside Licences in a two-pane window the column fills its pane, and [licencesShown] marks its row.
+ * Beside Licences in a two-pane window the column fills its pane, and [licencesShown] marks its row. A null
+ * [holiday] is out of season and hides the Holidays group.
  */
 @Composable
 internal fun SettingsScreen(
@@ -194,10 +200,12 @@ internal fun SettingsScreen(
   licencesShown: Boolean,
   dispatcher: Dispatcher<SettingsAction>,
   modifier: Modifier = Modifier,
+  holiday: Boolean? = null,
 ) {
   val alone = LocalSplitPane.current == null
   val widest = if (alone) Theme.sizes.formMaxWidth + Theme.spacing.screenSide * 2 else Dp.Unspecified
   GroundSurface(Ground.Counter, modifier = modifier.fillMaxSize()) {
+    HolidayLights(Modifier.align(Alignment.TopCenter), size = HolidayLightsSize.Tall)
     Column(
       modifier =
         Modifier
@@ -208,7 +216,11 @@ internal fun SettingsScreen(
           .padding(vertical = Theme.spacing.md),
       verticalArrangement = Arrangement.spacedBy(Theme.spacing.xl),
     ) {
-      ScreenHeader(Res.string.settings_title, onBack = dispatcher.rememberRelay(SettingsAction.Back))
+      ScreenHeader(
+        Res.string.settings_title,
+        onBack = dispatcher.rememberRelay(SettingsAction.Back),
+        modifier = Modifier.padding(top = holidayLightsRoom(HolidayLightsSize.Tall)),
+      )
       if (store != null) {
         SettingsGroup(Res.string.settings_group_store, SleeveColor.InkSoft, Icons.Card) {
           MembershipRow(store.standing, onClick = dispatcher.rememberRelay(SettingsAction.OpenStore))
@@ -222,6 +234,8 @@ internal fun SettingsScreen(
           }
         }
       }
+      // After the store and before the look, so its teal never sits beside New tapes' teal.
+      if (holiday != null) HolidaysGroup(on = holiday, dispatcher = dispatcher)
       SettingsGroup(Res.string.settings_group_look, SleeveColor.Orange, Icons.PictureControls) {
         ValueRow(
           label = Res.string.settings_deck,
@@ -300,6 +314,7 @@ private class PreviewSettings(
   val crashReports: Boolean? = true,
   val usageCounts: Boolean? = true,
   val licencesShown: Boolean = false,
+  val holiday: Boolean? = null,
 )
 
 private class SettingsProvider : PreviewParameterProvider<PreviewSettings> {
@@ -338,12 +353,14 @@ private class SettingsProvider : PreviewParameterProvider<PreviewSettings> {
       PreviewSettings(store = null),
       PreviewSettings(version = null, internalAvailable = true),
       PreviewSettings(licencesShown = true),
+      PreviewSettings(holiday = true),
+      PreviewSettings(holiday = false),
     )
 }
 
 @Composable
 private fun SettingsScreenOf(preview: PreviewSettings) {
-  PreviewTheme(Ground.Counter) {
+  PreviewTheme(Ground.Counter, holiday = preview.holiday == true) {
     SettingsScreen(
       autoPlay = preview.settings.autoPlay,
       autoRewind = preview.settings.autoRewind,
@@ -369,6 +386,7 @@ private fun SettingsScreenOf(preview: PreviewSettings) {
       usageCounts = preview.usageCounts,
       licencesShown = preview.licencesShown,
       dispatcher = {},
+      holiday = preview.holiday,
     )
   }
 }
@@ -385,4 +403,10 @@ private fun SettingsScreenPreview(
 @Composable
 private fun SettingsScreenLargeTextPreview() {
   SettingsScreenOf(PreviewSettings())
+}
+
+@LargeTextPreview
+@Composable
+private fun SettingsScreenHolidayLargeTextPreview() {
+  SettingsScreenOf(PreviewSettings(holiday = true))
 }

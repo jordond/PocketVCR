@@ -12,9 +12,11 @@ import com.pocketvcr.core.data.settings.CrashReportsRepository
 import com.pocketvcr.core.data.settings.FakeSettingsRepository
 import com.pocketvcr.core.data.tape.FakeTapeRepository
 import com.pocketvcr.core.data.tape.addVideo
+import com.pocketvcr.core.domain.holiday.FakeHolidayTheme
 import com.pocketvcr.core.model.analytics.AnalyticsStatus
 import com.pocketvcr.core.model.app.AppPlatform
 import com.pocketvcr.core.model.app.AppVersion
+import com.pocketvcr.core.model.holiday.HolidaySeasonOverride
 import com.pocketvcr.core.model.membership.ItemHolding
 import com.pocketvcr.core.model.membership.Standing
 import com.pocketvcr.core.model.membership.StandingPreset
@@ -99,6 +101,32 @@ class InternalSettingsModelTest : ModelTest() {
     }
 
   @Test
+  fun holidaySeason_debugBuild_showsAndForcesTheSeason() =
+    test {
+      val model = model()
+      assertEquals(HolidaySeasonOverride.Auto, model.state.value.holidaySeason)
+
+      model.useHolidaySeason(HolidaySeasonOverride.InSeason)
+      runCurrent()
+
+      assertEquals(HolidaySeasonOverride.InSeason, holidayTheme.override.value)
+      assertEquals(HolidaySeasonOverride.InSeason, model.state.value.holidaySeason)
+    }
+
+  @Test
+  fun holidaySeason_releaseBuild_isHiddenAndIgnored() =
+    test {
+      appInfo = FakeAppInfo(isDebugBuild = false)
+      val model = model()
+
+      model.useHolidaySeason(HolidaySeasonOverride.InSeason)
+      runCurrent()
+
+      assertNull(model.state.value.holidaySeason)
+      assertEquals(HolidaySeasonOverride.Auto, holidayTheme.override.value)
+    }
+
+  @Test
   fun debugBuild_releaseBuild_isFalse() =
     test {
       appInfo = FakeAppInfo(isDebugBuild = false)
@@ -107,6 +135,7 @@ class InternalSettingsModelTest : ModelTest() {
     }
 
   private val tapes = FakeTapeRepository()
+  private val holidayTheme = FakeHolidayTheme()
 
   private fun TestScope.model() =
     InternalSettingsModel(
@@ -125,6 +154,7 @@ class InternalSettingsModelTest : ModelTest() {
       CrashReportsRepository(crashReports),
       usageCounts,
       tapes,
+      holidayTheme,
     ).also { runCurrent() }
 
   @Test
