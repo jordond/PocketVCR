@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_group_holidays">Holidays</string>
+    <string name="settings_holiday_theme">Holiday theme</string>
+    <string name="settings_holiday_theme_note_on">Snow, lights and stickers on the shelf and the deck. Packs itself away on Jan 7.</string>
+    <string name="settings_holiday_theme_note_off">Off for this season. It comes back on Dec 1.</string>
+    <string name="settings_holiday_until">Till Jan 6</string>
+    <string name="holiday_sticker_shelf">Holiday hours</string>
+    <string name="holiday_tag_player">Snowed in</string>
+    <string name="internal_holiday_season">Holiday season</string>
+    <string name="internal_holiday_season_auto">Auto</string>
+    <string name="internal_holiday_season_in">In season</string>
+    <string name="internal_holiday_season_out">Out of season</string>
+</resources>

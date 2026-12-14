@@ -16,6 +16,7 @@ import com.pocketvcr.core.platform.review.RatingDialogEffect
 import com.pocketvcr.designsystem.motion.LocalMotionFrozen
 import com.pocketvcr.designsystem.motion.LocalReducedMotion
 import com.pocketvcr.designsystem.motion.MotionClockProvider
+import com.pocketvcr.designsystem.theme.LocalHoliday
 import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.designsystem.window.rememberWindowClass
 import com.pocketvcr.navigation.Route
@@ -62,6 +63,9 @@ internal fun AppRoot(
 
   val reducedMotion by graph.reducedMotion.enabled.collectAsState()
   val settings by graph.settings.settings.collectAsState()
+  // Told before the first frame, so an automation run never draws the theme or lists the Holidays group.
+  val holidayTheme = remember(graph) { graph.holidayTheme.apply { setAutomation(switches.automation) } }
+  val holiday by holidayTheme.shown.collectAsState()
   LaunchedEffect(graph) { graph.appStartup.start(switches) }
 
   LifecycleStartEffect(graph) {
@@ -76,6 +80,7 @@ internal fun AppRoot(
     LocalReducedMotion provides reducedMotion,
     LocalMotionFrozen provides switches.automation,
     LocalHardwareSet provides settings.deckStyle.hardware,
+    LocalHoliday provides (holiday && !switches.automation),
     LocalLaunchReady provides onceReady(onLaunchReady),
   ) {
     MotionClockProvider {

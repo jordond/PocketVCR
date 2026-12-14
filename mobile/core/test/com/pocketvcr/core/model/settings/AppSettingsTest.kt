@@ -165,4 +165,34 @@ class AppSettingsTest {
     assertEquals(TapeCase.Clamshell, Json.decodeFromString(AppSettings.serializer(), json).lastCase)
     assertEquals(TapeCase.Sleeve, Json.decodeFromString(AppSettings.serializer(), "{}").lastCase)
   }
+
+  @Test
+  fun holidayOffFor_missingFromStoredJson_readsNull() {
+    assertEquals(null, Json.decodeFromString(AppSettings.serializer(), """{"autoPlay":true}""").holidayOffFor)
+  }
+
+  @Test
+  fun holidayOffFor_roundTrips() {
+    val settings = AppSettings(holidayOffFor = 2026)
+
+    assertEquals(settings, Json.decodeFromString(AppSettings.serializer(), Json.encodeToString(settings)))
+  }
+
+  @Test
+  fun holidayShown_inSeason_isOnByDefault() {
+    assertEquals(true, AppSettings().holidayShown(2026))
+  }
+
+  @Test
+  fun holidayShown_outOfSeason_isOff() {
+    assertEquals(false, AppSettings().holidayShown(null))
+  }
+
+  @Test
+  fun holidayShown_offForThisSeason_staysOffOnlyForIt() {
+    val settings = AppSettings(holidayOffFor = 2026)
+
+    assertEquals(false, settings.holidayShown(2026))
+    assertEquals(true, settings.holidayShown(2027))
+  }
 }
