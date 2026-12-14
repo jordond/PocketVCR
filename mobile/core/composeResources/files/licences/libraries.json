@@ -508,7 +508,7 @@
     {
       "id": "kermit",
       "name": "Kermit",
-      "version": "2.2.0",
+      "version": "2.2.1",
       "licence": "Apache-2.0",
       "licenceName": "Apache License 2.0",
       "text": "apache-2.0.txt",

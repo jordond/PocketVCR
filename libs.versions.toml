@@ -76,5 +76,5 @@ okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
 purchases-core = { module = "com.revenuecat.purchases:purchases-kmp-core", version.ref = "purchases-kmp" }
 sentry-kmp = { module = "io.sentry:sentry-kotlin-multiplatform", version.ref = "sentry-kmp" }
 play-review-ktx = { module = "com.google.android.play:review-ktx", version.ref = "play-review" }
-kermit = { module = "co.touchlab:kermit", version = "2.2.0" }
+kermit = { module = "co.touchlab:kermit", version = "2.2.1" }
 kodio-core = { module = "dev.jordond.kodio:core", version = "0.2.0-jordond.1" }
