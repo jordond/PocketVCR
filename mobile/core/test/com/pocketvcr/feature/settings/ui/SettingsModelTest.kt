@@ -11,6 +11,7 @@ import com.pocketvcr.core.data.settings.SettingsRepository
 import com.pocketvcr.core.data.tape.FakeTapeRepository
 import com.pocketvcr.core.data.tape.addVideo
 import com.pocketvcr.core.domain.export.FakeExportSession
+import com.pocketvcr.core.domain.holiday.FakeHolidayTheme
 import com.pocketvcr.core.domain.library.DefaultLibraryGrant
 import com.pocketvcr.core.domain.membership.RestoreController
 import com.pocketvcr.core.model.analytics.AnalyticsEvent
@@ -68,6 +69,7 @@ class SettingsModelTest : ModelTest() {
   private var crashReports = FakeCrashReports()
   private var usageCounts = FakeUsageCounts()
   private val analytics = FakeAnalytics()
+  private val holidayTheme = FakeHolidayTheme()
 
   private fun TestScope.model(repository: SettingsRepository = this@SettingsModelTest.repository): SettingsModel =
     SettingsModel(
@@ -85,7 +87,42 @@ class SettingsModelTest : ModelTest() {
       usageCounts,
       analytics,
       backgroundScope,
+      holidayTheme,
     ).also { runCurrent() }
+
+  @Test
+  fun holiday_outOfSeason_hidesTheGroup() =
+    test {
+      assertNull(model().state.value.holiday)
+    }
+
+  @Test
+  fun holiday_inSeason_showsTheSwitchAsTheThemeIs() =
+    test {
+      holidayTheme.season.value = 2026
+      holidayTheme.shown.value = true
+      val model = model()
+
+      assertEquals(SettingsModel.HolidayRow(on = true), model.state.value.holiday)
+
+      holidayTheme.season.value = null
+      runCurrent()
+
+      assertNull(model.state.value.holiday)
+    }
+
+  @Test
+  fun setHolidayTheme_off_turnsTheThemeOff() =
+    test {
+      holidayTheme.season.value = 2026
+      holidayTheme.shown.value = true
+      val model = model()
+
+      model.setHolidayTheme(false)
+      runCurrent()
+
+      assertEquals(SettingsModel.HolidayRow(on = false), model.state.value.holiday)
+    }
 
   @Test
   fun state_whenOpened_showsTheStoredSettings() =

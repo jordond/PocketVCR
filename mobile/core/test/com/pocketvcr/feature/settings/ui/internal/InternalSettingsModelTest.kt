@@ -12,6 +12,7 @@ import com.pocketvcr.core.data.settings.CrashReportsRepository
 import com.pocketvcr.core.data.settings.FakeSettingsRepository
 import com.pocketvcr.core.data.tape.FakeTapeRepository
 import com.pocketvcr.core.data.tape.addVideo
+import com.pocketvcr.core.domain.holiday.FakeHolidayTheme
 import com.pocketvcr.core.model.analytics.AnalyticsStatus
 import com.pocketvcr.core.model.app.AppPlatform
 import com.pocketvcr.core.model.app.AppVersion
@@ -125,6 +126,7 @@ class InternalSettingsModelTest : ModelTest() {
       CrashReportsRepository(crashReports),
       usageCounts,
       tapes,
+      FakeHolidayTheme(),
     ).also { runCurrent() }
 
   @Test

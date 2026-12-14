@@ -146,3 +146,38 @@ private fun ShelfScreenLargeTextPreview() {
     ShelfScreen(state = shelf.state(), arrival = null, zone = TimeZone.UTC, dispatcher = {})
   }
 }
+
+private class ShelfHolidayProvider : PreviewParameterProvider<PreviewShelf> {
+  override val values =
+    ShelfView.entries.asSequence().map { view ->
+      previewTapes(6).let { PreviewShelf(ShelfContent.Tapes, tapes = it, sticker = it.first().id, view = view) }
+    } + PreviewShelf(ShelfContent.Empty, view = ShelfView.Shelf)
+}
+
+@WindowPreviews
+@Composable
+private fun ShelfScreenHolidayPreview(
+  @PreviewParameter(ShelfHolidayProvider::class) shelf: PreviewShelf,
+) {
+  PreviewTheme(holiday = true) {
+    ShelfScreen(state = shelf.state(), arrival = null, zone = TimeZone.UTC, dispatcher = {})
+  }
+}
+
+@WindowPreviews
+@Composable
+private fun ShelfScreenHolidayOffPreview() {
+  val shelf = previewTapes(6).let { PreviewShelf(ShelfContent.Tapes, tapes = it, sticker = it.first().id) }
+  PreviewTheme(holiday = false) {
+    ShelfScreen(state = shelf.state(), arrival = null, zone = TimeZone.UTC, dispatcher = {})
+  }
+}
+
+@LargeTextPreview
+@Composable
+private fun ShelfScreenHolidayLargeTextPreview() {
+  val shelf = previewTapes(3).let { PreviewShelf(ShelfContent.Tapes, tapes = it, sticker = it.first().id) }
+  PreviewTheme(holiday = true) {
+    ShelfScreen(state = shelf.state(), arrival = null, zone = TimeZone.UTC, dispatcher = {})
+  }
+}

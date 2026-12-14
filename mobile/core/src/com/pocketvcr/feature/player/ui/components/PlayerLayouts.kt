@@ -88,6 +88,7 @@ internal fun PortraitPlayer(
   val transition = updateTransition(remote.open, label = "Remote")
   val joined = LocalHardwareSet.current.joined
   GroundSurface(Ground.Night, modifier = modifier.fillMaxSize()) {
+    PlayerHoliday()
     PortraitStack(
       joined = joined,
       onRoom = onRoom,
@@ -144,6 +145,7 @@ internal fun MediumPlayer(
 ) {
   val density = LocalDensity.current
   GroundSurface(Ground.Night, modifier = modifier.fillMaxSize()) {
+    PlayerHoliday()
     Column(
       modifier =
         Modifier
@@ -200,6 +202,7 @@ internal fun LandscapePlayer(
   modifier: Modifier = Modifier,
 ) {
   GroundSurface(Ground.Night, modifier = modifier.fillMaxSize()) {
+    PlayerHoliday()
     Row(
       modifier =
         Modifier

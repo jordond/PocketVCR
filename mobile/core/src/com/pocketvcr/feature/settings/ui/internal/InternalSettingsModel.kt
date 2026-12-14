@@ -16,9 +16,11 @@ import com.pocketvcr.core.data.settings.CrashReportsRepository
 import com.pocketvcr.core.data.settings.SettingsRepository
 import com.pocketvcr.core.data.tape.TapeRepository
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.holiday.HolidayTheme
 import com.pocketvcr.core.ktx.nullOnFailure
 import com.pocketvcr.core.model.analytics.AnalyticsStatus
 import com.pocketvcr.core.model.app.ServerAddress
+import com.pocketvcr.core.model.holiday.HolidaySeasonOverride
 import com.pocketvcr.core.model.membership.ItemHolding
 import com.pocketvcr.core.model.membership.Standing
 import com.pocketvcr.core.model.membership.StandingPreset
@@ -65,6 +67,7 @@ internal class InternalSettingsModel(
   private val crashReports: CrashReportsRepository,
   private val usageCounts: UsageCounts,
   private val tapes: TapeRepository,
+  private val holidayTheme: HolidayTheme,
 ) : UiStateViewModel<InternalSettingsModel.State, InternalSettingsModel.Event>(
     State(
       standing = membership.standing.value,
@@ -85,6 +88,7 @@ internal class InternalSettingsModel(
       combine(usageCounts.inDebugBuilds, usageCounts.status) { on, status -> UsageCountsState(on, status) }
         .mergeState { state, counts -> state.copy(usageCounts = counts) }
     }
+    if (appInfo.isDebugBuild) holidayTheme.override.mergeState { state, forced -> state.copy(holidaySeason = forced) }
     if (displayOverride.available) {
       // The override is held for the run only, so a screen opened again finds the preset it was left on.
       val current = StoreDisplayPreset.entries.firstOrNull { presetConfig(it) == displayOverride.config.value }
@@ -141,6 +145,13 @@ internal class InternalSettingsModel(
       storeDisplay.forget()
       emit(Event.Done(Notice.FlyersForgotten))
     }
+  }
+
+  /**
+   * Debug builds only: held for the run, so the theme can be checked in July and hidden in December.
+   */
+  fun useHolidaySeason(override: HolidaySeasonOverride) {
+    if (appInfo.isDebugBuild) holidayTheme.setOverride(override)
   }
 
   fun fetchNow() {
@@ -276,6 +287,10 @@ internal class InternalSettingsModel(
      * In a release build the usage counts need no second switch, so the screen shows none.
      */
     val debugBuild: Boolean,
+    /**
+     * Null where it cannot be forced (a release build).
+     */
+    val holidaySeason: HolidaySeasonOverride? = null,
   )
 
   @Immutable

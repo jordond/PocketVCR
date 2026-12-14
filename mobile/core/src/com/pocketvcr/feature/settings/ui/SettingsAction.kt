@@ -43,6 +43,10 @@ internal sealed interface SettingsAction {
     val on: Boolean,
   ) : SettingsAction
 
+  data class SetHolidayTheme(
+    val on: Boolean,
+  ) : SettingsAction
+
   data object ChooseVideos : SettingsAction
 
   data object AskToClearShelf : SettingsAction

@@ -16,6 +16,7 @@ import com.pocketvcr.core.model.analytics.AnalyticsStatus
 import com.pocketvcr.core.model.app.ServerAddress
 import com.pocketvcr.core.model.config.InstallId
 import com.pocketvcr.core.model.config.SyncOutcome
+import com.pocketvcr.core.model.holiday.HolidaySeasonOverride
 import com.pocketvcr.core.model.membership.Standing
 import com.pocketvcr.core.model.membership.StandingPreset
 import com.pocketvcr.core.model.store.Pack
@@ -133,6 +134,9 @@ internal fun InternalSettingsScreen(
         InternalSettingsAction.ForgetFlyers -> {
           model.forgetFlyers()
         }
+        is InternalSettingsAction.UseHolidaySeason -> {
+          model.useHolidaySeason(action.override)
+        }
         InternalSettingsAction.FetchNow -> {
           model.fetchNow()
         }
@@ -185,6 +189,7 @@ internal fun InternalSettingsScreen(
       crashReportsInDebugBuilds = state.crashReportsInDebugBuilds,
       usageCounts = state.usageCounts,
       debugBuild = state.debugBuild,
+      holidaySeason = state.holidaySeason,
       dispatcher = dispatcher,
     )
   }
@@ -221,6 +226,7 @@ internal fun InternalSettingsScreen(
   crashReportsInDebugBuilds: Boolean? = null,
   usageCounts: InternalSettingsModel.UsageCountsState? = null,
   debugBuild: Boolean = true,
+  holidaySeason: HolidaySeasonOverride? = null,
 ) {
   GroundSurface(Ground.Counter, modifier = modifier.fillMaxSize()) {
     Column(
@@ -281,6 +287,10 @@ internal fun InternalSettingsScreen(
       crashReportsInDebugBuilds?.let { CrashReportsGroup(it, bandColor(4 + PackKind.entries.size), dispatcher) }
       usageCounts?.let { UsageCountsGroup(it, debugBuild, bandColor(5 + PackKind.entries.size), dispatcher) }
       SettingsGroup(Res.string.internal_group_tools, bandColor(3 + PackKind.entries.size)) {
+        if (holidaySeason != null) {
+          HolidaySeasonRow(holidaySeason, dispatcher)
+          Separator()
+        }
         ActionRow(
           label = Res.string.internal_reset_settings,
           onClick = dispatcher.rememberRelay(InternalSettingsAction.ResetSettings),
@@ -340,6 +350,7 @@ private class PreviewInternalSettings(
       status = AnalyticsStatus(id = "a1b2c3", queued = 3, sent = 12),
     ),
   val debugBuild: Boolean = true,
+  val holidaySeason: HolidaySeasonOverride? = HolidaySeasonOverride.Auto,
 )
 
 private class InternalSettingsProvider : PreviewParameterProvider<PreviewInternalSettings> {
@@ -368,6 +379,7 @@ private class InternalSettingsProvider : PreviewParameterProvider<PreviewInterna
         crashReportsInDebugBuilds = null,
         usageCounts = null,
         debugBuild = false,
+        holidaySeason = null,
       ),
     )
 }
@@ -385,6 +397,7 @@ private fun InternalSettingsScreenOf(preview: PreviewInternalSettings) {
       crashReportsInDebugBuilds = preview.crashReportsInDebugBuilds,
       usageCounts = preview.usageCounts,
       debugBuild = preview.debugBuild,
+      holidaySeason = preview.holidaySeason,
     )
   }
 }

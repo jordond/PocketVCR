@@ -22,6 +22,9 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.pocketvcr.designsystem.kit.holiday.SnowCap
 import com.pocketvcr.designsystem.preview.PreviewSizes
 import com.pocketvcr.designsystem.preview.PreviewTheme
 import com.pocketvcr.designsystem.theme.Ground
@@ -112,7 +115,10 @@ internal fun WoodShelfSlice(
           .height(side)
           .clearAndSetSemantics {}
           .then(decoration),
-      )
+      ) {
+        // Snow lies along the case's top board, not on the spines.
+        if (slice == CaseSlice.Top) SnowCap(Modifier.matchParentSize())
+      }
     }
     CaseSlice.Compartment -> {
       Column(modifier.fillMaxWidth().then(decoration)) {
@@ -206,10 +212,16 @@ private fun DrawScope.drawCaseSides(
   }
 }
 
+private class WoodShelfHolidayProvider : PreviewParameterProvider<Boolean> {
+  override val values = sequenceOf(false, true)
+}
+
 @Preview(widthDp = PreviewSizes.PhoneWidth)
 @Composable
-private fun WoodShelfSlicePreview() {
-  PreviewTheme(ground = Ground.Aisle, fillWindow = false) {
+private fun WoodShelfSlicePreview(
+  @PreviewParameter(WoodShelfHolidayProvider::class) holiday: Boolean,
+) {
+  PreviewTheme(ground = Ground.Aisle, fillWindow = false, holiday = holiday) {
     Column {
       WoodShelfSlice(CaseSlice.Top)
       WoodShelfSlice(CaseSlice.Compartment, row = 0) {

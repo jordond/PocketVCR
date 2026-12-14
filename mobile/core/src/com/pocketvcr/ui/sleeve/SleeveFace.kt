@@ -38,6 +38,7 @@ import com.pocketvcr.designsystem.icons.Icons
 import com.pocketvcr.designsystem.kit.button.Icon
 import com.pocketvcr.designsystem.kit.button.IconButton
 import com.pocketvcr.designsystem.kit.foundation.OutlineOverlay
+import com.pocketvcr.designsystem.kit.holiday.SnowCap
 import com.pocketvcr.designsystem.kit.text.Sticker
 import com.pocketvcr.designsystem.kit.text.StickerSize
 import com.pocketvcr.designsystem.kit.text.Tag
@@ -113,6 +114,7 @@ internal fun SleeveFace(
   onWindowBounds: ((Rect) -> Unit)? = null,
   shape: Shape = rememberSleeveShape(),
   spine: Dp = 0.dp,
+  snowCap: Boolean = false,
 ) {
   val colors = Theme.colors
   val ink = remember(style, sleeveColor) { style.ink(sleeveColor) }
@@ -197,6 +199,8 @@ internal fun SleeveFace(
         val button = more as? SleeveMore.Button
         MoreButton(onClick = button?.onClick, modifier = button?.modifier ?: Modifier)
       }
+      // Under the sticker, and sized by the face without adding to it.
+      if (snowCap) SnowCap(Modifier.matchParentSize())
       if (sticker != null) {
         Sticker(
           text = sticker,

@@ -12,12 +12,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.contentDescription
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.pocketvcr.core.model.analytics.StoreDoor
@@ -276,7 +278,10 @@ internal fun ShelfScreen(
     }
   val anchor = rememberPanelAnchor()
   val shown by rememberShown(content != ShelfContent.Blank)
+  // Read while placing only, so the foot strip's height moves the snowbank without a recomposition.
+  val foot = remember { mutableIntStateOf(0) }
   GroundSurface(Ground.Aisle, modifier = modifier.fillMaxSize()) {
+    ShelfHoliday(raise = { if (content == ShelfContent.Tapes) foot.intValue else 0 })
     // The grid runs under the gesture bar and pads its own foot; anything else keeps clear of it.
     Column(Modifier.fillMaxSize().safePadding(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)) {
       ShelfHeader(
@@ -347,7 +352,11 @@ internal fun ShelfScreen(
                 }
               }
             }
-            ShelfFoot(state.storeButton, dispatcher, Modifier.align(Alignment.BottomCenter))
+            ShelfFoot(
+              state.storeButton,
+              dispatcher,
+              Modifier.align(Alignment.BottomCenter).onSizeChanged { foot.intValue = it.height },
+            )
           }
           ShelfContent.Failed -> {
             FailedShelf(dispatcher)
