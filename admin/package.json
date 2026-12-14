@@ -17,7 +17,7 @@
     "@pocketvcr/shared": "link:../packages/shared",
     "@tanstack/react-query": "^5.108.4",
     "@tanstack/react-router": "^1.170.46",
-    "hono": "^4.13.23",
+    "hono": "^5.0.0",
     "jose": "^6.2.19",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
