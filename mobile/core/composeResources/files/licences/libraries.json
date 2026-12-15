@@ -252,7 +252,7 @@
     {
       "id": "filmstrip",
       "name": "Filmstrip",
-      "version": "0.11.0",
+      "version": "0.11.3",
       "licence": "MIT",
       "licenceName": "MIT License",
       "text": "mit-filmstrip.txt",
@@ -535,7 +535,7 @@
     {
       "id": "kotlin-stdlib",
       "name": "Kotlin Standard Library",
-      "version": "2.4.21",
+      "version": "2.5.0",
       "licence": "Apache-2.0",
       "licenceName": "Apache License 2.0",
       "text": "apache-2.0.txt",
