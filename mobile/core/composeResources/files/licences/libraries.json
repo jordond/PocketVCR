@@ -997,7 +997,7 @@
     {
       "id": "revenuecat-purchases-android",
       "name": "RevenueCat Purchases for Android",
-      "version": "11.3.0",
+      "version": "11.9.0",
       "licence": "MIT",
       "licenceName": "MIT License",
       "text": "mit-revenuecat-purchases-android.txt",
@@ -1009,7 +1009,7 @@
     {
       "id": "revenuecat-purchases-kmp",
       "name": "RevenueCat Purchases KMP",
-      "version": "4.2.1",
+      "version": "4.5.0",
       "licence": "MIT",
       "licenceName": "MIT License",
       "text": "mit-revenuecat-purchases-kmp.txt",
