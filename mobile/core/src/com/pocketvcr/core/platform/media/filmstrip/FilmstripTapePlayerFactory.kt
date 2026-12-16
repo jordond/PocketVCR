@@ -1,6 +1,7 @@
 package com.pocketvcr.core.platform.media.filmstrip
 
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.platform.app.AppForeground
 import com.pocketvcr.core.platform.media.TapePlayer
 import com.pocketvcr.core.platform.media.TapePlayerFactory
 import com.pocketvcr.core.platform.media.VideoProber
@@ -21,6 +22,7 @@ internal class FilmstripTapePlayerFactory(
   private val filmstrip: Filmstrip,
   private val reducedMotion: ReducedMotion,
   private val exports: ExportLayouts,
+  private val foreground: AppForeground,
 ) : TapePlayerFactory {
   override fun create(scope: CoroutineScope): TapePlayer =
     FilmstripTapePlayer(
@@ -32,6 +34,7 @@ internal class FilmstripTapePlayerFactory(
       reducedMotion,
       filmstrip,
       exports,
+      foreground,
       scope,
     )
 }

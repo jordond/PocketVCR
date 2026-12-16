@@ -1,5 +1,6 @@
 package com.pocketvcr.core.platform.media.filmstrip
 
+import co.touchlab.kermit.Logger
 import com.pocketvcr.core.model.export.ExportFrom
 import com.pocketvcr.core.model.export.OnScreenText
 import com.pocketvcr.core.model.look.PictureRatio
@@ -9,6 +10,7 @@ import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.play.PartToPlay
 import com.pocketvcr.core.model.tape.video.VideoRef
+import com.pocketvcr.core.platform.app.AppForeground
 import com.pocketvcr.core.platform.media.ClipFrame
 import com.pocketvcr.core.platform.media.ClipSpan
 import com.pocketvcr.core.platform.media.TapeEdge
@@ -22,6 +24,7 @@ import com.pocketvcr.core.platform.motion.ReducedMotion
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.PlaybackEvent
 import dev.jordond.filmstrip.player.PlaybackStatus
 import dev.jordond.filmstrip.player.PlayerConfig
@@ -58,6 +61,8 @@ import kotlin.time.Duration
 private const val PreviewHeightPx = 480
 private const val EventBuffer = 16
 
+private val Log = Logger.withTag("TapePlayer")
+
 internal class FilmstripTapePlayer(
   private val previews: PreviewFactory,
   private val compositions: CompositionFactory,
@@ -67,6 +72,7 @@ internal class FilmstripTapePlayer(
   reducedMotion: ReducedMotion,
   private val renderer: FrameRenderer,
   private val exports: ExportLayouts,
+  private val foreground: AppForeground,
   private val scope: CoroutineScope,
 ) : TapePlayer {
   private val mutableState = MutableStateFlow(TapePlayerState())
@@ -75,6 +81,10 @@ internal class FilmstripTapePlayer(
   private var relay: Job? = null
   private var shown: Composition? = null
   private var reviving: Job? = null
+  private var playsOnceRevived = false
+
+  // The failure this load was already reloaded for. A second one is reported.
+  private var recovered: PlaybackError? = null
 
   // [frames] reads it whatever span is playing.
   private var clip: MediaSource? = null
@@ -161,9 +171,14 @@ internal class FilmstripTapePlayer(
     startAt: Duration = Duration.ZERO,
   ): MediaError? {
     shown = composition
+    reviving?.cancel()
+    recovered = null
     val existing = mutablePlayer.value
     if (existing != null) {
-      return existing.setComposition(composition, startAt = startAt).toMediaError()
+      val result = existing.setComposition(composition, startAt = startAt)
+      if (result !is SetCompositionResult.Failure) return null
+      if (!recover(existing, result.error)) return result.error.toMediaError()
+      return recoveredError(existing) ?: null.also { existing.seekTo(startAt) }
     }
     val created =
       previews.preview(
@@ -172,8 +187,9 @@ internal class FilmstripTapePlayer(
       )
     relay(created)
     mutablePlayer.value = created
-    val settled = created.state.first { it.status != PlaybackStatus.Idle && it.status != PlaybackStatus.Preparing }
-    val error = (settled.status as? PlaybackStatus.Error)?.error?.toMediaError()
+    val failure = created.settledError()
+    val error =
+      if (failure != null && recover(created, failure)) recoveredError(created) else failure?.toMediaError()
     if (error == null && startAt > Duration.ZERO) created.seekTo(startAt)
     return error
   }
@@ -193,24 +209,63 @@ internal class FilmstripTapePlayer(
 
   override fun play() {
     val current = mutablePlayer.value ?: return
-    if (current.state.value.status is PlaybackStatus.Error) revive(current) else current.play()
+    when {
+      reviving?.isActive == true -> {
+        playsOnceRevived = true
+      }
+      current.state.value.status is PlaybackStatus.Error -> {
+        recovered = null
+        revive(current, plays = true)
+      }
+      else -> {
+        recovered = null
+        current.play()
+      }
+    }
   }
 
   /**
-   * Loads what was shown again before playing: a player that failed does nothing when told to play.
+   * Loads what was shown again, once the app is in front: a player that failed does nothing when told to play, and a
+   * decoder asked for from the background can be refused.
    */
-  private fun revive(failed: VideoPlayer) {
-    val composition = shown ?: return
+  private fun revive(
+    failed: VideoPlayer,
+    plays: Boolean,
+  ) {
+    playsOnceRevived = plays
     reviving?.cancel()
     reviving =
       scope.launch {
+        foreground.inFront.first { it }
+        val composition = shown ?: return@launch
         val result = failed.setComposition(composition, startAt = failed.currentPosition())
-        if (result !is SetCompositionResult.Failure) failed.play()
+        if (result !is SetCompositionResult.Failure && playsOnceRevived) failed.play()
       }
   }
 
+  /**
+   * Reloads once after a failure that a new decoder can clear. False when the failure is to be reported. The player
+   * gives the same failure as its state and as an event, so one already being handled is true again.
+   */
+  private fun recover(
+    failed: VideoPlayer,
+    error: PlaybackError,
+  ): Boolean {
+    if (recovered === error) return true
+    if (recovered != null || !error.mayClearOnReload) return false
+    recovered = error
+    Log.w { "Loading the tape again after a failure: ${error.message}" }
+    revive(failed, plays = failed.state.value.playWhenReady)
+    return true
+  }
+
+  private suspend fun recoveredError(player: VideoPlayer): MediaError? {
+    reviving?.join()
+    return player.settledError()?.toMediaError()
+  }
+
   override fun pause() {
-    reviving?.cancel()
+    playsOnceRevived = false
     mutablePlayer.value?.pause()
   }
 
@@ -245,6 +300,7 @@ internal class FilmstripTapePlayer(
     relay = null
     reviving?.cancel()
     reviving = null
+    recovered = null
     shown = null
     layout.clear()
     clip = null
@@ -258,9 +314,19 @@ internal class FilmstripTapePlayer(
     relay =
       scope.launch {
         launch { player.state.collect { state -> mutableState.update { state.toTapePlayerState() } } }
-        launch { player.events.mapNotNull { it.toTapePlayerEvent() }.collect(mutableEvents::emit) }
+        launch {
+          player.events.collect { event ->
+            if (event is PlaybackEvent.Failed && recover(player, event.error)) return@collect
+            event.toTapePlayerEvent()?.let { mutableEvents.emit(it) }
+          }
+        }
       }
   }
+}
+
+private suspend fun VideoPlayer.settledError(): PlaybackError? {
+  val settled = state.first { it.status != PlaybackStatus.Idle && it.status != PlaybackStatus.Preparing }
+  return (settled.status as? PlaybackStatus.Error)?.error
 }
 
 private fun SetCompositionResult.toMediaError(): MediaError? =

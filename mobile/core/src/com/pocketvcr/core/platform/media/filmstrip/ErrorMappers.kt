@@ -8,6 +8,10 @@ import dev.jordond.filmstrip.player.PlaybackError
 // PlaybackException.ERROR_CODE_DECODING_RESOURCES_RECLAIMED, but an export says it only in the message. A call on
 // the codec after it was taken back fails with a message that names its Released state instead.
 private const val ReclaimedCode = 4006
+
+// media3's PlaybackException.ERROR_CODE_TIMEOUT: an old player took too long to let go of its codec.
+private const val TimeoutCode = 1003
+
 private val ReclaimedMessages =
   listOf(
     "Released by resource manager",
@@ -45,6 +49,17 @@ internal fun PlaybackError.toMediaError(): MediaError =
     is PlaybackError.Underlying -> if (reclaimed) MediaError.Interrupted else MediaError.Unknown(message)
     else -> MediaError.Unknown(message)
   }
+
+/**
+ * Whether the failure can be the decoder's and not the video's, so that loading the same video again may play it.
+ */
+internal val PlaybackError.mayClearOnReload: Boolean
+  get() =
+    when (this) {
+      is PlaybackError.DecoderUnavailable -> true
+      is PlaybackError.Underlying -> reclaimed || platformCode == TimeoutCode
+      else -> false
+    }
 
 private val PlaybackError.Underlying.reclaimed: Boolean
   get() = platformCode == ReclaimedCode || reclaimed(message)
