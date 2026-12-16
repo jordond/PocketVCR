@@ -420,6 +420,17 @@ internal class TrimModelPlayerTest : TrimModelTestBase() {
     }
 
   @Test
+  fun background_whileNotPlaying_pausesAPlayerThatMayBeLoadingAgain() =
+    test {
+      val model = open(shelve())
+      val pauses = player.pauses
+
+      model.background()
+
+      assertEquals(pauses + 1, player.pauses)
+    }
+
+  @Test
   fun background_whilePlaying_pauses() =
     test {
       val model = open(shelve())

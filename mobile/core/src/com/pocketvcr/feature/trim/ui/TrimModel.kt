@@ -268,10 +268,11 @@ internal class TrimModel(
   fun preview() = transport.preview()
 
   /**
-   * A picture that plays in the background would go on making sound.
+   * A picture that plays in the background would go on making sound. The player is paused even when it is not playing,
+   * since one that is loading again after a failure plays once it has loaded.
    */
   fun background() {
-    if (state.value.playing || state.value.previewing) playPause()
+    if (state.value.playing || state.value.previewing) playPause() else player.pause()
   }
 
   override fun onCleared() = release()

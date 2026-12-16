@@ -150,7 +150,13 @@ internal class FakeTapePlayer(
 
   override fun play() = mutableState.update { it.copy(playing = true, shuttleRate = null) }
 
-  override fun pause() = mutableState.update { it.copy(playing = false, shuttleRate = null) }
+  var pauses = 0
+    private set
+
+  override fun pause() {
+    pauses++
+    mutableState.update { it.copy(playing = false, shuttleRate = null) }
+  }
 
   override fun seekTo(position: Duration) {
     seeks += position

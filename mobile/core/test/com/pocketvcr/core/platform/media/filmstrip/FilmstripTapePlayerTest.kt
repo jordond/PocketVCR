@@ -1,15 +1,22 @@
 package com.pocketvcr.core.platform.media.filmstrip
 
+import com.pocketvcr.core.model.media.MediaError
 import com.pocketvcr.core.model.tape.video.VideoRef
+import com.pocketvcr.core.platform.app.FakeAppForeground
+import com.pocketvcr.core.platform.media.TapePlayerEvent
 import com.pocketvcr.core.platform.media.TapePlayerPhase
 import com.pocketvcr.core.platform.media.VideoProber
 import com.pocketvcr.core.platform.motion.FakeReducedMotion
 import com.pocketvcr.testing.playable
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.PlaybackError
+import dev.jordond.filmstrip.player.PlaybackEvent
+import dev.jordond.filmstrip.player.PlaybackStatus
 import dev.jordond.filmstrip.player.SetCompositionResult
 import dev.jordond.filmstrip.testing.FakeFilmstrip
+import dev.jordond.filmstrip.testing.FakeVideoPlayer
 import dev.jordond.filmstrip.testing.PlayerCall
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -17,8 +24,11 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 private val Reclaimed = PlaybackError.Underlying(4006, "Decoder failed")
+
+private fun decoderFailed() = PlaybackError.DecoderUnavailable("Decoder failed: c2.rk.avc.decoder: Error 0xe")
 
 class FilmstripTapePlayerTest {
   @Test
@@ -73,22 +83,216 @@ class FilmstripTapePlayerTest {
       assertEquals(1, rig.plays)
     }
 
-  private fun rigged(body: suspend TestScope.(Rig) -> Unit) =
-    runTest {
-      val rig = Rig(this)
-      try {
-        body(rig)
-      } finally {
-        rig.player.close()
-      }
+  @Test
+  fun decoderFailure_whilePlaying_loadsAgainAndPlaysWithoutReporting() =
+    rigged { rig ->
+      rig.player.play()
+      runCurrent()
+      val loads = rig.fake.compositions.size
+
+      rig.report(decoderFailed())
+
+      assertEquals(loads + 1, rig.fake.compositions.size)
+      assertEquals(2, rig.plays)
+      assertEquals(TapePlayerPhase.Ready, rig.player.state.value.phase)
+      assertEquals(emptyList(), rig.failures)
     }
+
+  @Test
+  fun releaseTimeout_loadsAgainWithoutReporting() =
+    rigged { rig ->
+      val loads = rig.fake.compositions.size
+
+      rig.report(PlaybackError.Underlying(1003, "Player release timed out."))
+
+      assertEquals(loads + 1, rig.fake.compositions.size)
+      assertEquals(emptyList(), rig.failures)
+    }
+
+  @Test
+  fun decoderFailure_whilePaused_loadsAgainAndStaysPaused() =
+    rigged { rig ->
+      rig.report(decoderFailed())
+
+      assertEquals(0, rig.plays)
+      assertEquals(TapePlayerPhase.Ready, rig.player.state.value.phase)
+    }
+
+  @Test
+  fun decoderFailure_afterTheReload_isReported() =
+    rigged { rig ->
+      rig.report(decoderFailed())
+      val loads = rig.fake.compositions.size
+
+      rig.report(decoderFailed())
+
+      assertEquals(loads, rig.fake.compositions.size)
+      assertEquals(listOf<MediaError>(MediaError.Unsupported), rig.failures)
+    }
+
+  @Test
+  fun decoderFailure_asTheAppIsHidden_loadsAgainOnlyOnceShown() =
+    rigged { rig ->
+      val loads = rig.fake.compositions.size
+      rig.foreground.hide()
+
+      rig.report(decoderFailed())
+      assertEquals(loads, rig.fake.compositions.size)
+
+      rig.foreground.arrive()
+      runCurrent()
+      assertEquals(loads + 1, rig.fake.compositions.size)
+      assertEquals(emptyList(), rig.failures)
+    }
+
+  @Test
+  fun pause_whileWaitingToBeInFront_staysPausedAfterTheReload() =
+    rigged { rig ->
+      rig.player.play()
+      runCurrent()
+      rig.foreground.leave()
+      rig.report(decoderFailed())
+
+      rig.player.pause()
+      rig.foreground.arrive()
+      runCurrent()
+
+      assertEquals(1, rig.plays)
+      assertEquals(TapePlayerPhase.Ready, rig.player.state.value.phase)
+    }
+
+  @Test
+  fun loadClip_whenTheDecoderFailsOnce_loadsAgain() =
+    rigged { rig ->
+      var refusals = 1
+      rig.fake.onSetComposition = {
+        if (refusals-- > 0) SetCompositionResult.Failure(decoderFailed()) else SetCompositionResult.Success(2.minutes)
+      }
+
+      val loads = rig.fake.compositions.size
+
+      assertNull(rig.player.loadClip(VideoRef.File("b"), startAt = 5.seconds))
+      runCurrent()
+
+      assertEquals(loads + 2, rig.fake.compositions.size)
+      assertEquals(5.seconds, rig.lastLoad.startAt)
+      assertEquals(emptyList(), rig.failures)
+    }
+
+  @Test
+  fun firstLoad_whenTheDecoderFailsOnce_loadsAgain() =
+    rigged(firstFailure = decoderFailed()) { rig ->
+      assertEquals(2, rig.fake.compositions.size)
+      assertEquals(TapePlayerPhase.Ready, rig.player.state.value.phase)
+      assertEquals(emptyList(), rig.failures)
+    }
+
+  @Test
+  fun decoderFailure_partWayThrough_loadsAgainAtTheSamePlace() =
+    rigged { rig ->
+      rig.player.seekTo(4.seconds)
+      runCurrent()
+
+      rig.report(decoderFailed())
+
+      assertEquals(4.seconds, rig.lastLoad.startAt)
+      assertEquals(4.seconds, rig.player.currentPosition())
+    }
+
+  @Test
+  fun seekTo_whileTheTapeLoadsAgain_isKept() =
+    rigged { rig ->
+      rig.fake.onSetComposition = {
+        rig.player.seekTo(7.seconds)
+        // A real player drops a held seek while it prepares.
+        rig.fake.setStatus(PlaybackStatus.Preparing)
+        SetCompositionResult.Success(2.minutes)
+      }
+
+      rig.report(decoderFailed())
+
+      assertEquals(7.seconds, rig.player.currentPosition())
+    }
+
+  @Test
+  fun decoderFailure_duringASearch_isReportedWithoutAReload() =
+    rigged { rig ->
+      rig.player.play()
+      rig.player.beginShuttle(3f)
+      runCurrent()
+      val loads = rig.fake.compositions.size
+
+      rig.report(decoderFailed())
+
+      assertEquals(loads, rig.fake.compositions.size)
+      assertEquals(listOf<MediaError>(MediaError.Unsupported), rig.failures)
+    }
+
+  @Test
+  fun beginShuttle_whileWaitingToBeShown_searchesOnceTheTapeIsBack() =
+    rigged { rig ->
+      rig.player.play()
+      runCurrent()
+      rig.foreground.leave()
+      rig.report(decoderFailed())
+
+      rig.player.beginShuttle(3f)
+      rig.foreground.arrive()
+      runCurrent()
+
+      assertEquals(3f, rig.player.state.value.shuttleRate)
+      assertEquals(1, rig.plays)
+    }
+
+  @Test
+  fun loadClip_whenTheDecoderKeepsFailing_givesTheError() =
+    rigged { rig ->
+      rig.fake.onSetComposition = {
+        val error = decoderFailed()
+        rig.fake.emit(PlaybackEvent.Failed(error))
+        SetCompositionResult.Failure(error)
+      }
+      val loads = rig.fake.compositions.size
+
+      assertEquals(MediaError.Unsupported, rig.player.loadClip(VideoRef.File("b")))
+      runCurrent()
+
+      assertEquals(loads + 2, rig.fake.compositions.size)
+      assertEquals(listOf<MediaError>(MediaError.Unsupported), rig.failures)
+    }
+
+  @Test
+  fun unreadableVideo_isReportedWithoutAReload() =
+    rigged { rig ->
+      val loads = rig.fake.compositions.size
+
+      rig.report(PlaybackError.SourceUnreadable("gone"))
+
+      assertEquals(loads, rig.fake.compositions.size)
+      assertEquals(listOf<MediaError>(MediaError.Unreadable), rig.failures)
+    }
+
+  private fun rigged(
+    firstFailure: PlaybackError? = null,
+    body: suspend TestScope.(Rig) -> Unit,
+  ) = runTest {
+    val rig = Rig(this, firstFailure)
+    try {
+      body(rig)
+    } finally {
+      rig.player.close()
+    }
+  }
 
   private class Rig private constructor(
     private val scope: TestScope,
     private val filmstrip: FakeFilmstrip,
     val player: FilmstripTapePlayer,
+    val foreground: FakeAppForeground,
   ) {
+    val failures = mutableListOf<MediaError>()
     val fake get() = filmstrip.players.single()
+    val lastLoad get() = fake.calls.last { it is PlayerCall.SetComposition } as PlayerCall.SetComposition
     val plays get() = fake.calls.count { it == PlayerCall.Play }
 
     fun fail() {
@@ -96,15 +300,33 @@ class FilmstripTapePlayerTest {
       scope.runCurrent()
     }
 
+    /**
+     * Fails as a backend does, with the same error as the state and as an event.
+     */
+    fun report(error: PlaybackError) {
+      fake.fail(error)
+      fake.emit(PlaybackEvent.Failed(error))
+      scope.runCurrent()
+    }
+
     companion object {
-      suspend operator fun invoke(scope: TestScope): Rig {
+      suspend operator fun invoke(
+        scope: TestScope,
+        firstFailure: PlaybackError?,
+      ): Rig {
         val filmstrip = FakeFilmstrip(scope)
+        if (firstFailure != null) {
+          filmstrip.onPreview = { composition, _ ->
+            FakeVideoPlayer(scope, composition).also { it.fail(firstFailure) }
+          }
+        }
         val compositions = CompositionFactory()
         val sources = VideoSourceResolver { MediaSource.ofPath("/videos/a.mp4") }
         val prober =
           object : VideoProber {
             override suspend fun probe(video: VideoRef) = playable(2.minutes)
           }
+        val foreground = FakeAppForeground().apply { arrive() }
         val player =
           FilmstripTapePlayer(
             filmstrip,
@@ -122,11 +344,17 @@ class FilmstripTapePlayerTest {
               WatermarkOverlays({ null }, prober),
               LeaderFiles({ null }, { null }),
             ),
+            foreground,
             scope.backgroundScope,
           )
         assertNull(player.loadClip(VideoRef.File("a")))
         scope.runCurrent()
-        return Rig(scope, filmstrip, player)
+        val rig = Rig(scope, filmstrip, player, foreground)
+        scope.backgroundScope.launch {
+          player.events.collect { if (it is TapePlayerEvent.Failed) rig.failures += it.error }
+        }
+        scope.runCurrent()
+        return rig
       }
     }
   }
