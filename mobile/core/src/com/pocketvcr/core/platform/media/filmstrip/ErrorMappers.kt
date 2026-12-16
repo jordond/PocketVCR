@@ -51,7 +51,8 @@ internal fun PlaybackError.toMediaError(): MediaError =
   }
 
 /**
- * Whether the failure can be the decoder's and not the video's, so that loading the same video again may play it.
+ * Whether the failure can be the decoder's and not the video's, so that loading the same video again may play it. The
+ * codes are Android's: a failed decoder on iOS is not told apart from any other failure.
  */
 internal val PlaybackError.mayClearOnReload: Boolean
   get() =

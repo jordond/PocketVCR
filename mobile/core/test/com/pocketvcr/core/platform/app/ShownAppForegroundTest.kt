@@ -40,6 +40,7 @@ class ShownAppForegroundTest {
       val foreground = shownOnce()
 
       foreground.hidden()
+      assertFalse(foreground.showing.value)
       advanceTimeBy(BackgroundGrace - Tick)
       assertTrue(foreground.inFront.value)
       foreground.shown()

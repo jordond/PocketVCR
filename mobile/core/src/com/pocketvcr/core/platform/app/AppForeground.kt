@@ -23,6 +23,11 @@ internal val BackgroundGrace = 700.milliseconds
  */
 internal interface AppForeground {
   /**
+   * Whether the root is shown right now, with no [BackgroundGrace]: for work that has to stop the moment it is not.
+   */
+  val showing: StateFlow<Boolean>
+
+  /**
    * False until the root is first shown, and once the app has been behind for [BackgroundGrace].
    */
   val inFront: StateFlow<Boolean>
@@ -50,17 +55,18 @@ internal class ShownAppForeground(
   scope: CoroutineScope,
 ) : AppForeground,
   AppShown {
-  private val showing = MutableStateFlow(false)
+  private val shownNow = MutableStateFlow(false)
   private val front = MutableStateFlow(false)
   private val arrived = MutableStateFlow(0)
 
+  override val showing: StateFlow<Boolean> = shownNow
   override val inFront: StateFlow<Boolean> = front
   override val arrivals: StateFlow<Int> = arrived
 
   init {
     // One collector decides, so a return that lands as the grace ends cannot be overwritten by it.
     scope.launch {
-      showing.collectLatest { shown ->
+      shownNow.collectLatest { shown ->
         if (shown) {
           if (!front.getAndUpdate { true }) arrived.update { it + 1 }
         } else {
@@ -72,10 +78,10 @@ internal class ShownAppForeground(
   }
 
   override fun shown() {
-    showing.value = true
+    shownNow.value = true
   }
 
   override fun hidden() {
-    showing.value = false
+    shownNow.value = false
   }
 }

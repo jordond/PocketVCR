@@ -82,6 +82,13 @@ internal class FilmstripTapePlayer(
   private var shown: Composition? = null
   private var reviving: Job? = null
   private var playsOnceRevived = false
+  private var placeOnceRevived: Duration? = null
+
+  // Null when no search runs. A search asked for during a reload starts once the tape is back.
+  private var shuttling: Float? = null
+
+  // Where the load that is running starts. Until it is done the player still reads the place of the last one.
+  private var opening: Opening? = null
 
   // The failure this load was already reloaded for. A second one is reported.
   private var recovered: PlaybackError? = null
@@ -170,15 +177,28 @@ internal class FilmstripTapePlayer(
     composition: Composition,
     startAt: Duration = Duration.ZERO,
   ): MediaError? {
+    val mine = Opening(startAt)
     shown = composition
     reviving?.cancel()
     recovered = null
+    shuttling = null
+    opening = mine
+    try {
+      return open(composition, startAt)
+    } finally {
+      if (opening === mine) opening = null
+    }
+  }
+
+  private suspend fun open(
+    composition: Composition,
+    startAt: Duration,
+  ): MediaError? {
     val existing = mutablePlayer.value
     if (existing != null) {
       val result = existing.setComposition(composition, startAt = startAt)
       if (result !is SetCompositionResult.Failure) return null
-      if (!recover(existing, result.error)) return result.error.toMediaError()
-      return recoveredError(existing) ?: null.also { existing.seekTo(startAt) }
+      return if (recover(existing, result.error)) recoveredError(existing) else result.error.toMediaError()
     }
     val created =
       previews.preview(
@@ -208,6 +228,7 @@ internal class FilmstripTapePlayer(
   }
 
   override fun play() {
+    shuttling = null
     val current = mutablePlayer.value ?: return
     when {
       reviving?.isActive == true -> {
@@ -225,34 +246,43 @@ internal class FilmstripTapePlayer(
   }
 
   /**
-   * Loads what was shown again, once the app is in front: a player that failed does nothing when told to play, and a
-   * decoder asked for from the background can be refused.
+   * Loads what was shown again, once the app is shown: a player that failed does nothing when told to play, and a
+   * decoder asked for from the background can be refused. What is asked of the player meanwhile is done once it is ready.
    */
   private fun revive(
     failed: VideoPlayer,
     plays: Boolean,
   ) {
     playsOnceRevived = plays
+    placeOnceRevived = opening?.startAt
     reviving?.cancel()
     reviving =
       scope.launch {
-        foreground.inFront.first { it }
+        foreground.showing.first { it }
         val composition = shown ?: return@launch
-        val result = failed.setComposition(composition, startAt = failed.currentPosition())
-        if (result !is SetCompositionResult.Failure && playsOnceRevived) failed.play()
+        val startAt = placeOnceRevived ?: failed.currentPosition()
+        failed.setComposition(composition, startAt = startAt)
+        if (failed.settledError() != null) return@launch
+        placeOnceRevived?.let { if (it != startAt) failed.seekTo(it) }
+        val rate = shuttling
+        when {
+          rate != null -> failed.beginShuttle(rate)
+          playsOnceRevived -> failed.play()
+        }
       }
   }
 
   /**
    * Reloads once after a failure that a new decoder can clear. False when the failure is to be reported. The player
-   * gives the same failure as its state and as an event, so one already being handled is true again.
+   * gives the same failure as its state and as an event, so one already being handled is true again. A failure during a
+   * search is reported, since the search ended with it and the deck has to stop.
    */
   private fun recover(
     failed: VideoPlayer,
     error: PlaybackError,
   ): Boolean {
     if (recovered === error) return true
-    if (recovered != null || !error.mayClearOnReload) return false
+    if (recovered != null || shuttling != null || !error.mayClearOnReload) return false
     recovered = error
     Log.w { "Loading the tape again after a failure: ${error.message}" }
     revive(failed, plays = failed.state.value.playWhenReady)
@@ -265,11 +295,13 @@ internal class FilmstripTapePlayer(
   }
 
   override fun pause() {
+    shuttling = null
     playsOnceRevived = false
     mutablePlayer.value?.pause()
   }
 
   override fun seekTo(position: Duration) {
+    if (reviving?.isActive == true) placeOnceRevived = position
     mutablePlayer.value?.seekTo(position)
   }
 
@@ -286,10 +318,12 @@ internal class FilmstripTapePlayer(
   }
 
   override fun beginShuttle(rate: Float) {
+    shuttling = rate
     mutablePlayer.value?.beginShuttle(rate)
   }
 
   override fun endShuttle() {
+    shuttling = null
     mutablePlayer.value?.endShuttle()
   }
 
@@ -301,6 +335,8 @@ internal class FilmstripTapePlayer(
     reviving?.cancel()
     reviving = null
     recovered = null
+    shuttling = null
+    opening = null
     shown = null
     layout.clear()
     clip = null
@@ -323,6 +359,10 @@ internal class FilmstripTapePlayer(
       }
   }
 }
+
+private class Opening(
+  val startAt: Duration,
+)
 
 private suspend fun VideoPlayer.settledError(): PlaybackError? {
   val settled = state.first { it.status != PlaybackStatus.Idle && it.status != PlaybackStatus.Preparing }
