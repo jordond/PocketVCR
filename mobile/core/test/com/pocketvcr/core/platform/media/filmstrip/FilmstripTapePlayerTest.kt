@@ -11,6 +11,7 @@ import com.pocketvcr.testing.playable
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.PlaybackEvent
+import dev.jordond.filmstrip.player.PlaybackStatus
 import dev.jordond.filmstrip.player.SetCompositionResult
 import dev.jordond.filmstrip.testing.FakeFilmstrip
 import dev.jordond.filmstrip.testing.FakeVideoPlayer
@@ -203,6 +204,8 @@ class FilmstripTapePlayerTest {
     rigged { rig ->
       rig.fake.onSetComposition = {
         rig.player.seekTo(7.seconds)
+        // A real player drops a held seek while it prepares.
+        rig.fake.setStatus(PlaybackStatus.Preparing)
         SetCompositionResult.Success(2.minutes)
       }
 
