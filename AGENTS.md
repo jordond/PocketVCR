@@ -9,6 +9,7 @@ This repo is driven by [kit](https://github.com/jordond/kit). Build, test and li
 | Test | `kit test` |
 | Build one module, one platform | `kit build -m <module> -p <platform>` |
 | Test one module, one platform | `kit test -m <module> -p <platform>` |
+| See a Compose screen, no device | `kit preview app <File.kt> --tree` |
 | Lint and typecheck | `kit check` (`kit check --fix` applies the fixes) |
 | Only what this branch changed | `kit check --affected`, `kit test --affected` |
 | Run a target | `kit dev <target>` |
@@ -17,6 +18,7 @@ This repo is driven by [kit](https://github.com/jordond/kit). Build, test and li
 - Targets: `app` (kotlin), `site` (astro), `api` (worker), `admin` (vite), `shared` (package). Name them to narrow a run: `kit test app`.
 - Modules: `android`, `core`, `desktop`, `ios`, `web`, `buildconfig`, `licences`.
 - `-m` and `-p` repeat (`-m core -m data -p jvm`). Platforms are named as the build tool names them: `jvm`, `android`, `iosSimulatorArm64`, `wasmJs`.
+- To check a UI change, start with `kit preview app`, not an emulator and a screenshot. It renders the `@Preview` functions of a file (or with a name) and prints the image paths; `--tree` adds each screen as text with the source line of every element, `--changed` takes the files this branch changed, `--list` prints the names. To see what an edit changed, render with `--out <dir>` before it and `--compare <dir>` after. A state with no preview: add a `@Preview` for it. Use a device for navigation, real data, gestures and anything iOS.
 - Arguments after `--` go to the underlying tool: `kit test -- <tool arguments>`.
 - `--dry-run` prints the commands without running them; `--json` writes one JSON document to stdout.
 - `kit --help` and `kit <command> --help` list everything else.
