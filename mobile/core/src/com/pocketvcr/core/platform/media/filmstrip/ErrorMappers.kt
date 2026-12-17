@@ -12,6 +12,14 @@ private const val ReclaimedCode = 4006
 // media3's PlaybackException.ERROR_CODE_TIMEOUT: an old player took too long to let go of its codec.
 private const val TimeoutCode = 1003
 
+// media3's PlaybackException.ERROR_CODE_VIDEO_FRAME_PROCESSING_FAILED. Sentry shows it failing on an empty queue inside
+// media3's frame processor, a race that a new player does not meet again.
+private const val FrameProcessingCode = 7001
+
+// Android clears the app's cache when the device runs out of space, and the exports folder with it, so an export that
+// finds its folder gone ran out of space.
+private const val LostDestination = "parent directory does not exist"
+
 private val ReclaimedMessages =
   listOf(
     "Released by resource manager",
@@ -24,6 +32,7 @@ private fun reclaimed(message: String): Boolean = ReclaimedMessages.any { it in 
 internal fun FilmstripError.toMediaError(): MediaError =
   when {
     this is FilmstripError.InterruptedByBackgrounding || reclaimed(message) -> MediaError.Interrupted
+    LostDestination in message -> MediaError.NoSpace
     else -> kind()
   }
 
@@ -58,7 +67,7 @@ internal val PlaybackError.mayClearOnReload: Boolean
   get() =
     when (this) {
       is PlaybackError.DecoderUnavailable -> true
-      is PlaybackError.Underlying -> reclaimed || platformCode == TimeoutCode
+      is PlaybackError.Underlying -> reclaimed || platformCode == TimeoutCode || platformCode == FrameProcessingCode
       else -> false
     }
 
