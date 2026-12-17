@@ -4,9 +4,9 @@ modules:
   - mobile/desktop
   - mobile/ios
   - mobile/web
-  - tools/buildconfig
+  - .kit/node_modules/@jordond/kit/toolchain/build-values
   - tools/licences
 
 plugins:
   - ./tools/licences
-  - ./tools/buildconfig
+  - ./.kit/node_modules/@jordond/kit/toolchain/build-values

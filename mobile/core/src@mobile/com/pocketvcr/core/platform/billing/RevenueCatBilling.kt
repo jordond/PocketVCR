@@ -7,7 +7,7 @@ import com.pocketvcr.core.model.store.BillingPurchaseOutcome
 import com.pocketvcr.core.model.store.DisplayPrice
 import com.pocketvcr.core.model.store.EntitlementId
 import com.pocketvcr.core.model.store.ProductId
-import com.pocketvcr.core.platform.app.BuildConfig
+import com.pocketvcr.core.platform.app.BuildValues
 import com.revenuecat.purchases.kmp.Purchases
 import com.revenuecat.purchases.kmp.PurchasesDelegate
 import com.revenuecat.purchases.kmp.configure
@@ -47,7 +47,7 @@ internal value class RevenueCatApiKey(
  * Sells products that exist only in the RevenueCat dashboard. The SDK ends a release build configured
  * with it on purpose, so only debug builds read it, as their default.
  */
-private val TestStoreApiKey: RevenueCatApiKey? = RevenueCatApiKey.of(BuildConfig.RevenueCatTest)
+private val TestStoreApiKey: RevenueCatApiKey? = RevenueCatApiKey.of(BuildValues.RevenueCatTest)
 
 /**
  * A development build reads [choice] once, before RevenueCat is configured.

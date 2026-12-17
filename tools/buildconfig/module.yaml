@@ -1,7 +1,0 @@
-product: jvm/amper-plugin
-
-pluginInfo:
-  id: buildconfig
-
-test-dependencies:
-  - $kotlin.test

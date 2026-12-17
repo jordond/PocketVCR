@@ -206,6 +206,8 @@ jobs:
         run: kit check kit
       - name: Test kit's commands
         run: kit test kit
+      - name: Check the build values manifest
+        run: kit release build-values --check
 
   app-lint:
     needs: changes

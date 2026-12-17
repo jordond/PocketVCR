@@ -5,7 +5,7 @@ import com.pocketvcr.core.model.crash.CrashEnvironment
 import com.pocketvcr.core.model.crash.MediaFailure
 import com.pocketvcr.core.model.crash.crashReportsWanted
 import com.pocketvcr.core.model.crash.releaseName
-import com.pocketvcr.core.platform.app.BuildConfig
+import com.pocketvcr.core.platform.app.BuildValues
 import com.pocketvcr.core.platform.app.debugBuild
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,7 +25,7 @@ internal object CrashLaunch : CrashReports {
 
   // A build given no DSN (`PVCR_SENTRY_DSN`) reports nothing, and Settings offers no switch.
   private val reporter: CrashReporter
-    get() = if (BuildConfig.SentryDsn.isEmpty()) NoCrashReporter else platformCrashReporter()
+    get() = if (BuildValues.SentryDsn.isEmpty()) NoCrashReporter else platformCrashReporter()
 
   private val onState = MutableStateFlow(CrashSwitchPrefs.read(OnKey, default = true))
   private val inDebugBuildsState = MutableStateFlow(CrashSwitchPrefs.read(InDebugBuildsKey, default = false))
@@ -94,7 +94,7 @@ internal object CrashLaunch : CrashReports {
 
   private fun config(release: String): CrashConfig {
     val environment = if (debugBuild) CrashEnvironment.Debug else CrashEnvironment.Production
-    return CrashConfig(BuildConfig.SentryDsn, release, environment)
+    return CrashConfig(BuildValues.SentryDsn, release, environment)
   }
 
   private fun apply() {

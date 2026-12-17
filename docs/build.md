@@ -2,7 +2,7 @@
 
 The project uses the JetBrains Kotlin Toolchain 0.14.1, which is Amper under a new name. It is
 alpha software: every minor release so far has had breaking changes, and its defaults move with
-each release. There are no Gradle files and there is no way to apply a Gradle plugin. Two other kinds of plugin do run: a Maven plugin, on a JVM-only module (`jvm/app` or `jvm/lib`, which the toolchain calls a prototype), and a plugin of the toolchain's own, a `jvm/amper-plugin` module with a `plugin.yaml` whose tasks become commands (`./kotlin do <name>`) and checks (`./kotlin check <name>`). The licence list is made by one of the second kind (`tools/licences/README.md`), and so is `BuildConfig`, the values the app is built with (`tools/buildconfig/README.md`).
+each release. There are no Gradle files and there is no way to apply a Gradle plugin. Two other kinds of plugin do run: a Maven plugin, on a JVM-only module (`jvm/app` or `jvm/lib`, which the toolchain calls a prototype), and a plugin of the toolchain's own, a `jvm/amper-plugin` module with a `plugin.yaml` whose tasks become commands (`./kotlin do <name>`) and checks (`./kotlin check <name>`). The licence list is made by one of the second kind (`tools/licences/README.md`), and so are `BuildValues`, `AndroidBuildValues` and `IosBuildValues`, the values the app is built with: kit's plugin, from `release.buildValues` in `.kit/kit.config.ts` and the manifest `kit release build-values` writes to `.kit/build-values.properties`.
 
 Most of this document was written before the toolchain had been run. Verified since, on
 2026-11-11: the pinned versions under "Settings to change first", "Repositories", and "A third-party
@@ -491,8 +491,8 @@ manually) and uploads to TestFlight or the App Store. Secrets come from `.env` l
 internal, alpha and beta and the `production` environment for prod, which holds the required
 reviewers. An environment's secret wins over a repository secret of the same name. The names are in
 `.env.example`, and `env.githubSecrets` in `.kit/kit.config.ts` places each in its environments:
-`kit env push --github` sets them from `.env` (`--dry-run` lists them) and `kit env check` compares. A release also needs its platform's `PVCR_*` build values (`tools/buildconfig/README.md`):
-`.kit/preflights/build-config.ts` stops it before the build when one is missing. On CI they come from the
+`kit env push --github` sets them from `.env` (`--dry-run` lists them) and `kit env check` compares. A release also needs its platform's `PVCR_*` build values (`release.buildValues`):
+kit stops it before the build when one is missing, and an Xcode archive fails on its own. On CI they come from the
 `APP_DOTENV` secret, which kit builds from the release's `PVCR_*` lines of `.env`.
 
 The first upload to each store has no previous build number: pass `--code 1` or `--build 1`. Google

@@ -3,7 +3,7 @@ package com.pocketvcr.core.data.config
 import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.core.model.app.ServerAddress
 import com.pocketvcr.core.platform.app.AppInfo
-import com.pocketvcr.core.platform.app.BuildConfig
+import com.pocketvcr.core.platform.app.BuildValues
 import com.pocketvcr.core.platform.storage.PersistedFactory
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -35,7 +35,7 @@ internal class DefaultApiServer(
   constructor(
     appInfo: AppInfo,
     persisted: PersistedFactory,
-  ) : this(appInfo, persisted, ServerAddress.parse(BuildConfig.ApiUrl))
+  ) : this(appInfo, persisted, ServerAddress.parse(BuildValues.ApiUrl))
 
   override val available: Boolean = appInfo.isDebugBuild
 

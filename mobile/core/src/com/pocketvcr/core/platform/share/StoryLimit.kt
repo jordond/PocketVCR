@@ -1,6 +1,6 @@
 package com.pocketvcr.core.platform.share
 
-import com.pocketvcr.core.platform.app.BuildConfig
+import com.pocketvcr.core.platform.app.BuildValues
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -43,7 +43,7 @@ internal enum class StoryLimit {
  * January 2023 Instagram refuses a share with none, saying "The app you shared from doesn't currently support
  * sharing to Stories".
  *
- * Read from `PVCR_META_APP_ID` when the app is built (tools/buildconfig/README.md). While it is blank the story is
+ * Read from `PVCR_META_APP_ID` when the app is built (`release.buildValues` in .kit/kit.config.ts). While it is blank the story is
  * never offered, so its button is not shown.
  */
-internal const val MetaAppId: String = BuildConfig.MetaAppId
+internal const val MetaAppId: String = BuildValues.MetaAppId

@@ -89,7 +89,7 @@ dependencies@ios:
 
 plugins:
   licences: enabled
-  buildconfig: enabled
+  build-values: enabled
 
 settings:
   kotlin:

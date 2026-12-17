@@ -31,6 +31,7 @@ export default defineConfig({
         'mise.toml',
         '.editorconfig',
         '.kit/kit.config.ts',
+        '.kit/build-values.properties',
         '.kit/package.json',
         '.kit/bun.lock',
         '.github/workflows/ci.yml',
@@ -91,8 +92,8 @@ export default defineConfig({
         preview: ['CLOUDFLARE_ACCOUNT_ID', { name: 'CLOUDFLARE_API_TOKEN', from: 'PREVIEW_CLOUDFLARE_API_TOKEN' }],
         'ci-commit': ['CI_APP_ID', 'CI_APP_PRIVATE_KEY_BASE64'],
       },
-      // The build values a release needs (.kit/preflights/build-config.ts); PVCR_REVENUECAT_TEST is
-      // for debug builds only, and PVCR_META_APP_ID is one a release can go without.
+      // The build values (release.buildValues); PVCR_REVENUECAT_TEST is for debug builds only, and
+      // PVCR_META_APP_ID is one a release can go without.
       bundles: { APP_DOTENV: { match: '^PVCR_(API_URL|SENTRY_DSN|REVENUECAT_IOS|REVENUECAT_ANDROID|META_APP_ID)=' } },
     },
   },
@@ -108,8 +109,21 @@ export default defineConfig({
   },
   release: {
     fastlaneDir: 'mobile',
-    // Stops a release that would be built without its PVCR_* values (tools/buildconfig/README.md).
-    preflight: ['.kit/preflights/build-config.ts'],
+    // The PVCR_* values the app is built with, as constants in com.pocketvcr.core.platform.app
+    // (`BuildValues`, `AndroidBuildValues`, `IosBuildValues`). A release stops when its platform's
+    // required values are missing. After a change here, run `kit release build-values` and commit
+    // .kit/build-values.properties.
+    buildValues: {
+      PVCR_API_URL: { constant: 'ApiUrl', hint: '.env.example' },
+      PVCR_SENTRY_DSN: { constant: 'SentryDsn', hint: '.env.example' },
+      PVCR_REVENUECAT_IOS: { platforms: ['ios'], constant: 'RevenueCat', hint: '.env.example' },
+      PVCR_REVENUECAT_ANDROID: { platforms: ['android'], constant: 'RevenueCat', hint: '.env.example' },
+      // RevenueCat's Test Store, debug builds only.
+      PVCR_REVENUECAT_TEST: { optional: true, constant: 'RevenueCatTest' },
+      // Blank, the story button is not shown.
+      PVCR_META_APP_ID: { optional: true, constant: 'MetaAppId' },
+    },
+    buildConstants: { package: 'com.pocketvcr.core.platform.app' },
     ios: {
       bundleIds: ['com.pocketvcr'],
       project: 'mobile/ios/module.xcodeproj',
