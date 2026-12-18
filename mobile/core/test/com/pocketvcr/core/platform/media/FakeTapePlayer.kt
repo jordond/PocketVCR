@@ -115,6 +115,7 @@ internal class FakeTapePlayer(
     this.look = look
     mutablePosition.value = Duration.ZERO
     mutableState.value = TapePlayerState(phase = TapePlayerPhase.Ready, duration = duration)
+    letGo()
     return null
   }
 
@@ -156,6 +157,7 @@ internal class FakeTapePlayer(
 
   override fun pause() {
     pauses++
+    playsOnceRestored = false
     mutableState.update { it.copy(playing = false, shuttleRate = null) }
   }
 
@@ -202,6 +204,7 @@ internal class FakeTapePlayer(
         duration = span?.let { it.to - it.from } ?: duration,
         playing = mutableState.value.playing,
       )
+    letGo()
     return null
   }
 
@@ -277,17 +280,28 @@ internal class FakeTapePlayer(
   var restores = 0
     private set
 
+  private var releaseWanted = false
+  private var playsOnceRestored = false
+
   override fun release() {
     releases++
-    if (video == null) return
-    pause()
+    releaseWanted = true
+    letGo()
+  }
+
+  private fun letGo() {
+    if (video == null || !releaseWanted) return
+    playsOnceRestored = state.value.playing
+    mutableState.update { it.copy(playing = false, shuttleRate = null) }
     released = true
   }
 
   override suspend fun restore(): MediaError? {
     restores++
+    releaseWanted = false
     if (!released) return null
     released = false
+    mutableState.update { it.copy(playing = playsOnceRestored) }
     return restoreError
   }
 

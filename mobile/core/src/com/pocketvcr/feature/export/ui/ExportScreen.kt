@@ -13,8 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -230,15 +232,19 @@ internal fun ExportScreen(
     onDismiss = { explaining = false },
   )
 
+  val pictureRound = state.pictureRound
+  SideEffect { model.drawnPictures.applied(pictureRound) }
   val loaded = state.tape ?: return
   SnackbarProvider(modifier = Modifier.fillMaxSize(), state = snackbars) {
-    ExportScreen(
-      tape = loaded,
-      step = step,
-      destinations = destination.offered,
-      dispatcher = dispatcher,
-      video = { modifier -> TapePicture(model.picture, step.aspect(), modifier, PictureScale.Crop) },
-    )
+    CompositionLocalProvider(LocalDrawnPictures provides model.drawnPictures) {
+      ExportScreen(
+        tape = loaded,
+        step = step,
+        destinations = destination.offered,
+        dispatcher = dispatcher,
+        video = { modifier -> TapePicture(model.picture, step.aspect(), modifier, PictureScale.Crop) },
+      )
+    }
   }
 }
 

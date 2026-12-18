@@ -8,6 +8,7 @@ import com.pocketvcr.core.model.look.VhsLook
 import com.pocketvcr.core.model.media.MediaError
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.platform.media.TapePlayerEvent
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
@@ -18,6 +19,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 class PlayerModelTapeTest : PlayerModelTestBase() {
@@ -257,14 +259,30 @@ class PlayerModelTapeTest : PlayerModelTestBase() {
     }
 
   @Test
-  fun shown_withNothingLetGoOf_readsNothing() =
+  fun shown_withNothingLetGoOf_leavesThePictureUp() =
     test {
       val model = model()
+      player.loadClip(TapeVideo)
 
       model.shown()
       runCurrent()
 
-      assertEquals(0, player.restores)
+      assertFalse(model.state.value.deck.pictureAway)
+    }
+
+  @Test
+  fun shown_afterHiddenDuringALoad_keepsTheVideosOnceLoaded() =
+    test {
+      val model = model()
+      player.loadTime = 1.seconds
+      val loading = launch { player.loadClip(TapeVideo) }
+      runCurrent()
+      model.hidden()
+
+      model.shown()
+      loading.join()
+
+      assertFalse(player.released)
       assertFalse(model.state.value.deck.pictureAway)
     }
 

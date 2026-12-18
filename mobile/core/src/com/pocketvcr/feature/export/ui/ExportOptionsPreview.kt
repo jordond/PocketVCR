@@ -37,11 +37,10 @@ internal class ExportOptionsPreview(
   // Whether the own text has a picture newer than the render of every choice under way.
   private var ownNewer = false
 
-  // The pictures the frame may still draw, kept until the picked text has a newer picture.
-  private val replaced = mutableListOf<ExportPreview>()
+  // The pictures out of the Model's state that the frame may still draw.
+  private val replaced = mutableListOf<Replaced>()
 
-  // The pictures out of the Model's state that the screen may not have stopped drawing yet.
-  private val closing = mutableListOf<ExportPreview>()
+  val drawn = DrawnPictures(::releaseReplaced)
 
   /**
    * Every choice is rendered when the screen opens, so the preview follows the choice at once. The renders under way
@@ -52,12 +51,10 @@ internal class ExportOptionsPreview(
     val look = state.value.copyLook ?: return
     val included = state.value.included
     stopRenders()
-    replaced += shown.values
-    replaced += listOfNotNull(plainShown)
+    replace(shown.values + listOfNotNull(plainShown)) { it.copy(previews = emptyMap(), plainPreview = null) }
     shown.clear()
     plainShown = null
     ownNewer = false
-    updateState { it.copy(previews = emptyMap(), plainPreview = null) }
     previewing =
       scope.launch {
         val first = state.value.text
@@ -72,12 +69,11 @@ internal class ExportOptionsPreview(
               if (choice == TextChoice.Own && ownNewer) preview.close() else showFramed(choice, preview)
             }
             is ExportPreview.Plain -> {
-              updateState { it.copy(plainPreview = preview.image) }
-              plainShown?.let { closeLater(listOf(it)) }
+              replace(listOfNotNull(plainShown)) { it.copy(plainPreview = preview.image) }
               plainShown = preview
+              releaseReplaced()
             }
           }
-          releaseReplaced()
         }
       }
   }
@@ -94,7 +90,7 @@ internal class ExportOptionsPreview(
 
   /**
    * Renders the own text's preview again after [Settle] with no further edit, stopping the one under way. The picture
-   * it replaces is closed once the new one is in the Model's state.
+   * it replaces is kept for as long as the frame may draw it.
    */
   fun renderOwn() {
     val tape = state.value.tape ?: return
@@ -120,43 +116,41 @@ internal class ExportOptionsPreview(
     choice: TextChoice,
     preview: ExportPreview.Framed,
   ) {
-    updateState { it.copy(previews = it.previews + (choice to preview.image)) }
-    shown.put(choice, preview)?.let { closeLater(listOf(it)) }
+    replace(listOfNotNull(shown.put(choice, preview))) { it.copy(previews = it.previews + (choice to preview.image)) }
+    releaseReplaced()
   }
 
   /**
-   * Closes [pictures] once the screen has drawn the state without them: it draws from the state it last read, a frame
-   * or so behind the Model.
+   * Makes [change], which takes [pictures] out of the Model's state, and keeps them until the screen is done with them.
    */
-  private fun closeLater(pictures: List<ExportPreview>) {
-    if (pictures.isEmpty()) return
-    closing += pictures
-    scope.launch {
-      delay(DrawnGrace)
-      pictures.forEach(ExportPreview::close)
-      closing -= pictures.toSet()
-    }
+  private fun replace(
+    pictures: List<ExportPreview>,
+    change: (State) -> State,
+  ) {
+    updateState { change(it).copy(pictureRound = it.pictureRound + 1) }
+    val round = state.value.pictureRound
+    pictures.mapTo(replaced) { Replaced(it, round) }
   }
 
   /**
-   * Closes the pictures that were replaced, once the picture the frame shows for the picked text is a new one. Call
+   * Closes the pictures that were replaced, once the picked text has a picture and the screen draws them no more. Call
    * it when a picture arrives and when another text is picked.
    */
   fun releaseReplaced() {
     val current = state.value
     if (current.previews[current.text] == null && current.plainPreview == null) return
-    closeLater(replaced.toList())
-    replaced.clear()
+    val free = replaced.filter { drawn.isFree(it.preview.image, it.round) }
+    replaced -= free.toSet()
+    free.forEach { it.preview.close() }
   }
 
   override fun close() {
     stopRenders()
     estimating?.cancel()
-    (shown.values + listOfNotNull(plainShown) + replaced + closing).forEach(ExportPreview::close)
+    (shown.values + listOfNotNull(plainShown) + replaced.map { it.preview }).forEach(ExportPreview::close)
     shown.clear()
     plainShown = null
     replaced.clear()
-    closing.clear()
   }
 
   fun estimate() {
@@ -177,7 +171,10 @@ internal class ExportOptionsPreview(
   }
 }
 
-private val Settle = 300.milliseconds
+// [round] is the first state without it.
+private class Replaced(
+  val preview: ExportPreview,
+  val round: Int,
+)
 
-// Long enough for the screen to have drawn the state that took a picture's place.
-private val DrawnGrace = 250.milliseconds
+private val Settle = 300.milliseconds

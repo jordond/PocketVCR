@@ -197,6 +197,7 @@ internal class FilmstripTapePlayer(
     restoring = null
     releasedAt = null
     placeOnceRevived = null
+    playsOnceRestored = false
     shown = composition
     reviving?.cancel()
     recovered = null
@@ -374,17 +375,17 @@ internal class FilmstripTapePlayer(
   private fun letGo() {
     val current = mutablePlayer.value ?: return
     if (shown == null) return
-    current.pause()
-    releasedAt = placeOnceRevived?.takeIf { reviving?.isActive == true } ?: current.currentPosition()
+    val revives = reviving?.isActive == true
+    // Kept with the place, so the tape comes back doing what the deck says unless it is paused meanwhile.
+    playsOnceRestored = if (revives) playsOnceRevived else current.state.value.playWhenReady
+    releasedAt = placeOnceRevived?.takeIf { revives } ?: current.currentPosition()
     relay?.cancel()
     relay = null
     reviving?.cancel()
     reviving = null
     placeOnceRevived = null
     recovered = null
-    shuttling = null
     playsOnceRevived = false
-    playsOnceRestored = false
     current.close()
     mutablePlayer.value = null
     mutableState.update { it.copy(playing = false, shuttleRate = null) }

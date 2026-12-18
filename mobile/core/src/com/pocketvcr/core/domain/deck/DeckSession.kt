@@ -12,8 +12,8 @@ internal class DeckSession(
   val picture: TapePlayer,
 ) : AutoCloseable {
   /**
-   * Asks the deck to stand by and lets go of the videos the picture reads, while nothing shows the picture. The picture
-   * pauses at once, and the tape stays in the deck where it was.
+   * Asks the deck to stand by and lets go of the videos the picture reads, while nothing shows the picture. The tape
+   * stays in the deck where it was.
    */
   fun putAway() {
     deck.standBy()
@@ -21,7 +21,8 @@ internal class DeckSession(
   }
 
   /**
-   * Reads the videos again after [putAway], paused where the tape was.
+   * Reads the videos again after [putAway], where the tape was. Call it even when they were not let go of yet, since a
+   * load under way would let go of them once it is done.
    */
   suspend fun takeOut(): MediaError? = picture.restore()
 

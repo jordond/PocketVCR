@@ -10,7 +10,7 @@ import kotlinx.coroutines.Job
 private val Log = Logger.withTag("PlayerPictureHold")
 
 /**
- * Lets go of the picture's videos while the player is out of sight, so a screen over it, such as the copy and its
+ * Lets go of the picture's videos while the player is covered, so a screen over it, such as the copy and its
  * preview, has them to itself, and reads them again when the player comes back. The tube shows no picture until the
  * first frame is back, as for a tape going in.
  */
@@ -24,7 +24,7 @@ internal class PlayerPictureHold(
   private var restoring: Job? = null
 
   /**
-   * Call once the player has left the screen, so its picture is not lost while it can still be seen.
+   * Call once another screen covers the player, so its picture is not lost while it can still be seen.
    */
   fun hidden() {
     if (!live()) return
@@ -34,14 +34,17 @@ internal class PlayerPictureHold(
   }
 
   fun shown() {
-    if (!live() || !session.picture.released) return
-    updateDeck { it.copy(pictureAway = true) }
+    if (!live()) return
     restoring?.cancel()
     restoring =
-      scope.launchReporting(Log, "Could not read the tape again") {
+      scope.launchReporting(Log, "Could not read the tape again", onFailure = ::uncover) {
+        if (session.picture.released) updateDeck { it.copy(pictureAway = true) }
+        // Asked even with the videos still held: a load under way may yet let go of them.
         val error = session.takeOut() ?: return@launchReporting
-        updateDeck { it.copy(pictureAway = false) }
+        uncover()
         fail(error)
       }
   }
+
+  private fun uncover() = updateDeck { it.copy(pictureAway = false) }
 }

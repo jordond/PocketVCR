@@ -54,6 +54,9 @@ internal class DefaultAppNavigator(
       }
     }
 
+  override val playerCovered: Boolean
+    get() = backStack.lastOrNull() !is PlayerRoute
+
   private var browsed = emptyList<VideoRef>()
 
   /**

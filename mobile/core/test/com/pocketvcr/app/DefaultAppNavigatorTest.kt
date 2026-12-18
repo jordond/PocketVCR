@@ -46,7 +46,9 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 private val Tape = TapeId("tape-1")
 private val OtherTape = TapeId("tape-2")
@@ -58,6 +60,18 @@ class DefaultAppNavigatorTest {
   private val backStack = NavBackStack<NavKey>(ShelfRoute)
   private val navigator = DefaultAppNavigator(backStack)
   private val analytics = FakeAnalytics()
+
+  @Test
+  fun playerCovered_isTrueOnlyWhileAnotherScreenIsOnThePlayer() {
+    navigator.toPlayer(Tape)
+    assertFalse(navigator.playerCovered)
+
+    navigator.toExport(Tape)
+    assertTrue(navigator.playerCovered)
+
+    navigator.back()
+    assertFalse(navigator.playerCovered)
+  }
 
   @Test
   fun toPlayer_fromTheShelf_pushesThePlayerForThatTape() {

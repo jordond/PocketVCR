@@ -1,5 +1,8 @@
 package com.pocketvcr.core.platform.media.filmstrip
 
+import com.pocketvcr.core.domain.deck.transport.DefaultDeck
+import com.pocketvcr.core.model.deck.DeckSettings
+import com.pocketvcr.core.model.deck.Transport
 import com.pocketvcr.core.model.look.VhsLook
 import com.pocketvcr.core.model.media.MediaError
 import com.pocketvcr.core.model.tape.play.PartToPlay
@@ -22,6 +25,7 @@ import dev.jordond.filmstrip.testing.PlayerCall
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -306,6 +310,7 @@ class FilmstripTapePlayerTest {
       rig.player.seekTo(4.seconds)
       runCurrent()
       rig.player.release()
+      rig.player.pause()
 
       assertNull(rig.player.restore())
       runCurrent()
@@ -317,6 +322,27 @@ class FilmstripTapePlayerTest {
       assertEquals(4.seconds, rig.player.currentPosition())
       assertFalse(rig.player.released)
       assertEquals(0, restored.calls.count { it == PlayerCall.Play })
+    }
+
+  @Test
+  fun restore_whenTheDecksStandByWasWithdrawn_playsAsTheDeckSays() =
+    rigged { rig ->
+      val deck = DefaultDeck(rig.player, backgroundScope, testScheduler.timeSource) { DeckSettings(autoPlay = false) }
+      val made = tape(VideoRef.File("a"), length = 2.minutes)
+      val inserting = async { deck.insert(made.parts.map(PartToPlay::original), made.frame, VhsLook()) }
+      advanceTimeBy(8.seconds)
+      assertNull(inserting.await())
+      deck.play()
+      runCurrent()
+
+      deck.standBy()
+      rig.player.release()
+      deck.endStandBy()
+      assertNull(rig.player.restore())
+      advanceTimeBy(1.seconds)
+
+      assertEquals(Transport.Playing, deck.state.value.transport)
+      assertTrue(rig.player.state.value.playing)
     }
 
   @Test

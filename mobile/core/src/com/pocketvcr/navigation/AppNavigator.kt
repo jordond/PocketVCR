@@ -12,6 +12,12 @@ import kotlin.time.Duration
 
 @Stable
 internal interface AppNavigator {
+  /**
+   * True while another screen is on top of the player's. It stays false while the activity is made again with the
+   * player on top, though the player leaves the composition then too.
+   */
+  val playerCovered: Boolean
+
   fun back()
 
   /**

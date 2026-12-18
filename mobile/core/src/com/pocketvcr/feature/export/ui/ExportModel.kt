@@ -431,6 +431,9 @@ internal class ExportModel(
       text.toOnScreenText(tape, ownText)
     }
 
+  val drawnPictures: DrawnPictures
+    get() = optionsPreview.drawn
+
   override fun onCleared() {
     previewPlayer.close()
     optionsPreview.close()
@@ -459,6 +462,10 @@ internal class ExportModel(
     val hiss: Boolean? = null,
     val previews: Map<TextChoice, ImageBitmap> = emptyMap(),
     val plainPreview: ImageBitmap? = null,
+    /**
+     * Counts the changes to the pictures, so the screen can say which of them it has shown.
+     */
+    val pictureRound: Int = 0,
     /**
      * Whether the preview is playing the copy in place of its still picture.
      */
