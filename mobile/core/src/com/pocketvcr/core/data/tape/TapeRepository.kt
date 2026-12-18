@@ -245,6 +245,15 @@ internal interface TapeRepository {
   suspend fun discard(tape: Tape)
 
   /**
+   * Tells whether a part on the shelf other than [besides], or a video on an Undo offer, is [video]. A
+   * [discard] or [discardPart] of [besides] then keeps the app's copy of it.
+   */
+  suspend fun holdsElsewhere(
+    video: VideoRef,
+    besides: Set<PartId>,
+  ): Boolean
+
+  /**
    * Deletes what the app kept for tapes not on the shelf. A removal leaves that behind when the app
    * closes before [discard].
    */

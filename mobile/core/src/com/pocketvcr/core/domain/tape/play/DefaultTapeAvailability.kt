@@ -30,14 +30,10 @@ internal class DefaultTapeAvailability(
         tape.id to
           PartLoss(
             gone = gone.mapTo(mutableSetOf()) { it.id },
+            // Takes in a video held as a copy too: a deleted video and one left out of the selection look the same.
             outside =
               if (limited) {
-                gone
-                  .filter {
-                    access.mayBeOutsideSelection(
-                      it.video,
-                    )
-                  }.mapTo(mutableSetOf()) { it.id }
+                (gone + copied).filter { access.mayBeOutsideSelection(it.video) }.mapTo(mutableSetOf()) { it.id }
               } else {
                 emptySet()
               },

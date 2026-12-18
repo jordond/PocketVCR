@@ -270,6 +270,7 @@ internal enum class RowNote(
   Outside(danger = false),
   Gone(danger = false),
   CopyOnly(danger = false),
+  CopyOnlyOutside(danger = false),
   Making(danger = false),
   Waiting(danger = false),
   Unfit(danger = false),
@@ -277,7 +278,8 @@ internal enum class RowNote(
 }
 
 /**
- * Lists the row's notes in order. A video that plays from the tape's own copy says so. On a tape of one ([only]) a row
+ * Lists the row's notes in order. A video that plays from the tape's own copy says so, and that it may be outside the
+ * selection when [ContentsEntry.outside]. On a tape of one ([only]) a row
  * also says why it cannot be taken off, since "Take off" is dead there.
  */
 internal fun ContentsEntry.noteKinds(only: Boolean): List<RowNote> {
@@ -293,7 +295,7 @@ internal fun ContentsEntry.noteKinds(only: Boolean): List<RowNote> {
     }
   return listOfNotNull(
     own,
-    RowNote.CopyOnly.takeIf { copyOnly && plays },
+    (if (outside) RowNote.CopyOnlyOutside else RowNote.CopyOnly).takeIf { copyOnly && plays },
     RowNote.Only.takeIf { only && kind != RowKind.Failed },
   )
 }

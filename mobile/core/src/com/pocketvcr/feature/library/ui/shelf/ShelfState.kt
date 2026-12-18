@@ -70,6 +70,7 @@ private fun State.summaryOf(tape: Tape): TapeSummary =
     unmade[tape.id].orEmpty(),
     adds.failed[tape.id].orEmpty(),
     copyOnlyParts[tape.id].orEmpty(),
+    outsideParts[tape.id].orEmpty(),
   )
 
 /**

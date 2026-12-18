@@ -353,10 +353,16 @@ internal class RoomTapeRepository(
    * Tells whether any part of any tape on the shelf is [video], or any video on an Undo offer. Either
    * one keeps the app's copy of it.
    */
-  private suspend fun holds(video: VideoRef): Boolean {
+  private suspend fun holds(video: VideoRef): Boolean = holdsElsewhere(video, emptySet())
+
+  override suspend fun holdsElsewhere(
+    video: VideoRef,
+    besides: Set<PartId>,
+  ): Boolean {
     val key = identity.matchKey(video)
     val same = { held: VideoRef -> if (key == null) held == video else identity.key(held) == key }
-    return tapes.first().any { tape -> tape.parts.any { same(it.video) } } || onOffer.videos.any(same)
+    return tapes.first().any { tape -> tape.parts.any { it.id !in besides && same(it.video) } } ||
+      onOffer.videos.any(same)
   }
 
   // Under the lock, so a put-back being written is on the shelf before what it holds is looked at.

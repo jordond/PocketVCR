@@ -59,7 +59,7 @@ private val Log = Logger.withTag("ShelfModel")
 @ContributesIntoMap(AppScope::class, binding<ViewModel>())
 @ViewModelKey
 internal class ShelfModel(
-  repository: TapeRepository,
+  private val repository: TapeRepository,
   private val settings: SettingsRepository,
   exports: ExportSession,
   private val membership: MembershipRepository,
@@ -337,9 +337,10 @@ internal class ShelfModel(
     closeActions()
     putBack()
     keepMissing()
-    val holdsLastCopy = !state.value.copyOnlyParts[id].isNullOrEmpty()
-    if (holdsLastCopy) updateState { it.copy(lastCopies = it.lastCopies + id) }
+    val tape = tape(id)
+    val copied = state.value.copyOnlyParts[id].orEmpty()
     viewModelScope.launchReporting(Log, "Could not remove a tape", onFailure = ::sayFailed) {
+      if (tape != null && tape.holdsLastCopy(copied)) updateState { it.copy(lastCopies = it.lastCopies + id) }
       removals.remove(id)
       analytics.track(AnalyticsEvent.TapeEdited(TapeEdit.TapeDeleted))
     }
@@ -369,6 +370,12 @@ internal class ShelfModel(
   fun load() = reading.load()
 
   private fun sayFailed() = emit(Event.Failed)
+
+  // Asks with the rule the discard keeps a copy by: a copy goes when nothing else on the shelf or on offer holds its video.
+  private suspend fun Tape.holdsLastCopy(copied: Set<PartId>): Boolean {
+    val own = parts.mapTo(mutableSetOf()) { it.id }
+    return parts.any { it.id in copied && !repository.holdsElsewhere(it.video, own) }
+  }
 
   private fun tape(id: TapeId): Tape? = state.value.tapes.firstOrNull { it.id == id }
 

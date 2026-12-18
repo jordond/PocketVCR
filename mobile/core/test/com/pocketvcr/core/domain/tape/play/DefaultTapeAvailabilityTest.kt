@@ -49,7 +49,7 @@ class DefaultTapeAvailabilityTest {
     }
 
   @Test
-  fun lost_aGoneVideoWhoseCopyIsHeldUnderALimitedSelection_isNotSaidToBeOutside() =
+  fun lost_aGoneVideoWhoseCopyIsHeldUnderALimitedSelection_isCopyOnlyAndMayBeOutside() =
     runTest {
       access.limited = true
       access.gone = setOf(A, B)
@@ -58,7 +58,17 @@ class DefaultTapeAvailabilityTest {
       val loss = availability.lost(made)
 
       assertEquals(setOf(made.parts[0].id), loss.copyOnly)
-      assertEquals(setOf(made.parts[1].id), loss.outside)
+      assertEquals(setOf(made.parts[1].id), loss.gone)
+      assertEquals(setOf(made.parts[0].id, made.parts[1].id), loss.outside)
+    }
+
+  @Test
+  fun lost_aGoneVideoWhoseCopyIsHeldWithFullAccess_isNotSaidToBeOutside() =
+    runTest {
+      access.gone = setOf(A)
+      copies.store(A, videoInfo(Length))
+
+      assertEquals(emptySet(), availability.lost(made).outside)
     }
 
   @Test

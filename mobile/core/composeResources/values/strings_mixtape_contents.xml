@@ -37,6 +37,7 @@
     <string name="contents_note_stopped">This video's copy was stopped. It carries on when you come back to the app, or now with Try again.</string>
     <string name="contents_note_gone">This video was deleted or moved off this phone. The tape skips it.</string>
     <string name="contents_note_copy_only">The original video is gone. The tape plays its own copy, at up to 1080p.</string>
+    <string name="contents_note_copy_only_outside">The original video may have been deleted, or left out of the photos the app can see. The tape plays its own copy, at up to 1080p.</string>
     <string name="contents_note_outside">This video may have been deleted, or left out of the photos the app can see. The tape skips it.</string>
     <string name="contents_note_only">This is the only video. To clear the tape, remove it from the shelf.</string>
     <string name="contents_progress">Being made ready</string>
@@ -75,8 +76,8 @@
         <item quantity="other">%1$d videos taken off the tape</item>
     </plurals>
     <plurals name="contents_taken_off_last_copy">
-        <item quantity="one">Video taken off. Its original is gone, so its copy goes too unless you undo.</item>
-        <item quantity="other">%1$d videos taken off. Some originals are gone, so their copies go too unless you undo.</item>
+        <item quantity="one">Video taken off. The app can't find its original, so its copy goes too unless you undo.</item>
+        <item quantity="other">%1$d videos taken off. The app can't find some originals, so their copies go too unless you undo.</item>
     </plurals>
     <string name="contents_order_changed">Order changed</string>
     <string name="contents_undo">Undo</string>

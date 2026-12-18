@@ -351,6 +351,12 @@ internal class FakeTapeRepository(
     discarded += tape
   }
 
+  // Looks only at the shelf: this fake keeps no Undo offers.
+  override suspend fun holdsElsewhere(
+    video: VideoRef,
+    besides: Set<PartId>,
+  ): Boolean = stored.value.any { tape -> tape.parts.any { it.id !in besides && it.video == video } }
+
   override suspend fun sweep() {
     sweeps++
   }

@@ -1,5 +1,7 @@
 package com.pocketvcr.feature.library.ui.contents
 
+import com.pocketvcr.core.model.tape.tape
+import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.testing.videoInfo
 import com.pocketvcr.ui.contents.RowKind
 import com.pocketvcr.ui.contents.RowNote
@@ -58,6 +60,48 @@ internal class TapeContentsCopyOnlyTest : TapeContentsModelTestBase() {
         model.state.value.offers
           .takenOffLastCopy,
       )
+    }
+
+  @Test
+  fun takeOff_aVideoThatPlaysFromACopyAnotherTapeHolds_saysNothingOfACopy() =
+    test {
+      val made = shelve(2)
+      val gone = made.parts[1]
+      repository.restore(tape(gone.video, id = "other"))
+      access.gone = setOf(gone.video)
+      copies.store(gone.video, videoInfo(gone.sourceLength))
+      val model = open(made)
+
+      model.takeOff(gone.id)
+      runCurrent()
+
+      assertEquals(
+        1,
+        model.state.value.offers.takenOff.size,
+      )
+      assertFalse(
+        model.state.value.offers
+          .takenOffLastCopy,
+      )
+    }
+
+  @Test
+  fun aGoneVideoWithItsCopyHeldUnderALimitedSelection_saysItMayBeOutside() =
+    test {
+      val asset = VideoRef.Asset("holiday")
+      val made = tape(VideoRef.Asset("beach"), asset, id = "limited")
+      repository.restore(made)
+      access.limited = true
+      access.gone = setOf(asset)
+      copies.store(asset, videoInfo(made.parts[1].sourceLength))
+
+      val model = open(made)
+
+      val row = model.state.value.rows[1]
+      assertEquals(RowKind.Plays, row.kind)
+      assertTrue(row.copyOnly)
+      assertTrue(row.outside)
+      assertEquals(listOf(RowNote.CopyOnlyOutside), row.noteKinds(only = false))
     }
 
   @Test

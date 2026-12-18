@@ -52,6 +52,7 @@ import com.pocketvcr.resources.tape_action_remove
 import com.pocketvcr.resources.tape_action_remove_note
 import com.pocketvcr.resources.tape_action_trim
 import com.pocketvcr.resources.tape_copy_only
+import com.pocketvcr.resources.tape_copy_only_outside
 import com.pocketvcr.ui.copy.date
 import com.pocketvcr.ui.copy.tapeLength
 import com.pocketvcr.ui.copy.toTapeDate
@@ -98,7 +99,11 @@ internal fun TapeActionsSheet(
         )
         if (counts.copyOnly > 0) {
           Text(
-            pluralStringResource(Res.plurals.tape_copy_only, counts.copyOnly, counts.copyOnly),
+            pluralStringResource(
+              if (counts.copyOnlyOutside) Res.plurals.tape_copy_only_outside else Res.plurals.tape_copy_only,
+              counts.copyOnly,
+              counts.copyOnly,
+            ),
             color = Theme.colors.contentMuted,
             style = Theme.typography.caption,
           )
@@ -201,6 +206,15 @@ private fun TapeActionsSheetPreview(
 private fun TapeActionsSheetCopyOnlyPreview() {
   val tape = previewTape(3)
   val summary = tape.summary(copyOnly = setOf(tape.parts[1].id))
+  PreviewTheme { TapeActionsSheet(tape, summary, TimeZone.UTC, rememberPanelAnchor(), dispatcher = {}) }
+}
+
+@Preview(widthDp = PreviewSizes.PhoneWidth, heightDp = PreviewSizes.PhoneHeight)
+@Composable
+private fun TapeActionsSheetCopyOnlyLimitedPreview() {
+  val tape = previewTape(3)
+  val copied = setOf(tape.parts[1].id)
+  val summary = tape.summary(copyOnly = copied, outside = copied)
   PreviewTheme { TapeActionsSheet(tape, summary, TimeZone.UTC, rememberPanelAnchor(), dispatcher = {}) }
 }
 

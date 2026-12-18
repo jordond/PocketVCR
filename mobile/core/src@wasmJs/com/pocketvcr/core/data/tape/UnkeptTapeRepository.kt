@@ -175,6 +175,15 @@ internal class UnkeptTapeRepository : TapeRepository {
 
   override suspend fun discard(tape: Tape) = Unit
 
+  override suspend fun holdsElsewhere(
+    video: VideoRef,
+    besides: Set<PartId>,
+  ): Boolean =
+    deck.value
+      ?.parts
+      .orEmpty()
+      .any { it.id !in besides && it.video == video }
+
   override suspend fun sweep() = Unit
 
   override suspend fun clear() = deck.update { null }

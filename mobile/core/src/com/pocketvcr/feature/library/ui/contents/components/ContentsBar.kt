@@ -67,6 +67,7 @@ import com.pocketvcr.resources.contents_action_take_off
 import com.pocketvcr.resources.contents_action_trim
 import com.pocketvcr.resources.contents_joined
 import com.pocketvcr.resources.contents_note_copy_only
+import com.pocketvcr.resources.contents_note_copy_only_outside
 import com.pocketvcr.resources.contents_note_failed
 import com.pocketvcr.resources.contents_note_gone
 import com.pocketvcr.resources.contents_note_making
@@ -406,6 +407,14 @@ private fun RowScope.Actions(
       modifier = tile,
       enabled = entry.canTrim,
     )
+    if (entry.copyOnly && entry.outside) {
+      BarAction(
+        stringResource(Res.string.contents_action_choose_photos),
+        Icons.Add,
+        onClick = { dispatcher(TapeContentsAction.ChoosePhotos) },
+        modifier = tile,
+      )
+    }
   } else if (entry.kind == RowKind.Gone) {
     BarAction(
       stringResource(Res.string.contents_action_find),
@@ -508,6 +517,7 @@ private fun RowNote.text(): String =
       RowNote.Outside -> Res.string.contents_note_outside
       RowNote.Gone -> Res.string.contents_note_gone
       RowNote.CopyOnly -> Res.string.contents_note_copy_only
+      RowNote.CopyOnlyOutside -> Res.string.contents_note_copy_only_outside
       RowNote.Making -> Res.string.contents_note_making
       RowNote.Waiting -> Res.string.contents_note_waiting
       RowNote.Unfit -> Res.string.contents_note_unfit
@@ -536,6 +546,7 @@ private class ContentsPickedProvider : PreviewParameterProvider<PreviewPicked> {
       PreviewPicked(ContentsSample.Gone, 1),
       PreviewPicked(ContentsSample.Limited, 1),
       PreviewPicked(ContentsSample.CopyOnly, 1),
+      PreviewPicked(ContentsSample.CopyOnlyLimited, 1),
       PreviewPicked(ContentsSample.Failed, 5),
     )
 }

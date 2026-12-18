@@ -448,7 +448,9 @@ internal class TapeContentsModel(
     if (tape.parts.size < 2) return
     val copyFailed = state.value.preparing.any { it.part == part && it.progress is PrepareProgress.Failed }
     viewModelScope.launchReporting(Log, "Could not take a video off the tape", onFailure = ::sayFailed) {
-      val lastCopy = part in state.value.copyOnly
+      val video = tape.parts.firstOrNull { it.id == part }?.video
+      val lastCopy =
+        part in state.value.copyOnly && video != null && !repository.holdsElsewhere(video, setOf(part))
       val removed = removals.takeOff(tape.id, part, copyFailed) ?: return@launchReporting
       analytics.track(AnalyticsEvent.TapeEdited(TapeEdit.VideosRemoved))
       updateState {
