@@ -8,8 +8,10 @@ import com.pocketvcr.core.model.media.MediaError
 import com.pocketvcr.core.model.tape.play.PartToPlay
 import com.pocketvcr.core.model.tape.video.VideoRef
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import kotlin.time.Duration
 
 /**
@@ -45,6 +47,11 @@ internal class FakeExportPreviewer(
    */
   var cancelled = 0
 
+  /**
+   * Finishes a frame whose drawing was cancelled, as a renderer that cannot stop part way does.
+   */
+  var finishesWhenCancelled = false
+
   override suspend fun frame(
     parts: List<PartToPlay>,
     frame: PictureRatio,
@@ -57,7 +64,7 @@ internal class FakeExportPreviewer(
   ): ThumbnailOutcome {
     requests += Request(parts, frame, from, look, text, at, heightPx, watermark)
     try {
-      delay(renderTime)
+      if (finishesWhenCancelled) withContext(NonCancellable) { delay(renderTime) } else delay(renderTime)
     } catch (stopped: CancellationException) {
       cancelled++
       throw stopped

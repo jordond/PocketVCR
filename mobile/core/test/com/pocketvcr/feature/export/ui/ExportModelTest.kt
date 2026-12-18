@@ -1,5 +1,9 @@
 package com.pocketvcr.feature.export.ui
 
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.pocketvcr.core.data.analytics.FakeAnalytics
 import com.pocketvcr.core.data.config.FakeRemoteConfigRepository
 import com.pocketvcr.core.data.config.FakeStoreDisplayRepository
@@ -849,6 +853,34 @@ class ExportModelTest : ModelTest() {
       assertTrue(previewer.requests.drop(started).all { it.look.shape == PictureShape.Vertical })
       assertEquals(TextChoice.entries.size, previewer.closed)
       assertNotNull(model.options().preview)
+    }
+
+  @Test
+  fun preview_replaced_isClosedOnlyOnceTheScreenHasHadTimeToDrawTheNewOne() =
+    test {
+      previewer.draws = true
+      val model = model()
+
+      model.setShape(PictureShape.Square)
+      runCurrent()
+
+      assertEquals(0, previewer.closed)
+      advanceTimeBy(1.seconds)
+      runCurrent()
+      assertEquals(TextChoice.entries.size, previewer.closed)
+    }
+
+  @Test
+  fun cleared_closesEveryPicture() =
+    test {
+      previewer.draws = true
+      val model = model()
+
+      val store = ViewModelStore()
+      ViewModelProvider.create(store, viewModelFactory { initializer { model } })[ExportModel::class]
+      store.clear()
+
+      assertEquals(TextChoice.entries.size, previewer.closed)
     }
 
   @Test

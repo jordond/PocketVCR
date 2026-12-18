@@ -18,6 +18,8 @@ import com.pocketvcr.core.platform.media.pictures.tapeLabelMoment
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
@@ -63,18 +65,20 @@ internal class DefaultPreviewExport(
     }
 
   /**
-   * Gives [thumbnail] to the collector, or closes it when the collection was cancelled first.
+   * Gives [thumbnail] to the collector, or closes it when the collection was cancelled before it could. Once the
+   * collector has it, it is the collector's, even if the collector then stops the flow.
    */
   private suspend fun FlowCollector<ExportPreview>.hand(
     thumbnail: VideoThumbnail,
     preview: (VideoThumbnail) -> ExportPreview,
   ) {
     try {
-      emit(preview(thumbnail))
+      currentCoroutineContext().ensureActive()
     } catch (cancelled: CancellationException) {
       thumbnail.close()
       throw cancelled
     }
+    emit(preview(thumbnail))
   }
 
   override suspend fun load(

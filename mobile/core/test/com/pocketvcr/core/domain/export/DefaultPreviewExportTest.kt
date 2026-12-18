@@ -14,6 +14,7 @@ import com.pocketvcr.core.platform.media.VideoThumbnail
 import com.pocketvcr.core.platform.media.copies.FakeTapeCopies
 import com.pocketvcr.core.platform.video.FakeVideoAccess
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -118,6 +119,33 @@ class DefaultPreviewExportTest {
       assertTrue(seen.isEmpty())
       assertEquals(1, previewer.requests.size)
       assertEquals(1, previewer.cancelled)
+    }
+
+  @Test
+  fun previews_cancelledAsAFrameIsDrawn_closesThePictureNobodyGot() =
+    runTest {
+      previewer.draws = true
+      previewer.renderTime = 1.seconds
+      previewer.finishesWhenCancelled = true
+
+      val (seen, job) = collect()
+      job.cancel()
+      advanceUntilIdle()
+
+      assertTrue(seen.isEmpty())
+      assertEquals(1, previewer.closed)
+    }
+
+  @Test
+  fun previews_firstTaken_leavesThePictureToTheCollector() =
+    runTest {
+      previewer.draws = true
+
+      val first = previews.previews(made, made.parts, VhsLook(), Texts, false).first()
+
+      assertEquals(0, previewer.closed)
+      first.close()
+      assertEquals(1, previewer.closed)
     }
 
   @Test

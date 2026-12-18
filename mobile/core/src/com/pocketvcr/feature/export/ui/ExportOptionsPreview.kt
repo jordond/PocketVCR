@@ -40,6 +40,9 @@ internal class ExportOptionsPreview(
   // The pictures the frame may still draw, kept until the picked text has a newer picture.
   private val replaced = mutableListOf<ExportPreview>()
 
+  // The pictures out of the Model's state that the screen may not have stopped drawing yet.
+  private val closing = mutableListOf<ExportPreview>()
+
   /**
    * Every choice is rendered when the screen opens, so the preview follows the choice at once. The renders under way
    * stop here, and the pictures on screen stay until the picked text has a new one.
@@ -69,9 +72,9 @@ internal class ExportOptionsPreview(
               if (choice == TextChoice.Own && ownNewer) preview.close() else showFramed(choice, preview)
             }
             is ExportPreview.Plain -> {
-              plainShown?.close()
-              plainShown = preview
               updateState { it.copy(plainPreview = preview.image) }
+              plainShown?.let { closeLater(listOf(it)) }
+              plainShown = preview
             }
           }
           releaseReplaced()
@@ -118,7 +121,21 @@ internal class ExportOptionsPreview(
     preview: ExportPreview.Framed,
   ) {
     updateState { it.copy(previews = it.previews + (choice to preview.image)) }
-    shown.put(choice, preview)?.close()
+    shown.put(choice, preview)?.let { closeLater(listOf(it)) }
+  }
+
+  /**
+   * Closes [pictures] once the screen has drawn the state without them: it draws from the state it last read, a frame
+   * or so behind the Model.
+   */
+  private fun closeLater(pictures: List<ExportPreview>) {
+    if (pictures.isEmpty()) return
+    closing += pictures
+    scope.launch {
+      delay(DrawnGrace)
+      pictures.forEach(ExportPreview::close)
+      closing -= pictures.toSet()
+    }
   }
 
   /**
@@ -128,17 +145,18 @@ internal class ExportOptionsPreview(
   fun releaseReplaced() {
     val current = state.value
     if (current.previews[current.text] == null && current.plainPreview == null) return
-    replaced.forEach(ExportPreview::close)
+    closeLater(replaced.toList())
     replaced.clear()
   }
 
   override fun close() {
     stopRenders()
     estimating?.cancel()
-    (shown.values + listOfNotNull(plainShown) + replaced).forEach(ExportPreview::close)
+    (shown.values + listOfNotNull(plainShown) + replaced + closing).forEach(ExportPreview::close)
     shown.clear()
     plainShown = null
     replaced.clear()
+    closing.clear()
   }
 
   fun estimate() {
@@ -160,3 +178,6 @@ internal class ExportOptionsPreview(
 }
 
 private val Settle = 300.milliseconds
+
+// Long enough for the screen to have drawn the state that took a picture's place.
+private val DrawnGrace = 250.milliseconds
