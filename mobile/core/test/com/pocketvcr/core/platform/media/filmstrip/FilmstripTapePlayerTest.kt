@@ -1,6 +1,9 @@
 package com.pocketvcr.core.platform.media.filmstrip
 
+import com.pocketvcr.core.model.look.VhsLook
 import com.pocketvcr.core.model.media.MediaError
+import com.pocketvcr.core.model.tape.play.PartToPlay
+import com.pocketvcr.core.model.tape.tape
 import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.app.FakeAppForeground
 import com.pocketvcr.core.platform.media.TapePlayerEvent
@@ -16,6 +19,7 @@ import dev.jordond.filmstrip.player.SetCompositionResult
 import dev.jordond.filmstrip.testing.FakeFilmstrip
 import dev.jordond.filmstrip.testing.FakeVideoPlayer
 import dev.jordond.filmstrip.testing.PlayerCall
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -23,8 +27,10 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -277,6 +283,7 @@ class FilmstripTapePlayerTest {
   @Test
   fun release_letsGoOfThePlayerAndKeepsThePlace() =
     rigged { rig ->
+      val old = rig.fake
       rig.player.play()
       rig.player.seekTo(4.seconds)
       runCurrent()
@@ -284,6 +291,8 @@ class FilmstripTapePlayerTest {
       rig.player.release()
       runCurrent()
 
+      assertTrue(old.isClosed)
+      assertTrue(rig.player.released)
       assertNull(rig.player.player.value)
       assertEquals(4.seconds, rig.player.currentPosition())
       assertFalse(rig.player.state.value.playing)
@@ -306,6 +315,7 @@ class FilmstripTapePlayerTest {
       assertSame(restored, rig.player.player.value)
       assertEquals(composition, restored.compositions.first())
       assertEquals(4.seconds, rig.player.currentPosition())
+      assertFalse(rig.player.released)
       assertEquals(0, restored.calls.count { it == PlayerCall.Play })
     }
 
@@ -319,17 +329,176 @@ class FilmstripTapePlayerTest {
     }
 
   @Test
-  fun restore_afterALoadTookThePlace_makesNoPlayer() =
-    rigged { rig ->
-      rig.player.release()
-      assertNull(rig.player.loadClip(VideoRef.File("b")))
+  fun release_afterARecoveredFirstLoad_keepsThePlaceItWasAt() =
+    rigged(firstFailure = decoderFailed()) { rig ->
+      rig.player.seekTo(4.seconds)
       runCurrent()
-      val players = rig.filmstrip.players.size
+
+      rig.player.release()
+      assertEquals(4.seconds, rig.player.currentPosition())
+      assertNull(rig.player.restore())
+      runCurrent()
+
+      assertEquals(4.seconds, rig.player.currentPosition())
+    }
+
+  @Test
+  fun restore_whenTheNewDecoderFailsOnce_loadsAgainAtThePlaceWithoutReporting() =
+    rigged { rig ->
+      rig.player.seekTo(4.seconds)
+      runCurrent()
+      rig.player.release()
+      rig.filmstrip.onPreview =
+        { composition, _ -> FakeVideoPlayer(this, composition).also { it.fail(decoderFailed()) } }
 
       assertNull(rig.player.restore())
       runCurrent()
 
-      assertEquals(players, rig.filmstrip.players.size)
+      assertEquals(emptyList(), rig.failures)
+      assertEquals(TapePlayerPhase.Ready, rig.player.state.value.phase)
+      assertEquals(4.seconds, rig.player.currentPosition())
+    }
+
+  @Test
+  fun restore_whenTheVideoCannotBeRead_givesTheError() =
+    rigged { rig ->
+      rig.player.release()
+      rig.filmstrip.onPreview = { composition, _ ->
+        FakeVideoPlayer(this, composition).also { it.fail(PlaybackError.SourceUnreadable("gone")) }
+      }
+
+      assertEquals(MediaError.Unreadable, rig.player.restore())
+    }
+
+  @Test
+  fun restore_afterALookWasSetWhileReleased_loadsTheNewLook() =
+    rigged { rig ->
+      val made = tape(VideoRef.File("a"), length = 2.minutes)
+      assertNull(rig.player.load(made.parts.map(PartToPlay::original), made.frame, VhsLook()))
+      runCurrent()
+      val before = rig.fake.compositions.last()
+      rig.player.release()
+
+      assertNull(rig.player.setLook(VhsLook(wear = 0.9f)))
+      assertNull(rig.player.restore())
+      runCurrent()
+
+      val restored = rig.filmstrip.players.last()
+      assertNotEquals(before, restored.compositions.last())
+    }
+
+  @Test
+  fun release_duringALoad_letsGoOnceTheLoadIsDone() =
+    rigged { rig ->
+      rig.player.unload()
+      rig.filmstrip.onPreview = { composition, _ ->
+        FakeVideoPlayer(this, composition).also { it.setStatus(PlaybackStatus.Preparing) }
+      }
+      val loading = async { rig.player.loadClip(VideoRef.File("b")) }
+      runCurrent()
+      val loaded = rig.filmstrip.players.last()
+
+      rig.player.release()
+      assertFalse(loaded.isClosed)
+      loaded.setStatus(PlaybackStatus.Ready)
+      runCurrent()
+
+      assertNull(loading.await())
+      assertTrue(loaded.isClosed)
+      assertTrue(rig.player.released)
+      assertNull(rig.player.player.value)
+    }
+
+  @Test
+  fun restore_twiceAtOnce_makesOnePlayer() =
+    rigged { rig ->
+      rig.player.release()
+      rig.filmstrip.onPreview = { composition, _ ->
+        FakeVideoPlayer(this, composition).also { it.setStatus(PlaybackStatus.Preparing) }
+      }
+
+      val first = async { rig.player.restore() }
+      val second = async { rig.player.restore() }
+      runCurrent()
+      rig.filmstrip.players
+        .last()
+        .setStatus(PlaybackStatus.Ready)
+      runCurrent()
+
+      assertNull(first.await())
+      assertNull(second.await())
+      assertEquals(2, rig.filmstrip.players.size)
+      assertSame(rig.filmstrip.players.last(), rig.player.player.value)
+    }
+
+  @Test
+  fun play_whileRestoring_playsOnceThePlayerIsBack() =
+    rigged { rig ->
+      rig.player.release()
+      rig.filmstrip.onPreview = { composition, _ ->
+        FakeVideoPlayer(this, composition).also { it.setStatus(PlaybackStatus.Preparing) }
+      }
+      val restoring = async { rig.player.restore() }
+      runCurrent()
+
+      rig.player.play()
+      rig.filmstrip.players
+        .last()
+        .setStatus(PlaybackStatus.Ready)
+      runCurrent()
+
+      assertNull(restoring.await())
+      assertEquals(
+        1,
+        rig.filmstrip.players
+          .last()
+          .calls
+          .count { it == PlayerCall.Play },
+      )
+    }
+
+  @Test
+  fun release_whileRestoring_closesTheNewPlayer() =
+    rigged { rig ->
+      rig.player.release()
+      rig.filmstrip.onPreview = { composition, _ ->
+        FakeVideoPlayer(this, composition).also { it.setStatus(PlaybackStatus.Preparing) }
+      }
+      val restoring = async { rig.player.restore() }
+      runCurrent()
+      val opened = rig.filmstrip.players.last()
+
+      rig.player.release()
+      runCurrent()
+
+      assertNull(restoring.await())
+      assertTrue(opened.isClosed)
+      assertTrue(rig.player.released)
+      assertNull(rig.player.player.value)
+    }
+
+  @Test
+  fun load_whileRestoring_takesThePlaceOfWhatWasKept() =
+    rigged { rig ->
+      rig.player.release()
+      rig.filmstrip.onPreview = { composition, _ ->
+        FakeVideoPlayer(this, composition).also { it.setStatus(PlaybackStatus.Preparing) }
+      }
+      val restoring = async { rig.player.restore() }
+      runCurrent()
+      val opened = rig.filmstrip.players.last()
+
+      val loading = async { rig.player.loadClip(VideoRef.File("b")) }
+      runCurrent()
+      val loaded = rig.filmstrip.players.last()
+      loaded.setStatus(PlaybackStatus.Ready)
+      runCurrent()
+
+      assertNull(loading.await())
+      assertNull(restoring.await())
+      assertTrue(opened.isClosed)
+      assertFalse(rig.player.released)
+      assertSame(loaded, rig.player.player.value)
     }
 
   private fun rigged(

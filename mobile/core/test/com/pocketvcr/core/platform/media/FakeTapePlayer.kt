@@ -261,8 +261,13 @@ internal class FakeTapePlayer(
   /**
    * True from [release] until [restore] or another load.
    */
-  var released = false
+  override var released = false
     private set
+
+  /**
+   * What [restore] gives once it has the videos again.
+   */
+  var restoreError: MediaError? = null
 
   /**
    * Count the calls, whether or not anything was loaded.
@@ -281,8 +286,9 @@ internal class FakeTapePlayer(
 
   override suspend fun restore(): MediaError? {
     restores++
+    if (!released) return null
     released = false
-    return null
+    return restoreError
   }
 
   override fun close() {

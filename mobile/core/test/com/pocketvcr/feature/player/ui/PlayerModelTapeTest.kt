@@ -5,7 +5,9 @@ import com.pocketvcr.core.model.analytics.AnalyticsEvent
 import com.pocketvcr.core.model.deck.Transport
 import com.pocketvcr.core.model.export.ExportState
 import com.pocketvcr.core.model.look.VhsLook
+import com.pocketvcr.core.model.media.MediaError
 import com.pocketvcr.core.model.tape.TapeId
+import com.pocketvcr.core.platform.media.TapePlayerEvent
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
@@ -208,52 +210,75 @@ class PlayerModelTapeTest : PlayerModelTestBase() {
     }
 
   @Test
-  fun export_letsGoOfThePicturesVideos() =
+  fun hidden_standsTheDeckByAndLetsGoOfThePicturesVideos() =
     test {
       val model = model()
+      player.loadClip(TapeVideo)
 
-      model.export()
+      model.hidden()
       runCurrent()
 
-      assertEquals(1, player.releases)
+      assertTrue(player.released)
+      assertEquals(listOf<Call>(Call.StoodBy), deck.calls)
     }
 
   @Test
-  fun exportProgress_letsGoOfThePicturesVideos() =
+  fun shown_afterHidden_readsTheVideosAgainAndCoversTheTubeUntilTheFirstFrame() =
     test {
       val model = model()
-      exports.current.value = ExportState.Running(stored.id, fraction = 0.3f, remaining = null)
-      runCurrent()
-
-      model.exportProgress()
-      runCurrent()
-
-      assertEquals(1, player.releases)
-    }
-
-  @Test
-  fun rename_keepsThePicturesVideos() =
-    test {
-      val model = model()
-
-      model.rename()
-      runCurrent()
-
-      assertEquals(0, player.releases)
-    }
-
-  @Test
-  fun shown_afterAnExport_readsTheVideosAgainWithoutAButton() =
-    test {
-      val model = model()
-      model.export()
-      runCurrent()
+      player.loadClip(TapeVideo)
+      model.hidden()
 
       model.shown()
       runCurrent()
 
       assertEquals(1, player.restores)
+      assertFalse(player.released)
+      assertTrue(model.state.value.deck.pictureAway)
       assertTrue(pressed.isEmpty())
+      player.emit(TapePlayerEvent.FirstFrameShown)
+      runCurrent()
+      assertFalse(model.state.value.deck.pictureAway)
+    }
+
+  @Test
+  fun shown_whenTheVideosCannotBeReadAgain_fails() =
+    test {
+      val model = model()
+      player.loadClip(TapeVideo)
+      player.restoreError = MediaError.Unreadable
+      model.hidden()
+
+      model.shown()
+      runCurrent()
+
+      assertTrue(model.state.value.load.failed)
+      assertFalse(model.state.value.deck.pictureAway)
+    }
+
+  @Test
+  fun shown_withNothingLetGoOf_readsNothing() =
+    test {
+      val model = model()
+
+      model.shown()
+      runCurrent()
+
+      assertEquals(0, player.restores)
+      assertFalse(model.state.value.deck.pictureAway)
+    }
+
+  @Test
+  fun hidden_afterAnEject_keepsTheVideos() =
+    test {
+      val model = model()
+      player.loadClip(TapeVideo)
+      model.eject()
+      runCurrent()
+
+      model.hidden()
+
+      assertFalse(player.released)
     }
 
   @Test

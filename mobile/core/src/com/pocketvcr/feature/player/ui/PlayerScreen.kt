@@ -2,7 +2,7 @@ package com.pocketvcr.feature.player.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -136,8 +136,11 @@ internal fun PlayerScreen(
   }
   LifecycleEventEffect(Lifecycle.Event.ON_STOP) { model.background() }
   LifecycleEventEffect(Lifecycle.Event.ON_START) { model.foreground() }
-  // A screen pushed over the player leaves the composition, so this runs again on the way back.
-  LaunchedEffect(model) { model.shown() }
+  // A screen pushed over the player takes it out of the composition once it has gone, and puts it back on the way back.
+  DisposableEffect(model) {
+    model.shown()
+    onDispose { model.hidden() }
+  }
   NavigationBackHandler(
     state = rememberNavigationEventState(NavigationEventInfo.None),
     onBackCompleted = model::back,
@@ -224,6 +227,7 @@ internal fun PlayerScreen(
         loaded = loaded,
         failed = state.load.failed,
         frameShown = state.deck.frameShown,
+        pictureAway = state.deck.pictureAway,
         settle = state.deck.settle,
         settleLength = state.deck.settleLength,
         settleStartedAt = state.deck.settleStartedAt,

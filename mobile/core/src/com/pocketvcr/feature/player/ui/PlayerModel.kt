@@ -186,6 +186,17 @@ internal class PlayerModel(
       leave = ::leave,
     )
   private val keys = PlayerKeys(deck, feedback, ident, showControls = ::showControls)
+  private val hold =
+    PlayerPictureHold(
+      scope = viewModelScope,
+      session = session,
+      live = { !lifecycle.leaving },
+      updateDeck = { change -> updateState { it.copy(deck = change(it.deck)) } },
+      fail = { error ->
+        crashReporter.reportFailure(error, FailureTrigger.Playback)
+        fail(error)
+      },
+    )
 
   val picture: TapePlayer
     get() = session.picture
@@ -220,7 +231,9 @@ internal class PlayerModel(
     contents.state.mergeState { state, list -> state.copy(list = list) }
     viewModelScope.launch {
       picture.events.collect { event ->
-        if (event is TapePlayerEvent.FirstFrameShown) updateState { it.copy(deck = it.deck.copy(frameShown = true)) }
+        if (event is TapePlayerEvent.FirstFrameShown) {
+          updateState { it.copy(deck = it.deck.copy(frameShown = true, pictureAway = false)) }
+        }
       }
     }
     viewModelScope.launch {
@@ -401,34 +414,16 @@ internal class PlayerModel(
    */
   fun rename(): Unit = leaveFor(Event.OpenLabelMaker(tapeId ?: return))
 
-  fun export(): Unit = leaveForExport(tapeId ?: return)
+  fun export(): Unit = leaveFor(Event.OpenExport(tapeId ?: return))
 
   fun exportProgress() {
     val running = state.value.export ?: return export()
-    leaveForExport(running.tape)
+    leaveFor(Event.OpenExport(running.tape))
   }
 
-  /**
-   * The copy and its preview read the videos too, so the deck lets go of them until the player is shown again. The
-   * deck stands by first, so the tape is paused where it was let go of.
-   */
-  private fun leaveForExport(tape: TapeId) {
-    leaveFor(Event.OpenExport(tape))
-    session.putAway()
-  }
+  fun shown() = hold.shown()
 
-  /**
-   * The screen is in sight again: reads the videos again if they were let go of, paused where the tape was.
-   */
-  fun shown() {
-    if (lifecycle.leaving) return
-    viewModelScope.launchReporting(Log, "Could not read the tape again") {
-      session.takeOut()?.let { error ->
-        crashReporter.reportFailure(error, FailureTrigger.Playback)
-        fail(error)
-      }
-    }
-  }
+  fun hidden() = hold.hidden()
 
   private fun leaveFor(event: Event) {
     ident.end()

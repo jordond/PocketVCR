@@ -12,10 +12,13 @@ internal class DeckSession(
   val picture: TapePlayer,
 ) : AutoCloseable {
   /**
-   * Lets go of the videos the picture reads, for a screen that covers a deck standing by and reads them itself. The
-   * tape stays in the deck where it was.
+   * Asks the deck to stand by and lets go of the videos the picture reads, while nothing shows the picture. The picture
+   * pauses at once, and the tape stays in the deck where it was.
    */
-  fun putAway() = picture.release()
+  fun putAway() {
+    deck.standBy()
+    picture.release()
+  }
 
   /**
    * Reads the videos again after [putAway], paused where the tape was.
