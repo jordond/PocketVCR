@@ -43,4 +43,16 @@ internal class ContentsRowsTest {
     assertEquals(listOf(made.parts[2].id, made.parts[0].id, made.parts[1].id), after.map { it.id })
     assertEquals(listOf(SleeveColor.Teal, SleeveColor.Yellow, null), after.map { it.color })
   }
+
+  @Test
+  fun contentsRows_aVideoHeldOnlyAsACopy_playsAndSaysSo() {
+    val copied = made.parts[1].id
+
+    val rows = contentsRows(made, emptySet(), emptySet(), emptyMap(), emptyList(), copyOnly = setOf(copied))
+
+    assertEquals(listOf(1, 2, 3), rows.map { it.number })
+    assertEquals(listOf(false, true, false), rows.map { it.copyOnly })
+    assertEquals(listOf(RowNote.CopyOnly), rows[1].noteKinds(only = false))
+    assertEquals(emptyList(), rows[0].noteKinds(only = false))
+  }
 }

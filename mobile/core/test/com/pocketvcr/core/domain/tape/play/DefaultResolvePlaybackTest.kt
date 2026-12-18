@@ -130,6 +130,51 @@ class DefaultResolvePlaybackTest {
     }
 
   @Test
+  fun invoke_videoThatIsGoneWithItsCopyHeld_playsTheCopyAndIsNeitherGoneNorRead() =
+    runTest {
+      copies.store(A, Small)
+      copies.store(B, Small)
+      access.gone = setOf(B)
+      val tape = tapeOf(A, B)
+
+      val ready = assertIs<PlaybackOutcome.Ready>(resolve().of(tape))
+
+      assertEquals(listOf(A, B).map(copies::copyOf), ready.parts.map { it.part.video })
+      assertEquals(emptySet(), ready.gone)
+      assertEquals(emptySet(), ready.unplayed)
+      assertEquals(false, B in prober.probed)
+      assertEquals(emptyList(), copies.made)
+    }
+
+  @Test
+  fun invoke_tapeOfOneWholeVideoThatIsGoneWithItsCopyHeld_playsTheCopy() =
+    runTest {
+      copies.store(A, Large)
+      access.gone = setOf(A)
+
+      val ready = assertIs<PlaybackOutcome.Ready>(resolve().of(tapeOf(A)))
+
+      assertEquals(listOf(copies.copyOf(A)), ready.parts.map { it.part.video })
+      assertIs<PlayedFile.Copy>(ready.parts.single().file)
+    }
+
+  @Test
+  fun invoke_videoThatIsGoneWhoseHeldCopyDoesNotPlay_isGone() =
+    runTest {
+      copies.store(A, Small)
+      copies.store(B, Small)
+      access.gone = setOf(B)
+      prober.outcomes[copies.copyOf(B)] = ProbeOutcome.Unplayable(MediaError.Unreadable)
+      val tape = tapeOf(A, B)
+
+      val ready = assertIs<PlaybackOutcome.Ready>(resolve().of(tape))
+
+      assertEquals(listOf(copies.copyOf(A)), ready.parts.map { it.part.video })
+      assertEquals(setOf(tape.parts[1].id), ready.gone)
+      assertEquals(emptyList(), copies.made)
+    }
+
+  @Test
   fun invoke_videoShorterThanItsTrim_isFittedToTheProbedLength() =
     runTest {
       val shorter = videoInfo(120.seconds)

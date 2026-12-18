@@ -10,6 +10,7 @@ import com.pocketvcr.core.platform.media.copies.FakeTapeCopies
 import com.pocketvcr.core.platform.media.filmstrip.DirectVideoSourceResolver
 import com.pocketvcr.core.platform.storage.OverlappingFileSystem
 import com.pocketvcr.core.platform.video.FakeVideoAccess
+import com.pocketvcr.testing.videoInfo
 import dev.jordond.filmstrip.FilmstripImplementation
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.export.ExportSpec
@@ -92,11 +93,12 @@ class DefaultPartPicturesTest {
   private val files = OverlappingFileSystem()
   private val writers = AtomicInteger()
   private val copies = FakeTapeCopies()
+  private val resolved = mutableListOf<VideoRef>()
   private val access = FakeVideoAccess()
   private val pictures =
     DefaultPartPictures(
       frames,
-      DirectVideoSourceResolver,
+      { video -> DirectVideoSourceResolver.resolve(video.also { resolved += it }) },
       copies,
       access,
       Dispatchers.IO,
@@ -267,5 +269,26 @@ class DefaultPartPicturesTest {
       assertFalse(left.exists())
       assertEquals(listOf(asideOf(part("a"), writer = 0).name), names())
       asked.cancelAndJoin()
+    }
+
+  @Test
+  fun picture_ofAVideoThatIsGoneWithItsCopyHeld_isMadeFromTheCopy() =
+    blocking {
+      val gone = part("a")
+      copies.store(gone.video, videoInfo(1.minutes))
+      access.gone = setOf(gone.video)
+
+      assertNotNull(pictures.picture(gone))
+      assertEquals(listOf(copies.copyOf(gone.video)), resolved)
+    }
+
+  @Test
+  fun picture_ofAVideoThatIsHere_isMadeFromTheVideo() =
+    blocking {
+      val here = part("a")
+      copies.store(here.video, videoInfo(1.minutes))
+
+      assertNotNull(pictures.picture(here))
+      assertEquals(listOf(here.video), resolved)
     }
 }

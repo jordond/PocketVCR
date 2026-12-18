@@ -63,6 +63,7 @@ internal abstract class ShelfModelTestBase : ModelTest() {
   internal val labels = FakeTapeLabels()
   internal val exports = FakeExportSession()
   internal val access = FakeVideoAccess()
+  internal val copies = FakeTapeCopies()
   internal val settings = FakeSettingsRepository()
   internal val reader = FakeRecordedDateReader()
   internal val library = FakeVideoLibrary(access = LibraryAccess.PickerOnly)
@@ -120,7 +121,7 @@ internal abstract class ShelfModelTestBase : ModelTest() {
       ShelfAdds(shelveVideo, watch, analytics),
       { scope -> LabelPictureCache(scope, labels) },
       { scope, sayFailed -> ShelfStorePresence(scope, sayFailed, readDisplay, storeDisplay, analytics) },
-      { scope, tapes -> ShelfLosses(scope, tapes, DefaultTapeAvailability(access, FakeTapeCopies()), watch) },
+      { scope, tapes -> ShelfLosses(scope, tapes, DefaultTapeAvailability(access, copies), watch) },
       CannotPlayReports(reporter, FailureDetails(), crashReports, Dispatchers.Unconfined),
       replaceVideo,
     ).also {

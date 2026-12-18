@@ -25,6 +25,12 @@ internal class FakeTapeCopies(
   var script: List<ExportProgress>? = null
   var live: Channel<ExportProgress>? = null
 
+  /**
+   * Videos whose stamp no longer matches the name of their stored copy, as when the video's id was given to another
+   * video: [holds] and [storedFor] miss the copy, as the real copies do.
+   */
+  var restamped: Set<VideoRef> = emptySet()
+
   var making = 0
     private set
 
@@ -69,9 +75,10 @@ internal class FakeTapeCopies(
       }
     }
 
-  override suspend fun holds(video: VideoRef): Boolean = has(video)
+  override suspend fun holds(video: VideoRef): Boolean = storedFor(video) != null
 
-  override suspend fun storedFor(video: VideoRef): VideoRef? = stored[keyOf(video)]?.second
+  override suspend fun storedFor(video: VideoRef): VideoRef? =
+    if (video in restamped) null else stored[keyOf(video)]?.second
 
   override suspend fun delete(video: VideoRef) {
     deleted += video
