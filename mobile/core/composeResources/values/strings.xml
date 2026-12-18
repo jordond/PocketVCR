@@ -139,9 +139,11 @@
     <string name="shelf_spine_description">%1$s, %2$s</string>
     <string name="shelf_put_back">Put the tape back</string>
     <string name="shelf_missing_title">Video missing</string>
-    <string name="shelf_missing_body">We can't find this video. It may have been deleted or moved.</string>
-    <string name="shelf_missing_outside_body">The app doesn't have access to this video.</string>
+    <string name="shelf_missing_body">We can't find this video. It may have been deleted, or removed to free up space. Restore it from your photo app's trash or download it again, and the tape comes back.</string>
+    <string name="shelf_missing_outside_body">We can't find this video. It may have been deleted, or left out of the photos the app can see.</string>
     <string name="shelf_missing_choose">Choose photos</string>
+    <string name="shelf_missing_find">Find video</string>
+    <string name="shelf_found_untrimmed">The new video is a different length, so its trim was cleared.</string>
     <string name="shelf_missing_remove">Remove tape</string>
     <string name="shelf_missing_keep">Keep</string>
     <string name="tape_action_export">Export</string>

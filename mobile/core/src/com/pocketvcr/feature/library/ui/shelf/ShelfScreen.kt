@@ -78,6 +78,7 @@ internal fun ShelfScreen(
 ) {
   val state by model.collectAsState()
   val picker = rememberVideoPicker(model::picked)
+  val finder = rememberVideoPicker(model::foundVideo)
   val permission = rememberVideoLibraryPermission(model::addVideo)
   val photoSelection = rememberPhotoSelection(model::resume)
   val snackbars = remember { SnackbarHostState() }
@@ -130,6 +131,12 @@ internal fun ShelfScreen(
       }
       ShelfModel.Event.OpenPicker -> {
         picker.pick(several = true)
+      }
+      ShelfModel.Event.FindVideo -> {
+        finder.pick(several = false)
+      }
+      ShelfModel.Event.TrimCleared -> {
+        messages.trimCleared()
       }
       is ShelfModel.Event.TapeSeveral -> {
         navigator.toVideoGrid(browsed = event.videos)
@@ -232,6 +239,9 @@ internal fun ShelfScreen(
         }
         ShelfAction.ChoosePhotos -> {
           photoSelection?.invoke()
+        }
+        ShelfAction.FindVideo -> {
+          model.findVideo()
         }
         ShelfAction.Retry -> {
           model.load()

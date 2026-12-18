@@ -7,6 +7,7 @@ import com.pocketvcr.core.model.tape.DefaultTapeFrame
 import com.pocketvcr.core.model.tape.LabelOrigin
 import com.pocketvcr.core.model.tape.NewPart
 import com.pocketvcr.core.model.tape.PartId
+import com.pocketvcr.core.model.tape.PartReplaceOutcome
 import com.pocketvcr.core.model.tape.PartRestoreOutcome
 import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.RemovedPart
@@ -154,6 +155,22 @@ internal interface TapeRepository {
     part: PartId,
     length: Duration,
   )
+
+  /**
+   * Puts [video] in [part] of [tape] in place of the video it had, not ready, so the queue prepares it as work it found
+   * for itself. The part keeps its place, turn, crop and zoom, and its trim when [keepTrim]. Its stored picture goes,
+   * and for the first part the label's picture and source go too, so the label is taken again from the new video.
+   * Access to [video] is kept, and the app's copy of the old video is deleted once no tape or Undo offer holds it.
+   */
+  suspend fun replaceVideo(
+    tape: TapeId,
+    part: PartId,
+    video: VideoRef,
+    sourceLength: Duration,
+    displaySize: IntSize?,
+    recordedAt: Instant?,
+    keepTrim: Boolean,
+  ): PartReplaceOutcome
 
   /**
    * Takes the date and the frame of tape [id] again from the video first on it now, for a tape still

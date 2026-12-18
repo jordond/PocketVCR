@@ -16,6 +16,7 @@ import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.core.domain.crash.CannotPlayReports
 import com.pocketvcr.core.domain.crash.source
 import com.pocketvcr.core.domain.export.ExportSession
+import com.pocketvcr.core.domain.tape.ReplaceVideo
 import com.pocketvcr.core.domain.tape.prepare.PrepareParts
 import com.pocketvcr.core.domain.tape.shelf.TapeRemovals
 import com.pocketvcr.core.ktx.launchReporting
@@ -28,6 +29,7 @@ import com.pocketvcr.core.model.export.ExportState
 import com.pocketvcr.core.model.media.MediaError
 import com.pocketvcr.core.model.store.StoreItem
 import com.pocketvcr.core.model.tape.PartId
+import com.pocketvcr.core.model.tape.ReplaceVideoOutcome
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.shelf.ShelfNotice
@@ -71,6 +73,7 @@ internal class ShelfModel(
   storePresence: ShelfStorePresence.Factory,
   shelfLosses: ShelfLosses.Factory,
   reports: CannotPlayReports,
+  private val replaceVideo: ReplaceVideo,
 ) : UiStateViewModel<ShelfModel.State, ShelfModel.Event>(
     State(),
   ) {
@@ -248,6 +251,38 @@ internal class ShelfModel(
     updateState { it.copy(asking = null) }
   }
 
+  // The tape whose video the system picker is open to find.
+  private var finding: TapeId? = null
+
+  /**
+   * Opens the picker for the video of the missing tape being asked about. Only a tape of one is offered it: a tape of
+   * several replaces a video from its list.
+   */
+  fun findVideo() {
+    val tape = state.value.asking?.takeIf { it.parts.size == 1 } ?: return
+    finding = tape.id
+    keepMissing()
+    emit(Event.FindVideo)
+  }
+
+  /**
+   * Puts the first of [videos] on the tape [findVideo] was for, in place of its missing video. A pick the tape holds
+   * already or that cannot be read is refused as a video that cannot be read.
+   */
+  fun foundVideo(videos: List<VideoRef>) {
+    val id = finding ?: return
+    finding = null
+    val video = videos.firstOrNull() ?: return
+    val part = tape(id)?.parts?.singleOrNull() ?: return
+    viewModelScope.launchReporting(Log, "Could not put the found video on a tape", onFailure = ::sayFailed) {
+      when (val outcome = replaceVideo(id, part.id, video)) {
+        is ReplaceVideoOutcome.Replaced -> if (outcome.trimCleared) emit(Event.TrimCleared)
+        ReplaceVideoOutcome.Unreadable, ReplaceVideoOutcome.AlreadyOnTape -> couldNotRead()
+        ReplaceVideoOutcome.Gone -> Unit
+      }
+    }
+  }
+
   fun play(id: TapeId) {
     val tape = tape(id) ?: return
     closeActions()
@@ -398,6 +433,16 @@ internal class ShelfModel(
     data object OpenGrid : Event
 
     data object OpenPicker : Event
+
+    /**
+     * Opens the system picker for one video, to replace a missing one.
+     */
+    data object FindVideo : Event
+
+    /**
+     * Says the found video's length differs from the missing one's, so the trim was cleared.
+     */
+    data object TrimCleared : Event
 
     data class TapeSeveral(
       val videos: List<VideoRef>,

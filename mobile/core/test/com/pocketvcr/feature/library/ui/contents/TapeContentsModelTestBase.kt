@@ -10,7 +10,9 @@ import com.pocketvcr.core.data.membership.FakeMembershipRepository
 import com.pocketvcr.core.data.tape.FakeTapeRepository
 import com.pocketvcr.core.data.tape.TapeRepository
 import com.pocketvcr.core.data.tape.VideosOnOffer
+import com.pocketvcr.core.domain.tape.DefaultReplaceVideo
 import com.pocketvcr.core.domain.tape.add.DefaultPartRemovals
+import com.pocketvcr.core.domain.tape.add.NewPartReader
 import com.pocketvcr.core.domain.tape.add.PartRemovals
 import com.pocketvcr.core.domain.tape.play.DefaultTapeAvailability
 import com.pocketvcr.core.domain.tape.play.FakeFitParts
@@ -30,9 +32,11 @@ import com.pocketvcr.core.platform.media.ProbeOutcome
 import com.pocketvcr.core.platform.media.TapePlayerFactory
 import com.pocketvcr.core.platform.media.copies.FakeTapeCopies
 import com.pocketvcr.core.platform.media.copies.held
+import com.pocketvcr.core.platform.media.metadata.FakeRecordedDateReader
 import com.pocketvcr.core.platform.media.pictures.FakePartPictures
 import com.pocketvcr.core.platform.video.FakeVideoAccess
 import com.pocketvcr.core.platform.video.FakeVideoDownloads
+import com.pocketvcr.core.platform.video.FakeVideoIdentity
 import com.pocketvcr.testing.ModelTest
 import com.pocketvcr.testing.videoInfo
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -98,6 +102,14 @@ internal abstract class TapeContentsModelTestBase : ModelTest() {
       analytics,
       DefaultTrimOpening(tapes, prepare, prober, DefaultTapeAvailability(access)),
       TapePlayerFactory { player },
+      DefaultReplaceVideo(
+        tapes,
+        NewPartReader(prober, FakeRecordedDateReader(), downloads),
+        FakeVideoIdentity(),
+        prepare,
+        labels,
+        pictures,
+      ),
     ).also { runCurrent() }
 
   /**

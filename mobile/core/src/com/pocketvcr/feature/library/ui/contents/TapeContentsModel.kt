@@ -7,6 +7,7 @@ import co.touchlab.kermit.Logger
 import com.pocketvcr.core.data.analytics.Analytics
 import com.pocketvcr.core.data.tape.TapeRepository
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.tape.ReplaceVideo
 import com.pocketvcr.core.domain.tape.add.PartRemovals
 import com.pocketvcr.core.domain.tape.play.FitParts
 import com.pocketvcr.core.domain.tape.play.TapeAvailability
@@ -20,6 +21,7 @@ import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.PartRestoreOutcome
 import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.RemovedPart
+import com.pocketvcr.core.model.tape.ReplaceVideoOutcome
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.TapeLimits
@@ -31,6 +33,7 @@ import com.pocketvcr.core.model.tape.prepare.PrepareProgress
 import com.pocketvcr.core.model.tape.prepare.PreparingPart
 import com.pocketvcr.core.model.tape.prepare.unmadeOn
 import com.pocketvcr.core.model.tape.runtime
+import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.model.trim.TrimOpeningOutcome
 import com.pocketvcr.core.platform.media.TapePlayer
 import com.pocketvcr.core.platform.media.TapePlayerFactory
@@ -95,6 +98,7 @@ internal class TapeContentsModel(
   private val analytics: Analytics,
   private val opening: TrimOpening,
   private val players: TapePlayerFactory,
+  private val replaceVideo: ReplaceVideo,
 ) : UiStateViewModel<TapeContentsModel.State, TapeContentsModel.Event>(State()) {
   private var settling: Job? = null
   private val partPictures = PartPictureCache(pictures, viewModelScope)
@@ -515,6 +519,44 @@ internal class TapeContentsModel(
     prepare.retry(part)
   }
 
+  // The gone video the system picker is open to find.
+  private var finding: PartId? = null
+
+  /**
+   * Opens the picker for a video to put in place of gone video [part].
+   */
+  fun findVideo(part: PartId) {
+    if (part !in state.value.gone) return
+    finding = part
+    emit(Event.FindVideo)
+  }
+
+  /**
+   * Puts the first of [videos] in place of the video [findVideo] was for. A pick the tape holds already or that
+   * cannot be read is refused.
+   */
+  fun foundVideo(videos: List<VideoRef>) {
+    val part = finding ?: return
+    finding = null
+    val video = videos.firstOrNull() ?: return
+    val tape = state.value.tape ?: return
+    viewModelScope.launchReporting(Log, "Could not put the found video on the tape", onFailure = ::sayFailed) {
+      when (val outcome = replaceVideo(tape.id, part, video)) {
+        is ReplaceVideoOutcome.Replaced -> {
+          // The new video is read for its kept length once it is ready.
+          probedBefore -= part
+          if (outcome.trimCleared) emit(Event.TrimCleared)
+        }
+        ReplaceVideoOutcome.Unreadable, ReplaceVideoOutcome.AlreadyOnTape -> {
+          emit(Event.Unreadable)
+        }
+        ReplaceVideoOutcome.Gone -> {
+          Unit
+        }
+      }
+    }
+  }
+
   fun addVideos() {
     val current = state.value
     val tape = current.tape ?: return
@@ -635,6 +677,21 @@ internal class TapeContentsModel(
     ) : Event
 
     data object LabelNotUpdated : Event
+
+    /**
+     * Opens the system picker for one video, to replace a gone one.
+     */
+    data object FindVideo : Event
+
+    /**
+     * Says the found video's length differs from the gone one's, so the trim was cleared.
+     */
+    data object TrimCleared : Event
+
+    /**
+     * Says the found video cannot be put on the tape.
+     */
+    data object Unreadable : Event
 
     data object Failed : Event
 

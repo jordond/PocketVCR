@@ -16,6 +16,7 @@ import com.pocketvcr.core.domain.config.DefaultReadDisplay
 import com.pocketvcr.core.domain.crash.CannotPlayReports
 import com.pocketvcr.core.domain.export.FakeExportSession
 import com.pocketvcr.core.domain.library.DefaultLibraryWatch
+import com.pocketvcr.core.domain.tape.DefaultReplaceVideo
 import com.pocketvcr.core.domain.tape.add.DefaultAddTape
 import com.pocketvcr.core.domain.tape.add.FakeShelveVideo
 import com.pocketvcr.core.domain.tape.add.NewPartReader
@@ -34,6 +35,7 @@ import com.pocketvcr.core.platform.crash.FakeCrashReports
 import com.pocketvcr.core.platform.library.FakeVideoLibrary
 import com.pocketvcr.core.platform.media.FakeVideoProber
 import com.pocketvcr.core.platform.media.metadata.FakeRecordedDateReader
+import com.pocketvcr.core.platform.media.pictures.FakePartPictures
 import com.pocketvcr.core.platform.video.FakeVideoAccess
 import com.pocketvcr.core.platform.video.FakeVideoDownloads
 import com.pocketvcr.core.platform.video.FakeVideoIdentity
@@ -84,6 +86,17 @@ internal abstract class ShelfModelTestBase : ModelTest() {
       settings,
     )
 
+  internal val partPictures = FakePartPictures()
+  internal val replaceVideo =
+    DefaultReplaceVideo(
+      repository,
+      NewPartReader(prober, reader, FakeVideoDownloads()),
+      FakeVideoIdentity(),
+      prepare,
+      labels,
+      partPictures,
+    )
+
   internal fun TestScope.model(
     membership: MembershipRepository = this@ShelfModelTestBase.membership,
     shelveVideo: ShelveVideo = FakeShelveVideo(addTape),
@@ -108,6 +121,7 @@ internal abstract class ShelfModelTestBase : ModelTest() {
       { scope, sayFailed -> ShelfStorePresence(scope, sayFailed, readDisplay, storeDisplay, analytics) },
       { scope, tapes -> ShelfLosses(scope, tapes, DefaultTapeAvailability(access), watch) },
       CannotPlayReports(reporter, FailureDetails(), crashReports, Dispatchers.Unconfined),
+      replaceVideo,
     ).also {
       runCurrent()
     }

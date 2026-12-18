@@ -62,6 +62,9 @@
     <string name="contents_action_ok">OK</string>
     <string name="contents_action_retry">Try again</string>
     <string name="contents_action_choose_photos">Choose photos</string>
+    <string name="contents_action_find">Find video</string>
+    <string name="contents_found_untrimmed">The new video is a different length, so its trim was cleared.</string>
+    <string name="contents_found_unreadable">That video can't be played.</string>
     <string name="contents_action_add">Add videos</string>
     <string name="contents_order_mark">Video %1$d</string>
 

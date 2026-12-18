@@ -58,6 +58,7 @@ import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.contents_action_choose_photos
 import com.pocketvcr.resources.contents_action_done
 import com.pocketvcr.resources.contents_action_earlier_description
+import com.pocketvcr.resources.contents_action_find
 import com.pocketvcr.resources.contents_action_later_description
 import com.pocketvcr.resources.contents_action_ok
 import com.pocketvcr.resources.contents_action_picture
@@ -404,13 +405,22 @@ private fun RowScope.Actions(
       modifier = tile,
       enabled = entry.canTrim,
     )
-  } else if (entry.outside) {
+  } else if (entry.kind == RowKind.Gone) {
     BarAction(
-      stringResource(Res.string.contents_action_choose_photos),
-      Icons.Add,
-      onClick = { dispatcher(TapeContentsAction.ChoosePhotos) },
+      stringResource(Res.string.contents_action_find),
+      Icons.Video,
+      onClick = { dispatcher(TapeContentsAction.FindVideo(entry.id)) },
       modifier = tile,
+      fill = colors.highlight,
     )
+    if (entry.outside) {
+      BarAction(
+        stringResource(Res.string.contents_action_choose_photos),
+        Icons.Add,
+        onClick = { dispatcher(TapeContentsAction.ChoosePhotos) },
+        modifier = tile,
+      )
+    }
   }
   BarAction(
     stringResource(Res.string.contents_action_take_off),
