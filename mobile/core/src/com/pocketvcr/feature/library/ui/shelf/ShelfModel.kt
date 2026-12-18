@@ -130,7 +130,10 @@ internal class ShelfModel(
       .mergeState { state, (failed, unmade) ->
         state.copy(adds = state.adds.copy(failed = failed), unmade = unmade).withSummaries()
       }
-    removals.offered.mergeState { state, offered -> state.copy(removed = offered) }
+    removals.offered.mergeState { state, offered ->
+      val offeredIds = offered.mapTo(mutableSetOf()) { it.id }
+      state.copy(removed = offered, lastCopies = state.lastCopies.filterTo(mutableSetOf()) { it in offeredIds })
+    }
     labelPictures.pictures.mergeState { state, pictures -> state.copy(pictures = pictures) }
     settings.settings
       .map { it.shelfView }
@@ -334,6 +337,12 @@ internal class ShelfModel(
     closeActions()
     putBack()
     keepMissing()
+    if (state.value.copyOnlyParts[id]
+        .orEmpty()
+        .isNotEmpty()
+    ) {
+      updateState { it.copy(lastCopies = it.lastCopies + id) }
+    }
     viewModelScope.launchReporting(Log, "Could not remove a tape", onFailure = ::sayFailed) {
       removals.remove(id)
       analytics.track(AnalyticsEvent.TapeEdited(TapeEdit.TapeDeleted))
@@ -386,6 +395,8 @@ internal class ShelfModel(
     // Missing tapes with a video the user may have left out of a limited selection.
     val outside: Set<TapeId> = emptySet(),
     val outsideParts: Map<TapeId, Set<PartId>> = emptyMap(),
+    // Videos that are gone and play from the tape's own copy. Only the tape details say so, not the shelf.
+    val copyOnlyParts: Map<TapeId, Set<PartId>> = emptyMap(),
     val asking: Tape? = null,
     // A tape is absent until its picture is ready, and stays absent when none can be made.
     val pictures: Map<TapeId, ImageBitmap> = emptyMap(),
@@ -397,6 +408,8 @@ internal class ShelfModel(
      * screen saw it go, so the screen pins every offer in [removed] again when this changes.
      */
     val removedAgain: Int = 0,
+    // Removed tapes in [removed] that hold the only copy of a gone video, which goes once the Undo offer does.
+    val lastCopies: Set<TapeId> = emptySet(),
     val adds: FailedAdds = FailedAdds(),
     // Videos whose copy is waited for, being made, stopped or failed. None counts as ready.
     val unmade: Map<TapeId, Set<PartId>> = emptyMap(),

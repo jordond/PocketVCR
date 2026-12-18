@@ -91,7 +91,7 @@ internal fun ShelfScreen(
   val launchReady = LocalLaunchReady.current
   val read = state.content != ShelfContent.Blank
   LaunchedEffect(read) { if (read) launchReady() }
-  RemovedOffers(state.removed, state.removedAgain, snackbars, model::restore)
+  RemovedOffers(state.removed, state.removedAgain, snackbars, model::restore, state.lastCopies)
   LaunchedEffect(state.flyer?.promo) { model.flyerShown() }
   LifecycleResumeEffect(model) {
     model.resume()

@@ -9,12 +9,15 @@ import com.pocketvcr.core.ktx.nullOnFailure
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.TapePart
 import com.pocketvcr.core.platform.media.VideoProber
+import com.pocketvcr.core.platform.media.copies.TapeCopies
+import com.pocketvcr.core.platform.media.copies.readable
 import com.pocketvcr.core.platform.media.filmstrip.VideoSourceResolver
 import com.pocketvcr.core.platform.media.filmstrip.turnedClip
 import com.pocketvcr.core.platform.media.infoOrNull
 import com.pocketvcr.core.platform.storage.StorageDirectories
 import com.pocketvcr.core.platform.storage.fileName
 import com.pocketvcr.core.platform.storage.labelsDirectory
+import com.pocketvcr.core.platform.video.VideoAccess
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.still.FrameRenderer
 import dev.jordond.filmstrip.still.StillResult
@@ -43,6 +46,8 @@ internal class DefaultLabelPictures(
   private val frames: FrameRenderer,
   private val sources: VideoSourceResolver,
   private val prober: VideoProber,
+  private val copies: TapeCopies,
+  private val access: VideoAccess,
   private val directories: StorageDirectories,
   private val io: CoroutineDispatcher,
   private val directory: () -> PlatformFile,
@@ -72,8 +77,10 @@ internal class DefaultLabelPictures(
   ): ImageBitmap? =
     withContext(io) {
       writing.withLock {
-        val source = sources.resolve(part.video) ?: return@withLock null
-        val video = prober.infoOrNull(part.video) ?: return@withLock null
+        // A part whose video is gone and whose copy is held takes its picture from the copy.
+        val readable = copies.readable(part.video, access)
+        val source = sources.resolve(readable) ?: return@withLock null
+        val video = prober.infoOrNull(readable) ?: return@withLock null
         val placed =
           files.replace(tape) { aside ->
             directories.ensure(directory())
@@ -110,7 +117,9 @@ internal object LabelPicturesBindings {
     frames: FrameRenderer,
     sources: VideoSourceResolver,
     prober: VideoProber,
+    copies: TapeCopies,
+    access: VideoAccess,
     directories: StorageDirectories,
     @IoDispatcher io: CoroutineDispatcher,
-  ): LabelPictures = DefaultLabelPictures(frames, sources, prober, directories, io, ::labelsDirectory)
+  ): LabelPictures = DefaultLabelPictures(frames, sources, prober, copies, access, directories, io, ::labelsDirectory)
 }

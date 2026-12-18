@@ -44,7 +44,7 @@ internal class DefaultTrimOpeningTest {
   private val prober = FakeVideoProber(ProbeOutcome.Playable(info))
   private val prepare = FakePrepareParts()
   private val access = FakeVideoAccess()
-  private val opening = DefaultTrimOpening(repository, prepare, prober, DefaultTapeAvailability(access))
+  private val opening = DefaultTrimOpening(repository, prepare, prober, DefaultTapeAvailability(access, copies))
 
   @Test
   fun open_tapeIsNotOnTheShelf_isNotOnTape() =
@@ -181,7 +181,7 @@ internal class DefaultTrimOpeningTest {
         })
       gated.gated += part.id
       val prepare = queueOf(gated, repository, copies, prober, FakeBackgroundCovers(), backgroundScope)
-      val opening = DefaultTrimOpening(repository, prepare, prober, DefaultTapeAvailability(FakeVideoAccess()))
+      val opening = DefaultTrimOpening(repository, prepare, prober, DefaultTapeAvailability(FakeVideoAccess(), copies))
       runCurrent()
       val first = mutableListOf<TrimStep>()
       val second = mutableListOf<TrimStep>()

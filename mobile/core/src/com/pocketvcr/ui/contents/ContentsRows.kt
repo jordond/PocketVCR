@@ -83,6 +83,10 @@ internal data class ContentsEntry(
    * Follows [number], so a video that does not play has none. Video 1 has the tape's sleeve colour.
    */
   val color: SleeveColor? = null,
+  /**
+   * Says the video is gone and the tape plays its own copy of it.
+   */
+  val copyOnly: Boolean = false,
 ) {
   val plays: Boolean
     get() = kind == RowKind.Plays
@@ -105,7 +109,7 @@ internal data class ContentsEntry(
 /**
  * Lists the videos of [tape] in order, then the videos that failed and were left off it. [probed] fits each stored trim
  * to what was found on the device. [parked] holds the videos the player left out of a play and why, when it is not
- * that they are gone.
+ * that they are gone. [copyOnly] holds the gone videos that play from the tape's own copy.
  */
 internal fun contentsRows(
   tape: Tape,
@@ -114,6 +118,7 @@ internal fun contentsRows(
   probed: Map<PartId, Duration>,
   preparing: List<PreparingPart>,
   parked: Map<PartId, RowKind> = emptyMap(),
+  copyOnly: Set<PartId> = emptySet(),
 ): List<ContentsEntry> {
   val mine = preparing.filter { it.tape == tape.id }
   val progressOf = mine.reversed().associateBy({ it.part }, { it.progress })
@@ -149,6 +154,7 @@ internal fun contentsRows(
         progress = progress?.fractionDone,
         outside = part.id in outside,
         color = entry.number?.let { colors[it - 1] },
+        copyOnly = part.id in copyOnly,
       )
     }
   val held = tape.parts.mapTo(mutableSetOf()) { it.id }
@@ -263,6 +269,7 @@ internal enum class RowNote(
   Stopped(danger = false),
   Outside(danger = false),
   Gone(danger = false),
+  CopyOnly(danger = false),
   Making(danger = false),
   Waiting(danger = false),
   Unfit(danger = false),
@@ -270,8 +277,8 @@ internal enum class RowNote(
 }
 
 /**
- * Lists the row's notes in order. On a tape of one ([only]) a row also says why it cannot be taken off, since
- * "Take off" is dead there.
+ * Lists the row's notes in order. A video that plays from the tape's own copy says so. On a tape of one ([only]) a row
+ * also says why it cannot be taken off, since "Take off" is dead there.
  */
 internal fun ContentsEntry.noteKinds(only: Boolean): List<RowNote> {
   val own =
@@ -284,5 +291,9 @@ internal fun ContentsEntry.noteKinds(only: Boolean): List<RowNote> {
       unfit -> RowNote.Unfit
       else -> null
     }
-  return listOfNotNull(own, RowNote.Only.takeIf { only && kind != RowKind.Failed })
+  return listOfNotNull(
+    own,
+    RowNote.CopyOnly.takeIf { copyOnly && plays },
+    RowNote.Only.takeIf { only && kind != RowKind.Failed },
+  )
 }

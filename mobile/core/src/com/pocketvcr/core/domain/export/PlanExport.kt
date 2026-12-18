@@ -43,7 +43,7 @@ internal interface PlanExport {
   /**
    * Null when there is nothing to copy.
    */
-  fun request(
+  suspend fun request(
     tape: Tape,
     included: List<TapePart>,
     look: VhsLook,

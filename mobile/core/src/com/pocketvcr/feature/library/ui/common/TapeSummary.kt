@@ -18,6 +18,8 @@ internal data class TapeSummary(
   val notAdded: Int,
   val uncopied: Int = 0,
   val blocks: List<SleeveBlock>?,
+  // Videos that are gone and play from the tape's own copy. The sleeve does not say it, only the tape details.
+  val copyOnly: Int = 0,
   // The videos that play, each from its in point to its out point.
   val running: Duration,
 ) {
@@ -69,6 +71,7 @@ internal fun Tape.summary(
   notAdded: Int = 0,
   unmade: Set<PartId> = emptySet(),
   failed: Set<PartId> = emptySet(),
+  copyOnly: Set<PartId> = emptySet(),
 ): TapeSummary =
   TapeSummary(
     videos = parts.size,
@@ -77,6 +80,7 @@ internal fun Tape.summary(
     notAdded = notAdded,
     uncopied = parts.count { it.id in failed && it.id !in gone },
     blocks = sleeveBlocks(sleeve, parts, gone, unmade),
+    copyOnly = parts.count { it.id in copyOnly && it.id !in gone },
     running = if (parts.size > 1) playable(gone).runtime() else parts.runtime(),
   )
 

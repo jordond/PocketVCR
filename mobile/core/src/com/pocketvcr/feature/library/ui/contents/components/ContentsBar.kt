@@ -66,6 +66,7 @@ import com.pocketvcr.resources.contents_action_retry
 import com.pocketvcr.resources.contents_action_take_off
 import com.pocketvcr.resources.contents_action_trim
 import com.pocketvcr.resources.contents_joined
+import com.pocketvcr.resources.contents_note_copy_only
 import com.pocketvcr.resources.contents_note_failed
 import com.pocketvcr.resources.contents_note_gone
 import com.pocketvcr.resources.contents_note_making
@@ -506,6 +507,7 @@ private fun RowNote.text(): String =
       RowNote.Stopped -> Res.string.contents_note_stopped
       RowNote.Outside -> Res.string.contents_note_outside
       RowNote.Gone -> Res.string.contents_note_gone
+      RowNote.CopyOnly -> Res.string.contents_note_copy_only
       RowNote.Making -> Res.string.contents_note_making
       RowNote.Waiting -> Res.string.contents_note_waiting
       RowNote.Unfit -> Res.string.contents_note_unfit
@@ -518,7 +520,8 @@ private class PreviewPicked(
   val index: Int,
 )
 
-// A video that plays, a trimmed one, the only one, one being made ready, and each kind that does not play.
+// A video that plays, a trimmed one, the only one, one being made ready, each kind that does not play, and one that
+// plays from its copy.
 private class ContentsPickedProvider : PreviewParameterProvider<PreviewPicked> {
   override val values =
     sequenceOf(
@@ -532,6 +535,7 @@ private class ContentsPickedProvider : PreviewParameterProvider<PreviewPicked> {
       PreviewPicked(ContentsSample.Stopped, 3),
       PreviewPicked(ContentsSample.Gone, 1),
       PreviewPicked(ContentsSample.Limited, 1),
+      PreviewPicked(ContentsSample.CopyOnly, 1),
       PreviewPicked(ContentsSample.Failed, 5),
     )
 }

@@ -6,8 +6,10 @@ import com.pocketvcr.core.model.tape.TapePart
 import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.model.tape.wholeVideo
 import com.pocketvcr.core.platform.media.BlankImageBitmap
+import com.pocketvcr.core.platform.media.copies.FakeTapeCopies
 import com.pocketvcr.core.platform.media.filmstrip.DirectVideoSourceResolver
 import com.pocketvcr.core.platform.storage.OverlappingFileSystem
+import com.pocketvcr.core.platform.video.FakeVideoAccess
 import dev.jordond.filmstrip.FilmstripImplementation
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.export.ExportSpec
@@ -89,10 +91,14 @@ class DefaultPartPicturesTest {
   private val frames = BlankFrames()
   private val files = OverlappingFileSystem()
   private val writers = AtomicInteger()
+  private val copies = FakeTapeCopies()
+  private val access = FakeVideoAccess()
   private val pictures =
     DefaultPartPictures(
       frames,
       DirectVideoSourceResolver,
+      copies,
+      access,
       Dispatchers.IO,
       files.directories,
       ::decodeJpeg,

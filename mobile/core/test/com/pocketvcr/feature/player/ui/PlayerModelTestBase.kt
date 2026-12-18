@@ -137,7 +137,14 @@ abstract class PlayerModelTestBase : ModelTest() {
       insertTape =
         insert ?: DefaultInsertTape(
           repository = repository,
-          resolvePlayback = DefaultResolvePlayback(prober, downloads, copies, copying, DefaultTapeAvailability(access)),
+          resolvePlayback =
+            DefaultResolvePlayback(
+              prober,
+              downloads,
+              copies,
+              copying,
+              DefaultTapeAvailability(access, copies),
+            ),
           settleFrame = DefaultSettleFrame(repository, prober, downloads),
           appScope = this,
         ),

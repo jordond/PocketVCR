@@ -28,6 +28,7 @@ internal sealed interface FoundVideo {
  * Finds [part]'s stored copy only if it plays and is as long as the video, so a ready mark, a half-made
  * file or one cut short is never trusted. Without one, measures the video when it is on the device. Reads
  * the video once. A video off the device is not fetched, since the copy is what plays: see [heldOffDevice].
+ * A video that does not read, as one deleted, is found by its copy the same way.
  */
 internal suspend fun TapeCopies.found(
   part: TapePart,
@@ -37,7 +38,9 @@ internal suspend fun TapeCopies.found(
   if (downloads.pending(part.video) != null) {
     return heldOffDevice(part, prober)?.let(FoundVideo::Copied) ?: FoundVideo.Unread
   }
-  val info = prober.infoOrNull(part.video) ?: return FoundVideo.Unread
+  val info =
+    prober.infoOrNull(part.video)
+      ?: return heldOffDevice(part, prober)?.let(FoundVideo::Copied) ?: FoundVideo.Unread
   val copy = find(part.video, info)?.let { checked(it, info.duration, prober) }
   return copy?.let(FoundVideo::Copied) ?: FoundVideo.Uncopied(info.duration)
 }

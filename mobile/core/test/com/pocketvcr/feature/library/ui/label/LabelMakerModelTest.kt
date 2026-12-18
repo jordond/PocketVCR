@@ -26,6 +26,7 @@ import com.pocketvcr.core.model.tape.sleeve.Sleeve
 import com.pocketvcr.core.model.tape.sleeve.SleeveStyle
 import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.media.BlankImageBitmap
+import com.pocketvcr.core.platform.media.copies.FakeTapeCopies
 import com.pocketvcr.core.platform.video.FakeVideoAccess
 import com.pocketvcr.feature.library.ui.label.LabelMakerModel.Event
 import com.pocketvcr.testing.ModelTest
@@ -62,7 +63,7 @@ class LabelMakerModelTest : ModelTest() {
       repository,
       membership,
       labels,
-      DefaultTapeAvailability(access),
+      DefaultTapeAvailability(access, FakeTapeCopies()),
       NoAnalytics,
       gates,
       settings,

@@ -34,6 +34,7 @@ import com.pocketvcr.core.platform.crash.FakeCrashReporter
 import com.pocketvcr.core.platform.crash.FakeCrashReports
 import com.pocketvcr.core.platform.library.FakeVideoLibrary
 import com.pocketvcr.core.platform.media.FakeVideoProber
+import com.pocketvcr.core.platform.media.copies.FakeTapeCopies
 import com.pocketvcr.core.platform.media.metadata.FakeRecordedDateReader
 import com.pocketvcr.core.platform.media.pictures.FakePartPictures
 import com.pocketvcr.core.platform.video.FakeVideoAccess
@@ -119,7 +120,7 @@ internal abstract class ShelfModelTestBase : ModelTest() {
       ShelfAdds(shelveVideo, watch, analytics),
       { scope -> LabelPictureCache(scope, labels) },
       { scope, sayFailed -> ShelfStorePresence(scope, sayFailed, readDisplay, storeDisplay, analytics) },
-      { scope, tapes -> ShelfLosses(scope, tapes, DefaultTapeAvailability(access), watch) },
+      { scope, tapes -> ShelfLosses(scope, tapes, DefaultTapeAvailability(access, FakeTapeCopies()), watch) },
       CannotPlayReports(reporter, FailureDetails(), crashReports, Dispatchers.Unconfined),
       replaceVideo,
     ).also {

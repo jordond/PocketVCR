@@ -62,7 +62,7 @@ class DefaultResolvePlaybackTest {
   private fun resolve(
     with: VideoProber = prober,
     queue: PrepareParts = prepare,
-  ) = DefaultResolvePlayback(with, downloads, copies, queue, DefaultTapeAvailability(access))
+  ) = DefaultResolvePlayback(with, downloads, copies, queue, DefaultTapeAvailability(access, copies))
 
   private suspend fun tapeOf(vararg videos: VideoRef): Tape {
     val tape = repository.addVideo(videos.first(), Length)

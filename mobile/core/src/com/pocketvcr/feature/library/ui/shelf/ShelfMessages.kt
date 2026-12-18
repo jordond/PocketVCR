@@ -19,6 +19,7 @@ import com.pocketvcr.resources.purchase_arrived_action
 import com.pocketvcr.resources.purchase_arrived_pack
 import com.pocketvcr.resources.shelf_found_untrimmed
 import com.pocketvcr.resources.shelf_removed
+import com.pocketvcr.resources.shelf_removed_last_copy
 import com.pocketvcr.resources.shelf_removed_undo
 import com.pocketvcr.resources.shelf_unreadable
 import com.pocketvcr.resources.shelf_usage_counts_notice
@@ -143,12 +144,14 @@ internal fun RemovedOffers(
   offeredAgain: Int,
   snackbars: SnackbarHostState,
   onUndo: (Tape) -> Unit,
+  lastCopies: Set<TapeId> = emptySet(),
 ) {
   val text = stringResource(Res.string.shelf_removed)
+  val lastCopyText = stringResource(Res.string.shelf_removed_last_copy)
   val actionLabel = stringResource(Res.string.shelf_removed_undo)
   val shown = remember(snackbars) { mutableSetOf<TapeId>() }
   val pinnedFor = remember(snackbars) { intArrayOf(offeredAgain) }
-  LaunchedEffect(snackbars, offered, offeredAgain) {
+  LaunchedEffect(snackbars, offered, offeredAgain, lastCopies) {
     val ids = offered.mapTo(mutableSetOf()) { it.id }
     (shown - ids).forEach { snackbars.drop(RemovedKey(it)) }
     if (pinnedFor[0] != offeredAgain) {
@@ -158,7 +161,7 @@ internal fun RemovedOffers(
     offered.filter { it.id !in shown }.forEach { tape ->
       snackbars.pin(
         SnackbarMessage(
-          text = text,
+          text = if (tape.id in lastCopies) lastCopyText else text,
           actionLabel = actionLabel,
           onAction = { onUndo(tape) },
           key = RemovedKey(tape.id),

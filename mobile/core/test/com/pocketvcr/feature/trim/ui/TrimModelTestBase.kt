@@ -66,7 +66,7 @@ internal abstract class TrimModelTestBase : ModelTest() {
     return made
   }
 
-  internal fun opening() = DefaultTrimOpening(repository, prepare, prober, DefaultTapeAvailability(access))
+  internal fun opening() = DefaultTrimOpening(repository, prepare, prober, DefaultTapeAvailability(access, copies))
 
   internal fun TestScope.open(
     made: Tape,

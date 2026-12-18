@@ -14,6 +14,7 @@ import com.pocketvcr.core.model.tape.tape
 import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.media.FakeTapeExporter
 import com.pocketvcr.core.platform.media.FakeVideoProber
+import com.pocketvcr.core.platform.media.copies.FakeTapeCopies
 import com.pocketvcr.core.platform.storage.FreeSpace
 import com.pocketvcr.core.platform.video.FakeVideoAccess
 import com.pocketvcr.core.platform.video.FakeVideoDownloads
@@ -41,7 +42,7 @@ class DefaultPlanExportTest {
   private fun planWith(membership: FakeMembershipRepository) =
     DefaultPlanExport(
       DefaultSettleFrame(repository, FakeVideoProber(), FakeVideoDownloads()),
-      DefaultTapeAvailability(access),
+      DefaultTapeAvailability(access, FakeTapeCopies()),
       FakeSettingsRepository(),
       inputs,
       exporter,

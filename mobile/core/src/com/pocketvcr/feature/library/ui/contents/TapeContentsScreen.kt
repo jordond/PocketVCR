@@ -94,6 +94,7 @@ import com.pocketvcr.resources.contents_order_changed
 import com.pocketvcr.resources.contents_picture_hint
 import com.pocketvcr.resources.contents_put_back_already
 import com.pocketvcr.resources.contents_taken_off
+import com.pocketvcr.resources.contents_taken_off_last_copy
 import com.pocketvcr.resources.contents_title
 import com.pocketvcr.resources.contents_trim_hint
 import com.pocketvcr.resources.contents_trimmed
@@ -165,7 +166,11 @@ internal fun TapeContentsScreen(
     text =
       offers.takenOff.size
         .takeIf { it > 0 }
-        ?.let { pluralStringResource(Res.plurals.contents_taken_off, it, it) },
+        ?.let {
+          val said =
+            if (offers.takenOffLastCopy) Res.plurals.contents_taken_off_last_copy else Res.plurals.contents_taken_off
+          pluralStringResource(said, it, it)
+        },
     actionLabel = undo,
     onAction = model::putBack,
     offeredAgain = offers.again,

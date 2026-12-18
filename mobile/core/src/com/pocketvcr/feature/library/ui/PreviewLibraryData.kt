@@ -116,6 +116,7 @@ internal enum class ContentsSample {
   Stopped,
   Gone,
   Limited,
+  CopyOnly,
   AllGone,
   Moved,
 }
@@ -224,6 +225,7 @@ internal fun contentsState(sample: ContentsSample): TapeContentsModel.State {
       else -> emptySet()
     }
   val outside = if (sample == ContentsSample.Limited) gone else emptySet()
+  val copyOnly = if (sample == ContentsSample.CopyOnly) setOf(tape.parts[1].id) else emptySet()
   val probed = if (sample == ContentsSample.Unfit) mapOf(tape.parts[2].id to UnfitProbed.seconds) else emptyMap()
   val failed = PartId("left-off")
   val preparing =
@@ -260,6 +262,7 @@ internal fun contentsState(sample: ContentsSample): TapeContentsModel.State {
       tape = tape,
       gone = gone,
       outside = outside,
+      copyOnly = copyOnly,
       probed = probed,
       preparing = preparing,
     ).withRows()

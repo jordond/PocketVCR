@@ -1,5 +1,6 @@
 package com.pocketvcr.core.domain.export
 
+import com.pocketvcr.core.domain.tape.play.DefaultTapeAvailability
 import com.pocketvcr.core.model.export.ExportPreview
 import com.pocketvcr.core.model.export.OnScreenText
 import com.pocketvcr.core.model.look.VhsLook
@@ -10,6 +11,8 @@ import com.pocketvcr.core.platform.media.FakeExportPreviewer
 import com.pocketvcr.core.platform.media.FakeVideoThumbnailer
 import com.pocketvcr.core.platform.media.ThumbnailOutcome
 import com.pocketvcr.core.platform.media.VideoThumbnail
+import com.pocketvcr.core.platform.media.copies.FakeTapeCopies
+import com.pocketvcr.core.platform.video.FakeVideoAccess
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -27,7 +30,8 @@ class DefaultPreviewExportTest {
   private val inputs = FakeExportInputs()
   private val previewer = FakeExportPreviewer()
   private val thumbnailer = FakeVideoThumbnailer()
-  private val previews = DefaultPreviewExport(inputs, previewer, thumbnailer)
+  private val previews =
+    DefaultPreviewExport(inputs, previewer, thumbnailer, DefaultTapeAvailability(FakeVideoAccess(), FakeTapeCopies()))
   private val made = tape(VideoRef.File("holiday.mp4"), length = 3.minutes)
 
   private fun TestScope.collect(

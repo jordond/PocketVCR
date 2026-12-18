@@ -12,7 +12,6 @@ import com.pocketvcr.core.model.export.ExportRequest
 import com.pocketvcr.core.model.export.ExportTape
 import com.pocketvcr.core.model.export.OnScreenText
 import com.pocketvcr.core.model.export.exportFileName
-import com.pocketvcr.core.model.export.exportFrom
 import com.pocketvcr.core.model.look.VhsLook
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapePart
@@ -51,7 +50,7 @@ internal class DefaultPlanExport(
     leader: Boolean,
   ): List<ExportQuality> {
     val look = tape.look ?: settings.settings.value.defaultLook()
-    val from = tape.exportFrom()
+    val from = availability.exportFrom(tape)
     if (included.isEmpty()) return ExportQuality.UpTo1080
     val laid = inputs.found(included, from)
     val height = exporter.frameHeight(laid, tape.frame, from, look) ?: return ExportQuality.UpTo1080
@@ -95,7 +94,7 @@ internal class DefaultPlanExport(
     leader: Boolean,
   ): Flow<ExportEstimate> =
     flow {
-      val from = tape.exportFrom()
+      val from = availability.exportFrom(tape)
       val laid = inputs.found(included, from)
       val estimate = ExportEstimate(laid.map { it.part })
       emit(estimate)
@@ -103,7 +102,7 @@ internal class DefaultPlanExport(
       emit(estimate.copy(bytes = bytes, freeBytes = freeSpace.bytes()))
     }
 
-  override fun request(
+  override suspend fun request(
     tape: Tape,
     included: List<TapePart>,
     look: VhsLook,
@@ -119,7 +118,7 @@ internal class DefaultPlanExport(
       date = tape.shotAt,
       parts = included.toList(),
       frame = tape.frame,
-      from = tape.exportFrom(),
+      from = availability.exportFrom(tape),
       look = look,
       quality = quality,
       text = text,

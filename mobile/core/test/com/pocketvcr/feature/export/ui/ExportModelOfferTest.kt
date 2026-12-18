@@ -37,6 +37,7 @@ import com.pocketvcr.core.platform.media.FakeTapePlayer
 import com.pocketvcr.core.platform.media.FakeVideoProber
 import com.pocketvcr.core.platform.media.FakeVideoThumbnailer
 import com.pocketvcr.core.platform.media.TapePlayerFactory
+import com.pocketvcr.core.platform.media.copies.FakeTapeCopies
 import com.pocketvcr.core.platform.storage.FreeSpace
 import com.pocketvcr.core.platform.video.FakeVideoAccess
 import com.pocketvcr.core.platform.video.FakeVideoDownloads
@@ -103,6 +104,7 @@ class ExportModelOfferTest : ModelTest() {
           settleFrame,
           DefaultTapeAvailability(
             FakeVideoAccess(),
+            FakeTapeCopies(),
           ),
           settings,
           inputs,
@@ -112,7 +114,12 @@ class ExportModelOfferTest : ModelTest() {
           },
           membership,
         ),
-        DefaultPreviewExport(inputs, FakeExportPreviewer(), FakeVideoThumbnailer()),
+        DefaultPreviewExport(
+          inputs,
+          FakeExportPreviewer(),
+          FakeVideoThumbnailer(),
+          DefaultTapeAvailability(FakeVideoAccess(), FakeTapeCopies()),
+        ),
         TapePlayerFactory { FakeTapePlayer() },
         DefaultReadDisplay(config, display, membership, clock),
         FakeReviewPrompter(),

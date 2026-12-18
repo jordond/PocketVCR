@@ -93,14 +93,14 @@ internal abstract class TapeContentsModelTestBase : ModelTest() {
     TapeContentsModel(
       made.id,
       tapes,
-      DefaultTapeAvailability(access),
+      DefaultTapeAvailability(access, copies),
       fit,
       prepare,
       pictures,
       labels,
       removals,
       analytics,
-      DefaultTrimOpening(tapes, prepare, prober, DefaultTapeAvailability(access)),
+      DefaultTrimOpening(tapes, prepare, prober, DefaultTapeAvailability(access, copies)),
       TapePlayerFactory { player },
       DefaultReplaceVideo(
         tapes,

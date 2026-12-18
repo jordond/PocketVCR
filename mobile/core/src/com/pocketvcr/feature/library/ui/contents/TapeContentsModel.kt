@@ -163,9 +163,13 @@ internal class TapeContentsModel(
       viewModelScope.launchReporting(Log, "Could not read which videos of the tape are gone") {
         val loss = availability.lost(tape)
         val goneIds = loss.gone
-        updateState { it.copy(gone = goneIds, outside = loss.outside).withRows() }
+        updateState { it.copy(gone = goneIds, outside = loss.outside, copyOnly = loss.copyOnly).withRows() }
         offerLabel(tape, firstGone = tape.parts.first().id in goneIds)
-        val toProbe = tape.parts.filter { it.ready && it.id !in goneIds && it.id !in probedBefore }
+        // A video held only as a copy has nothing to probe: it keeps its stored length, which its copy was held to.
+        val toProbe =
+          tape.parts.filter {
+            it.ready && it.id !in goneIds && it.id !in loss.copyOnly && it.id !in probedBefore
+          }
         if (toProbe.isEmpty()) return@launchReporting
         val found = fit(tape.copy(parts = toProbe), goneIds)
         probedBefore += toProbe.map { it.id }
@@ -444,9 +448,19 @@ internal class TapeContentsModel(
     if (tape.parts.size < 2) return
     val copyFailed = state.value.preparing.any { it.part == part && it.progress is PrepareProgress.Failed }
     viewModelScope.launchReporting(Log, "Could not take a video off the tape", onFailure = ::sayFailed) {
+      val lastCopy = part in state.value.copyOnly
       val removed = removals.takeOff(tape.id, part, copyFailed) ?: return@launchReporting
       analytics.track(AnalyticsEvent.TapeEdited(TapeEdit.VideosRemoved))
-      updateState { it.copy(offers = it.offers.copy(takenOff = it.offers.takenOff + removed)) }
+      updateState {
+        val offers = it.offers
+        it.copy(
+          offers =
+            offers.copy(
+              takenOff = offers.takenOff + removed,
+              lastCopies = offers.lastCopiesStill().let { if (lastCopy) it + part else it - part },
+            ),
+        )
+      }
       takenOffClock = takenOffClock.restarted(TapeLimits.UndoWindow, ::discard)
     }
   }
@@ -624,6 +638,8 @@ internal class TapeContentsModel(
     val tape: Tape? = null,
     val gone: Set<PartId> = emptySet(),
     val outside: Set<PartId> = emptySet(),
+    // Videos that are gone and play from the tape's own copy.
+    val copyOnly: Set<PartId> = emptySet(),
     val probed: Map<PartId, Duration> = emptyMap(),
     val preparing: List<PreparingPart> = emptyList(),
     val rows: List<ContentsEntry> = emptyList(),
@@ -663,7 +679,7 @@ internal class TapeContentsModel(
       }
 
     fun withRows(): State =
-      if (tape == null) this else copy(rows = contentsRows(tape, gone, outside, probed, preparing))
+      if (tape == null) this else copy(rows = contentsRows(tape, gone, outside, probed, preparing, copyOnly = copyOnly))
   }
 
   internal sealed interface Event {
