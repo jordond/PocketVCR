@@ -550,9 +550,7 @@ internal class TapeContentsModel(
         ReplaceVideoOutcome.Unreadable, ReplaceVideoOutcome.AlreadyOnTape -> {
           emit(Event.Unreadable)
         }
-        ReplaceVideoOutcome.Gone -> {
-          Unit
-        }
+        ReplaceVideoOutcome.Gone -> {}
       }
     }
   }

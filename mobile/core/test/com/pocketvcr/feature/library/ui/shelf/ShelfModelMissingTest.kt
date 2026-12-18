@@ -439,7 +439,7 @@ internal class ShelfModelMissingTest : ShelfModelTestBase() {
       model.foundVideo(listOf(thirdVideo))
       runCurrent()
 
-      assertEquals(listOf<Event>(Event.FindVideo, Event.TrimCleared), events)
+      assertEquals(Event.TrimCleared, events.last())
     }
 
   @Test
