@@ -337,12 +337,8 @@ internal class ShelfModel(
     closeActions()
     putBack()
     keepMissing()
-    if (state.value.copyOnlyParts[id]
-        .orEmpty()
-        .isNotEmpty()
-    ) {
-      updateState { it.copy(lastCopies = it.lastCopies + id) }
-    }
+    val holdsLastCopy = !state.value.copyOnlyParts[id].isNullOrEmpty()
+    if (holdsLastCopy) updateState { it.copy(lastCopies = it.lastCopies + id) }
     viewModelScope.launchReporting(Log, "Could not remove a tape", onFailure = ::sayFailed) {
       removals.remove(id)
       analytics.track(AnalyticsEvent.TapeEdited(TapeEdit.TapeDeleted))
