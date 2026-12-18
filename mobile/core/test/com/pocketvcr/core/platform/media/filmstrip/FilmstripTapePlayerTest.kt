@@ -22,7 +22,9 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -272,6 +274,64 @@ class FilmstripTapePlayerTest {
       assertEquals(listOf<MediaError>(MediaError.Unreadable), rig.failures)
     }
 
+  @Test
+  fun release_letsGoOfThePlayerAndKeepsThePlace() =
+    rigged { rig ->
+      rig.player.play()
+      rig.player.seekTo(4.seconds)
+      runCurrent()
+
+      rig.player.release()
+      runCurrent()
+
+      assertNull(rig.player.player.value)
+      assertEquals(4.seconds, rig.player.currentPosition())
+      assertFalse(rig.player.state.value.playing)
+    }
+
+  @Test
+  fun restore_afterARelease_loadsTheTapeAgainPausedAtThePlace() =
+    rigged { rig ->
+      val composition = rig.fake.compositions.last()
+      rig.player.play()
+      rig.player.seekTo(4.seconds)
+      runCurrent()
+      rig.player.release()
+
+      assertNull(rig.player.restore())
+      runCurrent()
+
+      val restored = rig.filmstrip.players.last()
+      assertEquals(2, rig.filmstrip.players.size)
+      assertSame(restored, rig.player.player.value)
+      assertEquals(composition, restored.compositions.first())
+      assertEquals(4.seconds, rig.player.currentPosition())
+      assertEquals(0, restored.calls.count { it == PlayerCall.Play })
+    }
+
+  @Test
+  fun restore_withNothingReleased_makesNoPlayer() =
+    rigged { rig ->
+      assertNull(rig.player.restore())
+      runCurrent()
+
+      assertEquals(1, rig.filmstrip.players.size)
+    }
+
+  @Test
+  fun restore_afterALoadTookThePlace_makesNoPlayer() =
+    rigged { rig ->
+      rig.player.release()
+      assertNull(rig.player.loadClip(VideoRef.File("b")))
+      runCurrent()
+      val players = rig.filmstrip.players.size
+
+      assertNull(rig.player.restore())
+      runCurrent()
+
+      assertEquals(players, rig.filmstrip.players.size)
+    }
+
   private fun rigged(
     firstFailure: PlaybackError? = null,
     body: suspend TestScope.(Rig) -> Unit,
@@ -286,7 +346,7 @@ class FilmstripTapePlayerTest {
 
   private class Rig private constructor(
     private val scope: TestScope,
-    private val filmstrip: FakeFilmstrip,
+    val filmstrip: FakeFilmstrip,
     val player: FilmstripTapePlayer,
     val foreground: FakeAppForeground,
   ) {

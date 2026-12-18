@@ -93,6 +93,9 @@ internal class FilmstripTapePlayer(
   // The failure this load was already reloaded for. A second one is reported.
   private var recovered: PlaybackError? = null
 
+  // Where [release] paused the tape, while it holds no player. Null while a player is held or nothing is loaded.
+  private var releasedAt: Duration? = null
+
   // [frames] reads it whatever span is playing.
   private var clip: MediaSource? = null
   private var clipTurn = PictureTurn.None
@@ -108,9 +111,9 @@ internal class FilmstripTapePlayer(
 
   @OptIn(ExperimentalCoroutinesApi::class)
   override fun position(tick: Duration): Flow<Duration> =
-    mutablePlayer.flatMapLatest { it?.positionFlow(tick) ?: flowOf(Duration.ZERO) }
+    mutablePlayer.flatMapLatest { it?.positionFlow(tick) ?: flowOf(releasedAt ?: Duration.ZERO) }
 
-  override fun currentPosition(): Duration = mutablePlayer.value?.currentPosition() ?: Duration.ZERO
+  override fun currentPosition(): Duration = mutablePlayer.value?.currentPosition() ?: releasedAt ?: Duration.ZERO
 
   override suspend fun load(
     parts: List<PartToPlay>,
@@ -178,6 +181,7 @@ internal class FilmstripTapePlayer(
     startAt: Duration = Duration.ZERO,
   ): MediaError? {
     val mine = Opening(startAt)
+    releasedAt = null
     shown = composition
     reviving?.cancel()
     recovered = null
@@ -221,8 +225,10 @@ internal class FilmstripTapePlayer(
   override suspend fun setScreenCrop(ratio: PictureRatio?): MediaError? = recompose(layout.setScreenCrop(ratio))
 
   private suspend fun recompose(composition: Composition?): MediaError? {
-    val current = mutablePlayer.value ?: return null
     if (composition == null) return null
+    // A released tape takes the change when it is restored.
+    if (releasedAt != null) shown = composition
+    val current = mutablePlayer.value ?: return null
     shown = composition
     return current.setComposition(composition).toMediaError()
   }
@@ -302,6 +308,7 @@ internal class FilmstripTapePlayer(
 
   override fun seekTo(position: Duration) {
     if (reviving?.isActive == true) placeOnceRevived = position
+    if (releasedAt != null) releasedAt = position
     mutablePlayer.value?.seekTo(position)
   }
 
@@ -329,7 +336,60 @@ internal class FilmstripTapePlayer(
 
   override fun close() = unload()
 
+  override fun release() {
+    val current = mutablePlayer.value ?: return
+    // A load under way is left to finish: the player it sets up is in use.
+    if (shown == null || opening != null) return
+    current.pause()
+    releasedAt = placeOnceRevived ?: current.currentPosition()
+    relay?.cancel()
+    relay = null
+    reviving?.cancel()
+    reviving = null
+    recovered = null
+    shuttling = null
+    playsOnceRevived = false
+    current.close()
+    mutablePlayer.value = null
+    mutableState.update { it.copy(playing = false, shuttleRate = null) }
+  }
+
+  /**
+   * Makes a new player and publishes it once it is at the kept place, so [position] never reads the start between.
+   */
+  override suspend fun restore(): MediaError? {
+    val at = releasedAt ?: return null
+    val composition = shown ?: return null.also { releasedAt = null }
+    val created =
+      previews.preview(
+        composition,
+        PlayerConfig(qualityPolicy = PreviewQualityPolicy.CapHeight(PreviewHeightPx)),
+      )
+    relay(created)
+    val relaying = relay
+    val failure = created.settledError()
+    if (failure == null && at > Duration.ZERO) created.seekTo(at)
+    // A load or an unload meanwhile has let go of what was kept.
+    val kept = releasedAt
+    if (kept == null) {
+      created.close()
+      if (relay === relaying) {
+        relay?.cancel()
+        relay = null
+        mutablePlayer.value?.let(::relay)
+      }
+      return null
+    }
+    if (kept != at) created.seekTo(kept)
+    releasedAt = null
+    mutablePlayer.value = created
+    // A look or a crop set meanwhile went to what was kept.
+    shown?.takeIf { it !== composition }?.let { return recompose(it) }
+    return failure?.toMediaError()
+  }
+
   override fun unload() {
+    releasedAt = null
     relay?.cancel()
     relay = null
     reviving?.cancel()

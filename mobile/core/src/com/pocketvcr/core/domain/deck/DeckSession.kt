@@ -1,5 +1,6 @@
 package com.pocketvcr.core.domain.deck
 
+import com.pocketvcr.core.model.media.MediaError
 import com.pocketvcr.core.platform.media.TapePlayer
 import kotlinx.coroutines.CoroutineScope
 
@@ -10,6 +11,17 @@ internal class DeckSession(
   val deck: Deck,
   val picture: TapePlayer,
 ) : AutoCloseable {
+  /**
+   * Lets go of the videos the picture reads, for a screen that covers a deck standing by and reads them itself. The
+   * tape stays in the deck where it was.
+   */
+  fun putAway() = picture.release()
+
+  /**
+   * Reads the videos again after [putAway], paused where the tape was.
+   */
+  suspend fun takeOut(): MediaError? = picture.restore()
+
   override fun close() = picture.close()
 }
 

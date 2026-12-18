@@ -208,6 +208,55 @@ class PlayerModelTapeTest : PlayerModelTestBase() {
     }
 
   @Test
+  fun export_letsGoOfThePicturesVideos() =
+    test {
+      val model = model()
+
+      model.export()
+      runCurrent()
+
+      assertEquals(1, player.releases)
+    }
+
+  @Test
+  fun exportProgress_letsGoOfThePicturesVideos() =
+    test {
+      val model = model()
+      exports.current.value = ExportState.Running(stored.id, fraction = 0.3f, remaining = null)
+      runCurrent()
+
+      model.exportProgress()
+      runCurrent()
+
+      assertEquals(1, player.releases)
+    }
+
+  @Test
+  fun rename_keepsThePicturesVideos() =
+    test {
+      val model = model()
+
+      model.rename()
+      runCurrent()
+
+      assertEquals(0, player.releases)
+    }
+
+  @Test
+  fun shown_afterAnExport_readsTheVideosAgainWithoutAButton() =
+    test {
+      val model = model()
+      model.export()
+      runCurrent()
+
+      model.shown()
+      runCurrent()
+
+      assertEquals(1, player.restores)
+      assertTrue(pressed.isEmpty())
+    }
+
+  @Test
   fun exportProgress_ofAnotherTape_opensThatTapesExport() =
     test {
       val model = model()

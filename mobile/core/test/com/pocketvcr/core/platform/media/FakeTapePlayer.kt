@@ -107,6 +107,7 @@ internal class FakeTapePlayer(
       mutableState.value = TapePlayerState(phase = TapePlayerPhase.Failed, error = error)
       return error
     }
+    released = false
     this.video = parts.firstOrNull()?.part?.video
     this.parts = parts.map { it.part }
     this.files = parts.map { it.file }
@@ -190,6 +191,7 @@ internal class FakeTapePlayer(
       mutableState.value = TapePlayerState(phase = TapePlayerPhase.Failed, error = error)
       return error
     }
+    released = false
     this.video = video
     clips += LoadedClip(video, span, startAt, turn)
     mutablePosition.value = startAt
@@ -252,7 +254,35 @@ internal class FakeTapePlayer(
 
   override fun unload() {
     video = null
+    released = false
     mutableState.value = TapePlayerState()
+  }
+
+  /**
+   * True from [release] until [restore] or another load.
+   */
+  var released = false
+    private set
+
+  /**
+   * Count the calls, whether or not anything was loaded.
+   */
+  var releases = 0
+    private set
+  var restores = 0
+    private set
+
+  override fun release() {
+    releases++
+    if (video == null) return
+    pause()
+    released = true
+  }
+
+  override suspend fun restore(): MediaError? {
+    restores++
+    released = false
+    return null
   }
 
   override fun close() {

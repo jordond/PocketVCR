@@ -401,11 +401,33 @@ internal class PlayerModel(
    */
   fun rename(): Unit = leaveFor(Event.OpenLabelMaker(tapeId ?: return))
 
-  fun export(): Unit = leaveFor(Event.OpenExport(tapeId ?: return))
+  fun export(): Unit = leaveForExport(tapeId ?: return)
 
   fun exportProgress() {
     val running = state.value.export ?: return export()
-    leaveFor(Event.OpenExport(running.tape))
+    leaveForExport(running.tape)
+  }
+
+  /**
+   * The copy and its preview read the videos too, so the deck lets go of them until the player is shown again. The
+   * deck stands by first, so the tape is paused where it was let go of.
+   */
+  private fun leaveForExport(tape: TapeId) {
+    leaveFor(Event.OpenExport(tape))
+    session.putAway()
+  }
+
+  /**
+   * The screen is in sight again: reads the videos again if they were let go of, paused where the tape was.
+   */
+  fun shown() {
+    if (lifecycle.leaving) return
+    viewModelScope.launchReporting(Log, "Could not read the tape again") {
+      session.takeOut()?.let { error ->
+        crashReporter.reportFailure(error, FailureTrigger.Playback)
+        fail(error)
+      }
+    }
   }
 
   private fun leaveFor(event: Event) {
