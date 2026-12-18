@@ -38,6 +38,9 @@ internal abstract class TrimModelTestBase : ModelTest() {
   internal val copies = FakeTapeCopies()
   internal val prober = FakeVideoProber()
   internal val access = FakeVideoAccess()
+
+  // Holds no copy, so a video these tests put in `access.gone` has none left and is gone.
+  private val goneCopies = FakeTapeCopies()
   internal val downloads = FakeVideoDownloads()
   internal val player = FakeTapePlayer(duration = FourMinutes).apply { honoursTick = true }
 
@@ -66,7 +69,7 @@ internal abstract class TrimModelTestBase : ModelTest() {
     return made
   }
 
-  internal fun opening() = DefaultTrimOpening(repository, prepare, prober, DefaultTapeAvailability(access, copies))
+  internal fun opening() = DefaultTrimOpening(repository, prepare, prober, DefaultTapeAvailability(access, goneCopies))
 
   internal fun TestScope.open(
     made: Tape,
