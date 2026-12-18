@@ -276,6 +276,8 @@ internal class ExportModel(
   ) {
     shaping?.cancel()
     reshaping = true
+    // The renders of the old shape read the whole clip for pictures that will not be shown.
+    optionsPreview.stopRenders()
     shaping =
       viewModelScope.launch {
         // The quality that was chosen comes back when a shape offers it again, and with none chosen the default does.
@@ -429,7 +431,10 @@ internal class ExportModel(
       text.toOnScreenText(tape, ownText)
     }
 
-  override fun onCleared() = previewPlayer.close()
+  override fun onCleared() {
+    previewPlayer.close()
+    optionsPreview.close()
+  }
 
   @Immutable
   internal data class State(

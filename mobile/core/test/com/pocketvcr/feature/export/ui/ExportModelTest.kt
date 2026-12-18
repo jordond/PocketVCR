@@ -829,6 +829,29 @@ class ExportModelTest : ModelTest() {
     }
 
   @Test
+  fun preview_optionsChangedDuringARender_stopsItAtOnceAndKeepsThePicturesUntilNewOnesCome() =
+    test {
+      previewer.draws = true
+      val model = model()
+      previewer.renderTime = 1.seconds
+      model.setShape(PictureShape.Square)
+      runCurrent()
+      val started = previewer.requests.size
+
+      model.setShape(PictureShape.Vertical)
+      runCurrent()
+
+      assertEquals(1, previewer.cancelled)
+      assertEquals(0, previewer.closed)
+      advanceTimeBy(1.minutes)
+      runCurrent()
+      assertEquals(started + TextChoice.entries.size, previewer.requests.size)
+      assertTrue(previewer.requests.drop(started).all { it.look.shape == PictureShape.Vertical })
+      assertEquals(TextChoice.entries.size, previewer.closed)
+      assertNotNull(model.options().preview)
+    }
+
+  @Test
   fun preview_thatCannotBeRendered_showsTheVideosThumbnail() =
     test {
       val thumbnail = BlankImageBitmap()
