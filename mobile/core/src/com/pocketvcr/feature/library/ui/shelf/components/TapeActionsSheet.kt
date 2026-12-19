@@ -137,12 +137,15 @@ internal fun TapeActionsSheet(
             variant = ButtonVariant.DangerOutline,
             size = ButtonSize.Small,
           )
-          Text(
-            Res.string.tape_action_remove_note,
-            modifier = Modifier.weight(1f),
-            color = Theme.colors.contentMuted,
-            style = Theme.typography.caption,
-          )
+          // Left out for a tape that plays its own copies: removing it can delete the last one.
+          if (counts.copyOnly == 0) {
+            Text(
+              Res.string.tape_action_remove_note,
+              modifier = Modifier.weight(1f),
+              color = Theme.colors.contentMuted,
+              style = Theme.typography.caption,
+            )
+          }
         }
       }
     }

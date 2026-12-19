@@ -76,8 +76,8 @@
         <item quantity="other">%1$d videos taken off the tape</item>
     </plurals>
     <plurals name="contents_taken_off_last_copy">
-        <item quantity="one">Video taken off. The app can't find its original, so its copy goes too unless you undo.</item>
-        <item quantity="other">%1$d videos taken off. The app can't find some originals, so their copies go too unless you undo.</item>
+        <item quantity="one">Taken off, with the last copy of this video.</item>
+        <item quantity="other">%1$d taken off, with the last copy of a missing video.</item>
     </plurals>
     <string name="contents_order_changed">Order changed</string>
     <string name="contents_undo">Undo</string>
