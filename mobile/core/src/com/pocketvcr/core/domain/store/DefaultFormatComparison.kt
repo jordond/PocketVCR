@@ -1,6 +1,9 @@
 package com.pocketvcr.core.domain.store
 
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.export.ExportInputs
+import com.pocketvcr.core.domain.tape.play.TapeAvailability
+import com.pocketvcr.core.model.export.ExportFrom
 import com.pocketvcr.core.model.export.OnScreenText
 import com.pocketvcr.core.model.export.exportFrom
 import com.pocketvcr.core.model.look.TapeFormat
@@ -19,14 +22,21 @@ import dev.zacsweers.metro.Inject
 @Inject
 internal class DefaultFormatComparison(
   private val previewer: ExportPreviewer,
+  private val inputs: ExportInputs,
+  private val availability: TapeAvailability,
 ) : FormatComparison {
   override suspend fun compare(
     tape: Tape,
     format: TapeFormat,
   ): ComparedFrames? {
     val look = tape.look ?: VhsLook()
-    val house = frame(tape, look.copy(format = TapeFormat.Vhs)) ?: return null
-    val other = frame(tape, look.copy(format = format))
+    val part = tape.parts.first()
+    val copyOnly = availability.lost(tape).copyOnly
+    val from = tape.exportFrom(copyOnly)
+    // A video that is gone is framed from its held copy.
+    val laid = if (part.id in copyOnly) inputs.found(listOf(part), from) else listOf(PartToPlay.original(part))
+    val house = frame(tape, laid, from, look.copy(format = TapeFormat.Vhs)) ?: return null
+    val other = frame(tape, laid, from, look.copy(format = format))
     if (other == null) {
       house.close()
       return null
@@ -39,18 +49,19 @@ internal class DefaultFormatComparison(
 
   private suspend fun frame(
     tape: Tape,
+    laid: List<PartToPlay>,
+    from: ExportFrom,
     look: VhsLook,
   ): VideoThumbnail? {
-    val part = tape.parts.first()
     val outcome =
       previewer.frame(
-        listOf(PartToPlay.original(part)),
+        laid,
         tape.frame,
-        tape.exportFrom(),
+        from,
         look,
         OnScreenText.PlayAndCounter,
         watermark = false,
-        part.tapeLabelMoment,
+        tape.parts.first().tapeLabelMoment,
         SplitHeightPx,
       )
     return (outcome as? ThumbnailOutcome.Made)?.thumbnail

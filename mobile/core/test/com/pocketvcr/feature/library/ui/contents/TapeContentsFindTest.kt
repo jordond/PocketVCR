@@ -9,6 +9,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 internal class TapeContentsFindTest : TapeContentsModelTestBase() {
   private val found = VideoRef.File("found.mp4")
@@ -24,7 +25,7 @@ internal class TapeContentsFindTest : TapeContentsModelTestBase() {
       model.findVideo(made.parts[1].id)
       runCurrent()
 
-      assertEquals(listOf<Any>(Event.FindVideo), seen)
+      assertEquals(listOf<Any>(Event.FindVideo(made.parts[1].id)), seen)
     }
 
   @Test
@@ -50,7 +51,7 @@ internal class TapeContentsFindTest : TapeContentsModelTestBase() {
       val model = open(made)
       model.findVideo(part)
 
-      model.foundVideo(listOf(found))
+      model.foundVideo(part, listOf(found))
       runCurrent()
 
       assertEquals(
@@ -72,10 +73,10 @@ internal class TapeContentsFindTest : TapeContentsModelTestBase() {
       val seen = eventsOf(model)
       model.findVideo(made.parts[1].id)
 
-      model.foundVideo(listOf(found))
+      model.foundVideo(made.parts[1].id, listOf(found))
       runCurrent()
 
-      assertEquals(listOf<Any>(Event.FindVideo, Event.Unreadable), seen)
+      assertEquals(listOf<Any>(Event.FindVideo(made.parts[1].id), Event.Unreadable), seen)
       assertEquals(
         made.parts[1].video,
         repository.current
@@ -95,9 +96,26 @@ internal class TapeContentsFindTest : TapeContentsModelTestBase() {
       val seen = eventsOf(model)
       model.findVideo(made.parts[1].id)
 
-      model.foundVideo(listOf(made.parts[0].video))
+      model.foundVideo(made.parts[1].id, listOf(made.parts[0].video))
       runCurrent()
 
-      assertEquals(listOf<Any>(Event.FindVideo, Event.Unreadable), seen)
+      assertEquals(listOf<Any>(Event.FindVideo(made.parts[1].id), Event.Unreadable), seen)
+    }
+
+  @Test
+  fun foundVideo_ofAnotherLengthForATrimmedVideo_saysTheTrimWasCleared() =
+    test {
+      val made = shelve(2)
+      val part = made.parts[1]
+      repository.setTrim(made.id, part.id, 5.seconds, 20.seconds)
+      access.gone = setOf(part.video)
+      prober.outcome = playable(part.sourceLength + 5.seconds)
+      val model = open(made)
+      val seen = eventsOf(model)
+
+      model.foundVideo(part.id, listOf(found))
+      runCurrent()
+
+      assertTrue(Event.TrimCleared in seen)
     }
 }

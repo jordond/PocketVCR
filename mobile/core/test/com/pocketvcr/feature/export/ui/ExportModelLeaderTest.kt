@@ -78,6 +78,8 @@ class ExportModelLeaderTest : ModelTest() {
         exporter,
         FreeSpace { null },
         membership,
+        FakeTapeCopies(),
+        FakeVideoProber(),
       ),
       DefaultPreviewExport(
         inputs,

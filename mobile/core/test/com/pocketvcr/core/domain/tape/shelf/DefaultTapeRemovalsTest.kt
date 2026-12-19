@@ -146,6 +146,23 @@ class DefaultTapeRemovalsTest {
     }
 
   @Test
+  fun restore_ofALastCopyWhenThePutBackFails_isStillOfferedAsALastCopy() =
+    test {
+      val (first, second) = shelve(2)
+      val removals = failingRemovals()
+      removals.remove(first.id, lastCopy = true)
+      removals.remove(second.id)
+      assertEquals(setOf(first.id), removals.lastCopies.value)
+      failRestores = true
+
+      assertFailsWith<IllegalStateException> { removals.restore(first.id) }
+      assertEquals(setOf(first.id), removals.lastCopies.value)
+
+      removals.discard(first.id)
+      assertTrue(removals.lastCopies.value.isEmpty())
+    }
+
+  @Test
   fun restore_twoTapesWhosePutBacksFail_areOfferedAgainInTheirOrder() =
     test {
       val (first, second) = shelve(2)

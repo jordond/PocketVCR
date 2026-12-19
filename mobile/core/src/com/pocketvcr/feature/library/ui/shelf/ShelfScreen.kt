@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,6 +26,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.pocketvcr.core.model.analytics.StoreDoor
 import com.pocketvcr.core.model.store.StoreItem
+import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.shelf.ShelfView
 import com.pocketvcr.core.platform.library.rememberPhotoSelection
 import com.pocketvcr.core.platform.library.rememberVideoLibraryPermission
@@ -78,7 +80,9 @@ internal fun ShelfScreen(
 ) {
   val state by model.collectAsState()
   val picker = rememberVideoPicker(model::picked)
-  val finder = rememberVideoPicker(model::foundVideo)
+  // Saved, since the process can end while the system picker is in front.
+  var finding by rememberSaveable { mutableStateOf<String?>(null) }
+  val finder = rememberVideoPicker { videos -> finding?.let { model.foundVideo(TapeId(it), videos) } }
   val permission = rememberVideoLibraryPermission(model::addVideo)
   val photoSelection = rememberPhotoSelection(model::resume)
   val snackbars = remember { SnackbarHostState() }
@@ -132,7 +136,8 @@ internal fun ShelfScreen(
       ShelfModel.Event.OpenPicker -> {
         picker.pick(several = true)
       }
-      ShelfModel.Event.FindVideo -> {
+      is ShelfModel.Event.FindVideo -> {
+        finding = event.tape.value
         finder.pick(several = false)
       }
       ShelfModel.Event.TrimCleared -> {

@@ -136,6 +136,20 @@ class RoomTapeRepositoryReplaceTest {
     }
 
   @Test
+  fun replaceVideo_aCopyATapeOnAnUndoOfferHolds_isKept() =
+    runTest {
+      val tape = tapeOf(gone, VideoRef.File("b.mp4"))
+      val offered = tapeOf(gone, VideoRef.File("c.mp4"))
+      repository.remove(offered.id, rig.onOffer::hold)
+      copies.store(gone, videoInfo(Length))
+
+      replace(tape, tape.parts.first())
+
+      assertTrue(copies.has(gone))
+      assertTrue(access.forgotten.isEmpty())
+    }
+
+  @Test
   fun replaceVideo_theFirstVideo_letsTheLabelBeTakenAgain() =
     runTest {
       val tape = tapeOf(gone, VideoRef.File("b.mp4"))

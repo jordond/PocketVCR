@@ -49,6 +49,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
@@ -130,9 +131,9 @@ internal class ShelfModel(
       .mergeState { state, (failed, unmade) ->
         state.copy(adds = state.adds.copy(failed = failed), unmade = unmade).withSummaries()
       }
+    // Read together, so the Undo says at once that a last copy goes with the tape.
     removals.offered.mergeState { state, offered ->
-      val offeredIds = offered.mapTo(mutableSetOf()) { it.id }
-      state.copy(removed = offered, lastCopies = state.lastCopies.filterTo(mutableSetOf()) { it in offeredIds })
+      state.copy(removed = offered, lastCopies = removals.lastCopies.value)
     }
     labelPictures.pictures.mergeState { state, pictures -> state.copy(pictures = pictures) }
     settings.settings
@@ -255,7 +256,6 @@ internal class ShelfModel(
   }
 
   // The tape whose video the system picker is open to find.
-  private var finding: TapeId? = null
 
   /**
    * Opens the picker for the video of the missing tape being asked about. Only a tape of one is offered it: a tape of
@@ -263,21 +263,27 @@ internal class ShelfModel(
    */
   fun findVideo() {
     val tape = state.value.asking?.takeIf { it.parts.size == 1 } ?: return
-    finding = tape.id
     keepMissing()
-    emit(Event.FindVideo)
+    emit(Event.FindVideo(tape.id))
   }
 
   /**
-   * Puts the first of [videos] on the tape [findVideo] was for, in place of its missing video. A pick the tape holds
-   * already or that cannot be read is refused as a video that cannot be read.
+   * Puts the first of [videos] on tape [id], the one [findVideo] was for, in place of its missing video. A pick the
+   * tape holds already or that cannot be read is refused as a video that cannot be read. Reads the tape from the
+   * repository, since a pick can come back to a new process before the shelf has loaded.
    */
-  fun foundVideo(videos: List<VideoRef>) {
-    val id = finding ?: return
-    finding = null
+  fun foundVideo(
+    id: TapeId,
+    videos: List<VideoRef>,
+  ) {
     val video = videos.firstOrNull() ?: return
-    val part = tape(id)?.parts?.singleOrNull() ?: return
     viewModelScope.launchReporting(Log, "Could not put the found video on a tape", onFailure = ::sayFailed) {
+      val part =
+        repository
+          .tape(id)
+          .first()
+          ?.parts
+          ?.singleOrNull() ?: return@launchReporting
       when (val outcome = replaceVideo(id, part.id, video)) {
         is ReplaceVideoOutcome.Replaced -> if (outcome.trimCleared) emit(Event.TrimCleared)
         ReplaceVideoOutcome.Unreadable, ReplaceVideoOutcome.AlreadyOnTape -> couldNotRead()
@@ -340,8 +346,7 @@ internal class ShelfModel(
     val tape = tape(id)
     val copied = state.value.copyOnlyParts[id].orEmpty()
     viewModelScope.launchReporting(Log, "Could not remove a tape", onFailure = ::sayFailed) {
-      if (tape != null && tape.holdsLastCopy(copied)) updateState { it.copy(lastCopies = it.lastCopies + id) }
-      removals.remove(id)
+      removals.remove(id, lastCopy = tape != null && tape.holdsLastCopy(copied))
       analytics.track(AnalyticsEvent.TapeEdited(TapeEdit.TapeDeleted))
     }
   }
@@ -451,9 +456,11 @@ internal class ShelfModel(
     data object OpenPicker : Event
 
     /**
-     * Opens the system picker for one video, to replace a missing one.
+     * Opens the system picker for one video, to replace the missing one of [tape].
      */
-    data object FindVideo : Event
+    data class FindVideo(
+      val tape: TapeId,
+    ) : Event
 
     /**
      * Says the found video's length differs from the missing one's, so the trim was cleared.

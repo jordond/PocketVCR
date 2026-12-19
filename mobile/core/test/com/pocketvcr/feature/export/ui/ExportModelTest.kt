@@ -100,6 +100,8 @@ class ExportModelTest : ModelTest() {
         exporter,
         FreeSpace { free },
         membership,
+        FakeTapeCopies(),
+        FakeVideoProber(),
       ),
       DefaultPreviewExport(inputs, previewer, thumbnailer, DefaultTapeAvailability(access, FakeTapeCopies())),
       TapePlayerFactory { player },

@@ -98,6 +98,8 @@ class ExportModelPartsTest : ModelTest() {
         exporter,
         FreeSpace { null },
         membership,
+        FakeTapeCopies(),
+        FakeVideoProber(),
       ),
       DefaultPreviewExport(
         inputs,

@@ -17,6 +17,9 @@ import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapePart
 import com.pocketvcr.core.model.tape.play.PartToPlay
 import com.pocketvcr.core.platform.media.TapeExporter
+import com.pocketvcr.core.platform.media.VideoProber
+import com.pocketvcr.core.platform.media.copies.TapeCopies
+import com.pocketvcr.core.platform.media.copies.heldOffDevice
 import com.pocketvcr.core.platform.storage.FreeSpace
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -38,10 +41,16 @@ internal class DefaultPlanExport(
   private val exporter: TapeExporter,
   private val freeSpace: FreeSpace,
   private val membership: MembershipRepository,
+  private val copies: TapeCopies,
+  private val prober: VideoProber,
 ) : PlanExport {
   override suspend fun settle(stored: Tape): ExportTape {
     val tape = settleFrame(stored)
-    return ExportTape(tape, availability.lost(tape).gone)
+    val loss = availability.lost(tape)
+    // A held copy that does not play leaves its part with nothing to export, as in the player.
+    val unplayable =
+      tape.parts.filter { it.id in loss.copyOnly && copies.heldOffDevice(it, prober) == null }.map { it.id }
+    return ExportTape(tape, loss.gone + unplayable)
   }
 
   override suspend fun qualities(

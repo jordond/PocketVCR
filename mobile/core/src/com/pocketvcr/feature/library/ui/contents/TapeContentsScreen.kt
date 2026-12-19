@@ -133,7 +133,9 @@ internal fun TapeContentsScreen(
   val snackbars = remember { SnackbarHostState() }
   val zone = remember { TimeZone.currentSystemDefault() }
   val photoSelection = rememberPhotoSelection(model::refresh)
-  val finder = rememberVideoPicker(model::foundVideo)
+  // Saved, since the process can end while the system picker is in front.
+  var finding by rememberSaveable { mutableStateOf<String?>(null) }
+  val finder = rememberVideoPicker { videos -> finding?.let { model.foundVideo(PartId(it), videos) } }
   val orderChanged = stringResource(Res.string.contents_order_changed)
   val undo = stringResource(Res.string.contents_undo)
   val labelOldStart = stringResource(Res.string.contents_label_old)
@@ -209,7 +211,8 @@ internal fun TapeContentsScreen(
       TapeContentsModel.Event.Failed -> {
         snackbars.show(SnackbarMessage(text = changeFailed))
       }
-      TapeContentsModel.Event.FindVideo -> {
+      is TapeContentsModel.Event.FindVideo -> {
+        finding = event.part.value
         finder.pick(several = false)
       }
       TapeContentsModel.Event.TrimCleared -> {

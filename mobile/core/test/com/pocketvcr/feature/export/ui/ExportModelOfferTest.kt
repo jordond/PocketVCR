@@ -113,6 +113,8 @@ class ExportModelOfferTest : ModelTest() {
             null
           },
           membership,
+          FakeTapeCopies(),
+          FakeVideoProber(),
         ),
         DefaultPreviewExport(
           inputs,

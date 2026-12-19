@@ -10,15 +10,18 @@ import com.pocketvcr.core.model.export.ExportFrom
 import com.pocketvcr.core.model.export.ExportQuality
 import com.pocketvcr.core.model.export.OnScreenText
 import com.pocketvcr.core.model.look.VhsLook
+import com.pocketvcr.core.model.media.MediaError
 import com.pocketvcr.core.model.membership.Standing
 import com.pocketvcr.core.model.tape.tape
 import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.media.FakeTapeExporter
 import com.pocketvcr.core.platform.media.FakeVideoProber
+import com.pocketvcr.core.platform.media.ProbeOutcome
 import com.pocketvcr.core.platform.media.copies.FakeTapeCopies
 import com.pocketvcr.core.platform.storage.FreeSpace
 import com.pocketvcr.core.platform.video.FakeVideoAccess
 import com.pocketvcr.core.platform.video.FakeVideoDownloads
+import com.pocketvcr.testing.playable
 import com.pocketvcr.testing.videoInfo
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
@@ -36,6 +39,7 @@ class DefaultPlanExportTest {
   private val repository = FakeTapeRepository()
   private val access = FakeVideoAccess()
   private val copies = FakeTapeCopies()
+  private val prober = FakeVideoProber(playable(3.minutes))
   private val exporter = FakeTapeExporter()
   private val inputs = FakeExportInputs()
   private var free: Long? = null
@@ -51,6 +55,8 @@ class DefaultPlanExportTest {
       exporter,
       FreeSpace { free },
       membership,
+      copies,
+      prober,
     )
 
   private val made = tape(First, Second, length = 3.minutes)
@@ -249,6 +255,16 @@ class DefaultPlanExportTest {
       copies.store(Second, videoInfo(3.minutes))
 
       assertEquals(emptySet(), plan.settle(made).missing)
+    }
+
+  @Test
+  fun settle_aVideoThatIsGoneWhoseHeldCopyDoesNotPlay_missesIt() =
+    runTest {
+      access.gone = setOf(Second)
+      copies.store(Second, videoInfo(3.minutes))
+      prober.outcomes[copies.copyOf(Second)] = ProbeOutcome.Unplayable(MediaError.Unreadable)
+
+      assertEquals(setOf(made.parts[1].id), plan.settle(made).missing)
     }
 
   @Test

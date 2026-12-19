@@ -87,7 +87,7 @@ internal val LabelOfferTime = SnackbarDuration.Long.millis.milliseconds
  */
 @AssistedInject
 internal class TapeContentsModel(
-  @Assisted id: TapeId,
+  @Assisted private val id: TapeId,
   private val repository: TapeRepository,
   private val availability: TapeAvailability,
   private val fit: FitParts,
@@ -536,28 +536,26 @@ internal class TapeContentsModel(
   }
 
   // The gone video the system picker is open to find.
-  private var finding: PartId? = null
 
   /**
    * Opens the picker for a video to put in place of gone video [part].
    */
   fun findVideo(part: PartId) {
     if (part !in state.value.gone) return
-    finding = part
-    emit(Event.FindVideo)
+    emit(Event.FindVideo(part))
   }
 
   /**
-   * Puts the first of [videos] in place of the video [findVideo] was for. A pick the tape holds already or that
-   * cannot be read is refused.
+   * Puts the first of [videos] in place of [part], the one [findVideo] was for. A pick the tape holds already or
+   * that cannot be read is refused. Needs no loaded tape, since a pick can come back to a new process.
    */
-  fun foundVideo(videos: List<VideoRef>) {
-    val part = finding ?: return
-    finding = null
+  fun foundVideo(
+    part: PartId,
+    videos: List<VideoRef>,
+  ) {
     val video = videos.firstOrNull() ?: return
-    val tape = state.value.tape ?: return
     viewModelScope.launchReporting(Log, "Could not put the found video on the tape", onFailure = ::sayFailed) {
-      when (val outcome = replaceVideo(tape.id, part, video)) {
+      when (val outcome = replaceVideo(id, part, video)) {
         is ReplaceVideoOutcome.Replaced -> {
           // The new video is read for its kept length once it is ready.
           probedBefore -= part
@@ -695,9 +693,11 @@ internal class TapeContentsModel(
     data object LabelNotUpdated : Event
 
     /**
-     * Opens the system picker for one video, to replace a gone one.
+     * Opens the system picker for one video, to replace gone video [part].
      */
-    data object FindVideo : Event
+    data class FindVideo(
+      val part: PartId,
+    ) : Event
 
     /**
      * Says the found video's length differs from the gone one's, so the trim was cleared.

@@ -6,6 +6,7 @@ import com.pocketvcr.core.model.media.MediaError
 import com.pocketvcr.core.model.tape.NewPart
 import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.Tape
+import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.VideoLoss
 import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.library.ChangeSettle
@@ -364,7 +365,7 @@ internal class ShelfModelMissingTest : ShelfModelTestBase() {
       runCurrent()
 
       assertNull(model.state.value.asking)
-      assertEquals(listOf<Event>(Event.FindVideo), events)
+      assertEquals(listOf<Event>(Event.FindVideo(tape.id)), events)
     }
 
   @Test
@@ -392,7 +393,7 @@ internal class ShelfModelMissingTest : ShelfModelTestBase() {
       model.play(tape.id)
       model.findVideo()
 
-      model.foundVideo(listOf(thirdVideo))
+      model.foundVideo(tape.id, listOf(thirdVideo))
       runCurrent()
 
       assertEquals(
@@ -416,7 +417,7 @@ internal class ShelfModelMissingTest : ShelfModelTestBase() {
       model.play(tape.id)
       model.findVideo()
 
-      model.foundVideo(listOf(thirdVideo))
+      model.foundVideo(tape.id, listOf(thirdVideo))
       runCurrent()
 
       assertNotNull(model.state.value.cannotPlay)
@@ -436,22 +437,40 @@ internal class ShelfModelMissingTest : ShelfModelTestBase() {
       model.play(tape.id)
       model.findVideo()
 
-      model.foundVideo(listOf(thirdVideo))
+      model.foundVideo(tape.id, listOf(thirdVideo))
       runCurrent()
 
       assertEquals(Event.TrimCleared, events.last())
     }
 
   @Test
-  fun foundVideo_withNoFindAsked_changesNothing() =
+  fun foundVideo_forATapeNoLongerOnTheShelf_changesNothing() =
     test {
       val tape = repository.addVideo(video, length)
-      access.gone = setOf(video)
       val model = model()
 
-      model.foundVideo(listOf(thirdVideo))
+      model.foundVideo(TapeId("absent"), listOf(thirdVideo))
       runCurrent()
 
       assertEquals(listOf(tape), repository.current)
+    }
+
+  @Test
+  fun foundVideo_inANewModelThatWasNotAskedToFind_isPutOnTheTape() =
+    test {
+      val tape = repository.addVideo(video, length)
+      access.gone = setOf(video)
+
+      model().foundVideo(tape.id, listOf(thirdVideo))
+      runCurrent()
+
+      assertEquals(
+        thirdVideo,
+        repository.current
+          .single()
+          .parts
+          .single()
+          .video,
+      )
     }
 }
