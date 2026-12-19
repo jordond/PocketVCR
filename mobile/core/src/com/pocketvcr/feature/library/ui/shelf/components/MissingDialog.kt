@@ -24,6 +24,7 @@ import com.pocketvcr.resources.shelf_missing_find
 import com.pocketvcr.resources.shelf_missing_keep
 import com.pocketvcr.resources.shelf_missing_outside_body
 import com.pocketvcr.resources.shelf_missing_remove
+import com.pocketvcr.resources.shelf_missing_several_body
 import com.pocketvcr.resources.shelf_missing_title
 import dev.stateholder.dispatcher.Dispatcher
 import dev.stateholder.dispatcher.rememberRelay
@@ -52,7 +53,14 @@ internal fun MissingDialog(
     visible = tape != null,
     onDismiss = dispatcher.rememberRelay(ShelfAction.KeepMissing),
     title = stringResource(Res.string.shelf_missing_title),
-    body = stringResource(if (shownOutside) Res.string.shelf_missing_outside_body else Res.string.shelf_missing_body),
+    body =
+      stringResource(
+        when {
+          shownOutside -> Res.string.shelf_missing_outside_body
+          findable -> Res.string.shelf_missing_body
+          else -> Res.string.shelf_missing_several_body
+        },
+      ),
   ) {
     Button(
       text = Res.string.shelf_missing_keep,

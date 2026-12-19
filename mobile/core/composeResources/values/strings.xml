@@ -141,6 +141,7 @@
     <string name="shelf_put_back">Put the tape back</string>
     <string name="shelf_missing_title">Video missing</string>
     <string name="shelf_missing_body">We can't find this video. It may have been deleted, or removed to free up space. Restore it from your photo app's trash and the tape comes back. If you download it again, use Find video to pick it.</string>
+    <string name="shelf_missing_several_body">We can't find the videos on this tape. They may have been deleted, or removed to free up space. Restore them from your photo app's trash and the tape comes back. If you download them again, open On this tape in its menu to pick them.</string>
     <string name="shelf_missing_outside_body">We can't find this video. It may have been deleted, or left out of the photos the app can see.</string>
     <string name="shelf_missing_choose">Choose photos</string>
     <string name="shelf_missing_find">Find video</string>
