@@ -116,4 +116,10 @@ internal interface PrepareParts {
    * made ready, nor for one that is ready with no entry to let go.
    */
   fun retry(part: PartId)
+
+  /**
+   * Stops making [part] ready and drops its entry, for a part whose video was taken back out of it. Returns once the
+   * work has stopped, so it no longer marks the part ready.
+   */
+  suspend fun abandon(part: PartId)
 }

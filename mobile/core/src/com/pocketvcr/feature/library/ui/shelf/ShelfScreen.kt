@@ -96,6 +96,7 @@ internal fun ShelfScreen(
   val read = state.content != ShelfContent.Blank
   LaunchedEffect(read) { if (read) launchReady() }
   RemovedOffers(state.removed, state.removedAgain, snackbars, model::restore, state.lastCopies)
+  FoundOffer(state.found, state.foundAgain, snackbars, model::undoFound)
   LaunchedEffect(state.flyer?.promo) { model.flyerShown() }
   LifecycleResumeEffect(model) {
     model.resume()
@@ -139,9 +140,6 @@ internal fun ShelfScreen(
       is ShelfModel.Event.FindVideo -> {
         finding = event.tape.value
         finder.pick(several = false)
-      }
-      ShelfModel.Event.TrimCleared -> {
-        messages.trimCleared()
       }
       is ShelfModel.Event.TapeSeveral -> {
         navigator.toVideoGrid(browsed = event.videos)

@@ -145,7 +145,8 @@
     <string name="shelf_missing_outside_body">We can't find this video. It may have been deleted, or left out of the photos the app can see.</string>
     <string name="shelf_missing_choose">Choose photos</string>
     <string name="shelf_missing_find">Find video</string>
-    <string name="shelf_found_untrimmed">The new video is a different length, so its trim was cleared.</string>
+    <string name="shelf_found">Video replaced</string>
+    <string name="shelf_found_untrimmed">Video replaced. Its length differs, so the trim was cleared.</string>
     <string name="shelf_missing_remove">Remove tape</string>
     <string name="shelf_missing_keep">Keep</string>
     <string name="tape_action_export">Export</string>

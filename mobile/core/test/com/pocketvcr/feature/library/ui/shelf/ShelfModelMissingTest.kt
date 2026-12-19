@@ -7,6 +7,7 @@ import com.pocketvcr.core.model.tape.NewPart
 import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapeId
+import com.pocketvcr.core.model.tape.TapeLimits
 import com.pocketvcr.core.model.tape.VideoLoss
 import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.library.ChangeSettle
@@ -433,14 +434,51 @@ internal class ShelfModelMissingTest : ShelfModelTestBase() {
       access.gone = setOf(video)
       prober.outcomes[thirdVideo] = playable(length + 5.seconds)
       val model = model()
-      val events = collected(model.events)
       model.play(tape.id)
       model.findVideo()
 
       model.foundVideo(tape.id, listOf(thirdVideo))
       runCurrent()
 
-      assertEquals(Event.TrimCleared, events.last())
+      assertEquals(
+        true,
+        model.state.value.found
+          ?.trimCleared,
+      )
+    }
+
+  @Test
+  fun undoFound_leavesTheTapeMissingAgain() =
+    test {
+      val tape = repository.addVideo(video, length)
+      access.gone = setOf(video)
+      val model = model()
+      model.foundVideo(tape.id, listOf(thirdVideo))
+      runCurrent()
+
+      model.undoFound()
+      runCurrent()
+
+      assertEquals(listOf(tape), repository.current)
+      assertEquals(setOf(tape.id), model.state.value.missing)
+      assertNull(model.state.value.found)
+    }
+
+  @Test
+  fun foundVideo_offersUndoForTheUndoWindow() =
+    test {
+      val tape = repository.addVideo(video, length)
+      access.gone = setOf(video)
+      val model = model()
+      model.foundVideo(tape.id, listOf(thirdVideo))
+      runCurrent()
+      assertNotNull(model.state.value.found)
+
+      advanceTimeBy(TapeLimits.UndoWindow + 1.milliseconds)
+      runCurrent()
+
+      assertNull(model.state.value.found)
+      assertEquals(1, repository.discardedReplaced.size)
     }
 
   @Test

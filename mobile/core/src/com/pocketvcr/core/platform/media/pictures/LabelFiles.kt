@@ -9,6 +9,7 @@ import com.pocketvcr.core.platform.storage.writeAside
 
 private const val LabelExtension = ".${FileExtensions.Jpeg}"
 private const val AsideSuffix = ".aside"
+private const val KeptSuffix = ".kept"
 
 private val Log = Logger.withTag("LabelFiles")
 
@@ -45,6 +46,24 @@ internal class LabelFiles(
     )
   }
 
+  private fun keptOf(tape: TapeId): String = tape.value + KeptSuffix + LabelExtension
+
+  /**
+   * Moves the picture away for [putBack]. One that cannot be moved is deleted, so it never shows as the next video's.
+   */
+  suspend fun keep(tape: TapeId) {
+    discard(keptOf(tape))
+    if (!exists(nameOf(tape))) return
+    if (placing(tape) { move(nameOf(tape), keptOf(tape)) } == null) discard(nameOf(tape))
+  }
+
+  suspend fun putBack(tape: TapeId) {
+    if (exists(keptOf(tape)) && placing(tape) { move(keptOf(tape), nameOf(tape)) } != null) return
+    discard(nameOf(tape))
+  }
+
+  suspend fun dropKept(tape: TapeId) = discard(keptOf(tape))
+
   private suspend fun <T> placing(
     tape: TapeId,
     step: suspend () -> T,
@@ -55,7 +74,7 @@ internal class LabelFiles(
   }
 
   /**
-   * Deletes every file not the picture of one of [tapes], including a file left aside mid-write, so the
+   * Deletes every file not the picture of one of [tapes], including a kept one and a file left aside mid-write, so the
    * caller holds off every [replace] while it runs. A file it cannot list or delete is logged and left for
    * the next sweep, not thrown.
    */

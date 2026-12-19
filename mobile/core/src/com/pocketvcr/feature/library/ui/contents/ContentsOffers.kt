@@ -3,6 +3,7 @@ package com.pocketvcr.feature.library.ui.contents
 import androidx.compose.runtime.Immutable
 import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.RemovedPart
+import com.pocketvcr.core.model.tape.ReplacedVideo
 
 internal enum class LabelOffer {
   // The first video is the one on the label, and its start was cut.
@@ -27,6 +28,8 @@ internal data class ContentsOffers(
   val takenOff: List<RemovedPart> = emptyList(),
   // The trim before the first of the trims on offer of one video.
   val trimmed: TrimmedPart? = null,
+  // The last video found for a gone one.
+  val found: ReplacedVideo? = null,
   val label: LabelOffer? = null,
   // Videos in [takenOff] whose own video is gone, so the tape's copy of each is the last and goes with the offer.
   val lastCopies: Set<PartId> = emptySet(),

@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import com.pocketvcr.core.model.store.StoreItem
+import com.pocketvcr.core.model.tape.ReplacedVideo
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.shelf.ShelfNotice
@@ -17,6 +18,7 @@ import com.pocketvcr.resources.change_failed
 import com.pocketvcr.resources.purchase_arrived
 import com.pocketvcr.resources.purchase_arrived_action
 import com.pocketvcr.resources.purchase_arrived_pack
+import com.pocketvcr.resources.shelf_found
 import com.pocketvcr.resources.shelf_found_untrimmed
 import com.pocketvcr.resources.shelf_removed
 import com.pocketvcr.resources.shelf_removed_last_copy
@@ -43,12 +45,7 @@ internal class ShelfMessages(
   private val usageCountsSettings: String,
   private val failedText: String,
   private val sentText: String,
-  private val trimClearedText: String,
 ) {
-  fun trimCleared() {
-    snackbars.show(SnackbarMessage(text = trimClearedText))
-  }
-
   fun reportSent() {
     snackbars.show(SnackbarMessage(text = sentText))
   }
@@ -103,7 +100,6 @@ internal fun rememberShelfMessages(snackbars: SnackbarHostState): ShelfMessages 
   val usageCountsSettings = stringResource(Res.string.shelf_usage_counts_settings)
   val failed = stringResource(Res.string.change_failed)
   val sent = stringResource(Res.string.cannot_play_sent)
-  val trimCleared = stringResource(Res.string.shelf_found_untrimmed)
   return remember(
     snackbars,
     unreadable,
@@ -115,7 +111,6 @@ internal fun rememberShelfMessages(snackbars: SnackbarHostState): ShelfMessages 
     usageCountsSettings,
     failed,
     sent,
-    trimCleared,
   ) {
     ShelfMessages(
       snackbars,
@@ -128,7 +123,6 @@ internal fun rememberShelfMessages(snackbars: SnackbarHostState): ShelfMessages 
       usageCountsSettings,
       failed,
       sent,
-      trimCleared,
     )
   }
 }
@@ -173,6 +167,39 @@ internal fun RemovedOffers(
     shown += ids
   }
 }
+
+/**
+ * Keeps an Undo up while the Model offers one for [found]. A change of [offeredAgain] pins it again, as for
+ * [RemovedOffers].
+ */
+@Composable
+internal fun FoundOffer(
+  found: ReplacedVideo?,
+  offeredAgain: Int,
+  snackbars: SnackbarHostState,
+  onUndo: () -> Unit,
+) {
+  val text = stringResource(Res.string.shelf_found)
+  val untrimmed = stringResource(Res.string.shelf_found_untrimmed)
+  val actionLabel = stringResource(Res.string.shelf_removed_undo)
+  LaunchedEffect(snackbars, found, offeredAgain) {
+    if (found == null) {
+      snackbars.drop(FoundKey)
+    } else {
+      snackbars.pin(
+        SnackbarMessage(
+          text = if (found.trimCleared) untrimmed else text,
+          actionLabel = actionLabel,
+          onAction = onUndo,
+          key = FoundKey,
+          timeout = Duration.INFINITE,
+        ),
+      )
+    }
+  }
+}
+
+private const val FoundKey = "shelf-found"
 
 private data class RemovedKey(
   val tape: TapeId,

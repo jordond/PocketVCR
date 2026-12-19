@@ -12,6 +12,7 @@ import com.pocketvcr.core.model.tape.PartRestoreOutcome
 import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.RemovedPart
 import com.pocketvcr.core.model.tape.RemovedTape
+import com.pocketvcr.core.model.tape.ReplacedVideo
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapeCase
 import com.pocketvcr.core.model.tape.TapeId
@@ -159,8 +160,9 @@ internal interface TapeRepository {
   /**
    * Puts [video] in [part] of [tape] in place of the video it had, not ready, so the queue prepares it as work it found
    * for itself. The part keeps its place, turn, crop and zoom, and its trim when [keepTrim]. Its stored picture goes,
-   * and for the first part the label's picture and source go too, so the label is taken again from the new video.
-   * Access to [video] is kept, and the app's copy of the old video is deleted once no tape or Undo offer holds it.
+   * and for the first part the label's source goes too and its picture is set aside, so the label is taken again from
+   * the new video. Access to [video] is kept, and the app's copy of the old video is deleted once no tape or Undo offer
+   * holds it. Hands the old video to [held] before that is looked at, so an Undo offer can keep it.
    */
   suspend fun replaceVideo(
     tape: TapeId,
@@ -170,7 +172,20 @@ internal interface TapeRepository {
     displaySize: IntSize?,
     recordedAt: Instant?,
     keepTrim: Boolean,
+    held: (List<VideoRef>) -> Unit = {},
   ): PartReplaceOutcome
+
+  /**
+   * Undoes a [replaceVideo]: puts the old video back in its part with its length and trim, and the label's picture that
+   * was set aside. The part keeps its place, turn, crop and zoom as they are now. [PartReplaceOutcome.Gone] when the
+   * part no longer holds the video that was found.
+   */
+  suspend fun putVideoBack(replaced: ReplacedVideo): PartReplaceOutcome
+
+  /**
+   * Deletes what the app kept to undo a [replaceVideo]. Call it only once it can no longer be undone.
+   */
+  suspend fun discardReplaced(replaced: ReplacedVideo)
 
   /**
    * Takes the date and the frame of tape [id] again from the video first on it now, for a tape still

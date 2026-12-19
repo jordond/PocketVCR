@@ -181,6 +181,8 @@ internal class ScriptedPrepareParts(
   override fun dismiss(part: PartId) = Unit
 
   override fun retry(part: PartId) = Unit
+
+  override suspend fun abandon(part: PartId) = Unit
 }
 
 private const val Replay = 4

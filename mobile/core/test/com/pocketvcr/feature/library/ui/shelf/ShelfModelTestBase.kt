@@ -11,6 +11,7 @@ import com.pocketvcr.core.data.settings.FakeSettingsRepository
 import com.pocketvcr.core.data.settings.SettingsRepository
 import com.pocketvcr.core.data.tape.FakeShelfNotices
 import com.pocketvcr.core.data.tape.FakeTapeRepository
+import com.pocketvcr.core.data.tape.TapeRepository
 import com.pocketvcr.core.data.tape.VideosOnOffer
 import com.pocketvcr.core.domain.config.DefaultReadDisplay
 import com.pocketvcr.core.domain.crash.CannotPlayReports
@@ -89,14 +90,17 @@ internal abstract class ShelfModelTestBase : ModelTest() {
     )
 
   internal val partPictures = FakePartPictures()
-  internal val replaceVideo =
+
+  private fun TestScope.replaceVideo(tapes: TapeRepository) =
     DefaultReplaceVideo(
-      repository,
+      tapes,
       NewPartReader(prober, reader, FakeVideoDownloads()),
       FakeVideoIdentity(),
       prepare,
       labels,
       partPictures,
+      backgroundScope,
+      VideosOnOffer(),
     )
 
   internal fun TestScope.model(
@@ -105,6 +109,7 @@ internal abstract class ShelfModelTestBase : ModelTest() {
     settings: SettingsRepository = this@ShelfModelTestBase.settings,
     removals: TapeRemovals = DefaultTapeRemovals(repository, backgroundScope, VideosOnOffer()),
     storeDisplay: StoreDisplayRepository = this@ShelfModelTestBase.storeDisplay,
+    tapes: TapeRepository = repository,
   ): ShelfModel {
     val watch = DefaultLibraryWatch(library)
     val readDisplay = DefaultReadDisplay(remoteConfig, storeDisplay, membership, clock)
@@ -123,7 +128,7 @@ internal abstract class ShelfModelTestBase : ModelTest() {
       { scope, sayFailed -> ShelfStorePresence(scope, sayFailed, readDisplay, storeDisplay, analytics) },
       { scope, tapes -> ShelfLosses(scope, tapes, DefaultTapeAvailability(access, copies), watch) },
       CannotPlayReports(reporter, FailureDetails(), crashReports, Dispatchers.Unconfined),
-      replaceVideo,
+      replaceVideo(tapes),
     ).also {
       runCurrent()
     }

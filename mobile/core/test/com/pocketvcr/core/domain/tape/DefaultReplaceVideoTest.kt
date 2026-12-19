@@ -1,6 +1,7 @@
 package com.pocketvcr.core.domain.tape
 
 import com.pocketvcr.core.data.tape.FakeTapeRepository
+import com.pocketvcr.core.data.tape.VideosOnOffer
 import com.pocketvcr.core.data.tape.addVideo
 import com.pocketvcr.core.domain.tape.add.NewPartReader
 import com.pocketvcr.core.domain.tape.prepare.FakePrepareParts
@@ -9,6 +10,7 @@ import com.pocketvcr.core.model.media.MediaError
 import com.pocketvcr.core.model.tape.NewPart
 import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.ReplaceVideoOutcome
+import com.pocketvcr.core.model.tape.ReplacedVideo
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.TapePart
@@ -20,10 +22,13 @@ import com.pocketvcr.core.platform.media.pictures.FakePartPictures
 import com.pocketvcr.core.platform.video.FakeVideoDownloads
 import com.pocketvcr.core.platform.video.FakeVideoIdentity
 import com.pocketvcr.testing.playable
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -37,6 +42,8 @@ class DefaultReplaceVideoTest {
   private val prepare = FakePrepareParts()
   private val labels = FakeTapeLabels()
   private val pictures = FakePartPictures()
+  private val onOffer = VideosOnOffer()
+  private val appScope = TestScope()
   private val replace =
     DefaultReplaceVideo(
       repository,
@@ -45,6 +52,8 @@ class DefaultReplaceVideoTest {
       prepare,
       labels,
       pictures,
+      appScope,
+      onOffer,
     )
 
   private val gone = VideoRef.File("gone.mp4")
@@ -79,7 +88,7 @@ class DefaultReplaceVideoTest {
 
       val outcome = replace(tape.id, tape.parts.single().id, found)
 
-      assertEquals(ReplaceVideoOutcome.Replaced(trimCleared = false), outcome)
+      assertEquals(false, assertIs<ReplaceVideoOutcome.Replaced>(outcome).replaced.trimCleared)
       val part = current(tape.id).parts.single()
       assertEquals(found, part.video)
       assertEquals(length + 900.milliseconds, part.sourceLength)
@@ -97,7 +106,7 @@ class DefaultReplaceVideoTest {
 
       val outcome = replace(tape.id, tape.parts.single().id, found)
 
-      assertEquals(ReplaceVideoOutcome.Replaced(trimCleared = true), outcome)
+      assertEquals(true, assertIs<ReplaceVideoOutcome.Replaced>(outcome).replaced.trimCleared)
       val part = current(tape.id).parts.single()
       assertFalse(part.trimmed)
       assertEquals(PictureTurn(quarters = 1), part.turn)
@@ -111,7 +120,7 @@ class DefaultReplaceVideoTest {
 
       val outcome = replace(tape.id, tape.parts.single().id, found)
 
-      assertEquals(ReplaceVideoOutcome.Replaced(trimCleared = false), outcome)
+      assertEquals(false, assertIs<ReplaceVideoOutcome.Replaced>(outcome).replaced.trimCleared)
       assertEquals(5.minutes, current(tape.id).parts.single().sourceLength)
     }
 
@@ -182,5 +191,73 @@ class DefaultReplaceVideoTest {
       repository.remove(tape.id)
 
       assertEquals(ReplaceVideoOutcome.Gone, replace(tape.id, tape.parts.single().id, found))
+    }
+
+  private suspend fun replaced(tape: Tape): ReplacedVideo =
+    assertIs<ReplaceVideoOutcome.Replaced>(replace(tape.id, tape.parts.first().id, found)).replaced
+
+  @Test
+  fun undo_putsTheVideoItsLengthAndItsTrimBack() =
+    runTest {
+      val tape = tapeOf(gone)
+      trimmed(tape)
+      lengthFound(5.minutes)
+      val before = current(tape.id).parts.single()
+      val replaced = replaced(tape)
+
+      assertTrue(replace.undo(replaced))
+
+      assertEquals(before, current(tape.id).parts.single())
+      assertEquals(listOf(before.id), prepare.abandoned)
+      assertTrue(onOffer.videos.isEmpty())
+    }
+
+  @Test
+  fun replace_holdsTheOldVideoUntilTheOfferEnds() =
+    runTest {
+      val replaced = replaced(tapeOf(gone))
+      assertEquals(listOf<VideoRef>(gone), onOffer.videos)
+
+      replace.discard(replaced)
+
+      assertTrue(onOffer.videos.isEmpty())
+      assertEquals(listOf(replaced), repository.discardedReplaced)
+    }
+
+  @Test
+  fun undo_afterTheOfferEnded_changesNothing() =
+    runTest {
+      val tape = tapeOf(gone)
+      val replaced = replaced(tape)
+      replace.discard(replaced)
+
+      replace.undo(replaced)
+
+      assertEquals(found, current(tape.id).parts.single().video)
+    }
+
+  @Test
+  fun undo_whenTheTapeHoldsTheOldVideoAgain_isRefused() =
+    runTest {
+      val tape = tapeOf(gone)
+      val replaced = replaced(tape)
+      repository.addParts(tape.id, listOf(NewPart(gone, length, null)))
+
+      assertFalse(replace.undo(replaced))
+
+      assertEquals(found, current(tape.id).parts.first().video)
+      assertEquals(listOf(replaced), repository.discardedReplaced)
+    }
+
+  @Test
+  fun closeAll_endsTheOffer() =
+    runTest {
+      val replaced = replaced(tapeOf(gone))
+
+      replace.closeAll()
+      appScope.runCurrent()
+
+      assertTrue(onOffer.videos.isEmpty())
+      assertEquals(listOf(replaced), repository.discardedReplaced)
     }
 }

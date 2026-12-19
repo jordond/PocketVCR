@@ -92,6 +92,13 @@ internal class FakePrepareParts : PrepareParts {
     current.update { all -> all.filter { it.part != part } }
   }
 
+  val abandoned = mutableListOf<PartId>()
+
+  override suspend fun abandon(part: PartId) {
+    abandoned += part
+    current.update { all -> all.filter { it.part != part } }
+  }
+
   override fun retry(part: PartId) {
     retried += part
     current.update { all -> all.filter { it.part != part } }

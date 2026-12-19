@@ -22,6 +22,7 @@ import com.pocketvcr.core.model.tape.PartRestoreOutcome
 import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.RemovedPart
 import com.pocketvcr.core.model.tape.ReplaceVideoOutcome
+import com.pocketvcr.core.model.tape.ReplacedVideo
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.TapeLimits
@@ -111,6 +112,8 @@ internal class TapeContentsModel(
   private var labelClock: Job? = null
 
   private var trimmedClock: Job? = null
+
+  private var foundClock: Job? = null
 
   // Made for the first trim, to read the pictures the lane's ends show.
   private var player: TapePlayer? = null
@@ -512,6 +515,7 @@ internal class TapeContentsModel(
    */
   override fun onCleared() {
     removals.closeAll()
+    replaceVideo.closeAll()
     frames?.release()
     player?.close()
   }
@@ -559,13 +563,49 @@ internal class TapeContentsModel(
         is ReplaceVideoOutcome.Replaced -> {
           // The new video is read for its kept length once it is ready.
           probedBefore -= part
-          if (outcome.trimCleared) emit(Event.TrimCleared)
+          offerFound(outcome.replaced)
         }
         ReplaceVideoOutcome.Unreadable, ReplaceVideoOutcome.AlreadyOnTape -> {
           emit(Event.Unreadable)
         }
         ReplaceVideoOutcome.Gone -> {}
       }
+    }
+  }
+
+  // A newer find ends the offer of the one before.
+  private fun offerFound(replaced: ReplacedVideo) {
+    discardFound()
+    updateState { it.copy(offers = it.offers.copy(found = replaced)) }
+    foundClock = foundClock.restarted(TapeLimits.UndoWindow, ::discardFound)
+  }
+
+  private fun endFound(): ReplacedVideo? {
+    foundClock?.cancel()
+    val open = state.value.offers.found
+    updateState { it.copy(offers = it.offers.copy(found = null)) }
+    return open
+  }
+
+  private fun discardFound() {
+    val open = endFound() ?: return
+    viewModelScope.launchReporting(Log, "Could not discard a replaced video") { replaceVideo.discard(open) }
+  }
+
+  /**
+   * Puts the gone video back in its place, so another can be picked. A write that fails leaves the offer up again, for
+   * a whole window.
+   */
+  fun undoFound() {
+    val replaced = endFound() ?: return
+    val failed = {
+      updateState { it.copy(offers = it.offers.copy(again = it.offers.again + 1)) }
+      offerFound(replaced)
+      sayFailed()
+    }
+    viewModelScope.launchReporting(Log, "Could not undo a found video", onFailure = failed) {
+      probedBefore -= replaced.before.id
+      if (!replaceVideo.undo(replaced)) sayFailed()
     }
   }
 
@@ -698,11 +738,6 @@ internal class TapeContentsModel(
     data class FindVideo(
       val part: PartId,
     ) : Event
-
-    /**
-     * Says the found video's length differs from the gone one's, so the trim was cleared.
-     */
-    data object TrimCleared : Event
 
     /**
      * Says the found video cannot be put on the tape.

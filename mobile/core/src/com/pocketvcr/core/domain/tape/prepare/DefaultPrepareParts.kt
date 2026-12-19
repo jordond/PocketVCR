@@ -423,6 +423,8 @@ internal class DefaultPrepareParts(
 
   override fun retry(part: PartId) = reconcile.retry(part)
 
+  override suspend fun abandon(part: PartId) = reconcile.abandon(part)
+
   private fun queued(
     batch: RunningBatch,
     part: PartId,

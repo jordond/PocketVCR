@@ -15,6 +15,7 @@ import com.pocketvcr.core.platform.media.copies.TapeCopies
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -58,6 +59,12 @@ internal class PrepareReconcile(
   private fun drop(part: PartId) {
     running.value[part]?.cancel()
     state.update { all -> all.filter { it.part != part }.withoutFinished() }
+  }
+
+  // The entry goes first, so a batch that has not come to the part yet passes it over.
+  suspend fun abandon(part: PartId) {
+    state.update { all -> all.filter { it.part != part }.withoutFinished() }
+    running.value[part]?.cancelAndJoin()
   }
 
   /**

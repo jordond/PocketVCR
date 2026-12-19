@@ -30,8 +30,10 @@ import com.pocketvcr.core.model.media.MediaError
 import com.pocketvcr.core.model.store.StoreItem
 import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.ReplaceVideoOutcome
+import com.pocketvcr.core.model.tape.ReplacedVideo
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapeId
+import com.pocketvcr.core.model.tape.TapeLimits
 import com.pocketvcr.core.model.tape.shelf.ShelfNotice
 import com.pocketvcr.core.model.tape.shelf.ShelfOrder
 import com.pocketvcr.core.model.tape.shelf.ShelfView
@@ -48,6 +50,8 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -102,6 +106,8 @@ internal class ShelfModel(
   fun sendCannotPlay() = prompt.send()
 
   fun dismissCannotPlay() = prompt.dismiss()
+
+  private var foundClock: Job? = null
 
   private val labelPictures = pictureCache.create(viewModelScope)
   private val presence = storePresence.create(viewModelScope, ::sayFailed)
@@ -285,10 +291,48 @@ internal class ShelfModel(
           ?.parts
           ?.singleOrNull() ?: return@launchReporting
       when (val outcome = replaceVideo(id, part.id, video)) {
-        is ReplaceVideoOutcome.Replaced -> if (outcome.trimCleared) emit(Event.TrimCleared)
+        is ReplaceVideoOutcome.Replaced -> offerFound(outcome.replaced)
         ReplaceVideoOutcome.Unreadable, ReplaceVideoOutcome.AlreadyOnTape -> couldNotRead()
         ReplaceVideoOutcome.Gone -> Unit
       }
+    }
+  }
+
+  // A newer find ends the offer of the one before.
+  private fun offerFound(replaced: ReplacedVideo) {
+    endFound()?.let(::discardFound)
+    updateState { it.copy(found = replaced) }
+    foundClock =
+      viewModelScope.launch {
+        delay(TapeLimits.UndoWindow)
+        updateState { it.copy(found = null) }
+        discardFound(replaced)
+      }
+  }
+
+  private fun discardFound(replaced: ReplacedVideo) {
+    viewModelScope.launchReporting(Log, "Could not discard a replaced video") { replaceVideo.discard(replaced) }
+  }
+
+  private fun endFound(): ReplacedVideo? {
+    foundClock?.cancel()
+    val open = state.value.found
+    updateState { it.copy(found = null) }
+    return open
+  }
+
+  /**
+   * Puts the tape back to its missing video while [State.found] offers it, so another can be picked.
+   */
+  fun undoFound() {
+    val replaced = endFound() ?: return
+    val failed = {
+      updateState { it.copy(foundAgain = it.foundAgain + 1) }
+      offerFound(replaced)
+      sayFailed()
+    }
+    viewModelScope.launchReporting(Log, "Could not undo a found video", onFailure = failed) {
+      if (!replaceVideo.undo(replaced)) sayFailed()
     }
   }
 
@@ -366,6 +410,7 @@ internal class ShelfModel(
    */
   fun closeOffers() {
     removals.closeAll()
+    replaceVideo.closeAll()
   }
 
   override fun onCleared() {
@@ -418,6 +463,10 @@ internal class ShelfModel(
     val removedAgain: Int = 0,
     // Removed tapes in [removed] that hold the only copy of a gone video, which goes once the Undo offer does.
     val lastCopies: Set<TapeId> = emptySet(),
+    // The found video that can still be undone.
+    val found: ReplacedVideo? = null,
+    // Counts the times [found] was offered again after an undo failed, as [removedAgain] does.
+    val foundAgain: Int = 0,
     val adds: FailedAdds = FailedAdds(),
     // Videos whose copy is waited for, being made, stopped or failed. None counts as ready.
     val unmade: Map<TapeId, Set<PartId>> = emptyMap(),
@@ -461,11 +510,6 @@ internal class ShelfModel(
     data class FindVideo(
       val tape: TapeId,
     ) : Event
-
-    /**
-     * Says the found video's length differs from the missing one's, so the trim was cleared.
-     */
-    data object TrimCleared : Event
 
     data class TapeSeveral(
       val videos: List<VideoRef>,

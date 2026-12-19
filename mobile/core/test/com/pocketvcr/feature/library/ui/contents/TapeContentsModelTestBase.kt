@@ -109,6 +109,8 @@ internal abstract class TapeContentsModelTestBase : ModelTest() {
         prepare,
         labels,
         pictures,
+        backgroundScope,
+        VideosOnOffer(),
       ),
     ).also { runCurrent() }
 
