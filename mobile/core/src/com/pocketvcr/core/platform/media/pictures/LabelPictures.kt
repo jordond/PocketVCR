@@ -32,5 +32,18 @@ internal interface LabelPictures {
 
   suspend fun delete(tape: TapeId)
 
+  /**
+   * Takes the picture off the label and keeps it for [putBack], until [dropAside] or the next sweep.
+   */
+  suspend fun setAside(tape: TapeId)
+
+  /**
+   * Puts the picture that was [setAside] back in place of the one there now. With none set aside, the one there now is
+   * deleted.
+   */
+  suspend fun putBack(tape: TapeId)
+
+  suspend fun dropAside(tape: TapeId)
+
   suspend fun deleteAllExcept(tapes: Set<TapeId>)
 }

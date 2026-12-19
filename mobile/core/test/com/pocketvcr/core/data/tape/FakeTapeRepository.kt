@@ -12,6 +12,7 @@ import com.pocketvcr.core.model.tape.PartRestoreOutcome
 import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.RemovedPart
 import com.pocketvcr.core.model.tape.RemovedTape
+import com.pocketvcr.core.model.tape.ReplacedVideo
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapeCase
 import com.pocketvcr.core.model.tape.TapeId
@@ -241,9 +242,10 @@ internal class FakeTapeRepository(
     displaySize: IntSize?,
     recordedAt: Instant?,
     keepTrim: Boolean,
+    held: (List<VideoRef>) -> Unit,
   ): PartReplaceOutcome {
     val current = stored.value.firstOrNull { it.id == tape } ?: return PartReplaceOutcome.Gone
-    if (current.parts.none { it.id == part }) return PartReplaceOutcome.Gone
+    val before = current.parts.firstOrNull { it.id == part } ?: return PartReplaceOutcome.Gone
     if (video !is VideoRef.Kept && current.parts.any { it.id != part && it.video == video }) {
       return PartReplaceOutcome.AlreadyOnTape
     }
@@ -259,7 +261,30 @@ internal class FakeTapeRepository(
         ready = false,
       )
     }
+    held(listOf(before.video))
     return PartReplaceOutcome.Replaced
+  }
+
+  val discardedReplaced = mutableListOf<ReplacedVideo>()
+
+  override suspend fun putVideoBack(replaced: ReplacedVideo): PartReplaceOutcome {
+    val (tape, before, found) = replaced
+    val parts =
+      stored.value
+        .firstOrNull { it.id == tape }
+        ?.parts
+        .orEmpty()
+    if (parts.none { it.id == before.id && it.video == found }) return PartReplaceOutcome.Gone
+    if (parts.any { it.id != before.id && it.video == before.video }) return PartReplaceOutcome.AlreadyOnTape
+    if (parts.first().id == before.id) change(tape) { it.copy(labelOrigin = null) }
+    changePart(tape, before.id) {
+      before.copy(turn = it.turn, cropAt = it.cropAt, zoom = it.zoom, cropAcross = it.cropAcross)
+    }
+    return PartReplaceOutcome.Replaced
+  }
+
+  override suspend fun discardReplaced(replaced: ReplacedVideo) {
+    discardedReplaced += replaced
   }
 
   override suspend fun settleFromFirstVideo(id: TapeId) =

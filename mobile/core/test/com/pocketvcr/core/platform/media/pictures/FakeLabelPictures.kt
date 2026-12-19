@@ -34,6 +34,22 @@ internal class FakeLabelPictures(
     deleted += tape
   }
 
+  val setAside = mutableListOf<TapeId>()
+  val putBack = mutableListOf<TapeId>()
+  val dropped = mutableListOf<TapeId>()
+
+  override suspend fun setAside(tape: TapeId) {
+    setAside += tape
+  }
+
+  override suspend fun putBack(tape: TapeId) {
+    putBack += tape
+  }
+
+  override suspend fun dropAside(tape: TapeId) {
+    dropped += tape
+  }
+
   override suspend fun deleteAllExcept(tapes: Set<TapeId>) {
     spared = tapes
   }

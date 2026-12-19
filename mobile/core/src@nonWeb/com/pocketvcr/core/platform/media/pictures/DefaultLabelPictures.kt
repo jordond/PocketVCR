@@ -101,6 +101,12 @@ internal class DefaultLabelPictures(
     }
   }
 
+  override suspend fun setAside(tape: TapeId) = withContext(io) { writing.withLock { files.keep(tape) } }
+
+  override suspend fun putBack(tape: TapeId) = withContext(io) { writing.withLock { files.putBack(tape) } }
+
+  override suspend fun dropAside(tape: TapeId) = withContext(io) { writing.withLock { files.dropKept(tape) } }
+
   override suspend fun deleteAllExcept(tapes: Set<TapeId>) {
     withContext(io) { writing.withLock { files.sweep(tapes) } }
   }

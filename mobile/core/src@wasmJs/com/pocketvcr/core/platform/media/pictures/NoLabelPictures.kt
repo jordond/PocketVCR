@@ -22,5 +22,11 @@ internal class NoLabelPictures : LabelPictures {
 
   override suspend fun delete(tape: TapeId) = Unit
 
+  override suspend fun setAside(tape: TapeId) = Unit
+
+  override suspend fun putBack(tape: TapeId) = Unit
+
+  override suspend fun dropAside(tape: TapeId) = Unit
+
   override suspend fun deleteAllExcept(tapes: Set<TapeId>) = Unit
 }

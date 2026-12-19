@@ -83,6 +83,7 @@ import com.pocketvcr.resources.change_failed
 import com.pocketvcr.resources.contents_all_missing
 import com.pocketvcr.resources.contents_count_all_missing
 import com.pocketvcr.resources.contents_count_ready
+import com.pocketvcr.resources.contents_found
 import com.pocketvcr.resources.contents_found_unreadable
 import com.pocketvcr.resources.contents_found_untrimmed
 import com.pocketvcr.resources.contents_hint
@@ -145,7 +146,8 @@ internal fun TapeContentsScreen(
   val labelFailed = stringResource(Res.string.label_failed)
   val trimmed = stringResource(Res.string.contents_trimmed)
   val changeFailed = stringResource(Res.string.change_failed)
-  val untrimmed = stringResource(Res.string.contents_found_untrimmed)
+  val found = stringResource(Res.string.contents_found)
+  val foundUntrimmed = stringResource(Res.string.contents_found_untrimmed)
   val unreadable = stringResource(Res.string.contents_found_unreadable)
 
   LifecycleResumeEffect(model) {
@@ -187,6 +189,14 @@ internal fun TapeContentsScreen(
   )
   Offered(
     snackbars,
+    FoundKey,
+    text = offers.found?.let { if (it.trimCleared) foundUntrimmed else found },
+    actionLabel = undo,
+    onAction = model::undoFound,
+    offeredAgain = offers.again,
+  )
+  Offered(
+    snackbars,
     LabelKey,
     text =
       when (offers.label) {
@@ -214,9 +224,6 @@ internal fun TapeContentsScreen(
       is TapeContentsModel.Event.FindVideo -> {
         finding = event.part.value
         finder.pick(several = false)
-      }
-      TapeContentsModel.Event.TrimCleared -> {
-        snackbars.show(SnackbarMessage(text = untrimmed))
       }
       TapeContentsModel.Event.Unreadable -> {
         snackbars.show(SnackbarMessage(text = unreadable))
@@ -278,6 +285,7 @@ private const val MovedKey = "contents-moved"
 private const val TakenOffKey = "contents-taken-off"
 private const val LabelKey = "contents-label"
 private const val TrimmedKey = "contents-trimmed"
+private const val FoundKey = "contents-found"
 
 /**
  * Keeps the message up while [text] is not null. The Model keeps its time, so the message has none

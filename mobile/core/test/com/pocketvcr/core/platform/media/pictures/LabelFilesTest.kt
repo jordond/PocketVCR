@@ -84,6 +84,51 @@ class LabelFilesTest {
     }
 
   @Test
+  fun putBack_afterKeep_bringsTheOldOneBackOverTheNew() =
+    runTest {
+      present["tape.jpg"] = "old"
+      files.keep(tape)
+      assertFalse("tape.jpg" in present)
+      present["tape.jpg"] = "new"
+
+      files.putBack(tape)
+
+      assertEquals(mapOf("tape.jpg" to "old"), present)
+    }
+
+  @Test
+  fun putBack_withNoneKept_deletesTheOneThere() =
+    runTest {
+      present["tape.jpg"] = "new"
+
+      files.putBack(tape)
+
+      assertTrue(present.isEmpty())
+    }
+
+  @Test
+  fun keep_thatCannotMove_deletesTheOldOne() =
+    runTest {
+      present["tape.jpg"] = "old"
+      moveFails = true
+
+      files.keep(tape)
+
+      assertTrue(present.isEmpty())
+    }
+
+  @Test
+  fun sweep_deletesAKeptOne() =
+    runTest {
+      present["tape.jpg"] = "old"
+      files.keep(tape)
+
+      files.sweep(setOf(tape))
+
+      assertTrue(present.isEmpty())
+    }
+
+  @Test
   fun replace_cancelledMidWrite_keepsTheOldOneDeletesTheAsideFileAndStaysCancelled() =
     runTest {
       present["tape.jpg"] = "old"

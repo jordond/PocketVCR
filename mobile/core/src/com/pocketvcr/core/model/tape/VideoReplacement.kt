@@ -1,5 +1,7 @@
 package com.pocketvcr.core.model.tape
 
+import com.pocketvcr.core.model.tape.video.VideoRef
+
 internal enum class PartReplaceOutcome {
   Replaced,
 
@@ -10,12 +12,20 @@ internal enum class PartReplaceOutcome {
   AlreadyOnTape,
 }
 
+/**
+ * A part whose video was replaced by [found], with what it was [before], for as long as that can be undone.
+ * [trimCleared] says the part had a trim and lost it, since the new video's length differs from the old one's.
+ */
+internal data class ReplacedVideo(
+  val tape: TapeId,
+  val before: TapePart,
+  val found: VideoRef,
+  val trimCleared: Boolean,
+)
+
 internal sealed interface ReplaceVideoOutcome {
-  /**
-   * [trimCleared] says the part had a trim and lost it, since the new video's length differs from the old one's.
-   */
   data class Replaced(
-    val trimCleared: Boolean,
+    val replaced: ReplacedVideo,
   ) : ReplaceVideoOutcome
 
   data object Unreadable : ReplaceVideoOutcome

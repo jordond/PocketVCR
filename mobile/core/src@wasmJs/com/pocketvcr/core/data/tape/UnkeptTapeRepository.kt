@@ -12,6 +12,7 @@ import com.pocketvcr.core.model.tape.PartRestoreOutcome
 import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.RemovedPart
 import com.pocketvcr.core.model.tape.RemovedTape
+import com.pocketvcr.core.model.tape.ReplacedVideo
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapeCase
 import com.pocketvcr.core.model.tape.TapeId
@@ -124,7 +125,12 @@ internal class UnkeptTapeRepository : TapeRepository {
     displaySize: IntSize?,
     recordedAt: Instant?,
     keepTrim: Boolean,
+    held: (List<VideoRef>) -> Unit,
   ): PartReplaceOutcome = PartReplaceOutcome.Gone
+
+  override suspend fun putVideoBack(replaced: ReplacedVideo): PartReplaceOutcome = PartReplaceOutcome.Gone
+
+  override suspend fun discardReplaced(replaced: ReplacedVideo) = Unit
 
   override suspend fun settleFromFirstVideo(id: TapeId) = Unit
 

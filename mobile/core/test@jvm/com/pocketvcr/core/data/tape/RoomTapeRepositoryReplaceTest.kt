@@ -4,6 +4,7 @@ import androidx.compose.ui.unit.IntSize
 import com.pocketvcr.core.model.tape.NewPart
 import com.pocketvcr.core.model.tape.PartReplaceOutcome
 import com.pocketvcr.core.model.tape.PictureTurn
+import com.pocketvcr.core.model.tape.ReplacedVideo
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.TapePart
@@ -158,7 +159,7 @@ class RoomTapeRepositoryReplaceTest {
       replace(tape, tape.parts.first())
 
       assertNull(read(tape.id).labelOrigin)
-      assertEquals(listOf(tape.id), rig.labels.deleted)
+      assertEquals(listOf(tape.id), rig.labels.setAside)
     }
 
   @Test
@@ -170,7 +171,7 @@ class RoomTapeRepositoryReplaceTest {
       replace(tape, tape.parts[1])
 
       assertNotNull(read(tape.id).labelOrigin)
-      assertTrue(rig.labels.deleted.isEmpty())
+      assertTrue(rig.labels.setAside.isEmpty())
     }
 
   @Test
@@ -193,5 +194,71 @@ class RoomTapeRepositoryReplaceTest {
       repository.removePart(tape.id, part.id)
 
       assertEquals(PartReplaceOutcome.Gone, replace(tape, part))
+    }
+
+  private suspend fun replacedOnOffer(tape: Tape): ReplacedVideo {
+    val part = tape.parts.first()
+    repository
+      .replaceVideo(tape.id, part.id, found, Length * 2, null, FoundAt, keepTrim = false, held = rig.onOffer::hold)
+    return ReplacedVideo(tape.id, part, found, trimCleared = part.trimmed)
+  }
+
+  @Test
+  fun putVideoBack_storesThePartAsItWasAndPutsTheLabelBack() =
+    runTest {
+      val made = tapeOf(gone)
+      repository.setTrim(made.id, made.parts.single().id, 5.seconds, 20.seconds)
+      val tape = read(made.id)
+      val replaced = replacedOnOffer(tape)
+
+      val outcome = repository.putVideoBack(replaced)
+
+      assertEquals(PartReplaceOutcome.Replaced, outcome)
+      assertEquals(tape.parts, read(tape.id).parts)
+      assertEquals(listOf(tape.id), rig.labels.setAside)
+      assertEquals(listOf(tape.id), rig.labels.putBack)
+      assertEquals(listOf<VideoRef>(found), access.forgotten)
+    }
+
+  @Test
+  fun putVideoBack_keepsATurnMadeSince() =
+    runTest {
+      val tape = tapeOf(gone)
+      val replaced = replacedOnOffer(tape)
+      repository.setTurn(tape.id, tape.parts.single().id, PictureTurn(quarters = 2))
+
+      repository.putVideoBack(replaced)
+
+      assertEquals(
+        PictureTurn(quarters = 2),
+        read(tape.id)
+          .parts
+          .single()
+          .turn,
+      )
+    }
+
+  @Test
+  fun putVideoBack_whenThePartHoldsAnotherVideoByNow_isGone() =
+    runTest {
+      val tape = tapeOf(gone)
+      val replaced = replacedOnOffer(tape)
+      replace(tape, tape.parts.single(), VideoRef.File("other.mp4"))
+
+      assertEquals(PartReplaceOutcome.Gone, repository.putVideoBack(replaced))
+    }
+
+  @Test
+  fun discardReplaced_afterTheOffer_letsTheOldVideoAndLabelGo() =
+    runTest {
+      val tape = tapeOf(gone)
+      val replaced = replacedOnOffer(tape)
+      assertTrue(access.forgotten.isEmpty())
+      rig.onOffer.release(listOf(gone))
+
+      repository.discardReplaced(replaced)
+
+      assertEquals(listOf<VideoRef>(gone), access.forgotten)
+      assertEquals(listOf(tape.id), rig.labels.dropped)
     }
 }

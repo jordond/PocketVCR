@@ -77,6 +77,25 @@ class DefaultPrepareTryAgainTest : PreparePartsTestBase() {
     }
 
   @Test
+  fun abandon_aVideoBeingMadeReady_stopsItAndLeavesItUnready() =
+    runTest {
+      val gated = GatedPrepareVideo(repository)
+      val tape = tapeOf("a", "b", ready = false)
+      val (wrong, other) = tape.parts.map { it.id }
+      gated.gated += wrong
+      foreground.arrive()
+      val queue = queue(gated)
+      assertEquals(listOf(wrong), gated.ran)
+
+      queue.abandon(wrong)
+
+      assertEquals(listOf(wrong), gated.stopped)
+      assertEquals(null, queue.progressOf(wrong))
+      runCurrent()
+      assertTrue(other in gated.ran)
+    }
+
+  @Test
   fun retry_whileBehind_takesTheVideoUpAllTheSame() =
     runTest {
       val gated = GatedPrepareVideo(repository)
