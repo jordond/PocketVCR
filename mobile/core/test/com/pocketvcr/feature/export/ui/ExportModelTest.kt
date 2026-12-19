@@ -41,6 +41,7 @@ import com.pocketvcr.core.platform.media.TapePlayerEvent
 import com.pocketvcr.core.platform.media.TapePlayerFactory
 import com.pocketvcr.core.platform.media.ThumbnailOutcome
 import com.pocketvcr.core.platform.media.VideoThumbnail
+import com.pocketvcr.core.platform.media.copies.FakeTapeCopies
 import com.pocketvcr.core.platform.share.StoryLimit
 import com.pocketvcr.core.platform.storage.FreeSpace
 import com.pocketvcr.core.platform.video.FakeVideoAccess
@@ -93,14 +94,16 @@ class ExportModelTest : ModelTest() {
       membership,
       DefaultPlanExport(
         settleFrame,
-        DefaultTapeAvailability(access),
+        DefaultTapeAvailability(access, FakeTapeCopies()),
         settings,
         inputs,
         exporter,
         FreeSpace { free },
         membership,
+        FakeTapeCopies(),
+        FakeVideoProber(),
       ),
-      DefaultPreviewExport(inputs, previewer, thumbnailer),
+      DefaultPreviewExport(inputs, previewer, thumbnailer, DefaultTapeAvailability(access, FakeTapeCopies())),
       TapePlayerFactory { player },
       DefaultReadDisplay(FakeRemoteConfigRepository(), FakeStoreDisplayRepository(), membership, Clock.System),
       reviews,

@@ -21,7 +21,9 @@ import com.pocketvcr.core.platform.background.FakeBackgroundCovers
 import com.pocketvcr.core.platform.media.FakeVideoProber
 import com.pocketvcr.core.platform.media.ProbeOutcome
 import com.pocketvcr.core.platform.media.copies.FakeTapeCopies
+import com.pocketvcr.core.platform.media.copies.held
 import com.pocketvcr.core.platform.video.FakeVideoAccess
+import com.pocketvcr.core.platform.video.FakeVideoDownloads
 import com.pocketvcr.testing.videoInfo
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
@@ -44,7 +46,7 @@ internal class DefaultTrimOpeningTest {
   private val prober = FakeVideoProber(ProbeOutcome.Playable(info))
   private val prepare = FakePrepareParts()
   private val access = FakeVideoAccess()
-  private val opening = DefaultTrimOpening(repository, prepare, prober, DefaultTapeAvailability(access))
+  private val opening = DefaultTrimOpening(repository, prepare, prober, DefaultTapeAvailability(access, copies))
 
   @Test
   fun open_tapeIsNotOnTheShelf_isNotOnTape() =
@@ -75,6 +77,24 @@ internal class DefaultTrimOpeningTest {
 
       assertEquals(TrimOpeningOutcome.Stopped(TrimStop.Gone), opened)
       assertEquals(listOf<TrimStep>(TrimStep.Numbered(PartNumbering(2, 2, 4.minutes))), steps)
+    }
+
+  @Test
+  fun open_videoIsGoneWithItsCopyHeld_loadsTheCopyAndMakesNothing() =
+    runTest {
+      val made = tape(First, Second, length = 4.minutes)
+      repository.restore(made)
+      access.gone = setOf(Second)
+      copies.store(Second, info)
+      prober.outcomes[Second] = ProbeOutcome.Unplayable(MediaError.Unreadable)
+      val downloads = FakeVideoDownloads()
+      prepare.holding = { part -> copies.held(part, prober, downloads) }
+
+      val opened = assertIs<TrimOpeningOutcome.Loaded>(opening.open(made.id, made.parts[1].id) {})
+
+      assertEquals(copies.copyOf(Second), opened.copy)
+      assertEquals(4.minutes, opened.length)
+      assertTrue(prepare.copied.isEmpty())
     }
 
   @Test
@@ -181,7 +201,7 @@ internal class DefaultTrimOpeningTest {
         })
       gated.gated += part.id
       val prepare = queueOf(gated, repository, copies, prober, FakeBackgroundCovers(), backgroundScope)
-      val opening = DefaultTrimOpening(repository, prepare, prober, DefaultTapeAvailability(FakeVideoAccess()))
+      val opening = DefaultTrimOpening(repository, prepare, prober, DefaultTapeAvailability(FakeVideoAccess(), copies))
       runCurrent()
       val first = mutableListOf<TrimStep>()
       val second = mutableListOf<TrimStep>()

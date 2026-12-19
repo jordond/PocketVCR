@@ -206,6 +206,50 @@ internal interface TapeDao {
     recordedAt: Long?,
   )
 
+  @Query(
+    "UPDATE tape_part SET video = :video, sourceLengthMillis = :length, widthPx = :width, heightPx = :height, " +
+      "recordedAt = :recordedAt, fromMillis = :from, toMillis = :to, ready = 0 WHERE id = :id AND tapeId = :tape",
+  )
+  suspend fun setVideo(
+    tape: String,
+    id: String,
+    video: String,
+    length: Long,
+    width: Int?,
+    height: Int?,
+    recordedAt: Long?,
+    from: Long?,
+    to: Long?,
+  ): Int
+
+  @Query("UPDATE tape SET labelPart = NULL, labelFromMs = NULL WHERE id = :tape")
+  suspend fun clearLabelOrigin(tape: String)
+
+  /**
+   * Puts another video in part [id], not ready, and in the same write clears the label's source when that part is
+   * first on its tape, and settles a provisional frame from what [frameOf] reads. Gives false, with nothing written,
+   * when the part is not on the tape.
+   */
+  @Transaction
+  suspend fun replaceVideo(
+    tape: String,
+    id: String,
+    video: String,
+    length: Long,
+    width: Int?,
+    height: Int?,
+    recordedAt: Long?,
+    from: Long?,
+    to: Long?,
+    frameOf: (List<TapePartEntity>) -> String?,
+  ): Boolean {
+    val first = partsOf(tape).firstOrNull()?.id
+    if (setVideo(tape, id, video, length, width, height, recordedAt, from, to) == 0) return false
+    if (first == id) clearLabelOrigin(tape)
+    frameOf(partsOf(tape))?.let { settleProvisionalFrame(tape, it) }
+    return true
+  }
+
   @Query("UPDATE tape_part SET ready = :ready WHERE id = :id AND tapeId = :tape")
   suspend fun setReady(
     tape: String,

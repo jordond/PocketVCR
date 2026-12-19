@@ -58,6 +58,7 @@ import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.contents_action_choose_photos
 import com.pocketvcr.resources.contents_action_done
 import com.pocketvcr.resources.contents_action_earlier_description
+import com.pocketvcr.resources.contents_action_find
 import com.pocketvcr.resources.contents_action_later_description
 import com.pocketvcr.resources.contents_action_ok
 import com.pocketvcr.resources.contents_action_picture
@@ -65,6 +66,8 @@ import com.pocketvcr.resources.contents_action_retry
 import com.pocketvcr.resources.contents_action_take_off
 import com.pocketvcr.resources.contents_action_trim
 import com.pocketvcr.resources.contents_joined
+import com.pocketvcr.resources.contents_note_copy_only
+import com.pocketvcr.resources.contents_note_copy_only_outside
 import com.pocketvcr.resources.contents_note_failed
 import com.pocketvcr.resources.contents_note_gone
 import com.pocketvcr.resources.contents_note_making
@@ -404,13 +407,30 @@ private fun RowScope.Actions(
       modifier = tile,
       enabled = entry.canTrim,
     )
-  } else if (entry.outside) {
+    if (entry.copyOnly && entry.outside) {
+      BarAction(
+        stringResource(Res.string.contents_action_choose_photos),
+        Icons.Add,
+        onClick = { dispatcher(TapeContentsAction.ChoosePhotos) },
+        modifier = tile,
+      )
+    }
+  } else if (entry.kind == RowKind.Gone) {
     BarAction(
-      stringResource(Res.string.contents_action_choose_photos),
-      Icons.Add,
-      onClick = { dispatcher(TapeContentsAction.ChoosePhotos) },
+      stringResource(Res.string.contents_action_find),
+      Icons.Video,
+      onClick = { dispatcher(TapeContentsAction.FindVideo(entry.id)) },
       modifier = tile,
+      fill = colors.highlight,
     )
+    if (entry.outside) {
+      BarAction(
+        stringResource(Res.string.contents_action_choose_photos),
+        Icons.Add,
+        onClick = { dispatcher(TapeContentsAction.ChoosePhotos) },
+        modifier = tile,
+      )
+    }
   }
   BarAction(
     stringResource(Res.string.contents_action_take_off),
@@ -496,6 +516,8 @@ private fun RowNote.text(): String =
       RowNote.Stopped -> Res.string.contents_note_stopped
       RowNote.Outside -> Res.string.contents_note_outside
       RowNote.Gone -> Res.string.contents_note_gone
+      RowNote.CopyOnly -> Res.string.contents_note_copy_only
+      RowNote.CopyOnlyOutside -> Res.string.contents_note_copy_only_outside
       RowNote.Making -> Res.string.contents_note_making
       RowNote.Waiting -> Res.string.contents_note_waiting
       RowNote.Unfit -> Res.string.contents_note_unfit
@@ -508,7 +530,8 @@ private class PreviewPicked(
   val index: Int,
 )
 
-// A video that plays, a trimmed one, the only one, one being made ready, and each kind that does not play.
+// A video that plays, a trimmed one, the only one, one being made ready, each kind that does not play, and one that
+// plays from its copy.
 private class ContentsPickedProvider : PreviewParameterProvider<PreviewPicked> {
   override val values =
     sequenceOf(
@@ -522,6 +545,8 @@ private class ContentsPickedProvider : PreviewParameterProvider<PreviewPicked> {
       PreviewPicked(ContentsSample.Stopped, 3),
       PreviewPicked(ContentsSample.Gone, 1),
       PreviewPicked(ContentsSample.Limited, 1),
+      PreviewPicked(ContentsSample.CopyOnly, 1),
+      PreviewPicked(ContentsSample.CopyOnlyLimited, 1),
       PreviewPicked(ContentsSample.Failed, 5),
     )
 }

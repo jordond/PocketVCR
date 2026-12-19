@@ -7,6 +7,7 @@ import co.touchlab.kermit.Logger
 import com.pocketvcr.core.data.analytics.Analytics
 import com.pocketvcr.core.data.tape.TapeRepository
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.tape.ReplaceVideo
 import com.pocketvcr.core.domain.tape.add.PartRemovals
 import com.pocketvcr.core.domain.tape.play.FitParts
 import com.pocketvcr.core.domain.tape.play.TapeAvailability
@@ -20,6 +21,7 @@ import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.PartRestoreOutcome
 import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.RemovedPart
+import com.pocketvcr.core.model.tape.ReplaceVideoOutcome
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.TapeLimits
@@ -31,6 +33,7 @@ import com.pocketvcr.core.model.tape.prepare.PrepareProgress
 import com.pocketvcr.core.model.tape.prepare.PreparingPart
 import com.pocketvcr.core.model.tape.prepare.unmadeOn
 import com.pocketvcr.core.model.tape.runtime
+import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.model.trim.TrimOpeningOutcome
 import com.pocketvcr.core.platform.media.TapePlayer
 import com.pocketvcr.core.platform.media.TapePlayerFactory
@@ -84,7 +87,7 @@ internal val LabelOfferTime = SnackbarDuration.Long.millis.milliseconds
  */
 @AssistedInject
 internal class TapeContentsModel(
-  @Assisted id: TapeId,
+  @Assisted private val id: TapeId,
   private val repository: TapeRepository,
   private val availability: TapeAvailability,
   private val fit: FitParts,
@@ -95,6 +98,7 @@ internal class TapeContentsModel(
   private val analytics: Analytics,
   private val opening: TrimOpening,
   private val players: TapePlayerFactory,
+  private val replaceVideo: ReplaceVideo,
 ) : UiStateViewModel<TapeContentsModel.State, TapeContentsModel.Event>(State()) {
   private var settling: Job? = null
   private val partPictures = PartPictureCache(pictures, viewModelScope)
@@ -159,9 +163,13 @@ internal class TapeContentsModel(
       viewModelScope.launchReporting(Log, "Could not read which videos of the tape are gone") {
         val loss = availability.lost(tape)
         val goneIds = loss.gone
-        updateState { it.copy(gone = goneIds, outside = loss.outside).withRows() }
+        updateState { it.copy(gone = goneIds, outside = loss.outside, copyOnly = loss.copyOnly).withRows() }
         offerLabel(tape, firstGone = tape.parts.first().id in goneIds)
-        val toProbe = tape.parts.filter { it.ready && it.id !in goneIds && it.id !in probedBefore }
+        // A video held only as a copy has nothing to probe: it keeps its stored length, which its copy was held to.
+        val toProbe =
+          tape.parts.filter {
+            it.ready && it.id !in goneIds && it.id !in loss.copyOnly && it.id !in probedBefore
+          }
         if (toProbe.isEmpty()) return@launchReporting
         val found = fit(tape.copy(parts = toProbe), goneIds)
         probedBefore += toProbe.map { it.id }
@@ -440,9 +448,21 @@ internal class TapeContentsModel(
     if (tape.parts.size < 2) return
     val copyFailed = state.value.preparing.any { it.part == part && it.progress is PrepareProgress.Failed }
     viewModelScope.launchReporting(Log, "Could not take a video off the tape", onFailure = ::sayFailed) {
+      val video = tape.parts.firstOrNull { it.id == part }?.video
+      val lastCopy =
+        part in state.value.copyOnly && video != null && !repository.holdsElsewhere(video, setOf(part))
       val removed = removals.takeOff(tape.id, part, copyFailed) ?: return@launchReporting
       analytics.track(AnalyticsEvent.TapeEdited(TapeEdit.VideosRemoved))
-      updateState { it.copy(offers = it.offers.copy(takenOff = it.offers.takenOff + removed)) }
+      updateState {
+        val offers = it.offers
+        it.copy(
+          offers =
+            offers.copy(
+              takenOff = offers.takenOff + removed,
+              lastCopies = offers.lastCopiesStill().let { if (lastCopy) it + part else it - part },
+            ),
+        )
+      }
       takenOffClock = takenOffClock.restarted(TapeLimits.UndoWindow, ::discard)
     }
   }
@@ -515,6 +535,40 @@ internal class TapeContentsModel(
     prepare.retry(part)
   }
 
+  // The gone video the system picker is open to find.
+
+  /**
+   * Opens the picker for a video to put in place of gone video [part].
+   */
+  fun findVideo(part: PartId) {
+    if (part !in state.value.gone) return
+    emit(Event.FindVideo(part))
+  }
+
+  /**
+   * Puts the first of [videos] in place of [part], the one [findVideo] was for. A pick the tape holds already or
+   * that cannot be read is refused. Needs no loaded tape, since a pick can come back to a new process.
+   */
+  fun foundVideo(
+    part: PartId,
+    videos: List<VideoRef>,
+  ) {
+    val video = videos.firstOrNull() ?: return
+    viewModelScope.launchReporting(Log, "Could not put the found video on the tape", onFailure = ::sayFailed) {
+      when (val outcome = replaceVideo(id, part, video)) {
+        is ReplaceVideoOutcome.Replaced -> {
+          // The new video is read for its kept length once it is ready.
+          probedBefore -= part
+          if (outcome.trimCleared) emit(Event.TrimCleared)
+        }
+        ReplaceVideoOutcome.Unreadable, ReplaceVideoOutcome.AlreadyOnTape -> {
+          emit(Event.Unreadable)
+        }
+        ReplaceVideoOutcome.Gone -> {}
+      }
+    }
+  }
+
   fun addVideos() {
     val current = state.value
     val tape = current.tape ?: return
@@ -584,6 +638,8 @@ internal class TapeContentsModel(
     val tape: Tape? = null,
     val gone: Set<PartId> = emptySet(),
     val outside: Set<PartId> = emptySet(),
+    // Videos that are gone and play from the tape's own copy.
+    val copyOnly: Set<PartId> = emptySet(),
     val probed: Map<PartId, Duration> = emptyMap(),
     val preparing: List<PreparingPart> = emptyList(),
     val rows: List<ContentsEntry> = emptyList(),
@@ -623,7 +679,7 @@ internal class TapeContentsModel(
       }
 
     fun withRows(): State =
-      if (tape == null) this else copy(rows = contentsRows(tape, gone, outside, probed, preparing))
+      if (tape == null) this else copy(rows = contentsRows(tape, gone, outside, probed, preparing, copyOnly = copyOnly))
   }
 
   internal sealed interface Event {
@@ -635,6 +691,23 @@ internal class TapeContentsModel(
     ) : Event
 
     data object LabelNotUpdated : Event
+
+    /**
+     * Opens the system picker for one video, to replace gone video [part].
+     */
+    data class FindVideo(
+      val part: PartId,
+    ) : Event
+
+    /**
+     * Says the found video's length differs from the gone one's, so the trim was cleared.
+     */
+    data object TrimCleared : Event
+
+    /**
+     * Says the found video cannot be put on the tape.
+     */
+    data object Unreadable : Event
 
     data object Failed : Event
 

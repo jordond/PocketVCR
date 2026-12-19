@@ -108,4 +108,11 @@ internal sealed interface TapeContentsAction {
   data object AddVideos : TapeContentsAction
 
   data object ChoosePhotos : TapeContentsAction
+
+  /**
+   * Opens the system picker for a video to put in place of [part]'s missing one.
+   */
+  data class FindVideo(
+    val part: PartId,
+  ) : TapeContentsAction
 }

@@ -1,9 +1,9 @@
 package com.pocketvcr.core.domain.export
 
 import com.pocketvcr.core.di.AppScope
+import com.pocketvcr.core.domain.tape.play.TapeAvailability
 import com.pocketvcr.core.model.export.ExportPreview
 import com.pocketvcr.core.model.export.OnScreenText
-import com.pocketvcr.core.model.export.exportFrom
 import com.pocketvcr.core.model.look.VhsLook
 import com.pocketvcr.core.model.media.MediaError
 import com.pocketvcr.core.model.tape.Tape
@@ -32,6 +32,7 @@ internal class DefaultPreviewExport(
   private val inputs: ExportInputs,
   private val previewer: ExportPreviewer,
   private val thumbnailer: VideoThumbnailer,
+  private val availability: TapeAvailability,
 ) : PreviewExport {
   override fun previews(
     tape: Tape,
@@ -45,7 +46,7 @@ internal class DefaultPreviewExport(
       try {
         val part = included.firstOrNull()
         if (part != null) {
-          val from = tape.exportFrom()
+          val from = availability.exportFrom(tape)
           val laid = inputs.found(included, from)
           var plain = false
           texts.forEach { text ->
@@ -89,7 +90,7 @@ internal class DefaultPreviewExport(
     leader: Boolean,
   ): MediaError? {
     if (included.isEmpty()) return MediaError.Unreadable
-    val from = tape.exportFrom()
+    val from = availability.exportFrom(tape)
     return player.loadCopy(inputs.found(included, from), tape.frame, from, look, text, watermark, leader)
   }
 }

@@ -6,9 +6,11 @@ import com.pocketvcr.core.data.membership.FakeMembershipRepository
 import com.pocketvcr.core.data.tape.FakeTapeRepository
 import com.pocketvcr.core.data.tape.addVideo
 import com.pocketvcr.core.domain.config.FakeSeeStore
+import com.pocketvcr.core.domain.export.FakeExportInputs
 import com.pocketvcr.core.domain.review.FakeReviewPrompter
 import com.pocketvcr.core.domain.store.DefaultFormatComparison
 import com.pocketvcr.core.domain.tape.play.DefaultSettleFrame
+import com.pocketvcr.core.domain.tape.play.DefaultTapeAvailability
 import com.pocketvcr.core.domain.tape.sleeve.FakeTapeLabels
 import com.pocketvcr.core.model.export.ExportFrom
 import com.pocketvcr.core.model.export.OnScreenText
@@ -25,9 +27,11 @@ import com.pocketvcr.core.model.tape.NewPart
 import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.media.FakeExportPreviewer
 import com.pocketvcr.core.platform.media.FakeVideoProber
+import com.pocketvcr.core.platform.media.copies.FakeTapeCopies
 import com.pocketvcr.core.platform.sound.FakeSoundEffects
 import com.pocketvcr.core.platform.sound.SoundCall
 import com.pocketvcr.core.platform.sound.SoundDemo
+import com.pocketvcr.core.platform.video.FakeVideoAccess
 import com.pocketvcr.core.platform.video.FakeVideoDownloads
 import com.pocketvcr.feature.membership.domain.PurchaseController
 import com.pocketvcr.feature.membership.domain.PurchaseNotice
@@ -77,7 +81,11 @@ class PackModelTest : ModelTest() {
       SaleController(repository, PurchaseController(repository, NoAnalytics, FakeReviewPrompter())),
       tapes,
       pictures,
-      DefaultFormatComparison(previewer),
+      DefaultFormatComparison(
+        previewer,
+        FakeExportInputs(),
+        DefaultTapeAvailability(FakeVideoAccess(), FakeTapeCopies()),
+      ),
       sounds,
       settleFrame,
       seeStore,

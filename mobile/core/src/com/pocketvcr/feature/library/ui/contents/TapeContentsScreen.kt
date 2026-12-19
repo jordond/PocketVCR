@@ -50,6 +50,7 @@ import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.platform.library.rememberPhotoSelection
+import com.pocketvcr.core.platform.picker.rememberVideoPicker
 import com.pocketvcr.designsystem.kit.foundation.GroundSurface
 import com.pocketvcr.designsystem.kit.foundation.ProvideGround
 import com.pocketvcr.designsystem.kit.foundation.Surface
@@ -82,6 +83,8 @@ import com.pocketvcr.resources.change_failed
 import com.pocketvcr.resources.contents_all_missing
 import com.pocketvcr.resources.contents_count_all_missing
 import com.pocketvcr.resources.contents_count_ready
+import com.pocketvcr.resources.contents_found_unreadable
+import com.pocketvcr.resources.contents_found_untrimmed
 import com.pocketvcr.resources.contents_hint
 import com.pocketvcr.resources.contents_label_old
 import com.pocketvcr.resources.contents_label_turned
@@ -91,6 +94,7 @@ import com.pocketvcr.resources.contents_order_changed
 import com.pocketvcr.resources.contents_picture_hint
 import com.pocketvcr.resources.contents_put_back_already
 import com.pocketvcr.resources.contents_taken_off
+import com.pocketvcr.resources.contents_taken_off_last_copy
 import com.pocketvcr.resources.contents_title
 import com.pocketvcr.resources.contents_trim_hint
 import com.pocketvcr.resources.contents_trimmed
@@ -129,6 +133,9 @@ internal fun TapeContentsScreen(
   val snackbars = remember { SnackbarHostState() }
   val zone = remember { TimeZone.currentSystemDefault() }
   val photoSelection = rememberPhotoSelection(model::refresh)
+  // Saved, since the process can end while the system picker is in front.
+  var finding by rememberSaveable { mutableStateOf<String?>(null) }
+  val finder = rememberVideoPicker { videos -> finding?.let { model.foundVideo(PartId(it), videos) } }
   val orderChanged = stringResource(Res.string.contents_order_changed)
   val undo = stringResource(Res.string.contents_undo)
   val labelOldStart = stringResource(Res.string.contents_label_old)
@@ -138,6 +145,8 @@ internal fun TapeContentsScreen(
   val labelFailed = stringResource(Res.string.label_failed)
   val trimmed = stringResource(Res.string.contents_trimmed)
   val changeFailed = stringResource(Res.string.change_failed)
+  val untrimmed = stringResource(Res.string.contents_found_untrimmed)
+  val unreadable = stringResource(Res.string.contents_found_unreadable)
 
   LifecycleResumeEffect(model) {
     model.refresh()
@@ -159,7 +168,11 @@ internal fun TapeContentsScreen(
     text =
       offers.takenOff.size
         .takeIf { it > 0 }
-        ?.let { pluralStringResource(Res.plurals.contents_taken_off, it, it) },
+        ?.let {
+          val said =
+            if (offers.takenOffLastCopy) Res.plurals.contents_taken_off_last_copy else Res.plurals.contents_taken_off
+          pluralStringResource(said, it, it)
+        },
     actionLabel = undo,
     onAction = model::putBack,
     offeredAgain = offers.again,
@@ -198,6 +211,16 @@ internal fun TapeContentsScreen(
       TapeContentsModel.Event.Failed -> {
         snackbars.show(SnackbarMessage(text = changeFailed))
       }
+      is TapeContentsModel.Event.FindVideo -> {
+        finding = event.part.value
+        finder.pick(several = false)
+      }
+      TapeContentsModel.Event.TrimCleared -> {
+        snackbars.show(SnackbarMessage(text = untrimmed))
+      }
+      TapeContentsModel.Event.Unreadable -> {
+        snackbars.show(SnackbarMessage(text = unreadable))
+      }
       is TapeContentsModel.Event.AddVideos -> {
         navigator.toVideoGrid(addTo = event.tape)
       }
@@ -232,6 +255,7 @@ internal fun TapeContentsScreen(
         is TapeContentsAction.Retry -> model.retry(action.part)
         TapeContentsAction.AddVideos -> model.addVideos()
         TapeContentsAction.ChoosePhotos -> photoSelection?.invoke()
+        is TapeContentsAction.FindVideo -> model.findVideo(action.part)
       }
     }
 

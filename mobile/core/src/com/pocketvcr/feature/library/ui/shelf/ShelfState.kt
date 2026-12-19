@@ -69,6 +69,8 @@ private fun State.summaryOf(tape: Tape): TapeSummary =
     adds.notAddedTo(tape),
     unmade[tape.id].orEmpty(),
     adds.failed[tape.id].orEmpty(),
+    copyOnlyParts[tape.id].orEmpty(),
+    outsideParts[tape.id].orEmpty(),
   )
 
 /**
@@ -94,5 +96,9 @@ internal fun State.loaded(
 
 internal fun State.withFound(found: ShelfLosses.Found): State {
   val next = withLosses(found.gone, found.outside)
-  return next.copy(asking = asking?.takeIf { it.id in next.missing }).withSummaries()
+  return next
+    .copy(
+      asking = asking?.takeIf { it.id in next.missing },
+      copyOnlyParts = if (found.copyOnly == copyOnlyParts) copyOnlyParts else found.copyOnly,
+    ).withSummaries()
 }

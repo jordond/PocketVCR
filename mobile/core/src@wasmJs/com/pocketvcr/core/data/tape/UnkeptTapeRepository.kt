@@ -7,6 +7,7 @@ import com.pocketvcr.core.model.look.VhsLook
 import com.pocketvcr.core.model.tape.LabelOrigin
 import com.pocketvcr.core.model.tape.NewPart
 import com.pocketvcr.core.model.tape.PartId
+import com.pocketvcr.core.model.tape.PartReplaceOutcome
 import com.pocketvcr.core.model.tape.PartRestoreOutcome
 import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.RemovedPart
@@ -115,6 +116,16 @@ internal class UnkeptTapeRepository : TapeRepository {
     length: Duration,
   ) = Unit
 
+  override suspend fun replaceVideo(
+    tape: TapeId,
+    part: PartId,
+    video: VideoRef,
+    sourceLength: Duration,
+    displaySize: IntSize?,
+    recordedAt: Instant?,
+    keepTrim: Boolean,
+  ): PartReplaceOutcome = PartReplaceOutcome.Gone
+
   override suspend fun settleFromFirstVideo(id: TapeId) = Unit
 
   override suspend fun setReady(
@@ -163,6 +174,15 @@ internal class UnkeptTapeRepository : TapeRepository {
   override suspend fun restore(tape: Tape) = Unit
 
   override suspend fun discard(tape: Tape) = Unit
+
+  override suspend fun holdsElsewhere(
+    video: VideoRef,
+    besides: Set<PartId>,
+  ): Boolean =
+    deck.value
+      ?.parts
+      .orEmpty()
+      .any { it.id !in besides && it.video == video }
 
   override suspend fun sweep() = Unit
 

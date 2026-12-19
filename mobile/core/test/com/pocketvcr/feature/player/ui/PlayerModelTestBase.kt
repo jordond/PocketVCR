@@ -72,6 +72,9 @@ abstract class PlayerModelTestBase : ModelTest() {
   internal val downloads = FakeVideoDownloads()
   internal val access = FakeVideoAccess()
 
+  // Holds no copy, so a video these tests put in `access.gone` has none left and is gone.
+  private val goneCopies = FakeTapeCopies()
+
   /**
    * Stands in for the queue's list as the model reads it. A test sets it by hand: the rows' progress and failed adds
    * are the queue's own state, and the real queue cannot be made to hold them. The copies the player asks for go to
@@ -137,7 +140,14 @@ abstract class PlayerModelTestBase : ModelTest() {
       insertTape =
         insert ?: DefaultInsertTape(
           repository = repository,
-          resolvePlayback = DefaultResolvePlayback(prober, downloads, copies, copying, DefaultTapeAvailability(access)),
+          resolvePlayback =
+            DefaultResolvePlayback(
+              prober,
+              downloads,
+              copies,
+              copying,
+              DefaultTapeAvailability(access, goneCopies),
+            ),
           settleFrame = DefaultSettleFrame(repository, prober, downloads),
           appScope = this,
         ),

@@ -64,11 +64,13 @@ internal class DefaultResolvePlayback(
     wait: (PlayWait?) -> Unit,
   ): PlaybackOutcome {
     val loss = availability.lost(tape)
-    val gone = loss.gone
+    val copyOnly = heldOffDevice(tape.parts.filter { it.id in loss.copyOnly })
+    // A copy that does not play leaves its part with nothing to play, as one gone.
+    val gone = loss.gone + (loss.copyOnly - copyOnly.keys)
     val failures = linkedMapOf<PartId, MediaError>()
     val playable = tape.playable(gone)
-    val away = notOnTheDevice(playable)
-    val offDevice = heldOffDevice(playable.filter { it.id in away })
+    val away = notOnTheDevice(playable.filter { it.id !in copyOnly })
+    val offDevice = copyOnly + heldOffDevice(playable.filter { it.id in away })
     val fetched = playable.filter { it.id !in offDevice }
     fetched.forEach { part ->
       if (part.id in away && !downloaded(part.video, wait)) failures[part.id] = MediaError.Unreadable
@@ -124,7 +126,7 @@ internal class DefaultResolvePlayback(
    * Gives the copies of the videos not on the device ([away]), which play without their videos: fetching a video only
    * to find its copy would make a tape whose copies are all here wait for iCloud, and not play at all with no network.
    * That holds whatever the tape's rule, so a tape of one whole video that has a copy, as one over 1080p does, plays it
-   * too.
+   * too. A video that is gone with its copy held plays its copy the same way.
    */
   private suspend fun heldOffDevice(away: List<TapePart>): Map<PartId, HeldCopy> =
     away.mapNotNull { part -> copies.heldOffDevice(part, prober)?.let { part.id to it } }.toMap()

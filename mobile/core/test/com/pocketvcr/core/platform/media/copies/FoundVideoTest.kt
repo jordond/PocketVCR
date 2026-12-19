@@ -84,4 +84,28 @@ class FoundVideoTest {
       assertEquals(HeldCopy(copy, CopySize, now), held)
       assertEquals(now, held?.playing(part)?.part?.sourceLength)
     }
+
+  @Test
+  fun found_videoThatDoesNotReadWithItsCopyHeld_isTheCopyAtTheStoredLength() =
+    runTest {
+      storeCopy()
+
+      val found = copies.found(part, prober, downloads)
+
+      assertEquals(FoundVideo.Copied(HeldCopy(copy, CopySize, Stored)), found)
+    }
+
+  @Test
+  fun found_videoThatDoesNotReadWithNoCopy_isUnread() =
+    runTest {
+      assertEquals(FoundVideo.Unread, copies.found(part, prober, downloads))
+    }
+
+  @Test
+  fun found_videoThatDoesNotReadWhoseCopyIsOfAnotherLength_isUnread() =
+    runTest {
+      storeCopy(length = 2.minutes)
+
+      assertEquals(FoundVideo.Unread, copies.found(part, prober, downloads))
+    }
 }

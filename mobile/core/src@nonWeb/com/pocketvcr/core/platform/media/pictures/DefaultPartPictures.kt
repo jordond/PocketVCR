@@ -8,12 +8,15 @@ import com.pocketvcr.core.di.IoDispatcher
 import com.pocketvcr.core.ktx.nullOnFailure
 import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.TapePart
+import com.pocketvcr.core.platform.media.copies.TapeCopies
+import com.pocketvcr.core.platform.media.copies.readable
 import com.pocketvcr.core.platform.media.filmstrip.VideoSourceResolver
 import com.pocketvcr.core.platform.media.filmstrip.turnedClip
 import com.pocketvcr.core.platform.storage.StorageDirectories
 import com.pocketvcr.core.platform.storage.fileName
 import com.pocketvcr.core.platform.storage.sweep
 import com.pocketvcr.core.platform.storage.writeAside
+import com.pocketvcr.core.platform.video.VideoAccess
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.still.FrameRenderer
 import dev.jordond.filmstrip.still.StillResult
@@ -46,6 +49,8 @@ private val Log = Logger.withTag("DefaultPartPictures")
 internal class DefaultPartPictures(
   private val frames: FrameRenderer,
   private val sources: VideoSourceResolver,
+  private val copies: TapeCopies,
+  private val access: VideoAccess,
   private val io: CoroutineDispatcher,
   private val directories: StorageDirectories,
   private val decode: (ByteArray) -> ImageBitmap,
@@ -97,7 +102,7 @@ internal class DefaultPartPictures(
     part: TapePart,
     file: PlatformFile,
   ): Boolean {
-    val source = sources.resolve(part.video) ?: return false
+    val source = sources.resolve(copies.readable(part.video, access)) ?: return false
     directories.ensure(directory())
     val aside = PlatformFile(directory(), PartPictureNames.asideOf(part, newWriter()))
     guard.withLock { writing += aside.fileName }
@@ -147,17 +152,20 @@ internal class DefaultPartPictures(
 @ContributesTo(AppScope::class)
 internal object PartPicturesBindings {
   /**
-   * In the cache, which the system may empty, since a picture can be made again from its video.
+   * In the cache, which the system may empty, since a picture can be made again from its video, or from its copy
+   * once the video is gone.
    */
   @Provides
   @SingleIn(AppScope::class)
   fun providePartPictures(
     frames: FrameRenderer,
     sources: VideoSourceResolver,
+    copies: TapeCopies,
+    access: VideoAccess,
     @IoDispatcher io: CoroutineDispatcher,
     directories: StorageDirectories,
   ): PartPictures =
-    DefaultPartPictures(frames, sources, io, directories, ByteArray::decodeToImageBitmap) {
+    DefaultPartPictures(frames, sources, copies, access, io, directories, ByteArray::decodeToImageBitmap) {
       PlatformFile(FileKit.cacheDir, PartPicturesDirectory)
     }
 }

@@ -8,6 +8,7 @@ import com.pocketvcr.core.ktx.launchReporting
 import com.pocketvcr.core.model.tape.PartId
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapeId
+import com.pocketvcr.core.model.tape.play.PartLoss
 import com.pocketvcr.core.model.tape.video.VideoRef
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -66,18 +67,24 @@ internal class ShelfLosses(
     checking =
       scope.launchReporting(Log, "Could not read which videos on the shelf are gone") {
         val losses = availability.lost(tapes())
-        val outside = losses.mapValues { it.value.outside }.filterValues { it.isNotEmpty() }
-        mutable.emit(Found(gone = losses.mapValues { it.value.gone }, outside = outside))
+        val found =
+          Found(
+            gone = losses.partsOf(PartLoss::gone),
+            outside = losses.partsOf(PartLoss::outside),
+            copyOnly = losses.partsOf(PartLoss::copyOnly),
+          )
+        mutable.emit(found)
       }
   }
 
   /**
-   * Has no entry for a tape with no video gone.
+   * Has no entry for a tape with no video gone, and in [copyOnly] none for a tape with no video held only as a copy.
    */
   @Immutable
   internal data class Found(
     val gone: Map<TapeId, Set<PartId>>,
     val outside: Map<TapeId, Set<PartId>>,
+    val copyOnly: Map<TapeId, Set<PartId>> = emptyMap(),
   )
 
   @AssistedFactory
@@ -88,3 +95,7 @@ internal class ShelfLosses(
     ): ShelfLosses
   }
 }
+
+// Leaves out a tape with none.
+private fun Map<TapeId, PartLoss>.partsOf(which: (PartLoss) -> Set<PartId>): Map<TapeId, Set<PartId>> =
+  mapValues { which(it.value) }.filterValues { it.isNotEmpty() }

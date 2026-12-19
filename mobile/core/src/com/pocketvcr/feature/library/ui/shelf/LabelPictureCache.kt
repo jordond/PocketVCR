@@ -16,8 +16,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Reads each picture once, and again only when its source on the tape changes. One that could not
- * be made is not tried again until then.
+ * Reads each picture once, and again only when its source on the tape changes. One that could not be made is
+ * tried again then, or once the tape's first video becomes ready.
  */
 @AssistedInject
 internal class LabelPictureCache(
@@ -35,19 +35,31 @@ internal class LabelPictureCache(
 
   private val pictured = mutableMapOf<TapeId, LabelOrigin?>()
 
+  // Tapes whose picture could not be made while their first video was not ready.
+  private val waiting = mutableSetOf<TapeId>()
+
   fun show(tapes: List<Tape>) {
     tapes
-      .filter { it.id !in picturing && (it.id !in pictured || pictured[it.id] != it.labelOrigin) }
+      .filter { it.id !in picturing && (it.id !in pictured || pictured[it.id] != it.labelOrigin || it.nowReady) }
       .forEach { tape ->
         pictured[tape.id] = tape.labelOrigin
+        waiting -= tape.id
         picturing[tape.id] =
           scope.launch {
             val picture = labels.picture(tape)
-            if (picture != null) mutable.update { it + (tape.id to picture) }
+            if (picture != null) {
+              mutable.update { it + (tape.id to picture) }
+            } else if (!tape.firstReady) {
+              waiting += tape.id
+            }
             picturing -= tape.id
           }
       }
   }
+
+  private val Tape.firstReady: Boolean get() = parts.first().ready
+
+  private val Tape.nowReady: Boolean get() = id in waiting && firstReady
 
   suspend fun await(tape: Tape) {
     show(listOf(tape))

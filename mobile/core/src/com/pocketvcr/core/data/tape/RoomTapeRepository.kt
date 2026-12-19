@@ -16,6 +16,7 @@ import com.pocketvcr.core.model.tape.MostZoom
 import com.pocketvcr.core.model.tape.NewPart
 import com.pocketvcr.core.model.tape.NoZoom
 import com.pocketvcr.core.model.tape.PartId
+import com.pocketvcr.core.model.tape.PartReplaceOutcome
 import com.pocketvcr.core.model.tape.PartRestoreOutcome
 import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.RemovedPart
@@ -217,6 +218,47 @@ internal class RoomTapeRepository(
     length: Duration,
   ) = dao.setSourceLength(part.value, length.inWholeMilliseconds)
 
+  override suspend fun replaceVideo(
+    tape: TapeId,
+    part: PartId,
+    video: VideoRef,
+    sourceLength: Duration,
+    displaySize: IntSize?,
+    recordedAt: Instant?,
+    keepTrim: Boolean,
+  ): PartReplaceOutcome =
+    editing.withLock {
+      discardUnreadable(dao.partsOf(tape.value))
+      val held = dao.partsOf(tape.value).mapNotNull { it.toPart() }
+      val old = held.firstOrNull { it.id == part } ?: return@withLock PartReplaceOutcome.Gone
+      val key = identity.matchKey(video)
+      if (key != null && held.any { it.id != part && identity.key(it.video) == key }) {
+        return@withLock PartReplaceOutcome.AlreadyOnTape
+      }
+      // Deleted before the write, so a label read in between is never taken as the new video's.
+      if (held.first().id == part) labels.delete(tape)
+      partPictures.delete(part)
+      val written =
+        dao.replaceVideo(
+          tape.value,
+          part.value,
+          video.toJson(),
+          sourceLength.inWholeMilliseconds,
+          displaySize?.width,
+          displaySize?.height,
+          recordedAt?.toEpochMilliseconds(),
+          old.from?.takeIf { keepTrim }?.inWholeMilliseconds,
+          old.to?.takeIf { keepTrim }?.inWholeMilliseconds,
+        ) { rows -> frameOf(rows.firstVideo()?.pictureSize)?.toStored() }
+      if (!written) return@withLock PartReplaceOutcome.Gone
+      access.keep(video)
+      if (!holds(old.video)) {
+        access.forget(old.video)
+        copies.delete(old.video)
+      }
+      PartReplaceOutcome.Replaced
+    }
+
   override suspend fun settleFromFirstVideo(id: TapeId) =
     editing.withLock {
       dao.takeFromFirstVideo(id.value) { rows ->
@@ -311,10 +353,16 @@ internal class RoomTapeRepository(
    * Tells whether any part of any tape on the shelf is [video], or any video on an Undo offer. Either
    * one keeps the app's copy of it.
    */
-  private suspend fun holds(video: VideoRef): Boolean {
+  private suspend fun holds(video: VideoRef): Boolean = holdsElsewhere(video, emptySet())
+
+  override suspend fun holdsElsewhere(
+    video: VideoRef,
+    besides: Set<PartId>,
+  ): Boolean {
     val key = identity.matchKey(video)
     val same = { held: VideoRef -> if (key == null) held == video else identity.key(held) == key }
-    return tapes.first().any { tape -> tape.parts.any { same(it.video) } } || onOffer.videos.any(same)
+    return tapes.first().any { tape -> tape.parts.any { it.id !in besides && same(it.video) } } ||
+      onOffer.videos.any(same)
   }
 
   // Under the lock, so a put-back being written is on the shelf before what it holds is looked at.

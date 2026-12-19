@@ -324,6 +324,37 @@ class DefaultExportInputsTest {
     }
 
   @Test
+  fun found_aVideoThatIsGoneWithItsCopyHeld_isLaidFromTheCopy() =
+    test {
+      val gone = part("a")
+      store(gone)
+      prober.outcomes[gone.video] = ProbeOutcome.Unplayable(MediaError.Unreadable)
+
+      val laid = inputs.found(listOf(gone), ExportFrom.Copies)
+
+      assertEquals(PlayedFile.Copy(CopySize), laid.single().file)
+      assertEquals(copies.copyOf(gone.video), laid.single().part.video)
+    }
+
+  @Test
+  fun made_aVideoThatIsGoneWithItsCopyHeld_isTheCopyAndNothingIsMade() =
+    test {
+      val gone = part("a")
+      store(gone)
+      prober.outcomes[gone.video] = ProbeOutcome.Unplayable(MediaError.Unreadable)
+
+      val laid = assertIs<ExportInputsOutcome.Ready>(inputs.made(Tape, listOf(gone), ExportFrom.Copies) {})
+
+      assertEquals(
+        copies.copyOf(gone.video),
+        laid.parts
+          .single()
+          .part.video,
+      )
+      assertTrue(prepare.copied.isEmpty())
+    }
+
+  @Test
   fun found_fromTheOriginals_isTheOriginals() =
     test {
       val laid = inputs.found(listOf(part("a")), ExportFrom.Originals)

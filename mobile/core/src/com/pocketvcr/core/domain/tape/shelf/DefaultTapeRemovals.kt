@@ -49,11 +49,18 @@ internal class DefaultTapeRemovals(
 
   override val offered: StateFlow<List<Tape>> = mutableOffered
 
-  override suspend fun remove(id: TapeId): Tape? {
+  private val mutableLastCopies = MutableStateFlow<Set<TapeId>>(emptySet())
+
+  override val lastCopies: StateFlow<Set<TapeId>> = mutableLastCopies
+
+  override suspend fun remove(
+    id: TapeId,
+    lastCopy: Boolean,
+  ): Tape? {
     val removed = repository.remove(id, onOffer::hold) ?: return null
     if (!offers.offer(removed)) return removed.tape
     onOffer.endOnClear(ender)
-    open[id] = Offer(removed, lapseOf(id), offersMade++)
+    open[id] = Offer(removed, lapseOf(id), offersMade++, lastCopy)
     changed()
     return removed.tape
   }
@@ -96,7 +103,7 @@ internal class DefaultTapeRemovals(
   ) {
     if (!offers.offer(offer.removed)) return
     onOffer.endOnClear(ender)
-    open[id] = Offer(offer.removed, lapseOf(id), offer.made)
+    open[id] = Offer(offer.removed, lapseOf(id), offer.made, offer.lastCopy)
     changed()
   }
 
@@ -136,7 +143,9 @@ internal class DefaultTapeRemovals(
     return offer.takeIf { offers.end(it.removed) }
   }
 
+  // Marks the last copies first, so an offer never shows without its mark.
   private fun changed() {
+    mutableLastCopies.value = open.filterValues { it.lastCopy }.keys.toSet()
     mutableOffered.value = open.values.sortedBy { it.made }.map { it.removed.tape }
   }
 
@@ -145,5 +154,6 @@ internal class DefaultTapeRemovals(
     val lapse: Job,
     // Sequence number of the offer. An offer made again keeps it.
     val made: Long,
+    val lastCopy: Boolean,
   )
 }

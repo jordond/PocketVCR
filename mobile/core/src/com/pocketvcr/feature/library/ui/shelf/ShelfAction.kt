@@ -87,5 +87,7 @@ internal sealed interface ShelfAction {
 
   data object ChoosePhotos : ShelfAction
 
+  data object FindVideo : ShelfAction
+
   data object Retry : ShelfAction
 }

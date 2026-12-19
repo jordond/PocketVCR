@@ -16,6 +16,7 @@ import com.pocketvcr.core.di.AppScope
 import com.pocketvcr.core.domain.crash.CannotPlayReports
 import com.pocketvcr.core.domain.crash.source
 import com.pocketvcr.core.domain.export.ExportSession
+import com.pocketvcr.core.domain.tape.ReplaceVideo
 import com.pocketvcr.core.domain.tape.prepare.PrepareParts
 import com.pocketvcr.core.domain.tape.shelf.TapeRemovals
 import com.pocketvcr.core.ktx.launchReporting
@@ -28,6 +29,7 @@ import com.pocketvcr.core.model.export.ExportState
 import com.pocketvcr.core.model.media.MediaError
 import com.pocketvcr.core.model.store.StoreItem
 import com.pocketvcr.core.model.tape.PartId
+import com.pocketvcr.core.model.tape.ReplaceVideoOutcome
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapeId
 import com.pocketvcr.core.model.tape.shelf.ShelfNotice
@@ -47,6 +49,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
@@ -57,7 +60,7 @@ private val Log = Logger.withTag("ShelfModel")
 @ContributesIntoMap(AppScope::class, binding<ViewModel>())
 @ViewModelKey
 internal class ShelfModel(
-  repository: TapeRepository,
+  private val repository: TapeRepository,
   private val settings: SettingsRepository,
   exports: ExportSession,
   private val membership: MembershipRepository,
@@ -71,6 +74,7 @@ internal class ShelfModel(
   storePresence: ShelfStorePresence.Factory,
   shelfLosses: ShelfLosses.Factory,
   reports: CannotPlayReports,
+  private val replaceVideo: ReplaceVideo,
 ) : UiStateViewModel<ShelfModel.State, ShelfModel.Event>(
     State(),
   ) {
@@ -127,7 +131,10 @@ internal class ShelfModel(
       .mergeState { state, (failed, unmade) ->
         state.copy(adds = state.adds.copy(failed = failed), unmade = unmade).withSummaries()
       }
-    removals.offered.mergeState { state, offered -> state.copy(removed = offered) }
+    // Read together, so the Undo says at once that a last copy goes with the tape.
+    removals.offered.mergeState { state, offered ->
+      state.copy(removed = offered, lastCopies = removals.lastCopies.value)
+    }
     labelPictures.pictures.mergeState { state, pictures -> state.copy(pictures = pictures) }
     settings.settings
       .map { it.shelfView }
@@ -248,6 +255,43 @@ internal class ShelfModel(
     updateState { it.copy(asking = null) }
   }
 
+  // The tape whose video the system picker is open to find.
+
+  /**
+   * Opens the picker for the video of the missing tape being asked about. Only a tape of one is offered it: a tape of
+   * several replaces a video from its list.
+   */
+  fun findVideo() {
+    val tape = state.value.asking?.takeIf { it.parts.size == 1 } ?: return
+    keepMissing()
+    emit(Event.FindVideo(tape.id))
+  }
+
+  /**
+   * Puts the first of [videos] on tape [id], the one [findVideo] was for, in place of its missing video. A pick the
+   * tape holds already or that cannot be read is refused as a video that cannot be read. Reads the tape from the
+   * repository, since a pick can come back to a new process before the shelf has loaded.
+   */
+  fun foundVideo(
+    id: TapeId,
+    videos: List<VideoRef>,
+  ) {
+    val video = videos.firstOrNull() ?: return
+    viewModelScope.launchReporting(Log, "Could not put the found video on a tape", onFailure = ::sayFailed) {
+      val part =
+        repository
+          .tape(id)
+          .first()
+          ?.parts
+          ?.singleOrNull() ?: return@launchReporting
+      when (val outcome = replaceVideo(id, part.id, video)) {
+        is ReplaceVideoOutcome.Replaced -> if (outcome.trimCleared) emit(Event.TrimCleared)
+        ReplaceVideoOutcome.Unreadable, ReplaceVideoOutcome.AlreadyOnTape -> couldNotRead()
+        ReplaceVideoOutcome.Gone -> Unit
+      }
+    }
+  }
+
   fun play(id: TapeId) {
     val tape = tape(id) ?: return
     closeActions()
@@ -299,8 +343,10 @@ internal class ShelfModel(
     closeActions()
     putBack()
     keepMissing()
+    val tape = tape(id)
+    val copied = state.value.copyOnlyParts[id].orEmpty()
     viewModelScope.launchReporting(Log, "Could not remove a tape", onFailure = ::sayFailed) {
-      removals.remove(id)
+      removals.remove(id, lastCopy = tape != null && tape.holdsLastCopy(copied))
       analytics.track(AnalyticsEvent.TapeEdited(TapeEdit.TapeDeleted))
     }
   }
@@ -330,6 +376,12 @@ internal class ShelfModel(
 
   private fun sayFailed() = emit(Event.Failed)
 
+  // Asks with the rule the discard keeps a copy by: a copy goes when nothing else on the shelf or on offer holds its video.
+  private suspend fun Tape.holdsLastCopy(copied: Set<PartId>): Boolean {
+    val own = parts.mapTo(mutableSetOf()) { it.id }
+    return parts.any { it.id in copied && !repository.holdsElsewhere(it.video, own) }
+  }
+
   private fun tape(id: TapeId): Tape? = state.value.tapes.firstOrNull { it.id == id }
 
   private fun updateShelf(transform: (State) -> State) {
@@ -351,6 +403,8 @@ internal class ShelfModel(
     // Missing tapes with a video the user may have left out of a limited selection.
     val outside: Set<TapeId> = emptySet(),
     val outsideParts: Map<TapeId, Set<PartId>> = emptyMap(),
+    // Videos that are gone and play from the tape's own copy. Only the tape details say so, not the shelf.
+    val copyOnlyParts: Map<TapeId, Set<PartId>> = emptyMap(),
     val asking: Tape? = null,
     // A tape is absent until its picture is ready, and stays absent when none can be made.
     val pictures: Map<TapeId, ImageBitmap> = emptyMap(),
@@ -362,6 +416,8 @@ internal class ShelfModel(
      * screen saw it go, so the screen pins every offer in [removed] again when this changes.
      */
     val removedAgain: Int = 0,
+    // Removed tapes in [removed] that hold the only copy of a gone video, which goes once the Undo offer does.
+    val lastCopies: Set<TapeId> = emptySet(),
     val adds: FailedAdds = FailedAdds(),
     // Videos whose copy is waited for, being made, stopped or failed. None counts as ready.
     val unmade: Map<TapeId, Set<PartId>> = emptyMap(),
@@ -398,6 +454,18 @@ internal class ShelfModel(
     data object OpenGrid : Event
 
     data object OpenPicker : Event
+
+    /**
+     * Opens the system picker for one video, to replace the missing one of [tape].
+     */
+    data class FindVideo(
+      val tape: TapeId,
+    ) : Event
+
+    /**
+     * Says the found video's length differs from the missing one's, so the trim was cleared.
+     */
+    data object TrimCleared : Event
 
     data class TapeSeveral(
       val videos: List<VideoRef>,

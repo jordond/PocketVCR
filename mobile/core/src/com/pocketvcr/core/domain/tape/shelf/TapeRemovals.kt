@@ -14,9 +14,18 @@ internal interface TapeRemovals {
   val offered: StateFlow<List<Tape>>
 
   /**
-   * Takes tape [id] off the shelf and offers the Undo that puts it back. Null when it was not on the shelf.
+   * The tapes in [offered] that were removed as holding the only copy of a gone video.
    */
-  suspend fun remove(id: TapeId): Tape?
+  val lastCopies: StateFlow<Set<TapeId>>
+
+  /**
+   * Takes tape [id] off the shelf and offers the Undo that puts it back. Null when it was not on the shelf.
+   * [lastCopy] marks a tape that holds the only copy of a gone video, for as long as it is on offer.
+   */
+  suspend fun remove(
+    id: TapeId,
+    lastCopy: Boolean = false,
+  ): Tape?
 
   /**
    * Puts the tape back. Does nothing when the offer had ended.

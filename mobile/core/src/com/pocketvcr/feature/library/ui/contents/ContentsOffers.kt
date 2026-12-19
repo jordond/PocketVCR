@@ -28,9 +28,17 @@ internal data class ContentsOffers(
   // The trim before the first of the trims on offer of one video.
   val trimmed: TrimmedPart? = null,
   val label: LabelOffer? = null,
+  // Videos in [takenOff] whose own video is gone, so the tape's copy of each is the last and goes with the offer.
+  val lastCopies: Set<PartId> = emptySet(),
   /**
    * Counts the Undo offers made again after a write failed. The offer can be back before the screen
    * saw it go, so the screen pins its message again when this changes.
    */
   val again: Int = 0,
-)
+) {
+  val takenOffLastCopy: Boolean
+    get() = takenOff.any { it.part.id in lastCopies }
+
+  // Drops the marks of videos no longer on offer, as ones put back.
+  fun lastCopiesStill(): Set<PartId> = lastCopies.filterTo(mutableSetOf()) { id -> takenOff.any { it.part.id == id } }
+}

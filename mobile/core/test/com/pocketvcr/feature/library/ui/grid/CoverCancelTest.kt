@@ -11,6 +11,7 @@ import com.pocketvcr.core.domain.config.DefaultReadDisplay
 import com.pocketvcr.core.domain.crash.CannotPlayReports
 import com.pocketvcr.core.domain.export.FakeExportSession
 import com.pocketvcr.core.domain.library.DefaultLibraryWatch
+import com.pocketvcr.core.domain.tape.FakeReplaceVideo
 import com.pocketvcr.core.domain.tape.add.DefaultAddTape
 import com.pocketvcr.core.domain.tape.add.DefaultPartRemovals
 import com.pocketvcr.core.domain.tape.add.FakeShelveVideo
@@ -142,8 +143,9 @@ internal class CoverCancelTest : VideoGridTestBase() {
         ->
         ShelfStorePresence(scope, sayFailed, readDisplay, FakeStoreDisplayRepository(), NoAnalytics)
       },
-      { scope, tapes -> ShelfLosses(scope, tapes, DefaultTapeAvailability(FakeVideoAccess()), watch) },
+      { scope, tapes -> ShelfLosses(scope, tapes, DefaultTapeAvailability(FakeVideoAccess(), copies), watch) },
       CannotPlayReports(reporter, FailureDetails(), crashReports, Dispatchers.Unconfined),
+      FakeReplaceVideo(),
     ).also { runCurrent() }
   }
 
@@ -154,15 +156,16 @@ internal class CoverCancelTest : VideoGridTestBase() {
     TapeContentsModel(
       tape,
       repository,
-      DefaultTapeAvailability(FakeVideoAccess()),
+      DefaultTapeAvailability(FakeVideoAccess(), copies),
       FakeFitParts(),
       queue,
       FakePartPictures(),
       labels,
       DefaultPartRemovals(repository, queue, backgroundScope, VideosOnOffer()),
       NoAnalytics,
-      DefaultTrimOpening(repository, queue, FakeVideoProber(), DefaultTapeAvailability(FakeVideoAccess())),
+      DefaultTrimOpening(repository, queue, FakeVideoProber(), DefaultTapeAvailability(FakeVideoAccess(), copies)),
       TapePlayerFactory { FakeTapePlayer() },
+      FakeReplaceVideo(),
     ).also { runCurrent() }
 
   private fun TestScope.cancelOnTheCover() {

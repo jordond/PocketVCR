@@ -7,6 +7,7 @@ import com.pocketvcr.core.model.tape.DefaultTapeFrame
 import com.pocketvcr.core.model.tape.LabelOrigin
 import com.pocketvcr.core.model.tape.NewPart
 import com.pocketvcr.core.model.tape.PartId
+import com.pocketvcr.core.model.tape.PartReplaceOutcome
 import com.pocketvcr.core.model.tape.PartRestoreOutcome
 import com.pocketvcr.core.model.tape.PictureTurn
 import com.pocketvcr.core.model.tape.RemovedPart
@@ -232,6 +233,35 @@ internal class FakeTapeRepository(
     }
   }
 
+  override suspend fun replaceVideo(
+    tape: TapeId,
+    part: PartId,
+    video: VideoRef,
+    sourceLength: Duration,
+    displaySize: IntSize?,
+    recordedAt: Instant?,
+    keepTrim: Boolean,
+  ): PartReplaceOutcome {
+    val current = stored.value.firstOrNull { it.id == tape } ?: return PartReplaceOutcome.Gone
+    if (current.parts.none { it.id == part }) return PartReplaceOutcome.Gone
+    if (video !is VideoRef.Kept && current.parts.any { it.id != part && it.video == video }) {
+      return PartReplaceOutcome.AlreadyOnTape
+    }
+    if (current.parts.first().id == part) change(tape) { it.copy(labelOrigin = null) }
+    changePart(tape, part) { old ->
+      old.copy(
+        video = video,
+        sourceLength = sourceLength,
+        displaySize = displaySize,
+        recordedAt = recordedAt,
+        from = old.from.takeIf { keepTrim },
+        to = old.to.takeIf { keepTrim },
+        ready = false,
+      )
+    }
+    return PartReplaceOutcome.Replaced
+  }
+
   override suspend fun settleFromFirstVideo(id: TapeId) =
     change(id) { tape ->
       val first = tape.parts.first()
@@ -320,6 +350,12 @@ internal class FakeTapeRepository(
   override suspend fun discard(tape: Tape) {
     discarded += tape
   }
+
+  // Looks only at the shelf: this fake keeps no Undo offers.
+  override suspend fun holdsElsewhere(
+    video: VideoRef,
+    besides: Set<PartId>,
+  ): Boolean = stored.value.any { tape -> tape.parts.any { it.id !in besides && it.video == video } }
 
   override suspend fun sweep() {
     sweeps++

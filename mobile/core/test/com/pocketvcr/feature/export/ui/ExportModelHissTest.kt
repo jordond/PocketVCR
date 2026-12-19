@@ -26,6 +26,7 @@ import com.pocketvcr.core.platform.media.FakeTapePlayer
 import com.pocketvcr.core.platform.media.FakeVideoProber
 import com.pocketvcr.core.platform.media.FakeVideoThumbnailer
 import com.pocketvcr.core.platform.media.TapePlayerFactory
+import com.pocketvcr.core.platform.media.copies.FakeTapeCopies
 import com.pocketvcr.core.platform.storage.FreeSpace
 import com.pocketvcr.core.platform.video.FakeVideoAccess
 import com.pocketvcr.core.platform.video.FakeVideoDownloads
@@ -61,14 +62,21 @@ class ExportModelHissTest : ModelTest() {
       membership,
       DefaultPlanExport(
         DefaultSettleFrame(repository, FakeVideoProber(), FakeVideoDownloads()),
-        DefaultTapeAvailability(access),
+        DefaultTapeAvailability(access, FakeTapeCopies()),
         settings,
         inputs,
         exporter,
         FreeSpace { null },
         membership,
+        FakeTapeCopies(),
+        FakeVideoProber(),
       ),
-      DefaultPreviewExport(inputs, FakeExportPreviewer(), FakeVideoThumbnailer()),
+      DefaultPreviewExport(
+        inputs,
+        FakeExportPreviewer(),
+        FakeVideoThumbnailer(),
+        DefaultTapeAvailability(access, FakeTapeCopies()),
+      ),
       TapePlayerFactory { FakeTapePlayer() },
       DefaultReadDisplay(FakeRemoteConfigRepository(), FakeStoreDisplayRepository(), membership, Clock.System),
       FakeReviewPrompter(),

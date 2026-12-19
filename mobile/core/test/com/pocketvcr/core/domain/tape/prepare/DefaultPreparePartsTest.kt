@@ -540,6 +540,22 @@ class DefaultPreparePartsTest : PreparePartsTestBase() {
     }
 
   @Test
+  fun launch_aReadyAlwaysCopiedPartWhoseVideoIsGoneWithItsCopyHeld_isNotPreparedAgain() =
+    runTest {
+      val tape = tapeOf("a", "b")
+      copies.store(file("a"), info)
+      copies.store(file("b"), info)
+      access.gone = setOf(file("b"))
+
+      val queue = queue()
+      runCurrent()
+
+      assertTrue(prepare.requests.isEmpty())
+      assertTrue(queue.parts.value.isEmpty())
+      assertTrue(current(tape.id).parts.all { it.ready })
+    }
+
+  @Test
   fun aPartRemovedMidCopyAndRestoredInsideTheUndoWindow_isPreparedAgainAndEndsReady() =
     runTest {
       val gated = GatedPrepareVideo(repository)

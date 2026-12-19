@@ -12,12 +12,14 @@ import com.pocketvcr.core.model.export.ExportRequest
 import com.pocketvcr.core.model.export.ExportTape
 import com.pocketvcr.core.model.export.OnScreenText
 import com.pocketvcr.core.model.export.exportFileName
-import com.pocketvcr.core.model.export.exportFrom
 import com.pocketvcr.core.model.look.VhsLook
 import com.pocketvcr.core.model.tape.Tape
 import com.pocketvcr.core.model.tape.TapePart
 import com.pocketvcr.core.model.tape.play.PartToPlay
 import com.pocketvcr.core.platform.media.TapeExporter
+import com.pocketvcr.core.platform.media.VideoProber
+import com.pocketvcr.core.platform.media.copies.TapeCopies
+import com.pocketvcr.core.platform.media.copies.heldOffDevice
 import com.pocketvcr.core.platform.storage.FreeSpace
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -39,10 +41,16 @@ internal class DefaultPlanExport(
   private val exporter: TapeExporter,
   private val freeSpace: FreeSpace,
   private val membership: MembershipRepository,
+  private val copies: TapeCopies,
+  private val prober: VideoProber,
 ) : PlanExport {
   override suspend fun settle(stored: Tape): ExportTape {
     val tape = settleFrame(stored)
-    return ExportTape(tape, availability.lost(tape).gone)
+    val loss = availability.lost(tape)
+    // A held copy that does not play leaves its part with nothing to export, as in the player.
+    val unplayable =
+      tape.parts.filter { it.id in loss.copyOnly && copies.heldOffDevice(it, prober) == null }.map { it.id }
+    return ExportTape(tape, loss.gone + unplayable)
   }
 
   override suspend fun qualities(
@@ -51,7 +59,7 @@ internal class DefaultPlanExport(
     leader: Boolean,
   ): List<ExportQuality> {
     val look = tape.look ?: settings.settings.value.defaultLook()
-    val from = tape.exportFrom()
+    val from = availability.exportFrom(tape)
     if (included.isEmpty()) return ExportQuality.UpTo1080
     val laid = inputs.found(included, from)
     val height = exporter.frameHeight(laid, tape.frame, from, look) ?: return ExportQuality.UpTo1080
@@ -95,7 +103,7 @@ internal class DefaultPlanExport(
     leader: Boolean,
   ): Flow<ExportEstimate> =
     flow {
-      val from = tape.exportFrom()
+      val from = availability.exportFrom(tape)
       val laid = inputs.found(included, from)
       val estimate = ExportEstimate(laid.map { it.part })
       emit(estimate)
@@ -103,7 +111,7 @@ internal class DefaultPlanExport(
       emit(estimate.copy(bytes = bytes, freeBytes = freeSpace.bytes()))
     }
 
-  override fun request(
+  override suspend fun request(
     tape: Tape,
     included: List<TapePart>,
     look: VhsLook,
@@ -119,7 +127,7 @@ internal class DefaultPlanExport(
       date = tape.shotAt,
       parts = included.toList(),
       frame = tape.frame,
-      from = tape.exportFrom(),
+      from = availability.exportFrom(tape),
       look = look,
       quality = quality,
       text = text,
