@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android 11 and earlier. Leaves out the install id and the analytics ID, which each phone makes
-    for itself, and the tapes' copies in copies/: Auto Backup stops at 25 MB, and a copy's key is a
-    MediaStore id that differs on another phone, so the launch sweep deletes it there. The paths
-    are under filesDir; the part pictures, labels and exports are in the cache, never backed up. -->
+    for itself, and the tapes' copies in copies/, since Auto Backup stops at 25 MB for the whole app.
+    These rules cover a move to a new phone too, so copies stay behind there. The paths are under
+    filesDir; the part pictures, labels and exports are in the cache, never backed up. -->
 <full-backup-content>
     <exclude domain="file" path="store/install_id.json"/>
     <exclude domain="file" path="store/usage_counts.json"/>
