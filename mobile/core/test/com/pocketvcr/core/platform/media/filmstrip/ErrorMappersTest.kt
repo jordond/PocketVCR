@@ -5,6 +5,8 @@ import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.player.PlaybackError
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 private const val Released = "Codec exception: c2.qti.avc.encoder: Released by resource manager"
 
@@ -41,6 +43,22 @@ class ErrorMappersTest {
   fun export_decoderRejectedInput_isUnsupported() {
     val rejected = FilmstripError.DecoderRejectedInput("c2.unisoc.mp3.decoder", "Codec exception: bad input")
     assertEquals(MediaError.Unsupported, rejected.toMediaError())
+  }
+
+  @Test
+  fun export_destinationFolderGone_isNoSpace() {
+    val gone = FilmstripError.Underlying(7000, "The destination's parent directory does not exist.")
+    assertEquals(MediaError.NoSpace, gone.toMediaError())
+  }
+
+  @Test
+  fun playback_frameProcessingFailed_mayClearOnReload() {
+    assertTrue(PlaybackError.Underlying(7001, "Error processing video frames:  @UNSET").mayClearOnReload)
+  }
+
+  @Test
+  fun playback_anotherPlatformError_isReported() {
+    assertFalse(PlaybackError.Underlying(2000, "broken").mayClearOnReload)
   }
 
   @Test
