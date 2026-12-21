@@ -40,6 +40,10 @@ internal data class PlayerDeckState(
   val settleLength: Duration = Duration.ZERO,
   val settleStartedAt: ComparableTimeMark? = null,
   val frameShown: Boolean = false,
+  /**
+   * The picture's videos were let go of while the player was out of sight, and its first frame is not back yet.
+   */
+  val pictureAway: Boolean = false,
 )
 
 internal fun DeckState.shownAfter(
@@ -59,4 +63,5 @@ internal fun DeckState.shownAfter(
     settleLength = settleLength,
     settleStartedAt = if (settle == before.settle) before.settleStartedAt else now(),
     frameShown = before.frameShown || transport.showsPicture,
+    pictureAway = before.pictureAway,
   )

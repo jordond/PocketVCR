@@ -1,5 +1,9 @@
 package com.pocketvcr.feature.export.ui
 
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.pocketvcr.core.data.analytics.FakeAnalytics
 import com.pocketvcr.core.data.config.FakeRemoteConfigRepository
 import com.pocketvcr.core.data.config.FakeStoreDisplayRepository
@@ -62,6 +66,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -826,6 +831,93 @@ class ExportModelTest : ModelTest() {
       assertNotNull(model.options().preview)
       model.setText(TextChoice.DateStamp)
       assertNotNull(model.options().preview)
+    }
+
+  @Test
+  fun preview_optionsChangedDuringARender_stopsItAtOnceAndKeepsThePicturesUntilNewOnesCome() =
+    test {
+      previewer.draws = true
+      val model = model()
+      previewer.renderTime = 1.seconds
+      model.setShape(PictureShape.Square)
+      runCurrent()
+      val started = previewer.requests.size
+
+      model.setShape(PictureShape.Vertical)
+      runCurrent()
+
+      assertEquals(1, previewer.cancelled)
+      assertEquals(0, previewer.closed)
+      advanceTimeBy(1.minutes)
+      runCurrent()
+      model.screenDrawsItsState()
+      assertEquals(started + TextChoice.entries.size, previewer.requests.size)
+      assertTrue(previewer.requests.drop(started).all { it.look.shape == PictureShape.Vertical })
+      assertEquals(TextChoice.entries.size, previewer.closed)
+      assertNotNull(model.options().preview)
+    }
+
+  private fun ExportModel.screenDrawsItsState() = drawnPictures.applied(state.value.pictureRound)
+
+  @Test
+  fun preview_replaced_staysOpenUntilTheScreenDrawsItNoMore() =
+    test {
+      previewer.draws = true
+      val model = model()
+      val first = model.options().preview!!
+      model.drawnPictures.begin(first)
+
+      model.setShape(PictureShape.Square)
+      advanceTimeBy(1.minutes)
+      assertEquals(0, previewer.closed)
+
+      model.screenDrawsItsState()
+      assertEquals(TextChoice.entries.size - 1, previewer.closed)
+
+      model.drawnPictures.end(first)
+      assertEquals(TextChoice.entries.size, previewer.closed)
+    }
+
+  @Test
+  fun preview_ownTextReplacedWhileThePickedTextHasNone_keepsTheOldOwnPictureForTheFrame() =
+    test {
+      previewer.draws = true
+      val model = model()
+      model.setText(TextChoice.Own)
+      previewer.renderTime = 10.seconds
+      model.setShape(PictureShape.Square)
+      advanceTimeBy(10.seconds + 1.milliseconds)
+      model.screenDrawsItsState()
+      val before = previewer.closed
+      assertNotNull(model.options().preview)
+
+      previewer.renderTime = 1.seconds
+      model.setOwnTitle("Holiday")
+      model.setText(TextChoice.DateStamp)
+      advanceTimeBy(3.seconds)
+      model.screenDrawsItsState()
+
+      assertNull(model.options().preview)
+      assertNotNull(model.state.value.previews[TextChoice.Own])
+      assertEquals(before, previewer.closed)
+
+      advanceTimeBy(1.minutes)
+      model.screenDrawsItsState()
+      assertNotNull(model.options().preview)
+      assertEquals(before + 1, previewer.closed)
+    }
+
+  @Test
+  fun cleared_closesEveryPicture() =
+    test {
+      previewer.draws = true
+      val model = model()
+
+      val store = ViewModelStore()
+      ViewModelProvider.create(store, viewModelFactory { initializer { model } })[ExportModel::class]
+      store.clear()
+
+      assertEquals(TextChoice.entries.size, previewer.closed)
     }
 
   @Test

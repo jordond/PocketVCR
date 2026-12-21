@@ -39,6 +39,10 @@ internal data class PlayerTube(
   val zoom: PlayerZoomKey = PlayerZoomKey.Off,
   val ident: TapeIdent = TapeIdent.None,
   val identStartedAt: ComparableTimeMark? = null,
+  /**
+   * The picture's videos are being read again after the player was out of sight.
+   */
+  val pictureAway: Boolean = false,
 ) {
   /**
    * A stopped tape shows its frame once there is one, so there is no black flash at the start. The
@@ -47,6 +51,7 @@ internal data class PlayerTube(
   val showsPicture: Boolean
     get() =
       !failed &&
+        !pictureAway &&
         when (transport) {
           Transport.Playing, Transport.Paused, Transport.Cue, Transport.Review -> true
           Transport.Stopped -> frameShown

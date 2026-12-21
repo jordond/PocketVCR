@@ -107,6 +107,7 @@ internal class FakeTapePlayer(
       mutableState.value = TapePlayerState(phase = TapePlayerPhase.Failed, error = error)
       return error
     }
+    released = false
     this.video = parts.firstOrNull()?.part?.video
     this.parts = parts.map { it.part }
     this.files = parts.map { it.file }
@@ -114,6 +115,7 @@ internal class FakeTapePlayer(
     this.look = look
     mutablePosition.value = Duration.ZERO
     mutableState.value = TapePlayerState(phase = TapePlayerPhase.Ready, duration = duration)
+    letGo()
     return null
   }
 
@@ -155,6 +157,7 @@ internal class FakeTapePlayer(
 
   override fun pause() {
     pauses++
+    playsOnceRestored = false
     mutableState.update { it.copy(playing = false, shuttleRate = null) }
   }
 
@@ -190,6 +193,7 @@ internal class FakeTapePlayer(
       mutableState.value = TapePlayerState(phase = TapePlayerPhase.Failed, error = error)
       return error
     }
+    released = false
     this.video = video
     clips += LoadedClip(video, span, startAt, turn)
     mutablePosition.value = startAt
@@ -200,6 +204,7 @@ internal class FakeTapePlayer(
         duration = span?.let { it.to - it.from } ?: duration,
         playing = mutableState.value.playing,
       )
+    letGo()
     return null
   }
 
@@ -252,7 +257,52 @@ internal class FakeTapePlayer(
 
   override fun unload() {
     video = null
+    released = false
     mutableState.value = TapePlayerState()
+  }
+
+  /**
+   * True from [release] until [restore] or another load.
+   */
+  override var released = false
+    private set
+
+  /**
+   * What [restore] gives once it has the videos again.
+   */
+  var restoreError: MediaError? = null
+
+  /**
+   * Count the calls, whether or not anything was loaded.
+   */
+  var releases = 0
+    private set
+  var restores = 0
+    private set
+
+  private var releaseWanted = false
+  private var playsOnceRestored = false
+
+  override fun release() {
+    releases++
+    releaseWanted = true
+    letGo()
+  }
+
+  private fun letGo() {
+    if (video == null || !releaseWanted) return
+    playsOnceRestored = state.value.playing
+    mutableState.update { it.copy(playing = false, shuttleRate = null) }
+    released = true
+  }
+
+  override suspend fun restore(): MediaError? {
+    restores++
+    releaseWanted = false
+    if (!released) return null
+    released = false
+    mutableState.update { it.copy(playing = playsOnceRestored) }
+    return restoreError
   }
 
   override fun close() {

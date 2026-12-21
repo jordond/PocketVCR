@@ -14,8 +14,10 @@ import com.pocketvcr.core.platform.media.VideoThumbnail
 import com.pocketvcr.core.platform.media.copies.FakeTapeCopies
 import com.pocketvcr.core.platform.video.FakeVideoAccess
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -23,6 +25,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 private val Texts = listOf(OnScreenText.PlayAndCounter, OnScreenText.Off)
 
@@ -90,17 +93,59 @@ class DefaultPreviewExportTest {
     }
 
   @Test
-  fun previews_whileCollected_keepThePicturesUntilCancelled() =
+  fun previews_givesThePicturesToTheCollector() =
     runTest {
       previewer.draws = true
 
-      val (_, job) = collect()
+      val (seen, job) = collect()
+      assertTrue(job.isCompleted)
       assertEquals(0, previewer.closed)
 
-      job.cancel()
-      runCurrent()
+      seen.forEach(ExportPreview::close)
 
       assertEquals(Texts.size, previewer.closed)
+    }
+
+  @Test
+  fun previews_cancelledDuringARender_stopsItAndRendersNoMore() =
+    runTest {
+      previewer.draws = true
+      previewer.renderTime = 1.seconds
+
+      val (seen, job) = collect()
+      job.cancel()
+      advanceUntilIdle()
+
+      assertTrue(seen.isEmpty())
+      assertEquals(1, previewer.requests.size)
+      assertEquals(1, previewer.cancelled)
+    }
+
+  @Test
+  fun previews_cancelledAsAFrameIsDrawn_closesThePictureNobodyGot() =
+    runTest {
+      previewer.draws = true
+      previewer.renderTime = 1.seconds
+      previewer.finishesWhenCancelled = true
+
+      val (seen, job) = collect()
+      job.cancel()
+      advanceUntilIdle()
+
+      assertTrue(seen.isEmpty())
+      assertEquals(1, previewer.closed)
+    }
+
+  @Test
+  fun previews_firstTaken_leavesThePictureToTheCollector() =
+    runTest {
+      previewer.draws = true
+
+      val first = previews.previews(made, made.parts, VhsLook(), Texts, false).first()
+
+      assertEquals(0, previewer.closed)
+      first.close()
+      assertEquals(1, previewer.closed)
     }
 
   @Test

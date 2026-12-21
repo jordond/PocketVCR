@@ -135,6 +135,7 @@ internal fun PlayerScreen(
   }
   LifecycleEventEffect(Lifecycle.Event.ON_STOP) { model.background() }
   LifecycleEventEffect(Lifecycle.Event.ON_START) { model.foreground() }
+  PlayerCoverEffect(model, { navigator.playerCovered }, onShown = model::shown, onCovered = model::hidden)
   NavigationBackHandler(
     state = rememberNavigationEventState(NavigationEventInfo.None),
     onBackCompleted = model::back,
@@ -221,6 +222,7 @@ internal fun PlayerScreen(
         loaded = loaded,
         failed = state.load.failed,
         frameShown = state.deck.frameShown,
+        pictureAway = state.deck.pictureAway,
         settle = state.deck.settle,
         settleLength = state.deck.settleLength,
         settleStartedAt = state.deck.settleStartedAt,

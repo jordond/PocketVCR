@@ -120,6 +120,26 @@ internal interface TapePlayer : AutoCloseable {
   ): Flow<ClipFrame>
 
   fun unload()
+
+  /**
+   * True from [release] letting go of the videos until [restore] has them again.
+   */
+  val released: Boolean
+
+  /**
+   * Lets go of the player and the videos it reads while nothing shows the picture, keeping what is loaded, whether
+   * it plays and where it is, which [currentPosition] and [position] go on giving. Does nothing with nothing loaded. A
+   * load under way finishes first and lets go once it is done, and a [restore] under way is stopped. A load after it
+   * takes the place of what was kept.
+   */
+  fun release()
+
+  /**
+   * Withdraws a [release] still waiting for a load, and loads what was let go of again where it was, with the look and
+   * crops set since. It plays, searches or stays paused as it was released or as asked since. A call while one runs
+   * waits for it. Returns null at once when nothing was released, and null when a release or a load stops it.
+   */
+  suspend fun restore(): MediaError?
 }
 
 internal fun interface TapePlayerFactory {

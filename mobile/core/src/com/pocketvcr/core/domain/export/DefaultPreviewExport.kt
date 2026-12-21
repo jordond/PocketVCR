@@ -17,8 +17,11 @@ import com.pocketvcr.core.platform.media.pictures.labelMoment
 import com.pocketvcr.core.platform.media.pictures.tapeLabelMoment
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
-import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
 
 /**
@@ -42,43 +45,41 @@ internal class DefaultPreviewExport(
     watermark: Boolean,
   ): Flow<ExportPreview> =
     flow {
-      val made = mutableListOf<VideoThumbnail>()
-      try {
-        val part = included.firstOrNull()
-        if (part != null) {
-          val from = availability.exportFrom(tape)
-          val laid = inputs.found(included, from)
-          var plain = false
-          texts.forEach { text ->
-            val outcome =
-              previewer.frame(
-                laid,
-                tape.frame,
-                from,
-                look,
-                text,
-                watermark,
-                part.tapeLabelMoment,
-                PreviewHeightPx,
-              )
-            if (outcome is ThumbnailOutcome.Made) {
-              made += outcome.thumbnail
-              emit(ExportPreview.Framed(text, outcome.thumbnail.image))
-            } else if (!plain) {
-              val thumbnail = thumbnailer.thumbnail(part.video, part.labelMoment, PreviewHeightPx, part.turn)
-              if (thumbnail is ThumbnailOutcome.Made) {
-                plain = true
-                made += thumbnail.thumbnail
-                emit(ExportPreview.Plain(thumbnail.thumbnail.image))
-              }
-            }
+      val part = included.firstOrNull() ?: return@flow
+      val from = availability.exportFrom(tape)
+      val laid = inputs.found(included, from)
+      var plain = false
+      texts.forEach { text ->
+        val outcome =
+          previewer.frame(laid, tape.frame, from, look, text, watermark, part.tapeLabelMoment, PreviewHeightPx)
+        if (outcome is ThumbnailOutcome.Made) {
+          hand(outcome.thumbnail) { ExportPreview.Framed(text, it.image, it::close) }
+        } else if (!plain) {
+          val thumbnail = thumbnailer.thumbnail(part.video, part.labelMoment, PreviewHeightPx, part.turn)
+          if (thumbnail is ThumbnailOutcome.Made) {
+            plain = true
+            hand(thumbnail.thumbnail) { ExportPreview.Plain(it.image, it::close) }
           }
         }
-        awaitCancellation()
-      } finally {
-        made.forEach(VideoThumbnail::close)
       }
     }
+
+  /**
+   * Gives [thumbnail] to the collector, or closes it when the collection was cancelled before it could. Once the
+   * collector has it, it is the collector's, even if the collector then stops the flow.
+   */
+  private suspend fun FlowCollector<ExportPreview>.hand(
+    thumbnail: VideoThumbnail,
+    preview: (VideoThumbnail) -> ExportPreview,
+  ) {
+    try {
+      currentCoroutineContext().ensureActive()
+    } catch (cancelled: CancellationException) {
+      thumbnail.close()
+      throw cancelled
+    }
+    emit(preview(thumbnail))
+  }
 
   override suspend fun load(
     player: TapePlayer,

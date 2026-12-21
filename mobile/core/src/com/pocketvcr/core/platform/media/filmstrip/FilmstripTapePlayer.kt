@@ -13,10 +13,8 @@ import com.pocketvcr.core.model.tape.video.VideoRef
 import com.pocketvcr.core.platform.app.AppForeground
 import com.pocketvcr.core.platform.media.ClipFrame
 import com.pocketvcr.core.platform.media.ClipSpan
-import com.pocketvcr.core.platform.media.TapeEdge
 import com.pocketvcr.core.platform.media.TapePlayer
 import com.pocketvcr.core.platform.media.TapePlayerEvent
-import com.pocketvcr.core.platform.media.TapePlayerPhase
 import com.pocketvcr.core.platform.media.TapePlayerState
 import com.pocketvcr.core.platform.media.ThumbnailOutcome
 import com.pocketvcr.core.platform.media.VideoProber
@@ -29,16 +27,19 @@ import dev.jordond.filmstrip.player.PlaybackEvent
 import dev.jordond.filmstrip.player.PlaybackStatus
 import dev.jordond.filmstrip.player.PlayerConfig
 import dev.jordond.filmstrip.player.PlayerFeature
-import dev.jordond.filmstrip.player.PlayerState
 import dev.jordond.filmstrip.player.PreviewFactory
 import dev.jordond.filmstrip.player.PreviewQualityPolicy
 import dev.jordond.filmstrip.player.SetCompositionResult
-import dev.jordond.filmstrip.player.ShuttleEdge
 import dev.jordond.filmstrip.player.VideoPlayer
 import dev.jordond.filmstrip.still.FrameRenderer
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -93,6 +94,17 @@ internal class FilmstripTapePlayer(
   // The failure this load was already reloaded for. A second one is reported.
   private var recovered: PlaybackError? = null
 
+  // Where [release] paused the tape, while it holds no player. Null while a player is held or nothing is loaded.
+  private var releasedAt: Duration? = null
+
+  // Whether the owner wants the videos let go of. A load under way lets go of them once it is done.
+  private var releaseWanted = false
+  private var restoring: Deferred<MediaError?>? = null
+  private var playsOnceRestored = false
+
+  // The player [relay] follows.
+  private var relayed: VideoPlayer? = null
+
   // [frames] reads it whatever span is playing.
   private var clip: MediaSource? = null
   private var clipTurn = PictureTurn.None
@@ -108,9 +120,12 @@ internal class FilmstripTapePlayer(
 
   @OptIn(ExperimentalCoroutinesApi::class)
   override fun position(tick: Duration): Flow<Duration> =
-    mutablePlayer.flatMapLatest { it?.positionFlow(tick) ?: flowOf(Duration.ZERO) }
+    mutablePlayer.flatMapLatest { it?.positionFlow(tick) ?: flowOf(releasedAt ?: Duration.ZERO) }
 
-  override fun currentPosition(): Duration = mutablePlayer.value?.currentPosition() ?: Duration.ZERO
+  override val released: Boolean
+    get() = releasedAt != null
+
+  override fun currentPosition(): Duration = mutablePlayer.value?.currentPosition() ?: releasedAt ?: Duration.ZERO
 
   override suspend fun load(
     parts: List<PartToPlay>,
@@ -178,6 +193,11 @@ internal class FilmstripTapePlayer(
     startAt: Duration = Duration.ZERO,
   ): MediaError? {
     val mine = Opening(startAt)
+    restoring?.cancel()
+    restoring = null
+    releasedAt = null
+    placeOnceRevived = null
+    playsOnceRestored = false
     shown = composition
     reviving?.cancel()
     recovered = null
@@ -186,7 +206,10 @@ internal class FilmstripTapePlayer(
     try {
       return open(composition, startAt)
     } finally {
-      if (opening === mine) opening = null
+      if (opening === mine) {
+        opening = null
+        if (releaseWanted) letGo()
+      }
     }
   }
 
@@ -200,11 +223,7 @@ internal class FilmstripTapePlayer(
       if (result !is SetCompositionResult.Failure) return null
       return if (recover(existing, result.error)) recoveredError(existing) else result.error.toMediaError()
     }
-    val created =
-      previews.preview(
-        composition,
-        PlayerConfig(qualityPolicy = PreviewQualityPolicy.CapHeight(PreviewHeightPx)),
-      )
+    val created = previews.preview(composition, previewConfig())
     relay(created)
     mutablePlayer.value = created
     val failure = created.settledError()
@@ -221,15 +240,24 @@ internal class FilmstripTapePlayer(
   override suspend fun setScreenCrop(ratio: PictureRatio?): MediaError? = recompose(layout.setScreenCrop(ratio))
 
   private suspend fun recompose(composition: Composition?): MediaError? {
-    val current = mutablePlayer.value ?: return null
     if (composition == null) return null
+    val current = mutablePlayer.value
+    if (current == null) {
+      // A released tape takes the change when it is restored.
+      if (releasedAt != null) shown = composition
+      return null
+    }
     shown = composition
     return current.setComposition(composition).toMediaError()
   }
 
   override fun play() {
     shuttling = null
-    val current = mutablePlayer.value ?: return
+    val current = mutablePlayer.value
+    if (current == null) {
+      playsOnceRestored = releasedAt != null
+      return
+    }
     when {
       reviving?.isActive == true -> {
         playsOnceRevived = true
@@ -254,20 +282,25 @@ internal class FilmstripTapePlayer(
     plays: Boolean,
   ) {
     playsOnceRevived = plays
-    placeOnceRevived = opening?.startAt
+    // A tape being restored is reloaded where it was released.
+    placeOnceRevived = opening?.startAt ?: releasedAt
     reviving?.cancel()
     reviving =
       scope.launch {
-        foreground.showing.first { it }
-        val composition = shown ?: return@launch
-        val startAt = placeOnceRevived ?: failed.currentPosition()
-        failed.setComposition(composition, startAt = startAt)
-        if (failed.settledError() != null) return@launch
-        placeOnceRevived?.let { if (it != startAt) failed.seekTo(it) }
-        val rate = shuttling
-        when {
-          rate != null -> failed.beginShuttle(rate)
-          playsOnceRevived -> failed.play()
+        try {
+          foreground.showing.first { it }
+          val composition = shown ?: return@launch
+          val startAt = placeOnceRevived ?: failed.currentPosition()
+          failed.setComposition(composition, startAt = startAt)
+          if (failed.settledError() != null) return@launch
+          placeOnceRevived?.let { if (it != startAt) failed.seekTo(it) }
+          val rate = shuttling
+          when {
+            rate != null -> failed.beginShuttle(rate)
+            playsOnceRevived -> failed.play()
+          }
+        } finally {
+          if (reviving === coroutineContext[Job]) placeOnceRevived = null
         }
       }
   }
@@ -297,11 +330,13 @@ internal class FilmstripTapePlayer(
   override fun pause() {
     shuttling = null
     playsOnceRevived = false
+    playsOnceRestored = false
     mutablePlayer.value?.pause()
   }
 
   override fun seekTo(position: Duration) {
     if (reviving?.isActive == true) placeOnceRevived = position
+    if (releasedAt != null && mutablePlayer.value == null) releasedAt = position
     mutablePlayer.value?.seekTo(position)
   }
 
@@ -329,7 +364,97 @@ internal class FilmstripTapePlayer(
 
   override fun close() = unload()
 
+  override fun release() {
+    releaseWanted = true
+    restoring?.cancel()
+    restoring = null
+    // A load under way sets up the player it uses, and lets go of it once it is done.
+    if (opening == null) letGo()
+  }
+
+  private fun letGo() {
+    val current = mutablePlayer.value ?: return
+    if (shown == null) return
+    val revives = reviving?.isActive == true
+    // Kept with the place, so the tape comes back doing what the deck says unless it is paused meanwhile.
+    playsOnceRestored = if (revives) playsOnceRevived else current.state.value.playWhenReady
+    releasedAt = placeOnceRevived?.takeIf { revives } ?: current.currentPosition()
+    relay?.cancel()
+    relay = null
+    reviving?.cancel()
+    reviving = null
+    placeOnceRevived = null
+    recovered = null
+    playsOnceRevived = false
+    current.close()
+    mutablePlayer.value = null
+    mutableState.update { it.copy(playing = false, shuttleRate = null) }
+  }
+
+  /**
+   * Runs one load of what was kept at a time: a second call waits for the first.
+   */
+  override suspend fun restore(): MediaError? {
+    releaseWanted = false
+    if (releasedAt == null) return null
+    val job = restoring?.takeIf { it.isActive } ?: scope.async { reopen() }.also { restoring = it }
+    return try {
+      job.await()
+    } catch (stopped: CancellationException) {
+      // A release or a load stopped the restore. The caller's own cancellation goes on.
+      currentCoroutineContext().ensureActive()
+      null
+    } finally {
+      if (restoring === job && job.isCompleted) restoring = null
+    }
+  }
+
+  /**
+   * Makes a new player at the kept place and only then hands it to [position] and the picture, so neither reads the
+   * start between. A failure a new decoder can clear is reloaded as [open] does, at the kept place. A play or a search
+   * asked for meanwhile starts once the player is handed over.
+   */
+  private suspend fun reopen(): MediaError? {
+    val composition = shown ?: return null.also { releasedAt = null }
+    var unpublished: VideoPlayer? = null
+    try {
+      val created = previews.preview(composition, previewConfig()).also { unpublished = it }
+      relay(created)
+      val failure = created.settledError()
+      val error =
+        if (failure != null && recover(created, failure)) recoveredError(created) else failure?.toMediaError()
+      val at = releasedAt ?: return null
+      if (error == null && at > Duration.ZERO) created.seekTo(at)
+      releasedAt = null
+      mutablePlayer.value = created
+      unpublished = null
+      val rate = shuttling
+      when {
+        rate != null -> created.beginShuttle(rate)
+        playsOnceRestored -> created.play()
+      }
+      playsOnceRestored = false
+      // A look or a crop set meanwhile went to what was kept.
+      val latest = shown?.takeIf { it !== composition } ?: return error
+      return recompose(latest) ?: error
+    } finally {
+      unpublished?.let { stopped ->
+        if (relayed === stopped) {
+          relay?.cancel()
+          relay = null
+          relayed = null
+        }
+        stopped.close()
+      }
+    }
+  }
+
   override fun unload() {
+    restoring?.cancel()
+    restoring = null
+    releasedAt = null
+    placeOnceRevived = null
+    playsOnceRestored = false
     relay?.cancel()
     relay = null
     reviving?.cancel()
@@ -347,6 +472,7 @@ internal class FilmstripTapePlayer(
 
   private fun relay(player: VideoPlayer) {
     relay?.cancel()
+    relayed = player
     relay =
       scope.launch {
         launch { player.state.collect { state -> mutableState.update { state.toTapePlayerState() } } }
@@ -360,64 +486,8 @@ internal class FilmstripTapePlayer(
   }
 }
 
+private fun previewConfig() = PlayerConfig(qualityPolicy = PreviewQualityPolicy.CapHeight(PreviewHeightPx))
+
 private class Opening(
   val startAt: Duration,
 )
-
-private suspend fun VideoPlayer.settledError(): PlaybackError? {
-  val settled = state.first { it.status != PlaybackStatus.Idle && it.status != PlaybackStatus.Preparing }
-  return (settled.status as? PlaybackStatus.Error)?.error
-}
-
-private fun SetCompositionResult.toMediaError(): MediaError? =
-  when (this) {
-    is SetCompositionResult.Failure -> error.toMediaError()
-    else -> null
-  }
-
-private fun PlayerState.toTapePlayerState(): TapePlayerState {
-  val status = status
-  return TapePlayerState(
-    phase =
-      when (status) {
-        PlaybackStatus.Idle, PlaybackStatus.Released -> TapePlayerPhase.Empty
-        PlaybackStatus.Preparing -> TapePlayerPhase.Loading
-        PlaybackStatus.Ready -> TapePlayerPhase.Ready
-        PlaybackStatus.Ended -> TapePlayerPhase.Ended
-        is PlaybackStatus.Error -> TapePlayerPhase.Failed
-      },
-    playing = isPlaying,
-    duration = duration,
-    shuttleRate = shuttleRate,
-    error = (status as? PlaybackStatus.Error)?.error?.toMediaError(),
-  )
-}
-
-private fun PlaybackEvent.toTapePlayerEvent(): TapePlayerEvent? =
-  when (this) {
-    PlaybackEvent.FirstFrameRendered -> {
-      TapePlayerEvent.FirstFrameShown
-    }
-    is PlaybackEvent.SeekCompleted -> {
-      TapePlayerEvent.SeekCompleted(position)
-    }
-    is PlaybackEvent.Ended -> {
-      TapePlayerEvent.Ended(finalPosition)
-    }
-    is PlaybackEvent.ShuttleReachedEdge -> {
-      TapePlayerEvent.ShuttleReachedEdge(
-        edge =
-          when (edge) {
-            ShuttleEdge.Start -> TapeEdge.Start
-            ShuttleEdge.End -> TapeEdge.End
-          },
-        position = position,
-      )
-    }
-    is PlaybackEvent.Failed -> {
-      TapePlayerEvent.Failed(error.toMediaError())
-    }
-    else -> {
-      null
-    }
-  }

@@ -186,6 +186,17 @@ internal class PlayerModel(
       leave = ::leave,
     )
   private val keys = PlayerKeys(deck, feedback, ident, showControls = ::showControls)
+  private val hold =
+    PlayerPictureHold(
+      scope = viewModelScope,
+      session = session,
+      live = { !lifecycle.leaving },
+      updateDeck = { change -> updateState { it.copy(deck = change(it.deck)) } },
+      fail = { error ->
+        crashReporter.reportFailure(error, FailureTrigger.Playback)
+        fail(error)
+      },
+    )
 
   val picture: TapePlayer
     get() = session.picture
@@ -220,7 +231,9 @@ internal class PlayerModel(
     contents.state.mergeState { state, list -> state.copy(list = list) }
     viewModelScope.launch {
       picture.events.collect { event ->
-        if (event is TapePlayerEvent.FirstFrameShown) updateState { it.copy(deck = it.deck.copy(frameShown = true)) }
+        if (event is TapePlayerEvent.FirstFrameShown) {
+          updateState { it.copy(deck = it.deck.copy(frameShown = true, pictureAway = false)) }
+        }
       }
     }
     viewModelScope.launch {
@@ -407,6 +420,10 @@ internal class PlayerModel(
     val running = state.value.export ?: return export()
     leaveFor(Event.OpenExport(running.tape))
   }
+
+  fun shown() = hold.shown()
+
+  fun hidden() = hold.hidden()
 
   private fun leaveFor(event: Event) {
     ident.end()

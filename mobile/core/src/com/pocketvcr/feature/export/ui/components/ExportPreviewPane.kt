@@ -45,6 +45,7 @@ import com.pocketvcr.designsystem.theme.Ground
 import com.pocketvcr.designsystem.theme.Motion
 import com.pocketvcr.designsystem.theme.Theme
 import com.pocketvcr.designsystem.theme.offsetShadow
+import com.pocketvcr.feature.export.ui.DrawnPictureEffect
 import com.pocketvcr.resources.Res
 import com.pocketvcr.resources.export_fresh_copy
 import com.pocketvcr.resources.export_preview
@@ -150,6 +151,7 @@ private fun PictureFrame(
 ) {
   val shape = Theme.shapes.sm
   val shown = rememberLast(picture)
+  DrawnPictureEffect(shown)
   val ratio =
     animateFloatAsState(
       targetValue = aspect,
