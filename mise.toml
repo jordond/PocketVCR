@@ -5,4 +5,4 @@
 [tools]
 bun = "1.4.5"
 ktlint = "2.0.0"
-lefthook = "2.3.2"
+lefthook = "2.3.3"
