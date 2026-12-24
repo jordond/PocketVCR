@@ -108,8 +108,7 @@ internal fun safeFileName(name: String): String {
     name
       .map { if (it.isLetterOrDigit() || it in " -_.") it else '_' }
       .joinToString("")
-      .trim()
-      .trimStart('.')
+      .trimStart { it == '.' || it.isWhitespace() }
       .take(LongestName)
       .trim()
   return safe.ifEmpty { FallbackName }
