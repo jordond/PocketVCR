@@ -51,8 +51,11 @@ export function describeCriteria(criteria: JsonObject): string[] {
     const min = whole(criteria.percent.min) ?? 0
     const max = whole(criteria.percent.max) ?? 100
     const seed = text(criteria.percent.seed)
+    const buckets = max - min === 1 ? `bucket ${min}` : `buckets ${min} to ${max - 1}`
     lines.push(
-      `Installs in buckets ${min} to ${max - 1} of 100 (${Math.max(0, max - min)}%), by ${seed === undefined ? "the condition's id" : `the seed ${seed}`}.`,
+      max <= min
+        ? 'No installs: the slice of buckets is empty.'
+        : `Installs in ${buckets} of 100 (${max - min}%), by ${seed === undefined ? "the condition's id" : `the seed ${seed}`}.`,
     )
   }
   const from = text(criteria.from)
