@@ -152,4 +152,17 @@ describe('the criteria in words', () => {
       'One of 2 test devices.',
     ])
   })
+
+  test('say that an empty slice of buckets matches no install', () => {
+    const empty = ['No installs: the slice of buckets is empty.']
+
+    expect(describeCriteria({ percent: { min: 0, max: 0 } })).toEqual(empty)
+    expect(describeCriteria({ percent: { min: 50, max: 50 } })).toEqual(empty)
+  })
+
+  test('name the one bucket of a slice that holds one', () => {
+    expect(describeCriteria({ percent: { min: 5, max: 6 } })).toEqual([
+      "Installs in bucket 5 of 100 (1%), by the condition's id.",
+    ])
+  })
 })
