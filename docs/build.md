@@ -24,7 +24,7 @@ other recipe as documented and unverified until it has been run.
 | `.kit/kit.config.ts`, `.kit/package.json` | [kit](#releases-with-kit): lint, versions, store releases, on-device QA and store screenshots. kit and its config live in `.kit/`, not the root: a root `package.json` breaks the toolchain's Wasm test setup, which runs `pnpm add` below it. |
 | `mobile/fastlane/Fastfile` | One line that imports kit's shared Fastfile. Run fastlane only through kit. |
 | `mobile/maestro/` | The Maestro flows that `kit qa` and `kit shots` run. Its `README.md` has the rules for writing a flow. |
-| `mobile/fixtures/` | The two fixtures that kit copies into the installed app before a run: `shelf`, six tapes, and `mixtape`, one tape of three videos. Its `README.md` says how to rebuild them. |
+| `mobile/fixtures/` | The four [fixtures](#qa-and-store-screenshots-with-kit) that kit copies into the installed app before a run: `shelf`, `full-shelf`, `mixtape` and `showcase`. Its `README.md` says how to rebuild them. |
 | `brand/store/`, `brand/mark.svg` | The store screenshots, one HTML page per slide that `kit shots export` renders at each store size (`shots.slides`), and the brand mark. The mark is generated. |
 | `brand/app-icons/`, `.kit/commands/icons.ts` | The two masters and the recipes of the app icons, and the kit command that writes every icon file from them: `kit icons`. `brand/README.md` describes them. |
 | `mobile/fastlane/metadata/`, `mobile/fastlane/screenshots/` | The store listing: text and exported screenshots for the App Store, and both for Google Play under `mobile/fastlane/metadata/android/`. The text is a draft. |
@@ -66,11 +66,11 @@ every module gets the same values.
 # templates/common.module-template.yaml
 settings:
   kotlin:
-    version: 2.4.21          # default is 2.4.20; filmstrip is built with 2.4.21
+    version: <version>       # the file holds the pinned version
     serialization: enabled
   compose:
     enabled: true
-    version: 1.12.2          # default is 1.12.1; filmstrip is built with 1.12.2
+    version: <version>       # the file holds the pinned version
   android:
     minSdk: 26               # default is 24; filmstrip requires 26
 ```
@@ -185,7 +185,7 @@ iOS simulator and an Android 36 emulator:
 settings:
   ktor:
     enabled: true
-    version: 3.6.1
+    version: <version>       # mobile/core/module.yaml holds the pinned version
 
 dependencies@mobile:
   - $ktor.client.core
@@ -289,8 +289,8 @@ repositories:
   - mavenLocal
 ```
 
-filmstrip is the release `0.6.0` from Maven Central, which has the shuttle, audio effects, the public
-`toImageBitmap`, `keyFrameInterval` on `ExportSpec`, the tape settle and the exact crop. Before that release the app built against a local build of filmstrip from Maven
+filmstrip is a release from Maven Central, at the version in `libs.versions.toml`. It has the
+shuttle, audio effects, the public `toImageBitmap`, `keyFrameInterval` on `ExportSpec`, the tape settle and the exact crop. Before release `0.2.0` the app built against a local build of filmstrip from Maven
 local, which CI could not resolve. What was learned about repositories with toolchain 0.13.0
 (2026-11-11), for the next time a library has to be used before it is released:
 
@@ -376,7 +376,7 @@ platforms, and a module can only depend on modules that support its platforms.
 |---|---|---|
 | Formatting and lint | Nothing built in. Spotless and the Gradle ktlint and detekt plugins cannot be used. | The standalone `ktlint` binary through `kit lint` and `kit format`, in CI and as a pre-commit hook. See [Lint and format](#lint-and-format). |
 | Coverage | Nothing built in. | A JaCoCo or Kover agent on JVM tests only, unverified. |
-| Compose previews | Depend on the IDE plugins. Not confirmed for common code in a toolchain project. | `@DevelopmentEntryPoint` with hot reload on desktop is the documented alternative. |
+| Compose previews | In the IDE they depend on its plugins. `kit preview app` renders the `@Preview` functions of common code to images, with no device. | `@DevelopmentEntryPoint` with hot reload on desktop is the documented alternative. |
 | Code generation hooks | None in YAML. | KSP is supported, but its output is not visible to common code. An `expect` in common code with a generated `actual` per target works (Room). |
 
 ## IDE
@@ -391,7 +391,7 @@ provisions the JDK.
 
 The toolchain is not free of daemons where Android is built. An Android build starts two Gradle
 daemons, one with a 4 GB heap, and they outlive the `./kotlin` call that started them. The
-repository is private, so `ubuntu-latest` is a runner with 2 cores and 8 GB. On 2026-11-12 the
+repository was private on 2026-11-12, so `ubuntu-latest` was a runner with 2 cores and 8 GB. That day the
 `test` job stalled twice in its build step, after the tests had passed: the daemons from the test
 step were still up while two wasm links and the Android build ran, the runner stopped answering,
 no log was kept, and the job's own time limit could not be enforced. The cause was read from what
@@ -521,7 +521,7 @@ Always pass `--device` with a simulator UDID or an adb serial. Without it kit ta
 simulator is running. When nothing is running, kit creates and boots the device named in
 `maestro.devices`: `pvcr-iphone`, `pvcr-ipad` and `pvcr_pixel`, the last on a Google Play image.
 
-**Suites.** `maestro.suites` in `.kit/kit.config.ts` names six.
+**Suites.** `maestro.suites` in `.kit/kit.config.ts` defines them all. The table does not list every one.
 
 | Suite | Flows | Fixture | Run by |
 |---|---|---|---|
@@ -618,16 +618,18 @@ built with
   Astro builds with its own copy of Vite and does not read that file.
 - `site/src/site.ts` holds the name, the URL, the title, the description, the store links, the
   two email addresses and the list of legal pages with the date they were last updated. The pages,
-  their metadata, the JSON-LD, the footer and `llms.txt` all read it. The store buttons point at
-  `#` until those URLs exist: going live is a change to that file.
+  their metadata, the JSON-LD, the footer and `llms.txt` all read it. The store buttons link to
+  the two listings. A store whose URL is `null` gets a button that says it is coming soon.
 - The legal pages are `privacy.astro`, `terms.astro` and `data-deletion.astro`, each wrapped in
   `components/Legal.astro`, which draws the title, the date, the short version and the numbered
   sections. Change `legal.updated` in `site.ts` whenever their text changes.
-- The page ships no JavaScript and loads nothing from another host. The fonts are downloaded from
+- The home page ships one script of its own, bundled by Astro, and the other pages ship none. The
+  site loads nothing from another host. The fonts are downloaded from
   Fontsource when the site is built and are served from the site. `site/public/_headers` sets the
   security headers, with a Content-Security-Policy that allows the site itself and nothing else.
 - `site/test/build.test.ts` reads `site/dist` after a build: one `<h1>`, the canonical URL, the
-  Open Graph image, JSON-LD that parses, no script, a sitemap with the home page and the legal pages, each legal
+  Open Graph image, JSON-LD that parses, one bundled script under 12 KB gzipped on the
+  home page and none on the help and legal pages, a sitemap with the home page and the legal pages, each legal
   page's heading, date and links, `robots.txt`,
   `llms.txt`, and every icon the page and the manifest name.
 - `kit icons` writes the files in `site/public` that are icons (`brand/README.md`). `kit og`
@@ -716,7 +718,8 @@ After a deploy, check:
 own like `site/`. There is no root `package.json` and so no bun workspace (see [Files](#files)).
 Run `bun install --cwd packages/shared` and then `bun install --cwd api` once. `kit dev api` serves
 it locally, `kit check api shared` and `kit test api shared` lint and test both, and the `api` job
-in `ci.yml` runs those two and `kit build api`. Nothing deploys it yet.
+in `ci.yml` runs those two and `kit build api`. It is in production, and no
+workflow deploys it: `kit deploy api` is for the maintainers only (see [AGENTS.md](../AGENTS.md)).
 
 ## If the toolchain blocks the project
 
