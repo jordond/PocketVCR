@@ -78,6 +78,18 @@ class ExportFolderTest {
   fun safeFileName_blankOrOnlyDots_isTheFallback() {
     assertEquals("tape", safeFileName("   "))
     assertEquals("tape", safeFileName("..."))
+    assertEquals("tape", safeFileName(". . ."))
+    assertEquals("tape", safeFileName("... ..."))
+  }
+
+  @Test
+  fun safeFileName_leadingDotsAndSpaces_areDropped() {
+    assertEquals("hidden", safeFileName(". .hidden"))
+  }
+
+  @Test
+  fun safeFileName_dotInsideTheName_isKept() {
+    assertEquals("Vol. 2", safeFileName("Vol. 2"))
   }
 
   @Test
