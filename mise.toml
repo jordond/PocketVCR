@@ -3,6 +3,6 @@
 # provisions its own JDK and Android SDK, so neither is pinned here. lefthook runs the git
 # hooks in lefthook.yml: `lefthook install` once per clone.
 [tools]
-bun = "1.4.5"
+bun = "1.5.0"
 ktlint = "2.0.0"
 lefthook = "2.3.3"
