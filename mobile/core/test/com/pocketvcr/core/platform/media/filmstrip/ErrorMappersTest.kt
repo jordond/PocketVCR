@@ -57,6 +57,11 @@ class ErrorMappersTest {
   }
 
   @Test
+  fun playback_unexpectedRuntimeError_mayClearOnReload() {
+    assertTrue(PlaybackError.Underlying(1000, "error from player 0: Unexpected runtime error").mayClearOnReload)
+  }
+
+  @Test
   fun playback_anotherPlatformError_isReported() {
     assertFalse(PlaybackError.Underlying(2000, "broken").mayClearOnReload)
   }

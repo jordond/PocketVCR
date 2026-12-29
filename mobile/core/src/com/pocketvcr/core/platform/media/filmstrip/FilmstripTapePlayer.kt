@@ -219,9 +219,7 @@ internal class FilmstripTapePlayer(
   ): MediaError? {
     val existing = mutablePlayer.value
     if (existing != null) {
-      val result = existing.setComposition(composition, startAt = startAt)
-      if (result !is SetCompositionResult.Failure) return null
-      return if (recover(existing, result.error)) recoveredError(existing) else result.error.toMediaError()
+      return errorAfterReload(existing, existing.setComposition(composition, startAt = startAt))
     }
     val created = previews.preview(composition, previewConfig())
     relay(created)
@@ -248,7 +246,7 @@ internal class FilmstripTapePlayer(
       return null
     }
     shown = composition
-    return current.setComposition(composition).toMediaError()
+    return errorAfterReload(current, current.setComposition(composition))
   }
 
   override fun play() {
@@ -320,6 +318,14 @@ internal class FilmstripTapePlayer(
     Log.w { "Loading the tape again after a failure: ${error.message}" }
     revive(failed, plays = failed.state.value.playWhenReady)
     return true
+  }
+
+  private suspend fun errorAfterReload(
+    player: VideoPlayer,
+    result: SetCompositionResult,
+  ): MediaError? {
+    if (result !is SetCompositionResult.Failure) return null
+    return if (recover(player, result.error)) recoveredError(player) else result.error.toMediaError()
   }
 
   private suspend fun recoveredError(player: VideoPlayer): MediaError? {
