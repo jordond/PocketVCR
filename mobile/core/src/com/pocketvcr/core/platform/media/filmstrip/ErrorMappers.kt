@@ -16,6 +16,12 @@ private const val TimeoutCode = 1003
 // media3's frame processor, a race that a new player does not meet again.
 private const val FrameProcessingCode = 7001
 
+// media3's PlaybackException.ERROR_CODE_UNSPECIFIED, given to an exception thrown inside the player itself. Sentry shows
+// the same empty queue failing this way too.
+private const val UnspecifiedCode = 1000
+
+private val ReloadCodes = setOf(TimeoutCode, FrameProcessingCode, UnspecifiedCode)
+
 // Android clears the app's cache when the device runs out of space, and the exports folder with it, so an export that
 // finds its folder gone ran out of space.
 private const val LostDestination = "parent directory does not exist"
@@ -67,7 +73,7 @@ internal val PlaybackError.mayClearOnReload: Boolean
   get() =
     when (this) {
       is PlaybackError.DecoderUnavailable -> true
-      is PlaybackError.Underlying -> reclaimed || platformCode == TimeoutCode || platformCode == FrameProcessingCode
+      is PlaybackError.Underlying -> reclaimed || platformCode in ReloadCodes
       else -> false
     }
 

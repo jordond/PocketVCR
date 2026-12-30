@@ -257,6 +257,47 @@ class FilmstripTapePlayerTest {
     }
 
   @Test
+  fun setLook_whenThePlayerFailsOnce_loadsAgainWithoutReporting() =
+    rigged { rig ->
+      loadTape(rig)
+      var refusals = 1
+      rig.fake.onSetComposition = {
+        if (refusals-- > 0) {
+          val error = PlaybackError.Underlying(7001, "Error processing video frames")
+          rig.fake.emit(PlaybackEvent.Failed(error))
+          SetCompositionResult.Failure(error)
+        } else {
+          SetCompositionResult.Success(2.minutes)
+        }
+      }
+      val loads = rig.fake.compositions.size
+
+      assertNull(rig.player.setLook(VhsLook(wear = 0.9f)))
+      runCurrent()
+
+      assertEquals(loads + 2, rig.fake.compositions.size)
+      assertEquals(emptyList(), rig.failures)
+    }
+
+  @Test
+  fun setLook_whenThePlayerKeepsFailing_givesTheError() =
+    rigged { rig ->
+      loadTape(rig)
+      rig.fake.onSetComposition = {
+        val error = decoderFailed()
+        rig.fake.emit(PlaybackEvent.Failed(error))
+        SetCompositionResult.Failure(error)
+      }
+      val loads = rig.fake.compositions.size
+
+      assertEquals(MediaError.Unsupported, rig.player.setLook(VhsLook(wear = 0.9f)))
+      runCurrent()
+
+      assertEquals(loads + 2, rig.fake.compositions.size)
+      assertEquals(listOf<MediaError>(MediaError.Unsupported), rig.failures)
+    }
+
+  @Test
   fun loadClip_whenTheDecoderKeepsFailing_givesTheError() =
     rigged { rig ->
       rig.fake.onSetComposition = {
@@ -399,9 +440,7 @@ class FilmstripTapePlayerTest {
   @Test
   fun restore_afterALookWasSetWhileReleased_loadsTheNewLook() =
     rigged { rig ->
-      val made = tape(VideoRef.File("a"), length = 2.minutes)
-      assertNull(rig.player.load(made.parts.map(PartToPlay::original), made.frame, VhsLook()))
-      runCurrent()
+      loadTape(rig)
       val before = rig.fake.compositions.last()
       rig.player.release()
 
@@ -526,6 +565,12 @@ class FilmstripTapePlayerTest {
       assertFalse(rig.player.released)
       assertSame(loaded, rig.player.player.value)
     }
+
+  private suspend fun TestScope.loadTape(rig: Rig) {
+    val made = tape(VideoRef.File("a"), length = 2.minutes)
+    assertNull(rig.player.load(made.parts.map(PartToPlay::original), made.frame, VhsLook()))
+    runCurrent()
+  }
 
   private fun rigged(
     firstFailure: PlaybackError? = null,

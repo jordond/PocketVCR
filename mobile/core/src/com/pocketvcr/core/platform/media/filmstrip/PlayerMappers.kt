@@ -1,6 +1,5 @@
 package com.pocketvcr.core.platform.media.filmstrip
 
-import com.pocketvcr.core.model.media.MediaError
 import com.pocketvcr.core.platform.media.TapeEdge
 import com.pocketvcr.core.platform.media.TapePlayerEvent
 import com.pocketvcr.core.platform.media.TapePlayerPhase
@@ -9,7 +8,6 @@ import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.PlaybackEvent
 import dev.jordond.filmstrip.player.PlaybackStatus
 import dev.jordond.filmstrip.player.PlayerState
-import dev.jordond.filmstrip.player.SetCompositionResult
 import dev.jordond.filmstrip.player.ShuttleEdge
 import dev.jordond.filmstrip.player.VideoPlayer
 import kotlinx.coroutines.flow.first
@@ -18,12 +16,6 @@ internal suspend fun VideoPlayer.settledError(): PlaybackError? {
   val settled = state.first { it.status != PlaybackStatus.Idle && it.status != PlaybackStatus.Preparing }
   return (settled.status as? PlaybackStatus.Error)?.error
 }
-
-internal fun SetCompositionResult.toMediaError(): MediaError? =
-  when (this) {
-    is SetCompositionResult.Failure -> error.toMediaError()
-    else -> null
-  }
 
 internal fun PlayerState.toTapePlayerState(): TapePlayerState {
   val status = status
