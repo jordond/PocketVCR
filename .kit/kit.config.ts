@@ -132,6 +132,8 @@ export default defineConfig({
       teamId: '7YZ4RG7YHP',
       xcconfig: 'mobile/ios/Configuration/Config.xcconfig',
       metadata: 'mobile/fastlane/metadata',
+      // An approved version reaches every user at once, without Apple's 7-day phased release.
+      phasedRelease: false,
       // Uploads the archive's dSYMs after each release. SENTRY_AUTH_TOKEN is required.
       sentry: { org: 'pocketvcr', project: 'pocketvcr' },
     },
@@ -139,6 +141,8 @@ export default defineConfig({
       packageName: 'com.pocketvcr',
       module: 'mobile/android',
       metadata: 'mobile/fastlane/metadata/android',
+      // Every user at once, without a staged rollout.
+      prodRollout: 1,
       // Uploads the R8 mapping after each release. SENTRY_AUTH_TOKEN is required.
       sentry: { org: 'pocketvcr', project: 'pocketvcr' },
     },
